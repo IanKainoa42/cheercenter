@@ -1,12 +1,24 @@
 import SwiftUI
+import CoreData
 
 struct TeamDetailView: View {
     let team: Team
     @StateObject private var athleteViewModel = AthleteViewModel()
     
+    @FetchRequest private var athletes: FetchedResults<Athlete>
+    
+    init(team: Team) {
+        self.team = team
+        // Only fetch athletes for this specific team
+        self._athletes = FetchRequest<Athlete>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
+            predicate: NSPredicate(format: "team == %@", team)
+        )
+    }
+    
     var body: some View {
         VStack {
-            if athleteViewModel.athletes.isEmpty {
+            if athletes.isEmpty {
                 VStack(spacing: 20) {
                     Image(systemName: "person.3")
                         .font(.system(size: 60))
@@ -28,11 +40,11 @@ struct TeamDetailView: View {
                 }
                 .padding()
             } else {
-                AthleteListView()
+                AthleteListView(team: team)
                     .environmentObject(athleteViewModel)
             }
         }
-        .navigationTitle(team.name)
+        .navigationTitle(team.name ?? "Team")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -42,17 +54,17 @@ struct TeamDetailView: View {
             }
         }
         .sheet(isPresented: $athleteViewModel.showingAddAthlete) {
-            AddAthleteView()
+            AddAthleteView(team: team)
                 .environmentObject(athleteViewModel)
-        }
-        .onAppear {
-            athleteViewModel.setTeam(team)
         }
     }
 }
 
 #Preview {
-    let context = CoreDataManager.shared.container.viewContext
-    let team = Team(context: context, name: "Sample Team")
+    let context = PersistenceController.shared.container.viewContext
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
     return TeamDetailView(team: team)
 }

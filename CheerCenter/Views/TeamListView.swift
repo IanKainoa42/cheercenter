@@ -1,16 +1,21 @@
 import SwiftUI
+import CoreData
 
 struct TeamListView: View {
     @EnvironmentObject var teamViewModel: TeamViewModel
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \Team.createdDate, ascending: false)],
+        animation: .default)
+    private var teams: FetchedResults<Team>
     
     var body: some View {
         List {
-            ForEach(teamViewModel.teams, id: \.id) { team in
-                NavigationLink(destination: TeamDetailView(team: team)) {
+            ForEach(teams, id: \.id) { team in
+                NavigationLink(destination: TeamFocusedView(team: team)) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(team.name)
+                        Text(team.name ?? "Unnamed Team")
                             .font(.headline)
-                        Text("\(team.athletesArray.count) athletes")
+                        Text("\(team.athletes?.count ?? 0) athletes")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -34,7 +39,7 @@ struct TeamListView: View {
     
     private func deleteTeams(offsets: IndexSet) {
         for index in offsets {
-            teamViewModel.deleteTeam(teamViewModel.teams[index])
+            teamViewModel.deleteTeam(teams[index])
         }
     }
 }

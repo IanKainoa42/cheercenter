@@ -10,6 +10,13 @@ struct AddTeamView: View {
                 TextField("Team Name", text: $teamViewModel.newTeamName)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .padding()
+                    .submitLabel(.done)
+                    .onSubmit {
+                        if !teamViewModel.newTeamName.isEmpty {
+                            teamViewModel.addTeam()
+                            dismiss()
+                        }
+                    }
                 
                 Spacer()
             }

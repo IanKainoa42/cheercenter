@@ -2,40 +2,35 @@ import Foundation
 import CoreData
 
 class TeamViewModel: ObservableObject {
-    @Published var teams: [Team] = []
     @Published var showingAddTeam = false
     @Published var newTeamName = ""
     
-    private let context = CoreDataManager.shared.container.viewContext
-    
-    init() {
-        fetchTeams()
-    }
-    
-    func fetchTeams() {
-        let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Team.createdDate, ascending: false)]
-        
-        do {
-            teams = try context.fetch(request)
-        } catch {
-            print("Failed to fetch teams: \(error)")
-        }
-    }
+    private let context = PersistenceController.shared.container.viewContext
     
     func addTeam() {
         guard !newTeamName.isEmpty else { return }
         
-        let team = Team(context: context, name: newTeamName)
-        CoreDataManager.shared.save()
-        fetchTeams()
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = newTeamName
+        team.createdDate = Date()
+        
+        do {
+            try context.save()
+        } catch {
+            print("Failed to save context: \(error)")
+        }
         
         newTeamName = ""
         showingAddTeam = false
     }
     
     func deleteTeam(_ team: Team) {
-        CoreDataManager.shared.delete(team)
-        fetchTeams()
+        context.delete(team)
+        do {
+            try context.save()
+        } catch {
+            print("Failed to save context: \(error)")
+        }
     }
 }
