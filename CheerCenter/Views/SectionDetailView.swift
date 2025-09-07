@@ -13,6 +13,9 @@ struct SectionDetailView: View {
     @StateObject private var skillViewModel = SkillViewModel()
     @State private var showingAddSkill = false
     @State private var selectedSkill: Skill?
+    @State private var showingEditSection = false
+    @State private var editingSkill: Skill?
+    @State private var showingBulkAdd = false
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -67,11 +70,19 @@ struct SectionDetailView: View {
                             
                             Spacer()
                             
-                            Button("Assign") {
-                                selectedSkill = skillGroup.skills.first
+                            HStack(spacing: 8) {
+                                Button("Edit") {
+                                    editingSkill = skillGroup.skills.first
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                
+                                Button("Assign") {
+                                    selectedSkill = skillGroup.skills.first
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
                         }
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
@@ -87,10 +98,22 @@ struct SectionDetailView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Add Sample Skills") {
-                    skillViewModel.addSampleSkills(to: section)
+                Menu {
+                    Button("Add Sample Skills") {
+                        skillViewModel.addSampleSkills(to: section)
+                    }
+                    .disabled(!skills.isEmpty)
+                    
+                    Button("Bulk Add Skills") {
+                        showingBulkAdd = true
+                    }
+                    
+                    Button("Edit Section") {
+                        showingEditSection = true
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
-                .disabled(!skills.isEmpty)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Add Skill") {
@@ -104,6 +127,17 @@ struct SectionDetailView: View {
         }
         .sheet(item: $selectedSkill) { skill in
             SkillAssignmentView(skill: skill)
+                .environmentObject(skillViewModel)
+        }
+        .sheet(isPresented: $showingEditSection) {
+            EditSectionView(section: section)
+        }
+        .sheet(isPresented: $showingBulkAdd) {
+            BulkAddSkillsView(section: section)
+                .environmentObject(skillViewModel)
+        }
+        .sheet(item: $editingSkill) { skill in
+            EditSkillView(skill: skill)
                 .environmentObject(skillViewModel)
         }
     }

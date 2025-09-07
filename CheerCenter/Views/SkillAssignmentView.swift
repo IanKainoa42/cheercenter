@@ -29,9 +29,16 @@ struct SkillAssignmentView: View {
             VStack {
                 // Skill Info Header
                 VStack(spacing: 8) {
-                    Text(skill.name ?? "Unnamed Skill")
-                        .font(.title2)
-                        .fontWeight(.bold)
+                    HStack {
+                        Text(skill.name ?? "Unnamed Skill")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                        
+                        if skill.isSequence {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .foregroundColor(.blue)
+                        }
+                    }
                     
                     Text(skill.difficulty ?? "Unknown")
                         .font(.subheadline)
@@ -40,6 +47,31 @@ struct SkillAssignmentView: View {
                         .padding(.vertical, 4)
                         .background(Color(.systemGray5))
                         .cornerRadius(8)
+                    
+                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                        VStack(spacing: 4) {
+                            Text("Sequence Skills:")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                            
+                            let skillCounts = skillViewModel.getSequenceSkillCounts(for: skill)
+                            ForEach(Array(skillCounts.keys.sorted()), id: \.self) { skillName in
+                                HStack {
+                                    Text(skillName)
+                                        .font(.caption)
+                                    Spacer()
+                                    Text("\(skillCounts[skillName] ?? 0)")
+                                        .font(.caption)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.blue)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(8)
+                    }
                     
                     Text("\(skill.athletes?.count ?? 0) athletes assigned")
                         .font(.caption)

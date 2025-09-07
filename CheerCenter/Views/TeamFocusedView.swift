@@ -2,22 +2,29 @@ import SwiftUI
 import CoreData
 
 struct TeamFocusedView: View {
-    let team: Team
+    let team: NSManagedObject
     @StateObject private var athleteViewModel = AthleteViewModel()
+    @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
     
-    @FetchRequest private var athletes: FetchedResults<Athlete>
+    @FetchRequest private var athletes: FetchedResults<NSManagedObject>
     
-    init(team: Team) {
+    init(team: NSManagedObject) {
         self.team = team
         // Only fetch athletes for this specific team - no other data loaded
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
+        self._athletes = FetchRequest<NSManagedObject>(
+            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
             predicate: NSPredicate(format: "team == %@", team)
         )
-        // Set the team immediately in the view model
+        // Set the team immediately in the view models
         self._athleteViewModel = StateObject(wrappedValue: {
             let vm = AthleteViewModel()
             vm.setTeam(team)
+            return vm
+        }())
+        self._stuntGroupViewModel = StateObject(wrappedValue: {
+            let vm = StuntGroupViewModel()
+            // Note: StuntGroupViewModel expects Team type, but we're using NSManagedObject temporarily
+            // vm.setTeam(team)
             return vm
         }())
     }
@@ -29,7 +36,7 @@ struct TeamFocusedView: View {
                 VStack {
                     // Team Header
                     VStack(spacing: 8) {
-                        Text(team.name ?? "Unnamed Team")
+                        Text(team.value(forKey: "name") as? String ?? "Unnamed Team")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .multilineTextAlignment(.center)
@@ -39,7 +46,7 @@ struct TeamFocusedView: View {
                             .foregroundColor(.secondary)
                     }
                     .padding()
-                    .background(Color(.systemGray6))
+                    .background(Color(UIColor.systemGray6))
                     .cornerRadius(12)
                     .padding(.horizontal)
                     
@@ -67,13 +74,13 @@ struct TeamFocusedView: View {
                         .padding()
                     } else {
                         List {
-                            ForEach(athletes, id: \.id) { athlete in
+                            ForEach(athletes, id: \.objectID) { athlete in
                                 HStack {
                                     Image(systemName: "person.circle.fill")
                                         .font(.title2)
                                         .foregroundColor(.blue)
                                     
-                                    Text(athlete.name ?? "Unnamed Athlete")
+                                    Text(athlete.value(forKey: "name") as? String ?? "Unnamed Athlete")
                                         .font(.body)
                                     
                                     Spacer()
@@ -104,6 +111,14 @@ struct TeamFocusedView: View {
                 Text("Athletes")
             }
             
+            // Stunt Groups Tab
+            StuntGroupManagementView(team: team)
+                .environmentObject(stuntGroupViewModel)
+                .tabItem {
+                    Image(systemName: "person.3.fill")
+                    Text("Stunt Groups")
+                }
+            
             // Routine Tab
             RoutineListView(team: team)
                 .tabItem {
@@ -123,9 +138,9 @@ struct TeamFocusedView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.createdDate = Date()
+    let team = NSManagedObject(context: context)
+    team.setValue(UUID(), forKey: "id")
+    team.setValue("Sample Team", forKey: "name")
+    team.setValue(Date(), forKey: "createdDate")
     return TeamFocusedView(team: team)
 }

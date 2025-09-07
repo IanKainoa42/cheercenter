@@ -2,43 +2,91 @@ import SwiftUI
 import CoreData
 
 struct RoutineListView: View {
-    let team: Team
+    let team: NSManagedObject
     @StateObject private var routineViewModel = RoutineViewModel()
+    @State private var showingEditRoutine = false
     
     @FetchRequest private var sections: FetchedResults<Section>
+    @FetchRequest private var skills: FetchedResults<Skill>
     
-    init(team: Team) {
+    init(team: NSManagedObject) {
         self.team = team
         self._sections = FetchRequest<Section>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Section.order, ascending: true)],
+            sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
             predicate: NSPredicate(format: "routine.team == %@", team)
+        )
+        self._skills = FetchRequest<Skill>(
+            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
+            predicate: NSPredicate(format: "section.routine.team == %@", team)
         )
     }
     
     var body: some View {
         VStack {
-            if let routine = team.routine {
-                // Team has a routine - show it
-                NavigationLink(destination: RoutineDetailView(routine: routine)) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Routine")
-                            .font(.title2)
-                            .fontWeight(.bold)
+            if let routine = team.value(forKey: "routine") as? NSManagedObject {
+                // Team has a routine - show overview
+                ScrollView {
+                    VStack(spacing: 16) {
+                        // Routine Header
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Routine Overview")
+                                    .font(.title2)
+                                    .fontWeight(.bold)
+                                
+                                Text("\(sections.count) sections • \(skills.count) skills")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                            
+                            Spacer()
+                            
+                            Menu {
+                                Button("Edit Routine") {
+                                    showingEditRoutine = true
+                                }
+                                
+                                Button("Delete Routine", role: .destructive) {
+                                    routineViewModel.deleteRoutine(routine)
+                                }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                                    .font(.title2)
+                            }
+                        }
+                        .padding(.horizontal)
                         
-                        Text("\(sections.count) sections")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                        
-                        Text("Tap to edit routine")
-                            .font(.caption)
-                            .foregroundColor(.blue)
+                        // Sections Overview
+                        if sections.isEmpty {
+                            VStack(spacing: 12) {
+                                Image(systemName: "list.bullet.rectangle")
+                                    .font(.system(size: 40))
+                                    .foregroundColor(.secondary)
+                                
+                                Text("No sections yet")
+                                    .font(.headline)
+                                    .foregroundColor(.secondary)
+                                
+                                Text("Add sections to build your routine")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color(UIColor.systemGray6))
+                            .cornerRadius(12)
+                            .padding(.horizontal)
+                        } else {
+                            LazyVStack(spacing: 12) {
+                                ForEach(sections, id: \.objectID) { section in
+                                    SectionBlockView(section: section)
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.systemGray6))
-                    .cornerRadius(12)
+                    .padding(.vertical)
                 }
-                .buttonStyle(PlainButtonStyle())
             } else {
                 // No routine - show create option
                 VStack(spacing: 20) {
@@ -68,14 +116,127 @@ struct RoutineListView: View {
             AddRoutineView(team: team)
                 .environmentObject(routineViewModel)
         }
+        .sheet(isPresented: $showingEditRoutine) {
+            if let routine = team.value(forKey: "routine") as? Routine {
+                EditRoutineSheetView(routine: routine)
+            }
+        }
+    }
+}
+
+struct SectionBlockView: View {
+    let section: Section
+    @FetchRequest private var sectionSkills: FetchedResults<Skill>
+    
+    init(section: Section) {
+        self.section = section
+        self._sectionSkills = FetchRequest<Skill>(
+            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
+            predicate: NSPredicate(format: "section == %@", section)
+        )
+    }
+    
+    var body: some View {
+        NavigationLink(destination: SectionDetailView(section: section)) {
+            VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(section.name ?? "Unnamed Section")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                    
+                    Text("\(sectionSkills.count) skills")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            
+            if !sectionSkills.isEmpty {
+                LazyVGrid(columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible()),
+                    GridItem(.flexible())
+                ], spacing: 8) {
+                    ForEach(Array(sectionSkills.prefix(6)), id: \.objectID) { skill in
+                        SkillChipView(skill: skill)
+                    }
+                    
+                    if sectionSkills.count > 6 {
+                        Text("+\(sectionSkills.count - 6) more")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color(UIColor.systemGray5))
+                            .cornerRadius(8)
+                    }
+                }
+            } else {
+                Text("No skills added yet")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .italic()
+            }
+            }
+            .padding()
+            .background(Color(UIColor.systemGray6))
+            .cornerRadius(12)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+struct SkillChipView: View {
+    let skill: Skill
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(skill.name ?? "Unnamed")
+                .font(.caption)
+                .lineLimit(1)
+            
+            Circle()
+                .fill(difficultyColor(skill.difficulty ?? "Unknown"))
+                .frame(width: 6, height: 6)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color(UIColor.systemBackground))
+        .cornerRadius(8)
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(Color(UIColor.systemGray4), lineWidth: 0.5)
+        )
+    }
+    
+    private func difficultyColor(_ difficulty: String) -> Color {
+        switch difficulty {
+        case "Beginner":
+            return .green
+        case "Intermediate":
+            return .yellow
+        case "Advanced":
+            return .orange
+        case "Elite":
+            return .red
+        default:
+            return .gray
+        }
     }
 }
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.createdDate = Date()
+    let team = NSManagedObject(context: context)
+    team.setValue(UUID(), forKey: "id")
+    team.setValue("Sample Team", forKey: "name")
+    team.setValue(Date(), forKey: "createdDate")
+    
     return RoutineListView(team: team)
 }

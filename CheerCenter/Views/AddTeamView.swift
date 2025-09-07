@@ -3,6 +3,7 @@ import SwiftUI
 struct AddTeamView: View {
     @EnvironmentObject var teamViewModel: TeamViewModel
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var isTextFieldFocused: Bool
     
     var body: some View {
         NavigationView {
@@ -11,6 +12,7 @@ struct AddTeamView: View {
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .padding()
                     .submitLabel(.done)
+                    .focused($isTextFieldFocused)
                     .onSubmit {
                         if !teamViewModel.newTeamName.isEmpty {
                             teamViewModel.addTeam()
@@ -37,6 +39,13 @@ struct AddTeamView: View {
                 }
             }
         }
+        .onAppear {
+            isTextFieldFocused = true
+        }
+        .onTapGesture {
+            isTextFieldFocused = false
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 

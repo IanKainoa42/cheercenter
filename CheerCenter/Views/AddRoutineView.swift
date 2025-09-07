@@ -1,33 +1,91 @@
 import SwiftUI
+import CoreData
 
 struct AddRoutineView: View {
-    let team: Team
+    let team: NSManagedObject
     @EnvironmentObject var routineViewModel: RoutineViewModel
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedSections: Set<String> = ["Opening"]
+    @State private var customSectionName = ""
+    @State private var showingCustomSection = false
+    
+    private let commonSections = [
+        "Opening", "Standing Tumbling 1", "Standing Tumbling 2", 
+        "Running Tumbling 1", "Running Tumbling 2", "Tosses", 
+        "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance"
+    ]
     
     var body: some View {
         NavigationView {
-            VStack(spacing: 20) {
-                
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Your routine will start with:")
-                        .font(.headline)
-                    
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("• Opening section")
-                        Text("• Add more sections as you build")
-                        Text("• Assign skills to each section")
-                        Text("• Choreograph athletes to skills")
+            ScrollView {
+                VStack(spacing: 24) {
+                    // Section Selection
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Select Initial Sections")
+                            .font(.headline)
+                        
+                        Text("Choose which sections to include in your routine. You can add more later.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        
+                        LazyVGrid(columns: [
+                            GridItem(.flexible()),
+                            GridItem(.flexible())
+                        ], spacing: 8) {
+                            ForEach(commonSections, id: \.self) { section in
+                                SectionToggleView(
+                                    sectionName: section,
+                                    isSelected: selectedSections.contains(section)
+                                ) {
+                                    if selectedSections.contains(section) {
+                                        selectedSections.remove(section)
+                                    } else {
+                                        selectedSections.insert(section)
+                                    }
+                                }
+                            }
+                        }
+                        
+                        Button("Add Custom Section") {
+                            showingCustomSection = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    .padding(.horizontal)
+                    
+                    // Preview
+                    if !selectedSections.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Routine Preview")
+                                .font(.headline)
+                            
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Your routine will include:")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                
+                                ForEach(Array(selectedSections).sorted(), id: \.self) { section in
+                                    HStack {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.green)
+                                            .font(.caption)
+                                        Text(section)
+                                            .font(.caption)
+                                        Spacer()
+                                    }
+                                }
+                            }
+                            .padding()
+                            .background(Color(UIColor.systemGray6))
+                            .cornerRadius(8)
+                        }
+                        .padding(.horizontal)
+                    }
+                    
+                    Spacer(minLength: 20)
                 }
-                .padding()
-                .background(Color(.systemGray6))
-                .cornerRadius(8)
-                .padding(.horizontal)
-                
-                Spacer()
+                .padding(.vertical)
             }
             .navigationTitle("New Routine")
             .navigationBarTitleDisplayMode(.inline)
@@ -39,11 +97,108 @@ struct AddRoutineView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Create") {
-                        routineViewModel.addRoutine(to: team)
+                        routineViewModel.addRoutine(to: team, sections: Array(selectedSections))
+                        dismiss()
+                    }
+                    .disabled(selectedSections.isEmpty)
+                }
+            }
+        }
+        .sheet(isPresented: $showingCustomSection) {
+            CustomSectionSheet(
+                customSectionName: $customSectionName,
+                selectedSections: $selectedSections
+            )
+        }
+    }
+}
+
+struct SectionToggleView: View {
+    let sectionName: String
+    let isSelected: Bool
+    let onToggle: () -> Void
+    
+    var body: some View {
+        Button(action: onToggle) {
+            HStack {
+                Text(sectionName)
+                    .font(.caption)
+                    .lineLimit(1)
+                
+                Spacer()
+                
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.caption)
+                        .foregroundColor(.white)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(isSelected ? Color.blue : Color(.systemGray5))
+            .foregroundColor(isSelected ? .white : .primary)
+            .cornerRadius(8)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+struct CustomSectionSheet: View {
+    @Binding var customSectionName: String
+    @Binding var selectedSections: Set<String>
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var isTextFieldFocused: Bool
+    
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Custom Section Name")
+                        .font(.headline)
+                    
+                    TextField("Enter section name", text: $customSectionName)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .submitLabel(.done)
+                        .focused($isTextFieldFocused)
+                        .onSubmit {
+                            addCustomSection()
+                        }
+                }
+                .padding()
+                
+                Spacer()
+            }
+            .navigationTitle("Add Custom Section")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
                         dismiss()
                     }
                 }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Add") {
+                        addCustomSection()
+                    }
+                    .disabled(customSectionName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
+        }
+        .onAppear {
+            isTextFieldFocused = true
+        }
+        .onTapGesture {
+            isTextFieldFocused = false
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+    
+    private func addCustomSection() {
+        let trimmedName = customSectionName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedName.isEmpty {
+            selectedSections.insert(trimmedName)
+            customSectionName = ""
+            dismiss()
         }
     }
 }

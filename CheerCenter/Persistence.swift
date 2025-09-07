@@ -58,24 +58,15 @@ struct PersistenceController {
         container = NSPersistentContainer(name: "CheerCenter")
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
+        } else {
+            // Enable automatic lightweight migration
+            let storeDescription = container.persistentStoreDescriptions.first!
+            storeDescription.shouldMigrateStoreAutomatically = true
+            storeDescription.shouldInferMappingModelAutomatically = true
         }
         
-        container.loadPersistentStores { (storeDescription, error) in
-            if let error = error as NSError? {
-                // Replace this implementation with code to handle the error appropriately.
-                // fatalError() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-
-                /*
-                 Typical reasons for an error here include:
-                 * The parent directory does not exist, cannot be created, or disallows writing.
-                 * The persistent store is not accessible, due to permissions or data protection when the device is locked.
-                 * The device is out of space.
-                 * The store could not be migrated to the current model version.
-                 Check the error message to determine what the actual problem was.
-                 */
-                fatalError("Unresolved error \(error), \(error.userInfo)")
-            }
-        }
+        // Try loading the persistent store, and if migration fails, reset the database
+        self.loadPersistentStoreWithErrorHandling()
         
         // Create preset teams and athletes if they don't exist (synchronously after loading)
         print("Core Data loaded, checking for preset data...")
@@ -86,10 +77,84 @@ struct PersistenceController {
             print("Resetting app data...")
             Self.resetAllData(in: container)
         }
+        // Alternative: reset data if it's been more than 30 days since last reset (development only)
+        if ProcessInfo.processInfo.environment["RESET_CORE_DATA"] == "1" {
+            print("Environment variable RESET_CORE_DATA=1 detected. Resetting Core Data...")
+            Self.resetAllData(in: container)
+        }
         #endif
         
         Self.createPresetDataIfNeeded(in: container)
         container.viewContext.automaticallyMergesChangesFromParent = true
+    }
+    
+    private func loadPersistentStoreWithErrorHandling() {
+        container.loadPersistentStores { (storeDescription, error) in
+            if let error = error as NSError? {
+                print("Core Data error: \(error), \(error.userInfo)")
+                
+                // Check if this is a migration error
+                if error.code == 134110 { // Migration error
+                    print("Migration error detected! Attempting to recover by resetting database...")
+                    // Delete the database files and try again
+                    if self.resetDatabaseFiles(storeDescription: storeDescription) {
+                        print("Database files reset successfully. Reloading...")
+                        // Try loading again after reset
+                        self.container.loadPersistentStores { (newStoreDescription, newError) in
+                            if let newError = newError {
+                                print("❌ Failed to recreate database after reset: \(newError)")
+                                fatalError("Could not recover from migration error: \(newError)")
+                            } else {
+                                print("✅ Successfully recreated Core Data database!")
+                            }
+                        }
+                    } else {
+                        fatalError("Could not reset database files for migration recovery")
+                    }
+                } else {
+                    // For other errors, still fatal error in development
+                    print("Fatal Core Data error: \(error)")
+                    fatalError("Unresolved error \(error), \(error.userInfo)")
+                }
+            }
+        }
+    }
+    
+    private func resetDatabaseFiles(storeDescription: NSPersistentStoreDescription) -> Bool {
+        guard let storeURL = storeDescription.url else {
+            print("No store URL found for migration error handling")
+            return false
+        }
+        
+        print("Deleting database files at: \(storeURL)")
+        let fileManager = FileManager.default
+        
+        do {
+            // Remove main database file
+            if fileManager.fileExists(atPath: storeURL.path) {
+                try fileManager.removeItem(at: storeURL)
+                print("✅ Deleted main database file")
+            }
+            
+            // Remove WAL file (Write Ahead Logging)
+            let walURL = storeURL.appendingPathExtension("wal")
+            if fileManager.fileExists(atPath: walURL.path) {
+                try fileManager.removeItem(at: walURL)
+                print("✅ Deleted WAL file")
+            }
+            
+            // Remove SHM file (Shared Memory)
+            let shmURL = storeURL.appendingPathExtension("shm")
+            if fileManager.fileExists(atPath: shmURL.path) {
+                try fileManager.removeItem(at: shmURL)
+                print("✅ Deleted SHM file")
+            }
+            
+            return true
+        } catch {
+            print("❌ Failed to delete database files: \(error)")
+            return false
+        }
     }
     
     private static func createPresetDataIfNeeded(in container: NSPersistentContainer) {

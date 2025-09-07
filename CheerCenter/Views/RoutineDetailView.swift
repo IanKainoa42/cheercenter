@@ -6,6 +6,7 @@ struct RoutineDetailView: View {
     @StateObject private var routineViewModel = RoutineViewModel()
     @State private var showingAddSection = false
     @State private var newSectionName = ""
+    @Environment(\.dismiss) private var dismiss
     
     @FetchRequest private var sections: FetchedResults<Section>
     
