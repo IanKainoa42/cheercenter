@@ -25,65 +25,66 @@ struct TeamFocusedView: View {
     var body: some View {
         TabView {
             // Athletes Tab
-            VStack {
-                // Team Header
-                VStack(spacing: 8) {
-                    Text(team.name ?? "Unnamed Team")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                        .multilineTextAlignment(.center)
-                    
-                    Text("\(athletes.count) athletes")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding()
-                .background(Color(.systemGray6))
-                .cornerRadius(12)
-                .padding(.horizontal)
-                
-                // Athletes List
-                if athletes.isEmpty {
-                    VStack(spacing: 20) {
-                        Image(systemName: "person.3")
-                            .font(.system(size: 60))
-                            .foregroundColor(.secondary)
-                        
-                        Text("No athletes yet")
-                            .font(.title2)
-                            .foregroundColor(.secondary)
-                        
-                        Text("Add athletes to build your roster")
-                            .font(.body)
-                            .foregroundColor(.secondary)
+            NavigationView {
+                VStack {
+                    // Team Header
+                    VStack(spacing: 8) {
+                        Text(team.name ?? "Unnamed Team")
+                            .font(.largeTitle)
+                            .fontWeight(.bold)
                             .multilineTextAlignment(.center)
                         
-                        Button("Add First Athlete") {
-                            athleteViewModel.showingAddAthlete = true
-                        }
-                        .buttonStyle(.borderedProminent)
+                        Text("\(athletes.count) athletes")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
                     }
                     .padding()
-                } else {
-                    List {
-                        ForEach(athletes, id: \.id) { athlete in
-                            HStack {
-                                Image(systemName: "person.circle.fill")
-                                    .font(.title2)
-                                    .foregroundColor(.blue)
-                                
-                                Text(athlete.name ?? "Unnamed Athlete")
-                                    .font(.body)
-                                
-                                Spacer()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(12)
+                    .padding(.horizontal)
+                    
+                    // Athletes List
+                    if athletes.isEmpty {
+                        VStack(spacing: 20) {
+                            Image(systemName: "person.3")
+                                .font(.system(size: 60))
+                                .foregroundColor(.secondary)
+                            
+                            Text("No athletes yet")
+                                .font(.title2)
+                                .foregroundColor(.secondary)
+                            
+                            Text("Add athletes to build your roster")
+                                .font(.body)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                            
+                            Button("Add First Athlete") {
+                                athleteViewModel.showingAddAthlete = true
                             }
-                            .padding(.vertical, 4)
+                            .buttonStyle(.borderedProminent)
                         }
-                        .onDelete(perform: deleteAthletes)
+                        .padding()
+                    } else {
+                        List {
+                            ForEach(athletes, id: \.id) { athlete in
+                                HStack {
+                                    Image(systemName: "person.circle.fill")
+                                        .font(.title2)
+                                        .foregroundColor(.blue)
+                                    
+                                    Text(athlete.name ?? "Unnamed Athlete")
+                                        .font(.body)
+                                    
+                                    Spacer()
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .onDelete(perform: deleteAthletes)
+                        }
+                        .listStyle(PlainListStyle())
                     }
-                    .listStyle(PlainListStyle())
                 }
-            }
                 .navigationTitle("Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -97,10 +98,11 @@ struct TeamFocusedView: View {
                     AddAthleteView(team: team)
                         .environmentObject(athleteViewModel)
                 }
-                .tabItem {
-                    Image(systemName: "person.3")
-                    Text("Athletes")
-                }
+            }
+            .tabItem {
+                Image(systemName: "person.3")
+                Text("Athletes")
+            }
             
             // Routine Tab
             RoutineListView(team: team)

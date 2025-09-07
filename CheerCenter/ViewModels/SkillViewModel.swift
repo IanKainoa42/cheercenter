@@ -1,4 +1,3 @@
-import Foundation
 import CoreData
 
 class SkillViewModel: ObservableObject {
@@ -52,19 +51,6 @@ class SkillViewModel: ObservableObject {
             try context.save()
         } catch {
             print("Failed to save context: \(error)")
-        }
-    }
-    
-    func unassignAthlete(_ athlete: Athlete, from skill: Skill) {
-        // Find and delete the specific skill instance for this athlete
-        if let athletes = skill.athletes as? Set<Athlete>, athletes.contains(athlete) {
-            context.delete(skill)
-            
-            do {
-                try context.save()
-            } catch {
-                print("Failed to save context: \(error)")
-            }
         }
     }
     

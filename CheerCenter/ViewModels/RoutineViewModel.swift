@@ -1,4 +1,3 @@
-import Foundation
 import CoreData
 
 class RoutineViewModel: ObservableObject {
