@@ -5,156 +5,217 @@ struct AddSkillView: View {
     let section: Section
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
-    @State private var selectedSkillType: String = ""
-    @State private var selectedDifficulty: String = ""
-    @State private var showingDifficultySelection = false
-    @State private var showingSequenceInput = false
-    @State private var sequenceSkills = ""
-    @State private var sequenceName = ""
+    @State private var selectedLevel = 1
+    @State private var selectedCategory = "All"
+    @State private var searchText = ""
+    @State private var selectedSkill: OfficialSkill?
     
-    private let skillTypes = [
-        "Running Tumbling",
-        "Standing Tumbling", 
-        "Stunt",
-        "Max Stunt",
-        "Stunt Only",
-        "Jump",
-        "Toss",
-        "Pyramid",
-        "Dance"
-    ]
+    private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
     
-    private var canCreateSequence: Bool {
-        selectedSkillType == "Max Stunt" || selectedSkillType == "Stunt Only"
+    private var filteredSkills: [OfficialSkill] {
+        let allSkills = OfficialSkillsData.shared.getSkillsForLevel(selectedLevel)
+        
+        var filtered = allSkills
+        
+        if selectedCategory != "All" {
+            filtered = filtered.filter { $0.category == selectedCategory }
+        }
+        
+        if !searchText.isEmpty {
+            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        }
+        
+        return filtered
     }
     
     var body: some View {
         NavigationView {
-            VStack(spacing: 30) {
-                Text("Add Skill to \(section.name ?? "Section")")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .multilineTextAlignment(.center)
+            VStack(spacing: 0) {
+                // Header
+                VStack(spacing: 16) {
+                    Text("Add Official Skill")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                    
+                    // Level Picker
+                    Picker("Level", selection: $selectedLevel) {
+                        ForEach(1...7, id: \.self) { level in
+                            Text("Level \(level)")
+                                .tag(level)
+                        }
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .padding(.horizontal)
+                    
+                    // Category Picker
+                    Picker("Category", selection: $selectedCategory) {
+                        ForEach(categories, id: \.self) { category in
+                            Text(category)
+                                .tag(category)
+                        }
+                    }
+                    .pickerStyle(MenuPickerStyle())
+                    .padding(.horizontal)
+                    
+                    // Search Bar
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundColor(.secondary)
+                        TextField("Search skills...", text: $searchText)
+                    }
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(10)
+                    .padding(.horizontal)
+                }
+                .padding()
+                .background(Color(.systemBackground))
                 
-                if !showingDifficultySelection {
-                    VStack(spacing: 20) {
-                        Text("Select Skill Type")
-                            .font(.headline)
-                        
-                        VStack(spacing: 12) {
-                            ForEach(skillTypes, id: \.self) { skillType in
-                                Button(action: {
-                                    selectedSkillType = skillType
-                                    showingDifficultySelection = true
-                                }) {
-                                    HStack {
-                                        Text(skillType)
-                                            .font(.headline)
-                                            .foregroundColor(.white)
-                                        Spacer()
-                                    }
-                                    .padding()
-                                    .background(Color.blue)
-                                    .cornerRadius(12)
-                                }
-                            }
-                        }
-                    }
-                } else if !showingSequenceInput {
-                    VStack(spacing: 20) {
-                        Text("\(selectedSkillType) - Select Difficulty")
-                            .font(.headline)
-                        
-                        VStack(spacing: 12) {
-                            ForEach(skillViewModel.difficultyLevels, id: \.self) { level in
-                                Button(action: {
-                                    selectedDifficulty = level
-                                    if canCreateSequence {
-                                        showingSequenceInput = true
-                                    } else {
-                                        let skillName = "\(selectedSkillType) - \(level)"
-                                        skillViewModel.addSkill(to: section, name: skillName, difficulty: level)
-                                        dismiss()
-                                    }
-                                }) {
-                                    HStack {
-                                        Text(level)
-                                            .font(.headline)
-                                            .foregroundColor(.white)
-                                        Spacer()
-                                        if canCreateSequence {
-                                            Image(systemName: "arrow.right")
-                                                .foregroundColor(.white)
-                                        }
-                                    }
-                                    .padding()
-                                    .background(Color.blue)
-                                    .cornerRadius(12)
-                                }
-                            }
-                        }
-                        
-                        Button("Back to Skill Types") {
-                            showingDifficultySelection = false
-                            selectedSkillType = ""
-                        }
-                        .foregroundColor(.blue)
-                        .padding()
-                    }
-                } else {
-                    VStack(spacing: 20) {
-                        Text("Create \(selectedSkillType) Sequence")
-                            .font(.headline)
-                        
-                        VStack(spacing: 16) {
-                            TextField("Sequence Name (e.g., Triple ELA)", text: $sequenceName)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                            
-                            TextField("Skills (e.g., ELA+ALA+ELA)", text: $sequenceSkills)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                            
-                            Text("Enter skills separated by + (e.g., ELA+ALA+ELA)")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        HStack(spacing: 16) {
-                            Button("Create Sequence") {
-                                let skillName = sequenceName.isEmpty ? "\(selectedSkillType) - \(selectedDifficulty)" : sequenceName
-                                skillViewModel.addSkillSequence(to: section, name: skillName, difficulty: selectedDifficulty, sequenceSkills: sequenceSkills)
-                                dismiss()
-                            }
-                            .disabled(sequenceSkills.isEmpty)
-                            .padding()
-                            .background(sequenceSkills.isEmpty ? Color.gray : Color.green)
-                            .foregroundColor(.white)
-                            .cornerRadius(12)
-                            
-                            Button("Single Skill") {
-                                let skillName = "\(selectedSkillType) - \(selectedDifficulty)"
-                                skillViewModel.addSkill(to: section, name: skillName, difficulty: selectedDifficulty)
-                                dismiss()
-                            }
-                            .padding()
-                            .background(Color.blue)
-                            .foregroundColor(.white)
-                            .cornerRadius(12)
-                        }
-                        
-                        Button("Back to Difficulty") {
-                            showingSequenceInput = false
-                            sequenceSkills = ""
-                            sequenceName = ""
-                        }
-                        .foregroundColor(.blue)
-                        .padding()
+                Divider()
+                
+                // Skills List
+                List(filteredSkills, id: \.name) { skill in
+                    SkillRowView(skill: skill) {
+                        selectedSkill = skill
                     }
                 }
+                .listStyle(PlainListStyle())
+            }
+            .navigationTitle("Add Skill")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .sheet(item: $selectedSkill) { skill in
+            SkillConfirmationView(skill: skill, section: section) {
+                dismiss()
+            }
+        }
+    }
+}
+
+struct SkillRowView: View {
+    let skill: OfficialSkill
+    let onTap: () -> Void
+    
+    var body: some View {
+        Button(action: onTap) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(skill.name)
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                        .multilineTextAlignment(.leading)
+                    
+                    Spacer()
+                    
+                    Text(skill.difficulty)
+                        .font(.caption)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(difficultyColor)
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
+                }
+                
+                if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                    Text("Sequence: \(sequenceSkills)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Text(skill.category)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+    
+    private var difficultyColor: Color {
+        switch skill.difficulty {
+        case "Level Appropriate":
+            return .green
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
+        default:
+            return .gray
+        }
+    }
+}
+
+struct SkillConfirmationView: View {
+    let skill: OfficialSkill
+    let section: Section
+    let onDismiss: () -> Void
+    
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.dismiss) private var dismiss
+    
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 20) {
+                Text("Confirm Skill Addition")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Skill: \(skill.name)")
+                        .font(.headline)
+                    
+                    Text("Difficulty: \(skill.difficulty)")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Text("Category: \(skill.category)")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                        Text("Sequence: \(sequenceSkills)")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .padding()
+                .background(Color(.systemGray6))
+                .cornerRadius(12)
+                
+                Button("Add to Section") {
+                    let newSkill = Skill(context: section.managedObjectContext!)
+                    newSkill.id = UUID()
+                    newSkill.name = skill.name
+                    newSkill.difficulty = skill.difficulty
+                    newSkill.isSequence = skill.isSequence
+                    newSkill.sequenceSkills = skill.sequenceSkills
+                    newSkill.section = section
+                    
+                    do {
+                        try section.managedObjectContext?.save()
+                        onDismiss()
+                    } catch {
+                        print("Failed to save skill: \(error)")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(Color.blue)
+                .foregroundColor(.white)
+                .cornerRadius(12)
+                .padding(.horizontal)
                 
                 Spacer()
             }
             .padding()
-            .navigationTitle("Add Skill")
+            .navigationTitle("Confirm")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {

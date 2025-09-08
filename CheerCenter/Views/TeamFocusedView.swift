@@ -6,12 +6,12 @@ struct TeamFocusedView: View {
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
     
-    @FetchRequest private var athletes: FetchedResults<NSManagedObject>
+    @FetchRequest private var athletes: FetchedResults<Athlete>
     
     init(team: NSManagedObject) {
         self.team = team
         // Only fetch athletes for this specific team - no other data loaded
-        self._athletes = FetchRequest<NSManagedObject>(
+        self._athletes = FetchRequest<Athlete>(
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
             predicate: NSPredicate(format: "team == %@", team)
         )
@@ -80,7 +80,7 @@ struct TeamFocusedView: View {
                                         .font(.title2)
                                         .foregroundColor(.blue)
                                     
-                                    Text(athlete.value(forKey: "name") as? String ?? "Unnamed Athlete")
+                                    Text(athlete.name ?? "Unnamed Athlete")
                                         .font(.body)
                                     
                                     Spacer()

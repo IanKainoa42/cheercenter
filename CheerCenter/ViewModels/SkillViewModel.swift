@@ -117,6 +117,8 @@ class SkillViewModel: ObservableObject {
         newSkill.id = UUID()
         newSkill.name = skill.name
         newSkill.difficulty = skill.difficulty
+        newSkill.isSequence = skill.isSequence
+        newSkill.sequenceSkills = skill.sequenceSkills
         newSkill.section = skill.section
         
         // Add the athlete to the skill's athletes set
@@ -168,37 +170,55 @@ class SkillViewModel: ObservableObject {
         }
     }
     
-    func addSampleSkills(to section: Section) {
+    func addOfficialSkills(to section: Section, level: Int) {
         guard let sectionContext = section.managedObjectContext else {
             print("Error: Section has no managed object context")
             return
         }
         
-        let sampleSkills = [
-            ("Back Handspring", "Level Appropriate"),
-            ("Roundoff Back Handspring", "Advanced Level Appropriate"),
-            ("Standing Tuck", "Advanced Level Appropriate"),
-            ("Running Tuck", "Level Appropriate"),
-            ("Layout", "Elite Level Appropriate"),
-            ("Full Twist", "Elite Level Appropriate"),
-            ("Toe Touch", "Level Appropriate"),
-            ("Pike Jump", "Level Appropriate"),
-            ("Hurdler", "Level Appropriate"),
-            ("Scorpion", "Advanced Level Appropriate")
-        ]
+        let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
         
-        for (name, difficulty) in sampleSkills {
+        for officialSkill in officialSkills {
             let skill = Skill(context: sectionContext)
             skill.id = UUID()
-            skill.name = name
-            skill.difficulty = difficulty
+            skill.name = officialSkill.name
+            skill.difficulty = officialSkill.difficulty
+            skill.isSequence = officialSkill.isSequence
+            skill.sequenceSkills = officialSkill.sequenceSkills
             skill.section = section
         }
         
         do {
             try sectionContext.save()
+            print("Successfully added \(officialSkills.count) official Level \(level) skills")
         } catch {
-            print("Failed to save sample skills: \(error)")
+            print("Failed to save official skills: \(error)")
+        }
+    }
+    
+    func addAllOfficialSkills(to section: Section) {
+        guard let sectionContext = section.managedObjectContext else {
+            print("Error: Section has no managed object context")
+            return
+        }
+        
+        let allOfficialSkills = OfficialSkillsData.shared.getAllSkills()
+        
+        for officialSkill in allOfficialSkills {
+            let skill = Skill(context: sectionContext)
+            skill.id = UUID()
+            skill.name = officialSkill.name
+            skill.difficulty = officialSkill.difficulty
+            skill.isSequence = officialSkill.isSequence
+            skill.sequenceSkills = officialSkill.sequenceSkills
+            skill.section = section
+        }
+        
+        do {
+            try sectionContext.save()
+            print("Successfully added \(allOfficialSkills.count) official skills from all levels")
+        } catch {
+            print("Failed to save official skills: \(error)")
         }
     }
 }

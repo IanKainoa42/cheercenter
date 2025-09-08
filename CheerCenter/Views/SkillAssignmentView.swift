@@ -73,7 +73,7 @@ struct SkillAssignmentView: View {
                         .cornerRadius(8)
                     }
                     
-                    Text("\(skill.athletes?.count ?? 0) athletes assigned")
+                    Text("\(getTotalAthletesForSkill(skill)) athletes assigned")
                         .font(.caption)
                         .foregroundColor(.blue)
                 }
@@ -147,6 +147,35 @@ struct SkillAssignmentView: View {
                     }
                 }
             }
+        }
+    }
+    
+    private func getTotalAthletesForSkill(_ skill: Skill) -> Int {
+        guard let skillContext = skill.managedObjectContext,
+              let skillName = skill.name,
+              let section = skill.section else { return 0 }
+        
+        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+        request.predicate = NSPredicate(format: "name == %@ AND section == %@", skillName, section)
+        
+        do {
+            let allSkillInstances = try skillContext.fetch(request)
+            var uniqueAthletes = Set<NSManagedObjectID>()
+            
+            for skillInstance in allSkillInstances {
+                if let athletes = skillInstance.athletes {
+                    for athlete in athletes {
+                        if let athleteObj = athlete as? Athlete {
+                            uniqueAthletes.insert(athleteObj.objectID)
+                        }
+                    }
+                }
+            }
+            
+            return uniqueAthletes.count
+        } catch {
+            print("Failed to fetch skill instances: \(error)")
+            return 0
         }
     }
 }

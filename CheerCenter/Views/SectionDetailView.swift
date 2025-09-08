@@ -62,7 +62,7 @@ struct SectionDetailView: View {
                                         .background(difficultyColor(skillGroup.difficulty).opacity(0.2))
                                         .cornerRadius(4)
                                     
-                                    Text("\(skillGroup.count) athletes")
+                                    Text("\(getTotalAthletesForSkillGroup(skillGroup)) athletes")
                                         .font(.caption)
                                         .foregroundColor(.blue)
                                 }
@@ -99,8 +99,8 @@ struct SectionDetailView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Menu {
-                    Button("Add Sample Skills") {
-                        skillViewModel.addSampleSkills(to: section)
+                    Button("Add All Official Skills") {
+                        skillViewModel.addAllOfficialSkills(to: section)
                     }
                     .disabled(!skills.isEmpty)
                     
@@ -164,6 +164,21 @@ struct SectionDetailView: View {
                 skillViewModel.deleteSkill(skill)
             }
         }
+    }
+    
+    private func getTotalAthletesForSkillGroup(_ skillGroup: SkillGroup) -> Int {
+        // Count unique athletes across all skill instances in this group
+        var uniqueAthletes = Set<NSManagedObjectID>()
+        for skill in skillGroup.skills {
+            if let athletes = skill.athletes {
+                for athlete in athletes {
+                    if let athleteObj = athlete as? Athlete {
+                        uniqueAthletes.insert(athleteObj.objectID)
+                    }
+                }
+            }
+        }
+        return uniqueAthletes.count
     }
     
     private func difficultyColor(_ difficulty: String) -> Color {
