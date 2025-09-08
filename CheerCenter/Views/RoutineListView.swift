@@ -1,10 +1,12 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct RoutineListView: View {
     let team: NSManagedObject
     @StateObject private var routineViewModel = RoutineViewModel()
     @State private var showingEditRoutine = false
+    @State private var showingScoring = false
     
     @FetchRequest private var sections: FetchedResults<Section>
     @FetchRequest private var skills: FetchedResults<Skill>
@@ -45,17 +47,24 @@ struct RoutineListView: View {
                             
                             Spacer()
                             
-                            Menu {
-                                Button("Edit Routine") {
-                                    showingEditRoutine = true
+                            HStack(spacing: 12) {
+                                Button("View Scoring") {
+                                    showingScoring = true
                                 }
+                                .buttonStyle(.borderedProminent)
                                 
-                                Button("Delete Routine", role: .destructive) {
-                                    routineViewModel.deleteRoutine(routine)
+                                Menu {
+                                    Button("Edit Routine") {
+                                        showingEditRoutine = true
+                                    }
+                                    
+                                    Button("Delete Routine", role: .destructive) {
+                                        routineViewModel.deleteRoutine(routine)
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis.circle")
+                                        .font(.title2)
                                 }
-                            } label: {
-                                Image(systemName: "ellipsis.circle")
-                                    .font(.title2)
                             }
                         }
                         .padding(.horizontal)
@@ -124,6 +133,9 @@ struct RoutineListView: View {
             if let routine = team.value(forKey: "routine") as? Routine {
                 EditRoutineSheetView(routine: routine)
             }
+        }
+        .sheet(isPresented: $showingScoring) {
+            RoutineScoringView(team: team)
         }
     }
 }
