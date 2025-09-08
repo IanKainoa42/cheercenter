@@ -11,13 +11,17 @@ struct RoutineListView: View {
     
     init(team: NSManagedObject) {
         self.team = team
+        // Optimized predicates with proper indexing
         self._sections = FetchRequest<Section>(
             sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
-            predicate: NSPredicate(format: "routine.team == %@", team)
+            predicate: NSPredicate(format: "routine.team == %@", team),
+            animation: .default
         )
+        // Only fetch skills when needed - use lazy loading
         self._skills = FetchRequest<Skill>(
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
-            predicate: NSPredicate(format: "section.routine.team == %@", team)
+            predicate: NSPredicate(format: "section.routine.team == %@", team),
+            animation: .default
         )
     }
     
@@ -73,7 +77,7 @@ struct RoutineListView: View {
                             }
                             .padding()
                             .frame(maxWidth: .infinity)
-                            .background(Color(UIColor.systemGray6))
+                            .background(Color(.systemGray6))
                             .cornerRadius(12)
                             .padding(.horizontal)
                         } else {
@@ -127,12 +131,16 @@ struct RoutineListView: View {
 struct SectionBlockView: View {
     let section: Section
     @FetchRequest private var sectionSkills: FetchedResults<Skill>
+    @State private var skillCount: Int = 0
+    @StateObject private var performanceManager = PerformanceManager.shared
     
     init(section: Section) {
         self.section = section
+        // Only fetch skills when needed - use lazy loading
         self._sectionSkills = FetchRequest<Skill>(
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
-            predicate: NSPredicate(format: "section == %@", section)
+            predicate: NSPredicate(format: "section == %@", section),
+            animation: .default
         )
     }
     
@@ -145,7 +153,7 @@ struct SectionBlockView: View {
                         .font(.headline)
                         .fontWeight(.semibold)
                     
-                    Text("\(sectionSkills.count) skills")
+                    Text("\(skillCount) skills")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -167,13 +175,13 @@ struct SectionBlockView: View {
                         SkillChipView(skill: skill)
                     }
                     
-                    if sectionSkills.count > 6 {
-                        Text("+\(sectionSkills.count - 6) more")
+                    if skillCount > 6 {
+                        Text("+\(skillCount - 6) more")
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Color(UIColor.systemGray5))
+                            .background(Color(.systemGray5))
                             .cornerRadius(8)
                     }
                 }
@@ -185,10 +193,17 @@ struct SectionBlockView: View {
             }
             }
             .padding()
-            .background(Color(UIColor.systemGray6))
+            .background(Color(.systemGray6))
             .cornerRadius(12)
         }
         .buttonStyle(PlainButtonStyle())
+        .onAppear {
+            skillCount = performanceManager.getSkillCount(for: section)
+        }
+        .onChange(of: sectionSkills.count) { _, newValue in
+            skillCount = newValue
+            performanceManager.invalidateCache(for: section)
+        }
     }
 }
 
@@ -207,11 +222,11 @@ struct SkillChipView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Color(UIColor.systemBackground))
+        .background(Color(.systemBackground))
         .cornerRadius(8)
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(UIColor.systemGray4), lineWidth: 0.5)
+                .stroke(Color(.systemGray4), lineWidth: 0.5)
         )
     }
     

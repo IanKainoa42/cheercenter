@@ -7,20 +7,30 @@ struct EditSkillView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var skillName: String
     @State private var skillDifficulty: String
+    @State private var isNameCustomized: Bool = false
     @FocusState private var isTextFieldFocused: Bool
     
     init(skill: Skill) {
         self.skill = skill
         self._skillName = State(initialValue: skill.name ?? "")
         self._skillDifficulty = State(initialValue: skill.difficulty ?? "Level Appropriate")
+        // Check if the name has been customized (doesn't match the difficulty level)
+        self._isNameCustomized = State(initialValue: !isNameMatchingDifficulty(skill.name ?? "", skill.difficulty ?? "Level Appropriate"))
     }
     
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Skill Name")
-                        .font(.headline)
+                    HStack {
+                        Text("Skill Name")
+                            .font(.headline)
+                        
+                        Spacer()
+                        
+                        Toggle("Customize", isOn: $isNameCustomized)
+                            .font(.caption)
+                    }
                     
                     TextField("Enter skill name", text: $skillName)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
@@ -28,6 +38,10 @@ struct EditSkillView: View {
                         .focused($isTextFieldFocused)
                         .onSubmit {
                             saveChanges()
+                        }
+                        .onChange(of: skillName) { _, _ in
+                            // Mark as customized when user types
+                            isNameCustomized = true
                         }
                 }
                 
@@ -41,6 +55,12 @@ struct EditSkillView: View {
                         }
                     }
                     .pickerStyle(SegmentedPickerStyle())
+                    .onChange(of: skillDifficulty) { _, newDifficulty in
+                        // Only auto-update name if it hasn't been customized
+                        if !isNameCustomized {
+                            skillName = getDefaultNameForDifficulty(newDifficulty)
+                        }
+                    }
                 }
                 
                 Spacer()
@@ -75,15 +95,31 @@ struct EditSkillView: View {
         let trimmedName = skillName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return }
         
-        skill.name = trimmedName
-        skill.difficulty = skillDifficulty
-        
-        do {
-            try skill.managedObjectContext?.save()
-            dismiss()
-        } catch {
-            print("Failed to save skill: \(error)")
+        // Use the SkillViewModel's update method for better performance
+        skillViewModel.updateSkill(skill, name: trimmedName, difficulty: skillDifficulty, isNameCustomized: isNameCustomized)
+        dismiss()
+    }
+    
+    // MARK: - Helper Functions
+    
+    /// Get the default name for a given difficulty level
+    private func getDefaultNameForDifficulty(_ difficulty: String) -> String {
+        switch difficulty {
+        case "Level Appropriate":
+            return "Level Appropriate Skill"
+        case "Advanced Level Appropriate":
+            return "Advanced Level Appropriate Skill"
+        case "Elite Level Appropriate":
+            return "Elite Level Appropriate Skill"
+        default:
+            return difficulty
         }
+    }
+    
+    /// Check if the current name matches the difficulty level (i.e., hasn't been customized)
+    private func isNameMatchingDifficulty(_ name: String, _ difficulty: String) -> Bool {
+        let expectedName = getDefaultNameForDifficulty(difficulty)
+        return name == expectedName
     }
 }
 

@@ -6,23 +6,31 @@ class SkillViewModel: ObservableObject {
     @Published var newSkillDifficulty = "Level Appropriate"
     
     private let context = PersistenceController.shared.container.viewContext
+    private let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
+    
+    init() {
+        // Configure background context for better performance
+        backgroundContext.automaticallyMergesChangesFromParent = true
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+    }
     
     let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
     
     func addSkill(to section: Section, name: String, difficulty: String) {
         guard !name.isEmpty else { return }
         
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let skill = Skill(context: backgroundContext)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let skill = Skill(context: self.backgroundContext)
             skill.id = UUID()
             skill.name = name
             skill.difficulty = difficulty
             skill.isSequence = false
-            skill.section = backgroundContext.object(with: section.objectID) as? Section
+            skill.section = self.backgroundContext.object(with: section.objectID) as? Section
             
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
                 DispatchQueue.main.async {
                     self.newSkillName = ""
                     self.newSkillDifficulty = "Level Appropriate"
@@ -37,18 +45,19 @@ class SkillViewModel: ObservableObject {
     func addSkillSequence(to section: Section, name: String, difficulty: String, sequenceSkills: String) {
         guard !name.isEmpty, !sequenceSkills.isEmpty else { return }
         
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let skill = Skill(context: backgroundContext)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let skill = Skill(context: self.backgroundContext)
             skill.id = UUID()
             skill.name = name
             skill.difficulty = difficulty
             skill.isSequence = true
             skill.sequenceSkills = sequenceSkills
-            skill.section = backgroundContext.object(with: section.objectID) as? Section
+            skill.section = self.backgroundContext.object(with: section.objectID) as? Section
             
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
                 DispatchQueue.main.async {
                     self.newSkillName = ""
                     self.newSkillDifficulty = "Level Appropriate"
@@ -80,13 +89,14 @@ class SkillViewModel: ObservableObject {
     }
     
     func deleteSkill(_ skill: Skill) {
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let skillToDelete = backgroundContext.object(with: skill.objectID) as? Skill
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let skillToDelete = self.backgroundContext.object(with: skill.objectID) as? Skill
             if let skillToDelete = skillToDelete {
-                backgroundContext.delete(skillToDelete)
+                self.backgroundContext.delete(skillToDelete)
                 do {
-                    try backgroundContext.save()
+                    try self.backgroundContext.save()
                 } catch {
                     print("Failed to save context: \(error)")
                 }
@@ -171,54 +181,82 @@ class SkillViewModel: ObservableObject {
     }
     
     func addOfficialSkills(to section: Section, level: Int) {
-        guard let sectionContext = section.managedObjectContext else {
-            print("Error: Section has no managed object context")
-            return
-        }
-        
         let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
-        
-        for officialSkill in officialSkills {
-            let skill = Skill(context: sectionContext)
-            skill.id = UUID()
-            skill.name = officialSkill.name
-            skill.difficulty = officialSkill.difficulty
-            skill.isSequence = officialSkill.isSequence
-            skill.sequenceSkills = officialSkill.sequenceSkills
-            skill.section = section
-        }
-        
-        do {
-            try sectionContext.save()
-            print("Successfully added \(officialSkills.count) official Level \(level) skills")
-        } catch {
-            print("Failed to save official skills: \(error)")
+        addSkillsBatch(to: section, skills: officialSkills, level: level)
+    }
+    
+    private func addSkillsBatch(to section: Section, skills: [OfficialSkill], level: Int) {
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let sectionInContext = self.backgroundContext.object(with: section.objectID) as? Section
+            guard let sectionInContext = sectionInContext else {
+                print("Error: Could not get section in background context")
+                return
+            }
+            
+            // Create all skills in batch
+            for officialSkill in skills {
+                let skill = Skill(context: self.backgroundContext)
+                skill.id = UUID()
+                skill.name = officialSkill.name
+                skill.difficulty = officialSkill.difficulty
+                skill.isSequence = officialSkill.isSequence
+                skill.sequenceSkills = officialSkill.sequenceSkills
+                skill.section = sectionInContext
+            }
+            
+            do {
+                try self.backgroundContext.save()
+                print("Successfully added \(skills.count) official Level \(level) skills")
+            } catch {
+                print("Failed to save official skills: \(error)")
+            }
         }
     }
     
     func addAllOfficialSkills(to section: Section) {
-        guard let sectionContext = section.managedObjectContext else {
-            print("Error: Section has no managed object context")
-            return
-        }
-        
         let allOfficialSkills = OfficialSkillsData.shared.getAllSkills()
-        
-        for officialSkill in allOfficialSkills {
-            let skill = Skill(context: sectionContext)
-            skill.id = UUID()
-            skill.name = officialSkill.name
-            skill.difficulty = officialSkill.difficulty
-            skill.isSequence = officialSkill.isSequence
-            skill.sequenceSkills = officialSkill.sequenceSkills
-            skill.section = section
+        addSkillsBatch(to: section, skills: allOfficialSkills, level: 0) // 0 indicates all levels
+    }
+    
+    /// Update skill with automatic name synchronization
+    func updateSkill(_ skill: Skill, name: String, difficulty: String, isNameCustomized: Bool = false) {
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let skillInContext = self.backgroundContext.object(with: skill.objectID) as? Skill
+            guard let skillToUpdate = skillInContext else { return }
+            
+            // Update difficulty
+            skillToUpdate.difficulty = difficulty
+            
+            // Update name - either use provided name or auto-generate based on difficulty
+            if isNameCustomized {
+                skillToUpdate.name = name
+            } else {
+                skillToUpdate.name = self.getDefaultNameForDifficulty(difficulty)
+            }
+            
+            do {
+                try self.backgroundContext.save()
+            } catch {
+                print("Failed to update skill: \(error)")
+            }
         }
-        
-        do {
-            try sectionContext.save()
-            print("Successfully added \(allOfficialSkills.count) official skills from all levels")
-        } catch {
-            print("Failed to save official skills: \(error)")
+    }
+    
+    /// Get the default name for a given difficulty level
+    private func getDefaultNameForDifficulty(_ difficulty: String) -> String {
+        switch difficulty {
+        case "Level Appropriate":
+            return "Level Appropriate Skill"
+        case "Advanced Level Appropriate":
+            return "Advanced Level Appropriate Skill"
+        case "Elite Level Appropriate":
+            return "Elite Level Appropriate Skill"
+        default:
+            return difficulty
         }
     }
 }

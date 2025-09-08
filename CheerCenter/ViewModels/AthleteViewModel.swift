@@ -6,7 +6,14 @@ class AthleteViewModel: ObservableObject {
     @Published var newAthleteName = ""
     
     private let context = PersistenceController.shared.container.viewContext
+    private let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
     private var team: NSManagedObject?
+    
+    init() {
+        // Configure background context for better performance
+        backgroundContext.automaticallyMergesChangesFromParent = true
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+    }
     
     func setTeam(_ team: NSManagedObject) {
         self.team = team
@@ -15,15 +22,16 @@ class AthleteViewModel: ObservableObject {
     func addAthlete() {
         guard !newAthleteName.isEmpty, let team = team else { return }
         
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: backgroundContext)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: self.backgroundContext)
             athlete.setValue(UUID(), forKey: "id")
             athlete.setValue(self.newAthleteName, forKey: "name")
-            athlete.setValue(backgroundContext.object(with: team.objectID), forKey: "team")
+            athlete.setValue(self.backgroundContext.object(with: team.objectID), forKey: "team")
             
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
                 DispatchQueue.main.async {
                     self.newAthleteName = ""
                     self.showingAddAthlete = false
@@ -35,12 +43,13 @@ class AthleteViewModel: ObservableObject {
     }
     
     func deleteAthlete(_ athlete: NSManagedObject) {
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let athleteToDelete = backgroundContext.object(with: athlete.objectID)
-            backgroundContext.delete(athleteToDelete)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let athleteToDelete = self.backgroundContext.object(with: athlete.objectID)
+            self.backgroundContext.delete(athleteToDelete)
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
             } catch {
                 print("Failed to save context: \(error)")
             }

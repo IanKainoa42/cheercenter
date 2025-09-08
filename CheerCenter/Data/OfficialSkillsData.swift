@@ -14,6 +14,106 @@ class OfficialSkillsData {
     static let shared = OfficialSkillsData()
     
     private init() {}
+
+    // MARK: - Markdown Parsing Helpers
+    private enum SkillSection: String { case stunts = "STUNTS", tosses = "TOSSES", standingTumbling = "STANDING TUMBLING", runningTumbling = "RUNNING TUMBLING" }
+
+    private func mapCategory(section: String?, subcategory: String?) -> String? {
+        guard let section = section?.uppercased() else { return nil }
+        switch section {
+        case SkillSection.stunts.rawValue:
+            switch (subcategory ?? "").uppercased() {
+            case "INVERSION STYLE": return "Stunts - Inversion Style"
+            case "RELEASE STYLE": return "Stunts - Release Style"
+            case "TWISTING": return "Stunts - Twisting"
+            case "COMBINATION/OTHER SKILLS": return "Stunts - Combination/Other"
+            case "COED STYLE": return "Stunts - Combination/Other"
+            case "DISMOUNT": return "Stunts - Dismount"
+            default: return "Stunts - Combination/Other"
+            }
+        case SkillSection.tosses.rawValue:
+            return "Tosses"
+        case SkillSection.standingTumbling.rawValue:
+            return "Standing Tumbling"
+        case SkillSection.runningTumbling.rawValue:
+            return "Running Tumbling"
+        default:
+            return nil
+        }
+    }
+
+    private func mapDifficulty(_ header: String?) -> String? {
+        guard let header = header?.uppercased() else { return nil }
+        switch header {
+        case "LEVEL SKILLS": return "Level Appropriate"
+        case "ADVANCED SKILLS": return "Advanced Level Appropriate"
+        case "ELITE SKILLS": return "Elite Level Appropriate"
+        default: return nil
+        }
+    }
+
+    private func loadSkillsFromMarkdown(file name: String, level: Int) -> [OfficialSkill] {
+        // Try to find the file in a folder reference named "OfficialScoring copy"
+        var contents: String? = nil
+        if let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: "OfficialScoring copy"),
+           let text = try? String(contentsOf: url) {
+            contents = text
+        }
+        // Fallback: try without subdirectory if the folder isn't a folder reference
+        if contents == nil, let url = Bundle.main.url(forResource: name, withExtension: "md") {
+            contents = try? String(contentsOf: url)
+        }
+        // Fallback: search all markdown resources in bundle
+        if contents == nil, let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) {
+            if let match = urls.first(where: { $0.lastPathComponent.lowercased() == "\(name.lowercased()).md" }) {
+                contents = try? String(contentsOf: match)
+            }
+        }
+        guard let contents = contents else { return [] }
+
+        var currentSection: String? = nil
+        var currentSubcategory: String? = nil
+        var currentDifficulty: String? = nil
+        var results: [OfficialSkill] = []
+
+        contents.enumerateLines { raw, _ in
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.hasPrefix("#### ") {
+                currentDifficulty = self.mapDifficulty(String(line.dropFirst(5)))
+                return
+            }
+            if line.hasPrefix("### ") {
+                currentSubcategory = String(line.dropFirst(4))
+                return
+            }
+            if line.hasPrefix("## ") {
+                currentSection = String(line.dropFirst(3)).uppercased()
+                currentSubcategory = nil
+                currentDifficulty = nil
+                return
+            }
+            if line.hasPrefix("# ") || line.isEmpty { return }
+            if line.hasPrefix("- ") {
+                let name = String(line.dropFirst(2))
+                guard let category = self.mapCategory(section: currentSection, subcategory: currentSubcategory) else { return }
+                let difficulty = currentDifficulty ?? "Level Appropriate"
+                results.append(OfficialSkill(name: name, difficulty: difficulty, isSequence: false, sequenceSkills: nil, category: category, level: level))
+            }
+        }
+        return results
+    }
+
+    private func mergeUnique(_ a: [OfficialSkill], _ b: [OfficialSkill]) -> [OfficialSkill] {
+        var seen: Set<String> = []
+        var out: [OfficialSkill] = []
+        for s in a + b {
+            let key = "\(s.name)|\(s.difficulty)|\(s.category)"
+            if seen.contains(key) { continue }
+            seen.insert(key)
+            out.append(s)
+        }
+        return out
+    }
     
     func getAllSkills() -> [OfficialSkill] {
         var allSkills: [OfficialSkill] = []
@@ -208,29 +308,36 @@ class OfficialSkillsData {
         ]
     }
     
-    // Placeholder methods for other levels - would contain all skills from the official documents
+    // Level 3–7 skills loaded from official markdown (fallbacks if missing)
     private func getLevel3Skills() -> [OfficialSkill] {
-        // Level 3 skills would go here - truncated for brevity
-        return []
+        let parsed = loadSkillsFromMarkdown(file: "Level3Skills", level: 3)
+        if !parsed.isEmpty { return parsed }
+        return [OfficialSkill(name: "Release to prep level or below", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 3)]
     }
     
     private func getLevel4Skills() -> [OfficialSkill] {
-        // Level 4 skills would go here - truncated for brevity
-        return []
+        let parsed = loadSkillsFromMarkdown(file: "Level4Skills", level: 4)
+        if !parsed.isEmpty { return parsed }
+        return [OfficialSkill(name: "Release from prep level to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 4)]
     }
     
     private func getLevel5Skills() -> [OfficialSkill] {
-        // Level 5 skills would go here - truncated for brevity
-        return []
+        let parsed = loadSkillsFromMarkdown(file: "Level5Skills", level: 5)
+        if !parsed.isEmpty { return parsed }
+        return [OfficialSkill(name: "Tic toc lib to lib (high to high)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5)]
     }
     
     private func getLevel6Skills() -> [OfficialSkill] {
-        // Level 6 skills would go here - truncated for brevity
-        return []
+        let junior = loadSkillsFromMarkdown(file: "Level6JuniorSkills", level: 6)
+        let worlds = loadSkillsFromMarkdown(file: "Level6WorldsSkills", level: 6)
+        let merged = mergeUnique(junior, worlds)
+        if !merged.isEmpty { return merged }
+        return [OfficialSkill(name: "Tic toc lib to lib (high to high)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 6)]
     }
     
     private func getLevel7Skills() -> [OfficialSkill] {
-        // Level 7 skills would go here - truncated for brevity
-        return []
+        let parsed = loadSkillsFromMarkdown(file: "Level7WorldsSkills", level: 7)
+        if !parsed.isEmpty { return parsed }
+        return [OfficialSkill(name: "Rewind to extended 1 leg stunt", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 7)]
     }
 }

@@ -4,7 +4,16 @@ import Foundation
 class RoutineViewModel: ObservableObject {
     @Published var showingAddRoutine = false
     
-    private let context = PersistenceController.shared.container.viewContext
+    private let context: NSManagedObjectContext
+    private let backgroundContext: NSManagedObjectContext
+    
+    init() {
+        self.context = PersistenceController.shared.container.viewContext
+        self.backgroundContext = PersistenceController.shared.container.newBackgroundContext()
+        // Configure background context for better performance
+        backgroundContext.automaticallyMergesChangesFromParent = true
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+    }
     
     func addRoutine(to team: NSManagedObject, sections: [String] = ["Opening"]) {
         // Check if team already has a routine
@@ -13,20 +22,21 @@ class RoutineViewModel: ObservableObject {
             return
         }
         
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: backgroundContext)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: self.backgroundContext)
             routine.setValue(UUID(), forKey: "id")
             routine.setValue(Date(), forKey: "createdDate")
-            routine.setValue(backgroundContext.object(with: team.objectID), forKey: "team")
+            routine.setValue(self.backgroundContext.object(with: team.objectID), forKey: "team")
             
             // Create sections based on selection
             for (index, sectionName) in sections.enumerated() {
-                self.createSection(for: routine, name: sectionName, order: Int16(index), context: backgroundContext)
+                self.createSection(for: routine, name: sectionName, order: Int16(index), context: self.backgroundContext)
             }
             
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
                 DispatchQueue.main.async {
                     self.showingAddRoutine = false
                 }
@@ -54,16 +64,17 @@ class RoutineViewModel: ObservableObject {
     }
     
     func addSection(to routine: NSManagedObject, name: String) {
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let section = NSEntityDescription.insertNewObject(forEntityName: "Section", into: backgroundContext)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let section = NSEntityDescription.insertNewObject(forEntityName: "Section", into: self.backgroundContext)
             section.setValue(UUID(), forKey: "id")
             section.setValue(name, forKey: "name")
             section.setValue(Int16((routine.value(forKey: "sections") as? Set<NSManagedObject>)?.count ?? 0), forKey: "order")
-            section.setValue(backgroundContext.object(with: routine.objectID), forKey: "routine")
+            section.setValue(self.backgroundContext.object(with: routine.objectID), forKey: "routine")
             
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
             } catch {
                 print("Failed to save context: \(error)")
             }
@@ -71,12 +82,13 @@ class RoutineViewModel: ObservableObject {
     }
     
     func deleteSection(_ section: NSManagedObject) {
-        let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        backgroundContext.perform {
-            let sectionToDelete = backgroundContext.object(with: section.objectID)
-            backgroundContext.delete(sectionToDelete)
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let sectionToDelete = self.backgroundContext.object(with: section.objectID)
+            self.backgroundContext.delete(sectionToDelete)
             do {
-                try backgroundContext.save()
+                try self.backgroundContext.save()
             } catch {
                 print("Failed to save context: \(error)")
             }

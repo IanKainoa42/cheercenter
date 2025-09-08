@@ -48,7 +48,7 @@ struct EditStuntGroupView: View {
                             Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
                         }
                     }
-                    .onChange(of: selectedFlyer) { newFlyer in
+                    .onChange(of: selectedFlyer) { _, newFlyer in
                         if let flyer = newFlyer {
                             groupName = flyer.value(forKey: "name") as? String ?? "Unknown Flyer"
                         } else {
