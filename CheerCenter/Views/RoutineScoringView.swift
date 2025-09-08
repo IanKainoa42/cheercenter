@@ -7,6 +7,11 @@ struct RoutineScoringView: View {
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
     
+    private var teamSize: Int {
+        guard let athletes = team.value(forKey: "athletes") as? Set<NSManagedObject> else { return 12 }
+        return athletes.count
+    }
+    
     var body: some View {
         NavigationView {
             ScrollView {
@@ -18,7 +23,7 @@ struct RoutineScoringView: View {
                     
                     // Category Breakdown
                     if let score = scoringEngine.currentScore {
-                        CategoryBreakdownView(score: score)
+                        CategoryBreakdownView(score: score, teamSize: teamSize)
                     }
                     
                     // Coaching Guidance
@@ -87,6 +92,7 @@ struct OverallScoreCard: View {
 
 struct CategoryBreakdownView: View {
     let score: RoutineScore
+    let teamSize: Int
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -94,11 +100,11 @@ struct CategoryBreakdownView: View {
                 .font(.title2)
                 .fontWeight(.bold)
             
-            CategoryScoreRow(title: "Standing Tumbling", score: score.standingTumbling)
-            CategoryScoreRow(title: "Running Tumbling", score: score.runningTumbling)
-            CategoryScoreRow(title: "Stunts", score: score.stunts)
-            CategoryScoreRow(title: "Tosses", score: score.tosses)
-            CategoryScoreRow(title: "Jumps", score: score.jumps)
+            CategoryScoreRow(title: "Standing Tumbling", score: score.standingTumbling, teamSize: teamSize)
+            CategoryScoreRow(title: "Running Tumbling", score: score.runningTumbling, teamSize: teamSize)
+            CategoryScoreRow(title: "Stunts", score: score.stunts, teamSize: teamSize)
+            CategoryScoreRow(title: "Tosses", score: score.tosses, teamSize: teamSize)
+            CategoryScoreRow(title: "Jumps", score: score.jumps, teamSize: teamSize)
         }
         .padding()
         .background(Color(UIColor.systemGray6))
@@ -109,9 +115,10 @@ struct CategoryBreakdownView: View {
 struct CategoryScoreRow: View {
     let title: String
     let score: CategoryScore
+    let teamSize: Int
     
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             HStack {
                 Text(title)
                     .font(.headline)
@@ -119,37 +126,14 @@ struct CategoryScoreRow: View {
                 
                 Spacer()
                 
-                Text(score.status)
-                    .font(.caption)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(statusColor.opacity(0.2))
+                Text("\(String(format: "%.1f", score.total))/\(String(format: "%.1f", score.maxTotal))")
+                    .font(.headline)
+                    .fontWeight(.bold)
                     .foregroundColor(statusColor)
-                    .cornerRadius(8)
             }
             
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Difficulty: \(String(format: "%.1f", score.difficulty))/\(String(format: "%.1f", score.maxDifficulty))")
-                        .font(.caption)
-                    Text("DoD: \(String(format: "%.1f", score.degreeOfDifficulty))/\(String(format: "%.1f", score.maxDegreeOfDifficulty))")
-                        .font(.caption)
-                }
-                
-                Spacer()
-                
-                VStack(alignment: .trailing) {
-                    Text("\(String(format: "%.1f", score.total))/\(String(format: "%.1f", score.maxTotal))")
-                        .font(.headline)
-                        .fontWeight(.bold)
-                    Text("\(String(format: "%.0f", score.percentage))%")
-                        .font(.caption)
-                        .foregroundColor(statusColor)
-                }
-            }
-            
-            ProgressView(value: score.total, total: score.maxTotal)
-                .progressViewStyle(LinearProgressViewStyle(tint: statusColor))
+            // Magazine-style visual breakdown
+            MagazineStyleBreakdown(title: title, score: score, teamSize: teamSize)
         }
         .padding()
         .background(Color(UIColor.systemBackground))
@@ -160,6 +144,356 @@ struct CategoryScoreRow: View {
         if score.isMaximized { return .green }
         if score.needsImprovement { return .red }
         return .orange
+    }
+}
+
+struct MagazineStyleBreakdown: View {
+    let title: String
+    let score: CategoryScore
+    let teamSize: Int
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if title == "Standing Tumbling" {
+                StandingTumblingMagazine(score: score, teamSize: teamSize)
+            } else if title == "Running Tumbling" {
+                RunningTumblingMagazine(score: score, teamSize: teamSize)
+            } else if title == "Stunts" {
+                StuntsMagazine(score: score, teamSize: teamSize)
+            } else if title == "Tosses" {
+                TossesMagazine(score: score, teamSize: teamSize)
+            } else if title == "Jumps" {
+                JumpsMagazine(score: score, teamSize: teamSize)
+            }
+        }
+    }
+}
+
+struct StandingTumblingMagazine: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        // Simplified thresholds calculation
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // Difficulty Requirements
+            Text("Difficulty Requirements:")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+            
+            HStack(spacing: 4) {
+                Text("3.0 pts:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 3.0 ? thresholds.most : Int(score.difficulty >= 2.5 ? Double(thresholds.majority) * (score.difficulty - 1.5) / 1.0 : 0),
+                    total: thresholds.most,
+                    color: score.difficulty >= 3.0 ? .green : .orange
+                )
+                
+                Text("MOST level skills")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                Text("2.5 pts:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 2.5 ? thresholds.majority : Int(score.difficulty > 1.5 ? Double(thresholds.majority) * (score.difficulty - 1.5) / 1.0 : 0),
+                    total: thresholds.majority,
+                    color: score.difficulty >= 2.5 ? .green : .orange
+                )
+                
+                Text("MAJORITY level skills")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            Divider()
+            
+            // DoD Requirements
+            Text("Degree of Difficulty (up to 1.0):")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+            
+            HStack(spacing: 4) {
+                Text("Pass 1:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.degreeOfDifficulty >= 0.4 ? thresholds.majority : Int(Double(thresholds.majority) * min(score.degreeOfDifficulty / 0.4, 1.0)),
+                    total: thresholds.majority,
+                    color: score.degreeOfDifficulty >= 0.4 ? .green : .blue
+                )
+                
+                Text("MAJORITY adv/elite (0.4)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                Text("Pass 2:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.degreeOfDifficulty >= 1.0 ? thresholds.most : Int(Double(thresholds.most) * max(0, min((score.degreeOfDifficulty - 0.4) / 0.6, 1.0))),
+                    total: thresholds.most,
+                    color: score.degreeOfDifficulty >= 1.0 ? .green : .blue
+                )
+                
+                Text("MOST elite (0.6)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct RunningTumblingMagazine: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Difficulty (same as Standing):")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+            
+            HStack(spacing: 4) {
+                Text("DoD:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: Int(Double(thresholds.most) * min(score.degreeOfDifficulty / 0.5, 0.6)),
+                    total: thresholds.most,
+                    color: .blue
+                )
+                
+                Text("MOST elite (0.5)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                Text("Max:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: Int(Double(thresholds.max) * min(max(0, score.degreeOfDifficulty - 0.5) / 0.5, 1.0)),
+                    total: thresholds.max,
+                    color: .purple
+                )
+                
+                Text("MAX adv/elite (0.5)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct StuntsMagazine: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Difficulty (different skills needed):")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+            
+            HStack(spacing: 4) {
+                Text("4.5:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                SkillCountMagazine(
+                    filled: score.difficulty >= 4.5 ? 4 : Int((score.difficulty - 3.5) / 0.5 * 2 + 2),
+                    total: 4,
+                    color: score.difficulty >= 4.5 ? .green : .orange
+                )
+                
+                Text("4 diff level by MOST")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                Text("DoD:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                SkillCountMagazine(
+                    filled: Int(min(score.degreeOfDifficulty / 0.2, 4.0)),
+                    total: 4,
+                    color: .blue
+                )
+                
+                Text("4 diff adv/elite by MOST")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct TossesMagazine: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Text("2.0:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 2.0 ? thresholds.majority : 0,
+                    total: thresholds.majority,
+                    color: score.difficulty >= 2.0 ? .green : .orange
+                )
+                
+                Text("MAJORITY level in same section")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                Text("1.5:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 1.5 ? thresholds.majority : 0,
+                    total: thresholds.majority,
+                    color: score.difficulty >= 1.5 ? .green : .orange
+                )
+                
+                Text("MAJORITY level anywhere")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct JumpsMagazine: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Text("2.0:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 2.0 ? thresholds.max : 0,
+                    total: thresholds.max,
+                    color: score.difficulty >= 2.0 ? .green : .orange
+                )
+                
+                Text("MAX: 3 connected OR 2+1 advanced")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct BulletMagazine: View {
+    let filled: Int
+    let total: Int
+    let color: Color
+    
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<total, id: \.self) { index in
+                Circle()
+                    .fill(index < filled ? color : Color.gray.opacity(0.3))
+                    .frame(width: 6, height: 6)
+            }
+        }
+    }
+}
+
+struct SkillCountMagazine: View {
+    let filled: Int
+    let total: Int
+    let color: Color
+    
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<total, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(index < filled ? color : Color.gray.opacity(0.3))
+                    .frame(width: 12, height: 8)
+            }
+        }
     }
 }
 
