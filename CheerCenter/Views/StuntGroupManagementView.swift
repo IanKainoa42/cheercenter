@@ -8,8 +8,7 @@ struct StuntGroupManagementView: View {
     @State private var showingAddStuntGroup = false
     
     var body: some View {
-        NavigationView {
-            VStack {
+        VStack {
                 if stuntGroupViewModel.getStuntGroups(for: team).isEmpty {
                     VStack(spacing: 20) {
                         Image(systemName: "person.3.fill")
@@ -32,11 +31,16 @@ struct StuntGroupManagementView: View {
                     }
                     .padding()
                 } else {
-                    List {
-                        ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
-                            StuntGroupRowView(stuntGroup: stuntGroup, team: team)
+                    VStack(spacing: 16) {
+                        // Summary view
+                        StuntGroupSummaryView(team: team)
+                        
+                        List {
+                            ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
+                                StuntGroupRowView(stuntGroup: stuntGroup, team: team)
+                            }
+                            .onDelete(perform: deleteStuntGroups)
                         }
-                        .onDelete(perform: deleteStuntGroups)
                     }
                 }
             }
@@ -59,7 +63,6 @@ struct StuntGroupManagementView: View {
                 AddStuntGroupView(team: team)
                     .environmentObject(stuntGroupViewModel)
             }
-        }
     }
     
     private func deleteStuntGroups(offsets: IndexSet) {
@@ -75,77 +78,236 @@ struct StuntGroupRowView: View {
     let team: NSManagedObject
     @State private var showingEditSheet = false
     
+    // Define all possible positions with their display properties
+    private let positions = [
+        ("flyer", "Flyer", "person.fill", Color.blue),
+        ("spotter", "Spotter", "person.fill", Color.green),
+        ("mainBase", "Main Base", "person.fill", Color.orange),
+        ("sideBase", "Side Base", "person.fill", Color.purple),
+        ("frontSpot", "Front Spot", "person.fill", Color.red)
+    ]
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(stuntGroup.value(forKey: "name") as? String ?? "Unnamed Group")
                         .font(.headline)
-                    if let flyer = stuntGroup.value(forKey: "flyer") as? NSManagedObject {
-                        Text("Flyer: \(flyer.value(forKey: "name") as? String ?? "Unknown")")
-                            .font(.caption)
-                            .foregroundColor(.blue)
-                    }
+                    
+                    // Show completion status
+                    let filledPositions = positions.filter { position in
+                        stuntGroup.value(forKey: position.0) as? NSManagedObject != nil
+                    }.count
+                    
+                    Text("\(filledPositions)/\(positions.count) positions filled")
+                        .font(.caption)
+                        .foregroundColor(filledPositions == positions.count ? .green : .orange)
                 }
                 Spacer()
                 Button("Edit") {
                     showingEditSheet = true
                 }
                 .font(.caption)
+                .buttonStyle(.bordered)
             }
             
-            VStack(alignment: .leading, spacing: 4) {
-                if let spotter = stuntGroup.value(forKey: "spotter") as? NSManagedObject {
-                    HStack {
-                        Image(systemName: "person.fill")
-                            .foregroundColor(.green)
-                        Text("Spotter: \(spotter.value(forKey: "name") as? String ?? "Unknown")")
-                            .font(.caption)
-                    }
-                }
-                
-                if let mainBase = stuntGroup.value(forKey: "mainBase") as? NSManagedObject {
-                    HStack {
-                        Image(systemName: "person.fill")
-                            .foregroundColor(.orange)
-                        Text("Main Base: \(mainBase.value(forKey: "name") as? String ?? "Unknown")")
-                            .font(.caption)
-                    }
-                }
-                
-                if let sideBase = stuntGroup.value(forKey: "sideBase") as? NSManagedObject {
-                    HStack {
-                        Image(systemName: "person.fill")
-                            .foregroundColor(.purple)
-                        Text("Side Base: \(sideBase.value(forKey: "name") as? String ?? "Unknown")")
-                            .font(.caption)
-                    }
-                }
-                
-                if let frontSpot = stuntGroup.value(forKey: "frontSpot") as? NSManagedObject {
-                    HStack {
-                        Image(systemName: "person.fill")
-                            .foregroundColor(.red)
-                        Text("Front Spot: \(frontSpot.value(forKey: "name") as? String ?? "Unknown")")
-                            .font(.caption)
-                    }
+            // Show all positions with clear visual indicators
+            LazyVGrid(columns: [
+                GridItem(.flexible()),
+                GridItem(.flexible())
+            ], spacing: 8) {
+                ForEach(positions, id: \.0) { position in
+                    PositionSlotView(
+                        positionKey: position.0,
+                        positionName: position.1,
+                        iconName: position.2,
+                        color: position.3,
+                        stuntGroup: stuntGroup
+                    )
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(12)
         .sheet(isPresented: $showingEditSheet) {
             EditStuntGroupView(stuntGroup: stuntGroup, team: team)
         }
     }
 }
 
-#Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let team = NSManagedObject(context: context)
-    team.setValue(UUID(), forKey: "id")
-    team.setValue("Sample Team", forKey: "name")
-    team.setValue(Date(), forKey: "createdDate")
+struct PositionSlotView: View {
+    let positionKey: String
+    let positionName: String
+    let iconName: String
+    let color: Color
+    let stuntGroup: NSManagedObject
     
-    return StuntGroupManagementView(team: team)
-        .environmentObject(StuntGroupViewModel())
+    private var athlete: NSManagedObject? {
+        stuntGroup.value(forKey: positionKey) as? NSManagedObject
+    }
+    
+    private var isFilled: Bool {
+        athlete != nil
+    }
+    
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Image(systemName: isFilled ? iconName : "person.slash")
+                    .foregroundColor(isFilled ? color : .red)
+                    .font(.system(size: 16, weight: .medium))
+                
+                Text(positionName)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(isFilled ? .primary : .secondary)
+                
+                Spacer()
+            }
+            
+            if let athlete = athlete {
+                Text(athlete.value(forKey: "name") as? String ?? "Unknown")
+                    .font(.caption2)
+                    .foregroundColor(color)
+                    .lineLimit(1)
+            } else {
+                Text("Missing")
+                    .font(.caption2)
+                    .foregroundColor(.red)
+                    .italic()
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isFilled ? color.opacity(0.1) : Color.red.opacity(0.1))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(isFilled ? color.opacity(0.3) : Color.red.opacity(0.3), lineWidth: 1)
+        )
+    }
 }
+
+struct StuntGroupSummaryView: View {
+    let team: NSManagedObject
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+    
+    private let positions = ["flyer", "spotter", "mainBase", "sideBase", "frontSpot"]
+    
+    private var stuntGroups: [NSManagedObject] {
+        stuntGroupViewModel.getStuntGroups(for: team)
+    }
+    
+    private var totalPositions: Int {
+        stuntGroups.count * positions.count
+    }
+    
+    private var filledPositions: Int {
+        stuntGroups.reduce(0) { total, stuntGroup in
+            let filled = positions.filter { position in
+                stuntGroup.value(forKey: position) as? NSManagedObject != nil
+            }.count
+            return total + filled
+        }
+    }
+    
+    private var completionPercentage: Double {
+        guard totalPositions > 0 else { return 0 }
+        return Double(filledPositions) / Double(totalPositions)
+    }
+    
+    private var missingPositions: Int {
+        totalPositions - filledPositions
+    }
+    
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Team Overview")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                    
+                    Text("\(stuntGroups.count) stunt group\(stuntGroups.count == 1 ? "" : "s")")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("\(Int(completionPercentage * 100))% Complete")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(completionPercentage == 1.0 ? .green : .orange)
+                    
+                    Text("\(filledPositions)/\(totalPositions) positions")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            // Progress bar
+            ProgressView(value: completionPercentage)
+                .progressViewStyle(LinearProgressViewStyle(tint: completionPercentage == 1.0 ? .green : .orange))
+                .scaleEffect(x: 1, y: 2, anchor: .center)
+            
+            // Missing positions indicator
+            if missingPositions > 0 {
+                HStack {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(.orange)
+                    Text("\(missingPositions) position\(missingPositions == 1 ? "" : "s") still need\(missingPositions == 1 ? "s" : "") to be filled")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.orange.opacity(0.1))
+                .cornerRadius(8)
+            } else {
+                HStack {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                    Text("All positions filled!")
+                        .font(.caption)
+                        .foregroundColor(.green)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.green.opacity(0.1))
+                .cornerRadius(8)
+            }
+        }
+        .padding()
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(12)
+    }
+}
+
+#Preview {
+    PreviewWrapper()
+}
+
+struct PreviewWrapper: View {
+    let team: NSManagedObject
+    
+    init() {
+        let context = PersistenceController.shared.container.viewContext
+        let team = NSManagedObject(context: context)
+        team.setValue(UUID(), forKey: "id")
+        team.setValue("Sample Team", forKey: "name")
+        team.setValue(Date(), forKey: "createdDate")
+        self.team = team
+    }
+    
+    var body: some View {
+        StuntGroupManagementView(team: team)
+            .environmentObject(StuntGroupViewModel())
+    }
+}
+

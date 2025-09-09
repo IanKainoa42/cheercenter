@@ -11,11 +11,13 @@ struct SkillGroup {
 struct SectionDetailView: View {
     let section: Section
     @StateObject private var skillViewModel = SkillViewModel()
+    @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
     @State private var showingAddSkill = false
     @State private var selectedSkill: Skill?
     @State private var showingEditSection = false
     @State private var editingSkill: Skill?
     @State private var showingBulkAdd = false
+    @State private var showingStuntGroupManagement = false
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -62,7 +64,7 @@ struct SectionDetailView: View {
                                         .background(difficultyColor(skillGroup.difficulty).opacity(0.2))
                                         .cornerRadius(4)
                                     
-                                    Text("\(getTotalAthletesForSkillGroup(skillGroup)) athletes")
+                                    Text(getAssignmentText(for: skillGroup))
                                         .font(.caption)
                                         .foregroundColor(.blue)
                                 }
@@ -108,6 +110,12 @@ struct SectionDetailView: View {
                         showingBulkAdd = true
                     }
                     
+                    Divider()
+                    
+                    Button("Manage Stunt Groups") {
+                        showingStuntGroupManagement = true
+                    }
+                    
                     Button("Edit Section") {
                         showingEditSection = true
                     }
@@ -128,6 +136,7 @@ struct SectionDetailView: View {
         .sheet(item: $selectedSkill) { skill in
             SkillAssignmentView(skill: skill)
                 .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
         }
         .sheet(isPresented: $showingEditSection) {
             EditSectionView(section: section)
@@ -139,6 +148,12 @@ struct SectionDetailView: View {
         .sheet(item: $editingSkill) { skill in
             EditSkillView(skill: skill)
                 .environmentObject(skillViewModel)
+        }
+        .sheet(isPresented: $showingStuntGroupManagement) {
+            if let team = section.routine?.team {
+                StuntGroupManagementView(team: team as NSManagedObject)
+                    .environmentObject(stuntGroupViewModel)
+            }
         }
     }
     
@@ -181,6 +196,39 @@ struct SectionDetailView: View {
         return uniqueAthletes.count
     }
     
+    private func getTotalStuntGroupsForSkillGroup(_ skillGroup: SkillGroup) -> Int {
+        // Count unique stunt groups across all skill instances in this group
+        var uniqueStuntGroups = Set<NSManagedObjectID>()
+        for skill in skillGroup.skills {
+            if let stuntGroup = skill.stuntGroup {
+                uniqueStuntGroups.insert(stuntGroup.objectID)
+            }
+        }
+        return uniqueStuntGroups.count
+    }
+    
+    private func getAssignmentText(for skillGroup: SkillGroup) -> String {
+        let isStuntSkill = skillViewModel.isStuntSkill(skillGroup.name)
+        
+        if isStuntSkill {
+            let stuntGroupCount = getTotalStuntGroupsForSkillGroup(skillGroup)
+            let athleteCount = getTotalAthletesForSkillGroup(skillGroup)
+            
+            if stuntGroupCount > 0 && athleteCount > 0 {
+                return "\(stuntGroupCount) stunt groups, \(athleteCount) athletes"
+            } else if stuntGroupCount > 0 {
+                return "\(stuntGroupCount) stunt groups"
+            } else if athleteCount > 0 {
+                return "\(athleteCount) athletes"
+            } else {
+                return "No assignments"
+            }
+        } else {
+            let athleteCount = getTotalAthletesForSkillGroup(skillGroup)
+            return "\(athleteCount) athletes"
+        }
+    }
+    
     private func difficultyColor(_ difficulty: String) -> Color {
         switch difficulty {
         case "Beginner":
@@ -198,11 +246,13 @@ struct SectionDetailView: View {
 }
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let section = Section(context: context)
-    section.id = UUID()
-    section.name = "Opening"
-    section.order = 0
-    return SectionDetailView(section: section)
+    SectionDetailView(section: {
+        let context = PersistenceController.shared.container.viewContext
+        let section = Section(context: context)
+        section.id = UUID()
+        section.name = "Opening"
+        section.order = 0
+        return section
+    }())
 }
 

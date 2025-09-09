@@ -180,6 +180,96 @@ class SkillViewModel: ObservableObject {
         }
     }
     
+    // MARK: - Stunt Group Assignment Methods
+    
+    func assignStuntGroup(_ stuntGroup: StuntGroup, to skill: Skill) {
+        guard let skillContext = skill.managedObjectContext else {
+            print("Error: Skill has no managed object context")
+            return
+        }
+        
+        let workingContext = skillContext
+        
+        // Ensure the stunt group is in the same context
+        let stuntGroupInContext = workingContext.object(with: stuntGroup.objectID) as? StuntGroup
+        guard let stuntGroupToAssign = stuntGroupInContext else {
+            print("Error: Could not get stunt group in working context")
+            return
+        }
+        
+        // Create a new skill instance for this stunt group
+        let newSkill = Skill(context: workingContext)
+        newSkill.id = UUID()
+        newSkill.name = skill.name
+        newSkill.difficulty = skill.difficulty
+        newSkill.isSequence = skill.isSequence
+        newSkill.sequenceSkills = skill.sequenceSkills
+        newSkill.section = skill.section
+        newSkill.stuntGroup = stuntGroupToAssign
+        
+        do {
+            try workingContext.save()
+        } catch {
+            print("Failed to save context: \(error)")
+        }
+    }
+    
+    func unassignStuntGroup(_ stuntGroup: StuntGroup, from skill: Skill) {
+        guard let skillContext = skill.managedObjectContext else {
+            print("Error: Skill has no managed object context")
+            return
+        }
+        
+        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+        request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND stuntGroup == %@", 
+                                      skill.name ?? "", skill.section!, stuntGroup)
+        
+        do {
+            let existingSkills = try skillContext.fetch(request)
+            for skillToDelete in existingSkills {
+                skillContext.delete(skillToDelete)
+            }
+            try skillContext.save()
+        } catch {
+            print("Failed to unassign stunt group: \(error)")
+        }
+    }
+    
+    func isStuntGroupAssigned(_ stuntGroup: StuntGroup, to skill: Skill) -> Bool {
+        guard let skillContext = skill.managedObjectContext else {
+            print("Error: Skill has no managed object context")
+            return false
+        }
+        
+        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+        request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND stuntGroup == %@", 
+                                      skill.name ?? "", skill.section!, stuntGroup)
+        
+        do {
+            let existingSkills = try skillContext.fetch(request)
+            return !existingSkills.isEmpty
+        } catch {
+            print("Failed to fetch stunt group skills: \(error)")
+            return false
+        }
+    }
+    
+    func isStuntSkill(_ skillName: String) -> Bool {
+        let stuntCategories = [
+            "Stunts - Release Style",
+            "Stunts - Inversion Style", 
+            "Stunts - Twisting",
+            "Stunts - Combination/Other",
+            "Stunts - Dismount"
+        ]
+        
+        let stuntSkills = OfficialSkillsData.shared.getAllSkills()
+            .filter { stuntCategories.contains($0.category) }
+            .map { $0.name.uppercased() }
+        
+        return stuntSkills.contains(skillName.uppercased())
+    }
+    
     func addOfficialSkills(to section: Section, level: Int) {
         let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
         addSkillsBatch(to: section, skills: officialSkills, level: level)

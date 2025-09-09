@@ -4,6 +4,7 @@ import CoreData
 struct SkillAssignmentView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
@@ -25,6 +26,17 @@ struct SkillAssignmentView: View {
     }
     
     var body: some View {
+        // Check if this is a stunt skill and redirect to stunt group assignment
+        if skillViewModel.isStuntSkill(skill.name ?? "") {
+            StuntGroupAssignmentView(skill: skill)
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
+        } else {
+            athleteAssignmentView
+        }
+    }
+    
+    private var athleteAssignmentView: some View {
         NavigationView {
             VStack {
                 // Skill Info Header
@@ -48,7 +60,7 @@ struct SkillAssignmentView: View {
                         .background(Color(.systemGray5))
                         .cornerRadius(8)
                     
-                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                    if skill.isSequence, let _ = skill.sequenceSkills {
                         VStack(spacing: 4) {
                             Text("Sequence Skills:")
                                 .font(.caption)
@@ -178,14 +190,17 @@ struct SkillAssignmentView: View {
             return 0
         }
     }
-}
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let skill = Skill(context: context)
-    skill.id = UUID()
-    skill.name = "Back Handspring"
-    skill.difficulty = "Intermediate"
-    return SkillAssignmentView(skill: skill)
-        .environmentObject(SkillViewModel())
+    SkillAssignmentView(skill: {
+        let context = PersistenceController.shared.container.viewContext
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = "Back Handspring"
+        skill.difficulty = "Intermediate"
+        return skill
+    }())
+    .environmentObject(SkillViewModel())
+    .environmentObject(StuntGroupViewModel())
+}
 }

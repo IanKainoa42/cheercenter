@@ -274,7 +274,7 @@ func runningDoD(teamSize: Int, passes: [RunningPass]) -> Double {
         pass.participants >= thresholds.most && pass.tier.isAdvancedOrElite
     }
     
-    if let bestMostPass = mostPasses.first(where: { $0.tier == .elite }) {
+    if let _ = mostPasses.first(where: { $0.tier == .elite }) {
         return 0.5  // Elite skill by MOST
     } else if mostPasses.contains(where: { $0.tier == .advanced }) {
         return 0.3  // Advanced skill by MOST
@@ -292,7 +292,7 @@ func runningMaxParticipation(teamSize: Int, passes: [RunningPass]) -> Double {
         pass.participants >= thresholds.max
     }
     
-    if let bestMaxPass = maxPasses.first(where: { $0.tier.isAdvancedOrElite }) {
+    if let _ = maxPasses.first(where: { $0.tier.isAdvancedOrElite }) {
         return 0.5  // Advanced/Elite skill by MAX
     } else if maxPasses.contains(where: { $0.tier == .level }) {
         return 0.3  // Level skill by MAX
@@ -908,11 +908,83 @@ class RoutineScoringEngine: ObservableObject {
         return jumpKeywords.contains { upperSkillName.contains($0) }
     }
     
-    /// Get number of participants for a skill (placeholder - would integrate with stunt groups/athlete assignments)
+    /// Get number of participants for a skill (counts actual athlete and stunt group assignments)
     private func getSkillParticipants(skill: NSManagedObject, teamSize: Int) -> Int {
-        // Placeholder: return a reasonable estimate based on team size
-        // In a real implementation, this would check stunt group assignments or athlete assignments
-        return max(1, teamSize / 3)
+        guard let skillName = skill.value(forKey: "name") as? String,
+              let section = skill.value(forKey: "section") as? NSManagedObject else { 
+            return 0 
+        }
+        
+        // Check if this is a stunt skill
+        let isStuntSkill = self.isStuntSkill(skillName)
+        
+        // Get all skill instances with the same name in the same section
+        guard let context = skill.managedObjectContext else { return 0 }
+        
+        let request = NSFetchRequest<NSManagedObject>(entityName: "Skill")
+        request.predicate = NSPredicate(format: "name == %@ AND section == %@", skillName, section)
+        
+        do {
+            let skillInstances = try context.fetch(request)
+            
+            if isStuntSkill {
+                // For stunt skills, count stunt groups (each complete stunt group = multiple participants)
+                var uniqueStuntGroups = Set<NSManagedObjectID>()
+                var individualAthletes = Set<NSManagedObjectID>()
+                
+                for skillInstance in skillInstances {
+                    // Count stunt groups
+                    if let stuntGroup = skillInstance.value(forKey: "stuntGroup") as? NSManagedObject {
+                        uniqueStuntGroups.insert(stuntGroup.objectID)
+                    }
+                    
+                    // Also count individual athletes (for mixed assignments)
+                    if let athletes = skillInstance.value(forKey: "athletes") as? Set<NSManagedObject> {
+                        for athlete in athletes {
+                            individualAthletes.insert(athlete.objectID)
+                        }
+                    }
+                }
+                
+                // Calculate total participants:
+                // Each stunt group typically has 3-5 people, so we estimate based on stunt group composition
+                var totalParticipants = 0
+                
+                // Count participants from stunt groups
+                for stuntGroupID in uniqueStuntGroups {
+                    if let stuntGroup = try? context.existingObject(with: stuntGroupID) {
+                        var stuntGroupSize = 0
+                        if stuntGroup.value(forKey: "flyer") != nil { stuntGroupSize += 1 }
+                        if stuntGroup.value(forKey: "spotter") != nil { stuntGroupSize += 1 }
+                        if stuntGroup.value(forKey: "mainBase") != nil { stuntGroupSize += 1 }
+                        if stuntGroup.value(forKey: "sideBase") != nil { stuntGroupSize += 1 }
+                        if stuntGroup.value(forKey: "frontSpot") != nil { stuntGroupSize += 1 }
+                        totalParticipants += max(stuntGroupSize, 1) // At least 1 participant per group
+                    }
+                }
+                
+                // Add individual athletes not part of stunt groups
+                totalParticipants += individualAthletes.count
+                
+                return totalParticipants
+            } else {
+                // For non-stunt skills, count unique athletes
+                var uniqueAthletes = Set<NSManagedObjectID>()
+                
+                for skillInstance in skillInstances {
+                    if let athletes = skillInstance.value(forKey: "athletes") as? Set<NSManagedObject> {
+                        for athlete in athletes {
+                            uniqueAthletes.insert(athlete.objectID)
+                        }
+                    }
+                }
+                
+                return uniqueAthletes.count
+            }
+        } catch {
+            print("Failed to fetch skill instances for participant count: \(error)")
+            return 0
+        }
     }
     
     /// Generate coaching guidance based on current scores

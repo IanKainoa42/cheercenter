@@ -56,17 +56,17 @@ class OfficialSkillsData {
         // Try to find the file in a folder reference named "OfficialScoring copy"
         var contents: String? = nil
         if let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: "OfficialScoring copy"),
-           let text = try? String(contentsOf: url) {
+           let text = try? String(contentsOf: url, encoding: .utf8) {
             contents = text
         }
         // Fallback: try without subdirectory if the folder isn't a folder reference
         if contents == nil, let url = Bundle.main.url(forResource: name, withExtension: "md") {
-            contents = try? String(contentsOf: url)
+            contents = try? String(contentsOf: url, encoding: .utf8)
         }
         // Fallback: search all markdown resources in bundle
         if contents == nil, let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) {
             if let match = urls.first(where: { $0.lastPathComponent.lowercased() == "\(name.lowercased()).md" }) {
-                contents = try? String(contentsOf: match)
+                contents = try? String(contentsOf: match, encoding: .utf8)
             }
         }
         guard let contents = contents else { return [] }
