@@ -2,17 +2,17 @@ import SwiftUI
 import CoreData
 
 struct AddStuntGroupView: View {
-    let team: NSManagedObject
+    let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var groupName = "Select a Flyer"
-    @State private var selectedFlyer: NSManagedObject?
-    @State private var selectedSpotter: NSManagedObject?
-    @State private var selectedMainBase: NSManagedObject?
-    @State private var selectedSideBase: NSManagedObject?
-    @State private var selectedFrontSpot: NSManagedObject?
+    @State private var selectedFlyer: Athlete?
+    @State private var selectedSpotter: Athlete?
+    @State private var selectedMainBase: Athlete?
+    @State private var selectedSideBase: Athlete?
+    @State private var selectedFrontSpot: Athlete?
     
-    private var athletes: [NSManagedObject] {
+    private var athletes: [Athlete] {
         stuntGroupViewModel.getAthletes(for: team)
     }
     
@@ -31,44 +31,44 @@ struct AddStuntGroupView: View {
                 
                 VStack(alignment: .leading, spacing: 16) {
                     Picker("Flyer", selection: $selectedFlyer) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     .onChange(of: selectedFlyer) { _, newFlyer in
                         if let flyer = newFlyer {
-                            groupName = flyer.value(forKey: "name") as? String ?? "Unknown Flyer"
+                            groupName = flyer.name ?? "Unknown Flyer"
                         } else {
                             groupName = "Select a Flyer"
                         }
                     }
                     
                     Picker("Spotter", selection: $selectedSpotter) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     
                     Picker("Main Base", selection: $selectedMainBase) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     
                     Picker("Side Base", selection: $selectedSideBase) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     
                     Picker("Front Spot", selection: $selectedFrontSpot) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                 }
@@ -111,10 +111,10 @@ struct AddStuntGroupView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = NSManagedObject(context: context)
-    team.setValue(UUID(), forKey: "id")
-    team.setValue("Sample Team", forKey: "name")
-    team.setValue(Date(), forKey: "createdDate")
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
     
     return AddStuntGroupView(team: team)
         .environmentObject(StuntGroupViewModel())
