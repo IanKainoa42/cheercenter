@@ -3,7 +3,7 @@ import CoreData
 import UIKit
 
 struct RoutineListView: View {
-    let team: NSManagedObject
+    let team: Team
     @StateObject private var routineViewModel = RoutineViewModel()
     @State private var showingEditRoutine = false
     @State private var showingScoring = false
@@ -11,15 +11,13 @@ struct RoutineListView: View {
     @FetchRequest private var sections: FetchedResults<Section>
     @FetchRequest private var skills: FetchedResults<Skill>
     
-    init(team: NSManagedObject) {
+    init(team: Team) {
         self.team = team
-        // Optimized predicates with proper indexing
         self._sections = FetchRequest<Section>(
             sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
             predicate: NSPredicate(format: "routine.team == %@", team),
             animation: .default
         )
-        // Only fetch skills when needed - use lazy loading
         self._skills = FetchRequest<Skill>(
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
             predicate: NSPredicate(format: "section.routine.team == %@", team),
@@ -29,7 +27,7 @@ struct RoutineListView: View {
     
     var body: some View {
         VStack {
-            if let routine = team.value(forKey: "routine") as? NSManagedObject {
+            if let routine = team.routine {
                 // Team has a routine - show overview
                 ScrollView {
                     VStack(spacing: 16) {
@@ -130,7 +128,7 @@ struct RoutineListView: View {
                 .environmentObject(routineViewModel)
         }
         .sheet(isPresented: $showingEditRoutine) {
-            if let routine = team.value(forKey: "routine") as? Routine {
+            if let routine = team.routine {
                 EditRoutineSheetView(routine: routine)
             }
         }
@@ -143,12 +141,9 @@ struct RoutineListView: View {
 struct SectionBlockView: View {
     let section: Section
     @FetchRequest private var sectionSkills: FetchedResults<Skill>
-    @State private var skillCount: Int = 0
-    @StateObject private var performanceManager = PerformanceManager.shared
     
     init(section: Section) {
         self.section = section
-        // Only fetch skills when needed - use lazy loading
         self._sectionSkills = FetchRequest<Skill>(
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
             predicate: NSPredicate(format: "section == %@", section),
@@ -165,7 +160,7 @@ struct SectionBlockView: View {
                         .font(.headline)
                         .fontWeight(.semibold)
                     
-                    Text("\(skillCount) skills")
+                    Text("\(sectionSkills.count) skills")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -187,8 +182,8 @@ struct SectionBlockView: View {
                         SkillChipView(skill: skill)
                     }
                     
-                    if skillCount > 6 {
-                        Text("+\(skillCount - 6) more")
+                    if sectionSkills.count > 6 {
+                        Text("+\(sectionSkills.count - 6) more")
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 8)
@@ -209,13 +204,6 @@ struct SectionBlockView: View {
             .cornerRadius(12)
         }
         .buttonStyle(PlainButtonStyle())
-        .onAppear {
-            skillCount = performanceManager.getSkillCount(for: section)
-        }
-        .onChange(of: sectionSkills.count) { _, newValue in
-            skillCount = newValue
-            performanceManager.invalidateCache(for: section)
-        }
     }
 }
 
@@ -260,10 +248,10 @@ struct SkillChipView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = NSManagedObject(context: context)
-    team.setValue(UUID(), forKey: "id")
-    team.setValue("Sample Team", forKey: "name")
-    team.setValue(Date(), forKey: "createdDate")
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
     
     return RoutineListView(team: team)
 }

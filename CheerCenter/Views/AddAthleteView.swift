@@ -2,7 +2,7 @@ import SwiftUI
 import CoreData
 
 struct AddAthleteView: View {
-    let team: NSManagedObject
+    let team: Team
     @EnvironmentObject var athleteViewModel: AthleteViewModel
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isTextFieldFocused: Bool
@@ -53,10 +53,10 @@ struct AddAthleteView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = NSManagedObject(context: context)
-    team.setValue(UUID(), forKey: "id")
-    team.setValue("Sample Team", forKey: "name")
-    team.setValue(Date(), forKey: "createdDate")
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
     return AddAthleteView(team: team)
         .environmentObject(AthleteViewModel())
 }

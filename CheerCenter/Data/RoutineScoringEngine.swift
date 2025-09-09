@@ -618,14 +618,14 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Score a complete routine
-    func scoreRoutine(for team: NSManagedObject) {
-        guard let routine = team.value(forKey: "routine") as? NSManagedObject else {
+    func scoreRoutine(for team: Team) {
+        guard let routine = team.routine else {
             currentScore = nil
             scoringGuidance = [ScoringGuidance(category: "General", message: "No routine found for this team", priority: .high)]
             return
         }
         
-        let teamSize = getTeamSize(team)
+        let teamSize = team.athletes?.count ?? 0
         let standingTumblingScore = scoreStandingTumblingForRoutine(routine: routine, teamSize: teamSize)
         let runningTumblingScore = scoreRunningTumblingForRoutine(routine: routine, teamSize: teamSize)
         let stuntsScore = scoreStuntsForRoutine(routine: routine, teamSize: teamSize)
@@ -643,15 +643,9 @@ class RoutineScoringEngine: ObservableObject {
         generateScoringGuidance(standingScore: standingTumblingScore, runningScore: runningTumblingScore, stuntsScore: stuntsScore, teamSize: teamSize)
     }
     
-    /// Get team size from Core Data
-    private func getTeamSize(_ team: NSManagedObject) -> Int {
-        guard let athletes = team.value(forKey: "athletes") as? Set<NSManagedObject> else { return 0 }
-        return athletes.count
-    }
-    
     /// Score standing tumbling for a routine
-    private func scoreStandingTumblingForRoutine(routine: NSManagedObject, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.value(forKey: "sections") as? Set<NSManagedObject> else {
+    private func scoreStandingTumblingForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
+        guard let sections = routine.sections else {
             return CategoryScore(difficulty: 1.5, degreeOfDifficulty: 0, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
         }
         
@@ -659,11 +653,11 @@ class RoutineScoringEngine: ObservableObject {
         var levelAppropriateCount = 0
         
         for section in sections {
-            guard let skills = section.value(forKey: "skills") as? Set<NSManagedObject> else { continue }
+            guard let skills = section.skills else { continue }
             
             for skill in skills {
-                guard let skillName = skill.value(forKey: "name") as? String,
-                      let difficulty = skill.value(forKey: "difficulty") as? String,
+                guard let skillName = skill.name,
+                      let difficulty = skill.difficulty,
                       isStandingTumblingSkill(skillName) else { continue }
                 
                 let tier = SkillTier.from(difficulty: difficulty)
@@ -696,8 +690,8 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Score running tumbling for a routine
-    private func scoreRunningTumblingForRoutine(routine: NSManagedObject, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.value(forKey: "sections") as? Set<NSManagedObject> else {
+    private func scoreRunningTumblingForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
+        guard let sections = routine.sections else {
             return CategoryScore(difficulty: 1.5, degreeOfDifficulty: 0, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
         }
         
@@ -705,11 +699,11 @@ class RoutineScoringEngine: ObservableObject {
         var levelAppropriateCount = 0
         
         for section in sections {
-            guard let skills = section.value(forKey: "skills") as? Set<NSManagedObject> else { continue }
+            guard let skills = section.skills else { continue }
             
             for skill in skills {
-                guard let skillName = skill.value(forKey: "name") as? String,
-                      let difficulty = skill.value(forKey: "difficulty") as? String,
+                guard let skillName = skill.name,
+                      let difficulty = skill.difficulty,
                       isRunningTumblingSkill(skillName) else { continue }
                 
                 let tier = SkillTier.from(difficulty: difficulty)
@@ -742,19 +736,19 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Score stunts for a routine
-    private func scoreStuntsForRoutine(routine: NSManagedObject, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.value(forKey: "sections") as? Set<NSManagedObject> else {
+    private func scoreStuntsForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
+        guard let sections = routine.sections else {
             return CategoryScore(difficulty: 3.5, degreeOfDifficulty: 0, maxDifficulty: 4.5, maxDegreeOfDifficulty: 1.5)
         }
         
         var allStuntSkills: [StuntSkill] = []
         
         for section in sections {
-            guard let skills = section.value(forKey: "skills") as? Set<NSManagedObject> else { continue }
+            guard let skills = section.skills else { continue }
             
             for skill in skills {
-                guard let skillName = skill.value(forKey: "name") as? String,
-                      let difficulty = skill.value(forKey: "difficulty") as? String,
+                guard let skillName = skill.name,
+                      let difficulty = skill.difficulty,
                       isStuntSkill(skillName) else { continue }
                 
                 let tier = SkillTier.from(difficulty: difficulty)
@@ -778,20 +772,20 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Score tosses for a routine
-    private func scoreTossesForRoutine(routine: NSManagedObject, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.value(forKey: "sections") as? Set<NSManagedObject> else {
+    private func scoreTossesForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
+        guard let sections = routine.sections else {
             return CategoryScore(difficulty: 0.0, degreeOfDifficulty: 0, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.0)
         }
         
         var allTossSkills: [TossSkill] = []
         
         for section in sections {
-            guard let skills = section.value(forKey: "skills") as? Set<NSManagedObject>,
-                  let sectionId = section.value(forKey: "id") as? UUID else { continue }
+            guard let skills = section.skills,
+                  let sectionId = section.id else { continue }
             
             for skill in skills {
-                guard let skillName = skill.value(forKey: "name") as? String,
-                      let difficulty = skill.value(forKey: "difficulty") as? String,
+                guard let skillName = skill.name,
+                      let difficulty = skill.difficulty,
                       isTossSkill(skillName) else { continue }
                 
                 let tier = SkillTier.from(difficulty: difficulty)
@@ -815,20 +809,20 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Score jumps for a routine
-    private func scoreJumpsForRoutine(routine: NSManagedObject, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.value(forKey: "sections") as? Set<NSManagedObject> else {
+    private func scoreJumpsForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
+        guard let sections = routine.sections else {
             return CategoryScore(difficulty: 0.0, degreeOfDifficulty: 0, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.0)
         }
         
         var allJumpSkills: [JumpSkill] = []
         
         for section in sections {
-            guard let skills = section.value(forKey: "skills") as? Set<NSManagedObject>,
-                  let sectionId = section.value(forKey: "id") as? UUID else { continue }
+            guard let skills = section.skills,
+                  let sectionId = section.id else { continue }
             
             for skill in skills {
-                guard let skillName = skill.value(forKey: "name") as? String,
-                      let difficulty = skill.value(forKey: "difficulty") as? String,
+                guard let skillName = skill.name,
+                      let difficulty = skill.difficulty,
                       isJumpSkill(skillName) else { continue }
                 
                 let tier = SkillTier.from(difficulty: difficulty)
@@ -909,9 +903,12 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Get number of participants for a skill (placeholder - would integrate with stunt groups/athlete assignments)
-    private func getSkillParticipants(skill: NSManagedObject, teamSize: Int) -> Int {
-        // Placeholder: return a reasonable estimate based on team size
-        // In a real implementation, this would check stunt group assignments or athlete assignments
+    private func getSkillParticipants(skill: Skill, teamSize: Int) -> Int {
+        // Check if skill has athletes assigned
+        if let athletes = skill.athletes, athletes.count > 0 {
+            return athletes.count
+        }
+        // Fallback: return a reasonable estimate based on team size
         return max(1, teamSize / 3)
     }
     

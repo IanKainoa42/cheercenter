@@ -6,66 +6,47 @@ class SkillViewModel: ObservableObject {
     @Published var newSkillDifficulty = "Level Appropriate"
     
     private let context = PersistenceController.shared.container.viewContext
-    private let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-    
-    init() {
-        // Configure background context for better performance
-        backgroundContext.automaticallyMergesChangesFromParent = true
-        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-    }
     
     let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
     
     func addSkill(to section: Section, name: String, difficulty: String) {
         guard !name.isEmpty else { return }
         
-        backgroundContext.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let skill = Skill(context: self.backgroundContext)
-            skill.id = UUID()
-            skill.name = name
-            skill.difficulty = difficulty
-            skill.isSequence = false
-            skill.section = self.backgroundContext.object(with: section.objectID) as? Section
-            
-            do {
-                try self.backgroundContext.save()
-                DispatchQueue.main.async {
-                    self.newSkillName = ""
-                    self.newSkillDifficulty = "Level Appropriate"
-                    self.showingAddSkill = false
-                }
-            } catch {
-                print("Failed to save context: \(error)")
-            }
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = name
+        skill.difficulty = difficulty
+        skill.isSequence = false
+        skill.section = section
+        
+        do {
+            try context.save()
+            newSkillName = ""
+            newSkillDifficulty = "Level Appropriate"
+            showingAddSkill = false
+        } catch {
+            print("Failed to save skill: \(error)")
         }
     }
     
     func addSkillSequence(to section: Section, name: String, difficulty: String, sequenceSkills: String) {
         guard !name.isEmpty, !sequenceSkills.isEmpty else { return }
         
-        backgroundContext.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let skill = Skill(context: self.backgroundContext)
-            skill.id = UUID()
-            skill.name = name
-            skill.difficulty = difficulty
-            skill.isSequence = true
-            skill.sequenceSkills = sequenceSkills
-            skill.section = self.backgroundContext.object(with: section.objectID) as? Section
-            
-            do {
-                try self.backgroundContext.save()
-                DispatchQueue.main.async {
-                    self.newSkillName = ""
-                    self.newSkillDifficulty = "Level Appropriate"
-                    self.showingAddSkill = false
-                }
-            } catch {
-                print("Failed to save context: \(error)")
-            }
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = name
+        skill.difficulty = difficulty
+        skill.isSequence = true
+        skill.sequenceSkills = sequenceSkills
+        skill.section = section
+        
+        do {
+            try context.save()
+            newSkillName = ""
+            newSkillDifficulty = "Level Appropriate"
+            showingAddSkill = false
+        } catch {
+            print("Failed to save skill sequence: \(error)")
         }
     }
     
@@ -89,18 +70,11 @@ class SkillViewModel: ObservableObject {
     }
     
     func deleteSkill(_ skill: Skill) {
-        backgroundContext.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let skillToDelete = self.backgroundContext.object(with: skill.objectID) as? Skill
-            if let skillToDelete = skillToDelete {
-                self.backgroundContext.delete(skillToDelete)
-                do {
-                    try self.backgroundContext.save()
-                } catch {
-                    print("Failed to save context: \(error)")
-                }
-            }
+        context.delete(skill)
+        do {
+            try context.save()
+        } catch {
+            print("Failed to delete skill: \(error)")
         }
     }
     

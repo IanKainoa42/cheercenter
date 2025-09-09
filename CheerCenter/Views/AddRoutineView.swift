@@ -2,7 +2,7 @@ import SwiftUI
 import CoreData
 
 struct AddRoutineView: View {
-    let team: NSManagedObject
+    let team: Team
     @EnvironmentObject var routineViewModel: RoutineViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var selectedSections: Set<String> = ["Opening"]

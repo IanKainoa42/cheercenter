@@ -4,94 +4,70 @@ import Foundation
 class RoutineViewModel: ObservableObject {
     @Published var showingAddRoutine = false
     
-    private let context: NSManagedObjectContext
-    private let backgroundContext: NSManagedObjectContext
+    private let context = PersistenceController.shared.container.viewContext
     
-    init() {
-        self.context = PersistenceController.shared.container.viewContext
-        self.backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-        // Configure background context for better performance
-        backgroundContext.automaticallyMergesChangesFromParent = true
-        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-    }
-    
-    func addRoutine(to team: NSManagedObject, sections: [String] = ["Opening"]) {
-        // Check if team already has a routine
-        if team.value(forKey: "routine") != nil {
+    func addRoutine(to team: Team, sections: [String] = ["Opening"]) {
+        // Check if team already has a routine (USASF rule: one routine per team)
+        if team.routine != nil {
             print("Team already has a routine")
             return
         }
         
-        backgroundContext.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: self.backgroundContext)
-            routine.setValue(UUID(), forKey: "id")
-            routine.setValue(Date(), forKey: "createdDate")
-            routine.setValue(self.backgroundContext.object(with: team.objectID), forKey: "team")
-            
-            // Create sections based on selection
-            for (index, sectionName) in sections.enumerated() {
-                self.createSection(for: routine, name: sectionName, order: Int16(index), context: self.backgroundContext)
-            }
-            
-            do {
-                try self.backgroundContext.save()
-                DispatchQueue.main.async {
-                    self.showingAddRoutine = false
-                }
-            } catch {
-                print("Failed to save context: \(error)")
-            }
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        // Create sections based on selection
+        for (index, sectionName) in sections.enumerated() {
+            createSection(for: routine, name: sectionName, order: Int16(index))
+        }
+        
+        do {
+            try context.save()
+            showingAddRoutine = false
+        } catch {
+            print("Failed to save routine: \(error)")
         }
     }
     
-    func deleteRoutine(_ routine: NSManagedObject) {
+    func deleteRoutine(_ routine: Routine) {
         context.delete(routine)
         do {
             try context.save()
         } catch {
-            print("Failed to save context: \(error)")
+            print("Failed to delete routine: \(error)")
         }
     }
     
-    private func createSection(for routine: NSManagedObject, name: String, order: Int16, context: NSManagedObjectContext) {
-        let section = NSEntityDescription.insertNewObject(forEntityName: "Section", into: context)
-        section.setValue(UUID(), forKey: "id")
-        section.setValue(name, forKey: "name")
-        section.setValue(order, forKey: "order")
-        section.setValue(routine, forKey: "routine")
+    private func createSection(for routine: Routine, name: String, order: Int16) {
+        let section = Section(context: context)
+        section.id = UUID()
+        section.name = name
+        section.order = order
+        section.routine = routine
     }
     
-    func addSection(to routine: NSManagedObject, name: String) {
-        backgroundContext.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let section = NSEntityDescription.insertNewObject(forEntityName: "Section", into: self.backgroundContext)
-            section.setValue(UUID(), forKey: "id")
-            section.setValue(name, forKey: "name")
-            section.setValue(Int16((routine.value(forKey: "sections") as? Set<NSManagedObject>)?.count ?? 0), forKey: "order")
-            section.setValue(self.backgroundContext.object(with: routine.objectID), forKey: "routine")
-            
-            do {
-                try self.backgroundContext.save()
-            } catch {
-                print("Failed to save context: \(error)")
-            }
+    func addSection(to routine: Routine, name: String) {
+        let section = Section(context: context)
+        section.id = UUID()
+        section.name = name
+        section.order = Int16(routine.sections?.count ?? 0)
+        section.routine = routine
+        
+        do {
+            try context.save()
+        } catch {
+            print("Failed to add section: \(error)")
         }
     }
     
-    func deleteSection(_ section: NSManagedObject) {
-        backgroundContext.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let sectionToDelete = self.backgroundContext.object(with: section.objectID)
-            self.backgroundContext.delete(sectionToDelete)
-            do {
-                try self.backgroundContext.save()
-            } catch {
-                print("Failed to save context: \(error)")
-            }
+    func deleteSection(_ section: Section) {
+        context.delete(section)
+        do {
+            try context.save()
+        } catch {
+            print("Failed to delete section: \(error)")
         }
     }
 }

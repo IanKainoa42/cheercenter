@@ -2,13 +2,13 @@ import SwiftUI
 import CoreData
 
 struct TeamFocusedView: View {
-    let team: NSManagedObject
+    let team: Team
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
-    init(team: NSManagedObject) {
+    init(team: Team) {
         self.team = team
         // Only fetch athletes for this specific team - no other data loaded
         self._athletes = FetchRequest<Athlete>(
@@ -23,8 +23,7 @@ struct TeamFocusedView: View {
         }())
         self._stuntGroupViewModel = StateObject(wrappedValue: {
             let vm = StuntGroupViewModel()
-            // Note: StuntGroupViewModel expects Team type, but we're using NSManagedObject temporarily
-            // vm.setTeam(team)
+            vm.setTeam(team)
             return vm
         }())
     }
@@ -36,7 +35,7 @@ struct TeamFocusedView: View {
                 VStack {
                     // Team Header
                     VStack(spacing: 8) {
-                        Text(team.value(forKey: "name") as? String ?? "Unnamed Team")
+                        Text(team.name ?? "Unnamed Team")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .multilineTextAlignment(.center)
@@ -138,9 +137,9 @@ struct TeamFocusedView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = NSManagedObject(context: context)
-    team.setValue(UUID(), forKey: "id")
-    team.setValue("Sample Team", forKey: "name")
-    team.setValue(Date(), forKey: "createdDate")
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
     return TeamFocusedView(team: team)
 }

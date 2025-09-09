@@ -3,13 +3,12 @@ import CoreData
 import UIKit
 
 struct RoutineScoringView: View {
-    let team: NSManagedObject
+    let team: Team
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
     
     private var teamSize: Int {
-        guard let athletes = team.value(forKey: "athletes") as? Set<NSManagedObject> else { return 12 }
-        return athletes.count
+        return team.athletes?.count ?? 12
     }
     
     var body: some View {
@@ -562,6 +561,10 @@ struct GuidanceRow: View {
 }
 
 #Preview {
-    // Preview with sample team
-    RoutineScoringView(team: NSManagedObject())
+    let context = PersistenceController.shared.container.viewContext
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
+    return RoutineScoringView(team: team)
 }
