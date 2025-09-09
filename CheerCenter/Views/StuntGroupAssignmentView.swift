@@ -44,8 +44,10 @@ struct StuntGroupAssignmentView: View {
                 }
             }
             .sheet(isPresented: $showingStuntGroupManagement) {
-                StuntGroupManagementView(team: skill.section?.routine?.team as? NSManagedObject ?? NSManagedObject())
-                    .environmentObject(stuntGroupViewModel)
+                if let team = skill.section?.routine?.team as? Team {
+                    StuntGroupManagementView(team: team)
+                        .environmentObject(stuntGroupViewModel)
+                }
             }
         }
     }

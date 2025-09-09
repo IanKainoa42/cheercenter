@@ -250,18 +250,18 @@ class SkillViewModel: ObservableObject {
     }
     
     private func addSkillsBatch(to section: Section, skills: [OfficialSkill], level: Int) {
-        backgroundContext.perform { [weak self] in
+        context.perform { [weak self] in
             guard let self = self else { return }
             
-            let sectionInContext = self.backgroundContext.object(with: section.objectID) as? Section
+            let sectionInContext = self.context.object(with: section.objectID) as? Section
             guard let sectionInContext = sectionInContext else {
-                print("Error: Could not get section in background context")
+                print("Error: Could not get section in context")
                 return
             }
             
             // Create all skills in batch
             for officialSkill in skills {
-                let skill = Skill(context: self.backgroundContext)
+                let skill = Skill(context: self.context)
                 skill.id = UUID()
                 skill.name = officialSkill.name
                 skill.difficulty = officialSkill.difficulty
@@ -271,7 +271,7 @@ class SkillViewModel: ObservableObject {
             }
             
             do {
-                try self.backgroundContext.save()
+                try self.context.save()
                 print("Successfully added \(skills.count) official Level \(level) skills")
             } catch {
                 print("Failed to save official skills: \(error)")
@@ -286,10 +286,10 @@ class SkillViewModel: ObservableObject {
     
     /// Update skill with automatic name synchronization
     func updateSkill(_ skill: Skill, name: String, difficulty: String, isNameCustomized: Bool = false) {
-        backgroundContext.perform { [weak self] in
+        context.perform { [weak self] in
             guard let self = self else { return }
             
-            let skillInContext = self.backgroundContext.object(with: skill.objectID) as? Skill
+            let skillInContext = self.context.object(with: skill.objectID) as? Skill
             guard let skillToUpdate = skillInContext else { return }
             
             // Update difficulty
@@ -303,7 +303,7 @@ class SkillViewModel: ObservableObject {
             }
             
             do {
-                try self.backgroundContext.save()
+                try self.context.save()
             } catch {
                 print("Failed to update skill: \(error)")
             }
@@ -321,6 +321,28 @@ class SkillViewModel: ObservableObject {
             return "Elite Level Appropriate Skill"
         default:
             return difficulty
+        }
+    }
+    
+    /// Replace a skill with a new official skill
+    func replaceSkill(_ skill: Skill, with officialSkill: OfficialSkill) {
+        context.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let skillInContext = self.context.object(with: skill.objectID) as? Skill
+            guard let skillToUpdate = skillInContext else { return }
+            
+            // Update all properties with the new official skill data
+            skillToUpdate.name = officialSkill.name
+            skillToUpdate.difficulty = officialSkill.difficulty
+            skillToUpdate.isSequence = officialSkill.isSequence
+            skillToUpdate.sequenceSkills = officialSkill.sequenceSkills
+            
+            do {
+                try self.context.save()
+            } catch {
+                print("Failed to replace skill: \(error)")
+            }
         }
     }
 }

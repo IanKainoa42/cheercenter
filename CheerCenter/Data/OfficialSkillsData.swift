@@ -146,6 +146,27 @@ class OfficialSkillsData {
         }
     }
     
+    /// Find the level of a skill by matching name and difficulty
+    func getSkillLevel(name: String, difficulty: String) -> Int? {
+        let allSkills = getAllSkills()
+        return allSkills.first { skill in
+            skill.name == name && skill.difficulty == difficulty
+        }?.level
+    }
+    
+    /// Get skills for the same level as the given skill
+    func getSkillsForSameLevel(as skill: OfficialSkill) -> [OfficialSkill] {
+        return getSkillsForLevel(skill.level)
+    }
+    
+    /// Find official skill by name and difficulty
+    func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
+        let allSkills = getAllSkills()
+        return allSkills.first { skill in
+            skill.name == name && skill.difficulty == difficulty
+        }
+    }
+    
     private func getLevel1Skills() -> [OfficialSkill] {
         return [
             // STUNTS - RELEASE STYLE

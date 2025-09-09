@@ -3,6 +3,7 @@
     <entity name="Team" representedClassName="Team" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="name" optional="NO" attributeType="String"/>
+        <attribute name="level" optional="NO" attributeType="Integer 16" defaultValue="1" usesScalarValueType="YES"/>
         <attribute name="createdDate" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
         <relationship name="athletes" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Athlete" inverseName="team" inverseEntity="Athlete"/>
         <relationship name="routine" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="Routine" inverseName="team" inverseEntity="Routine"/>

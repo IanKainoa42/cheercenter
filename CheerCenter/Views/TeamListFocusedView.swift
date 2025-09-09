@@ -39,14 +39,46 @@ struct TeamListFocusedView: View {
                         ForEach(teams, id: \.id) { team in
                             NavigationLink(destination: TeamFocusedView(team: team)) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(team.name ?? "Unnamed Team")
-                                        .font(.headline)
+                                    HStack {
+                                        Text(team.name ?? "Unnamed Team")
+                                            .font(.headline)
+                                        
+                                        Spacer()
+                                        
+                                        Text("Level \(team.level)")
+                                            .font(.caption)
+                                            .foregroundColor(.blue)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4)
+                                            .background(Color.blue.opacity(0.1))
+                                            .cornerRadius(6)
+                                    }
                                     
                                     Text("\(team.athletes?.count ?? 0) athletes")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }
                                 .padding(.vertical, 2)
+                            }
+                            .contextMenu {
+                                Button("Edit Team") {
+                                    teamViewModel.editTeam(team)
+                                }
+                                
+                                Button("Delete Team", role: .destructive) {
+                                    teamViewModel.deleteTeam(team)
+                                }
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Edit") {
+                                    teamViewModel.editTeam(team)
+                                }
+                                .tint(.blue)
+                                
+                                Button("Delete") {
+                                    teamViewModel.deleteTeam(team)
+                                }
+                                .tint(.red)
                             }
                         }
                         .onDelete(perform: deleteTeams)
@@ -63,6 +95,10 @@ struct TeamListFocusedView: View {
             }
             .sheet(isPresented: $teamViewModel.showingAddTeam) {
                 AddTeamView()
+                    .environmentObject(teamViewModel)
+            }
+            .sheet(isPresented: $teamViewModel.showingEditTeam) {
+                EditTeamView()
                     .environmentObject(teamViewModel)
             }
         }

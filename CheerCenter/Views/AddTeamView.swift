@@ -8,17 +8,36 @@ struct AddTeamView: View {
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
-                TextField("Team Name", text: $teamViewModel.newTeamName)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
-                    .padding()
-                    .submitLabel(.done)
-                    .focused($isTextFieldFocused)
-                    .onSubmit {
-                        if !teamViewModel.newTeamName.isEmpty {
-                            teamViewModel.addTeam()
-                            dismiss()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Team Name")
+                        .font(.headline)
+                    
+                    TextField("Enter team name", text: $teamViewModel.newTeamName)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .submitLabel(.done)
+                        .focused($isTextFieldFocused)
+                        .onSubmit {
+                            if !teamViewModel.newTeamName.isEmpty {
+                                teamViewModel.addTeam()
+                                dismiss()
+                            }
+                        }
+                }
+                .padding(.horizontal)
+                
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Team Level")
+                        .font(.headline)
+                    
+                    Picker("Level", selection: $teamViewModel.selectedLevel) {
+                        ForEach(teamViewModel.availableLevels, id: \.self) { level in
+                            Text("Level \(level)")
+                                .tag(level)
                         }
                     }
+                    .pickerStyle(SegmentedPickerStyle())
+                }
+                .padding(.horizontal)
                 
                 Spacer()
             }

@@ -2,7 +2,7 @@ import SwiftUI
 import CoreData
 
 struct StuntGroupManagementView: View {
-    let team: NSManagedObject
+    let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingAddStuntGroup = false
@@ -36,8 +36,8 @@ struct StuntGroupManagementView: View {
                         StuntGroupSummaryView(team: team)
                         
                         List {
-                            ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
-                                StuntGroupRowView(stuntGroup: stuntGroup, team: team)
+                            ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.id) { stuntGroup in
+                                StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
                             }
                             .onDelete(perform: deleteStuntGroups)
                         }
@@ -73,9 +73,9 @@ struct StuntGroupManagementView: View {
     }
 }
 
-struct StuntGroupRowView: View {
-    let stuntGroup: NSManagedObject
-    let team: NSManagedObject
+struct StuntGroupManagementRowView: View {
+    let stuntGroup: StuntGroup
+    let team: Team
     @State private var showingEditSheet = false
     
     // Define all possible positions with their display properties
@@ -91,12 +91,19 @@ struct StuntGroupRowView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(stuntGroup.value(forKey: "name") as? String ?? "Unnamed Group")
+                    Text(stuntGroup.name ?? "Unnamed Group")
                         .font(.headline)
                     
                     // Show completion status
                     let filledPositions = positions.filter { position in
-                        stuntGroup.value(forKey: position.0) as? NSManagedObject != nil
+                        switch position.0 {
+                        case "flyer": return stuntGroup.flyer != nil
+                        case "spotter": return stuntGroup.spotter != nil
+                        case "mainBase": return stuntGroup.mainBase != nil
+                        case "sideBase": return stuntGroup.sideBase != nil
+                        case "frontSpot": return stuntGroup.frontSpot != nil
+                        default: return false
+                        }
                     }.count
                     
                     Text("\(filledPositions)/\(positions.count) positions filled")
@@ -142,10 +149,17 @@ struct PositionSlotView: View {
     let positionName: String
     let iconName: String
     let color: Color
-    let stuntGroup: NSManagedObject
+    let stuntGroup: StuntGroup
     
-    private var athlete: NSManagedObject? {
-        stuntGroup.value(forKey: positionKey) as? NSManagedObject
+    private var athlete: Athlete? {
+        switch positionKey {
+        case "flyer": return stuntGroup.flyer
+        case "spotter": return stuntGroup.spotter
+        case "mainBase": return stuntGroup.mainBase
+        case "sideBase": return stuntGroup.sideBase
+        case "frontSpot": return stuntGroup.frontSpot
+        default: return nil
+        }
     }
     
     private var isFilled: Bool {
@@ -193,12 +207,12 @@ struct PositionSlotView: View {
 }
 
 struct StuntGroupSummaryView: View {
-    let team: NSManagedObject
+    let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     
     private let positions = ["flyer", "spotter", "mainBase", "sideBase", "frontSpot"]
     
-    private var stuntGroups: [NSManagedObject] {
+    private var stuntGroups: [StuntGroup] {
         stuntGroupViewModel.getStuntGroups(for: team)
     }
     
@@ -209,7 +223,14 @@ struct StuntGroupSummaryView: View {
     private var filledPositions: Int {
         stuntGroups.reduce(0) { total, stuntGroup in
             let filled = positions.filter { position in
-                stuntGroup.value(forKey: position) as? NSManagedObject != nil
+                switch position {
+                case "flyer": return stuntGroup.flyer != nil
+                case "spotter": return stuntGroup.spotter != nil
+                case "mainBase": return stuntGroup.mainBase != nil
+                case "sideBase": return stuntGroup.sideBase != nil
+                case "frontSpot": return stuntGroup.frontSpot != nil
+                default: return false
+                }
             }.count
             return total + filled
         }
@@ -294,14 +315,14 @@ struct StuntGroupSummaryView: View {
 }
 
 struct PreviewWrapper: View {
-    let team: NSManagedObject
+    let team: Team
     
     init() {
         let context = PersistenceController.shared.container.viewContext
-        let team = NSManagedObject(context: context)
-        team.setValue(UUID(), forKey: "id")
-        team.setValue("Sample Team", forKey: "name")
-        team.setValue(Date(), forKey: "createdDate")
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Sample Team"
+        team.createdDate = Date()
         self.team = team
     }
     

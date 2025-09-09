@@ -5,15 +5,39 @@ struct AddSkillView: View {
     let section: Section
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
-    @State private var selectedLevel = 1
-    @State private var selectedCategory = "All"
+    @State private var selectedCategory: String
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
+    
+    init(section: Section) {
+        self.section = section
+        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: section))
+    }
+    
+    private static func getDefaultCategory(for section: Section) -> String {
+        guard let sectionName = section.name?.lowercased() else { return "All" }
+        
+        if sectionName.contains("running tumbling") {
+            return "Running Tumbling"
+        } else if sectionName.contains("standing tumbling") {
+            return "Standing Tumbling"
+        } else if sectionName.contains("stunt") {
+            return "Stunts - Combination/Other"
+        } else if sectionName.contains("toss") {
+            return "Tosses"
+        } else {
+            return "All"
+        }
+    }
+    
+    private var teamLevel: Int {
+        Int(section.routine?.team?.level ?? 1)
+    }
     
     private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
     
     private var filteredSkills: [OfficialSkill] {
-        let allSkills = OfficialSkillsData.shared.getSkillsForLevel(selectedLevel)
+        let allSkills = OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
         
         var filtered = allSkills
         
@@ -37,15 +61,10 @@ struct AddSkillView: View {
                         .font(.title2)
                         .fontWeight(.semibold)
                     
-                    // Level Picker
-                    Picker("Level", selection: $selectedLevel) {
-                        ForEach(1...7, id: \.self) { level in
-                            Text("Level \(level)")
-                                .tag(level)
-                        }
-                    }
-                    .pickerStyle(SegmentedPickerStyle())
-                    .padding(.horizontal)
+                    Text("Level \(teamLevel) Skills")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal)
                     
                     // Category Picker
                     Picker("Category", selection: $selectedCategory) {
@@ -83,13 +102,13 @@ struct AddSkillView: View {
             }
             .navigationTitle("Add Skill")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .toolbar(content: {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
-            }
+            })
         }
         .sheet(item: $selectedSkill) { skill in
             SkillConfirmationView(skill: skill, section: section) {
@@ -217,13 +236,13 @@ struct SkillConfirmationView: View {
             .padding()
             .navigationTitle("Confirm")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .toolbar(content: {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
-            }
+            })
         }
     }
 }

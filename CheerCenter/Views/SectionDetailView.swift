@@ -151,7 +151,7 @@ struct SectionDetailView: View {
         }
         .sheet(isPresented: $showingStuntGroupManagement) {
             if let team = section.routine?.team {
-                StuntGroupManagementView(team: team as NSManagedObject)
+                StuntGroupManagementView(team: team)
                     .environmentObject(stuntGroupViewModel)
             }
         }

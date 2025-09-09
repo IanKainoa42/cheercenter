@@ -5,121 +5,278 @@ struct EditSkillView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
-    @State private var skillName: String
-    @State private var skillDifficulty: String
-    @State private var isNameCustomized: Bool = false
-    @FocusState private var isTextFieldFocused: Bool
+    @State private var selectedCategory: String
+    @State private var searchText = ""
+    @State private var selectedSkill: OfficialSkill?
+    
+    private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
+    
+    private var teamLevel: Int {
+        // Get team level from the skill's section's routine's team
+        guard let team = skill.section?.routine?.team else { return 1 } // Default to level 1
+        return Int(team.level)
+    }
+    
+    private static func getDefaultCategory(for section: Section?) -> String {
+        guard let sectionName = section?.name?.lowercased() else { return "All" }
+        
+        if sectionName.contains("running tumbling") {
+            return "Running Tumbling"
+        } else if sectionName.contains("standing tumbling") {
+            return "Standing Tumbling"
+        } else if sectionName.contains("stunt") {
+            return "Stunts - Combination/Other"
+        } else if sectionName.contains("toss") {
+            return "Tosses"
+        } else {
+            return "All"
+        }
+    }
+    
+    private var availableSkills: [OfficialSkill] {
+        let allSkills = OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
+        
+        var filtered = allSkills
+        
+        if selectedCategory != "All" {
+            filtered = filtered.filter { $0.category == selectedCategory }
+        }
+        
+        if !searchText.isEmpty {
+            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        }
+        
+        return filtered
+    }
     
     init(skill: Skill) {
         self.skill = skill
-        self._skillName = State(initialValue: skill.name ?? "")
-        self._skillDifficulty = State(initialValue: skill.difficulty ?? "Level Appropriate")
-        // Check if the name has been customized (doesn't match the difficulty level)
-        self._isNameCustomized = State(initialValue: !isNameMatchingDifficulty(skill.name ?? "", skill.difficulty ?? "Level Appropriate"))
+        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: skill.section))
     }
     
     var body: some View {
         NavigationView {
-            VStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 0) {
+                // Current Skill Info Header
+                VStack(spacing: 8) {
                     HStack {
-                        Text("Skill Name")
+                        Text("Current Skill")
                             .font(.headline)
+                            .foregroundColor(.secondary)
                         
                         Spacer()
                         
-                        Toggle("Customize", isOn: $isNameCustomized)
+                        Text("Level \(teamLevel) Team")
                             .font(.caption)
+                            .foregroundColor(.blue)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.blue.opacity(0.1))
+                            .cornerRadius(6)
                     }
                     
-                    TextField("Enter skill name", text: $skillName)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .submitLabel(.done)
-                        .focused($isTextFieldFocused)
-                        .onSubmit {
-                            saveChanges()
+                    HStack {
+                        Text(skill.name ?? "Unnamed Skill")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                        
+                        if skill.isSequence {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .foregroundColor(.blue)
                         }
-                        .onChange(of: skillName) { _, _ in
-                            // Mark as customized when user types
-                            isNameCustomized = true
-                        }
-                }
-                
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Difficulty Level")
-                        .font(.headline)
+                    }
                     
-                    Picker("Difficulty", selection: $skillDifficulty) {
-                        ForEach(skillViewModel.difficultyLevels, id: \.self) { level in
-                            Text(level).tag(level)
+                    Text(skill.difficulty ?? "Unknown")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .background(Color(.systemGray5))
+                        .cornerRadius(8)
+                    
+                    if skill.isSequence, let _ = skill.sequenceSkills {
+                        VStack(spacing: 4) {
+                            Text("Sequence Skills:")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                            
+                            let skillCounts = skillViewModel.getSequenceSkillCounts(for: skill)
+                            ForEach(Array(skillCounts.keys.sorted()), id: \.self) { skillName in
+                                HStack {
+                                    Text(skillName)
+                                        .font(.caption)
+                                    Spacer()
+                                    Text("\(skillCounts[skillName] ?? 0)")
+                                        .font(.caption)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.blue)
+                                }
+                            }
                         }
-                    }
-                    .pickerStyle(SegmentedPickerStyle())
-                    .onChange(of: skillDifficulty) { _, newDifficulty in
-                        // Only auto-update name if it hasn't been customized
-                        if !isNameCustomized {
-                            skillName = getDefaultNameForDifficulty(newDifficulty)
-                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(8)
                     }
                 }
+                .padding()
+                .background(Color(.systemGray6))
+                .cornerRadius(12)
+                .padding(.horizontal)
                 
-                Spacer()
+                Divider()
+                    .padding(.vertical, 8)
+                
+                // Skill Selection
+                VStack(spacing: 16) {
+                    Text("Select New Level \(teamLevel) Skill")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                    
+                    // Category Picker
+                    Picker("Category", selection: $selectedCategory) {
+                        ForEach(categories, id: \.self) { category in
+                            Text(category)
+                                .tag(category)
+                        }
+                    }
+                    .pickerStyle(MenuPickerStyle())
+                    .padding(.horizontal)
+                    
+                    // Search Bar
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundColor(.secondary)
+                        TextField("Search skills...", text: $searchText)
+                    }
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(10)
+                    .padding(.horizontal)
+                }
+                .padding()
+                .background(Color(.systemBackground))
+                
+                Divider()
+                
+                // Skills List
+                if availableSkills.isEmpty {
+                    VStack(spacing: 20) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 60))
+                            .foregroundColor(.secondary)
+                        
+                        Text("No Level \(teamLevel) skills available")
+                            .font(.title2)
+                            .foregroundColor(.secondary)
+                        
+                        Text("Try adjusting your search or category filter")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding()
+                } else {
+                    List(availableSkills, id: \.name) { officialSkill in
+                        SkillRowView(skill: officialSkill) {
+                            selectedSkill = officialSkill
+                        }
+                    }
+                    .listStyle(PlainListStyle())
+                }
             }
-            .padding()
             .navigationTitle("Edit Skill")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .toolbar(content: {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
-                        saveChanges()
-                    }
-                    .disabled(skillName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+            })
+        }
+        .sheet(item: $selectedSkill) { officialSkill in
+            SkillReplacementConfirmationView(skill: officialSkill, currentSkill: skill) {
+                dismiss()
             }
         }
-        .onAppear {
-            isTextFieldFocused = true
-        }
-        .onTapGesture {
-            isTextFieldFocused = false
-        }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
+}
+
+struct SkillReplacementConfirmationView: View {
+    let skill: OfficialSkill
+    let currentSkill: Skill
+    let onDismiss: () -> Void
     
-    private func saveChanges() {
-        let trimmedName = skillName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else { return }
-        
-        // Use the SkillViewModel's update method for better performance
-        skillViewModel.updateSkill(skill, name: trimmedName, difficulty: skillDifficulty, isNameCustomized: isNameCustomized)
-        dismiss()
-    }
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.dismiss) private var dismiss
     
-    // MARK: - Helper Functions
-    
-    /// Get the default name for a given difficulty level
-    private func getDefaultNameForDifficulty(_ difficulty: String) -> String {
-        switch difficulty {
-        case "Level Appropriate":
-            return "Level Appropriate Skill"
-        case "Advanced Level Appropriate":
-            return "Advanced Level Appropriate Skill"
-        case "Elite Level Appropriate":
-            return "Elite Level Appropriate Skill"
-        default:
-            return difficulty
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 20) {
+                Text("Replace Skill")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Current Skill:")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                    
+                    Text(currentSkill.name ?? "Unknown")
+                        .font(.body)
+                        .padding(.bottom, 8)
+                    
+                    Text("New Skill:")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                    
+                    Text(skill.name)
+                        .font(.body)
+                        .fontWeight(.medium)
+                    
+                    Text("Difficulty: \(skill.difficulty)")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Text("Category: \(skill.category)")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                        Text("Sequence: \(sequenceSkills)")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .padding()
+                .background(Color(.systemGray6))
+                .cornerRadius(12)
+                
+                Button("Replace Skill") {
+                    skillViewModel.replaceSkill(currentSkill, with: skill)
+                    onDismiss()
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(Color.blue)
+                .foregroundColor(.white)
+                .cornerRadius(12)
+                .padding(.horizontal)
+                
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("Confirm")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(content: {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+            })
         }
-    }
-    
-    /// Check if the current name matches the difficulty level (i.e., hasn't been customized)
-    private func isNameMatchingDifficulty(_ name: String, _ difficulty: String) -> Bool {
-        let expectedName = getDefaultNameForDifficulty(difficulty)
-        return name == expectedName
     }
 }
 
@@ -128,7 +285,7 @@ struct EditSkillView: View {
     let skill = Skill(context: context)
     skill.id = UUID()
     skill.name = "Back Handspring"
-    skill.difficulty = "Intermediate"
+    skill.difficulty = "Level Appropriate"
     
     return EditSkillView(skill: skill)
         .environmentObject(SkillViewModel())

@@ -2,29 +2,29 @@ import SwiftUI
 import CoreData
 
 struct EditStuntGroupView: View {
-    let stuntGroup: NSManagedObject
-    let team: NSManagedObject
+    let stuntGroup: StuntGroup
+    let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var groupName: String
-    @State private var selectedFlyer: NSManagedObject?
-    @State private var selectedSpotter: NSManagedObject?
-    @State private var selectedMainBase: NSManagedObject?
-    @State private var selectedSideBase: NSManagedObject?
-    @State private var selectedFrontSpot: NSManagedObject?
+    @State private var selectedFlyer: Athlete?
+    @State private var selectedSpotter: Athlete?
+    @State private var selectedMainBase: Athlete?
+    @State private var selectedSideBase: Athlete?
+    @State private var selectedFrontSpot: Athlete?
     
-    init(stuntGroup: NSManagedObject, team: NSManagedObject) {
+    init(stuntGroup: StuntGroup, team: Team) {
         self.stuntGroup = stuntGroup
         self.team = team
-        self._groupName = State(initialValue: stuntGroup.value(forKey: "name") as? String ?? "")
-        self._selectedFlyer = State(initialValue: stuntGroup.value(forKey: "flyer") as? NSManagedObject)
-        self._selectedSpotter = State(initialValue: stuntGroup.value(forKey: "spotter") as? NSManagedObject)
-        self._selectedMainBase = State(initialValue: stuntGroup.value(forKey: "mainBase") as? NSManagedObject)
-        self._selectedSideBase = State(initialValue: stuntGroup.value(forKey: "sideBase") as? NSManagedObject)
-        self._selectedFrontSpot = State(initialValue: stuntGroup.value(forKey: "frontSpot") as? NSManagedObject)
+        self._groupName = State(initialValue: stuntGroup.name ?? "")
+        self._selectedFlyer = State(initialValue: stuntGroup.flyer)
+        self._selectedSpotter = State(initialValue: stuntGroup.spotter)
+        self._selectedMainBase = State(initialValue: stuntGroup.mainBase)
+        self._selectedSideBase = State(initialValue: stuntGroup.sideBase)
+        self._selectedFrontSpot = State(initialValue: stuntGroup.frontSpot)
     }
     
-    private var athletes: [NSManagedObject] {
+    private var athletes: [Athlete] {
         stuntGroupViewModel.getAthletes(for: team)
     }
     
@@ -43,44 +43,44 @@ struct EditStuntGroupView: View {
                 
                 VStack(alignment: .leading, spacing: 16) {
                     Picker("Flyer", selection: $selectedFlyer) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     .onChange(of: selectedFlyer) { _, newFlyer in
                         if let flyer = newFlyer {
-                            groupName = flyer.value(forKey: "name") as? String ?? "Unknown Flyer"
+                            groupName = flyer.name ?? "Unknown Flyer"
                         } else {
                             groupName = "Select a Flyer"
                         }
                     }
                     
                     Picker("Spotter", selection: $selectedSpotter) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     
                     Picker("Main Base", selection: $selectedMainBase) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     
                     Picker("Side Base", selection: $selectedSideBase) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                     
                     Picker("Front Spot", selection: $selectedFrontSpot) {
-                        Text("None").tag(nil as NSManagedObject?)
+                        Text("None").tag(nil as Athlete?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.value(forKey: "name") as? String ?? "Unknown").tag(athlete as NSManagedObject?)
+                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
                         }
                     }
                 }
@@ -124,16 +124,16 @@ struct EditStuntGroupView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let team = NSManagedObject(context: context)
-    team.setValue(UUID(), forKey: "id")
-    team.setValue("Sample Team", forKey: "name")
-    team.setValue(Date(), forKey: "createdDate")
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Sample Team"
+    team.createdDate = Date()
     
-    let stuntGroup = NSManagedObject(context: context)
-    stuntGroup.setValue(UUID(), forKey: "id")
-    stuntGroup.setValue("Group 1", forKey: "name")
-    stuntGroup.setValue(Date(), forKey: "createdDate")
-    stuntGroup.setValue(team, forKey: "team")
+    let stuntGroup = StuntGroup(context: context)
+    stuntGroup.id = UUID()
+    stuntGroup.name = "Group 1"
+    stuntGroup.createdDate = Date()
+    stuntGroup.team = team
     
     return EditStuntGroupView(stuntGroup: stuntGroup, team: team)
         .environmentObject(StuntGroupViewModel())
