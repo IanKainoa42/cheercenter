@@ -71,19 +71,6 @@ struct PersistenceController {
         // Create preset teams and athletes if they don't exist (synchronously after loading)
         print("Core Data loaded, checking for preset data...")
         
-        // For debugging: Reset data if needed
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--reset-data") {
-            print("Resetting app data...")
-            Self.resetAllData(in: container)
-        }
-        // Alternative: reset data if it's been more than 30 days since last reset (development only)
-        if ProcessInfo.processInfo.environment["RESET_CORE_DATA"] == "1" {
-            print("Environment variable RESET_CORE_DATA=1 detected. Resetting Core Data...")
-            Self.resetAllData(in: container)
-        }
-        #endif
-        
         Self.createPresetDataIfNeeded(in: container)
         container.viewContext.automaticallyMergesChangesFromParent = true
     }
@@ -292,31 +279,4 @@ struct PersistenceController {
         }
     }
     
-    #if DEBUG
-    private static func resetAllData(in container: NSPersistentContainer) {
-        let context = container.viewContext
-        
-        // Delete all existing data for all entities
-        let entities = ["Team", "Athlete", "Routine", "Section", "Skill"]
-        
-        for entityName in entities {
-            let request: NSFetchRequest<NSFetchRequestResult> = NSFetchRequest(entityName: entityName)
-            let deleteRequest = NSBatchDeleteRequest(fetchRequest: request)
-            
-            do {
-                try context.execute(deleteRequest)
-                print("Deleted all \(entityName) entities")
-            } catch {
-                print("Error deleting \(entityName): \(error)")
-            }
-        }
-        
-        do {
-            try context.save()
-            print("All data reset successfully")
-        } catch {
-            print("Error saving after reset: \(error)")
-        }
-    }
-    #endif
 }

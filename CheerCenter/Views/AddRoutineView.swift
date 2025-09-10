@@ -190,7 +190,6 @@ struct CustomSectionSheet: View {
         .onTapGesture {
             isTextFieldFocused = false
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
     
     private func addCustomSection() {

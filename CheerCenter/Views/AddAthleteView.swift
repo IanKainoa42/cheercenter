@@ -47,7 +47,6 @@ struct AddAthleteView: View {
         .onTapGesture {
             isTextFieldFocused = false
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 

@@ -79,31 +79,27 @@ class SkillViewModel: ObservableObject {
     }
     
     func assignAthlete(_ athlete: Athlete, to skill: Skill) {
-        // Ensure we're working with the correct context
-        guard let _ = athlete.managedObjectContext,
-              let skillContext = skill.managedObjectContext else {
-            print("Error: Athlete or skill has no managed object context")
-            return
-        }
+        // Use the main context to avoid context mixing issues
+        let workingContext = context
         
-        // Use the same context as the skill to avoid context issues
-        let workingContext = skillContext
-        
-        // Ensure the athlete is in the same context
+        // Get objects in the working context
         let athleteInContext = workingContext.object(with: athlete.objectID) as? Athlete
-        guard let athleteToAssign = athleteInContext else {
-            print("Error: Could not get athlete in working context")
+        let skillInContext = workingContext.object(with: skill.objectID) as? Skill
+        
+        guard let athleteToAssign = athleteInContext,
+              let skillTemplate = skillInContext else {
+            print("Error: Could not get objects in working context")
             return
         }
         
         // Create a new skill instance for this athlete
         let newSkill = Skill(context: workingContext)
         newSkill.id = UUID()
-        newSkill.name = skill.name
-        newSkill.difficulty = skill.difficulty
-        newSkill.isSequence = skill.isSequence
-        newSkill.sequenceSkills = skill.sequenceSkills
-        newSkill.section = skill.section
+        newSkill.name = skillTemplate.name
+        newSkill.difficulty = skillTemplate.difficulty
+        newSkill.isSequence = skillTemplate.isSequence
+        newSkill.sequenceSkills = skillTemplate.sequenceSkills
+        newSkill.section = skillTemplate.section
         
         // Add the athlete to the skill's athletes set
         newSkill.addToAthletes(athleteToAssign)
@@ -116,18 +112,25 @@ class SkillViewModel: ObservableObject {
     }
     
     func isAthleteAssigned(_ athlete: Athlete, to skill: Skill) -> Bool {
-        // Check if there's already a skill instance for this athlete with the same name and section
-        guard let skillContext = skill.managedObjectContext else {
-            print("Error: Skill has no managed object context")
+        // Use the main context for consistency
+        let workingContext = context
+        
+        // Get objects in the working context
+        let athleteInContext = workingContext.object(with: athlete.objectID) as? Athlete
+        let skillInContext = workingContext.object(with: skill.objectID) as? Skill
+        
+        guard let athleteToCheck = athleteInContext,
+              let skillTemplate = skillInContext else {
+            print("Error: Could not get objects in working context")
             return false
         }
         
         let request: NSFetchRequest<Skill> = Skill.fetchRequest()
         request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND ANY athletes == %@", 
-                                      skill.name ?? "", skill.section!, athlete)
+                                      skillTemplate.name ?? "", skillTemplate.section!, athleteToCheck)
         
         do {
-            let existingSkills = try skillContext.fetch(request)
+            let existingSkills = try workingContext.fetch(request)
             return !existingSkills.isEmpty
         } catch {
             print("Failed to fetch skills: \(error)")
@@ -136,17 +139,25 @@ class SkillViewModel: ObservableObject {
     }
     
     func getSkillInstance(for athlete: Athlete, skillTemplate: Skill) -> Skill? {
-        guard let skillContext = skillTemplate.managedObjectContext else {
-            print("Error: Skill template has no managed object context")
+        // Use the main context for consistency
+        let workingContext = context
+        
+        // Get objects in the working context
+        let athleteInContext = workingContext.object(with: athlete.objectID) as? Athlete
+        let skillInContext = workingContext.object(with: skillTemplate.objectID) as? Skill
+        
+        guard let athleteToCheck = athleteInContext,
+              let skillTemplateInContext = skillInContext else {
+            print("Error: Could not get objects in working context")
             return nil
         }
         
         let request: NSFetchRequest<Skill> = Skill.fetchRequest()
         request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND ANY athletes == %@", 
-                                      skillTemplate.name ?? "", skillTemplate.section!, athlete)
+                                      skillTemplateInContext.name ?? "", skillTemplateInContext.section!, athleteToCheck)
         
         do {
-            let existingSkills = try skillContext.fetch(request)
+            let existingSkills = try workingContext.fetch(request)
             return existingSkills.first
         } catch {
             print("Failed to fetch skill instance: \(error)")
@@ -157,28 +168,27 @@ class SkillViewModel: ObservableObject {
     // MARK: - Stunt Group Assignment Methods
     
     func assignStuntGroup(_ stuntGroup: StuntGroup, to skill: Skill) {
-        guard let skillContext = skill.managedObjectContext else {
-            print("Error: Skill has no managed object context")
-            return
-        }
+        // Use the main context for consistency
+        let workingContext = context
         
-        let workingContext = skillContext
-        
-        // Ensure the stunt group is in the same context
+        // Get objects in the working context
         let stuntGroupInContext = workingContext.object(with: stuntGroup.objectID) as? StuntGroup
-        guard let stuntGroupToAssign = stuntGroupInContext else {
-            print("Error: Could not get stunt group in working context")
+        let skillInContext = workingContext.object(with: skill.objectID) as? Skill
+        
+        guard let stuntGroupToAssign = stuntGroupInContext,
+              let skillTemplate = skillInContext else {
+            print("Error: Could not get objects in working context")
             return
         }
         
         // Create a new skill instance for this stunt group
         let newSkill = Skill(context: workingContext)
         newSkill.id = UUID()
-        newSkill.name = skill.name
-        newSkill.difficulty = skill.difficulty
-        newSkill.isSequence = skill.isSequence
-        newSkill.sequenceSkills = skill.sequenceSkills
-        newSkill.section = skill.section
+        newSkill.name = skillTemplate.name
+        newSkill.difficulty = skillTemplate.difficulty
+        newSkill.isSequence = skillTemplate.isSequence
+        newSkill.sequenceSkills = skillTemplate.sequenceSkills
+        newSkill.section = skillTemplate.section
         newSkill.stuntGroup = stuntGroupToAssign
         
         do {
@@ -189,38 +199,54 @@ class SkillViewModel: ObservableObject {
     }
     
     func unassignStuntGroup(_ stuntGroup: StuntGroup, from skill: Skill) {
-        guard let skillContext = skill.managedObjectContext else {
-            print("Error: Skill has no managed object context")
+        // Use the main context for consistency
+        let workingContext = context
+        
+        // Get objects in the working context
+        let stuntGroupInContext = workingContext.object(with: stuntGroup.objectID) as? StuntGroup
+        let skillInContext = workingContext.object(with: skill.objectID) as? Skill
+        
+        guard let stuntGroupToCheck = stuntGroupInContext,
+              let skillTemplate = skillInContext else {
+            print("Error: Could not get objects in working context")
             return
         }
         
         let request: NSFetchRequest<Skill> = Skill.fetchRequest()
         request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND stuntGroup == %@", 
-                                      skill.name ?? "", skill.section!, stuntGroup)
+                                      skillTemplate.name ?? "", skillTemplate.section!, stuntGroupToCheck)
         
         do {
-            let existingSkills = try skillContext.fetch(request)
+            let existingSkills = try workingContext.fetch(request)
             for skillToDelete in existingSkills {
-                skillContext.delete(skillToDelete)
+                workingContext.delete(skillToDelete)
             }
-            try skillContext.save()
+            try workingContext.save()
         } catch {
             print("Failed to unassign stunt group: \(error)")
         }
     }
     
     func isStuntGroupAssigned(_ stuntGroup: StuntGroup, to skill: Skill) -> Bool {
-        guard let skillContext = skill.managedObjectContext else {
-            print("Error: Skill has no managed object context")
+        // Use the main context for consistency
+        let workingContext = context
+        
+        // Get objects in the working context
+        let stuntGroupInContext = workingContext.object(with: stuntGroup.objectID) as? StuntGroup
+        let skillInContext = workingContext.object(with: skill.objectID) as? Skill
+        
+        guard let stuntGroupToCheck = stuntGroupInContext,
+              let skillTemplate = skillInContext else {
+            print("Error: Could not get objects in working context")
             return false
         }
         
         let request: NSFetchRequest<Skill> = Skill.fetchRequest()
         request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND stuntGroup == %@", 
-                                      skill.name ?? "", skill.section!, stuntGroup)
+                                      skillTemplate.name ?? "", skillTemplate.section!, stuntGroupToCheck)
         
         do {
-            let existingSkills = try skillContext.fetch(request)
+            let existingSkills = try workingContext.fetch(request)
             return !existingSkills.isEmpty
         } catch {
             print("Failed to fetch stunt group skills: \(error)")
@@ -253,28 +279,31 @@ class SkillViewModel: ObservableObject {
         context.perform { [weak self] in
             guard let self = self else { return }
             
-            let sectionInContext = self.context.object(with: section.objectID) as? Section
-            guard let sectionInContext = sectionInContext else {
-                print("Error: Could not get section in context")
-                return
-            }
-            
-            // Create all skills in batch
-            for officialSkill in skills {
-                let skill = Skill(context: self.context)
-                skill.id = UUID()
-                skill.name = officialSkill.name
-                skill.difficulty = officialSkill.difficulty
-                skill.isSequence = officialSkill.isSequence
-                skill.sequenceSkills = officialSkill.sequenceSkills
-                skill.section = sectionInContext
-            }
-            
-            do {
-                try self.context.save()
-                print("Successfully added \(skills.count) official Level \(level) skills")
-            } catch {
-                print("Failed to save official skills: \(error)")
+            // Ensure we're on the main thread for UI updates
+            DispatchQueue.main.async {
+                let sectionInContext = self.context.object(with: section.objectID) as? Section
+                guard let sectionInContext = sectionInContext else {
+                    print("Error: Could not get section in context")
+                    return
+                }
+                
+                // Create all skills in batch
+                for officialSkill in skills {
+                    let skill = Skill(context: self.context)
+                    skill.id = UUID()
+                    skill.name = officialSkill.name
+                    skill.difficulty = officialSkill.difficulty
+                    skill.isSequence = officialSkill.isSequence
+                    skill.sequenceSkills = officialSkill.sequenceSkills
+                    skill.section = sectionInContext
+                }
+                
+                do {
+                    try self.context.save()
+                    print("Successfully added \(skills.count) official Level \(level) skills")
+                } catch {
+                    print("Failed to save official skills: \(error)")
+                }
             }
         }
     }

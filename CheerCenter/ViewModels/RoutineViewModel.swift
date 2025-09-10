@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import SwiftUI
 
 class RoutineViewModel: ObservableObject {
     @Published var showingAddRoutine = false
@@ -68,6 +69,28 @@ class RoutineViewModel: ObservableObject {
             try context.save()
         } catch {
             print("Failed to delete section: \(error)")
+        }
+    }
+    
+    func reorderSections(from source: IndexSet, to destination: Int, in routine: Routine) {
+        guard let sections = routine.sections?.allObjects as? [Section] else { return }
+        
+        // Sort sections by order to get the current order
+        let sortedSections = sections.sorted { $0.order < $1.order }
+        
+        // Move the items
+        var reorderedSections = sortedSections
+        reorderedSections.move(fromOffsets: source, toOffset: destination)
+        
+        // Update the order values
+        for (index, section) in reorderedSections.enumerated() {
+            section.order = Int16(index)
+        }
+        
+        do {
+            try context.save()
+        } catch {
+            print("Failed to reorder sections: \(error)")
         }
     }
 }

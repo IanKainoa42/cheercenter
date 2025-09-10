@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct RoutineListView: View {
     let team: Team
@@ -88,12 +87,22 @@ struct RoutineListView: View {
                             .cornerRadius(12)
                             .padding(.horizontal)
                         } else {
-                            LazyVStack(spacing: 12) {
+                            List {
                                 ForEach(sections, id: \.objectID) { section in
-                                    SectionBlockView(section: section)
+                                    NavigationLink(destination: SectionDetailView(section: section)) {
+                                        SectionBlockView(section: section)
+                                    }
+                                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                                    .listRowSeparator(.hidden)
+                                }
+                                .onMove { source, destination in
+                                    if let routine = team.routine {
+                                        routineViewModel.reorderSections(from: source, to: destination, in: routine)
+                                    }
                                 }
                             }
-                            .padding(.horizontal)
+                            .listStyle(PlainListStyle())
+                            .scrollContentBackground(.hidden)
                         }
                     }
                     .padding(.vertical)
@@ -152,8 +161,7 @@ struct SectionBlockView: View {
     }
     
     var body: some View {
-        NavigationLink(destination: SectionDetailView(section: section)) {
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(section.name ?? "Unnamed Section")
@@ -198,12 +206,10 @@ struct SectionBlockView: View {
                     .foregroundColor(.secondary)
                     .italic()
             }
-            }
-            .padding()
-            .background(Color(.systemGray6))
-            .cornerRadius(12)
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding()
+        .background(Color(.systemGray6))
+        .cornerRadius(12)
     }
 }
 

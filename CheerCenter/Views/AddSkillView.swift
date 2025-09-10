@@ -38,15 +38,18 @@ struct AddSkillView: View {
     
     private var filteredSkills: [OfficialSkill] {
         let allSkills = OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
+        debugLog("Team level: \(teamLevel), Found \(allSkills.count) skills")
         
         var filtered = allSkills
         
         if selectedCategory != "All" {
             filtered = filtered.filter { $0.category == selectedCategory }
+            debugLog("After category filter (\(selectedCategory)): \(filtered.count) skills")
         }
         
         if !searchText.isEmpty {
             filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+            debugLog("After search filter (\(searchText)): \(filtered.count) skills")
         }
         
         return filtered
@@ -209,6 +212,8 @@ struct SkillConfirmationView: View {
                 .cornerRadius(12)
                 
                 Button("Add to Section") {
+                    debugLog("Adding skill '\(skill.name)' to section '\(section.name ?? "Unknown")'")
+                    
                     let newSkill = Skill(context: section.managedObjectContext!)
                     newSkill.id = UUID()
                     newSkill.name = skill.name
@@ -217,11 +222,15 @@ struct SkillConfirmationView: View {
                     newSkill.sequenceSkills = skill.sequenceSkills
                     newSkill.section = section
                     
+                    debugLog("Skill created with ID: \(newSkill.id?.uuidString ?? "nil")")
+                    
                     do {
                         try section.managedObjectContext?.save()
+                        debugLog("Skill saved successfully", level: .success)
                         onDismiss()
                     } catch {
-                        print("Failed to save skill: \(error)")
+                        debugLog("Failed to save skill: \(error)", level: .error)
+                        debugLog("Error details: \(error.localizedDescription)", level: .error)
                     }
                 }
                 .frame(maxWidth: .infinity)

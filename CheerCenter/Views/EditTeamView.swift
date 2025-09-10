@@ -64,7 +64,6 @@ struct EditTeamView: View {
         .onTapGesture {
             isTextFieldFocused = false
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 
