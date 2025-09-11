@@ -1,23 +1,31 @@
 import SwiftUI
 import CoreData
 
-struct SkillGroup {
-    let name: String
-    let difficulty: String
-    let count: Int
-    let skills: [Skill]
-}
-
 struct SectionDetailView: View {
     let section: Section
     @StateObject private var skillViewModel = SkillViewModel()
     @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
-    @State private var showingAddSkill = false
-    @State private var selectedSkill: Skill?
-    @State private var showingEditSection = false
-    @State private var editingSkill: Skill?
-    @State private var showingBulkAdd = false
-    @State private var showingStuntGroupManagement = false
+    
+    private enum ActiveSheet: Identifiable {
+        case editSection
+        case bulkAdd
+        case manageStuntGroups
+        case assignSkill(Skill)
+        case editSkill(Skill)
+        
+        var id: String {
+            switch self {
+            case .editSection: return "editSection"
+            case .bulkAdd: return "bulkAdd"
+            case .manageStuntGroups: return "manageStuntGroups"
+            case .assignSkill(let skill): return "assignSkill_\(skill.objectID.uriRepresentation().absoluteString)"
+            case .editSkill(let skill): return "editSkill_\(skill.objectID.uriRepresentation().absoluteString)"
+            }
+        }
+    }
+    
+    @State private var activeSheet: ActiveSheet?
+    @State private var showingAddSkillSheet = false
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -32,39 +40,68 @@ struct SectionDetailView: View {
     var body: some View {
         VStack {
             if skills.isEmpty {
-                VStack(spacing: 20) {
+                VStack(spacing: 24) {
                     Image(systemName: "star")
-                        .font(.system(size: 60))
-                        .foregroundColor(.secondary)
-                    
-                    Text("No skills yet")
-                        .font(.title2)
-                        .foregroundColor(.secondary)
-                    
-                    Text("Add skills to this section")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
+                        .font(.system(size: 64))
+                        .foregroundColor(.secondary.opacity(0.7))
+
+                    VStack(spacing: 8) {
+                        Text("No skills yet")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.primary)
+
+                        Text("Add official skills to build your routine section")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
+
+                    HStack(spacing: 16) {
+                        Button(action: {
+                            showingAddSkillSheet = true
+                        }) {
+                            Label("Add Skill", systemImage: "plus")
+                                .font(.headline)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 10)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.regular)
+
+                        Button(action: {
+                            activeSheet = .bulkAdd
+                        }) {
+                            Label("Bulk Add", systemImage: "plus.square.on.square")
+                                .font(.headline)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 10)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.regular)
+                    }
                 }
-                .padding()
+                .padding(.vertical, 48)
+                .padding(.horizontal)
             } else {
                 List {
-                    ForEach(groupedSkills, id: \.name) { skillGroup in
+                    ForEach(skills, id: \.objectID) { skill in
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(skillGroup.name)
+                                Text(skill.name ?? "Unnamed Skill")
                                     .font(.headline)
                                 
                                 HStack {
-                                    Text(skillGroup.difficulty)
+                                    Text(skill.difficulty ?? "Unknown")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 2)
-                                        .background(difficultyColor(skillGroup.difficulty).opacity(0.2))
+                                        .background(difficultyColor(skill.difficulty ?? "").opacity(0.2))
                                         .cornerRadius(4)
                                     
-                                    Text(getAssignmentText(for: skillGroup))
+                                    Text(getAssignmentText(for: skill))
                                         .font(.caption)
                                         .foregroundColor(.blue)
                                 }
@@ -74,13 +111,13 @@ struct SectionDetailView: View {
                             
                             HStack(spacing: 8) {
                                 Button("Edit") {
-                                    editingSkill = skillGroup.skills.first
+                                    activeSheet = .editSkill(skill)
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
                                 
                                 Button("Assign") {
-                                    selectedSkill = skillGroup.skills.first
+                                    activeSheet = .assignSkill(skill)
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
@@ -89,10 +126,10 @@ struct SectionDetailView: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            selectedSkill = skillGroup.skills.first
+                            activeSheet = .assignSkill(skill)
                         }
                     }
-                    .onDelete(perform: deleteSkillGroup)
+                    .onDelete(perform: deleteSkills)
                 }
             }
         }
@@ -107,125 +144,80 @@ struct SectionDetailView: View {
                     .disabled(!skills.isEmpty)
                     
                     Button("Bulk Add Skills") {
-                        showingBulkAdd = true
+                        activeSheet = .bulkAdd
                     }
                     
                     Divider()
                     
                     Button("Manage Stunt Groups") {
-                        showingStuntGroupManagement = true
+                        activeSheet = .manageStuntGroups
                     }
                     
                     Button("Edit Section") {
-                        showingEditSection = true
+                        activeSheet = .editSection
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Add Skill") {
-                    showingAddSkill = true
-                }
-            }
-        }
-        .sheet(isPresented: $showingAddSkill) {
-            AddSkillView(section: section)
-                .environmentObject(skillViewModel)
-        }
-        .sheet(item: $selectedSkill) { skill in
-            SkillAssignmentView(skill: skill)
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
-        }
-        .sheet(isPresented: $showingEditSection) {
-            EditSectionView(section: section)
-        }
-        .sheet(isPresented: $showingBulkAdd) {
-            BulkAddSkillsView(section: section)
-                .environmentObject(skillViewModel)
-        }
-        .sheet(item: $editingSkill) { skill in
-            EditSkillView(skill: skill)
-                .environmentObject(skillViewModel)
-        }
-        .sheet(isPresented: $showingStuntGroupManagement) {
-            if let team = section.routine?.team {
-                StuntGroupManagementView(team: team)
-                    .environmentObject(stuntGroupViewModel)
-            }
-        }
-    }
-    
-    private var groupedSkills: [SkillGroup] {
-        let grouped = Dictionary(grouping: skills) { skill in
-            skill.name ?? "Unnamed Skill"
-        }
-        
-        return grouped.map { name, skills in
-            SkillGroup(
-                name: name,
-                difficulty: skills.first?.difficulty ?? "Unknown",
-                count: skills.count,
-                skills: skills
-            )
-        }.sorted { $0.name < $1.name }
-    }
-    
-    private func deleteSkillGroup(offsets: IndexSet) {
-        for index in offsets {
-            let skillGroup = groupedSkills[index]
-            for skill in skillGroup.skills {
-                skillViewModel.deleteSkill(skill)
-            }
-        }
-    }
-    
-    private func getTotalAthletesForSkillGroup(_ skillGroup: SkillGroup) -> Int {
-        // Count unique athletes across all skill instances in this group
-        var uniqueAthletes = Set<NSManagedObjectID>()
-        for skill in skillGroup.skills {
-            if let athletes = skill.athletes {
-                for athlete in athletes {
-                    if let athleteObj = athlete as? Athlete {
-                        uniqueAthletes.insert(athleteObj.objectID)
+                if !skills.isEmpty {
+                    Button("Add Skill") {
+                        showingAddSkillSheet = true
                     }
                 }
             }
         }
-        return uniqueAthletes.count
-    }
-    
-    private func getTotalStuntGroupsForSkillGroup(_ skillGroup: SkillGroup) -> Int {
-        // Count unique stunt groups across all skill instances in this group
-        var uniqueStuntGroups = Set<NSManagedObjectID>()
-        for skill in skillGroup.skills {
-            if let stuntGroup = skill.stuntGroup {
-                uniqueStuntGroups.insert(stuntGroup.objectID)
+        .fullScreenCover(isPresented: $showingAddSkillSheet) {
+            AddSkillView(section: section)
+                .environmentObject(skillViewModel)
+        }
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .editSection:
+                EditSectionView(section: section)
+            case .bulkAdd:
+                BulkAddSkillsView(section: section)
+                    .environmentObject(skillViewModel)
+            case .manageStuntGroups:
+                if let team = section.routine?.team {
+                    StuntGroupManagementView(team: team)
+                        .environmentObject(stuntGroupViewModel)
+                }
+            case .assignSkill(let skill):
+                SkillAssignmentView(skill: skill)
+                    .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
+            case .editSkill(let skill):
+                EditSkillView(skill: skill)
+                    .environmentObject(skillViewModel)
             }
         }
-        return uniqueStuntGroups.count
     }
     
-    private func getAssignmentText(for skillGroup: SkillGroup) -> String {
-        let isStuntSkill = skillViewModel.isStuntSkill(skillGroup.name)
+    private func deleteSkills(offsets: IndexSet) {
+        for index in offsets {
+            let skill = skills[index]
+            skillViewModel.deleteSkill(skill)
+        }
+    }
+    
+    private func getAssignmentText(for skill: Skill) -> String {
+        let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
         
         if isStuntSkill {
-            let stuntGroupCount = getTotalStuntGroupsForSkillGroup(skillGroup)
-            let athleteCount = getTotalAthletesForSkillGroup(skillGroup)
-            
-            if stuntGroupCount > 0 && athleteCount > 0 {
-                return "\(stuntGroupCount) stunt groups, \(athleteCount) athletes"
-            } else if stuntGroupCount > 0 {
-                return "\(stuntGroupCount) stunt groups"
-            } else if athleteCount > 0 {
-                return "\(athleteCount) athletes"
+            if let stuntGroup = skill.stuntGroup {
+                return "1 stunt group (\(stuntGroup.name ?? ""))"
             } else {
+                let athleteCount = skill.athletes?.count ?? 0
+                if athleteCount > 0 {
+                    return "\(athleteCount) athlete\(athleteCount == 1 ? "" : "s")"
+                }
                 return "No assignments"
             }
         } else {
-            let athleteCount = getTotalAthletesForSkillGroup(skillGroup)
-            return "\(athleteCount) athletes"
+            let athleteCount = skill.athletes?.count ?? 0
+            return "\(athleteCount) athlete\(athleteCount == 1 ? "" : "s")"
         }
     }
     

@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct EditStuntGroupView: View {
     let stuntGroup: StuntGroup

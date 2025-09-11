@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct EditSkillView: View {
     let skill: Skill
@@ -91,7 +92,7 @@ struct EditSkillView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
-                        .background(Color(.systemGray5))
+                        .background(Color(UIColor.systemGray5))
                         .cornerRadius(8)
                     
                     if skill.isSequence, let _ = skill.sequenceSkills {
@@ -120,7 +121,7 @@ struct EditSkillView: View {
                     }
                 }
                 .padding()
-                .background(Color(.systemGray6))
+                .background(Color(UIColor.systemGray6))
                 .cornerRadius(12)
                 .padding(.horizontal)
                 
@@ -150,12 +151,12 @@ struct EditSkillView: View {
                         TextField("Search skills...", text: $searchText)
                     }
                     .padding()
-                    .background(Color(.systemGray6))
+                    .background(Color(UIColor.systemGray6))
                     .cornerRadius(10)
                     .padding(.horizontal)
                 }
                 .padding()
-                .background(Color(.systemBackground))
+                .background(Color(UIColor.systemBackground))
                 
                 Divider()
                 
@@ -199,6 +200,7 @@ struct EditSkillView: View {
             SkillReplacementConfirmationView(skill: officialSkill, currentSkill: skill) {
                 dismiss()
             }
+            .environmentObject(skillViewModel)
         }
     }
 }
@@ -250,7 +252,7 @@ struct SkillReplacementConfirmationView: View {
                     }
                 }
                 .padding()
-                .background(Color(.systemGray6))
+                .background(Color(UIColor.systemGray6))
                 .cornerRadius(12)
                 
                 Button("Replace Skill") {

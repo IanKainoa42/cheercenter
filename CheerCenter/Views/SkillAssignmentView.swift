@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct SkillAssignmentView: View {
     let skill: Skill
@@ -57,7 +58,7 @@ struct SkillAssignmentView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
-                        .background(Color(.systemGray5))
+                        .background(Color(UIColor.systemGray5))
                         .cornerRadius(8)
                     
                     if skill.isSequence, let _ = skill.sequenceSkills {
@@ -90,27 +91,32 @@ struct SkillAssignmentView: View {
                         .foregroundColor(.blue)
                 }
                 .padding()
-                .background(Color(.systemGray6))
+                .background(Color(UIColor.systemGray6))
                 .cornerRadius(12)
                 .padding(.horizontal)
                 
                 // Athletes List
                 if athletes.isEmpty {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 24) {
                         Image(systemName: "person.3")
-                            .font(.system(size: 60))
-                            .foregroundColor(.secondary)
-                        
-                        Text("No athletes available")
-                            .font(.title2)
-                            .foregroundColor(.secondary)
-                        
-                        Text("Add athletes to the team first")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                            .font(.system(size: 64))
+                            .foregroundColor(.secondary.opacity(0.7))
+
+                        VStack(spacing: 8) {
+                            Text("No athletes available")
+                                .font(.title2)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.primary)
+
+                            Text("Add athletes to the team first before assigning them to skills")
+                                .font(.body)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 32)
+                        }
                     }
-                    .padding()
+                    .padding(.vertical, 48)
+                    .padding(.horizontal)
                 } else {
                     List {
                         ForEach(athletes, id: \.id) { athlete in
@@ -137,10 +143,7 @@ struct SkillAssignmentView: View {
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if skillViewModel.isAthleteAssigned(athlete, to: skill) {
-                                    // Find the specific skill instance for this athlete and delete it
-                                    if let skillInstance = skillViewModel.getSkillInstance(for: athlete, skillTemplate: skill) {
-                                        skillViewModel.deleteSkill(skillInstance)
-                                    }
+                                    skillViewModel.unassignAthlete(athlete, from: skill)
                                 } else {
                                     skillViewModel.assignAthlete(athlete, to: skill)
                                 }
@@ -163,32 +166,7 @@ struct SkillAssignmentView: View {
     }
     
     private func getTotalAthletesForSkill(_ skill: Skill) -> Int {
-        guard let skillContext = skill.managedObjectContext,
-              let skillName = skill.name,
-              let section = skill.section else { return 0 }
-        
-        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-        request.predicate = NSPredicate(format: "name == %@ AND section == %@", skillName, section)
-        
-        do {
-            let allSkillInstances = try skillContext.fetch(request)
-            var uniqueAthletes = Set<NSManagedObjectID>()
-            
-            for skillInstance in allSkillInstances {
-                if let athletes = skillInstance.athletes {
-                    for athlete in athletes {
-                        if let athleteObj = athlete as? Athlete {
-                            uniqueAthletes.insert(athleteObj.objectID)
-                        }
-                    }
-                }
-            }
-            
-            return uniqueAthletes.count
-        } catch {
-            print("Failed to fetch skill instances: \(error)")
-            return 0
-        }
+        return skill.athletes?.count ?? 0
     }
 
 #Preview {

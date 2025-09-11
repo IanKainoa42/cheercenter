@@ -1,5 +1,11 @@
 import SwiftUI
 import CoreData
+#if canImport(UIKit)
+import UIKit
+#endif
+// Import debugLog function
+import Foundation
+
 
 struct AddSkillView: View {
     let section: Section
@@ -8,7 +14,11 @@ struct AddSkillView: View {
     @State private var selectedCategory: String
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
-    
+    @State private var isShowingConfirmation = false
+    @State private var allSkills: [OfficialSkill] = []
+    @State private var isLoadingSkills = true
+    @State private var isScoringOverlayVisible = false
+
     init(section: Section) {
         self.section = section
         self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: section))
@@ -37,22 +47,27 @@ struct AddSkillView: View {
     private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
     
     private var filteredSkills: [OfficialSkill] {
-        let allSkills = OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-        debugLog("Team level: \(teamLevel), Found \(allSkills.count) skills")
-        
         var filtered = allSkills
-        
+
         if selectedCategory != "All" {
             filtered = filtered.filter { $0.category == selectedCategory }
-            debugLog("After category filter (\(selectedCategory)): \(filtered.count) skills")
         }
-        
+
         if !searchText.isEmpty {
             filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-            debugLog("After search filter (\(searchText)): \(filtered.count) skills")
         }
-        
+
         return filtered
+    }
+
+    private func loadSkills() {
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+            DispatchQueue.main.async {
+                self.allSkills = skills
+                self.isLoadingSkills = false
+                debugLog("Loaded \(skills.count) skills for level \(teamLevel)")
+            }
+        }
     }
     
     var body: some View {
@@ -86,22 +101,38 @@ struct AddSkillView: View {
                         TextField("Search skills...", text: $searchText)
                     }
                     .padding()
-                    .background(Color(.systemGray6))
+                    .background(Color(UIColor.systemGray6))
                     .cornerRadius(10)
                     .padding(.horizontal)
                 }
                 .padding()
-                .background(Color(.systemBackground))
+                .background(Color(UIColor.systemBackground))
                 
                 Divider()
                 
                 // Skills List
-                List(filteredSkills, id: \.name) { skill in
-                    SkillRowView(skill: skill) {
-                        selectedSkill = skill
+                if isLoadingSkills {
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .scaleEffect(1.5)
+                        Text("Loading skills...")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List(filteredSkills, id: \.name) { skill in
+                        SkillRowView(skill: skill) {
+                            selectedSkill = skill
+                        }
+                        .listRowBackground(
+                            (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
+                            ? Color.blue.opacity(0.1)
+                            : Color.clear
+                        )
+                    }
+                    .listStyle(PlainListStyle())
                 }
-                .listStyle(PlainListStyle())
             }
             .navigationTitle("Add Skill")
             .navigationBarTitleDisplayMode(.inline)
@@ -111,96 +142,67 @@ struct AddSkillView: View {
                         dismiss()
                     }
                 }
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Review Selection") {
+                        isShowingConfirmation = true
+                    }
+                    .disabled(selectedSkill == nil)
+                }
             })
         }
-        .sheet(item: $selectedSkill) { skill in
-            SkillConfirmationView(skill: skill, section: section) {
-                dismiss()
+        .onAppear {
+            isScoringOverlayVisible = false
+            loadSkills()
+        }
+        .sheet(isPresented: $isShowingConfirmation) {
+            if let skill = selectedSkill {
+                SkillConfirmationView(skill: skill, section: section, onSkillAdded: {
+                    // Close confirmation and the AddSkillView after saving
+                    isShowingConfirmation = false
+                    dismiss()
+                })
+                .environmentObject(skillViewModel)
             }
         }
-    }
-}
-
-struct SkillRowView: View {
-    let skill: OfficialSkill
-    let onTap: () -> Void
-    
-    var body: some View {
-        Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(skill.name)
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                        .multilineTextAlignment(.leading)
-                    
-                    Spacer()
-                    
-                    Text(skill.difficulty)
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(difficultyColor)
-                        .foregroundColor(.white)
-                        .cornerRadius(8)
-                }
-                
-                if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                    Text("Sequence: \(sequenceSkills)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                Text(skill.category)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .padding(.vertical, 4)
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-    
-    private var difficultyColor: Color {
-        switch skill.difficulty {
-        case "Level Appropriate":
-            return .green
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        default:
-            return .gray
-        }
+        // Prevent accidental or programmatic swipe-to-dismiss while working in this sheet
+        .interactiveDismissDisabled(true)
+        .onDisappear { debugLog("AddSkillView dismissed") }
     }
 }
 
 struct SkillConfirmationView: View {
     let skill: OfficialSkill
     let section: Section
-    let onDismiss: () -> Void
-    
+    let onSkillAdded: () -> Void
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
-    
+
+    init(skill: OfficialSkill, section: Section, onSkillAdded: @escaping () -> Void) {
+        self.skill = skill
+        self.section = section
+        self.onSkillAdded = onSkillAdded
+    }
+
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
                 Text("Confirm Skill Addition")
                     .font(.title2)
                     .fontWeight(.semibold)
-                
+
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Skill: \(skill.name)")
                         .font(.headline)
-                    
+
                     Text("Difficulty: \(skill.difficulty)")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                    
+
                     Text("Category: \(skill.category)")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                    
+
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                         Text("Sequence: \(sequenceSkills)")
                             .font(.subheadline)
@@ -210,28 +212,15 @@ struct SkillConfirmationView: View {
                 .padding()
                 .background(Color(.systemGray6))
                 .cornerRadius(12)
-                
+
                 Button("Add to Section") {
-                    debugLog("Adding skill '\(skill.name)' to section '\(section.name ?? "Unknown")'")
-                    
-                    let newSkill = Skill(context: section.managedObjectContext!)
-                    newSkill.id = UUID()
-                    newSkill.name = skill.name
-                    newSkill.difficulty = skill.difficulty
-                    newSkill.isSequence = skill.isSequence
-                    newSkill.sequenceSkills = skill.sequenceSkills
-                    newSkill.section = section
-                    
-                    debugLog("Skill created with ID: \(newSkill.id?.uuidString ?? "nil")")
-                    
-                    do {
-                        try section.managedObjectContext?.save()
-                        debugLog("Skill saved successfully", level: .success)
-                        onDismiss()
-                    } catch {
-                        debugLog("Failed to save skill: \(error)", level: .error)
-                        debugLog("Error details: \(error.localizedDescription)", level: .error)
+                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                        skillViewModel.addSkillSequence(to: section, name: skill.name, difficulty: skill.difficulty, sequenceSkills: sequenceSkills)
+                    } else {
+                        skillViewModel.addSkill(to: section, name: skill.name, difficulty: skill.difficulty)
                     }
+                    // Notify parent that skill was added
+                    onSkillAdded()
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
@@ -239,7 +228,7 @@ struct SkillConfirmationView: View {
                 .foregroundColor(.white)
                 .cornerRadius(12)
                 .padding(.horizontal)
-                
+
                 Spacer()
             }
             .padding()
@@ -257,12 +246,18 @@ struct SkillConfirmationView: View {
 }
 
 #Preview {
+    let section = createPreviewSection()
+    NavigationView {
+        AddSkillView(section: section)
+            .environmentObject(SkillViewModel())
+    }
+}
+
+private func createPreviewSection() -> Section {
     let context = PersistenceController.shared.container.viewContext
     let section = Section(context: context)
     section.id = UUID()
     section.name = "Opening"
     section.order = 0
-    
-    return AddSkillView(section: section)
-        .environmentObject(SkillViewModel())
+    return section
 }

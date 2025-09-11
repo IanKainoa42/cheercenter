@@ -1,11 +1,12 @@
 import SwiftUI
+import UIKit
 
 struct BulkAddSkillsView: View {
     let section: Section
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var selectedSkills: Set<String> = []
-    @State private var selectedDifficulty: String = "Intermediate"
+    @State private var selectedDifficulty: String
     
     private let commonSkills = [
         "Back Handspring", "Roundoff Back Handspring", "Standing Tuck", "Running Tuck",
@@ -14,6 +15,11 @@ struct BulkAddSkillsView: View {
         "Cupie", "Extension", "Prep", "Half", "Full", "Rewind", "Basket Toss",
         "Sponge Toss", "Pop Off", "Cradle", "Dismount", "Pyramid", "Inversion"
     ]
+    
+    init(section: Section) {
+        self.section = section
+        self._selectedDifficulty = State(initialValue: SkillViewModel().difficultyLevels.first ?? "Level Appropriate")
+    }
     
     var body: some View {
         NavigationView {
@@ -39,7 +45,7 @@ struct BulkAddSkillsView: View {
                         .pickerStyle(SegmentedPickerStyle())
                     }
                     .padding()
-                    .background(Color(.systemGray6))
+                    .background(Color(UIColor.systemGray6))
                     .cornerRadius(8)
                 }
                 .padding(.horizontal)

@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct StuntGroupAssignmentView: View {
     let skill: Skill
@@ -53,21 +54,7 @@ struct StuntGroupAssignmentView: View {
     }
     
     private func getTotalStuntGroupsForSkill(_ skill: Skill) -> Int {
-        guard let skillContext = skill.managedObjectContext,
-              let skillName = skill.name,
-              let section = skill.section else { return 0 }
-        
-        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-        request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND stuntGroup != nil", skillName, section)
-        
-        do {
-            let stuntSkillInstances = try skillContext.fetch(request)
-            let uniqueStuntGroups = Set(stuntSkillInstances.compactMap { $0.stuntGroup?.objectID })
-            return uniqueStuntGroups.count
-        } catch {
-            print("Failed to fetch stunt skill instances: \(error)")
-            return 0
-        }
+        return skill.stuntGroup == nil ? 0 : 1
     }
 }
 
@@ -95,38 +82,25 @@ struct SkillHeaderView: View {
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
-                .background(Color.gray.opacity(0.2))
+                .background(Color(UIColor.systemGray5))
                 .cornerRadius(8)
             
             if skill.isSequence, let _ = skill.sequenceSkills {
                 SequenceSkillsView(skill: skill, skillViewModel: skillViewModel)
             }
             
-            Text("\(getTotalStuntGroupsForSkill(skill)) stunt groups assigned")
+            Text("\(getTotalStuntGroupsForSkill(skill)) stunt group assigned")
                 .font(.caption)
                 .foregroundColor(.blue)
         }
         .padding()
-        .background(Color.gray.opacity(0.1))
+        .background(Color(UIColor.systemGray6))
         .cornerRadius(12)
         .padding(.horizontal)
     }
     
     private func getTotalStuntGroupsForSkill(_ skill: Skill) -> Int {
-        guard let skillContext = skill.managedObjectContext,
-              let skillName = skill.name,
-              let section = skill.section else { return 0 }
-        
-        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-        request.predicate = NSPredicate(format: "name == %@ AND section == %@ AND stuntGroup != nil", skillName, section)
-        
-        do {
-            let stuntSkillInstances = try skillContext.fetch(request)
-            let uniqueStuntGroups = Set(stuntSkillInstances.compactMap { $0.stuntGroup?.objectID })
-            return uniqueStuntGroups.count
-        } catch {
-            return 0
-        }
+        return skill.stuntGroup == nil ? 0 : 1
     }
 }
 
@@ -164,27 +138,35 @@ struct EmptyStuntGroupsView: View {
     let onManageStuntGroups: () -> Void
     
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 24) {
             Image(systemName: "person.3.fill")
-                .font(.system(size: 60))
-                .foregroundColor(.secondary)
-            
-            Text("No stunt groups available")
-                .font(.title2)
-                .foregroundColor(.secondary)
-            
-            Text("Create stunt groups for the team first")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-            
-            Button("Manage Stunt Groups", action: onManageStuntGroups)
-                .padding()
-                .background(Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(8)
+                .font(.system(size: 64))
+                .foregroundColor(.secondary.opacity(0.7))
+
+            VStack(spacing: 8) {
+                Text("No stunt groups available")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+
+                Text("Create stunt groups for the team to organize athletes for stunts")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+
+            Button(action: onManageStuntGroups) {
+                Label("Manage Stunt Groups", systemImage: "plus")
+                    .font(.headline)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
         }
-        .padding()
+        .padding(.vertical, 48)
+        .padding(.horizontal)
     }
 }
 
@@ -256,8 +238,10 @@ struct StuntGroupRowView: View {
         .contentShape(Rectangle())
         .onTapGesture {
             if isAssigned {
+                // Tapping the assigned group unassigns it
                 skillViewModel.unassignStuntGroup(stuntGroup, from: skill)
             } else {
+                // Tapping a new group assigns it (this will replace any existing assignment)
                 skillViewModel.assignStuntGroup(stuntGroup, to: skill)
             }
         }

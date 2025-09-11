@@ -1,5 +1,7 @@
 import SwiftUI
 import CoreData
+import Foundation
+import UIKit
 
 struct TeamFocusedView: View {
     let team: Team
@@ -51,26 +53,37 @@ struct TeamFocusedView: View {
                     
                     // Athletes List
                     if athletes.isEmpty {
-                        VStack(spacing: 20) {
+                        VStack(spacing: 24) {
                             Image(systemName: "person.3")
-                                .font(.system(size: 60))
-                                .foregroundColor(.secondary)
-                            
-                            Text("No athletes yet")
-                                .font(.title2)
-                                .foregroundColor(.secondary)
-                            
-                            Text("Add athletes to build your roster")
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                            
-                            Button("Add First Athlete") {
+                                .font(.system(size: 64))
+                                .foregroundColor(.secondary.opacity(0.7))
+
+                            VStack(spacing: 8) {
+                                Text("No athletes yet")
+                                    .font(.title2)
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.primary)
+
+                                Text("Add athletes to build your roster and get started with your team")
+                                    .font(.body)
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 32)
+                            }
+
+                            Button(action: {
                                 athleteViewModel.showingAddAthlete = true
+                            }) {
+                                Label("Add First Athlete", systemImage: "plus")
+                                    .font(.headline)
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, 12)
                             }
                             .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
                         }
-                        .padding()
+                        .padding(.vertical, 48)
+                        .padding(.horizontal)
                     } else {
                         List {
                             ForEach(athletes, id: \.objectID) { athlete in
@@ -111,15 +124,19 @@ struct TeamFocusedView: View {
             }
             
             // Stunt Groups Tab
-            StuntGroupManagementView(team: team)
-                .environmentObject(stuntGroupViewModel)
+            NavigationView {
+                StuntGroupManagementView(team: team)
+                    .environmentObject(stuntGroupViewModel)
+            }
                 .tabItem {
                     Image(systemName: "person.3.fill")
                     Text("Stunt Groups")
                 }
             
             // Routine Tab
-            RoutineListView(team: team)
+            NavigationView {
+                RoutineListView(team: team)
+            }
                 .tabItem {
                     Image(systemName: "list.bullet.rectangle")
                     Text("Routine")

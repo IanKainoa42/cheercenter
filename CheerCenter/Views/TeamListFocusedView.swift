@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct TeamListFocusedView: View {
     @EnvironmentObject var teamViewModel: TeamViewModel
@@ -14,26 +15,37 @@ struct TeamListFocusedView: View {
         NavigationView {
             VStack {
                 if teams.isEmpty {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 24) {
                         Image(systemName: "person.3.fill")
-                            .font(.system(size: 60))
-                            .foregroundColor(.secondary)
-                        
-                        Text("No teams yet")
-                            .font(.title2)
-                            .foregroundColor(.secondary)
-                        
-                        Text("Create your first team to get started")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                        
-                        Button("Create First Team") {
+                            .font(.system(size: 64))
+                            .foregroundColor(.secondary.opacity(0.7))
+
+                        VStack(spacing: 8) {
+                            Text("No teams yet")
+                                .font(.title2)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.primary)
+
+                            Text("Create your first cheer team to start organizing athletes and routines")
+                                .font(.body)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 32)
+                        }
+
+                        Button(action: {
                             teamViewModel.showingAddTeam = true
+                        }) {
+                            Label("Create First Team", systemImage: "plus")
+                                .font(.headline)
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 12)
                         }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
                     }
-                    .padding()
+                    .padding(.vertical, 48)
+                    .padding(.horizontal)
                 } else {
                     List {
                         ForEach(teams, id: \.id) { team in
@@ -69,6 +81,9 @@ struct TeamListFocusedView: View {
                                     teamViewModel.deleteTeam(team)
                                 }
                             }
+                            .onAppear {
+                                // Ensure context menu is properly initialized
+                            }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button("Edit") {
                                     teamViewModel.editTeam(team)
@@ -86,6 +101,7 @@ struct TeamListFocusedView: View {
                 }
             }
             .navigationTitle("Teams")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Team") {

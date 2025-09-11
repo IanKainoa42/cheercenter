@@ -22,35 +22,46 @@ struct EditRoutineSheetView: View {
         NavigationView {
             VStack {
                 if sections.isEmpty {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 24) {
                         Image(systemName: "list.bullet.rectangle")
-                            .font(.system(size: 60))
-                            .foregroundColor(.secondary)
-                        
-                        Text("No sections yet")
-                            .font(.title2)
-                            .foregroundColor(.secondary)
-                        
-                        Text("Add sections to build your routine")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                        
-                        Button("Add First Section") {
+                            .font(.system(size: 64))
+                            .foregroundColor(.secondary.opacity(0.7))
+
+                        VStack(spacing: 8) {
+                            Text("No sections yet")
+                                .font(.title2)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.primary)
+
+                            Text("Add sections to organize your routine into manageable parts")
+                                .font(.body)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 32)
+                        }
+
+                        Button(action: {
                             showingAddSection = true
+                        }) {
+                            Label("Add First Section", systemImage: "plus")
+                                .font(.headline)
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 12)
                         }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
                     }
-                    .padding()
+                    .padding(.vertical, 48)
+                    .padding(.horizontal)
                 } else {
                     List {
                         ForEach(sections, id: \.objectID) { section in
                             NavigationLink(destination: SectionDetailView(section: section)) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(section.value(forKey: "name") as? String ?? "Unnamed Section")
+                                    Text(section.name ?? "Unnamed Section")
                                         .font(.headline)
-                                    
-                                    Text("\((section.value(forKey: "skills") as? Set<NSManagedObject>)?.count ?? 0) skills")
+
+                                    Text("\(section.skills?.count ?? 0) skills")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }

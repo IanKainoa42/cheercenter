@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct StuntGroupManagementView: View {
     let team: Team
@@ -136,7 +137,7 @@ struct StuntGroupManagementRowView: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
-        .background(Color.gray.opacity(0.1))
+        .background(Color(UIColor.systemGray6))
         .cornerRadius(12)
         .sheet(isPresented: $showingEditSheet) {
             EditStuntGroupView(stuntGroup: stuntGroup, team: team)
@@ -182,7 +183,7 @@ struct PositionSlotView: View {
             }
             
             if let athlete = athlete {
-                Text(athlete.value(forKey: "name") as? String ?? "Unknown")
+                Text(athlete.name ?? "Unknown")
                     .font(.caption2)
                     .foregroundColor(color)
                     .lineLimit(1)
@@ -305,7 +306,7 @@ struct StuntGroupSummaryView: View {
             }
         }
         .padding()
-        .background(Color.gray.opacity(0.1))
+        .background(Color(UIColor.systemGray6))
         .cornerRadius(12)
     }
 }

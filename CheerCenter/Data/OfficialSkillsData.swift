@@ -1,7 +1,14 @@
 import Foundation
 
-struct OfficialSkill: Identifiable {
-    let id = UUID()
+// Debug logging function
+func debugLog(_ message: String) {
+    #if DEBUG
+    print("[DEBUG] \(message)")
+    #endif
+}
+
+public struct OfficialSkill: Identifiable {
+    public let id = UUID()
     let name: String
     let difficulty: String
     let isSequence: Bool
@@ -10,10 +17,17 @@ struct OfficialSkill: Identifiable {
     let level: Int
 }
 
-class OfficialSkillsData {
+public class OfficialSkillsData {
     static let shared = OfficialSkillsData()
-    
-    private init() {}
+
+    private var allCachedSkills: [OfficialSkill]?
+    private var isLoading = false
+    private var loadingCompletionHandlers: [(Bool) -> Void] = []
+
+    private init() {
+        // Load skills asynchronously to avoid blocking app launch
+        loadAllSkillsAsync()
+    }
 
     // MARK: - Markdown Parsing Helpers
     private enum SkillSection: String { case stunts = "STUNTS", tosses = "TOSSES", standingTumbling = "STANDING TUMBLING", runningTumbling = "RUNNING TUMBLING" }
@@ -115,17 +129,69 @@ class OfficialSkillsData {
         return out
     }
     
-    func getAllSkills() -> [OfficialSkill] {
-        var allSkills: [OfficialSkill] = []
-        
-        for level in 1...7 {
-            allSkills.append(contentsOf: getSkillsForLevel(level))
+    private func loadAllSkillsAsync() {
+        guard !isLoading else { return }
+        isLoading = true
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+
+            let allSkills = self.loadAllSkills()
+
+            DispatchQueue.main.async {
+                self.allCachedSkills = allSkills
+                self.isLoading = false
+
+                // Notify any waiting completion handlers
+                for handler in self.loadingCompletionHandlers {
+                    handler(true)
+                }
+                self.loadingCompletionHandlers.removeAll()
+            }
         }
-        
+    }
+
+    private func loadAllSkills() -> [OfficialSkill] {
+        var allSkills: [OfficialSkill] = []
+        for level in 1...7 {
+            allSkills.append(contentsOf: loadSkillsForLevel(level))
+        }
         return allSkills
     }
+
+    public func getAllSkills(completion: @escaping ([OfficialSkill]) -> Void) {
+        if let cached = allCachedSkills {
+            completion(cached)
+        } else if isLoading {
+            // Wait for loading to complete
+            loadingCompletionHandlers.append { _ in
+                if let cached = self.allCachedSkills {
+                    completion(cached)
+                } else {
+                    completion([])
+                }
+            }
+        } else {
+            // Fallback to synchronous loading if async failed
+            let skills = loadAllSkills()
+            allCachedSkills = skills
+            completion(skills)
+        }
+    }
+
+    public func getAllSkills() -> [OfficialSkill] {
+        if let cached = allCachedSkills {
+            return cached
+        } else {
+            // Synchronous fallback for compatibility
+            debugLog("Warning: getAllSkills() called before async loading completed")
+            let skills = loadAllSkills()
+            allCachedSkills = skills
+            return skills
+        }
+    }
     
-    func getSkillsForLevel(_ level: Int) -> [OfficialSkill] {
+    private func loadSkillsForLevel(_ level: Int) -> [OfficialSkill] {
         switch level {
         case 1:
             return getLevel1Skills()
@@ -145,6 +211,27 @@ class OfficialSkillsData {
             return []
         }
     }
+
+    public func getSkillsForLevel(_ level: Int) -> [OfficialSkill] {
+        if let cached = allCachedSkills {
+            return cached.filter { $0.level == level }
+        } else {
+            // Synchronous fallback for compatibility
+            debugLog("Warning: getSkillsForLevel(\(level)) called before async loading completed")
+            if allCachedSkills == nil {
+                let skills = loadAllSkills()
+                allCachedSkills = skills
+            }
+            return (allCachedSkills ?? []).filter { $0.level == level }
+        }
+    }
+
+    public func getSkillsForLevel(_ level: Int, completion: @escaping ([OfficialSkill]) -> Void) {
+        getAllSkills { allSkills in
+            let filteredSkills = allSkills.filter { $0.level == level }
+            completion(filteredSkills)
+        }
+    }
     
     /// Find the level of a skill by matching name and difficulty
     func getSkillLevel(name: String, difficulty: String) -> Int? {
@@ -153,17 +240,37 @@ class OfficialSkillsData {
             skill.name == name && skill.difficulty == difficulty
         }?.level
     }
-    
+
     /// Get skills for the same level as the given skill
-    func getSkillsForSameLevel(as skill: OfficialSkill) -> [OfficialSkill] {
+    public func getSkillsForSameLevel(as skill: OfficialSkill) -> [OfficialSkill] {
         return getSkillsForLevel(skill.level)
     }
-    
+
     /// Find official skill by name and difficulty
-    func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
+    public func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
         let allSkills = getAllSkills()
         return allSkills.first { skill in
             skill.name == name && skill.difficulty == difficulty
+        }
+    }
+
+    /// Async version of getSkillLevel
+    func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
+        getAllSkills { allSkills in
+            let level = allSkills.first { skill in
+                skill.name == name && skill.difficulty == difficulty
+            }?.level
+            completion(level)
+        }
+    }
+
+    /// Async version of findOfficialSkill
+    public func findOfficialSkill(name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void) {
+        getAllSkills { allSkills in
+            let skill = allSkills.first { skill in
+                skill.name == name && skill.difficulty == difficulty
+            }
+            completion(skill)
         }
     }
     

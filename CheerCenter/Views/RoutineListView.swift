@@ -1,5 +1,9 @@
 import SwiftUI
 import CoreData
+import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct RoutineListView: View {
     let team: Team
@@ -7,20 +11,29 @@ struct RoutineListView: View {
     @State private var showingEditRoutine = false
     @State private var showingScoring = false
     
-    @FetchRequest private var sections: FetchedResults<Section>
-    @FetchRequest private var skills: FetchedResults<Skill>
+    @Environment(\.managedObjectContext) private var viewContext
+    
+    // Use @FetchRequest to get sections dynamically
+    @FetchRequest private var sections: FetchedResults<CheerCenter.Section>
+    
+    // Use computed property to get all skills from all sections
+    private var skills: [Skill] {
+        var allSkills: [Skill] = []
+        for section in sections {
+            if let sectionSkills = section.skills {
+                let skillsArray = sectionSkills.allObjects.compactMap { $0 as? Skill }
+                allSkills.append(contentsOf: skillsArray)
+            }
+        }
+        return allSkills.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
     
     init(team: Team) {
         self.team = team
-        self._sections = FetchRequest<Section>(
-            sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
-            predicate: NSPredicate(format: "routine.team == %@", team),
-            animation: .default
-        )
-        self._skills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
-            predicate: NSPredicate(format: "section.routine.team == %@", team),
-            animation: .default
+        // Fetch sections for this team's routine
+        self._sections = FetchRequest<CheerCenter.Section>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \CheerCenter.Section.order, ascending: true)],
+            predicate: NSPredicate(format: "routine.team == %@", team)
         )
     }
     
@@ -83,12 +96,12 @@ struct RoutineListView: View {
                             }
                             .padding()
                             .frame(maxWidth: .infinity)
-                            .background(Color(.systemGray6))
+                            .background(Color(UIColor.systemGray6))
                             .cornerRadius(12)
                             .padding(.horizontal)
                         } else {
                             List {
-                                ForEach(sections, id: \.objectID) { section in
+                                ForEach(Array(sections), id: \.objectID) { section in
                                     NavigationLink(destination: SectionDetailView(section: section)) {
                                         SectionBlockView(section: section)
                                     }
@@ -109,29 +122,45 @@ struct RoutineListView: View {
                 }
             } else {
                 // No routine - show create option
-                VStack(spacing: 20) {
+                VStack(spacing: 24) {
                     Image(systemName: "list.bullet.rectangle")
-                        .font(.system(size: 60))
-                        .foregroundColor(.secondary)
-                    
-                    Text("No routine yet")
-                        .font(.title2)
-                        .foregroundColor(.secondary)
-                    
-                    Text("Create your team's routine to start building")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                    
-                    Button("Create Routine") {
+                        .font(.system(size: 64))
+                        .foregroundColor(.secondary.opacity(0.7))
+
+                    VStack(spacing: 8) {
+                        Text("No routine yet")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.primary)
+
+                        Text("Create your team's routine to organize skills and sections for competitions")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
+
+                    Button(action: {
                         routineViewModel.showingAddRoutine = true
+                    }) {
+                        Label("Create Routine", systemImage: "plus")
+                            .font(.headline)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 }
-                .padding()
+                .padding(.vertical, 48)
+                .padding(.horizontal)
             }
         }
         .navigationTitle("Routine")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                EditButton()
+            }
+        }
         .sheet(isPresented: $routineViewModel.showingAddRoutine) {
             AddRoutineView(team: team)
                 .environmentObject(routineViewModel)
@@ -148,16 +177,15 @@ struct RoutineListView: View {
 }
 
 struct SectionBlockView: View {
-    let section: Section
-    @FetchRequest private var sectionSkills: FetchedResults<Skill>
+    let section: CheerCenter.Section
     
-    init(section: Section) {
-        self.section = section
-        self._sectionSkills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
-            predicate: NSPredicate(format: "section == %@", section),
-            animation: .default
-        )
+    // Use computed property to get section skills dynamically
+    private var sectionSkills: [Skill] {
+        guard let skillsSet = section.skills else { return [] }
+        
+        // Convert NSSet to Array and cast to Skill
+        let skillsArray = skillsSet.allObjects.compactMap { $0 as? Skill }
+        return skillsArray.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
     var body: some View {
@@ -196,7 +224,7 @@ struct SectionBlockView: View {
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Color(.systemGray5))
+                            .background(Color(UIColor.systemGray5))
                             .cornerRadius(8)
                     }
                 }
@@ -208,7 +236,7 @@ struct SectionBlockView: View {
             }
         }
         .padding()
-        .background(Color(.systemGray6))
+        .background(Color(UIColor.systemGray6))
         .cornerRadius(12)
     }
 }
@@ -228,11 +256,11 @@ struct SkillChipView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Color(.systemBackground))
+        .background(Color(UIColor.systemBackground))
         .cornerRadius(8)
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(.systemGray4), lineWidth: 0.5)
+                .stroke(Color(UIColor.systemGray4), lineWidth: 0.5)
         )
     }
     

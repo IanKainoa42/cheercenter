@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct EditSectionView: View {
     let section: Section
@@ -37,12 +38,12 @@ struct EditSectionView: View {
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
-                    Text("Sections are ordered automatically based on when they were created. To reorder, delete and recreate sections in the desired order.")
+                    Text("Reorder sections from the Routine screen using the Edit button.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
                 .padding()
-                .background(Color(.systemGray6))
+                .background(Color(UIColor.systemGray6))
                 .cornerRadius(8)
                 .padding(.horizontal)
                 
