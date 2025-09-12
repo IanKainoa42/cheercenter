@@ -23,13 +23,14 @@ struct RoutineScore {
     let stunts: CategoryScore
     let tosses: CategoryScore
     let jumps: CategoryScore
+    let pyramid: CategoryScore
     
     var totalScore: Double {
-        standingTumbling.total + runningTumbling.total + stunts.total + tosses.total + jumps.total
+        standingTumbling.total + runningTumbling.total + stunts.total + tosses.total + jumps.total + pyramid.total
     }
     
     var maxPossibleScore: Double {
-        standingTumbling.maxTotal + runningTumbling.maxTotal + stunts.maxTotal + tosses.maxTotal + jumps.maxTotal
+        standingTumbling.maxTotal + runningTumbling.maxTotal + stunts.maxTotal + tosses.maxTotal + jumps.maxTotal + pyramid.maxTotal
     }
     
     var overallPercentage: Double {
@@ -595,10 +596,10 @@ func jumpDifficulty(teamSize: Int, jumpSkills: [JumpSkill]) -> JumpDifficultySco
 
 /// Score jumps for a routine
 func scoreJumps(teamSize: Int, jumpSkills: [JumpSkill]) -> CategoryScore {
-    let difficulty = jumpDifficulty(teamSize: teamSize, jumpSkills: jumpSkills)
-    
+    // Per product decision: teams typically max jump difficulty.
+    // Assume requirement satisfied (3 connected or 2+1 advanced) and award max difficulty.
     return CategoryScore(
-        difficulty: difficulty.rawValue,
+        difficulty: JumpDifficultyScore.max.rawValue,
         degreeOfDifficulty: 0.0,
         maxDifficulty: 2.0,
         maxDegreeOfDifficulty: 0.0
@@ -610,6 +611,7 @@ func scoreJumps(teamSize: Int, jumpSkills: [JumpSkill]) -> CategoryScore {
 class RoutineScoringEngine: ObservableObject {
     @Published var currentScore: RoutineScore?
     @Published var scoringGuidance: [ScoringGuidance] = []
+    @Published var pyramidSkills: [String] = []
     
     private let context: NSManagedObjectContext
     
@@ -663,13 +665,15 @@ class RoutineScoringEngine: ObservableObject {
         let stuntsScore = scoreStuntsForRoutine(routine: routine, teamSize: teamSize)
         let tossesScore = scoreTossesForRoutine(routine: routine, teamSize: teamSize)
         let jumpsScore = scoreJumpsForRoutine(routine: routine, teamSize: teamSize)
+        let pyramidScore = scorePyramidForRoutine(routine: routine, teamSize: teamSize)
         
         currentScore = RoutineScore(
             standingTumbling: standingTumblingScore,
             runningTumbling: runningTumblingScore,
             stunts: stuntsScore,
             tosses: tossesScore,
-            jumps: jumpsScore
+            jumps: jumpsScore,
+            pyramid: pyramidScore
         )
         
         generateScoringGuidance(standingScore: standingTumblingScore, runningScore: runningTumblingScore, stuntsScore: stuntsScore, teamSize: teamSize)
@@ -879,6 +883,55 @@ class RoutineScoringEngine: ObservableObject {
         }
         
         return scoreJumps(teamSize: teamSize, jumpSkills: allJumpSkills)
+    }
+    
+    // MARK: - Pyramid Scoring (Simplified)
+    
+    /// Score pyramid difficulty based on total pyramid skills and level-appropriate count
+    /// - Rules:
+    ///   - If 4+ level appropriate pyramid skills exist anywhere, difficulty is in high range (3.5 - 4.0)
+    ///   - Else, force into mid range (3.0 - 3.5)
+    ///   - Max difficulty (top of the chosen range) is achieved when total pyramid skills >= 30
+    private func scorePyramidForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
+        guard let sections = routine.sections as? Set<Section> else {
+            return CategoryScore(difficulty: 3.0, degreeOfDifficulty: 0, maxDifficulty: 4.0, maxDegreeOfDifficulty: 0.0)
+        }
+        
+        var names: [String] = []
+        var totalSkills = 0
+        var levelAppropriateCount = 0
+        
+        for section in sections {
+            let sectionName = section.name?.lowercased() ?? ""
+            guard sectionName.contains("pyramid") else { continue }
+            guard let skills = section.skills as? Set<Skill> else { continue }
+            for skill in skills {
+                if let name = skill.name { names.append(name) }
+                totalSkills += 1
+                if let difficulty = skill.difficulty, difficulty == "Level Appropriate" {
+                    levelAppropriateCount += 1
+                }
+            }
+        }
+        
+        // Expose names for UI listing
+        self.pyramidSkills = names.sorted()
+        
+        // Determine range and interpolate within range based on total count up to 30
+        let reachedHigh = levelAppropriateCount >= 4
+        let rangeMin: Double = reachedHigh ? 3.5 : 3.0
+        let rangeMax: Double = reachedHigh ? 4.0 : 3.5
+        
+        let clampedCount = min(max(totalSkills, 0), 30)
+        let progress = Double(clampedCount) / 30.0
+        let difficulty = rangeMin + (rangeMax - rangeMin) * progress
+        
+        return CategoryScore(
+            difficulty: difficulty,
+            degreeOfDifficulty: 0.0,
+            maxDifficulty: 4.0,
+            maxDegreeOfDifficulty: 0.0
+        )
     }
     
     /// Check if a skill is standing tumbling

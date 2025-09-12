@@ -5,10 +5,12 @@
 //  Created by Ian Richardson on 9/5/25.
 //
 
+import Foundation
 import CoreData
 
 struct PersistenceController {
     static let shared = PersistenceController()
+    static let storeFailureNotification = Notification.Name("CoreDataStoreFailed")
 
     @MainActor
     static let preview: PersistenceController = {
@@ -44,10 +46,8 @@ struct PersistenceController {
         do {
             try viewContext.save()
         } catch {
-            // Replace this implementation with code to handle the error appropriately.
-            // fatalError() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
             let nsError = error as NSError
-            fatalError("Unresolved error \(nsError), \(nsError.userInfo)")
+            print("Preview context save failed: \(nsError) | info=\(nsError.userInfo)")
         }
         return result
     }()
@@ -90,23 +90,54 @@ struct PersistenceController {
                         self.container.loadPersistentStores { (newStoreDescription, newError) in
                             if let newError = newError {
                                 print("❌ Failed to recreate database after reset: \(newError)")
-                                fatalError("Could not recover from migration error: \(newError)")
+                                NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
+                                    "reason": "migration_recovery_failed",
+                                    "error": newError.localizedDescription
+                                ])
+                                self.fallbackToInMemoryStore()
                             } else {
                                 print("✅ Successfully recreated Core Data database!")
                             }
                         }
                     } else {
-                        fatalError("Could not reset database files for migration recovery")
+                        NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
+                            "reason": "reset_failed",
+                            "error": "Could not reset database files for migration recovery"
+                        ])
+                        self.fallbackToInMemoryStore()
                     }
                 } else {
                     // For other errors, still fatal error in development
                     print("Fatal Core Data error: \(error)")
-                    fatalError("Unresolved error \(error), \(error.userInfo)")
+                    NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
+                        "reason": "load_failed",
+                        "error": error.localizedDescription
+                    ])
+                    self.fallbackToInMemoryStore()
                 }
             }
         }
     }
     
+    /// Attempt to switch to an in-memory store so the app remains usable
+    private func fallbackToInMemoryStore() {
+        print("⚠️ Falling back to in-memory Core Data store")
+        let description = NSPersistentStoreDescription()
+        description.type = NSInMemoryStoreType
+        container.persistentStoreDescriptions = [description]
+        container.loadPersistentStores { (_, error) in
+            if let error = error {
+                print("❌ Failed to load in-memory store: \(error)")
+                NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
+                    "reason": "in_memory_failed",
+                    "error": error.localizedDescription
+                ])
+            } else {
+                print("✅ In-memory Core Data store loaded")
+            }
+        }
+    }
+
     private func resetDatabaseFiles(storeDescription: NSPersistentStoreDescription) -> Bool {
         guard let storeURL = storeDescription.url else {
             print("No store URL found for migration error handling")

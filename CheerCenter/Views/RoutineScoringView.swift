@@ -1,6 +1,6 @@
 import SwiftUI
 import CoreData
-import UIKit
+// import UIKit not required for SwiftUI-only view
 
 struct RoutineScoringView: View {
     let team: Team
@@ -29,6 +29,7 @@ struct RoutineScoringView: View {
                     CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
                 }
                 .padding()
+                .environmentObject(scoringEngine)
             }
             .navigationTitle("Routine Scoring")
             .onAppear {
@@ -84,7 +85,7 @@ struct OverallScoreCard: View {
                 .foregroundColor(score.overallPercentage >= 90 ? .green : score.overallPercentage >= 70 ? .orange : .red)
         }
         .padding()
-        .background(Color(UIColor.systemGray6))
+        .background(Color.gray.opacity(0.12))
         .cornerRadius(12)
     }
 }
@@ -92,6 +93,7 @@ struct OverallScoreCard: View {
 struct CategoryBreakdownView: View {
     let score: RoutineScore
     let teamSize: Int
+    @EnvironmentObject var scoringEngine: RoutineScoringEngine
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -104,9 +106,22 @@ struct CategoryBreakdownView: View {
             CategoryScoreRow(title: "Stunts", score: score.stunts, teamSize: teamSize)
             CategoryScoreRow(title: "Tosses", score: score.tosses, teamSize: teamSize)
             CategoryScoreRow(title: "Jumps", score: score.jumps, teamSize: teamSize)
+            CategoryScoreRow(title: "Pyramid", score: score.pyramid, teamSize: teamSize)
+            
+            // Pyramid details
+            if !scoringEngine.pyramidSkills.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Pyramid Skills (\(scoringEngine.pyramidSkills.count))")
+                        .font(.headline)
+                    Text(scoringEngine.pyramidSkills.joined(separator: ", "))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .padding()
-        .background(Color(UIColor.systemGray6))
+        .background(Color.gray.opacity(0.12))
         .cornerRadius(12)
     }
 }
@@ -135,7 +150,7 @@ struct CategoryScoreRow: View {
             MagazineStyleBreakdown(title: title, score: score, teamSize: teamSize)
         }
         .padding()
-        .background(Color(UIColor.systemBackground))
+        .background(Color.white.opacity(0.9))
         .cornerRadius(8)
     }
     
@@ -293,7 +308,7 @@ struct RunningTumblingMagazine: View {
                     .foregroundColor(.secondary)
                 
                 BulletMagazine(
-                    filled: Int(Double(thresholds.most) * min(score.degreeOfDifficulty / 0.5, 0.6)),
+                    filled: Int(Double(thresholds.most) * min(min(score.degreeOfDifficulty, 0.5) / 0.5, 1.0)),
                     total: thresholds.most,
                     color: .blue
                 )
@@ -517,7 +532,7 @@ struct CoachingGuidanceView: View {
             }
         }
         .padding()
-        .background(Color(UIColor.systemGray6))
+        .background(Color.gray.opacity(0.12))
         .cornerRadius(12)
     }
 }
@@ -547,7 +562,7 @@ struct GuidanceRow: View {
             Spacer()
         }
         .padding()
-        .background(Color(UIColor.systemBackground))
+        .background(Color.white.opacity(0.9))
         .cornerRadius(8)
     }
     

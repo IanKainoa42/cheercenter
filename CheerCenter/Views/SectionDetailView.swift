@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+// import UIKit not required for SwiftUI-only view
 
 struct SectionDetailView: View {
     let section: Section
@@ -39,6 +40,13 @@ struct SectionDetailView: View {
     
     var body: some View {
         VStack {
+            // Jump slots editor for Jumps section
+            if (section.name ?? "").lowercased().contains("jump") {
+                JumpSlotsEditor(section: section)
+                    .environmentObject(skillViewModel)
+                    .padding(.vertical, 8)
+            }
+            
             if skills.isEmpty {
                 VStack(spacing: 24) {
                     Image(systemName: "star")
@@ -223,6 +231,12 @@ struct SectionDetailView: View {
     
     private func difficultyColor(_ difficulty: String) -> Color {
         switch difficulty {
+        case "Level Appropriate":
+            return .blue
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
         case "Beginner":
             return .green
         case "Intermediate":
@@ -237,6 +251,100 @@ struct SectionDetailView: View {
     }
 }
 
+// MARK: - Jump Slots Editor
+struct JumpSlotsEditor: View {
+    let section: Section
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    
+    @State private var slot1: JumpOption = .toeTouch
+    @State private var slot2: JumpOption = .pike
+    @State private var slot3: JumpOption = .frontHurdlerLeft
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Jump Slots")
+                .font(.headline)
+            
+            HStack {
+                JumpPicker(title: "1", selection: $slot1)
+                JumpPicker(title: "2", selection: $slot2)
+                JumpPicker(title: "3", selection: $slot3)
+            }
+            
+            HStack {
+                Button("Save Jumps") {
+                    saveSelectedJumps()
+                }
+                .buttonStyle(.borderedProminent)
+                
+                Button("Clear Jumps") {
+                    clearExistingJumps()
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .padding()
+        .background(Color.gray.opacity(0.12))
+        .cornerRadius(10)
+    }
+    
+    private func saveSelectedJumps() {
+        clearExistingJumps()
+        let jumps = [slot1, slot2, slot3]
+        for jump in jumps {
+            skillViewModel.addSkill(to: section, name: jump.displayName, difficulty: "Advanced Level Appropriate")
+        }
+    }
+    
+    private func clearExistingJumps() {
+        // Remove existing jump skills from this section
+        if let skills = section.skills as? Set<Skill> {
+            let jumpNames = Set(JumpOption.allCases.map { $0.displayName.uppercased() })
+            for skill in skills where (skill.name?.uppercased()).map({ jumpNames.contains($0) }) ?? false {
+                skillViewModel.deleteSkill(skill)
+            }
+        }
+    }
+}
+
+private enum JumpOption: String, CaseIterable, Identifiable {
+    case toeTouch
+    case pike
+    case frontHurdlerLeft
+    case frontHurdlerRight
+    
+    var id: String { rawValue }
+    
+    var displayName: String {
+        switch self {
+        case .toeTouch: return "Toe Touch"
+        case .pike: return "Pike Jump"
+        case .frontHurdlerLeft: return "Front Hurdler (L)"
+        case .frontHurdlerRight: return "Front Hurdler (R)"
+        }
+    }
+}
+
+private struct JumpPicker: View {
+    let title: String
+    @Binding var selection: JumpOption
+    
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Picker(title, selection: $selection) {
+                ForEach(JumpOption.allCases) { opt in
+                    Text(opt.displayName).tag(opt)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 #Preview {
     SectionDetailView(section: {
         let context = PersistenceController.shared.container.viewContext
@@ -247,4 +355,3 @@ struct SectionDetailView: View {
         return section
     }())
 }
-
