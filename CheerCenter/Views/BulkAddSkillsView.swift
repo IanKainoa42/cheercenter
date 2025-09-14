@@ -5,6 +5,7 @@ struct BulkAddSkillsView: View {
     let section: Section
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
     @State private var selectedSkills: Set<String> = []
     @State private var selectedDifficulty: String
     
@@ -114,7 +115,7 @@ struct BulkAddSkillsView: View {
     
     private func addSelectedSkills() {
         for skillName in selectedSkills {
-            skillViewModel.addSkill(to: section, name: skillName, difficulty: selectedDifficulty)
+            skillViewModel.addSkill(to: section, name: skillName, difficulty: selectedDifficulty, context: viewContext)
         }
         dismiss()
     }

@@ -1,20 +1,24 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct AddStuntGroupView: View {
     let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var groupName = "Select a Flyer"
-    @State private var selectedFlyer: Athlete?
-    @State private var selectedSpotter: Athlete?
-    @State private var selectedMainBase: Athlete?
-    @State private var selectedSideBase: Athlete?
-    @State private var selectedFrontSpot: Athlete?
+    @State private var selectedFlyerId: String?
+    @State private var selectedSpotterId: String?
+    @State private var selectedMainBaseId: String?
+    @State private var selectedSideBaseId: String?
+    @State private var selectedFrontSpotId: String?
     
     private var athletes: [Athlete] {
         stuntGroupViewModel.getAthletes(for: team)
+    }
+    
+    private func athlete(for id: String?) -> Athlete? {
+        guard let idString = id else { return nil }
+        return athletes.first { $0.objectID.uriRepresentation().absoluteString == idString }
     }
     
     var body: some View {
@@ -27,49 +31,49 @@ struct AddStuntGroupView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding()
-                .background(Color(UIColor.systemGray6))
+                .background(Color.gray.opacity(0.1))
                 .cornerRadius(10)
                 
                 VStack(alignment: .leading, spacing: 16) {
-                    Picker("Flyer", selection: $selectedFlyer) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Flyer", selection: $selectedFlyerId) {
+                        Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
                     }
-                    .onChange(of: selectedFlyer) { _, newFlyer in
-                        if let flyer = newFlyer {
+                    .onChange(of: selectedFlyerId) { _, newId in
+                        if let flyer = athlete(for: newId) {
                             groupName = flyer.name ?? "Unknown Flyer"
                         } else {
                             groupName = "Select a Flyer"
                         }
                     }
                     
-                    Picker("Spotter", selection: $selectedSpotter) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Spotter", selection: $selectedSpotterId) {
+                        Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
                     }
                     
-                    Picker("Main Base", selection: $selectedMainBase) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Main Base", selection: $selectedMainBaseId) {
+                        Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
                     }
                     
-                    Picker("Side Base", selection: $selectedSideBase) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Side Base", selection: $selectedSideBaseId) {
+                        Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
                     }
                     
-                    Picker("Front Spot", selection: $selectedFrontSpot) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Front Spot", selection: $selectedFrontSpotId) {
+                        Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
                     }
                 }
@@ -79,35 +83,52 @@ struct AddStuntGroupView: View {
             }
             .padding()
             .navigationTitle("Add Stunt Group")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
+                #if os(iOS)
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+                    Button("Cancel") { dismiss() }
                 }
-                
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
-                        saveStuntGroup()
-                    }
-                    .disabled(selectedFlyer == nil)
+                    Button("Save") { saveStuntGroup() }
+                        .disabled(selectedFlyerId == nil)
                 }
+                #else
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { saveStuntGroup() }
+                        .disabled(selectedFlyerId == nil)
+                }
+                #endif
             }
         }
     }
     
     private func saveStuntGroup() {
         stuntGroupViewModel.setTeam(team)
-        stuntGroupViewModel.selectedFlyer = selectedFlyer
-        stuntGroupViewModel.selectedSpotter = selectedSpotter
-        stuntGroupViewModel.selectedMainBase = selectedMainBase
-        stuntGroupViewModel.selectedSideBase = selectedSideBase
-        stuntGroupViewModel.selectedFrontSpot = selectedFrontSpot
+        stuntGroupViewModel.selectedFlyer = athlete(for: selectedFlyerId)
+        stuntGroupViewModel.selectedSpotter = athlete(for: selectedSpotterId)
+        stuntGroupViewModel.selectedMainBase = athlete(for: selectedMainBaseId)
+        stuntGroupViewModel.selectedSideBase = athlete(for: selectedSideBaseId)
+        stuntGroupViewModel.selectedFrontSpot = athlete(for: selectedFrontSpotId)
         stuntGroupViewModel.newStuntGroupName = groupName
         stuntGroupViewModel.addStuntGroup()
         dismiss()
     }
+}
+
+private func makeSampleTeam() -> NSManagedObject {
+    let context = PersistenceController.shared.container.viewContext
+    let entity = NSEntityDescription.entity(forEntityName: "Team", in: context)!
+    let t = NSManagedObject(entity: entity, insertInto: context)
+    t.setValue(UUID(), forKey: "id")
+    t.setValue("Sample Team", forKey: "name")
+    t.setValue(Date(), forKey: "createdDate")
+    return t
 }
 
 #Preview {
@@ -116,7 +137,6 @@ struct AddStuntGroupView: View {
     team.id = UUID()
     team.name = "Sample Team"
     team.createdDate = Date()
-    
     return AddStuntGroupView(team: team)
         .environmentObject(StuntGroupViewModel())
 }

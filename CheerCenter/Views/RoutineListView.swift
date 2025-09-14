@@ -10,149 +10,51 @@ struct RoutineListView: View {
     @StateObject private var routineViewModel = RoutineViewModel()
     @State private var showingEditRoutine = false
     @State private var showingScoring = false
+    @State private var refreshTrigger = false
     
     @Environment(\.managedObjectContext) private var viewContext
     
     // Use @FetchRequest to get sections dynamically
-    @FetchRequest private var sections: FetchedResults<CheerCenter.Section>
+    @FetchRequest private var sections: FetchedResults<Section>
     
     // Use computed property to get all skills from all sections
     private var skills: [Skill] {
         var allSkills: [Skill] = []
         for section in sections {
-            if let sectionSkills = section.skills {
-                let skillsArray = sectionSkills.allObjects.compactMap { $0 as? Skill }
-                allSkills.append(contentsOf: skillsArray)
+            if let sectionSkills = section.skills?.allObjects as? [Skill] {
+                allSkills.append(contentsOf: sectionSkills)
             }
         }
         return allSkills.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
+    // Computed property to get the team's routine
+    private var teamRoutine: Routine? {
+        return team.routine
+    }
+    
+    // Manual refresh function
+    private func refreshData() {
+        viewContext.refreshAllObjects()
+        viewContext.refresh(team, mergeChanges: true)
+        refreshTrigger.toggle()
+    }
+    
     init(team: Team) {
         self.team = team
         // Fetch sections for this team's routine
-        self._sections = FetchRequest<CheerCenter.Section>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \CheerCenter.Section.order, ascending: true)],
+        self._sections = FetchRequest<Section>(
+            sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
             predicate: NSPredicate(format: "routine.team == %@", team)
         )
     }
     
     var body: some View {
         VStack {
-            if let routine = team.routine {
-                // Team has a routine - show overview
-                ScrollView {
-                    VStack(spacing: 16) {
-                        // Routine Header
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Routine Overview")
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                
-                                Text("\(sections.count) sections • \(skills.count) skills")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                            }
-                            
-                            Spacer()
-                            
-                            HStack(spacing: 12) {
-                                Button("View Scoring") {
-                                    showingScoring = true
-                                }
-                                .buttonStyle(.borderedProminent)
-                                
-                                Menu {
-                                    Button("Edit Routine") {
-                                        showingEditRoutine = true
-                                    }
-                                    
-                                    Button("Delete Routine", role: .destructive) {
-                                        routineViewModel.deleteRoutine(routine)
-                                    }
-                                } label: {
-                                    Image(systemName: "ellipsis.circle")
-                                        .font(.title2)
-                                }
-                            }
-                        }
-                        .padding(.horizontal)
-                        
-                        // Sections Overview
-                        if sections.isEmpty {
-                            VStack(spacing: 12) {
-                                Image(systemName: "list.bullet.rectangle")
-                                    .font(.system(size: 40))
-                                    .foregroundColor(.secondary)
-                                
-                                Text("No sections yet")
-                                    .font(.headline)
-                                    .foregroundColor(.secondary)
-                                
-                                Text("Add sections to build your routine")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(Color(UIColor.systemGray6))
-                            .cornerRadius(12)
-                            .padding(.horizontal)
-                        } else {
-                            List {
-                                ForEach(Array(sections), id: \.objectID) { section in
-                                    NavigationLink(destination: SectionDetailView(section: section)) {
-                                        SectionBlockView(section: section)
-                                    }
-                                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                                    .listRowSeparator(.hidden)
-                                }
-                                .onMove { source, destination in
-                                    if let routine = team.routine {
-                                        routineViewModel.reorderSections(from: source, to: destination, in: routine)
-                                    }
-                                }
-                            }
-                            .listStyle(PlainListStyle())
-                            .scrollContentBackground(.hidden)
-                        }
-                    }
-                    .padding(.vertical)
-                }
+            if let routine = teamRoutine {
+                routineOverviewView
             } else {
-                // No routine - show create option
-                VStack(spacing: 24) {
-                    Image(systemName: "list.bullet.rectangle")
-                        .font(.system(size: 64))
-                        .foregroundColor(.secondary.opacity(0.7))
-
-                    VStack(spacing: 8) {
-                        Text("No routine yet")
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.primary)
-
-                        Text("Create your team's routine to organize skills and sections for competitions")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 32)
-                    }
-
-                    Button(action: {
-                        routineViewModel.showingAddRoutine = true
-                    }) {
-                        Label("Create Routine", systemImage: "plus")
-                            .font(.headline)
-                            .padding(.horizontal, 24)
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                }
-                .padding(.vertical, 48)
-                .padding(.horizontal)
+                noRoutineView
             }
         }
         .navigationTitle("Routine")
@@ -166,26 +68,185 @@ struct RoutineListView: View {
                 .environmentObject(routineViewModel)
         }
         .sheet(isPresented: $showingEditRoutine) {
-            if let routine = team.routine {
+            if let routine = teamRoutine {
                 EditRoutineSheetView(routine: routine)
             }
         }
         .sheet(isPresented: $showingScoring) {
             RoutineScoringView(team: team)
         }
+        .onAppear {
+            refreshData()
+        }
+        .refreshable {
+            refreshData()
+        }
+        .onChange(of: team.routine) {
+            refreshData()
+        }
+        .onChange(of: refreshTrigger) {
+            // Trigger refresh when refreshTrigger changes
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
+            // Refresh when Core Data saves occur
+            refreshData()
+        }
+    }
+    
+    // MARK: - View Components
+    
+    private var routineOverviewView: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                routineHeaderView
+                sectionsOverviewView
+            }
+            .padding(.vertical)
+        }
+    }
+    
+    private var routineHeaderView: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Routine Overview")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                
+                Text("\(sections.count) sections • \(skills.count) skills")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                
+                // Debug information
+                if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+                    Text("Debug: Team has routine: \(team.routine != nil ? "Yes" : "No")")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                }
+            }
+            
+            Spacer()
+            
+            HStack(spacing: 12) {
+                Button("View Scoring") {
+                    showingScoring = true
+                }
+                .buttonStyle(.borderedProminent)
+                
+                routineMenuView
+            }
+        }
+        .padding(.horizontal)
+    }
+    
+    private var routineMenuView: some View {
+        Menu {
+            Button("Edit Routine") {
+                showingEditRoutine = true
+            }
+            
+            Button("Delete Routine", role: .destructive) {
+                if let routine = teamRoutine {
+                    routineViewModel.deleteRoutine(routine)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.title2)
+        }
+    }
+    
+    private var sectionsOverviewView: some View {
+        Group {
+            if sections.isEmpty {
+                emptySectionsView
+            } else {
+                sectionsListView
+            }
+        }
+    }
+    
+    private var emptySectionsView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "list.bullet.rectangle")
+                .font(.system(size: 40))
+                .foregroundColor(.secondary)
+            
+            Text("No sections yet")
+                .font(.headline)
+                .foregroundColor(.secondary)
+            
+            Text("Add sections to build your routine")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(12)
+        .padding(.horizontal)
+    }
+    
+    private var sectionsListView: some View {
+        List {
+            ForEach(Array(sections), id: \.objectID) { section in
+                NavigationLink(destination: SectionDetailView(section: section)) {
+                    SectionBlockView(section: section)
+                }
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowSeparator(.hidden)
+            }
+            .onMove { source, destination in
+                if let routine = teamRoutine {
+                    routineViewModel.reorderSections(from: source, to: destination, in: routine)
+                }
+            }
+        }
+        .listStyle(PlainListStyle())
+        .scrollContentBackground(.hidden)
+    }
+    
+    private var noRoutineView: some View {
+        VStack(spacing: 24) {
+            Image(systemName: "list.bullet.rectangle")
+                .font(.system(size: 64))
+                .foregroundColor(.secondary.opacity(0.7))
+
+            VStack(spacing: 8) {
+                Text("No routine yet")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+
+                Text("Create your team's routine to organize skills and sections for competitions")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+
+            Button(action: {
+                routineViewModel.showingAddRoutine = true
+            }) {
+                Label("Create Routine", systemImage: "plus")
+                    .font(.headline)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .padding(.vertical, 48)
+        .padding(.horizontal)
     }
 }
 
 struct SectionBlockView: View {
-    let section: CheerCenter.Section
+    let section: Section
     
     // Use computed property to get section skills dynamically
     private var sectionSkills: [Skill] {
-        guard let skillsSet = section.skills else { return [] }
-        
-        // Convert NSSet to Array and cast to Skill
-        let skillsArray = skillsSet.allObjects.compactMap { $0 as? Skill }
-        return skillsArray.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        guard let skillsSet = section.skills?.allObjects as? [Skill] else { return [] }
+        return skillsSet.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
     var body: some View {
@@ -256,11 +317,11 @@ struct SkillChipView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Color(UIColor.systemBackground))
+        .background(Color.white)
         .cornerRadius(8)
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(UIColor.systemGray4), lineWidth: 0.5)
+                .stroke(Color.gray.opacity(0.3), lineWidth: 0.5)
         )
     }
     
@@ -281,7 +342,7 @@ struct SkillChipView: View {
 }
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
+    let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
     let team = Team(context: context)
     team.id = UUID()
     team.name = "Sample Team"
@@ -289,3 +350,4 @@ struct SkillChipView: View {
     
     return RoutineListView(team: team)
 }
+

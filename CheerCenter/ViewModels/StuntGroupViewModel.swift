@@ -1,6 +1,8 @@
 import CoreData
 import Foundation
+import SwiftUI
 
+@MainActor
 class StuntGroupViewModel: ObservableObject {
     @Published var showingAddStuntGroup = false
     @Published var newStuntGroupName = ""
@@ -9,6 +11,8 @@ class StuntGroupViewModel: ObservableObject {
     @Published var selectedMainBase: Athlete?
     @Published var selectedSideBase: Athlete?
     @Published var selectedFrontSpot: Athlete?
+    @Published var errorMessage: String?
+    @Published var isLoading = false
     
     private let context = PersistenceController.shared.container.viewContext
     private var team: Team?
@@ -18,50 +22,94 @@ class StuntGroupViewModel: ObservableObject {
     }
     
     func addStuntGroup() {
-        guard !newStuntGroupName.isEmpty, let team = team else { return }
+        guard !newStuntGroupName.isEmpty, let team = team else {
+            errorMessage = "Stunt group name cannot be empty or no team selected"
+            return
+        }
         
-        let stuntGroup = StuntGroup(context: context)
-        stuntGroup.id = UUID()
-        stuntGroup.name = newStuntGroupName
-        stuntGroup.createdDate = Date()
-        stuntGroup.team = team
+        isLoading = true
+        errorMessage = nil
         
-        // Set athlete positions if selected
-        stuntGroup.flyer = selectedFlyer
-        stuntGroup.spotter = selectedSpotter
-        stuntGroup.mainBase = selectedMainBase
-        stuntGroup.sideBase = selectedSideBase
-        stuntGroup.frontSpot = selectedFrontSpot
-        
-        do {
-            try context.save()
-            resetForm()
-        } catch {
-            print("Failed to save stunt group: \(error)")
+        context.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let stuntGroup = StuntGroup(context: self.context)
+            stuntGroup.id = UUID()
+            stuntGroup.name = self.newStuntGroupName
+            stuntGroup.createdDate = Date()
+            stuntGroup.team = team
+            
+            // Set athlete positions if selected
+            stuntGroup.flyer = self.selectedFlyer
+            stuntGroup.spotter = self.selectedSpotter
+            stuntGroup.mainBase = self.selectedMainBase
+            stuntGroup.sideBase = self.selectedSideBase
+            stuntGroup.frontSpot = self.selectedFrontSpot
+            
+            do {
+                try self.context.save()
+                DispatchQueue.main.async {
+                    self.isLoading = false
+                    self.resetForm()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Failed to save stunt group: \(error.localizedDescription)"
+                    self.isLoading = false
+                }
+            }
         }
     }
     
     func deleteStuntGroup(_ stuntGroup: StuntGroup) {
-        context.delete(stuntGroup)
-        do {
-            try context.save()
-        } catch {
-            print("Failed to delete stunt group: \(error)")
+        isLoading = true
+        errorMessage = nil
+        
+        context.perform { [weak self] in
+            guard let self = self else { return }
+            
+            self.context.delete(stuntGroup)
+            
+            do {
+                try self.context.save()
+                DispatchQueue.main.async {
+                    self.isLoading = false
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Failed to delete stunt group: \(error.localizedDescription)"
+                    self.isLoading = false
+                }
+            }
         }
     }
     
     func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) {
-        stuntGroup.name = name
-        stuntGroup.flyer = flyer
-        stuntGroup.spotter = spotter
-        stuntGroup.mainBase = mainBase
-        stuntGroup.sideBase = sideBase
-        stuntGroup.frontSpot = frontSpot
+        isLoading = true
+        errorMessage = nil
         
-        do {
-            try context.save()
-        } catch {
-            print("Failed to update stunt group: \(error)")
+        context.perform { [weak self] in
+            guard let self = self else { return }
+            
+            let stuntGroupInContext = self.context.object(with: stuntGroup.objectID) as! StuntGroup
+            stuntGroupInContext.name = name
+            stuntGroupInContext.flyer = flyer
+            stuntGroupInContext.spotter = spotter
+            stuntGroupInContext.mainBase = mainBase
+            stuntGroupInContext.sideBase = sideBase
+            stuntGroupInContext.frontSpot = frontSpot
+            
+            do {
+                try self.context.save()
+                DispatchQueue.main.async {
+                    self.isLoading = false
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Failed to update stunt group: \(error.localizedDescription)"
+                    self.isLoading = false
+                }
+            }
         }
     }
     
@@ -76,28 +124,64 @@ class StuntGroupViewModel: ObservableObject {
     }
     
     func getStuntGroups(for team: Team) -> [StuntGroup] {
-        let request: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
+        let request = NSFetchRequest<StuntGroup>(entityName: "StuntGroup")
         request.predicate = NSPredicate(format: "team == %@", team)
         request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         
         do {
             return try context.fetch(request)
         } catch {
-            print("Failed to fetch stunt groups: \(error)")
+            errorMessage = "Failed to fetch stunt groups: \(error.localizedDescription)"
             return []
         }
     }
     
     func getAthletes(for team: Team) -> [Athlete] {
-        let request: NSFetchRequest<Athlete> = Athlete.fetchRequest()
+        let request = NSFetchRequest<Athlete>(entityName: "Athlete")
         request.predicate = NSPredicate(format: "team == %@", team)
         request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         
         do {
             return try context.fetch(request)
         } catch {
-            print("Failed to fetch athletes: \(error)")
+            errorMessage = "Failed to fetch athletes: \(error.localizedDescription)"
             return []
         }
+    }
+    
+    // MARK: - Helper Methods
+    
+    func getStuntGroupName(_ stuntGroup: StuntGroup) -> String {
+        return stuntGroup.name ?? "Unknown Stunt Group"
+    }
+    
+    func getStuntGroupTeam(_ stuntGroup: StuntGroup) -> Team? {
+        return stuntGroup.team
+    }
+    
+    func getStuntGroupFlyer(_ stuntGroup: StuntGroup) -> Athlete? {
+        return stuntGroup.flyer
+    }
+    
+    func getStuntGroupSpotter(_ stuntGroup: StuntGroup) -> Athlete? {
+        return stuntGroup.spotter
+    }
+    
+    func getStuntGroupMainBase(_ stuntGroup: StuntGroup) -> Athlete? {
+        return stuntGroup.mainBase
+    }
+    
+    func getStuntGroupSideBase(_ stuntGroup: StuntGroup) -> Athlete? {
+        return stuntGroup.sideBase
+    }
+    
+    func getStuntGroupFrontSpot(_ stuntGroup: StuntGroup) -> Athlete? {
+        return stuntGroup.frontSpot
+    }
+    
+    // MARK: - Error Handling
+    
+    func clearError() {
+        errorMessage = nil
     }
 }

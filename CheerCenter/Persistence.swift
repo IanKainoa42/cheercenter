@@ -18,30 +18,37 @@ struct PersistenceController {
         let viewContext = result.container.viewContext
         
         // Create sample teams and athletes for preview
-        let team1 = Team(context: viewContext)
-        team1.id = UUID()
-        team1.name = "Sample Team 1"
-        team1.createdDate = Date()
+        let team1 = NSEntityDescription.entity(forEntityName: "Team", in: viewContext)!
+        let team1Object = NSManagedObject(entity: team1, insertInto: viewContext)
+        team1Object.setValue(UUID(), forKey: "id")
+        team1Object.setValue("Sample Team 1", forKey: "name")
+        team1Object.setValue(Date(), forKey: "createdDate")
+        team1Object.setValue(1, forKey: "level")
         
-        let team2 = Team(context: viewContext)
-        team2.id = UUID()
-        team2.name = "Sample Team 2"
-        team2.createdDate = Date()
+        let team2 = NSEntityDescription.entity(forEntityName: "Team", in: viewContext)!
+        let team2Object = NSManagedObject(entity: team2, insertInto: viewContext)
+        team2Object.setValue(UUID(), forKey: "id")
+        team2Object.setValue("Sample Team 2", forKey: "name")
+        team2Object.setValue(Date(), forKey: "createdDate")
+        team2Object.setValue(2, forKey: "level")
         
-        let athlete1 = Athlete(context: viewContext)
-        athlete1.id = UUID()
-        athlete1.name = "John Doe"
-        athlete1.team = team1
+        let athlete1 = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext)!
+        let athlete1Object = NSManagedObject(entity: athlete1, insertInto: viewContext)
+        athlete1Object.setValue(UUID(), forKey: "id")
+        athlete1Object.setValue("John Doe", forKey: "name")
+        athlete1Object.setValue(team1Object, forKey: "team")
         
-        let athlete2 = Athlete(context: viewContext)
-        athlete2.id = UUID()
-        athlete2.name = "Jane Smith"
-        athlete2.team = team1
+        let athlete2 = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext)!
+        let athlete2Object = NSManagedObject(entity: athlete2, insertInto: viewContext)
+        athlete2Object.setValue(UUID(), forKey: "id")
+        athlete2Object.setValue("Jane Smith", forKey: "name")
+        athlete2Object.setValue(team1Object, forKey: "team")
         
-        let athlete3 = Athlete(context: viewContext)
-        athlete3.id = UUID()
-        athlete3.name = "Mike Johnson"
-        athlete3.team = team2
+        let athlete3 = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext)!
+        let athlete3Object = NSManagedObject(entity: athlete3, insertInto: viewContext)
+        athlete3Object.setValue(UUID(), forKey: "id")
+        athlete3Object.setValue("Mike Johnson", forKey: "name")
+        athlete3Object.setValue(team2Object, forKey: "team")
         
         do {
             try viewContext.save()
@@ -179,7 +186,7 @@ struct PersistenceController {
         let context = container.viewContext
         
         // Check if teams already exist
-        let teamRequest: NSFetchRequest<Team> = Team.fetchRequest()
+        let teamRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
         do {
             let existingTeams = try context.fetch(teamRequest)
             print("Found \(existingTeams.count) existing teams")
@@ -281,16 +288,19 @@ struct PersistenceController {
         ]
         
         for (teamName, athleteNames) in presetTeams {
-            let team = Team(context: context)
-            team.id = UUID()
-            team.name = teamName
-            team.createdDate = Date()
+            let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: context)!
+            let team = NSManagedObject(entity: teamEntity, insertInto: context)
+            team.setValue(UUID(), forKey: "id")
+            team.setValue(teamName, forKey: "name")
+            team.setValue(Date(), forKey: "createdDate")
+            team.setValue(1, forKey: "level")
             
             for athleteName in athleteNames {
-                let athlete = Athlete(context: context)
-                athlete.id = UUID()
-                athlete.name = athleteName
-                athlete.team = team
+                let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: context)!
+                let athlete = NSManagedObject(entity: athleteEntity, insertInto: context)
+                athlete.setValue(UUID(), forKey: "id")
+                athlete.setValue(athleteName, forKey: "name")
+                athlete.setValue(team, forKey: "team")
             }
         }
         
@@ -299,11 +309,13 @@ struct PersistenceController {
             print("Preset teams and athletes created successfully")
             
             // Verify the data was saved
-            let verifyRequest: NSFetchRequest<Team> = Team.fetchRequest()
+            let verifyRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
             let savedTeams = try context.fetch(verifyRequest)
             print("Verification: Found \(savedTeams.count) teams after creation")
             for team in savedTeams {
-                print("  - \(team.name ?? "Unnamed"): \(team.athletes?.count ?? 0) athletes")
+                let name = team.value(forKey: "name") as? String ?? "Unnamed"
+                let athletes = team.value(forKey: "athletes") as? NSSet
+                print("  - \(name): \(athletes?.count ?? 0) athletes")
             }
         } catch {
             print("Error creating preset data: \(error)")
@@ -311,3 +323,6 @@ struct PersistenceController {
     }
     
 }
+
+
+

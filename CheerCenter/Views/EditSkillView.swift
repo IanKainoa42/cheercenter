@@ -1,11 +1,11 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct EditSkillView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
     @State private var selectedCategory: String
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
@@ -92,7 +92,7 @@ struct EditSkillView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
-                        .background(Color(UIColor.systemGray5))
+                        .background(Color.gray.opacity(0.15))
                         .cornerRadius(8)
                     
                     if skill.isSequence, let _ = skill.sequenceSkills {
@@ -121,7 +121,7 @@ struct EditSkillView: View {
                     }
                 }
                 .padding()
-                .background(Color(UIColor.systemGray6))
+                .background(Color.gray.opacity(0.1))
                 .cornerRadius(12)
                 .padding(.horizontal)
                 
@@ -151,12 +151,13 @@ struct EditSkillView: View {
                         TextField("Search skills...", text: $searchText)
                     }
                     .padding()
-                    .background(Color(UIColor.systemGray6))
+                    .background(Color.gray.opacity(0.1))
                     .cornerRadius(10)
                     .padding(.horizontal)
                 }
                 .padding()
-                .background(Color(UIColor.systemBackground))
+                // Use a neutral background to avoid platform-specific colors
+                .background(Color.clear)
                 
                 Divider()
                 
@@ -212,6 +213,7 @@ struct SkillReplacementConfirmationView: View {
     
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
     
     var body: some View {
         NavigationView {
@@ -252,11 +254,19 @@ struct SkillReplacementConfirmationView: View {
                     }
                 }
                 .padding()
-                .background(Color(UIColor.systemGray6))
+                .background(Color.gray.opacity(0.1))
                 .cornerRadius(12)
                 
                 Button("Replace Skill") {
-                    skillViewModel.replaceSkill(currentSkill, with: skill)
+                    var payload: [String: Any] = [
+                        "name": skill.name,
+                        "difficulty": skill.difficulty,
+                        "isSequence": skill.isSequence
+                    ]
+                    if let seq = skill.sequenceSkills {
+                        payload["sequenceSkills"] = seq
+                    }
+                    skillViewModel.replaceSkill(currentSkill, with: payload, context: viewContext)
                     onDismiss()
                 }
                 .frame(maxWidth: .infinity)

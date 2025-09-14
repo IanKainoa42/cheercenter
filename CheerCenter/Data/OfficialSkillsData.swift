@@ -1,12 +1,5 @@
 import Foundation
 
-// Debug logging function
-func debugLog(_ message: String) {
-    #if DEBUG
-    print("[DEBUG] \(message)")
-    #endif
-}
-
 public struct OfficialSkill: Identifiable {
     public let id = UUID()
     let name: String
@@ -184,7 +177,6 @@ public class OfficialSkillsData {
             return cached
         } else {
             // Synchronous fallback for compatibility
-            debugLog("Warning: getAllSkills() called before async loading completed")
             let skills = loadAllSkills()
             allCachedSkills = skills
             return skills
@@ -217,7 +209,6 @@ public class OfficialSkillsData {
             return cached.filter { $0.level == level }
         } else {
             // Synchronous fallback for compatibility
-            debugLog("Warning: getSkillsForLevel(\(level)) called before async loading completed")
             if allCachedSkills == nil {
                 let skills = loadAllSkills()
                 allCachedSkills = skills

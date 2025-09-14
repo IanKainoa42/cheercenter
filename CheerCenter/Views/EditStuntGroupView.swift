@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct EditStuntGroupView: View {
     let stuntGroup: StuntGroup
@@ -8,25 +7,30 @@ struct EditStuntGroupView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var groupName: String
-    @State private var selectedFlyer: Athlete?
-    @State private var selectedSpotter: Athlete?
-    @State private var selectedMainBase: Athlete?
-    @State private var selectedSideBase: Athlete?
-    @State private var selectedFrontSpot: Athlete?
+    @State private var selectedFlyerId: NSManagedObjectID?
+    @State private var selectedSpotterId: NSManagedObjectID?
+    @State private var selectedMainBaseId: NSManagedObjectID?
+    @State private var selectedSideBaseId: NSManagedObjectID?
+    @State private var selectedFrontSpotId: NSManagedObjectID?
     
     init(stuntGroup: StuntGroup, team: Team) {
         self.stuntGroup = stuntGroup
         self.team = team
         self._groupName = State(initialValue: stuntGroup.name ?? "")
-        self._selectedFlyer = State(initialValue: stuntGroup.flyer)
-        self._selectedSpotter = State(initialValue: stuntGroup.spotter)
-        self._selectedMainBase = State(initialValue: stuntGroup.mainBase)
-        self._selectedSideBase = State(initialValue: stuntGroup.sideBase)
-        self._selectedFrontSpot = State(initialValue: stuntGroup.frontSpot)
+        self._selectedFlyerId = State(initialValue: stuntGroup.flyer?.objectID)
+        self._selectedSpotterId = State(initialValue: stuntGroup.spotter?.objectID)
+        self._selectedMainBaseId = State(initialValue: stuntGroup.mainBase?.objectID)
+        self._selectedSideBaseId = State(initialValue: stuntGroup.sideBase?.objectID)
+        self._selectedFrontSpotId = State(initialValue: stuntGroup.frontSpot?.objectID)
     }
     
     private var athletes: [Athlete] {
         stuntGroupViewModel.getAthletes(for: team)
+    }
+    
+    private func athlete(for id: NSManagedObjectID?) -> Athlete? {
+        guard let id else { return nil }
+        return athletes.first { $0.objectID == id }
     }
     
     var body: some View {
@@ -39,49 +43,49 @@ struct EditStuntGroupView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding()
-                .background(Color(UIColor.systemGray6))
+                .background(Color.gray.opacity(0.1))
                 .cornerRadius(10)
                 
                 VStack(alignment: .leading, spacing: 16) {
-                    Picker("Flyer", selection: $selectedFlyer) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Flyer", selection: $selectedFlyerId) {
+                        Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
                     }
-                    .onChange(of: selectedFlyer) { _, newFlyer in
-                        if let flyer = newFlyer {
+                    .onChange(of: selectedFlyerId) { _, newId in
+                        if let flyer = athlete(for: newId) {
                             groupName = flyer.name ?? "Unknown Flyer"
                         } else {
                             groupName = "Select a Flyer"
                         }
                     }
                     
-                    Picker("Spotter", selection: $selectedSpotter) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Spotter", selection: $selectedSpotterId) {
+                        Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
                     }
                     
-                    Picker("Main Base", selection: $selectedMainBase) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Main Base", selection: $selectedMainBaseId) {
+                        Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
                     }
                     
-                    Picker("Side Base", selection: $selectedSideBase) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Side Base", selection: $selectedSideBaseId) {
+                        Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
                     }
                     
-                    Picker("Front Spot", selection: $selectedFrontSpot) {
-                        Text("None").tag(nil as Athlete?)
+                    Picker("Front Spot", selection: $selectedFrontSpotId) {
+                        Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
                     }
                 }
@@ -103,7 +107,7 @@ struct EditStuntGroupView: View {
                     Button("Save") {
                         saveStuntGroup()
                     }
-                    .disabled(selectedFlyer == nil)
+                    .disabled(selectedFlyerId == nil)
                 }
             }
         }
@@ -113,11 +117,11 @@ struct EditStuntGroupView: View {
         stuntGroupViewModel.updateStuntGroup(
             stuntGroup,
             name: groupName,
-            flyer: selectedFlyer,
-            spotter: selectedSpotter,
-            mainBase: selectedMainBase,
-            sideBase: selectedSideBase,
-            frontSpot: selectedFrontSpot
+            flyer: athlete(for: selectedFlyerId),
+            spotter: athlete(for: selectedSpotterId),
+            mainBase: athlete(for: selectedMainBaseId),
+            sideBase: athlete(for: selectedSideBaseId),
+            frontSpot: athlete(for: selectedFrontSpotId)
         )
         dismiss()
     }

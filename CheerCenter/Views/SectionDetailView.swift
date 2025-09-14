@@ -6,6 +6,7 @@ struct SectionDetailView: View {
     let section: Section
     @StateObject private var skillViewModel = SkillViewModel()
     @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
+    @Environment(\.managedObjectContext) private var viewContext
     
     private enum ActiveSheet: Identifiable {
         case editSection
@@ -206,7 +207,7 @@ struct SectionDetailView: View {
     private func deleteSkills(offsets: IndexSet) {
         for index in offsets {
             let skill = skills[index]
-            skillViewModel.deleteSkill(skill)
+            skillViewModel.deleteSkill(skill, context: viewContext)
         }
     }
     
@@ -255,6 +256,7 @@ struct SectionDetailView: View {
 struct JumpSlotsEditor: View {
     let section: Section
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.managedObjectContext) private var viewContext
     
     @State private var slot1: JumpOption = .toeTouch
     @State private var slot2: JumpOption = .pike
@@ -292,7 +294,7 @@ struct JumpSlotsEditor: View {
         clearExistingJumps()
         let jumps = [slot1, slot2, slot3]
         for jump in jumps {
-            skillViewModel.addSkill(to: section, name: jump.displayName, difficulty: "Advanced Level Appropriate")
+            skillViewModel.addSkill(to: section, name: jump.displayName, difficulty: "Advanced Level Appropriate", context: viewContext)
         }
     }
     
@@ -301,7 +303,7 @@ struct JumpSlotsEditor: View {
         if let skills = section.skills as? Set<Skill> {
             let jumpNames = Set(JumpOption.allCases.map { $0.displayName.uppercased() })
             for skill in skills where (skill.name?.uppercased()).map({ jumpNames.contains($0) }) ?? false {
-                skillViewModel.deleteSkill(skill)
+                skillViewModel.deleteSkill(skill, context: viewContext)
             }
         }
     }

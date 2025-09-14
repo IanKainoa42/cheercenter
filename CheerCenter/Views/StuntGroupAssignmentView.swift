@@ -1,12 +1,12 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct StuntGroupAssignmentView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
     @State private var showingStuntGroupManagement = false
     
     @FetchRequest private var stuntGroups: FetchedResults<StuntGroup>
@@ -33,7 +33,8 @@ struct StuntGroupAssignmentView: View {
                     StuntGroupsListView(
                         stuntGroups: Array(stuntGroups),
                         skill: skill,
-                        skillViewModel: skillViewModel
+                        skillViewModel: skillViewModel,
+                        viewContext: viewContext
                     )
                 }
             }
@@ -174,6 +175,7 @@ struct StuntGroupsListView: View {
     let stuntGroups: [StuntGroup]
     let skill: Skill
     let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
     
     var body: some View {
         List {
@@ -181,7 +183,8 @@ struct StuntGroupsListView: View {
                 StuntGroupRowView(
                     stuntGroup: stuntGroup,
                     skill: skill,
-                    skillViewModel: skillViewModel
+                    skillViewModel: skillViewModel,
+                    viewContext: viewContext
                 )
             }
         }
@@ -193,6 +196,7 @@ struct StuntGroupRowView: View {
     let stuntGroup: StuntGroup
     let skill: Skill
     let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
     
     private var isAssigned: Bool {
         skillViewModel.isStuntGroupAssigned(stuntGroup, to: skill)
@@ -239,10 +243,10 @@ struct StuntGroupRowView: View {
         .onTapGesture {
             if isAssigned {
                 // Tapping the assigned group unassigns it
-                skillViewModel.unassignStuntGroup(stuntGroup, from: skill)
+                skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
             } else {
                 // Tapping a new group assigns it (this will replace any existing assignment)
-                skillViewModel.assignStuntGroup(stuntGroup, to: skill)
+                skillViewModel.assignStuntGroup(stuntGroup, to: skill, context: viewContext)
             }
         }
     }

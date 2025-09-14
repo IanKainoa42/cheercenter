@@ -11,6 +11,7 @@ struct AddSkillView: View {
     let section: Section
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
     @State private var selectedCategory: String
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
@@ -61,11 +62,11 @@ struct AddSkillView: View {
     }
 
     private func loadSkills() {
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+        let level = Int(section.routine?.team?.level ?? 1)
+        OfficialSkillsData.shared.getSkillsForLevel(level) { skills in
             DispatchQueue.main.async {
                 self.allSkills = skills
                 self.isLoadingSkills = false
-                debugLog("Loaded \(skills.count) skills for level \(teamLevel)")
             }
         }
     }
@@ -101,12 +102,20 @@ struct AddSkillView: View {
                         TextField("Search skills...", text: $searchText)
                     }
                     .padding()
+                    #if os(iOS)
                     .background(Color(UIColor.systemGray6))
+                    #else
+                    .background(Color.gray.opacity(0.12))
+                    #endif
                     .cornerRadius(10)
                     .padding(.horizontal)
                 }
                 .padding()
+                #if os(iOS)
                 .background(Color(UIColor.systemBackground))
+                #else
+                .background(Color.clear)
+                #endif
                 
                 Divider()
                 
@@ -166,19 +175,20 @@ struct AddSkillView: View {
         }
         // Prevent accidental or programmatic swipe-to-dismiss while working in this sheet
         .interactiveDismissDisabled(true)
-        .onDisappear { debugLog("AddSkillView dismissed") }
+        .onDisappear { }
     }
 }
 
 struct SkillConfirmationView: View {
     let skill: OfficialSkill
-    let section: Section
+    let section: CheerCenter.Section
     let onSkillAdded: () -> Void
 
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
 
-    init(skill: OfficialSkill, section: Section, onSkillAdded: @escaping () -> Void) {
+    init(skill: OfficialSkill, section: CheerCenter.Section, onSkillAdded: @escaping () -> Void) {
         self.skill = skill
         self.section = section
         self.onSkillAdded = onSkillAdded
@@ -215,9 +225,9 @@ struct SkillConfirmationView: View {
 
                 Button("Add to Section") {
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        skillViewModel.addSkillSequence(to: section, name: skill.name, difficulty: skill.difficulty, sequenceSkills: sequenceSkills)
+                        skillViewModel.addSkillSequence(to: section, name: skill.name, difficulty: skill.difficulty, sequenceSkills: sequenceSkills, context: viewContext)
                     } else {
-                        skillViewModel.addSkill(to: section, name: skill.name, difficulty: skill.difficulty)
+                        skillViewModel.addSkill(to: section, name: skill.name, difficulty: skill.difficulty, context: viewContext)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()
@@ -253,9 +263,9 @@ struct SkillConfirmationView: View {
     }
 }
 
-private func createPreviewSection() -> Section {
+private func createPreviewSection() -> CheerCenter.Section {
     let context = PersistenceController.shared.container.viewContext
-    let section = Section(context: context)
+    let section = CheerCenter.Section(context: context)
     section.id = UUID()
     section.name = "Opening"
     section.order = 0

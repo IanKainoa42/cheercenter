@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct StuntGroupManagementView: View {
     let team: Team
@@ -37,7 +36,7 @@ struct StuntGroupManagementView: View {
                         StuntGroupSummaryView(team: team)
                         
                         List {
-                            ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.id) { stuntGroup in
+                            ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
                                 StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
                             }
                             .onDelete(perform: deleteStuntGroups)
@@ -137,7 +136,7 @@ struct StuntGroupManagementRowView: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
-        .background(Color(UIColor.systemGray6))
+        .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
         .sheet(isPresented: $showingEditSheet) {
             EditStuntGroupView(stuntGroup: stuntGroup, team: team)
@@ -306,7 +305,7 @@ struct StuntGroupSummaryView: View {
             }
         }
         .padding()
-        .background(Color(UIColor.systemGray6))
+        .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
     }
 }

@@ -1,12 +1,12 @@
 import SwiftUI
 import CoreData
-import UIKit
 
 struct SkillAssignmentView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
@@ -143,9 +143,9 @@ struct SkillAssignmentView: View {
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if skillViewModel.isAthleteAssigned(athlete, to: skill) {
-                                    skillViewModel.unassignAthlete(athlete, from: skill)
+                                    skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
                                 } else {
-                                    skillViewModel.assignAthlete(athlete, to: skill)
+                                    skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
                                 }
                             }
                         }
