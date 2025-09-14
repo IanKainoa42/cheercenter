@@ -41,18 +41,28 @@ struct RoutineListView: View {
     
     // Computed property to get the team's routine
     private var teamRoutine: Routine? {
+        let currentTeam = loadedTeam
         // Add safety check to prevent NSMapGet NULL error
-        guard !team.isFault else { 
-            print("⚠️ Team is faulted, cannot access routine")
+        guard !currentTeam.isFault else { 
+            print("⚠️ Team is still faulted after refresh, cannot access routine")
             return nil 
         }
         
         do {
-            return team.routine
+            return currentTeam.routine
         } catch {
             print("⚠️ Error accessing team routine: \(error)")
             return nil
         }
+    }
+    
+    // Computed property to get a properly loaded team object
+    private var loadedTeam: Team {
+        if team.isFault {
+            print("⚠️ Team is faulted, attempting to refresh...")
+            viewContext.refresh(team, mergeChanges: true)
+        }
+        return team
     }
     
     // Manual refresh function
@@ -64,6 +74,23 @@ struct RoutineListView: View {
         refreshTrigger.toggle()
     }
     
+    // Ensure all Core Data objects are properly loaded
+    private func ensureObjectsLoaded() {
+        // Refresh the team object
+        if team.isFault {
+            print("⚠️ Refreshing faulted team object...")
+            viewContext.refresh(team, mergeChanges: true)
+        }
+        
+        // Refresh all sections
+        for section in sections {
+            if section.isFault {
+                print("⚠️ Refreshing faulted section object...")
+                viewContext.refresh(section, mergeChanges: true)
+            }
+        }
+    }
+    
     init(team: Team) {
         self.team = team
         // Fetch sections for this team's routine
@@ -72,6 +99,7 @@ struct RoutineListView: View {
             print("⚠️ Warning: Team is faulted during RoutineListView initialization")
         }
         
+        // Use team.objectID to ensure we're referencing the correct object
         self._sections = FetchRequest<Section>(
             sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
             predicate: NSPredicate(format: "routine.team == %@", team)
@@ -105,6 +133,8 @@ struct RoutineListView: View {
             RoutineScoringView(team: team)
         }
         .onAppear {
+            // Ensure all Core Data objects are properly loaded
+            ensureObjectsLoaded()
             refreshData()
         }
         .refreshable {
