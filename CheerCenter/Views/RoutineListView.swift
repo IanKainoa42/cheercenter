@@ -65,14 +65,17 @@ struct RoutineListView: View {
                 print("⚠️ Team still faulted after refresh, fetching fresh from context...")
                 do {
                     let request = NSFetchRequest<Team>(entityName: "Team")
-                    request.predicate = NSPredicate(format: "objectID == %@", team.objectID)
-                    request.fetchLimit = 1
-                    if let freshTeam = try viewContext.fetch(request).first {
-                        print("✅ Successfully fetched fresh team object")
-                        return freshTeam
+                    // Use the team's ID attribute instead of objectID
+                    if let teamId = team.id {
+                        request.predicate = NSPredicate(format: "id == %@", teamId)
+                        request.fetchLimit = 1
+                        if let freshTeam = try viewContext.fetch(request).first {
+                            print("✅ Successfully fetched fresh team object by ID")
+                            return freshTeam
+                        }
                     }
                 } catch {
-                    print("⚠️ Error fetching fresh team: \(error)")
+                    print("⚠️ Error fetching fresh team by ID: \(error)")
                 }
             }
         }
@@ -112,6 +115,21 @@ struct RoutineListView: View {
         // If still faulted, try a different approach
         if currentTeam.isFault {
             print("⚠️ Team still faulted, trying alternative approach...")
+            
+            // Try to fetch by ID first
+            if let teamId = team.id {
+                do {
+                    let request = NSFetchRequest<Team>(entityName: "Team")
+                    request.predicate = NSPredicate(format: "id == %@", teamId)
+                    request.fetchLimit = 1
+                    if let freshTeam = try viewContext.fetch(request).first {
+                        print("✅ Successfully fetched team by ID")
+                        return freshTeam
+                    }
+                } catch {
+                    print("⚠️ Error fetching team by ID: \(error)")
+                }
+            }
             
             // Try to fetch by name as a last resort
             do {
