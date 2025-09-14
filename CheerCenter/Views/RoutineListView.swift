@@ -238,54 +238,75 @@ struct RoutineListView: View {
     }
     
     private var routineHeaderView: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Routine Overview")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                
-                Text("\(sections.count) sections • \(skills.count) skills")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                
-                // Debug information
-                if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
-                    Text("Debug: Team has routine: \(team.routine != nil ? "Yes" : "No")")
-                        .font(.caption)
-                        .foregroundColor(.orange)
+        VStack(spacing: 16) {
+            // Header with stats
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Routine Overview")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                    
+                    Text("\(sections.count) sections • \(skills.count) skills")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    // Debug information
+                    if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+                        Text("Debug: Team has routine: \(team.routine != nil ? "Yes" : "No")")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                    }
                 }
+                
+                Spacer()
             }
             
-            Spacer()
-            
-            HStack(spacing: 12) {
-                Button("View Scoring") {
+            // Action buttons - separated and more spaced out
+            HStack(spacing: 16) {
+                Button(action: {
                     showingScoring = true
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "chart.bar.fill")
+                        Text("View Scoring")
+                    }
+                    .font(.subheadline)
+                    .fontWeight(.medium)
                 }
                 .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
                 
-                routineMenuView
+                Spacer()
+                
+                Button(action: {
+                    showingEditRoutine = true
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "pencil")
+                        Text("Edit Routine")
+                    }
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                
+                Button(action: {
+                    if let routine = teamRoutine {
+                        routineViewModel.deleteRoutine(routine)
+                    }
+                }) {
+                    Image(systemName: "trash")
+                        .font(.subheadline)
+                }
+                .buttonStyle(.bordered)
+                .foregroundColor(.red)
+                .controlSize(.regular)
             }
         }
         .padding(.horizontal)
     }
     
-    private var routineMenuView: some View {
-        Menu {
-            Button("Edit Routine") {
-                showingEditRoutine = true
-            }
-            
-            Button("Delete Routine", role: .destructive) {
-                if let routine = teamRoutine {
-                    routineViewModel.deleteRoutine(routine)
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title2)
-        }
-    }
     
     private var sectionsOverviewView: some View {
         Group {
@@ -319,22 +340,39 @@ struct RoutineListView: View {
     }
     
     private var sectionsListView: some View {
-        List {
-            ForEach(Array(sections), id: \.objectID) { section in
-                NavigationLink(destination: SectionDetailView(section: section)) {
-                    SectionBlockView(section: section)
-                }
-                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                .listRowSeparator(.hidden)
+        VStack(spacing: 12) {
+            // Bird's eye view header
+            HStack {
+                Text("Sections Overview")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+                
+                Text("\(sections.count) sections")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.gray.opacity(0.2))
+                    .cornerRadius(8)
             }
-            .onMove { source, destination in
-                if let routine = teamRoutine {
-                    routineViewModel.reorderSections(from: source, to: destination, in: routine)
+            .padding(.horizontal)
+            
+            // Sections grid for bird's eye view
+            LazyVGrid(columns: [
+                GridItem(.flexible()),
+                GridItem(.flexible())
+            ], spacing: 12) {
+                ForEach(Array(sections), id: \.objectID) { section in
+                    NavigationLink(destination: SectionDetailView(section: section)) {
+                        SectionCardView(section: section)
+                    }
+                    .buttonStyle(PlainButtonStyle())
                 }
             }
+            .padding(.horizontal)
         }
-        .listStyle(PlainListStyle())
-        .scrollContentBackground(.hidden)
     }
     
     private var noRoutineView: some View {
@@ -404,6 +442,80 @@ struct RoutineListView: View {
         }
         .padding(.vertical, 48)
         .padding(.horizontal)
+    }
+}
+
+struct SectionCardView: View {
+    let section: Section
+    
+    // Use computed property to get section skills dynamically
+    private var sectionSkills: [Skill] {
+        // Add safety check to prevent NSMapGet NULL error
+        guard !section.isFault else { 
+            print("⚠️ Section is faulted, cannot access skills")
+            return [] 
+        }
+        
+        guard let skillsSet = section.skills?.allObjects as? [Skill] else { return [] }
+        return skillsSet.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Section header
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(section.name ?? "Unnamed Section")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    
+                    Text("\(sectionSkills.count) skills")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                Image(systemName: "chevron.right")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            // Skills preview
+            if !sectionSkills.isEmpty {
+                LazyVGrid(columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible())
+                ], spacing: 4) {
+                    ForEach(Array(sectionSkills.prefix(4)), id: \.objectID) { skill in
+                        SkillChipView(skill: skill)
+                    }
+                    
+                    if sectionSkills.count > 4 {
+                        Text("+\(sectionSkills.count - 4)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.gray.opacity(0.2))
+                            .cornerRadius(6)
+                    }
+                }
+            } else {
+                Text("No skills")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .italic()
+            }
+        }
+        .padding(12)
+        .background(Color(UIColor.systemGray6))
+        .cornerRadius(10)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(Color.gray.opacity(0.3), lineWidth: 0.5)
+        )
     }
 }
 
