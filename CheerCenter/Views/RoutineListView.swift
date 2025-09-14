@@ -27,13 +27,8 @@ struct RoutineListView: View {
                 continue 
             }
             
-            do {
-                if let sectionSkills = section.skills?.allObjects as? [Skill] {
-                    allSkills.append(contentsOf: sectionSkills)
-                }
-            } catch {
-                print("⚠️ Error accessing section skills: \(error)")
-                continue
+            if let sectionSkills = section.skills?.allObjects as? [Skill] {
+                allSkills.append(contentsOf: sectionSkills)
             }
         }
         return allSkills.sorted { ($0.name ?? "") < ($1.name ?? "") }
@@ -46,12 +41,7 @@ struct RoutineListView: View {
             return nil
         }
         
-        do {
-            return currentTeam.routine
-        } catch {
-            print("⚠️ Error accessing team routine: \(error)")
-            return nil
-        }
+        return currentTeam.routine
     }
     
     // Computed property to get a properly loaded team object
@@ -67,7 +57,7 @@ struct RoutineListView: View {
                     let request = NSFetchRequest<Team>(entityName: "Team")
                     // Use the team's ID attribute instead of objectID
                     if let teamId = team.id {
-                        request.predicate = NSPredicate(format: "id == %@", teamId)
+                        request.predicate = NSPredicate(format: "id == %@", teamId as CVarArg)
                         request.fetchLimit = 1
                         if let freshTeam = try viewContext.fetch(request).first {
                             print("✅ Successfully fetched fresh team object by ID")
@@ -120,7 +110,7 @@ struct RoutineListView: View {
             if let teamId = team.id {
                 do {
                     let request = NSFetchRequest<Team>(entityName: "Team")
-                    request.predicate = NSPredicate(format: "id == %@", teamId)
+                    request.predicate = NSPredicate(format: "id == %@", teamId as CVarArg)
                     request.fetchLimit = 1
                     if let freshTeam = try viewContext.fetch(request).first {
                         print("✅ Successfully fetched team by ID")
@@ -223,7 +213,7 @@ struct RoutineListView: View {
         .refreshable {
             refreshData()
         }
-        .onChange(of: team.routine) {
+        .onChange(of: team.routine) { _ in
             refreshData()
         }
         .onChange(of: refreshTrigger) {
@@ -428,13 +418,8 @@ struct SectionBlockView: View {
             return [] 
         }
         
-        do {
-            guard let skillsSet = section.skills?.allObjects as? [Skill] else { return [] }
-            return skillsSet.sorted { ($0.name ?? "") < ($1.name ?? "") }
-        } catch {
-            print("⚠️ Error accessing section skills: \(error)")
-            return []
-        }
+        guard let skillsSet = section.skills?.allObjects as? [Skill] else { return [] }
+        return skillsSet.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
     var body: some View {
