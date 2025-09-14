@@ -41,11 +41,9 @@ struct RoutineListView: View {
     
     // Computed property to get the team's routine
     private var teamRoutine: Routine? {
-        let currentTeam = loadedTeam
-        // Add safety check to prevent NSMapGet NULL error
-        guard !currentTeam.isFault else { 
-            print("⚠️ Team is still faulted after refresh, cannot access routine")
-            return nil 
+        guard let currentTeam = getWorkingTeam() else {
+            print("⚠️ Could not get working team object, cannot access routine")
+            return nil
         }
         
         do {
@@ -61,6 +59,22 @@ struct RoutineListView: View {
         if team.isFault {
             print("⚠️ Team is faulted, attempting to refresh...")
             viewContext.refresh(team, mergeChanges: true)
+            
+            // If still faulted after refresh, try to fetch fresh from context
+            if team.isFault {
+                print("⚠️ Team still faulted after refresh, fetching fresh from context...")
+                do {
+                    let request = NSFetchRequest<Team>(entityName: "Team")
+                    request.predicate = NSPredicate(format: "objectID == %@", team.objectID)
+                    request.fetchLimit = 1
+                    if let freshTeam = try viewContext.fetch(request).first {
+                        print("✅ Successfully fetched fresh team object")
+                        return freshTeam
+                    }
+                } catch {
+                    print("⚠️ Error fetching fresh team: \(error)")
+                }
+            }
         }
         return team
     }
@@ -91,6 +105,52 @@ struct RoutineListView: View {
         }
     }
     
+    // Get a working team object, fetching fresh if needed
+    private func getWorkingTeam() -> Team? {
+        let currentTeam = loadedTeam
+        
+        // If still faulted, try a different approach
+        if currentTeam.isFault {
+            print("⚠️ Team still faulted, trying alternative approach...")
+            
+            // Try to fetch by name as a last resort
+            do {
+                let request = NSFetchRequest<Team>(entityName: "Team")
+                request.predicate = NSPredicate(format: "name == %@", team.name ?? "")
+                request.fetchLimit = 1
+                if let freshTeam = try viewContext.fetch(request).first {
+                    print("✅ Successfully fetched team by name")
+                    return freshTeam
+                }
+            } catch {
+                print("⚠️ Error fetching team by name: \(error)")
+            }
+            
+            return nil
+        }
+        
+        return currentTeam
+    }
+    
+    // Debug Core Data context state
+    private func debugCoreDataState() {
+        print("🔍 Core Data Debug Info:")
+        print("  - Team objectID: \(team.objectID)")
+        print("  - Team isFault: \(team.isFault)")
+        print("  - Team isDeleted: \(team.isDeleted)")
+        print("  - Team isTemporaryID: \(team.objectID.isTemporaryID)")
+        print("  - Context: \(viewContext)")
+        print("  - Context hasChanges: \(viewContext.hasChanges)")
+        print("  - Context registeredObjects count: \(viewContext.registeredObjects.count)")
+        
+        // Check if team is in the context
+        if viewContext.registeredObjects.contains(team) {
+            print("  - Team is registered in context")
+        } else {
+            print("  - ⚠️ Team is NOT registered in context")
+        }
+    }
+    
     init(team: Team) {
         self.team = team
         // Fetch sections for this team's routine
@@ -108,7 +168,9 @@ struct RoutineListView: View {
     
     var body: some View {
         VStack {
-            if let routine = teamRoutine {
+            if getWorkingTeam() == nil {
+                teamLoadErrorView
+            } else if let routine = teamRoutine {
                 routineOverviewView
             } else {
                 noRoutineView
@@ -133,6 +195,9 @@ struct RoutineListView: View {
             RoutineScoringView(team: team)
         }
         .onAppear {
+            // Debug Core Data context state
+            debugCoreDataState()
+            
             // Ensure all Core Data objects are properly loaded
             ensureObjectsLoaded()
             refreshData()
@@ -287,6 +352,41 @@ struct RoutineListView: View {
                 routineViewModel.showingAddRoutine = true
             }) {
                 Label("Create Routine", systemImage: "plus")
+                    .font(.headline)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .padding(.vertical, 48)
+        .padding(.horizontal)
+    }
+    
+    private var teamLoadErrorView: some View {
+        VStack(spacing: 24) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 64))
+                .foregroundColor(.orange)
+
+            VStack(spacing: 8) {
+                Text("Unable to load team data")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+
+                Text("There was an issue loading the team information. Please try refreshing or restarting the app.")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+
+            Button(action: {
+                ensureObjectsLoaded()
+                refreshData()
+            }) {
+                Label("Retry", systemImage: "arrow.clockwise")
                     .font(.headline)
                     .padding(.horizontal, 24)
                     .padding(.vertical, 12)
