@@ -21,8 +21,19 @@ struct RoutineListView: View {
     private var skills: [Skill] {
         var allSkills: [Skill] = []
         for section in sections {
-            if let sectionSkills = section.skills?.allObjects as? [Skill] {
-                allSkills.append(contentsOf: sectionSkills)
+            // Add safety check to prevent NSMapGet NULL error
+            guard !section.isFault else { 
+                print("⚠️ Skipping faulted section in skills computation")
+                continue 
+            }
+            
+            do {
+                if let sectionSkills = section.skills?.allObjects as? [Skill] {
+                    allSkills.append(contentsOf: sectionSkills)
+                }
+            } catch {
+                print("⚠️ Error accessing section skills: \(error)")
+                continue
             }
         }
         return allSkills.sorted { ($0.name ?? "") < ($1.name ?? "") }
@@ -30,12 +41,25 @@ struct RoutineListView: View {
     
     // Computed property to get the team's routine
     private var teamRoutine: Routine? {
-        return team.routine
+        // Add safety check to prevent NSMapGet NULL error
+        guard !team.isFault else { 
+            print("⚠️ Team is faulted, cannot access routine")
+            return nil 
+        }
+        
+        do {
+            return team.routine
+        } catch {
+            print("⚠️ Error accessing team routine: \(error)")
+            return nil
+        }
     }
     
     // Manual refresh function
     private func refreshData() {
         viewContext.refreshAllObjects()
+        // Add safety check to prevent NSMapGet NULL error
+        guard !team.isFault else { return }
         viewContext.refresh(team, mergeChanges: true)
         refreshTrigger.toggle()
     }
@@ -43,6 +67,11 @@ struct RoutineListView: View {
     init(team: Team) {
         self.team = team
         // Fetch sections for this team's routine
+        // Add safety check to ensure team is not faulted
+        if team.isFault {
+            print("⚠️ Warning: Team is faulted during RoutineListView initialization")
+        }
+        
         self._sections = FetchRequest<Section>(
             sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
             predicate: NSPredicate(format: "routine.team == %@", team)
@@ -245,8 +274,19 @@ struct SectionBlockView: View {
     
     // Use computed property to get section skills dynamically
     private var sectionSkills: [Skill] {
-        guard let skillsSet = section.skills?.allObjects as? [Skill] else { return [] }
-        return skillsSet.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        // Add safety check to prevent NSMapGet NULL error
+        guard !section.isFault else { 
+            print("⚠️ Section is faulted, cannot access skills")
+            return [] 
+        }
+        
+        do {
+            guard let skillsSet = section.skills?.allObjects as? [Skill] else { return [] }
+            return skillsSet.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        } catch {
+            print("⚠️ Error accessing section skills: \(error)")
+            return []
+        }
     }
     
     var body: some View {
