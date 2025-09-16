@@ -11,34 +11,52 @@ class TeamViewModel: ObservableObject {
     @Published var editingTeam: Team?
     @Published var errorMessage: String?
     @Published var isLoading = false
-    
+
     private let context = PersistenceController.shared.container.viewContext
-    
+
     let availableLevels = Array(1...7)
-    
+
+    private var trimmedTeamName: String {
+        newTeamName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var canSubmitTeam: Bool {
+        !trimmedTeamName.isEmpty && availableLevels.contains(selectedLevel) && !isLoading
+    }
+
+    func prepareForAddTeam() {
+        editingTeam = nil
+        newTeamName = ""
+        selectedLevel = availableLevels.first ?? 1
+        errorMessage = nil
+        isLoading = false
+    }
+
     func addTeam() {
-        guard !newTeamName.isEmpty else {
+        let name = trimmedTeamName
+
+        guard !name.isEmpty else {
             errorMessage = "Team name cannot be empty"
             return
         }
-        
-        guard selectedLevel >= 1 && selectedLevel <= 7 else {
+
+        guard availableLevels.contains(selectedLevel) else {
             errorMessage = "Team level must be between 1 and 7"
             return
         }
-        
+
         isLoading = true
         errorMessage = nil
-        
+
         context.perform { [weak self] in
             guard let self = self else { return }
-            
+
             let team = Team(context: self.context)
             team.id = UUID()
-            team.name = self.newTeamName
+            team.name = name
             team.level = Int16(self.selectedLevel)
             team.createdDate = Date()
-            
+
             do {
                 try self.context.save()
                 DispatchQueue.main.async {
@@ -81,6 +99,8 @@ class TeamViewModel: ObservableObject {
         editingTeam = team
         newTeamName = team.name ?? ""
         selectedLevel = Int(team.level)
+        errorMessage = nil
+        isLoading = false
         showingEditTeam = true
     }
     
@@ -89,27 +109,29 @@ class TeamViewModel: ObservableObject {
             errorMessage = "No team selected for editing"
             return
         }
-        
-        guard !newTeamName.isEmpty else {
+
+        let name = trimmedTeamName
+
+        guard !name.isEmpty else {
             errorMessage = "Team name cannot be empty"
             return
         }
-        
-        guard selectedLevel >= 1 && selectedLevel <= 7 else {
+
+        guard availableLevels.contains(selectedLevel) else {
             errorMessage = "Team level must be between 1 and 7"
             return
         }
-        
+
         isLoading = true
         errorMessage = nil
-        
+
         context.perform { [weak self] in
             guard let self = self else { return }
-            
+
             let teamInContext = self.context.object(with: team.objectID) as! Team
-            teamInContext.name = self.newTeamName
+            teamInContext.name = name
             teamInContext.level = Int16(self.selectedLevel)
-            
+
             do {
                 try self.context.save()
                 DispatchQueue.main.async {
@@ -125,30 +147,18 @@ class TeamViewModel: ObservableObject {
         }
     }
     
-    private func resetForm() {
+    func resetForm() {
         newTeamName = ""
-        selectedLevel = 1
+        selectedLevel = availableLevels.first ?? 1
         editingTeam = nil
         showingAddTeam = false
         showingEditTeam = false
+        errorMessage = nil
+        isLoading = false
     }
-    
-    // MARK: - Helper Methods
-    
-    func getTeamName(_ team: Team) -> String {
-        return team.name ?? "Unknown Team"
-    }
-    
-    func getTeamLevel(_ team: Team) -> Int {
-        return Int(team.level)
-    }
-    
-    func getTeamCreatedDate(_ team: Team) -> Date {
-        return team.createdDate ?? Date()
-    }
-    
+
     // MARK: - Error Handling
-    
+
     func clearError() {
         errorMessage = nil
     }

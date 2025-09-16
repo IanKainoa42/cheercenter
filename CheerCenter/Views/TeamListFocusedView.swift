@@ -12,84 +12,40 @@ struct TeamListFocusedView: View {
     private var teams: FetchedResults<Team>
     
     var body: some View {
-        NavigationView {
-            VStack {
+        NavigationStack {
+            Group {
                 if teams.isEmpty {
-                    VStack(spacing: 24) {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 64))
-                            .foregroundColor(.secondary.opacity(0.7))
-
-                        VStack(spacing: 8) {
-                            Text("No teams yet")
-                                .font(.title2)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.primary)
-
-                            Text("Create your first cheer team to start organizing athletes and routines")
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 32)
-                        }
-
-                        Button(action: {
-                            teamViewModel.showingAddTeam = true
-                        }) {
-                            Label("Create First Team", systemImage: "plus")
-                                .font(.headline)
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, 12)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                    EmptyStateView(
+                        systemImage: "person.3.fill",
+                        title: "No teams yet",
+                        message: "Create your first cheer team to start organizing athletes and routines",
+                        actionTitle: "Create First Team"
+                    ) {
+                        teamViewModel.prepareForAddTeam()
+                        teamViewModel.showingAddTeam = true
                     }
-                    .padding(.vertical, 48)
-                    .padding(.horizontal)
                 } else {
                     List {
-                        ForEach(teams, id: \.id) { team in
+                        ForEach(teams, id: \.objectID) { team in
                             NavigationLink(destination: TeamFocusedView(team: team)) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(team.name ?? "Unnamed Team")
-                                            .font(.headline)
-                                        
-                                        Spacer()
-                                        
-                                        Text("Level \(team.level)")
-                                            .font(.caption)
-                                            .foregroundColor(.blue)
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 4)
-                                            .background(Color.blue.opacity(0.1))
-                                            .cornerRadius(6)
-                                    }
-                                    
-                                    Text("\(team.athletes?.count ?? 0) athletes")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                .padding(.vertical, 2)
+                                TeamRowView(team: team)
                             }
+                            .listRowSeparator(.hidden)
                             .contextMenu {
                                 Button("Edit Team") {
                                     teamViewModel.editTeam(team)
                                 }
-                                
+
                                 Button("Delete Team", role: .destructive) {
                                     teamViewModel.deleteTeam(team)
                                 }
-                            }
-                            .onAppear {
-                                // Ensure context menu is properly initialized
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button("Edit") {
                                     teamViewModel.editTeam(team)
                                 }
                                 .tint(.blue)
-                                
+
                                 Button("Delete") {
                                     teamViewModel.deleteTeam(team)
                                 }
@@ -98,6 +54,8 @@ struct TeamListFocusedView: View {
                         }
                         .onDelete(perform: deleteTeams)
                     }
+                    .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                 }
             }
             .navigationTitle("Teams")
@@ -105,6 +63,7 @@ struct TeamListFocusedView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Team") {
+                        teamViewModel.prepareForAddTeam()
                         teamViewModel.showingAddTeam = true
                     }
                 }
@@ -130,4 +89,30 @@ struct TeamListFocusedView: View {
 #Preview {
     TeamListFocusedView()
         .environmentObject(TeamViewModel())
+}
+
+private struct TeamRowView: View {
+    let team: Team
+
+    private var athleteCount: Int {
+        team.athletes?.count ?? 0
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(team.name ?? "Unnamed Team")
+                    .font(.headline)
+
+                Spacer(minLength: 12)
+
+                LevelBadge(level: Int(team.level))
+            }
+
+            Text("\(athleteCount) athlete\(athleteCount == 1 ? "" : "s")")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .padding(.vertical, 4)
+    }
 }
