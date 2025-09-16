@@ -27,8 +27,8 @@ struct SkillAssignmentView: View {
     }
     
     var body: some View {
-        // Check if this is a stunt skill and redirect to stunt group assignment
-        if skillViewModel.isStuntSkill(skill.name ?? "") {
+        // Check if this is a stunt or toss skill and redirect to stunt group assignment
+        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
             StuntGroupAssignmentView(skill: skill)
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)

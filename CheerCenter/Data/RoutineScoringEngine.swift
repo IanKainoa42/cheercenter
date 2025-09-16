@@ -962,8 +962,8 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Get number of participants for a skill
     private func getSkillParticipants(skill: Skill) -> Int {
-        if isStuntSkill(skill.name ?? "") {
-            // For stunt skills, count participants in the assigned stunt group
+        if isStuntSkill(skill.name ?? "") || isTossSkill(skill.name ?? "") {
+            // For stunt and toss skills, count participants in the assigned stunt group
             if let stuntGroup = skill.stuntGroup {
                 var stuntGroupSize = 0
                 if stuntGroup.flyer != nil { stuntGroupSize += 1 }
@@ -975,7 +975,7 @@ class RoutineScoringEngine: ObservableObject {
             }
             return 0
         } else {
-            // For non-stunt skills, count assigned athletes
+            // For individual skills (tumbling, jumps), count assigned athletes
             return skill.athletes?.count ?? 0
         }
     }

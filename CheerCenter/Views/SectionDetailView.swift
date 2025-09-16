@@ -12,7 +12,7 @@ struct SectionDetailView: View {
         case editSection
         case bulkAdd
         case manageStuntGroups
-        case assignSkill(Skill)
+        case assignMultipleSkills([Skill])
         case editSkill(Skill)
         
         var id: String {
@@ -20,14 +20,15 @@ struct SectionDetailView: View {
             case .editSection: return "editSection"
             case .bulkAdd: return "bulkAdd"
             case .manageStuntGroups: return "manageStuntGroups"
-            case .assignSkill(let skill): return "assignSkill_\(skill.objectID.uriRepresentation().absoluteString)"
+            case .assignMultipleSkills(let skills): return "assignMultipleSkills_\(skills.count)"
             case .editSkill(let skill): return "editSkill_\(skill.objectID.uriRepresentation().absoluteString)"
             }
         }
     }
     
     @State private var activeSheet: ActiveSheet?
-    @State private var showingAddSkillSheet = false
+    @State private var isSelectionMode = false
+    @State private var selectedSkills: Set<NSManagedObjectID> = []
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -67,29 +68,16 @@ struct SectionDetailView: View {
                             .padding(.horizontal, 32)
                     }
 
-                    HStack(spacing: 16) {
-                        Button(action: {
-                            showingAddSkillSheet = true
-                        }) {
-                            Label("Add Skill", systemImage: "plus")
-                                .font(.headline)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.regular)
-
-                        Button(action: {
-                            activeSheet = .bulkAdd
-                        }) {
-                            Label("Bulk Add", systemImage: "plus.square.on.square")
-                                .font(.headline)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.regular)
+                    Button(action: {
+                        activeSheet = .bulkAdd
+                    }) {
+                        Label("Add Skills", systemImage: "plus.square.on.square")
+                            .font(.headline)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
                 }
                 .padding(.vertical, 48)
                 .padding(.horizontal)
@@ -97,6 +85,15 @@ struct SectionDetailView: View {
                 List {
                     ForEach(skills, id: \.objectID) { skill in
                         HStack {
+                            if isSelectionMode {
+                                Button(action: {
+                                    toggleSkillSelection(skill)
+                                }) {
+                                    Image(systemName: selectedSkills.contains(skill.objectID) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundColor(selectedSkills.contains(skill.objectID) ? .blue : .gray)
+                                }
+                            }
+                            
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(skill.name ?? "Unnamed Skill")
                                     .font(.headline)
@@ -118,15 +115,9 @@ struct SectionDetailView: View {
                             
                             Spacer()
                             
-                            HStack(spacing: 8) {
+                            if !isSelectionMode {
                                 Button("Edit") {
                                     activeSheet = .editSkill(skill)
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                                
-                                Button("Assign") {
-                                    activeSheet = .assignSkill(skill)
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
@@ -135,7 +126,13 @@ struct SectionDetailView: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            activeSheet = .assignSkill(skill)
+                            if isSelectionMode {
+                                toggleSkillSelection(skill)
+                            } else {
+                                // Default to multi-select mode for skill assignment
+                                selectedSkills.insert(skill.objectID)
+                                isSelectionMode = true
+                            }
                         }
                     }
                     .onDelete(perform: deleteSkills)
@@ -171,15 +168,35 @@ struct SectionDetailView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 if !skills.isEmpty {
-                    Button("Add Skill") {
-                        showingAddSkillSheet = true
+                    if isSelectionMode {
+                        HStack {
+                            Button("Cancel") {
+                                isSelectionMode = false
+                                selectedSkills.removeAll()
+                            }
+                            
+                            Button("Assign (\(selectedSkills.count))") {
+                                let skillsToAssign = selectedSkills.compactMap { skillID in
+                                    viewContext.object(with: skillID) as? Skill
+                                }
+                                activeSheet = .assignMultipleSkills(skillsToAssign)
+                            }
+                            .disabled(selectedSkills.isEmpty)
+                            .buttonStyle(.borderedProminent)
+                        }
+                    } else {
+                        HStack {
+                            Button("Select") {
+                                isSelectionMode = true
+                            }
+                            
+                            Button("Add Skills") {
+                                activeSheet = .bulkAdd
+                            }
+                        }
                     }
                 }
             }
-        }
-        .fullScreenCover(isPresented: $showingAddSkillSheet) {
-            AddSkillView(section: section)
-                .environmentObject(skillViewModel)
         }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
@@ -193,10 +210,15 @@ struct SectionDetailView: View {
                     StuntGroupManagementView(team: team)
                         .environmentObject(stuntGroupViewModel)
                 }
-            case .assignSkill(let skill):
-                SkillAssignmentView(skill: skill)
+            case .assignMultipleSkills(let skills):
+                MultiSkillAssignmentView(skills: skills)
                     .environmentObject(skillViewModel)
                     .environmentObject(stuntGroupViewModel)
+                    .onDisappear {
+                        // Reset selection mode when assignment is complete
+                        isSelectionMode = false
+                        selectedSkills.removeAll()
+                    }
             case .editSkill(let skill):
                 EditSkillView(skill: skill)
                     .environmentObject(skillViewModel)
@@ -211,12 +233,22 @@ struct SectionDetailView: View {
         }
     }
     
+    private func toggleSkillSelection(_ skill: Skill) {
+        if selectedSkills.contains(skill.objectID) {
+            selectedSkills.remove(skill.objectID)
+        } else {
+            selectedSkills.insert(skill.objectID)
+        }
+    }
+    
     private func getAssignmentText(for skill: Skill) -> String {
         let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
+        let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
         
-        if isStuntSkill {
+        if isStuntSkill || isTossSkill {
             if let stuntGroup = skill.stuntGroup {
-                return "1 stunt group (\(stuntGroup.name ?? ""))"
+                let groupType = isStuntSkill ? "stunt group" : "toss group"
+                return "1 \(groupType) (\(stuntGroup.name ?? ""))"
             } else {
                 let athleteCount = skill.athletes?.count ?? 0
                 if athleteCount > 0 {

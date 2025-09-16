@@ -2,17 +2,19 @@ import SwiftUI
 import CoreData
 
 struct StuntGroupAssignmentView: View {
-    let skill: Skill
+    let skills: [Skill]
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingStuntGroupManagement = false
+    @State private var showingAddStuntGroup = false
+    @State private var selectedStuntGroups: Set<NSManagedObjectID> = []
     
     @FetchRequest private var stuntGroups: FetchedResults<StuntGroup>
     
     init(skill: Skill) {
-        self.skill = skill
+        self.skills = [skill]
         let team = skill.section?.routine?.team
         self._stuntGroups = FetchRequest<StuntGroup>(
             sortDescriptors: [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)],
@@ -20,25 +22,47 @@ struct StuntGroupAssignmentView: View {
         )
     }
     
+    init(skills: [Skill]) {
+        self.skills = skills
+        let team = skills.first?.section?.routine?.team
+        self._stuntGroups = FetchRequest<StuntGroup>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)],
+            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : nil
+        )
+    }
+    
+    private var skill: Skill { skills.first! } // For backward compatibility
+    
     var body: some View {
         NavigationView {
             VStack(spacing: 16) {
-                SkillHeaderView(skill: skill, skillViewModel: skillViewModel)
+                if skills.count == 1 {
+                    SkillHeaderView(skill: skill, skillViewModel: skillViewModel)
+                } else {
+                    MultiSkillHeaderView(skills: skills, skillViewModel: skillViewModel)
+                }
                 
                 if stuntGroups.isEmpty {
-                    EmptyStuntGroupsView {
-                        showingStuntGroupManagement = true
-                    }
+                    EmptyStuntGroupsView(onCreateStuntGroup: {
+                        showingAddStuntGroup = true
+                    })
                 } else {
-                    StuntGroupsListView(
+                    StuntGroupsMultiSelectView(
                         stuntGroups: Array(stuntGroups),
-                        skill: skill,
+                        skills: skills,
                         skillViewModel: skillViewModel,
-                        viewContext: viewContext
+                        viewContext: viewContext,
+                        selectedStuntGroups: $selectedStuntGroups,
+                        onCreateStuntGroup: {
+                            showingAddStuntGroup = true
+                        },
+                        onAssignmentComplete: {
+                            dismiss()
+                        }
                     )
                 }
             }
-            .navigationTitle("Assign Stunt Groups")
+            .navigationTitle("Assign Stunt Group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -48,6 +72,12 @@ struct StuntGroupAssignmentView: View {
             .sheet(isPresented: $showingStuntGroupManagement) {
                 if let team = skill.section?.routine?.team as? Team {
                     StuntGroupManagementView(team: team)
+                        .environmentObject(stuntGroupViewModel)
+                }
+            }
+            .sheet(isPresented: $showingAddStuntGroup) {
+                if let team = skill.section?.routine?.team as? Team {
+                    AddStuntGroupView(team: team)
                         .environmentObject(stuntGroupViewModel)
                 }
             }
@@ -136,7 +166,7 @@ struct SequenceSkillsView: View {
 }
 
 struct EmptyStuntGroupsView: View {
-    let onManageStuntGroups: () -> Void
+    let onCreateStuntGroup: () -> Void
     
     var body: some View {
         VStack(spacing: 24) {
@@ -157,8 +187,8 @@ struct EmptyStuntGroupsView: View {
                     .padding(.horizontal, 32)
             }
 
-            Button(action: onManageStuntGroups) {
-                Label("Manage Stunt Groups", systemImage: "plus")
+            Button(action: onCreateStuntGroup) {
+                Label("Create Stunt Group", systemImage: "plus")
                     .font(.headline)
                     .padding(.horizontal, 24)
                     .padding(.vertical, 12)
@@ -176,6 +206,7 @@ struct StuntGroupsListView: View {
     let skill: Skill
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
+    let onCreateStuntGroup: () -> Void
     
     var body: some View {
         List {
@@ -186,6 +217,11 @@ struct StuntGroupsListView: View {
                     skillViewModel: skillViewModel,
                     viewContext: viewContext
                 )
+            }
+            
+            Button(action: onCreateStuntGroup) {
+                Label("Create New Group", systemImage: "plus.circle")
+                    .foregroundColor(.blue)
             }
         }
         .listStyle(PlainListStyle())
@@ -263,6 +299,186 @@ struct PositionChip: View {
                 .font(.caption2)
                 .foregroundColor(color)
         }
+    }
+}
+
+struct MultiSkillHeaderView: View {
+    let skills: [Skill]
+    let skillViewModel: SkillViewModel
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("Assigning \(skills.count) Skills")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                
+                Image(systemName: "person.3.fill")
+                    .foregroundColor(.blue)
+            }
+            
+            Text("All selected skills are stunt/toss skills")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(Color(UIColor.systemGray5))
+                .cornerRadius(8)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(skills, id: \.objectID) { skill in
+                        VStack(spacing: 2) {
+                            Text(skill.name ?? "Unknown")
+                                .font(.caption2)
+                                .lineLimit(1)
+                            Text(skill.difficulty ?? "Unknown")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                }
+                .padding(.horizontal)
+            }
+        }
+        .padding()
+        .background(Color(UIColor.systemGray6))
+        .cornerRadius(12)
+        .padding(.horizontal)
+    }
+}
+
+struct StuntGroupsMultiSelectView: View {
+    let stuntGroups: [StuntGroup]
+    let skills: [Skill]
+    let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
+    @Binding var selectedStuntGroups: Set<NSManagedObjectID>
+    let onCreateStuntGroup: () -> Void
+    let onAssignmentComplete: () -> Void
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("Select Stunt Groups")
+                    .font(.headline)
+                Spacer()
+                Button(selectedStuntGroups.count == stuntGroups.count ? "Deselect All" : "Select All") {
+                    if selectedStuntGroups.count == stuntGroups.count {
+                        selectedStuntGroups.removeAll()
+                    } else {
+                        selectedStuntGroups = Set(stuntGroups.map { $0.objectID })
+                    }
+                }
+                .font(.caption)
+                .foregroundColor(.blue)
+            }
+            .padding(.horizontal)
+            
+            List {
+                ForEach(stuntGroups, id: \.id) { stuntGroup in
+                    StuntGroupMultiSelectRow(
+                        stuntGroup: stuntGroup,
+                        skills: skills,
+                        skillViewModel: skillViewModel,
+                        viewContext: viewContext,
+                        isSelected: selectedStuntGroups.contains(stuntGroup.objectID),
+                        onToggle: { toggleStuntGroupSelection(stuntGroup) }
+                    )
+                }
+                
+                Button(action: onCreateStuntGroup) {
+                    Label("Create New Group", systemImage: "plus.circle")
+                        .foregroundColor(.blue)
+                }
+            }
+            .listStyle(PlainListStyle())
+            
+            if !selectedStuntGroups.isEmpty {
+                Button("Assign to \(selectedStuntGroups.count) Group\(selectedStuntGroups.count == 1 ? "" : "s")") {
+                    performAssignment()
+                }
+                .buttonStyle(.borderedProminent)
+                .padding()
+            }
+        }
+    }
+    
+    private func toggleStuntGroupSelection(_ stuntGroup: StuntGroup) {
+        if selectedStuntGroups.contains(stuntGroup.objectID) {
+            selectedStuntGroups.remove(stuntGroup.objectID)
+        } else {
+            selectedStuntGroups.insert(stuntGroup.objectID)
+        }
+    }
+    
+    private func performAssignment() {
+        let selectedStuntGroupObjects = selectedStuntGroups.compactMap { stuntGroupID in
+            viewContext.object(with: stuntGroupID) as? StuntGroup
+        }
+        skillViewModel.bulkAssignStuntGroups(selectedStuntGroupObjects, to: skills, context: viewContext)
+        onAssignmentComplete()
+    }
+}
+
+struct StuntGroupMultiSelectRow: View {
+    let stuntGroup: StuntGroup
+    let skills: [Skill]
+    let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
+    let isSelected: Bool
+    let onToggle: () -> Void
+    
+    private var isAssignedToAnySkill: Bool {
+        skills.contains { skill in
+            skillViewModel.isStuntGroupAssigned(stuntGroup, to: skill)
+        }
+    }
+    
+    var body: some View {
+        HStack {
+            Button(action: onToggle) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .blue : .gray)
+            }
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text(stuntGroup.name ?? "Unnamed Group")
+                    .font(.body)
+                    .fontWeight(.medium)
+                
+                if let flyer = stuntGroup.flyer {
+                    Text("Flyer: \(flyer.name ?? "Unknown")")
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                }
+                
+                HStack(spacing: 12) {
+                    PositionChip(position: "S", athlete: stuntGroup.spotter, color: .green)
+                    PositionChip(position: "MB", athlete: stuntGroup.mainBase, color: .orange)
+                    PositionChip(position: "SB", athlete: stuntGroup.sideBase, color: .purple)
+                    PositionChip(position: "FS", athlete: stuntGroup.frontSpot, color: .red)
+                }
+            }
+            
+            Spacer()
+            
+            if isAssignedToAnySkill {
+                Text("Assigned")
+                    .font(.caption)
+                    .foregroundColor(.green)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.green.opacity(0.1))
+                    .cornerRadius(4)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onToggle() }
     }
 }
 

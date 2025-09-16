@@ -10,7 +10,6 @@ struct RoutineListView: View {
     @StateObject private var routineViewModel = RoutineViewModel()
     @State private var showingEditRoutine = false
     @State private var showingScoring = false
-    @State private var refreshTrigger = false
     
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -78,7 +77,6 @@ struct RoutineListView: View {
         // Add safety check to prevent NSMapGet NULL error
         guard !team.isFault else { return }
         viewContext.refresh(team, mergeChanges: true)
-        refreshTrigger.toggle()
     }
     
     // Ensure all Core Data objects are properly loaded
@@ -178,7 +176,7 @@ struct RoutineListView: View {
         VStack {
             if getWorkingTeam() == nil {
                 teamLoadErrorView
-            } else if let routine = teamRoutine {
+            } else if teamRoutine != nil {
                 routineOverviewView
             } else {
                 noRoutineView
@@ -208,20 +206,13 @@ struct RoutineListView: View {
             
             // Ensure all Core Data objects are properly loaded
             ensureObjectsLoaded()
-            refreshData()
         }
         .refreshable {
             refreshData()
         }
-        .onChange(of: team.routine) { _ in
-            refreshData()
-        }
-        .onChange(of: refreshTrigger) {
-            // Trigger refresh when refreshTrigger changes
-        }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
             // Refresh when Core Data saves occur
-            refreshData()
+            viewContext.refreshAllObjects()
         }
     }
     
@@ -263,6 +254,17 @@ struct RoutineListView: View {
             
             // Action buttons - separated and more spaced out
             HStack(spacing: 16) {
+                NavigationLink(destination: RoutineOverviewView(team: team)) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "list.bullet.rectangle.portrait")
+                        Text("Full Overview")
+                    }
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                
                 Button(action: {
                     showingScoring = true
                 }) {
@@ -273,7 +275,7 @@ struct RoutineListView: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
                 .controlSize(.regular)
                 
                 Spacer()
@@ -635,4 +637,3 @@ struct SkillChipView: View {
     
     return RoutineListView(team: team)
 }
-

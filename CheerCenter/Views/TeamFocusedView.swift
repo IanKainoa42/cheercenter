@@ -88,16 +88,6 @@ struct TeamFocusedView: View {
                 Text("Athletes")
             }
 
-            // Stunt Groups Tab
-            NavigationStack {
-                StuntGroupManagementView(team: team)
-                    .environmentObject(stuntGroupViewModel)
-            }
-                .tabItem {
-                    Image(systemName: "person.3.fill")
-                    Text("Stunt Groups")
-                }
-
             // Routine Tab
             NavigationStack {
                 RoutineListView(team: team)

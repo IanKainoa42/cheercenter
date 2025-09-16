@@ -45,50 +45,33 @@ class AthleteViewModel: ObservableObject {
 
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
 
-            let athlete = Athlete(context: self.context)
+        defer { isLoading = false }
+
+        do {
+            let athlete = Athlete(context: context)
             athlete.id = UUID()
             athlete.name = name
             athlete.team = team
 
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                    self.resetForm()
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to save athlete: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+            try context.save()
+            resetForm()
+        } catch {
+            errorMessage = "Failed to save athlete: \(error.localizedDescription)"
         }
     }
     
     func deleteAthlete(_ athlete: Athlete) {
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
-            
-            self.context.delete(athlete)
-            
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to delete athlete: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+
+        defer { isLoading = false }
+
+        do {
+            context.delete(athlete)
+            try context.save()
+        } catch {
+            errorMessage = "Failed to delete athlete: \(error.localizedDescription)"
         }
     }
 

@@ -178,6 +178,8 @@ struct MagazineStyleBreakdown: View {
                 TossesMagazine(score: score, teamSize: teamSize)
             } else if title == "Jumps" {
                 JumpsMagazine(score: score, teamSize: teamSize)
+            } else if title == "Pyramid" {
+                PyramidMagazine(score: score, teamSize: teamSize)
             }
         }
     }
@@ -472,6 +474,62 @@ struct JumpsMagazine: View {
                 )
                 
                 Text("MAX: 3 connected OR 2+1 advanced")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct PyramidMagazine: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Difficulty (up to 4.0):")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+            
+            HStack(spacing: 4) {
+                Text("Level-appropriate skills:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 3.5 ? 4 : 0,
+                    total: 4,
+                    color: score.difficulty >= 3.5 ? .green : .orange
+                )
+                
+                Text("4+ level skills anywhere")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                Text("Total skills:")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                BulletMagazine(
+                    filled: score.difficulty >= 4.0 ? 30 : Int(score.difficulty * 7.5),
+                    total: 30,
+                    color: score.difficulty >= 4.0 ? .green : .orange
+                )
+                
+                Text("30+ for max difficulty")
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }

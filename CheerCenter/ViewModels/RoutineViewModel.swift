@@ -19,55 +19,38 @@ class RoutineViewModel: ObservableObject {
         
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let routine = Routine(context: self.context)
-            routine.id = UUID()
-            routine.createdDate = Date()
-            routine.team = team
-            
-            // Create sections based on selection
-            for (index, sectionName) in sections.enumerated() {
-                self.createSection(for: routine, name: sectionName, order: Int16(index))
-            }
-            
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                    self.showingAddRoutine = false
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to save routine: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+
+        defer { isLoading = false }
+
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+
+        for (index, sectionName) in sections.enumerated() {
+            createSection(for: routine, name: sectionName, order: Int16(index))
+        }
+
+        do {
+            try context.save()
+            showingAddRoutine = false
+        } catch {
+            errorMessage = "Failed to save routine: \(error.localizedDescription)"
         }
     }
     
     func deleteRoutine(_ routine: Routine) {
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
-            
-            self.context.delete(routine)
-            
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to delete routine: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+
+        defer { isLoading = false }
+
+        context.delete(routine)
+
+        do {
+            try context.save()
+        } catch {
+            errorMessage = "Failed to delete routine: \(error.localizedDescription)"
         }
     }
     
@@ -82,52 +65,36 @@ class RoutineViewModel: ObservableObject {
     func addSection(to routine: Routine, name: String) {
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
-            
-            let section = Section(context: self.context)
-            section.id = UUID()
-            section.name = name
-            
-            let sectionsCount = (routine.value(forKey: "sections") as? NSSet)?.count ?? 0
-            section.order = Int16(sectionsCount)
-            section.routine = routine
-            
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to add section: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+
+        defer { isLoading = false }
+
+        let section = Section(context: context)
+        section.id = UUID()
+        section.name = name
+
+        let sectionsCount = (routine.value(forKey: "sections") as? NSSet)?.count ?? 0
+        section.order = Int16(sectionsCount)
+        section.routine = routine
+
+        do {
+            try context.save()
+        } catch {
+            errorMessage = "Failed to add section: \(error.localizedDescription)"
         }
     }
     
     func deleteSection(_ section: Section) {
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
-            
-            self.context.delete(section)
-            
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to delete section: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+
+        defer { isLoading = false }
+
+        context.delete(section)
+
+        do {
+            try context.save()
+        } catch {
+            errorMessage = "Failed to delete section: \(error.localizedDescription)"
         }
     }
     

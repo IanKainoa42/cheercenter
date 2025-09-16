@@ -75,10 +75,12 @@ struct PersistenceController {
         // Try loading the persistent store, and if migration fails, reset the database
         self.loadPersistentStoreWithErrorHandling()
         
-        // Create preset teams and athletes if they don't exist (synchronously after loading)
+        // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
         print("Core Data loaded, checking for preset data...")
         
-        Self.createPresetDataIfNeeded(in: container)
+        DispatchQueue.global(qos: .background).async { [container] in
+            Self.createPresetDataIfNeeded(in: container)
+        }
         container.viewContext.automaticallyMergesChangesFromParent = true
     }
     
@@ -183,25 +185,27 @@ struct PersistenceController {
     }
     
     private static func createPresetDataIfNeeded(in container: NSPersistentContainer) {
-        let context = container.viewContext
+        // Use a background context to avoid blocking the main thread
+        let backgroundContext = container.newBackgroundContext()
         
-        // Check if teams already exist
-        let teamRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
-        do {
-            let existingTeams = try context.fetch(teamRequest)
-            print("Found \(existingTeams.count) existing teams")
-            if !existingTeams.isEmpty {
-                print("Teams already exist, skipping preset data creation")
-                return // Teams already exist, don't create preset data
+        backgroundContext.perform {
+            // Check if teams already exist
+            let teamRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
+            teamRequest.fetchLimit = 1 // Only need to check if any exist
+            do {
+                let existingTeams = try backgroundContext.fetch(teamRequest)
+                if !existingTeams.isEmpty {
+                    print("Teams already exist, skipping preset data creation")
+                    return // Teams already exist, don't create preset data
+                }
+            } catch {
+                print("Error checking for existing teams: \(error)")
+                return
             }
-        } catch {
-            print("Error checking for existing teams: \(error)")
-            return
-        }
         
-        print("No existing teams found, creating preset data...")
-        
-        // Create preset teams and athletes
+            print("No existing teams found, creating preset data...")
+            
+            // Create preset teams and athletes
         let presetTeams = [
             ("Chaos 25/26", [
                 "Banker, Jackson", "Battenfield, Kaylee", "Bernstein, Ashlyn", "Burke, Joee", "Cain, Rianna",
@@ -287,38 +291,39 @@ struct PersistenceController {
             ])
         ]
         
-        for (teamName, athleteNames) in presetTeams {
-            let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: context)!
-            let team = NSManagedObject(entity: teamEntity, insertInto: context)
-            team.setValue(UUID(), forKey: "id")
-            team.setValue(teamName, forKey: "name")
-            team.setValue(Date(), forKey: "createdDate")
-            team.setValue(1, forKey: "level")
-            
-            for athleteName in athleteNames {
-                let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: context)!
-                let athlete = NSManagedObject(entity: athleteEntity, insertInto: context)
-                athlete.setValue(UUID(), forKey: "id")
-                athlete.setValue(athleteName, forKey: "name")
-                athlete.setValue(team, forKey: "team")
+            for (teamName, athleteNames) in presetTeams {
+                let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: backgroundContext)!
+                let team = NSManagedObject(entity: teamEntity, insertInto: backgroundContext)
+                team.setValue(UUID(), forKey: "id")
+                team.setValue(teamName, forKey: "name")
+                team.setValue(Date(), forKey: "createdDate")
+                team.setValue(1, forKey: "level")
+                
+                for athleteName in athleteNames {
+                    let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: backgroundContext)!
+                    let athlete = NSManagedObject(entity: athleteEntity, insertInto: backgroundContext)
+                    athlete.setValue(UUID(), forKey: "id")
+                    athlete.setValue(athleteName, forKey: "name")
+                    athlete.setValue(team, forKey: "team")
+                }
             }
-        }
-        
-        do {
-            try context.save()
-            print("Preset teams and athletes created successfully")
             
-            // Verify the data was saved
-            let verifyRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
-            let savedTeams = try context.fetch(verifyRequest)
-            print("Verification: Found \(savedTeams.count) teams after creation")
-            for team in savedTeams {
-                let name = team.value(forKey: "name") as? String ?? "Unnamed"
-                let athletes = team.value(forKey: "athletes") as? NSSet
-                print("  - \(name): \(athletes?.count ?? 0) athletes")
+            do {
+                try backgroundContext.save()
+                print("Preset teams and athletes created successfully")
+                
+                // Verify the data was saved
+                let verifyRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
+                let savedTeams = try backgroundContext.fetch(verifyRequest)
+                print("Verification: Found \(savedTeams.count) teams after creation")
+                for team in savedTeams {
+                    let name = team.value(forKey: "name") as? String ?? "Unnamed"
+                    let athletes = team.value(forKey: "athletes") as? NSSet
+                    print("  - \(name): \(athletes?.count ?? 0) athletes")
+                }
+            } catch {
+                print("Error creating preset data: \(error)")
             }
-        } catch {
-            print("Error creating preset data: \(error)")
         }
     }
     

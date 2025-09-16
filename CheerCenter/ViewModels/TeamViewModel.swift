@@ -48,50 +48,34 @@ class TeamViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
 
-        context.perform { [weak self] in
-            guard let self = self else { return }
+        defer { isLoading = false }
 
-            let team = Team(context: self.context)
-            team.id = UUID()
-            team.name = name
-            team.level = Int16(self.selectedLevel)
-            team.createdDate = Date()
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = name
+        team.level = Int16(selectedLevel)
+        team.createdDate = Date()
 
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                    self.resetForm()
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to save team: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+        do {
+            try context.save()
+            resetForm()
+        } catch {
+            errorMessage = "Failed to save team: \(error.localizedDescription)"
         }
     }
     
     func deleteTeam(_ team: Team) {
         isLoading = true
         errorMessage = nil
-        
-        context.perform { [weak self] in
-            guard let self = self else { return }
-            
-            self.context.delete(team)
-            
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to delete team: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+
+        defer { isLoading = false }
+
+        context.delete(team)
+
+        do {
+            try context.save()
+        } catch {
+            errorMessage = "Failed to delete team: \(error.localizedDescription)"
         }
     }
     
@@ -125,25 +109,17 @@ class TeamViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
 
-        context.perform { [weak self] in
-            guard let self = self else { return }
+        defer { isLoading = false }
 
-            let teamInContext = self.context.object(with: team.objectID) as! Team
-            teamInContext.name = name
-            teamInContext.level = Int16(self.selectedLevel)
+        let teamInContext = context.object(with: team.objectID) as! Team
+        teamInContext.name = name
+        teamInContext.level = Int16(selectedLevel)
 
-            do {
-                try self.context.save()
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                    self.resetForm()
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to update team: \(error.localizedDescription)"
-                    self.isLoading = false
-                }
-            }
+        do {
+            try context.save()
+            resetForm()
+        } catch {
+            errorMessage = "Failed to update team: \(error.localizedDescription)"
         }
     }
     
