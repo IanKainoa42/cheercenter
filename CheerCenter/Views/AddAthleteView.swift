@@ -4,47 +4,44 @@ import CoreData
 struct AddAthleteView: View {
     let team: Team
     @EnvironmentObject var athleteViewModel: AthleteViewModel
-    @Environment(\.dismiss) private var dismiss
     @FocusState private var isTextFieldFocused: Bool
-    
+
     var body: some View {
-        NavigationView {
-            VStack(spacing: 20) {
+        ModalFormContainer(
+            title: "New Athlete",
+            primaryButtonTitle: "Save",
+            primaryButtonDisabled: !athleteViewModel.canSubmitAthlete,
+            leadingAction: {
+                athleteViewModel.resetForm()
+            },
+            errorMessage: athleteViewModel.errorMessage,
+            isProcessing: athleteViewModel.isLoading,
+            primaryAction: {
+                guard !athleteViewModel.isLoading else { return }
+                athleteViewModel.addAthlete()
+            }
+        ) {
+            Section("Athlete Details") {
                 TextField("Athlete Name", text: $athleteViewModel.newAthleteName)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
-                    .padding()
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
                     .submitLabel(.done)
                     .focused($isTextFieldFocused)
                     .onSubmit {
-                        if !athleteViewModel.newAthleteName.isEmpty {
+                        if athleteViewModel.canSubmitAthlete {
                             athleteViewModel.addAthlete()
-                            dismiss()
                         }
                     }
-                
-                Spacer()
-            }
-            .navigationTitle("New Athlete")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
-                        athleteViewModel.addAthlete()
-                        dismiss()
-                    }
-                    .disabled(athleteViewModel.newAthleteName.isEmpty)
-                }
             }
         }
         .onAppear {
+            athleteViewModel.setTeam(team)
+            if athleteViewModel.newAthleteName.isEmpty {
+                athleteViewModel.prepareForAddAthlete()
+            }
             isTextFieldFocused = true
         }
-        .onTapGesture {
+        .onDisappear {
             isTextFieldFocused = false
         }
     }
