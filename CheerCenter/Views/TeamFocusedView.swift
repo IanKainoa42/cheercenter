@@ -35,7 +35,7 @@ struct TeamFocusedView: View {
             // Athletes Tab
             NavigationStack {
                 List {
-                    Section {
+                    SwiftUI.Section {
                         TeamOverviewHeader(team: team, athleteCount: athletes.count)
                             .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 12, trailing: 16))
                             .listRowBackground(Color.clear)
@@ -43,7 +43,7 @@ struct TeamFocusedView: View {
                     .listSectionSeparator(.hidden)
 
                     if athletes.isEmpty {
-                        Section {
+                        SwiftUI.Section {
                             EmptyStateView(
                                 systemImage: "person.3",
                                 title: "No athletes yet",
@@ -58,7 +58,7 @@ struct TeamFocusedView: View {
                         .listRowBackground(Color.clear)
                         .listSectionSeparator(.hidden)
                     } else {
-                        Section("Roster") {
+                        SwiftUI.Section {
                             ForEach(athletes, id: \.objectID) { athlete in
                                 AthleteRowView(name: athlete.name ?? "Unnamed Athlete")
                             }

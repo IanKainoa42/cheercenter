@@ -37,9 +37,9 @@ struct ModalFormContainer<Content: View>: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form(content: {
                 if isProcessing {
-                    Section {
+                    SwiftUI.Section {
                         HStack {
                             Spacer()
                             ProgressView()
@@ -49,7 +49,7 @@ struct ModalFormContainer<Content: View>: View {
                 }
 
                 if let errorMessage, !errorMessage.isEmpty {
-                    Section {
+                    SwiftUI.Section {
                         Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote)
                             .foregroundColor(.red)
@@ -60,11 +60,14 @@ struct ModalFormContainer<Content: View>: View {
                 }
 
                 content
-            }
+            })
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
+                #if os(iOS)
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(leadingButtonTitle) {
                         if let leadingAction {
@@ -79,6 +82,22 @@ struct ModalFormContainer<Content: View>: View {
                     Button(primaryButtonTitle, action: primaryAction)
                         .disabled(primaryButtonDisabled || isProcessing)
                 }
+                #else
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(leadingButtonTitle) {
+                        if let leadingAction {
+                            leadingAction()
+                        } else {
+                            dismiss()
+                        }
+                    }
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(primaryButtonTitle, action: primaryAction)
+                        .disabled(primaryButtonDisabled || isProcessing)
+                }
+                #endif
             }
         }
         .interactiveDismissDisabled(false)
@@ -86,8 +105,12 @@ struct ModalFormContainer<Content: View>: View {
 }
 
 #Preview {
-    ModalFormContainer(title: "Example", primaryButtonTitle: "Save", primaryAction: {}) {
-        Section("Details") {
+    ModalFormContainer(
+        title: "Example",
+        primaryButtonTitle: "Save",
+        primaryAction: {}
+    ) {
+        SwiftUI.Section {
             Text("Content goes here")
         }
     }

@@ -21,7 +21,7 @@ struct AddAthleteView: View {
                 athleteViewModel.addAthlete()
             }
         ) {
-            Section("Athlete Details") {
+            SwiftUI.Section {
                 TextField("Athlete Name", text: $athleteViewModel.newAthleteName)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()

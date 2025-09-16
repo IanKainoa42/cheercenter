@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreData
 
 struct TeamFormFields: View {
     @Binding var name: String
@@ -8,12 +9,10 @@ struct TeamFormFields: View {
     var onSubmit: (() -> Void)? = nil
 
     var body: some View {
-        Section("Team Information") {
+        SwiftUI.Section {
             TextField("Team Name", text: $name)
-                .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .focused(focusBinding)
-                .submitLabel(.done)
                 .onSubmit {
                     onSubmit?()
                 }
