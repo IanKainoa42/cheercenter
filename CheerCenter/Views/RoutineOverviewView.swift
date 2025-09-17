@@ -98,14 +98,7 @@ struct RoutineOverviewView: View {
     }
     
     private func isSkillAssigned(_ skill: Skill) -> Bool {
-        let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
-        let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
-        
-        if isStuntSkill || isTossSkill {
-            return skill.stuntGroup != nil
-        } else {
-            return !(skill.athletes?.allObjects.isEmpty ?? true)
-        }
+        return !(skill.athletes?.allObjects.isEmpty ?? true)
     }
 }
 
@@ -139,14 +132,7 @@ struct SectionCard: View {
     
     private var assignedSkillsCount: Int {
         skills.filter { skill in
-            let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
-            let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
-            
-            if isStuntSkill || isTossSkill {
-                return skill.stuntGroup != nil
-            } else {
-                return !(skill.athletes?.allObjects.isEmpty ?? true)
-            }
+            return !(skill.athletes?.allObjects.isEmpty ?? true)
         }.count
     }
     
@@ -212,14 +198,7 @@ struct SkillChipView: View {
     let skillViewModel: SkillViewModel
     
     private var isAssigned: Bool {
-        let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
-        let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
-        
-        if isStuntSkill || isTossSkill {
-            return skill.stuntGroup != nil
-        } else {
-            return !(skill.athletes?.allObjects.isEmpty ?? true)
-        }
+        return !(skill.athletes?.allObjects.isEmpty ?? true)
     }
     
     var body: some View {

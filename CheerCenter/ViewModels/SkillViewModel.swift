@@ -11,24 +11,6 @@ class SkillViewModel: ObservableObject {
     
     let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
     
-    // Cached official stunt skill names for quick lookup
-    private let stuntCategories: Set<String> = [
-        "Stunts - Release Style",
-        "Stunts - Inversion Style",
-        "Stunts - Twisting",
-        "Stunts - Combination/Other",
-        "Stunts - Dismount"
-    ]
-    private lazy var stuntSkillNames: Set<String> = {
-        // Simplified for now - return empty set to avoid dependency issues
-        return Set<String>()
-    }()
-    
-    private lazy var tossSkillNames: Set<String> = {
-        // Simplified for now - return empty set to avoid dependency issues
-        return Set<String>()
-    }()
-    
     // MARK: - Skill Management
     
     func addSkill(to section: NSManagedObject, name: String, difficulty: String, context: NSManagedObjectContext) {
@@ -135,27 +117,11 @@ class SkillViewModel: ObservableObject {
     // MARK: - Classification Helpers
     
     func isStuntSkill(_ skillName: String) -> Bool {
-        // Use the same logic as RoutineScoringEngine
-        let allSkills = OfficialSkillsData.shared.getAllSkills()
-        let stuntCategories = [
-            "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
-            "Stunts - Combination/Other", "Stunts - Dismount"
-        ]
-        let stuntSkillNames = Set(allSkills
-            .filter { stuntCategories.contains($0.category) }
-            .map { $0.name.uppercased() })
-        
-        return stuntSkillNames.contains(skillName.uppercased())
+        return OfficialSkillsData.shared.isStuntSkill(skillName)
     }
     
     func isTossSkill(_ skillName: String) -> Bool {
-        // Use the same logic as RoutineScoringEngine
-        let allSkills = OfficialSkillsData.shared.getAllSkills()
-        let tossSkillNames = Set(allSkills
-            .filter { $0.category == "Tosses" }
-            .map { $0.name.uppercased() })
-        
-        return tossSkillNames.contains(skillName.uppercased())
+        return OfficialSkillsData.shared.isTossSkill(skillName)
     }
     
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
@@ -232,16 +198,106 @@ class SkillViewModel: ObservableObject {
     
     // MARK: - Official Skills
     
-    func addOfficialSkills(to section: NSManagedObject, level: Int) {
-        // Note: This would need to be implemented with the OfficialSkillsData
-        // For now, we'll create a placeholder implementation
-        errorMessage = "Official skills integration needs to be completed"
+    func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
+        isLoading = true
+        errorMessage = nil
+        
+        defer { isLoading = false }
+        
+        do {
+            let sectionInContext = context.object(with: section.objectID)
+            let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
+            
+            guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: context) else {
+                throw NSError(domain: "OfficialSkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
+            }
+            
+            let skills = sectionInContext.mutableSetValue(forKey: "skills")
+            var addedCount = 0
+            
+            for officialSkill in officialSkills {
+                // Check if skill already exists to avoid duplicates
+                let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
+                let skillExists = existingSkills.contains { skill in
+                    (skill.value(forKey: "name") as? String) == officialSkill.name &&
+                    (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
+                }
+                
+                if !skillExists {
+                    let skill = NSManagedObject(entity: skillEntity, insertInto: context)
+                    skill.setValue(UUID(), forKey: "id")
+                    skill.setValue(officialSkill.name, forKey: "name")
+                    skill.setValue(officialSkill.difficulty, forKey: "difficulty")
+                    skill.setValue(officialSkill.isSequence, forKey: "isSequence")
+                    skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
+                    skill.setValue(sectionInContext, forKey: "section")
+                    
+                    skills.add(skill)
+                    addedCount += 1
+                }
+            }
+            
+            try context.save()
+            
+            if addedCount == 0 {
+                errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
+            } else {
+                errorMessage = nil // Clear any previous error
+            }
+        } catch {
+            errorMessage = "Failed to add official skills: \(error.localizedDescription)"
+        }
     }
     
-    func addAllOfficialSkills(to section: NSManagedObject) {
-        // Note: This would need to be implemented with the OfficialSkillsData
-        // For now, we'll create a placeholder implementation
-        errorMessage = "Official skills integration needs to be completed"
+    func addAllOfficialSkills(to section: NSManagedObject, context: NSManagedObjectContext) {
+        isLoading = true
+        errorMessage = nil
+        
+        defer { isLoading = false }
+        
+        do {
+            let sectionInContext = context.object(with: section.objectID)
+            let allOfficialSkills = OfficialSkillsData.shared.getAllSkills()
+            
+            guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: context) else {
+                throw NSError(domain: "OfficialSkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
+            }
+            
+            let skills = sectionInContext.mutableSetValue(forKey: "skills")
+            var addedCount = 0
+            
+            for officialSkill in allOfficialSkills {
+                // Check if skill already exists to avoid duplicates
+                let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
+                let skillExists = existingSkills.contains { skill in
+                    (skill.value(forKey: "name") as? String) == officialSkill.name &&
+                    (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
+                }
+                
+                if !skillExists {
+                    let skill = NSManagedObject(entity: skillEntity, insertInto: context)
+                    skill.setValue(UUID(), forKey: "id")
+                    skill.setValue(officialSkill.name, forKey: "name")
+                    skill.setValue(officialSkill.difficulty, forKey: "difficulty")
+                    skill.setValue(officialSkill.isSequence, forKey: "isSequence")
+                    skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
+                    skill.setValue(sectionInContext, forKey: "section")
+                    
+                    skills.add(skill)
+                    addedCount += 1
+                }
+            }
+            
+            try context.save()
+            
+            if addedCount == 0 {
+                errorMessage = "No new skills added - all official skills already exist in this section"
+            } else {
+                errorMessage = nil // Clear any previous error
+            }
+        } catch {
+            errorMessage = "Failed to add all official skills: \(error.localizedDescription)"
+        }
     }
     
     // MARK: - Skill Updates
@@ -329,6 +385,34 @@ class SkillViewModel: ObservableObject {
         default:
             return "Custom Skill"
         }
+    }
+    
+    // MARK: - Official Skills Helpers
+    
+    func getOfficialSkillsForLevel(_ level: Int) -> [OfficialSkill] {
+        return OfficialSkillsData.shared.getSkillsForLevel(level)
+    }
+    
+    func getAllOfficialSkills() -> [OfficialSkill] {
+        return OfficialSkillsData.shared.getAllSkills()
+    }
+    
+    func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
+        return OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty)
+    }
+    
+    func getSkillLevel(name: String, difficulty: String) -> Int? {
+        return OfficialSkillsData.shared.getSkillLevel(name: name, difficulty: difficulty)
+    }
+    
+    func getOfficialSkillsByCategory(_ category: String) -> [OfficialSkill] {
+        let allSkills = OfficialSkillsData.shared.getAllSkills()
+        return allSkills.filter { $0.category == category }
+    }
+    
+    func getOfficialSkillsByDifficulty(_ difficulty: String) -> [OfficialSkill] {
+        let allSkills = OfficialSkillsData.shared.getAllSkills()
+        return allSkills.filter { $0.difficulty == difficulty }
     }
     
     // MARK: - Error Handling

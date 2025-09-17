@@ -4,15 +4,12 @@ import CoreData
 struct MultiSkillAssignmentView: View {
     let skills: [Skill]
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
-    @State private var selectedStuntGroups: Set<NSManagedObjectID> = []
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isAssigning = false
     
-    @FetchRequest private var stuntGroups: FetchedResults<StuntGroup>
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
     init(skills: [Skill]) {
@@ -21,12 +18,6 @@ struct MultiSkillAssignmentView: View {
         // Get the team from the first skill
         let team = skills.first?.section?.routine?.team
         
-        // Fetch stunt groups for the team
-        self._stuntGroups = FetchRequest<StuntGroup>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)],
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : nil
-        )
-        
         // Fetch athletes for the team
         self._athletes = FetchRequest<Athlete>(
             sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
@@ -34,20 +25,8 @@ struct MultiSkillAssignmentView: View {
         )
     }
     
-    private var stuntTossSkills: [Skill] {
-        skills.filter { skill in
-            skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
-        }
-    }
-    
-    private var individualSkills: [Skill] {
-        skills.filter { skill in
-            !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "")
-        }
-    }
-    
-    private var hasStuntTossSkills: Bool { !stuntTossSkills.isEmpty }
-    private var hasIndividualSkills: Bool { !individualSkills.isEmpty }
+    // Simplified: All skills are treated the same - just assign athletes
+    private var hasSkills: Bool { !skills.isEmpty }
     
     var body: some View {
         NavigationView {
@@ -57,41 +36,18 @@ struct MultiSkillAssignmentView: View {
                     Text("Assigning \(skills.count) Skills")
                         .font(.headline)
                     
-                    if hasStuntTossSkills && hasIndividualSkills {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("• \(stuntTossSkills.count) stunt/toss skills → assign to stunt groups")
-                                .font(.caption)
-                                .foregroundColor(.blue)
-                            Text("• \(individualSkills.count) tumbling/jump skills → assign to athletes")
-                                .font(.caption)
-                                .foregroundColor(.green)
-                        }
-                    } else if hasStuntTossSkills {
-                        Text("All skills are stunt/toss skills → assign to stunt groups")
-                            .font(.caption)
-                            .foregroundColor(.blue)
-                    } else {
-                        Text("All skills are tumbling/jump skills → assign to athletes")
-                            .font(.caption)
-                            .foregroundColor(.green)
-                    }
+                    Text("All skills will be assigned to athletes")
+                        .font(.caption)
+                        .foregroundColor(.blue)
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
                 .cornerRadius(10)
                 
-                // Assignment Sections
-                if hasStuntTossSkills {
-                    StuntGroupSelectionSection(
-                        skills: stuntTossSkills,
-                        stuntGroups: Array(stuntGroups),
-                        selectedStuntGroups: $selectedStuntGroups
-                    )
-                }
-                
-                if hasIndividualSkills {
+                // Athlete Selection Section
+                if hasSkills {
                     AthleteSelectionSection(
-                        skills: individualSkills,
+                        skills: skills,
                         athletes: Array(athletes),
                         selectedAthletes: $selectedAthletes
                     )
@@ -110,9 +66,7 @@ struct MultiSkillAssignmentView: View {
                     }
                 }
                 .disabled(
-                    (hasStuntTossSkills && selectedStuntGroups.isEmpty) ||
-                    (hasIndividualSkills && selectedAthletes.isEmpty) ||
-                    isAssigning
+                    selectedAthletes.isEmpty || isAssigning
                 )
                 .buttonStyle(.borderedProminent)
                 .padding()
@@ -132,18 +86,11 @@ struct MultiSkillAssignmentView: View {
         
         Task {
             await MainActor.run {
-                if hasStuntTossSkills && !selectedStuntGroups.isEmpty {
-                    let selectedStuntGroupObjects = selectedStuntGroups.compactMap { stuntGroupID in
-                        viewContext.object(with: stuntGroupID) as? StuntGroup
-                    }
-                    skillViewModel.bulkAssignStuntGroups(selectedStuntGroupObjects, to: stuntTossSkills, context: viewContext)
-                }
-                
-                if hasIndividualSkills && !selectedAthletes.isEmpty {
+                if !selectedAthletes.isEmpty {
                     let selectedAthleteObjects = selectedAthletes.compactMap { athleteID in
                         viewContext.object(with: athleteID) as? Athlete
                     }
-                    skillViewModel.bulkAssignAthletes(selectedAthleteObjects, to: individualSkills, context: viewContext)
+                    skillViewModel.bulkAssignAthletes(selectedAthleteObjects, to: skills, context: viewContext)
                 }
                 
                 isAssigning = false

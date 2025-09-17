@@ -265,6 +265,24 @@ public class OfficialSkillsData {
         }
     }
     
+    // MARK: - Skill Classification Helpers
+    
+    /// Check if a skill is a stunt skill based on its category
+    public func isStuntSkill(_ skillName: String) -> Bool {
+        let allSkills = getAllSkills()
+        return allSkills.contains { skill in
+            skill.name == skillName && skill.category.hasPrefix("Stunts")
+        }
+    }
+    
+    /// Check if a skill is a toss skill based on its category
+    public func isTossSkill(_ skillName: String) -> Bool {
+        let allSkills = getAllSkills()
+        return allSkills.contains { skill in
+            skill.name == skillName && skill.category == "Tosses"
+        }
+    }
+    
     private func getLevel1Skills() -> [OfficialSkill] {
         return [
             // STUNTS - RELEASE STYLE

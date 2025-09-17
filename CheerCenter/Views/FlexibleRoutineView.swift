@@ -6,13 +6,14 @@ import Foundation
 struct FlexibleRoutineView: View {
     let routine: Routine
     @StateObject private var skillViewModel = SkillViewModel()
-    @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
     @State private var showingEditSkill = false
-    @State private var showingStuntGroupManagement = false
+    @State private var showingAthleteAssignment = false
     @State private var selectedSkill: Skill?
+    @State private var skillToEdit: Skill?
+    @State private var skillToAssign: Skill?
     @State private var selectedSectionName = "Opening"
     
     @FetchRequest private var skills: FetchedResults<Skill>
@@ -84,10 +85,19 @@ struct FlexibleRoutineView: View {
                         ForEach(sectionOrder, id: \.self) { sectionName in
                             SwiftUI.Section(header: SectionHeaderView(sectionName: sectionName)) {
                                 ForEach(groupedSkills[sectionName] ?? [], id: \.objectID) { skill in
-                                    FlexibleSkillRowView(skill: skill) {
-                                        selectedSkill = skill
-                                        showingEditSkill = true
-                                    }
+                                    FlexibleSkillRowView(
+                                        skill: skill,
+                                        onEdit: {
+                                            print("Edit button tapped for skill: \(skill.name ?? "Unknown")")
+                                            skillToEdit = skill
+                                            showingEditSkill = true
+                                        },
+                                        onAssignAthletes: {
+                                            print("Assign Athletes button tapped for skill: \(skill.name ?? "Unknown")")
+                                            skillToAssign = skill
+                                            showingAthleteAssignment = true
+                                        }
+                                    )
                                     .environmentObject(skillViewModel)
                                 }
                                 .onDelete { indexSet in
@@ -111,9 +121,6 @@ struct FlexibleRoutineView: View {
                             selectedSectionName = "Opening"
                             showingBulkAdd = true
                         }
-                        Button("Manage Stunt Groups") {
-                            showingStuntGroupManagement = true
-                        }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
@@ -129,15 +136,35 @@ struct FlexibleRoutineView: View {
                 .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingEditSkill) {
-            if let skill = selectedSkill {
+            if let skill = skillToEdit {
                 EditSkillView(skill: skill)
                     .environmentObject(skillViewModel)
+            } else {
+                VStack {
+                    Text("No skill selected")
+                        .font(.title2)
+                        .padding()
+                    Button("Close") {
+                        showingEditSkill = false
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
         }
-        .sheet(isPresented: $showingStuntGroupManagement) {
-            if let team = routine.team {
-                StuntGroupManagementView(team: team)
-                    .environmentObject(stuntGroupViewModel)
+        .sheet(isPresented: $showingAthleteAssignment) {
+            if let skill = skillToAssign {
+                SkillAssignmentView(skill: skill)
+                    .environmentObject(skillViewModel)
+            } else {
+                VStack {
+                    Text("No skill selected")
+                        .font(.title2)
+                        .padding()
+                    Button("Close") {
+                        showingAthleteAssignment = false
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
         }
     }
@@ -183,6 +210,7 @@ struct SectionHeaderView: View {
 struct FlexibleSkillRowView: View {
     let skill: Skill
     let onEdit: () -> Void
+    let onAssignAthletes: () -> Void
     @EnvironmentObject var skillViewModel: SkillViewModel
     
     var body: some View {
@@ -208,34 +236,30 @@ struct FlexibleSkillRowView: View {
             
             Spacer()
             
-            Button("Edit") {
-                onEdit()
+            HStack(spacing: 8) {
+                Button("Assign Athletes") {
+                    onAssignAthletes()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .foregroundColor(.blue)
+                
+                Button("Edit") {
+                    onEdit()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
         .padding(.vertical, 4)
     }
     
     private func getAssignmentText(for skill: Skill) -> String {
-        let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
-        let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
-        
-        if isStuntSkill || isTossSkill {
-            if let stuntGroup = skill.stuntGroup {
-                let groupType = isStuntSkill ? "stunt group" : "toss group"
-                return "1 \(groupType) (\(stuntGroup.name ?? ""))"
-            } else {
-                let athleteCount = skill.athletes?.count ?? 0
-                if athleteCount > 0 {
-                    return "\(athleteCount) athlete\(athleteCount == 1 ? "" : "s")"
-                }
-                return "No assignments"
-            }
-        } else {
-            let athleteCount = skill.athletes?.count ?? 0
+        let athleteCount = skill.athletes?.count ?? 0
+        if athleteCount > 0 {
             return "\(athleteCount) athlete\(athleteCount == 1 ? "" : "s")"
         }
+        return "No athletes assigned"
     }
     
     private func difficultyColor(_ difficulty: String) -> Color {
