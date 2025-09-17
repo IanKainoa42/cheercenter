@@ -7,320 +7,119 @@ struct RoutineOverviewView: View {
     @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
     @Environment(\.managedObjectContext) private var viewContext
     
-    @FetchRequest private var sections: FetchedResults<Section>
+    @FetchRequest private var skills: FetchedResults<Skill>
     
     init(team: Team) {
         self.team = team
-        self._sections = FetchRequest<Section>(
-            sortDescriptors: [NSSortDescriptor(key: "order", ascending: true)],
+        self._skills = FetchRequest<Skill>(
+            sortDescriptors: [
+                NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
+                NSSortDescriptor(keyPath: \Skill.name, ascending: true)
+            ],
             predicate: NSPredicate(format: "routine.team == %@", team)
         )
     }
     
-    // Computed property to get all skills from all sections
-    private var allSkills: [Skill] {
-        var skills: [Skill] = []
-        for section in sections {
-            guard !section.isFault else { continue }
-            if let sectionSkills = section.skills?.allObjects as? [Skill] {
-                skills.append(contentsOf: sectionSkills)
-            }
+    // Computed property to get skills grouped by section
+    private var groupedSkills: [String: [Skill]] {
+        Dictionary(grouping: skills) { skill in
+            skill.sectionName ?? "Unassigned"
         }
-        return skills.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
-    // Computed property to get skills by section
-    private var skillsBySection: [(Section, [Skill])] {
-        return sections.compactMap { section in
-            guard !section.isFault else { return nil }
-            let sectionSkills = (section.skills?.allObjects as? [Skill]) ?? []
-            let sortedSkills = sectionSkills.sorted { ($0.name ?? "") < ($1.name ?? "") }
-            return (section, sortedSkills)
+    private var sectionOrder: [String] {
+        let sections = groupedSkills.keys.sorted { first, second in
+            let order1 = skills.first { $0.sectionName == first }?.sectionOrder ?? 0
+            let order2 = skills.first { $0.sectionName == second }?.sectionOrder ?? 0
+            return order1 < order2
         }
+        return sections
     }
     
     // Summary statistics
-    private var totalSkills: Int { allSkills.count }
-    private var assignedSkills: Int { allSkills.filter { isSkillAssigned($0) }.count }
+    private var totalSkills: Int { skills.count }
+    private var assignedSkills: Int { skills.filter { isSkillAssigned($0) }.count }
     private var unassignedSkills: Int { totalSkills - assignedSkills }
     
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 // Header with summary
-                routineSummaryHeader
-                
-                // Progress overview
-                progressOverview
-                
-                // Debug information (temporary)
-                if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
-                    debugAssignmentInfo
-                }
-                
-                // Detailed sections view
-                sectionsDetailView
-            }
-            .padding()
-        }
-        .navigationTitle("Routine Overview")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Refresh") {
-                    viewContext.refreshAllObjects()
-                }
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
-            // Refresh when Core Data saves occur
-            viewContext.refreshAllObjects()
-        }
-    }
-    
-    // MARK: - Header Views
-    
-    private var routineSummaryHeader: some View {
-        VStack(spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Complete Routine")
+                VStack(spacing: 16) {
+                    Text("Routine Overview")
                         .font(.title2)
                         .fontWeight(.bold)
                     
-                    Text("\(sections.count) sections • \(totalSkills) skills")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    HStack(spacing: 20) {
+                        StatCard(title: "Total Skills", value: "\(totalSkills)", color: .blue)
+                        StatCard(title: "Assigned", value: "\(assignedSkills)", color: .green)
+                        StatCard(title: "Unassigned", value: "\(unassignedSkills)", color: .orange)
+                    }
                 }
+                .padding()
+                .background(Color(.systemGray6))
+                .cornerRadius(12)
+                .padding(.horizontal)
                 
-                Spacer()
-                
-                // Assignment status indicator
-                VStack(alignment: .trailing, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Circle()
-                            .fill(assignedSkills == totalSkills ? .green : .orange)
-                            .frame(width: 12, height: 12)
+                // Skills by section
+                if skills.isEmpty {
+                    VStack(spacing: 16) {
+                        Image(systemName: "list.bullet.rectangle")
+                            .font(.system(size: 48))
+                            .foregroundColor(.secondary.opacity(0.7))
                         
-                        Text("\(assignedSkills)/\(totalSkills) assigned")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                    }
-                    
-                    if unassignedSkills > 0 {
-                        Text("\(unassignedSkills) unassigned")
-                            .font(.caption2)
+                        Text("No skills yet")
+                            .font(.headline)
+                            .foregroundColor(.primary)
+                        
+                        Text("Add skills to start building your routine")
+                            .font(.body)
                             .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
                     }
-                }
-            }
-            
-            // Quick stats
-            HStack(spacing: 20) {
-                StatCard(
-                    title: "Sections",
-                    value: "\(sections.count)",
-                    icon: "list.bullet.rectangle",
-                    color: .blue
-                )
-                
-                StatCard(
-                    title: "Skills",
-                    value: "\(totalSkills)",
-                    icon: "star.fill",
-                    color: .purple
-                )
-                
-                StatCard(
-                    title: "Assigned",
-                    value: "\(assignedSkills)",
-                    icon: "person.2.fill",
-                    color: assignedSkills == totalSkills ? .green : .orange
-                )
-            }
-        }
-        .padding()
-        .background(Color(UIColor.systemGray6))
-        .cornerRadius(12)
-    }
-    
-    private var progressOverview: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Assignment Progress")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                
-                Spacer()
-                
-                Text("\(Int((Double(assignedSkills) / Double(max(totalSkills, 1))) * 100))%")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundColor(assignedSkills == totalSkills ? .green : .primary)
-            }
-            
-            // Progress bar
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Rectangle()
-                        .fill(Color.gray.opacity(0.3))
-                        .frame(height: 8)
-                        .cornerRadius(4)
-                    
-                    Rectangle()
-                        .fill(assignedSkills == totalSkills ? .green : .blue)
-                        .frame(width: geometry.size.width * (Double(assignedSkills) / Double(max(totalSkills, 1))), height: 8)
-                        .cornerRadius(4)
-                        .animation(.easeInOut(duration: 0.3), value: assignedSkills)
-                }
-            }
-            .frame(height: 8)
-            
-            if unassignedSkills > 0 {
-                Text("\(unassignedSkills) skills need assignment")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            } else {
-                Text("All skills assigned!")
-                    .font(.caption)
-                    .foregroundColor(.green)
-                    .fontWeight(.medium)
-            }
-        }
-        .padding()
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
-    }
-    
-    // MARK: - Sections Detail View
-    
-    private var sectionsDetailView: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Sections & Skills")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                
-                Spacer()
-            }
-            
-            if skillsBySection.isEmpty {
-                emptyRoutineView
-            } else {
-                LazyVStack(spacing: 12) {
-                    ForEach(Array(skillsBySection.enumerated()), id: \.offset) { index, sectionData in
-                        SectionDetailCard(
-                            section: sectionData.0,
-                            skills: sectionData.1,
-                            sectionNumber: index + 1,
-                            skillViewModel: skillViewModel
-                        )
+                    .padding(.vertical, 48)
+                    .padding(.horizontal)
+                } else {
+                    LazyVStack(spacing: 12) {
+                        ForEach(sectionOrder, id: \.self) { sectionName in
+                            SectionCard(
+                                sectionName: sectionName,
+                                skills: groupedSkills[sectionName] ?? [],
+                                skillViewModel: skillViewModel
+                            )
+                        }
                     }
+                    .padding(.horizontal)
                 }
             }
         }
+        .navigationTitle("Routine Overview")
+        .navigationBarTitleDisplayMode(.large)
     }
-    
-    private var emptyRoutineView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary)
-            
-            Text("No sections yet")
-                .font(.headline)
-                .foregroundColor(.secondary)
-            
-            Text("Add sections and skills to build your routine")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.vertical, 32)
-        .frame(maxWidth: .infinity)
-        .background(Color(UIColor.systemGray6))
-        .cornerRadius(12)
-    }
-    
-    // MARK: - Debug Views
-    
-    private var debugAssignmentInfo: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Debug Assignment Info")
-                .font(.headline)
-                .foregroundColor(.orange)
-            
-            ForEach(Array(allSkills.prefix(5)), id: \.objectID) { skill in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Skill: \(skill.name ?? "Unknown")")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                    
-                    Text("Is Stunt: \(skillViewModel.isStuntSkill(skill.name ?? "") ? "Yes" : "No")")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    
-                    Text("Stunt Group: \(skill.stuntGroup?.name ?? "None")")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    
-                    Text("Athletes: \(skill.athletes?.count ?? 0)")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    
-                    Text("Is Assigned: \(isSkillAssigned(skill) ? "Yes" : "No")")
-                        .font(.caption2)
-                        .foregroundColor(isSkillAssigned(skill) ? .green : .red)
-                        .fontWeight(.medium)
-                }
-                .padding(8)
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(6)
-            }
-        }
-        .padding()
-        .background(Color.orange.opacity(0.1))
-        .cornerRadius(8)
-    }
-    
-    // MARK: - Helper Methods
     
     private func isSkillAssigned(_ skill: Skill) -> Bool {
-        // Ensure the skill object is not faulted
-        guard !skill.isFault else { return false }
-        
         let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
         let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
         
         if isStuntSkill || isTossSkill {
-            // For stunt/toss skills, check if assigned to a stunt group
             return skill.stuntGroup != nil
         } else {
-            // For individual skills, check if assigned to athletes
-            let athleteCount = skill.athletes?.count ?? 0
-            return athleteCount > 0
+            return !(skill.athletes?.allObjects.isEmpty ?? true)
         }
     }
 }
 
-// MARK: - Supporting Views
-
 struct StatCard: View {
     let title: String
     let value: String
-    let icon: String
     let color: Color
     
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(color)
-            
+        VStack(spacing: 4) {
             Text(value)
-                .font(.title3)
+                .font(.title2)
                 .fontWeight(.bold)
+                .foregroundColor(color)
             
             Text(title)
                 .font(.caption)
@@ -328,16 +127,14 @@ struct StatCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
-        .background(Color.white)
+        .background(Color(.systemBackground))
         .cornerRadius(8)
-        .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
     }
 }
 
-struct SectionDetailCard: View {
-    let section: Section
+struct SectionCard: View {
+    let sectionName: String
     let skills: [Skill]
-    let sectionNumber: Int
     let skillViewModel: SkillViewModel
     
     private var assignedSkillsCount: Int {
@@ -348,38 +145,27 @@ struct SectionDetailCard: View {
             if isStuntSkill || isTossSkill {
                 return skill.stuntGroup != nil
             } else {
-                return (skill.athletes?.count ?? 0) > 0
+                return !(skill.athletes?.allObjects.isEmpty ?? true)
             }
         }.count
     }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Section header
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text("\(sectionNumber)")
-                            .font(.caption)
-                            .fontWeight(.bold)
-                            .foregroundColor(.white)
-                            .frame(width: 20, height: 20)
-                            .background(Color.blue)
-                            .clipShape(Circle())
-                        
-                        Text(section.name ?? "Unnamed Section")
-                            .font(.headline)
-                            .fontWeight(.semibold)
-                    }
+                    Text(sectionName)
+                        .font(.headline)
+                        .fontWeight(.semibold)
                     
-                    Text("\(assignedSkillsCount)/\(skills.count) skills assigned")
+                    Text("\(assignedSkillsCount)/\(skills.count) assigned")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
                 
                 Spacer()
                 
-                NavigationLink(destination: SectionDetailView(section: section)) {
+                NavigationLink(destination: FlexibleRoutineView(routine: skills.first?.routine! ?? Routine())) {
                     HStack(spacing: 4) {
                         Text("View Details")
                             .font(.caption)
@@ -388,139 +174,76 @@ struct SectionDetailCard: View {
                         Image(systemName: "chevron.right")
                             .font(.caption2)
                     }
-                    .foregroundColor(.blue)
                 }
+                .buttonStyle(PlainButtonStyle())
             }
             
-            // Skills list
-            if skills.isEmpty {
-                Text("No skills added yet")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .italic()
-                    .padding(.vertical, 8)
-            } else {
+            // Skills preview
+            if !skills.isEmpty {
                 LazyVGrid(columns: [
                     GridItem(.flexible()),
                     GridItem(.flexible())
                 ], spacing: 8) {
-                    ForEach(skills, id: \.objectID) { skill in
-                        SkillAssignmentChip(
-                            skill: skill,
-                            skillViewModel: skillViewModel
-                        )
+                    ForEach(Array(skills.prefix(4)), id: \.objectID) { skill in
+                        SkillChipView(skill: skill, skillViewModel: skillViewModel)
+                    }
+                    
+                    if skills.count > 4 {
+                        Text("+\(skills.count - 4)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color(.systemGray5))
+                            .cornerRadius(6)
                     }
                 }
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Color(.systemBackground))
         .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+        .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
     }
 }
 
-struct SkillAssignmentChip: View {
+struct SkillChipView: View {
     let skill: Skill
     let skillViewModel: SkillViewModel
     
     private var isAssigned: Bool {
-        // Ensure the skill object is not faulted
-        guard !skill.isFault else { return false }
-        
         let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
         let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
         
         if isStuntSkill || isTossSkill {
             return skill.stuntGroup != nil
         } else {
-            let athleteCount = skill.athletes?.count ?? 0
-            return athleteCount > 0
-        }
-    }
-    
-    private var assignmentText: String {
-        // Ensure the skill object is not faulted
-        guard !skill.isFault else { return "Faulted object" }
-        
-        let isStuntSkill = skillViewModel.isStuntSkill(skill.name ?? "")
-        let isTossSkill = skillViewModel.isTossSkill(skill.name ?? "")
-        
-        if isStuntSkill || isTossSkill {
-            let groupType = isStuntSkill ? "stunt" : "toss"
-            if let groupName = skill.stuntGroup?.name, !groupName.isEmpty {
-                return "1 \(groupType) group (\(groupName))"
-            } else if skill.stuntGroup != nil {
-                return "1 \(groupType) group (Unknown)"
-            }
-            return "No assignment"
-        } else {
-            let athleteCount = skill.athletes?.count ?? 0
-            if athleteCount > 0 {
-                return "\(athleteCount) athlete\(athleteCount == 1 ? "" : "s")"
-            } else {
-                return "No assignment"
-            }
+            return !(skill.athletes?.allObjects.isEmpty ?? true)
         }
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(skill.name ?? "Unnamed")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-                
-                Spacer()
-                
-                Circle()
-                    .fill(isAssigned ? .green : .orange)
-                    .frame(width: 8, height: 8)
-            }
-            
-            Text(assignmentText)
-                .font(.caption2)
-                .foregroundColor(.secondary)
+        HStack(spacing: 4) {
+            Text(skill.name ?? "Unknown")
+                .font(.caption)
                 .lineLimit(1)
             
-            // Difficulty indicator
-            Text(skill.difficulty ?? "Unknown")
-                .font(.caption2)
-                .foregroundColor(difficultyColor(skill.difficulty ?? ""))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(difficultyColor(skill.difficulty ?? "").opacity(0.2))
-                .cornerRadius(4)
+            if let difficulty = skill.difficulty {
+                Text(difficulty)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            if isAssigned {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.caption2)
+                    .foregroundColor(.green)
+            }
         }
-        .padding(8)
-        .background(Color(UIColor.systemGray6))
-        .cornerRadius(8)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isAssigned ? Color.green.opacity(0.3) : Color.orange.opacity(0.3), lineWidth: 1)
-        )
-    }
-    
-    private func difficultyColor(_ difficulty: String) -> Color {
-        switch difficulty {
-        case "Level Appropriate":
-            return .blue
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        case "Beginner":
-            return .green
-        case "Intermediate":
-            return .yellow
-        case "Advanced":
-            return .orange
-        case "Elite":
-            return .red
-        default:
-            return .gray
-        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(isAssigned ? Color.green.opacity(0.1) : Color(.systemGray5))
+        .cornerRadius(6)
     }
 }
 
@@ -528,10 +251,7 @@ struct SkillAssignmentChip: View {
     let context = PersistenceController.shared.container.viewContext
     let team = Team(context: context)
     team.id = UUID()
-    team.name = "Sample Team"
-    team.createdDate = Date()
+    team.name = "Preview Team"
     
-    return NavigationView {
-        RoutineOverviewView(team: team)
-    }
+    return RoutineOverviewView(team: team)
 }

@@ -8,7 +8,8 @@ import Foundation
 
 
 struct AddSkillView: View {
-    let section: Section
+    let routine: Routine
+    let sectionName: String
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
@@ -20,21 +21,22 @@ struct AddSkillView: View {
     @State private var isLoadingSkills = true
     @State private var isScoringOverlayVisible = false
 
-    init(section: Section) {
-        self.section = section
-        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: section))
+    init(routine: Routine, sectionName: String) {
+        self.routine = routine
+        self.sectionName = sectionName
+        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: sectionName))
     }
     
-    private static func getDefaultCategory(for section: Section) -> String {
-        guard let sectionName = section.name?.lowercased() else { return "All" }
+    private static func getDefaultCategory(for sectionName: String) -> String {
+        let name = sectionName.lowercased()
         
-        if sectionName.contains("running tumbling") {
+        if name.contains("running tumbling") {
             return "Running Tumbling"
-        } else if sectionName.contains("standing tumbling") {
+        } else if name.contains("standing tumbling") {
             return "Standing Tumbling"
-        } else if sectionName.contains("stunt") {
+        } else if name.contains("stunt") {
             return "Stunts - Combination/Other"
-        } else if sectionName.contains("toss") {
+        } else if name.contains("toss") {
             return "Tosses"
         } else {
             return "All"
@@ -42,7 +44,7 @@ struct AddSkillView: View {
     }
     
     private var teamLevel: Int {
-        Int(section.routine?.team?.level ?? 1)
+        Int(routine.team?.level ?? 1)
     }
     
     private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
@@ -62,7 +64,7 @@ struct AddSkillView: View {
     }
 
     private func loadSkills() {
-        let level = Int(section.routine?.team?.level ?? 1)
+        let level = Int(routine.team?.level ?? 1)
         OfficialSkillsData.shared.getSkillsForLevel(level) { skills in
             DispatchQueue.main.async {
                 self.allSkills = skills
@@ -165,7 +167,7 @@ struct AddSkillView: View {
         }
         .sheet(isPresented: $isShowingConfirmation) {
             if let skill = selectedSkill {
-                SkillConfirmationView(skill: skill, section: section, onSkillAdded: {
+                SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, onSkillAdded: {
                     // Close confirmation and the AddSkillView after saving
                     isShowingConfirmation = false
                     dismiss()
@@ -181,16 +183,18 @@ struct AddSkillView: View {
 
 struct SkillConfirmationView: View {
     let skill: OfficialSkill
-    let section: CheerCenter.Section
+    let routine: Routine
+    let sectionName: String
     let onSkillAdded: () -> Void
 
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
-    init(skill: OfficialSkill, section: CheerCenter.Section, onSkillAdded: @escaping () -> Void) {
+    init(skill: OfficialSkill, routine: Routine, sectionName: String, onSkillAdded: @escaping () -> Void) {
         self.skill = skill
-        self.section = section
+        self.routine = routine
+        self.sectionName = sectionName
         self.onSkillAdded = onSkillAdded
     }
 
@@ -224,10 +228,11 @@ struct SkillConfirmationView: View {
                 .cornerRadius(12)
 
                 Button("Add to Section") {
+                    let skillService = FlexibleSkillService(context: viewContext)
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        skillViewModel.addSkillSequence(to: section, name: skill.name, difficulty: skill.difficulty, sequenceSkills: sequenceSkills, context: viewContext)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills)
                     } else {
-                        skillViewModel.addSkill(to: section, name: skill.name, difficulty: skill.difficulty, context: viewContext)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()
@@ -256,18 +261,14 @@ struct SkillConfirmationView: View {
 }
 
 #Preview {
-    let section = createPreviewSection()
-    NavigationView {
-        AddSkillView(section: section)
+    let context = PersistenceController.shared.container.viewContext
+    let routine = Routine(context: context)
+    routine.id = UUID()
+    routine.createdDate = Date()
+
+    return NavigationView {
+        AddSkillView(routine: routine, sectionName: "Opening")
+            .environment(\.managedObjectContext, context)
             .environmentObject(SkillViewModel())
     }
-}
-
-private func createPreviewSection() -> CheerCenter.Section {
-    let context = PersistenceController.shared.container.viewContext
-    let section = CheerCenter.Section(context: context)
-    section.id = UUID()
-    section.name = "Opening"
-    section.order = 0
-    return section
 }

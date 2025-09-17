@@ -9,6 +9,7 @@ class RoutineViewModel: ObservableObject {
     @Published var isLoading = false
     
     private let context = PersistenceController.shared.container.viewContext
+    private let skillService = FlexibleSkillService()
     
     func addRoutine(to team: Team, sections: [String] = ["Opening"]) {
         // Check if team already has a routine (USASF rule: one routine per team)
@@ -27,9 +28,8 @@ class RoutineViewModel: ObservableObject {
         routine.createdDate = Date()
         routine.team = team
 
-        for (index, sectionName) in sections.enumerated() {
-            createSection(for: routine, name: sectionName, order: Int16(index))
-        }
+        // Sections are now created implicitly when skills are added
+        // Just create the routine with the specified sections ready for skills
 
         do {
             try context.save()
@@ -54,75 +54,20 @@ class RoutineViewModel: ObservableObject {
         }
     }
     
-    private func createSection(for routine: Routine, name: String, order: Int16) {
-        let section = Section(context: context)
-        section.id = UUID()
-        section.name = name
-        section.order = order
-        section.routine = routine
-    }
+    // MARK: - Section Management (now using metadata)
     
     func addSection(to routine: Routine, name: String) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        let section = Section(context: context)
-        section.id = UUID()
-        section.name = name
-
-        let sectionsCount = (routine.value(forKey: "sections") as? NSSet)?.count ?? 0
-        section.order = Int16(sectionsCount)
-        section.routine = routine
-
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to add section: \(error.localizedDescription)"
-        }
+        // Sections are created implicitly when skills are added
+        // This method exists for API compatibility
+        skillService.createSection(named: name, in: routine)
     }
     
-    func deleteSection(_ section: Section) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        context.delete(section)
-
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete section: \(error.localizedDescription)"
-        }
+    func deleteSection(named sectionName: String, in routine: Routine) {
+        skillService.deleteSection(named: sectionName, in: routine)
     }
     
-    func reorderSections(from source: IndexSet, to destination: Int, in routine: Routine) {
-        guard let sections = routine.value(forKey: "sections") as? NSSet else { return }
-        
-        // Sort sections by order to get the current order
-        let sortedSections = sections.allObjects.compactMap { $0 as? Section }
-            .sorted { 
-                let order1 = $0.order
-                let order2 = $1.order
-                return order1 < order2
-            }
-        
-        // Move the items
-        var reorderedSections = sortedSections
-        reorderedSections.move(fromOffsets: source, toOffset: destination)
-        
-        // Update the order values
-        for (index, section) in reorderedSections.enumerated() {
-            section.order = Int16(index)
-        }
-        
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to reorder sections: \(error.localizedDescription)"
-        }
+    func reorderSections(in routine: Routine, newOrder: [String]) {
+        skillService.reorderSections(in: routine, newOrder: newOrder)
     }
     
     // MARK: - Helper Methods
@@ -131,17 +76,12 @@ class RoutineViewModel: ObservableObject {
         return routine.team
     }
     
-    func getRoutineSections(_ routine: Routine) -> [Section] {
-        guard let sections = routine.value(forKey: "sections") as? NSSet else { return [] }
-        return sections.allObjects.compactMap { $0 as? Section }
+    func getRoutineSections(_ routine: Routine) -> [String] {
+        return skillService.getSectionNames(for: routine)
     }
     
-    func getSectionName(_ section: Section) -> String {
-        return section.name ?? "Unknown Section"
-    }
-    
-    func getSectionOrder(_ section: Section) -> Int {
-        return Int(section.order)
+    func getSkills(for sectionName: String, in routine: Routine) -> [Skill] {
+        return skillService.getSkills(for: sectionName, in: routine)
     }
     
     // MARK: - Error Handling

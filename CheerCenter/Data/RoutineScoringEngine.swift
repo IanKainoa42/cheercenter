@@ -681,39 +681,35 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Score standing tumbling for a routine
     private func scoreStandingTumblingForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.sections as? Set<Section> else {
+        guard let skills = routine.skills as? Set<Skill> else {
             return CategoryScore(difficulty: 1.5, degreeOfDifficulty: 0, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
         }
         
         var allStandingPasses: [StandingPass] = []
         var levelAppropriateCount = 0
         
-        for section in sections {
-            guard let skills = section.skills as? Set<Skill> else { continue }
+        for skill in skills {
+            guard let skillName = skill.name,
+                  let difficulty = skill.difficulty,
+                  isStandingTumblingSkill(skillName) else { continue }
             
-            for skill in skills {
-                guard let skillName = skill.name,
-                      let difficulty = skill.difficulty,
-                      isStandingTumblingSkill(skillName) else { continue }
-                
-                let tier = SkillTier.from(difficulty: difficulty)
-                let participants = getSkillParticipants(skill: skill)
-                let isLevelAppropriate = tier == .level
-                
-                if isLevelAppropriate {
-                    levelAppropriateCount = max(levelAppropriateCount, participants)
-                }
-                
-                let pass = StandingPass(
-                    skillId: skillName,
-                    skillName: skillName,
-                    tier: tier,
-                    participants: participants,
-                    isLevelAppropriate: isLevelAppropriate
-                )
-                
-                allStandingPasses.append(pass)
+            let tier = SkillTier.from(difficulty: difficulty)
+            let participants = getSkillParticipants(skill: skill)
+            let isLevelAppropriate = tier == .level
+            
+            if isLevelAppropriate {
+                levelAppropriateCount = max(levelAppropriateCount, participants)
             }
+            
+            let pass = StandingPass(
+                skillId: skillName,
+                skillName: skillName,
+                tier: tier,
+                participants: participants,
+                isLevelAppropriate: isLevelAppropriate
+            )
+            
+            allStandingPasses.append(pass)
         }
         
         let result = scoreStandingTumbling(
@@ -727,39 +723,35 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Score running tumbling for a routine
     private func scoreRunningTumblingForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.sections as? Set<Section> else {
+        guard let skills = routine.skills as? Set<Skill> else {
             return CategoryScore(difficulty: 1.5, degreeOfDifficulty: 0, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
         }
         
         var allRunningPasses: [RunningPass] = []
         var levelAppropriateCount = 0
         
-        for section in sections {
-            guard let skills = section.skills as? Set<Skill> else { continue }
+        for skill in skills {
+            guard let skillName = skill.name,
+                  let difficulty = skill.difficulty,
+                  isRunningTumblingSkill(skillName) else { continue }
             
-            for skill in skills {
-                guard let skillName = skill.name,
-                      let difficulty = skill.difficulty,
-                      isRunningTumblingSkill(skillName) else { continue }
-                
-                let tier = SkillTier.from(difficulty: difficulty)
-                let participants = getSkillParticipants(skill: skill)
-                let isLevelAppropriate = tier == .level
-                
-                if isLevelAppropriate {
-                    levelAppropriateCount = max(levelAppropriateCount, participants)
-                }
-                
-                let pass = RunningPass(
-                    skillId: skillName,
-                    skillName: skillName,
-                    tier: tier,
-                    participants: participants,
-                    isLevelAppropriate: isLevelAppropriate
-                )
-                
-                allRunningPasses.append(pass)
+            let tier = SkillTier.from(difficulty: difficulty)
+            let participants = getSkillParticipants(skill: skill)
+            let isLevelAppropriate = tier == .level
+            
+            if isLevelAppropriate {
+                levelAppropriateCount = max(levelAppropriateCount, participants)
             }
+            
+            let pass = RunningPass(
+                skillId: skillName,
+                skillName: skillName,
+                tier: tier,
+                participants: participants,
+                isLevelAppropriate: isLevelAppropriate
+            )
+            
+            allRunningPasses.append(pass)
         }
         
         let result = scoreRunningTumbling(
@@ -773,34 +765,30 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Score stunts for a routine
     private func scoreStuntsForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.sections as? Set<Section> else {
+        guard let skills = routine.skills as? Set<Skill> else {
             return CategoryScore(difficulty: 3.5, degreeOfDifficulty: 0, maxDifficulty: 4.5, maxDegreeOfDifficulty: 1.5)
         }
         
         var allStuntSkills: [StuntSkill] = []
         
-        for section in sections {
-            guard let skills = section.skills as? Set<Skill> else { continue }
+        for skill in skills {
+            guard let skillName = skill.name,
+                  let difficulty = skill.difficulty,
+                  isStuntSkill(skillName) else { continue }
             
-            for skill in skills {
-                guard let skillName = skill.name,
-                      let difficulty = skill.difficulty,
-                      isStuntSkill(skillName) else { continue }
-                
-                let tier = SkillTier.from(difficulty: difficulty)
-                let participants = getSkillParticipants(skill: skill)
-                let isLevelAppropriate = tier == .level
-                
-                let stuntSkill = StuntSkill(
-                    skillId: skillName,
-                    skillName: skillName,
-                    tier: tier,
-                    participants: participants,
-                    isLevelAppropriate: isLevelAppropriate
-                )
-                
-                allStuntSkills.append(stuntSkill)
-            }
+            let tier = SkillTier.from(difficulty: difficulty)
+            let participants = getSkillParticipants(skill: skill)
+            let isLevelAppropriate = tier == .level
+            
+            let stuntSkill = StuntSkill(
+                skillId: skillName,
+                skillName: skillName,
+                tier: tier,
+                participants: participants,
+                isLevelAppropriate: isLevelAppropriate
+            )
+            
+            allStuntSkills.append(stuntSkill)
         }
         
         let result = scoreStunts(teamSize: teamSize, skills: allStuntSkills)
@@ -809,36 +797,31 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Score tosses for a routine
     private func scoreTossesForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.sections as? Set<Section> else {
+        guard let skills = routine.skills as? Set<Skill> else {
             return CategoryScore(difficulty: 0.0, degreeOfDifficulty: 0, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.0)
         }
         
         var allTossSkills: [TossSkill] = []
         
-        for section in sections {
-            guard let skills = section.skills as? Set<Skill>,
-                  let sectionId = section.id else { continue }
+        for skill in skills {
+            guard let skillName = skill.name,
+                  let difficulty = skill.difficulty,
+                  isTossSkill(skillName) else { continue }
             
-            for skill in skills {
-                guard let skillName = skill.name,
-                      let difficulty = skill.difficulty,
-                      isTossSkill(skillName) else { continue }
-                
-                let tier = SkillTier.from(difficulty: difficulty)
-                let participants = getSkillParticipants(skill: skill)
-                let isLevelAppropriate = tier == .level
-                
-                let tossSkill = TossSkill(
-                    skillId: skillName,
-                    skillName: skillName,
-                    tier: tier,
-                    participants: participants,
-                    sectionId: sectionId.uuidString,
-                    isLevelAppropriate: isLevelAppropriate
-                )
-                
-                allTossSkills.append(tossSkill)
-            }
+            let tier = SkillTier.from(difficulty: difficulty)
+            let participants = getSkillParticipants(skill: skill)
+            let isLevelAppropriate = tier == .level
+            
+            let tossSkill = TossSkill(
+                skillId: skillName,
+                skillName: skillName,
+                tier: tier,
+                participants: participants,
+                sectionId: skill.sectionName ?? "Unknown",
+                isLevelAppropriate: isLevelAppropriate
+            )
+            
+            allTossSkills.append(tossSkill)
         }
         
         return scoreTosses(teamSize: teamSize, tossSkills: allTossSkills)
@@ -846,40 +829,35 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Score jumps for a routine
     private func scoreJumpsForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.sections as? Set<Section> else {
+        guard let skills = routine.skills as? Set<Skill> else {
             return CategoryScore(difficulty: 0.0, degreeOfDifficulty: 0, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.0)
         }
         
         var allJumpSkills: [JumpSkill] = []
         
-        for section in sections {
-            guard let skills = section.skills as? Set<Skill>,
-                  let sectionId = section.id else { continue }
+        for skill in skills {
+            guard let skillName = skill.name,
+                  let difficulty = skill.difficulty,
+                  isJumpSkill(skillName) else { continue }
             
-            for skill in skills {
-                guard let skillName = skill.name,
-                      let difficulty = skill.difficulty,
-                      isJumpSkill(skillName) else { continue }
-                
-                let tier = SkillTier.from(difficulty: difficulty)
-                let participants = getSkillParticipants(skill: skill)
-                let isAdvanced = tier == .advanced || tier == .elite
-                
-                // For now, treat all jumps as individual (not connected)
-                // This would need to be enhanced to detect connected sequences
-                let jumpSkill = JumpSkill(
-                    skillId: skillName,
-                    skillName: skillName,
-                    tier: tier,
-                    participants: participants,
-                    sectionId: sectionId.uuidString,
-                    isAdvanced: isAdvanced,
-                    isConnected: false,  // Would need logic to detect connections
-                    connectionGroup: nil
-                )
-                
-                allJumpSkills.append(jumpSkill)
-            }
+            let tier = SkillTier.from(difficulty: difficulty)
+            let participants = getSkillParticipants(skill: skill)
+            let isAdvanced = tier == .advanced || tier == .elite
+            
+            // For now, treat all jumps as individual (not connected)
+            // This would need to be enhanced to detect connected sequences
+            let jumpSkill = JumpSkill(
+                skillId: skillName,
+                skillName: skillName,
+                tier: tier,
+                participants: participants,
+                sectionId: skill.sectionName ?? "Unknown",
+                isAdvanced: isAdvanced,
+                isConnected: false,  // Would need logic to detect connections
+                connectionGroup: nil
+            )
+            
+            allJumpSkills.append(jumpSkill)
         }
         
         return scoreJumps(teamSize: teamSize, jumpSkills: allJumpSkills)
@@ -893,7 +871,7 @@ class RoutineScoringEngine: ObservableObject {
     ///   - Else, force into mid range (3.0 - 3.5)
     ///   - Max difficulty (top of the chosen range) is achieved when total pyramid skills >= 30
     private func scorePyramidForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
-        guard let sections = routine.sections as? Set<Section> else {
+        guard let skills = routine.skills as? Set<Skill> else {
             return CategoryScore(difficulty: 3.0, degreeOfDifficulty: 0, maxDifficulty: 4.0, maxDegreeOfDifficulty: 0.0)
         }
         
@@ -901,16 +879,14 @@ class RoutineScoringEngine: ObservableObject {
         var totalSkills = 0
         var levelAppropriateCount = 0
         
-        for section in sections {
-            let sectionName = section.name?.lowercased() ?? ""
+        for skill in skills {
+            let sectionName = skill.sectionName?.lowercased() ?? ""
             guard sectionName.contains("pyramid") else { continue }
-            guard let skills = section.skills as? Set<Skill> else { continue }
-            for skill in skills {
-                if let name = skill.name { names.append(name) }
-                totalSkills += 1
-                if let difficulty = skill.difficulty, difficulty == "Level Appropriate" {
-                    levelAppropriateCount += 1
-                }
+            
+            if let name = skill.name { names.append(name) }
+            totalSkills += 1
+            if let difficulty = skill.difficulty, difficulty == "Level Appropriate" {
+                levelAppropriateCount += 1
             }
         }
         

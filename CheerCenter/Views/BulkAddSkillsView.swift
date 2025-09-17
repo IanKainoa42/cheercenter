@@ -1,8 +1,8 @@
 import SwiftUI
-import UIKit
 
 struct BulkAddSkillsView: View {
-    let section: Section
+    let routine: Routine
+    let sectionName: String
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
@@ -17,8 +17,9 @@ struct BulkAddSkillsView: View {
         "Sponge Toss", "Pop Off", "Cradle", "Dismount", "Pyramid", "Inversion"
     ]
     
-    init(section: Section) {
-        self.section = section
+    init(routine: Routine, sectionName: String) {
+        self.routine = routine
+        self.sectionName = sectionName
         self._selectedDifficulty = State(initialValue: SkillViewModel().difficultyLevels.first ?? "Level Appropriate")
     }
     
@@ -114,8 +115,9 @@ struct BulkAddSkillsView: View {
     }
     
     private func addSelectedSkills() {
+        let skillService = FlexibleSkillService(context: viewContext)
         for skillName in selectedSkills {
-            skillViewModel.addSkill(to: section, name: skillName, difficulty: selectedDifficulty, context: viewContext)
+            _ = skillService.addSkill(to: routine, name: skillName, difficulty: selectedDifficulty, sectionName: sectionName)
         }
         dismiss()
     }
@@ -153,10 +155,10 @@ struct SkillToggleView: View {
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
-    let section = Section(context: context)
-    section.id = UUID()
-    section.name = "Opening"
-    section.order = 0
-    return BulkAddSkillsView(section: section)
+    let routine = Routine(context: context)
+    routine.id = UUID()
+    routine.createdDate = Date()
+    
+    return BulkAddSkillsView(routine: routine, sectionName: "Opening")
         .environmentObject(SkillViewModel())
 }

@@ -13,13 +13,13 @@ struct EditSkillView: View {
     private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
     
     private var teamLevel: Int {
-        // Get team level from the skill's section's routine's team
-        guard let team = skill.section?.routine?.team else { return 1 } // Default to level 1
+        // Get team level from the skill's routine's team
+        guard let team = skill.routine?.team else { return 1 } // Default to level 1
         return Int(team.level)
     }
     
-    private static func getDefaultCategory(for section: Section?) -> String {
-        guard let sectionName = section?.name?.lowercased() else { return "All" }
+    private static func getDefaultCategory(for sectionName: String?) -> String {
+        guard let sectionName = sectionName?.lowercased() else { return "All" }
         
         if sectionName.contains("running tumbling") {
             return "Running Tumbling"
@@ -52,7 +52,7 @@ struct EditSkillView: View {
     
     init(skill: Skill) {
         self.skill = skill
-        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: skill.section))
+        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: skill.sectionName))
     }
     
     var body: some View {
