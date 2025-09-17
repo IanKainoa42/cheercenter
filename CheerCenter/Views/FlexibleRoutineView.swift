@@ -90,11 +90,13 @@ struct FlexibleRoutineView: View {
                                         onEdit: {
                                             print("Edit button tapped for skill: \(skill.name ?? "Unknown")")
                                             skillToEdit = skill
+                                            print("DEBUG: skillToEdit set to: \(skillToEdit?.name ?? "nil")")
                                             showingEditSkill = true
                                         },
                                         onAssignAthletes: {
                                             print("Assign Athletes button tapped for skill: \(skill.name ?? "Unknown")")
                                             skillToAssign = skill
+                                            print("DEBUG: skillToAssign set to: \(skillToAssign?.name ?? "nil")")
                                             showingAthleteAssignment = true
                                         }
                                     )
@@ -165,6 +167,16 @@ struct FlexibleRoutineView: View {
                     }
                     .buttonStyle(.bordered)
                 }
+            }
+        }
+        .onChange(of: showingEditSkill) { isPresented in
+            if isPresented {
+                print("DEBUG: Edit sheet opening, skillToEdit: \(skillToEdit?.name ?? "nil")")
+            }
+        }
+        .onChange(of: showingAthleteAssignment) { isPresented in
+            if isPresented {
+                print("DEBUG: Athlete assignment sheet opening, skillToAssign: \(skillToAssign?.name ?? "nil")")
             }
         }
     }

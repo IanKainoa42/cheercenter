@@ -1,10 +1,10 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct SkillAssignmentView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -12,14 +12,15 @@ struct SkillAssignmentView: View {
     
     init(skill: Skill) {
         self.skill = skill
-        // Get all athletes from the same team as this skill's section's routine
-        if let team = skill.section?.routine?.team {
+        print("DEBUG: SkillAssignmentView init with skill: \(skill.name ?? "Unknown")")
+        // Get all athletes from the same team as this skill's routine
+        if let team = skill.routine?.team {
             self._athletes = FetchRequest<Athlete>(
                 sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
                 predicate: NSPredicate(format: "team == %@", team)
             )
         } else {
-            // Fallback if no team found
+            // Fallback if no team found - get all athletes
             self._athletes = FetchRequest<Athlete>(
                 sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)]
             )
@@ -173,6 +174,5 @@ struct SkillAssignmentView: View {
         return skill
     }())
     .environmentObject(SkillViewModel())
-    .environmentObject(StuntGroupViewModel())
 }
 }

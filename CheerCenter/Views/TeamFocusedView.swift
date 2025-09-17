@@ -96,6 +96,15 @@ struct TeamFocusedView: View {
                     Image(systemName: "list.bullet.rectangle")
                     Text("Routine")
                 }
+
+            // Practice Tab
+            NavigationStack {
+                PracticeTrackerView(team: team)
+            }
+            .tabItem {
+                Image(systemName: "chart.bar.doc.horizontal")
+                Text("Practice")
+            }
         }
     }
     
