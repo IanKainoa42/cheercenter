@@ -9,16 +9,22 @@ struct PracticeSessionDetailView: View {
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
 
+    // Cached analytics to avoid recomputing expensive operations
+    @State private var cachedRecords: [SkillPerformanceRecord] = []
+    @State private var cachedTotals: PracticeAnalytics.Totals?
+    @State private var cachedSkillSummaries: [PracticeAnalytics.SkillSummary] = []
+    @State private var isLoadingAnalytics = false
+    
     private var sessionRecords: [SkillPerformanceRecord] {
-        session.performanceRecords()
+        return cachedRecords
     }
 
     private var totals: PracticeAnalytics.Totals {
-        PracticeAnalytics.totals(for: sessionRecords)
+        return cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
     }
 
     private var skillSummaries: [PracticeAnalytics.SkillSummary] {
-        PracticeAnalytics.summariesBySkill(for: sessionRecords)
+        return cachedSkillSummaries
     }
 
     @State private var groupedSkills: [(name: String, skills: [Skill])] = []
@@ -31,6 +37,24 @@ struct PracticeSessionDetailView: View {
 
     init(session: PracticeSession) {
         self.session = session
+    }
+    
+    private func loadAnalyticsAsync() {
+        guard !isLoadingAnalytics else { return }
+        isLoadingAnalytics = true
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            let records = session.performanceRecords()
+            let totals = PracticeAnalytics.totals(for: records)
+            let summaries = PracticeAnalytics.summariesBySkill(for: records)
+            
+            DispatchQueue.main.async {
+                self.cachedRecords = records
+                self.cachedTotals = totals
+                self.cachedSkillSummaries = summaries
+                self.isLoadingAnalytics = false
+            }
+        }
     }
 
     private func buildGroupedSkills() -> [(name: String, skills: [Skill])] {
@@ -155,9 +179,10 @@ struct PracticeSessionDetailView: View {
             .onAppear {
                 seedPerformances()
                 groupedSkills = buildGroupedSkills()
+                loadAnalyticsAsync()
             }
-            .onChange(of: showingAssignmentSheet) { isPresented in
-                if !isPresented {
+            .onChange(of: showingAssignmentSheet) { oldValue, newValue in
+                if !newValue {
                     seedPerformances()
                 }
             }
@@ -172,8 +197,8 @@ struct PracticeSessionDetailView: View {
                         .padding()
                 }
             }
-            .onChange(of: showingAssignmentSheet) { isPresented in
-                if isPresented {
+            .onChange(of: showingAssignmentSheet) { oldValue, newValue in
+                if newValue {
                     if let skill = selectedSkillForAssignment {
                         print("DEBUG: Sheet opening with skill: \(skill.name ?? "Unknown")")
                     } else {
@@ -535,3 +560,4 @@ private struct PerformanceRow: View {
         return performance.deductionValue <= tolerance || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
     }
 }
+

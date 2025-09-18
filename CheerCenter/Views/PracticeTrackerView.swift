@@ -11,6 +11,13 @@ struct PracticeTrackerView: View {
     @State private var showingSessionDetail = false
     @State private var sessionPendingDeletion: PracticeSession?
     @State private var showingDeleteAlert = false
+    
+    // Cached analytics data
+    @State private var cachedTotals: PracticeAnalytics.Totals?
+    @State private var cachedTopSkillIssues: [PracticeAnalytics.SkillSummary] = []
+    @State private var cachedAthleteLoads: [PracticeAnalytics.AthleteSummary] = []
+    @State private var lastSessionCount = 0
+    @State private var isCalculating = false
 
     init(team: Team) {
         self.team = team
@@ -20,27 +27,22 @@ struct PracticeTrackerView: View {
         )
     }
 
-    private var aggregatedRecords: [SkillPerformanceRecord] {
-        sessions.flatMap { $0.performanceRecords() }
-    }
+    // Remove the expensive computed property that was blocking the main thread
 
     private var totals: PracticeAnalytics.Totals {
-        PracticeAnalytics.totals(for: aggregatedRecords)
+        if let cached = cachedTotals {
+            return cached
+        }
+        // Return empty totals while calculating
+        return PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
     }
 
     private var topSkillIssues: [PracticeAnalytics.SkillSummary] {
-        PracticeAnalytics
-            .summariesBySkill(for: aggregatedRecords)
-            .filter { $0.attempts >= 2 && ($0.majorFaults > 0 || $0.averageDeduction >= 0.25) }
-            .prefix(3)
-            .map { $0 }
+        return cachedTopSkillIssues
     }
 
     private var athleteLoads: [PracticeAnalytics.AthleteSummary] {
-        PracticeAnalytics
-            .summariesByAthlete(for: aggregatedRecords)
-            .prefix(3)
-            .map { $0 }
+        return cachedAthleteLoads
     }
 
     var body: some View {
@@ -48,13 +50,26 @@ struct PracticeTrackerView: View {
             List {
                 if !sessions.isEmpty {
                     SwiftUI.Section {
-                        PracticeOverviewCard(
-                            totals: totals,
-                            sessionCount: sessions.count,
-                            topSkillIssues: topSkillIssues,
-                            athleteLoads: athleteLoads
-                        )
-                        .listRowSeparator(.hidden)
+                        if isCalculating {
+                            HStack {
+                                ProgressView()
+                                    .scaleEffect(0.8)
+                                Text("Calculating analytics...")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .listRowSeparator(.hidden)
+                        } else {
+                            PracticeOverviewCard(
+                                totals: totals,
+                                sessionCount: sessions.count,
+                                topSkillIssues: topSkillIssues,
+                                athleteLoads: athleteLoads
+                            )
+                            .listRowSeparator(.hidden)
+                        }
                     }
                 }
 
@@ -126,8 +141,8 @@ struct PracticeTrackerView: View {
                     sessionPendingDeletion = nil
                 }
             }
-            .onChange(of: viewModel.lastCreatedSessionID) { objectID in
-                guard let objectID else { return }
+            .onChange(of: viewModel.lastCreatedSessionID) { oldValue, newValue in
+                guard let objectID = newValue else { return }
                 do {
                     if let session = try viewContext.existingObject(with: objectID) as? PracticeSession {
                         selectedSession = session
@@ -136,6 +151,50 @@ struct PracticeTrackerView: View {
                 } catch {
                     print("Failed to fetch new session: \(error)")
                 }
+            }
+            .onChange(of: sessions.count) {
+                updateCacheIfNeeded()
+            }
+            .onAppear {
+                updateCacheIfNeeded()
+            }
+        }
+    }
+    
+    private func updateCacheIfNeeded() {
+        // Only recalculate if the number of sessions has changed
+        if sessions.count != lastSessionCount && !isCalculating {
+            lastSessionCount = sessions.count
+            calculateAnalyticsAsync()
+        }
+    }
+    
+    private func calculateAnalyticsAsync() {
+        guard !isCalculating else { return }
+        isCalculating = true
+        
+        // Capture sessions array to avoid accessing @FetchRequest from background thread
+        let sessionArray = Array(sessions)
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            // Perform the expensive aggregation on background thread
+            let records = sessionArray.flatMap { $0.performanceRecords() }
+            let calculatedTotals = PracticeAnalytics.totals(for: records)
+            let calculatedTopSkillIssues = PracticeAnalytics
+                .summariesBySkill(for: records)
+                .filter { $0.attempts >= 2 && ($0.majorFaults > 0 || $0.averageDeduction >= 0.25) }
+                .prefix(3)
+                .map { $0 }
+            let calculatedAthleteLoads = PracticeAnalytics
+                .summariesByAthlete(for: records)
+                .prefix(3)
+                .map { $0 }
+            
+            DispatchQueue.main.async {
+                self.cachedTotals = calculatedTotals
+                self.cachedTopSkillIssues = calculatedTopSkillIssues
+                self.cachedAthleteLoads = calculatedAthleteLoads
+                self.isCalculating = false
             }
         }
     }
@@ -237,23 +296,37 @@ private struct PracticeOverviewCard: View {
 
 private struct PracticeSessionRow: View {
     @ObservedObject var session: PracticeSession
+    @State private var cachedTotals: PracticeAnalytics.Totals?
+    @State private var cachedWorstSkill: PracticeAnalytics.SkillSummary?
+    @State private var isLoading = false
 
     private var sessionDate: Date {
         session.value(forKey: "date") as? Date ?? Date()
     }
 
-    private var records: [SkillPerformanceRecord] {
-        session.performanceRecords()
-    }
-
     private var totals: PracticeAnalytics.Totals {
-        PracticeAnalytics.totals(for: records)
+        cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
     }
 
     private var worstSkill: PracticeAnalytics.SkillSummary? {
-        PracticeAnalytics
-            .summariesBySkill(for: records)
-            .first
+        cachedWorstSkill
+    }
+    
+    private func loadAnalyticsAsync() {
+        guard !isLoading else { return }
+        isLoading = true
+        
+        DispatchQueue.global(qos: .utility).async {
+            let records = session.performanceRecords()
+            let calculatedTotals = PracticeAnalytics.totals(for: records)
+            let calculatedWorstSkill = PracticeAnalytics.summariesBySkill(for: records).first
+            
+            DispatchQueue.main.async {
+                self.cachedTotals = calculatedTotals
+                self.cachedWorstSkill = calculatedWorstSkill
+                self.isLoading = false
+            }
+        }
     }
 
     var body: some View {
@@ -295,6 +368,9 @@ private struct PracticeSessionRow: View {
             }
         }
         .padding(.vertical, 8)
+        .onAppear {
+            loadAnalyticsAsync()
+        }
     }
 
     private var totalDeductionString: String {

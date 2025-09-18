@@ -1,6 +1,6 @@
 import Foundation
 
-public struct OfficialSkill: Identifiable {
+public struct OfficialSkill: Identifiable, Sendable {
     public let id = UUID()
     let name: String
     let difficulty: String
@@ -126,7 +126,8 @@ public class OfficialSkillsData {
         guard !isLoading else { return }
         isLoading = true
 
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        // Use lower priority to avoid blocking UI interactions
+        DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self = self else { return }
 
             let allSkills = self.loadAllSkills()

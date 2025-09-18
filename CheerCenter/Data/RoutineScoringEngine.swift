@@ -612,47 +612,71 @@ class RoutineScoringEngine: ObservableObject {
     @Published var currentScore: RoutineScore?
     @Published var scoringGuidance: [ScoringGuidance] = []
     @Published var pyramidSkills: [String] = []
+    @Published var isInitialized = false
     
     private let context: NSManagedObjectContext
     
     // Cached skill sets for performance
-    private let standingTumblingSkillNames: Set<String>
-    private let runningTumblingSkillNames: Set<String>
-    private let stuntSkillNames: Set<String>
-    private let tossSkillNames: Set<String>
-    private let jumpSkillKeywords: [String]
+    private var standingTumblingSkillNames: Set<String> = []
+    private var runningTumblingSkillNames: Set<String> = []
+    private var stuntSkillNames: Set<String> = []
+    private var tossSkillNames: Set<String> = []
+    private var jumpSkillKeywords: [String] = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "FRONT", "SIDE", "SWITCH", "DOUBLE", "TRIPLE"]
     
     init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
         self.context = context
         
-        // Pre-load and cache all official skill names for fast lookups
-        let allSkills = OfficialSkillsData.shared.getAllSkills()
-        
-        self.standingTumblingSkillNames = Set(allSkills
-            .filter { $0.category == "Standing Tumbling" }
-            .map { $0.name.uppercased() })
-        
-        self.runningTumblingSkillNames = Set(allSkills
-            .filter { $0.category == "Running Tumbling" }
-            .map { $0.name.uppercased() })
-        
-        let stuntCategories = [
-            "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
-            "Stunts - Combination/Other", "Stunts - Dismount"
-        ]
-        self.stuntSkillNames = Set(allSkills
-            .filter { stuntCategories.contains($0.category) }
-            .map { $0.name.uppercased() })
-        
-        self.tossSkillNames = Set(allSkills
-            .filter { $0.category == "Tosses" }
-            .map { $0.name.uppercased() })
-        
-        self.jumpSkillKeywords = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "FRONT", "SIDE", "SWITCH", "DOUBLE", "TRIPLE"]
+        // Load skills asynchronously to avoid blocking app startup
+        loadSkillsAsync()
+    }
+    
+    private func loadSkillsAsync() {
+        OfficialSkillsData.shared.getAllSkills { [weak self] (allSkills: [OfficialSkill]) in
+            guard let self = self else { return }
+            
+            // Process skill categorization on background queue to avoid blocking main thread
+            DispatchQueue.global(qos: .utility).async {
+                let standingTumblingNames = Set(allSkills
+                    .filter { $0.category == "Standing Tumbling" }
+                    .map { $0.name.uppercased() })
+                
+                let runningTumblingNames = Set(allSkills
+                    .filter { $0.category == "Running Tumbling" }
+                    .map { $0.name.uppercased() })
+                
+                let stuntCategories = [
+                    "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
+                    "Stunts - Combination/Other", "Stunts - Dismount"
+                ]
+                let stuntNames = Set(allSkills
+                    .filter { stuntCategories.contains($0.category) }
+                    .map { $0.name.uppercased() })
+                
+                let tossNames = Set(allSkills
+                    .filter { $0.category == "Tosses" }
+                    .map { $0.name.uppercased() })
+                
+                DispatchQueue.main.async {
+                    self.standingTumblingSkillNames = standingTumblingNames
+                    self.runningTumblingSkillNames = runningTumblingNames
+                    self.stuntSkillNames = stuntNames
+                    self.tossSkillNames = tossNames
+                    self.isInitialized = true
+                }
+            }
+        }
     }
     
     /// Score a complete routine
     func scoreRoutine(for team: Team) {
+        guard isInitialized else {
+            // If not initialized yet, wait for initialization and then score
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                self.scoreRoutine(for: team)
+            }
+            return
+        }
+        
         guard let routine = team.routine else {
             currentScore = nil
             scoringGuidance = [ScoringGuidance(category: "General", message: "No routine found for this team", priority: .high)]
@@ -660,23 +684,34 @@ class RoutineScoringEngine: ObservableObject {
         }
         
         let teamSize = team.athletes?.count ?? 0
-        let standingTumblingScore = scoreStandingTumblingForRoutine(routine: routine, teamSize: teamSize)
-        let runningTumblingScore = scoreRunningTumblingForRoutine(routine: routine, teamSize: teamSize)
-        let stuntsScore = scoreStuntsForRoutine(routine: routine, teamSize: teamSize)
-        let tossesScore = scoreTossesForRoutine(routine: routine, teamSize: teamSize)
-        let jumpsScore = scoreJumpsForRoutine(routine: routine, teamSize: teamSize)
-        let pyramidScore = scorePyramidForRoutine(routine: routine, teamSize: teamSize)
         
-        currentScore = RoutineScore(
-            standingTumbling: standingTumblingScore,
-            runningTumbling: runningTumblingScore,
-            stunts: stuntsScore,
-            tosses: tossesScore,
-            jumps: jumpsScore,
-            pyramid: pyramidScore
-        )
-        
-        generateScoringGuidance(standingScore: standingTumblingScore, runningScore: runningTumblingScore, stuntsScore: stuntsScore, teamSize: teamSize)
+        // Perform scoring calculations on background queue to avoid blocking UI
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            
+            let standingTumblingScore = self.scoreStandingTumblingForRoutine(routine: routine, teamSize: teamSize)
+            let runningTumblingScore = self.scoreRunningTumblingForRoutine(routine: routine, teamSize: teamSize)
+            let stuntsScore = self.scoreStuntsForRoutine(routine: routine, teamSize: teamSize)
+            let tossesScore = self.scoreTossesForRoutine(routine: routine, teamSize: teamSize)
+            let jumpsScore = self.scoreJumpsForRoutine(routine: routine, teamSize: teamSize)
+            let pyramidScore = self.scorePyramidForRoutine(routine: routine, teamSize: teamSize)
+            
+            let routineScore = RoutineScore(
+                standingTumbling: standingTumblingScore,
+                runningTumbling: runningTumblingScore,
+                stunts: stuntsScore,
+                tosses: tossesScore,
+                jumps: jumpsScore,
+                pyramid: pyramidScore
+            )
+            
+            let guidance = self.generateScoringGuidance(standingScore: standingTumblingScore, runningScore: runningTumblingScore, stuntsScore: stuntsScore, teamSize: teamSize)
+            
+            DispatchQueue.main.async {
+                self.currentScore = routineScore
+                self.scoringGuidance = guidance
+            }
+        }
     }
     
     /// Score standing tumbling for a routine
@@ -957,7 +992,7 @@ class RoutineScoringEngine: ObservableObject {
     }
     
     /// Generate coaching guidance based on current scores
-    private func generateScoringGuidance(standingScore: CategoryScore, runningScore: CategoryScore, stuntsScore: CategoryScore, teamSize: Int) {
+    private func generateScoringGuidance(standingScore: CategoryScore, runningScore: CategoryScore, stuntsScore: CategoryScore, teamSize: Int) -> [ScoringGuidance] {
         var guidance: [ScoringGuidance] = []
         
         let thresholds = standingTumblingThresholds(teamSize: teamSize)
@@ -1095,7 +1130,7 @@ class RoutineScoringEngine: ObservableObject {
             ))
         }
         
-        self.scoringGuidance = guidance
+        return guidance
     }
 }
 

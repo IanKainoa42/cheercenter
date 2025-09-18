@@ -78,7 +78,8 @@ struct PersistenceController {
         // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
         print("Core Data loaded, checking for preset data...")
         
-        DispatchQueue.global(qos: .background).async { [container] in
+        // Delay the preset data creation to avoid blocking startup
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5) { [container] in
             Self.createPresetDataIfNeeded(in: container)
         }
         container.viewContext.automaticallyMergesChangesFromParent = true

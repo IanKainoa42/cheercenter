@@ -8,6 +8,7 @@ import UIKit
 struct RoutineListView: View {
     let team: Team
     @StateObject private var routineViewModel = RoutineViewModel()
+    @EnvironmentObject var skillViewModel: SkillViewModel
     @State private var showingEditRoutine = false
     @State private var showingScoring = false
     
@@ -19,6 +20,21 @@ struct RoutineListView: View {
     // Computed property to get the team's routine
     private var teamRoutine: Routine? {
         return team.routine
+    }
+    
+    // Cached computed properties to avoid repeated calculations
+    private var totalSkillInstances: Int {
+        skillViewModel.getTotalSkillInstances(for: Array(skills))
+    }
+    
+    private var skillCount: Int {
+        skills.count
+    }
+    
+    // Check if skill cache is still loading
+    private var isSkillCacheLoading: Bool {
+        // This is a simple check - in a real app you might want to expose this from SkillViewModel
+        return totalSkillInstances == 0 && !skills.isEmpty
     }
     
     init(team: Team) {
@@ -43,29 +59,27 @@ struct RoutineListView: View {
     }
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                if let routine = teamRoutine {
-                    routineView(routine: routine)
-                } else {
-                    noRoutineView
-                }
+        VStack(spacing: 0) {
+            if let routine = teamRoutine {
+                routineView(routine: routine)
+            } else {
+                noRoutineView
             }
-            .navigationTitle(team.name ?? "Team")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        Button("Edit Routine") {
-                            showingEditRoutine = true
-                        }
-                        
-                        Button("View Scoring") {
-                            showingScoring = true
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+        }
+        .navigationTitle(team.name ?? "Team")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    Button("Edit Routine") {
+                        showingEditRoutine = true
                     }
+                    
+                    Button("View Scoring") {
+                        showingScoring = true
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
             }
         }
@@ -88,7 +102,7 @@ struct RoutineListView: View {
                         .font(.title2)
                         .fontWeight(.bold)
                     
-                    Text("\(skills.count) skills")
+                    Text("\(totalSkillInstances) skills")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
@@ -97,29 +111,60 @@ struct RoutineListView: View {
                 .cornerRadius(12)
                 .padding(.horizontal)
                 
-                // Main routine view
-                VStack(spacing: 16) {
+                // Main routine view - expanded to use more screen space
+                VStack(spacing: 20) {
                     NavigationLink(destination: FlexibleRoutineView(routine: routine)) {
-                        VStack(spacing: 12) {
+                        VStack(spacing: 16) {
                             Image(systemName: "list.bullet.rectangle")
-                                .font(.system(size: 48))
+                                .font(.system(size: 64))
                                 .foregroundColor(.blue)
                             
                             Text("View Routine")
-                                .font(.headline)
+                                .font(.title2)
+                                .fontWeight(.semibold)
                                 .foregroundColor(.primary)
                             
                             Text("Tap to view and edit routine details")
-                                .font(.caption)
+                                .font(.body)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)
+                                .padding(.horizontal, 20)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
+                        .padding(.vertical, 40)
                         .background(Color(.systemGray6))
-                        .cornerRadius(12)
+                        .cornerRadius(16)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    
+                    // Additional routine information
+                    VStack(spacing: 12) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Skill Types")
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                Text("\(skillCount) different skills")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                            
+                            Spacer()
+                            
+                            VStack(alignment: .trailing, spacing: 4) {
+                                Text("Total Instances")
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                Text("\(totalSkillInstances) athletes performing")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .padding()
+                        .background(Color(.systemBackground))
+                        .cornerRadius(12)
+                        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+                    }
                 }
                 .padding(.horizontal)
             }

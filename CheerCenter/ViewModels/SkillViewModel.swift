@@ -11,6 +11,12 @@ class SkillViewModel: ObservableObject {
     
     let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
     
+    // Cache for skill type checks to avoid expensive lookups
+    private var stuntSkillCache: Set<String> = []
+    private var tossSkillCache: Set<String> = []
+    private var cacheInitialized = false
+    private var cacheInitializing = false
+    
     // MARK: - Skill Management
     
     func addSkill(to section: NSManagedObject, name: String, difficulty: String, context: NSManagedObjectContext) {
@@ -116,12 +122,36 @@ class SkillViewModel: ObservableObject {
     
     // MARK: - Classification Helpers
     
+    private func initializeCacheIfNeeded() {
+        guard !cacheInitialized && !cacheInitializing else { return }
+        
+        cacheInitializing = true
+        
+        // Use the async version to avoid blocking the main thread
+        OfficialSkillsData.shared.getAllSkills { [weak self] (allSkills: [OfficialSkill]) in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                
+                self.stuntSkillCache = Set(allSkills.filter { $0.category.hasPrefix("Stunts") }.map { $0.name })
+                self.tossSkillCache = Set(allSkills.filter { $0.category == "Tosses" }.map { $0.name })
+                self.cacheInitialized = true
+                self.cacheInitializing = false
+            }
+        }
+    }
+    
     func isStuntSkill(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isStuntSkill(skillName)
+        initializeCacheIfNeeded()
+        // If cache is not ready yet, return false (safe default)
+        guard cacheInitialized else { return false }
+        return stuntSkillCache.contains(skillName)
     }
     
     func isTossSkill(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isTossSkill(skillName)
+        initializeCacheIfNeeded()
+        // If cache is not ready yet, return false (safe default)
+        guard cacheInitialized else { return false }
+        return tossSkillCache.contains(skillName)
     }
     
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
@@ -202,50 +232,67 @@ class SkillViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        defer { isLoading = false }
-        
-        do {
-            let sectionInContext = context.object(with: section.objectID)
-            let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
+        // Get skills asynchronously to avoid blocking the UI
+        OfficialSkillsData.shared.getSkillsForLevel(level) { [weak self] (officialSkills: [OfficialSkill]) in
+            guard let self = self else { return }
+            let sectionID = section.objectID
+            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
             
-            guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: context) else {
-                throw NSError(domain: "OfficialSkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
-            }
-            
-            let skills = sectionInContext.mutableSetValue(forKey: "skills")
-            var addedCount = 0
-            
-            for officialSkill in officialSkills {
-                // Check if skill already exists to avoid duplicates
-                let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
-                let skillExists = existingSkills.contains { skill in
-                    (skill.value(forKey: "name") as? String) == officialSkill.name &&
-                    (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
-                }
-                
-                if !skillExists {
-                    let skill = NSManagedObject(entity: skillEntity, insertInto: context)
-                    skill.setValue(UUID(), forKey: "id")
-                    skill.setValue(officialSkill.name, forKey: "name")
-                    skill.setValue(officialSkill.difficulty, forKey: "difficulty")
-                    skill.setValue(officialSkill.isSequence, forKey: "isSequence")
-                    skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
-                    skill.setValue(sectionInContext, forKey: "section")
+            backgroundContext.perform {
+                do {
+                    let sectionInContext = backgroundContext.object(with: sectionID)
                     
-                    skills.add(skill)
-                    addedCount += 1
+                    guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
+                        DispatchQueue.main.async {
+                            self.errorMessage = "Failed to create Skill entity"
+                            self.isLoading = false
+                        }
+                        return
+                    }
+                    
+                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
+                    var addedCount = 0
+                    
+                    for officialSkill in officialSkills {
+                        // Check if skill already exists to avoid duplicates
+                        let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
+                        let skillExists = existingSkills.contains { skill in
+                            (skill.value(forKey: "name") as? String) == officialSkill.name &&
+                            (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
+                        }
+                        
+                        if !skillExists {
+                            let skill = NSManagedObject(entity: skillEntity, insertInto: backgroundContext)
+                            skill.setValue(UUID(), forKey: "id")
+                            skill.setValue(officialSkill.name, forKey: "name")
+                            skill.setValue(officialSkill.difficulty, forKey: "difficulty")
+                            skill.setValue(officialSkill.isSequence, forKey: "isSequence")
+                            skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
+                            skill.setValue(sectionInContext, forKey: "section")
+                            
+                            skills.add(skill)
+                            addedCount += 1
+                        }
+                    }
+                    
+                    try backgroundContext.save()
+                    
+                    DispatchQueue.main.async {
+                        if addedCount == 0 {
+                            self.errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
+                        } else {
+                            self.errorMessage = nil // Clear any previous error
+                        }
+                        self.isLoading = false
+                    }
+                } catch {
+                    DispatchQueue.main.async {
+                        self.errorMessage = "Failed to add official skills: \(error.localizedDescription)"
+                        self.isLoading = false
+                    }
                 }
             }
-            
-            try context.save()
-            
-            if addedCount == 0 {
-                errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
-            } else {
-                errorMessage = nil // Clear any previous error
-            }
-        } catch {
-            errorMessage = "Failed to add official skills: \(error.localizedDescription)"
         }
     }
     
@@ -253,50 +300,67 @@ class SkillViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        defer { isLoading = false }
-        
-        do {
-            let sectionInContext = context.object(with: section.objectID)
-            let allOfficialSkills = OfficialSkillsData.shared.getAllSkills()
+        // Get all skills asynchronously to avoid blocking the UI
+        OfficialSkillsData.shared.getAllSkills { [weak self] (allOfficialSkills: [OfficialSkill]) in
+            guard let self = self else { return }
+            let sectionID = section.objectID
+            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
             
-            guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: context) else {
-                throw NSError(domain: "OfficialSkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
-            }
-            
-            let skills = sectionInContext.mutableSetValue(forKey: "skills")
-            var addedCount = 0
-            
-            for officialSkill in allOfficialSkills {
-                // Check if skill already exists to avoid duplicates
-                let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
-                let skillExists = existingSkills.contains { skill in
-                    (skill.value(forKey: "name") as? String) == officialSkill.name &&
-                    (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
-                }
-                
-                if !skillExists {
-                    let skill = NSManagedObject(entity: skillEntity, insertInto: context)
-                    skill.setValue(UUID(), forKey: "id")
-                    skill.setValue(officialSkill.name, forKey: "name")
-                    skill.setValue(officialSkill.difficulty, forKey: "difficulty")
-                    skill.setValue(officialSkill.isSequence, forKey: "isSequence")
-                    skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
-                    skill.setValue(sectionInContext, forKey: "section")
+            backgroundContext.perform {
+                do {
+                    let sectionInContext = backgroundContext.object(with: sectionID)
                     
-                    skills.add(skill)
-                    addedCount += 1
+                    guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
+                        DispatchQueue.main.async {
+                            self.errorMessage = "Failed to create Skill entity"
+                            self.isLoading = false
+                        }
+                        return
+                    }
+                    
+                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
+                    var addedCount = 0
+                    
+                    for officialSkill in allOfficialSkills {
+                        // Check if skill already exists to avoid duplicates
+                        let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
+                        let skillExists = existingSkills.contains { skill in
+                            (skill.value(forKey: "name") as? String) == officialSkill.name &&
+                            (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
+                        }
+                        
+                        if !skillExists {
+                            let skill = NSManagedObject(entity: skillEntity, insertInto: backgroundContext)
+                            skill.setValue(UUID(), forKey: "id")
+                            skill.setValue(officialSkill.name, forKey: "name")
+                            skill.setValue(officialSkill.difficulty, forKey: "difficulty")
+                            skill.setValue(officialSkill.isSequence, forKey: "isSequence")
+                            skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
+                            skill.setValue(sectionInContext, forKey: "section")
+                            
+                            skills.add(skill)
+                            addedCount += 1
+                        }
+                    }
+                    
+                    try backgroundContext.save()
+                    
+                    DispatchQueue.main.async {
+                        if addedCount == 0 {
+                            self.errorMessage = "No new skills added - all official skills already exist in this section"
+                        } else {
+                            self.errorMessage = nil // Clear any previous error
+                        }
+                        self.isLoading = false
+                    }
+                } catch {
+                    DispatchQueue.main.async {
+                        self.errorMessage = "Failed to add all official skills: \(error.localizedDescription)"
+                        self.isLoading = false
+                    }
                 }
             }
-            
-            try context.save()
-            
-            if addedCount == 0 {
-                errorMessage = "No new skills added - all official skills already exist in this section"
-            } else {
-                errorMessage = nil // Clear any previous error
-            }
-        } catch {
-            errorMessage = "Failed to add all official skills: \(error.localizedDescription)"
         }
     }
     
@@ -356,6 +420,70 @@ class SkillViewModel: ObservableObject {
         guard let isSequence = skill.value(forKey: "isSequence") as? Bool, isSequence,
               let sequenceSkills = skill.value(forKey: "sequenceSkills") as? String else { return [:] }
         return parseSequenceSkills(sequenceSkills)
+    }
+    
+    /// Get the total number of skill instances (athletes assigned to skills)
+    func getTotalSkillInstances(for skills: [Skill]) -> Int {
+        // Initialize cache once to avoid repeated expensive lookups
+        initializeCacheIfNeeded()
+        
+        // If cache is not ready yet, fall back to counting all athletes
+        guard cacheInitialized else {
+            return skills.reduce(0) { total, skill in
+                return total + (skill.athletes?.count ?? 0)
+            }
+        }
+        
+        return skills.reduce(0) { total, skill in
+            guard let skillName = skill.name else { return total }
+            
+            if stuntSkillCache.contains(skillName) || tossSkillCache.contains(skillName) {
+                // For stunt and toss skills, count participants in the assigned stunt group
+                if let stuntGroup = skill.stuntGroup {
+                    var stuntGroupSize = 0
+                    if stuntGroup.flyer != nil { stuntGroupSize += 1 }
+                    if stuntGroup.spotter != nil { stuntGroupSize += 1 }
+                    if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
+                    if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
+                    if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
+                    return total + stuntGroupSize
+                }
+                return total
+            } else {
+                // For individual skills (tumbling, jumps), count assigned athletes
+                return total + (skill.athletes?.count ?? 0)
+            }
+        }
+    }
+    
+    /// Get the number of skill instances for a single skill
+    func getSkillInstances(for skill: Skill) -> Int {
+        guard let skillName = skill.name else { return 0 }
+        
+        // Initialize cache once to avoid repeated expensive lookups
+        initializeCacheIfNeeded()
+        
+        // If cache is not ready yet, fall back to counting athletes
+        guard cacheInitialized else {
+            return skill.athletes?.count ?? 0
+        }
+        
+        if stuntSkillCache.contains(skillName) || tossSkillCache.contains(skillName) {
+            // For stunt and toss skills, count participants in the assigned stunt group
+            if let stuntGroup = skill.stuntGroup {
+                var stuntGroupSize = 0
+                if stuntGroup.flyer != nil { stuntGroupSize += 1 }
+                if stuntGroup.spotter != nil { stuntGroupSize += 1 }
+                if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
+                if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
+                if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
+                return stuntGroupSize
+            }
+            return 0
+        } else {
+            // For individual skills (tumbling, jumps), count assigned athletes
+            return skill.athletes?.count ?? 0
+        }
     }
     
     private func parseSequenceSkills(_ sequenceSkills: String) -> [String: Int] {

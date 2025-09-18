@@ -36,10 +36,17 @@ struct RoutineOverviewView: View {
         return sections
     }
     
-    // Summary statistics
+    // Summary statistics - cached to avoid repeated calculations
     private var totalSkills: Int { skills.count }
-    private var assignedSkills: Int { skills.filter { isSkillAssigned($0) }.count }
-    private var unassignedSkills: Int { totalSkills - assignedSkills }
+    private var totalSkillInstances: Int { 
+        skillViewModel.getTotalSkillInstances(for: Array(skills))
+    }
+    private var assignedSkills: Int { 
+        skills.filter { isSkillAssigned($0) }.count 
+    }
+    private var unassignedSkills: Int { 
+        totalSkills - assignedSkills 
+    }
     
     var body: some View {
         ScrollView {
@@ -51,7 +58,8 @@ struct RoutineOverviewView: View {
                         .fontWeight(.bold)
                     
                     HStack(spacing: 20) {
-                        StatCard(title: "Total Skills", value: "\(totalSkills)", color: .blue)
+                        StatCard(title: "Skill Types", value: "\(totalSkills)", color: .blue)
+                        StatCard(title: "Skill Instances", value: "\(totalSkillInstances)", color: .purple)
                         StatCard(title: "Assigned", value: "\(assignedSkills)", color: .green)
                         StatCard(title: "Unassigned", value: "\(unassignedSkills)", color: .orange)
                     }
@@ -136,6 +144,10 @@ struct SectionCard: View {
         }.count
     }
     
+    private var skillInstancesCount: Int {
+        skillViewModel.getTotalSkillInstances(for: skills)
+    }
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -144,7 +156,7 @@ struct SectionCard: View {
                         .font(.headline)
                         .fontWeight(.semibold)
                     
-                    Text("\(assignedSkillsCount)/\(skills.count) assigned")
+                    Text("\(assignedSkillsCount)/\(skills.count) assigned • \(skillInstancesCount) instances")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -201,11 +213,22 @@ struct SkillChipView: View {
         return !(skill.athletes?.allObjects.isEmpty ?? true)
     }
     
+    private var skillInstances: Int {
+        skillViewModel.getSkillInstances(for: skill)
+    }
+    
     var body: some View {
         HStack(spacing: 4) {
             Text(skill.name ?? "Unknown")
                 .font(.caption)
                 .lineLimit(1)
+            
+            if skillInstances > 0 {
+                Text("(\(skillInstances))")
+                    .font(.caption2)
+                    .foregroundColor(.blue)
+                    .fontWeight(.semibold)
+            }
             
             if let difficulty = skill.difficulty {
                 Text(difficulty)

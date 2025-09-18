@@ -1,11 +1,16 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var teamViewModel = TeamViewModel()
+    @StateObject private var selectionService = TeamSelectionService.shared
     
     var body: some View {
-        TeamListFocusedView()
-            .environmentObject(teamViewModel)
+        Group {
+            if let selectedTeam = selectionService.selectedTeam {
+                TeamWorkspaceView(team: selectedTeam)
+            } else {
+                TeamSelectionView()
+            }
+        }
     }
 }
 

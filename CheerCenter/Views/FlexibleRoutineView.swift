@@ -169,13 +169,13 @@ struct FlexibleRoutineView: View {
                 }
             }
         }
-        .onChange(of: showingEditSkill) { isPresented in
-            if isPresented {
+        .onChange(of: showingEditSkill) { oldValue, newValue in
+            if newValue {
                 print("DEBUG: Edit sheet opening, skillToEdit: \(skillToEdit?.name ?? "nil")")
             }
         }
-        .onChange(of: showingAthleteAssignment) { isPresented in
-            if isPresented {
+        .onChange(of: showingAthleteAssignment) { oldValue, newValue in
+            if newValue {
                 print("DEBUG: Athlete assignment sheet opening, skillToAssign: \(skillToAssign?.name ?? "nil")")
             }
         }

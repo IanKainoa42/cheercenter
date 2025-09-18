@@ -13,30 +13,43 @@ struct RoutineScoringView: View {
     
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(spacing: 20) {
-                    // Overall Score Header
-                    if let score = scoringEngine.currentScore {
-                        OverallScoreCard(score: score)
+            if scoringEngine.isInitialized {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        // Overall Score Header
+                        if let score = scoringEngine.currentScore {
+                            OverallScoreCard(score: score)
+                        }
+                        
+                        // Category Breakdown
+                        if let score = scoringEngine.currentScore {
+                            CategoryBreakdownView(score: score, teamSize: teamSize)
+                        }
+                        
+                        // Coaching Guidance
+                        CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
                     }
-                    
-                    // Category Breakdown
-                    if let score = scoringEngine.currentScore {
-                        CategoryBreakdownView(score: score, teamSize: teamSize)
-                    }
-                    
-                    // Coaching Guidance
-                    CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
+                    .padding()
+                    .environmentObject(scoringEngine)
                 }
-                .padding()
-                .environmentObject(scoringEngine)
-            }
-            .navigationTitle("Routine Scoring")
-            .onAppear {
-                scoringEngine.scoreRoutine(for: team)
-            }
-            .refreshable {
-                scoringEngine.scoreRoutine(for: team)
+                .navigationTitle("Routine Scoring")
+                .onAppear {
+                    scoringEngine.scoreRoutine(for: team)
+                }
+                .refreshable {
+                    scoringEngine.scoreRoutine(for: team)
+                }
+            } else {
+                VStack(spacing: 20) {
+                    ProgressView()
+                        .scaleEffect(1.5)
+                    
+                    Text("Loading scoring engine...")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .navigationTitle("Routine Scoring")
             }
         }
     }

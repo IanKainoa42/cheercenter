@@ -6,71 +6,81 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		1F8800312E6BCF4800B116C1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1F477C6B2E6BCF4600B116C1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1F477C722E6BCF4700B116C1;
+			remoteInfo = CheerCenter;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-            1F477C732E6BCF4700B116C1 /* CheerCenter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CheerCenter.app; sourceTree = BUILT_PRODUCTS_DIR; };
-            1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CheerCenterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F477C732E6BCF4700B116C1 /* CheerCenter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CheerCenter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CheerCenterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-            1F477C752E6BCF4700B116C1 /* CheerCenter */ = {
-                        isa = PBXFileSystemSynchronizedRootGroup;
-                        path = CheerCenter;
-                        sourceTree = "<group>";
-                };
-            1F8800202E6BCF4800B116C1 /* CheerCenterTests */ = {
-                        isa = PBXFileSystemSynchronizedRootGroup;
-                        path = CheerCenterTests;
-                        sourceTree = "<group>";
-                };
+		1F477C752E6BCF4700B116C1 /* CheerCenter */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CheerCenter;
+			sourceTree = "<group>";
+		};
+		1F8800202E6BCF4800B116C1 /* CheerCenterTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CheerCenterTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-                1F477C702E6BCF4700B116C1 /* Frameworks */ = {
-                        isa = PBXFrameworksBuildPhase;
-                        buildActionMask = 2147483647;
-                        files = (
-                        );
-                        runOnlyForDeploymentPostprocessing = 0;
-                };
-                1F8800022E6BCF4800B116C1 /* Frameworks */ = {
-                        isa = PBXFrameworksBuildPhase;
-                        buildActionMask = 2147483647;
-                        files = (
-                        );
-                        runOnlyForDeploymentPostprocessing = 0;
-                };
+		1F477C702E6BCF4700B116C1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1F8800022E6BCF4800B116C1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-                1F477C6A2E6BCF4600B116C1 = {
-                        isa = PBXGroup;
-                        children = (
-                                1F477C752E6BCF4700B116C1 /* CheerCenter */,
-                                1F8800202E6BCF4800B116C1 /* CheerCenterTests */,
-                                1F477C742E6BCF4700B116C1 /* Products */,
-                        );
-                        sourceTree = "<group>";
-                };
-                1F477C742E6BCF4700B116C1 /* Products */ = {
-                        isa = PBXGroup;
-                        children = (
-                                1F477C732E6BCF4700B116C1 /* CheerCenter.app */,
-                                1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */,
-                        );
-                        name = Products;
-                        sourceTree = "<group>";
-                };
+		1F477C6A2E6BCF4600B116C1 = {
+			isa = PBXGroup;
+			children = (
+				1F477C752E6BCF4700B116C1 /* CheerCenter */,
+				1F8800202E6BCF4800B116C1 /* CheerCenterTests */,
+				1F477C742E6BCF4700B116C1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1F477C742E6BCF4700B116C1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1F477C732E6BCF4700B116C1 /* CheerCenter.app */,
+				1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-                1F477C722E6BCF4700B116C1 /* CheerCenter */ = {
-                        isa = PBXNativeTarget;
-                        buildConfigurationList = 1F477C832E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenter" */;
-                        buildPhases = (
-                                1F477C6F2E6BCF4700B116C1 /* Sources */,
-                                1F477C702E6BCF4700B116C1 /* Frameworks */,
-                                1F477C712E6BCF4700B116C1 /* Resources */,
-                        );
+		1F477C722E6BCF4700B116C1 /* CheerCenter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F477C832E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenter" */;
+			buildPhases = (
+				1F477C6F2E6BCF4700B116C1 /* Sources */,
+				1F477C702E6BCF4700B116C1 /* Frameworks */,
+				1F477C712E6BCF4700B116C1 /* Resources */,
+			);
 			buildRules = (
 			);
 			dependencies = (
@@ -82,31 +92,31 @@
 			packageProductDependencies = (
 			);
 			productName = CheerCenter;
-                        productReference = 1F477C732E6BCF4700B116C1 /* CheerCenter.app */;
-                        productType = "com.apple.product-type.application";
-                };
-                1F8800002E6BCF4800B116C1 /* CheerCenterTests */ = {
-                        isa = PBXNativeTarget;
-                        buildConfigurationList = 1F8800102E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenterTests" */;
-                        buildPhases = (
-                                1F8800012E6BCF4800B116C1 /* Sources */,
-                                1F8800022E6BCF4800B116C1 /* Frameworks */,
-                        );
-                        buildRules = (
-                        );
-                        dependencies = (
-                                1F8800302E6BCF4800B116C1 /* PBXTargetDependency */,
-                        );
-                        fileSystemSynchronizedGroups = (
-                                1F8800202E6BCF4800B116C1 /* CheerCenterTests */,
-                        );
-                        name = CheerCenterTests;
-                        packageProductDependencies = (
-                        );
-                        productName = CheerCenterTests;
-                        productReference = 1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */;
-                        productType = "com.apple.product-type.bundle.unit-test";
-                };
+			productReference = 1F477C732E6BCF4700B116C1 /* CheerCenter.app */;
+			productType = "com.apple.product-type.application";
+		};
+		1F8800002E6BCF4800B116C1 /* CheerCenterTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F8800102E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenterTests" */;
+			buildPhases = (
+				1F8800012E6BCF4800B116C1 /* Sources */,
+				1F8800022E6BCF4800B116C1 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1F8800302E6BCF4800B116C1 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1F8800202E6BCF4800B116C1 /* CheerCenterTests */,
+			);
+			name = CheerCenterTests;
+			packageProductDependencies = (
+			);
+			productName = CheerCenterTests;
+			productReference = 1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -116,15 +126,15 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1640;
 				LastUpgradeCheck = 2600;
-                                TargetAttributes = {
-                                        1F477C722E6BCF4700B116C1 = {
-                                                CreatedOnToolsVersion = 16.4;
-                                        };
-                                        1F8800002E6BCF4800B116C1 = {
-                                                CreatedOnToolsVersion = 16.4;
-                                                TestTargetID = 1F477C722E6BCF4700B116C1;
-                                        };
-                                };
+				TargetAttributes = {
+					1F477C722E6BCF4700B116C1 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					1F8800002E6BCF4800B116C1 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 1F477C722E6BCF4700B116C1;
+					};
+				};
 			};
 			buildConfigurationList = 1F477C6E2E6BCF4600B116C1 /* Build configuration list for PBXProject "CheerCenter" */;
 			developmentRegion = en;
@@ -139,10 +149,10 @@
 			productRefGroup = 1F477C742E6BCF4700B116C1 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-                        targets = (
-                                1F477C722E6BCF4700B116C1 /* CheerCenter */,
-                                1F8800002E6BCF4800B116C1 /* CheerCenterTests */,
-                        );
+			targets = (
+				1F477C722E6BCF4700B116C1 /* CheerCenter */,
+				1F8800002E6BCF4800B116C1 /* CheerCenterTests */,
+			);
 		};
 /* End PBXProject section */
 
@@ -156,39 +166,29 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXContainerItemProxy section */
-                1F8800312E6BCF4800B116C1 /* PBXContainerItemProxy */ = {
-                        isa = PBXContainerItemProxy;
-                        containerPortal = 1F477C6B2E6BCF4600B116C1 /* Project object */;
-                        proxyType = 1;
-                        remoteGlobalIDString = 1F477C722E6BCF4700B116C1;
-                        remoteInfo = CheerCenter;
-                };
-/* End PBXContainerItemProxy section */
-
 /* Begin PBXSourcesBuildPhase section */
-                1F477C6F2E6BCF4700B116C1 /* Sources */ = {
-                        isa = PBXSourcesBuildPhase;
-                        buildActionMask = 2147483647;
-                        files = (
-                        );
-                        runOnlyForDeploymentPostprocessing = 0;
-                };
-                1F8800012E6BCF4800B116C1 /* Sources */ = {
-                        isa = PBXSourcesBuildPhase;
-                        buildActionMask = 2147483647;
-                        files = (
-                        );
-                        runOnlyForDeploymentPostprocessing = 0;
-                };
+		1F477C6F2E6BCF4700B116C1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1F8800012E6BCF4800B116C1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-                1F8800302E6BCF4800B116C1 /* PBXTargetDependency */ = {
-                        isa = PBXTargetDependency;
-                        target = 1F477C722E6BCF4700B116C1 /* CheerCenter */;
-                        targetProxy = 1F8800312E6BCF4800B116C1 /* PBXContainerItemProxy */;
-                };
+		1F8800302E6BCF4800B116C1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1F477C722E6BCF4700B116C1 /* CheerCenter */;
+			targetProxy = 1F8800312E6BCF4800B116C1 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -343,11 +343,11 @@
 			};
 			name = Debug;
 		};
-                1F477C852E6BCF4800B116C1 /* Release */ = {
-                        isa = XCBuildConfiguration;
-                        buildSettings = {
-                                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-                                ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+		1F477C852E6BCF4800B116C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = WC46K49VFA;
@@ -366,58 +366,58 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.IanRichardson.CheerCenter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-                                SWIFT_VERSION = 5.0;
-                                TARGETED_DEVICE_FAMILY = "1,2";
-                        };
-                        name = Release;
-                };
-                1F8800112E6BCF4800B116C1 /* Debug */ = {
-                        isa = XCBuildConfiguration;
-                        buildSettings = {
-                                BUNDLE_LOADER = "$(TEST_HOST)";
-                                CODE_SIGN_STYLE = Automatic;
-                                CURRENT_PROJECT_VERSION = 1;
-                                DEVELOPMENT_TEAM = WC46K49VFA;
-                                GENERATE_INFOPLIST_FILE = YES;
-                                IPHONEOS_DEPLOYMENT_TARGET = 18.5;
-                                LD_RUNPATH_SEARCH_PATHS = (
-                                        "$(inherited)",
-                                        "@executable_path/Frameworks",
-                                        "@loader_path/Frameworks",
-                                );
-                                MARKETING_VERSION = 1.0;
-                                PRODUCT_BUNDLE_IDENTIFIER = com.IanRichardson.CheerCenterTests;
-                                PRODUCT_NAME = "$(TARGET_NAME)";
-                                SWIFT_VERSION = 5.0;
-                                TARGETED_DEVICE_FAMILY = "1,2";
-                                TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CheerCenter.app/CheerCenter";
-                        };
-                        name = Debug;
-                };
-                1F8800122E6BCF4800B116C1 /* Release */ = {
-                        isa = XCBuildConfiguration;
-                        buildSettings = {
-                                BUNDLE_LOADER = "$(TEST_HOST)";
-                                CODE_SIGN_STYLE = Automatic;
-                                CURRENT_PROJECT_VERSION = 1;
-                                DEVELOPMENT_TEAM = WC46K49VFA;
-                                GENERATE_INFOPLIST_FILE = YES;
-                                IPHONEOS_DEPLOYMENT_TARGET = 18.5;
-                                LD_RUNPATH_SEARCH_PATHS = (
-                                        "$(inherited)",
-                                        "@executable_path/Frameworks",
-                                        "@loader_path/Frameworks",
-                                );
-                                MARKETING_VERSION = 1.0;
-                                PRODUCT_BUNDLE_IDENTIFIER = com.IanRichardson.CheerCenterTests;
-                                PRODUCT_NAME = "$(TARGET_NAME)";
-                                SWIFT_COMPILATION_MODE = wholemodule;
-                                SWIFT_VERSION = 5.0;
-                                TARGETED_DEVICE_FAMILY = "1,2";
-                                TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CheerCenter.app/CheerCenter";
-                        };
-                        name = Release;
-                };
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1F8800112E6BCF4800B116C1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WC46K49VFA;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.IanRichardson.CheerCenterTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CheerCenter.app/CheerCenter";
+			};
+			name = Debug;
+		};
+		1F8800122E6BCF4800B116C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WC46K49VFA;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.IanRichardson.CheerCenterTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CheerCenter.app/CheerCenter";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -430,24 +430,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-                1F477C832E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenter" */ = {
-                        isa = XCConfigurationList;
-                        buildConfigurations = (
-                                1F477C842E6BCF4800B116C1 /* Debug */,
-                                1F477C852E6BCF4800B116C1 /* Release */,
-                        );
-                        defaultConfigurationIsVisible = 0;
-                        defaultConfigurationName = Release;
-                };
-                1F8800102E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenterTests" */ = {
-                        isa = XCConfigurationList;
-                        buildConfigurations = (
-                                1F8800112E6BCF4800B116C1 /* Debug */,
-                                1F8800122E6BCF4800B116C1 /* Release */,
-                        );
-                        defaultConfigurationIsVisible = 0;
-                        defaultConfigurationName = Release;
-                };
+		1F477C832E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F477C842E6BCF4800B116C1 /* Debug */,
+				1F477C852E6BCF4800B116C1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1F8800102E6BCF4800B116C1 /* Build configuration list for PBXNativeTarget "CheerCenterTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F8800112E6BCF4800B116C1 /* Debug */,
+				1F8800122E6BCF4800B116C1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 	};
 	rootObject = 1F477C6B2E6BCF4600B116C1 /* Project object */;

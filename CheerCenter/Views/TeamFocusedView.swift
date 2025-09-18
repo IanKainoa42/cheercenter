@@ -7,16 +7,14 @@ struct TeamFocusedView: View {
     let team: Team
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var stuntGroupViewModel = StuntGroupViewModel()
+    @StateObject private var skillViewModel = SkillViewModel()
     
-    @FetchRequest private var athletes: FetchedResults<Athlete>
+    // Lazy-loaded athletes - only fetch when Athletes tab is accessed
+    @State private var athletes: [Athlete] = []
+    @State private var athletesLoaded = false
     
     init(team: Team) {
         self.team = team
-        // Only fetch athletes for this specific team - no other data loaded
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
-            predicate: NSPredicate(format: "team == %@", team)
-        )
         // Set the team immediately in the view models
         self._athleteViewModel = StateObject(wrappedValue: {
             let vm = AthleteViewModel()
@@ -28,6 +26,28 @@ struct TeamFocusedView: View {
             vm.setTeam(team)
             return vm
         }())
+    }
+    
+    private func loadAthletesIfNeeded() {
+        guard !athletesLoaded else { return }
+        athletesLoaded = true
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            // Fetch athletes in background
+            let context = PersistenceController.shared.container.viewContext
+            let request = NSFetchRequest<Athlete>(entityName: "Athlete")
+            request.predicate = NSPredicate(format: "team == %@", team)
+            request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+            
+            do {
+                let fetchedAthletes = try context.fetch(request)
+                DispatchQueue.main.async {
+                    self.athletes = fetchedAthletes
+                }
+            } catch {
+                print("Failed to fetch athletes: \(error)")
+            }
+        }
     }
     
     var body: some View {
@@ -42,7 +62,7 @@ struct TeamFocusedView: View {
                     }
                     .listSectionSeparator(.hidden)
 
-                    if athletes.isEmpty {
+                    if athletes.isEmpty && athletesLoaded {
                         SwiftUI.Section {
                             EmptyStateView(
                                 systemImage: "person.3",
@@ -53,6 +73,21 @@ struct TeamFocusedView: View {
                                 athleteViewModel.prepareForAddAthlete()
                                 athleteViewModel.showingAddAthlete = true
                             }
+                        }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listSectionSeparator(.hidden)
+                    } else if !athletesLoaded {
+                        SwiftUI.Section {
+                            HStack {
+                                ProgressView()
+                                    .scaleEffect(0.8)
+                                Text("Loading athletes...")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding()
                         }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -82,6 +117,9 @@ struct TeamFocusedView: View {
                     AddAthleteView(team: team)
                         .environmentObject(athleteViewModel)
                 }
+                .onAppear {
+                    loadAthletesIfNeeded()
+                }
             }
             .tabItem {
                 Image(systemName: "person.3")
@@ -91,6 +129,7 @@ struct TeamFocusedView: View {
             // Routine Tab
             NavigationStack {
                 RoutineListView(team: team)
+                    .environmentObject(skillViewModel)
             }
                 .tabItem {
                     Image(systemName: "list.bullet.rectangle")
