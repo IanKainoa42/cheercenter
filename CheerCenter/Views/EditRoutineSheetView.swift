@@ -135,7 +135,7 @@ struct EditRoutineSheetView: View {
         do {
             try viewContext.save()
         } catch {
-            print("Failed to delete skills: \(error)")
+            // Failed to delete skills: \(error)
         }
     }
 }

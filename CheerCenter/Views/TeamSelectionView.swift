@@ -61,8 +61,14 @@ struct TeamSelectionView: View {
             }
             .sheet(isPresented: $teamViewModel.showingEditTeam) {
                 if let editingTeam = teamViewModel.editingTeam {
-                    EditTeamView()
-                        .environmentObject(teamViewModel)
+                    GenericFormView.teamForm(existingTeam: editingTeam) {
+                        teamViewModel.showingEditTeam = false
+                        teamViewModel.editingTeam = nil
+                    } onCancel: {
+                        teamViewModel.showingEditTeam = false
+                        teamViewModel.editingTeam = nil
+                    }
+                    .environmentObject(teamViewModel)
                 }
             }
             .fullScreenCover(item: $selectionService.selectedTeam) { team in

@@ -118,9 +118,9 @@ struct PracticeSessionDetailView: View {
                         performances: performances(for: skill),
                         saveAction: saveChanges,
                         openAssignment: {
-                            print("DEBUG: Setting selectedSkillForAssignment to: \(skill.name ?? "Unknown")")
+                            // Setting selectedSkillForAssignment
                             selectedSkillForAssignment = skill
-                            print("DEBUG: selectedSkillForAssignment is now: \(selectedSkillForAssignment?.name ?? "nil")")
+                            // selectedSkillForAssignment updated
                             showingAssignmentSheet = true
                         }
                     )
@@ -200,9 +200,9 @@ struct PracticeSessionDetailView: View {
             .onChange(of: showingAssignmentSheet) { oldValue, newValue in
                 if newValue {
                     if let skill = selectedSkillForAssignment {
-                        print("DEBUG: Sheet opening with skill: \(skill.name ?? "Unknown")")
+                        // Sheet opening with skill
                     } else {
-                        print("DEBUG: Sheet opening but selectedSkillForAssignment is nil")
+                        // Sheet opening but selectedSkillForAssignment is nil
                     }
                 }
             }
@@ -362,7 +362,7 @@ struct PracticeSessionDetailView: View {
         do {
             try viewContext.save()
         } catch {
-            print("Failed to save practice session detail: \(error)")
+            // Failed to save practice session detail: \(error)
         }
     }
 

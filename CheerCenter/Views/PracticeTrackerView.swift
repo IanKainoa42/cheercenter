@@ -149,7 +149,7 @@ struct PracticeTrackerView: View {
                         showingSessionDetail = true
                     }
                 } catch {
-                    print("Failed to fetch new session: \(error)")
+                    // Failed to fetch new session: \(error)
                 }
             }
             .onChange(of: sessions.count) {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct ModalFormContainer<Content: View>: View {
+public struct ModalFormContainer<Content: View>: View {
     let title: String
     let primaryButtonTitle: String
     var primaryButtonDisabled: Bool = false
@@ -13,7 +13,7 @@ struct ModalFormContainer<Content: View>: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    init(
+    public init(
         title: String,
         primaryButtonTitle: String,
         primaryButtonDisabled: Bool = false,
@@ -35,7 +35,7 @@ struct ModalFormContainer<Content: View>: View {
         self.content = content()
     }
 
-    var body: some View {
+    public var body: some View {
         NavigationStack {
             Form(content: {
                 if isProcessing {

@@ -1,9 +1,5 @@
 import SwiftUI
 import CoreData
-import Foundation
-#if canImport(UIKit)
-import UIKit
-#endif
 
 struct RoutineListView: View {
     let team: Team
@@ -152,10 +148,10 @@ struct RoutineListView: View {
                             Spacer()
                             
                             VStack(alignment: .trailing, spacing: 4) {
-                                Text("Total Instances")
+                                Text("Total Attempts")
                                     .font(.headline)
                                     .foregroundColor(.primary)
-                                Text("\(totalSkillInstances) athletes performing")
+                                Text("\(totalSkillInstances) skill attempts")
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }

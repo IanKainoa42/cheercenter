@@ -42,13 +42,11 @@ class TeamSelectionService: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        let teamObjectID = team.objectID
+        DispatchQueue.main.async { [weak self] in
             let teamData = TeamData(team: team)
-            
-            DispatchQueue.main.async {
-                self?.teamDataCache[team.objectID] = teamData
-                self?.isLoading = false
-            }
+            self?.teamDataCache[teamObjectID] = teamData
+            self?.isLoading = false
         }
     }
 }

@@ -8,11 +8,14 @@ struct SkillAssignmentView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
+    @State private var selectedAthletes: Set<NSManagedObjectID> = []
+    @State private var isMultiSelectMode = false
+    
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
     init(skill: Skill) {
         self.skill = skill
-        print("DEBUG: SkillAssignmentView init with skill: \(skill.name ?? "Unknown")")
+        // SkillAssignmentView initialized
         // Get all athletes from the same team as this skill's routine
         if let team = skill.routine?.team {
             self._athletes = FetchRequest<Athlete>(
@@ -81,13 +84,31 @@ struct SkillAssignmentView: View {
                         .cornerRadius(8)
                     }
                     
-                    Text("\(getTotalAthletesForSkill(skill)) athletes assigned")
+                    let athleteCount = getTotalAthletesForSkill(skill)
+                    Text("\(athleteCount) athlete\(athleteCount == 1 ? "" : "s") assigned (\(athleteCount) attempt\(athleteCount == 1 ? "" : "s"))")
                         .font(.caption)
                         .foregroundColor(.blue)
                 }
                 .padding()
                 .background(Color(UIColor.systemGray6))
                 .cornerRadius(12)
+                .padding(.horizontal)
+                
+                // Instruction text
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("💡 Tip:")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.orange)
+                    
+                    Text("Assign multiple athletes to a skill to have that skill attempted multiple times. Each athlete assigned = 1 attempt of the skill.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(Color.orange.opacity(0.1))
+                .cornerRadius(8)
                 .padding(.horizontal)
                 
                 // Athletes List
@@ -113,19 +134,72 @@ struct SkillAssignmentView: View {
                     .padding(.vertical, 48)
                     .padding(.horizontal)
                 } else {
+                    // Multi-selection controls
+                    VStack(spacing: 12) {
+                        HStack {
+                            Button(isMultiSelectMode ? "Cancel" : "Select Multiple") {
+                                isMultiSelectMode.toggle()
+                                if !isMultiSelectMode {
+                                    selectedAthletes.removeAll()
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .foregroundColor(.blue)
+                            
+                            Spacer()
+                            
+                            if isMultiSelectMode {
+                                HStack(spacing: 12) {
+                                    Button("Select All") {
+                                        selectedAthletes = Set(athletes.map { $0.objectID })
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .foregroundColor(.green)
+                                    
+                                    Button("Deselect All") {
+                                        selectedAthletes.removeAll()
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .foregroundColor(.orange)
+                                    
+                                    Button("Assign Selected") {
+                                        assignSelectedAthletes()
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .disabled(selectedAthletes.isEmpty)
+                                }
+                            }
+                        }
+                        .padding(.horizontal)
+                        
+                        if isMultiSelectMode && !selectedAthletes.isEmpty {
+                            Text("\(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s") selected")
+                                .font(.caption)
+                                .foregroundColor(.blue)
+                                .padding(.horizontal)
+                        }
+                    }
+                    
                     List {
                         ForEach(athletes, id: \.id) { athlete in
                             HStack {
-                                Image(systemName: skillViewModel.isAthleteAssigned(athlete, to: skill) ? "checkmark.circle.fill" : "circle")
-                                    .font(.title2)
-                                    .foregroundColor(skillViewModel.isAthleteAssigned(athlete, to: skill) ? .green : .gray)
+                                // Selection indicator
+                                if isMultiSelectMode {
+                                    Image(systemName: selectedAthletes.contains(athlete.objectID) ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2)
+                                        .foregroundColor(selectedAthletes.contains(athlete.objectID) ? .blue : .gray)
+                                } else {
+                                    Image(systemName: skillViewModel.isAthleteAssigned(athlete, to: skill) ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2)
+                                        .foregroundColor(skillViewModel.isAthleteAssigned(athlete, to: skill) ? .green : .gray)
+                                }
                                 
                                 Text(athlete.name ?? "Unnamed Athlete")
                                     .font(.body)
                                 
                                 Spacer()
                                 
-                                if skillViewModel.isAthleteAssigned(athlete, to: skill) {
+                                if !isMultiSelectMode && skillViewModel.isAthleteAssigned(athlete, to: skill) {
                                     Text("Assigned")
                                         .font(.caption)
                                         .foregroundColor(.green)
@@ -137,10 +211,14 @@ struct SkillAssignmentView: View {
                             }
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                if skillViewModel.isAthleteAssigned(athlete, to: skill) {
-                                    skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
+                                if isMultiSelectMode {
+                                    toggleAthleteSelection(athlete)
                                 } else {
-                                    skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
+                                    if skillViewModel.isAthleteAssigned(athlete, to: skill) {
+                                        skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
+                                    } else {
+                                        skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
+                                    }
                                 }
                             }
                         }
@@ -162,6 +240,21 @@ struct SkillAssignmentView: View {
     
     private func getTotalAthletesForSkill(_ skill: Skill) -> Int {
         return skill.athletes?.count ?? 0
+    }
+    
+    private func toggleAthleteSelection(_ athlete: Athlete) {
+        if selectedAthletes.contains(athlete.objectID) {
+            selectedAthletes.remove(athlete.objectID)
+        } else {
+            selectedAthletes.insert(athlete.objectID)
+        }
+    }
+    
+    private func assignSelectedAthletes() {
+        let athletesToAssign = athletes.filter { selectedAthletes.contains($0.objectID) }
+        skillViewModel.bulkAssignAthletes(athletesToAssign, to: [skill], context: viewContext)
+        selectedAthletes.removeAll()
+        isMultiSelectMode = false
     }
 
 #Preview {

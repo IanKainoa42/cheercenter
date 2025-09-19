@@ -224,7 +224,7 @@ struct SkillChipView: View {
                 .lineLimit(1)
             
             if skillInstances > 0 {
-                Text("(\(skillInstances))")
+                Text("(\(skillInstances) attempt\(skillInstances == 1 ? "" : "s"))")
                     .font(.caption2)
                     .foregroundColor(.blue)
                     .fontWeight(.semibold)

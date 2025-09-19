@@ -1,9 +1,5 @@
 import SwiftUI
 import CoreData
-#if canImport(UIKit)
-import UIKit
-#endif
-// Import debugLog function
 import Foundation
 
 

@@ -33,7 +33,7 @@ class FlexibleSkillService {
             try context.save()
             return skill
         } catch {
-            print("❌ Failed to add skill: \(error)")
+            // Failed to add skill: \(error)
             return nil
         }
     }
@@ -48,7 +48,7 @@ class FlexibleSkillService {
         do {
             try context.save()
         } catch {
-            print("❌ Failed to move skill: \(error)")
+            // Failed to move skill: \(error)
         }
     }
     
@@ -66,7 +66,7 @@ class FlexibleSkillService {
         do {
             try context.save()
         } catch {
-            print("❌ Failed to reorder sections: \(error)")
+            // Failed to reorder sections: \(error)
         }
     }
     
@@ -95,7 +95,7 @@ class FlexibleSkillService {
     func createSection(named sectionName: String, in routine: Routine) {
         // Sections are created implicitly when skills are added
         // This method exists for API compatibility
-        print("📝 Section '\(sectionName)' will be created when first skill is added")
+        // Section '\(sectionName)' will be created when first skill is added
     }
     
     /// Delete a section by removing all skills in that section
@@ -111,7 +111,7 @@ class FlexibleSkillService {
         do {
             try context.save()
         } catch {
-            print("❌ Failed to delete section: \(error)")
+            // Failed to delete section: \(error)
         }
     }
     

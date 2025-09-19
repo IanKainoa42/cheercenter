@@ -76,7 +76,7 @@ struct PersistenceController {
         self.loadPersistentStoreWithErrorHandling()
         
         // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
-        print("Core Data loaded, checking for preset data...")
+        // Core Data loaded, checking for preset data
         
         // Delay the preset data creation to avoid blocking startup
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5) { [container] in
@@ -88,18 +88,18 @@ struct PersistenceController {
     private func loadPersistentStoreWithErrorHandling() {
         container.loadPersistentStores { (storeDescription, error) in
             if let error = error as NSError? {
-                print("Core Data error: \(error), \(error.userInfo)")
+                // Core Data error: \(error), \(error.userInfo)
                 
                 // Check if this is a migration error
                 if error.code == 134110 { // Migration error
-                    print("Migration error detected! Attempting to recover by resetting database...")
+                    // Migration error detected! Attempting to recover by resetting database
                     // Delete the database files and try again
                     if self.resetDatabaseFiles(storeDescription: storeDescription) {
-                        print("Database files reset successfully. Reloading...")
+                        // Database files reset successfully. Reloading
                         // Try loading again after reset
                         self.container.loadPersistentStores { (newStoreDescription, newError) in
                             if let newError = newError {
-                                print("❌ Failed to recreate database after reset: \(newError)")
+                                // Failed to recreate database after reset: \(newError)
                                 NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                                     "reason": "migration_recovery_failed",
                                     "error": newError.localizedDescription
@@ -118,7 +118,7 @@ struct PersistenceController {
                     }
                 } else {
                     // For other errors, still fatal error in development
-                    print("Fatal Core Data error: \(error)")
+                    // Fatal Core Data error: \(error)
                     NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                         "reason": "load_failed",
                         "error": error.localizedDescription
@@ -131,56 +131,56 @@ struct PersistenceController {
     
     /// Attempt to switch to an in-memory store so the app remains usable
     private func fallbackToInMemoryStore() {
-        print("⚠️ Falling back to in-memory Core Data store")
+        // Falling back to in-memory Core Data store
         let description = NSPersistentStoreDescription()
         description.type = NSInMemoryStoreType
         container.persistentStoreDescriptions = [description]
         container.loadPersistentStores { (_, error) in
             if let error = error {
-                print("❌ Failed to load in-memory store: \(error)")
+                // Failed to load in-memory store: \(error)
                 NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                     "reason": "in_memory_failed",
                     "error": error.localizedDescription
                 ])
             } else {
-                print("✅ In-memory Core Data store loaded")
+                // In-memory Core Data store loaded
             }
         }
     }
 
     private func resetDatabaseFiles(storeDescription: NSPersistentStoreDescription) -> Bool {
         guard let storeURL = storeDescription.url else {
-            print("No store URL found for migration error handling")
+            // No store URL found for migration error handling
             return false
         }
         
-        print("Deleting database files at: \(storeURL)")
+        // Deleting database files at: \(storeURL)
         let fileManager = FileManager.default
         
         do {
             // Remove main database file
             if fileManager.fileExists(atPath: storeURL.path) {
                 try fileManager.removeItem(at: storeURL)
-                print("✅ Deleted main database file")
+                // Deleted main database file
             }
             
             // Remove WAL file (Write Ahead Logging)
             let walURL = storeURL.appendingPathExtension("wal")
             if fileManager.fileExists(atPath: walURL.path) {
                 try fileManager.removeItem(at: walURL)
-                print("✅ Deleted WAL file")
+                // Deleted WAL file
             }
             
             // Remove SHM file (Shared Memory)
             let shmURL = storeURL.appendingPathExtension("shm")
             if fileManager.fileExists(atPath: shmURL.path) {
                 try fileManager.removeItem(at: shmURL)
-                print("✅ Deleted SHM file")
+                // Deleted SHM file
             }
             
             return true
         } catch {
-            print("❌ Failed to delete database files: \(error)")
+            // Failed to delete database files: \(error)
             return false
         }
     }
@@ -196,15 +196,15 @@ struct PersistenceController {
             do {
                 let existingTeams = try backgroundContext.fetch(teamRequest)
                 if !existingTeams.isEmpty {
-                    print("Teams already exist, skipping preset data creation")
+                    // Teams already exist, skipping preset data creation
                     return // Teams already exist, don't create preset data
                 }
             } catch {
-                print("Error checking for existing teams: \(error)")
+                // Error checking for existing teams: \(error)
                 return
             }
         
-            print("No existing teams found, creating preset data...")
+            // No existing teams found, creating preset data
             
             // Create preset teams and athletes
         let presetTeams = [
@@ -311,19 +311,19 @@ struct PersistenceController {
             
             do {
                 try backgroundContext.save()
-                print("Preset teams and athletes created successfully")
+                // Preset teams and athletes created successfully
                 
                 // Verify the data was saved
                 let verifyRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
                 let savedTeams = try backgroundContext.fetch(verifyRequest)
-                print("Verification: Found \(savedTeams.count) teams after creation")
+                // Verification: Found \(savedTeams.count) teams after creation
                 for team in savedTeams {
                     let name = team.value(forKey: "name") as? String ?? "Unnamed"
                     let athletes = team.value(forKey: "athletes") as? NSSet
-                    print("  - \(name): \(athletes?.count ?? 0) athletes")
+                    // \(name): \(athletes?.count ?? 0) athletes
                 }
             } catch {
-                print("Error creating preset data: \(error)")
+                // Error creating preset data: \(error)
             }
         }
     }

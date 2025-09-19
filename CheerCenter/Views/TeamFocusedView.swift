@@ -1,7 +1,5 @@
 import SwiftUI
 import CoreData
-import Foundation
-import UIKit
 
 struct TeamFocusedView: View {
     let team: Team
@@ -45,7 +43,7 @@ struct TeamFocusedView: View {
                     self.athletes = fetchedAthletes
                 }
             } catch {
-                print("Failed to fetch athletes: \(error)")
+                // Failed to fetch athletes: \(error)
             }
         }
     }

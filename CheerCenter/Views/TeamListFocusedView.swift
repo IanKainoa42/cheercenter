@@ -73,8 +73,16 @@ struct TeamListFocusedView: View {
                     .environmentObject(teamViewModel)
             }
             .sheet(isPresented: $teamViewModel.showingEditTeam) {
-                EditTeamView()
+                if let editingTeam = teamViewModel.editingTeam {
+                    GenericFormView.teamForm(existingTeam: editingTeam) {
+                        teamViewModel.showingEditTeam = false
+                        teamViewModel.editingTeam = nil
+                    } onCancel: {
+                        teamViewModel.showingEditTeam = false
+                        teamViewModel.editingTeam = nil
+                    }
                     .environmentObject(teamViewModel)
+                }
             }
         }
     }
