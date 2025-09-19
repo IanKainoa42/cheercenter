@@ -97,8 +97,10 @@ struct AddRoutineView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Create") {
-                        routineViewModel.addRoutine(to: team, sections: Array(selectedSections))
-                        dismiss()
+                        Task {
+                            await routineViewModel.addRoutine(to: team, sections: Array(selectedSections))
+                            dismiss()
+                        }
                     }
                     .disabled(selectedSections.isEmpty)
                 }

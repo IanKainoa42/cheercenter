@@ -3,16 +3,12 @@ import SwiftUI
 import Foundation
 
 @MainActor
-class TeamViewModel: ObservableObject {
+class TeamViewModel: BaseViewModelImpl {
     @Published var showingAddTeam = false
     @Published var showingEditTeam = false
     @Published var newTeamName = ""
     @Published var selectedLevel = 1
     @Published var editingTeam: Team?
-    @Published var errorMessage: String?
-    @Published var isLoading = false
-
-    private let context = PersistenceController.shared.container.viewContext
 
     let availableLevels = Array(1...7)
 
@@ -28,114 +24,92 @@ class TeamViewModel: ObservableObject {
         editingTeam = nil
         newTeamName = ""
         selectedLevel = availableLevels.first ?? 1
-        errorMessage = nil
-        isLoading = false
+        resetForm()
     }
 
-    func addTeam() {
+    func addTeam() async {
         let name = trimmedTeamName
 
-        guard !name.isEmpty else {
-            errorMessage = "Team name cannot be empty"
+        if let validationError = validateNotEmpty(name, fieldName: "Team name") {
+            setError(validationError)
             return
         }
 
         guard availableLevels.contains(selectedLevel) else {
-            errorMessage = "Team level must be between 1 and 7"
+            setError("Team level must be between 1 and 7")
             return
         }
 
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        let team = Team(context: context)
-        team.id = UUID()
-        team.name = name
-        team.level = Int16(selectedLevel)
-        team.createdDate = Date()
-
-        do {
-            try context.save()
-            resetForm()
-        } catch {
-            errorMessage = "Failed to save team: \(error.localizedDescription)"
-        }
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let team = Team(context: context)
+                team.id = UUID()
+                team.name = name
+                team.level = Int16(self.selectedLevel)
+                team.createdDate = Date()
+                return team
+            },
+            onSuccess: { _ in
+                self.resetForm()
+            }
+        )
     }
     
-    func deleteTeam(_ team: Team) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        context.delete(team)
-
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete team: \(error.localizedDescription)"
-        }
+    func deleteTeam(_ team: Team) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let teamInContext = context.object(with: team.objectID)
+                context.delete(teamInContext)
+                return ()
+            }
+        )
     }
     
     func editTeam(_ team: Team) {
         editingTeam = team
         newTeamName = team.name ?? ""
         selectedLevel = Int(team.level)
-        errorMessage = nil
-        isLoading = false
+        clearError()
         showingEditTeam = true
     }
-    
-    func updateTeam() {
+
+    func updateTeam() async {
         guard let team = editingTeam else {
-            errorMessage = "No team selected for editing"
+            setError("No team selected for editing")
             return
         }
 
         let name = trimmedTeamName
 
-        guard !name.isEmpty else {
-            errorMessage = "Team name cannot be empty"
+        if let validationError = validateNotEmpty(name, fieldName: "Team name") {
+            setError(validationError)
             return
         }
 
         guard availableLevels.contains(selectedLevel) else {
-            errorMessage = "Team level must be between 1 and 7"
+            setError("Team level must be between 1 and 7")
             return
         }
 
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        let teamInContext = context.object(with: team.objectID) as! Team
-        teamInContext.name = name
-        teamInContext.level = Int16(selectedLevel)
-
-        do {
-            try context.save()
-            resetForm()
-        } catch {
-            errorMessage = "Failed to update team: \(error.localizedDescription)"
-        }
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let teamInContext = context.object(with: team.objectID) as! Team
+                teamInContext.name = name
+                teamInContext.level = Int16(self.selectedLevel)
+                return teamInContext
+            },
+            onSuccess: { _ in
+                self.resetForm()
+            }
+        )
     }
     
-    func resetForm() {
+    override func resetForm() {
+        super.resetForm()
         newTeamName = ""
         selectedLevel = availableLevels.first ?? 1
         editingTeam = nil
         showingAddTeam = false
         showingEditTeam = false
-        errorMessage = nil
-        isLoading = false
-    }
-
-    // MARK: - Error Handling
-
-    func clearError() {
-        errorMessage = nil
     }
 }

@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 
 @MainActor
-class StuntGroupViewModel: ObservableObject {
+class StuntGroupViewModel: BaseViewModelImpl {
     @Published var showingAddStuntGroup = false
     @Published var newStuntGroupName = ""
     @Published var selectedFlyer: Athlete?
@@ -11,84 +11,153 @@ class StuntGroupViewModel: ObservableObject {
     @Published var selectedMainBase: Athlete?
     @Published var selectedSideBase: Athlete?
     @Published var selectedFrontSpot: Athlete?
-    @Published var errorMessage: String?
-    @Published var isLoading = false
     
-    private let context = PersistenceController.shared.container.viewContext
+    // Cached data to avoid repeated fetches
+    @Published var stuntGroups: [StuntGroup] = []
+    @Published var athletes: [Athlete] = []
+    @Published var isDataLoaded = false
+    
     private var team: Team?
+    
+    // Cache management
+    private var lastTeamID: UUID?
+    private var cacheTimestamp: Date?
+    private let cacheValidityDuration: TimeInterval = 30 // 30 seconds
     
     func setTeam(_ team: Team) {
         self.team = team
+        
+        // Check if we need to refresh data
+        if lastTeamID != team.id || shouldRefreshCache() {
+            loadDataForTeam(team)
+        }
     }
     
-    func addStuntGroup() {
-        guard !newStuntGroupName.isEmpty, let team = team else {
-            errorMessage = "Stunt group name cannot be empty or no team selected"
+    private func shouldRefreshCache() -> Bool {
+        guard let timestamp = cacheTimestamp else { return true }
+        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
+    }
+    
+    private func loadDataForTeam(_ team: Team) {
+        guard !isLoading else { return }
+        
+        Task {
+            do {
+                setLoading(true)
+                
+                // Fetch stunt groups and athletes in parallel
+                async let stuntGroupsTask = coreDataService.fetchForTeamInBackground(
+                    entityName: "StuntGroup",
+                    team: team,
+                    sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
+                ) as [StuntGroup]
+                
+                async let athletesTask = coreDataService.fetchForTeamInBackground(
+                    entityName: "Athlete",
+                    team: team,
+                    sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
+                ) as [Athlete]
+                
+                let (fetchedStuntGroups, fetchedAthletes) = try await (stuntGroupsTask, athletesTask)
+                
+                self.stuntGroups = fetchedStuntGroups
+                self.athletes = fetchedAthletes
+                self.isDataLoaded = true
+                self.lastTeamID = team.id
+                self.cacheTimestamp = Date()
+                self.setLoading(false)
+            } catch {
+                self.setError("Failed to load data: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    func refreshData() {
+        guard let team = team else { return }
+        loadDataForTeam(team)
+    }
+    
+    func addStuntGroup() async {
+        guard let team = team else {
+            setError("No team selected")
             return
         }
         
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        let stuntGroup = StuntGroup(context: context)
-        stuntGroup.id = UUID()
-        stuntGroup.name = newStuntGroupName
-        stuntGroup.createdDate = Date()
-        stuntGroup.team = team
-
-        stuntGroup.flyer = selectedFlyer
-        stuntGroup.spotter = selectedSpotter
-        stuntGroup.mainBase = selectedMainBase
-        stuntGroup.sideBase = selectedSideBase
-        stuntGroup.frontSpot = selectedFrontSpot
-
-        do {
-            try context.save()
-            resetForm()
-        } catch {
-            errorMessage = "Failed to save stunt group: \(error.localizedDescription)"
+        if let validationError = validateNotEmpty(newStuntGroupName, fieldName: "Stunt group name") {
+            setError(validationError)
+            return
         }
+        
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let stuntGroup = StuntGroup(context: context)
+                stuntGroup.id = UUID()
+                stuntGroup.name = self.newStuntGroupName
+                stuntGroup.createdDate = Date()
+                stuntGroup.team = context.object(with: team.objectID) as? Team
+
+                // Convert athletes to background context
+                if let flyer = self.selectedFlyer {
+                    stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete
+                }
+                if let spotter = self.selectedSpotter {
+                    stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete
+                }
+                if let mainBase = self.selectedMainBase {
+                    stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete
+                }
+                if let sideBase = self.selectedSideBase {
+                    stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete
+                }
+                if let frontSpot = self.selectedFrontSpot {
+                    stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete
+                }
+
+                return stuntGroup
+            },
+            onSuccess: { _ in
+                self.resetForm()
+                self.refreshData() // Refresh cached data
+            }
+        )
     }
     
-    func deleteStuntGroup(_ stuntGroup: StuntGroup) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        context.delete(stuntGroup)
-
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete stunt group: \(error.localizedDescription)"
-        }
+    func deleteStuntGroup(_ stuntGroup: StuntGroup) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
+                context.delete(stuntGroupInContext)
+                return ()
+            },
+            onSuccess: { _ in
+                self.refreshData() // Refresh cached data
+            }
+        )
     }
     
-    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) {
-        isLoading = true
-        errorMessage = nil
+    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
+                stuntGroupInContext.name = name
+                
+                // Convert athletes to background context
+                stuntGroupInContext.flyer = flyer != nil ? context.object(with: flyer!.objectID) as? Athlete : nil
+                stuntGroupInContext.spotter = spotter != nil ? context.object(with: spotter!.objectID) as? Athlete : nil
+                stuntGroupInContext.mainBase = mainBase != nil ? context.object(with: mainBase!.objectID) as? Athlete : nil
+                stuntGroupInContext.sideBase = sideBase != nil ? context.object(with: sideBase!.objectID) as? Athlete : nil
+                stuntGroupInContext.frontSpot = frontSpot != nil ? context.object(with: frontSpot!.objectID) as? Athlete : nil
 
-        defer { isLoading = false }
-
-        let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
-        stuntGroupInContext.name = name
-        stuntGroupInContext.flyer = flyer
-        stuntGroupInContext.spotter = spotter
-        stuntGroupInContext.mainBase = mainBase
-        stuntGroupInContext.sideBase = sideBase
-        stuntGroupInContext.frontSpot = frontSpot
-
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to update stunt group: \(error.localizedDescription)"
-        }
+                return stuntGroupInContext
+            },
+            onSuccess: { _ in
+                self.refreshData() // Refresh cached data
+            }
+        )
     }
     
-    private func resetForm() {
+    override func resetForm() {
+        super.resetForm()
         newStuntGroupName = ""
         selectedFlyer = nil
         selectedSpotter = nil
@@ -98,30 +167,34 @@ class StuntGroupViewModel: ObservableObject {
         showingAddStuntGroup = false
     }
     
+    // MARK: - Cached Data Access
+    
     func getStuntGroups(for team: Team) -> [StuntGroup] {
-        let request = NSFetchRequest<StuntGroup>(entityName: "StuntGroup")
-        request.predicate = NSPredicate(format: "team == %@", team)
-        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        
-        do {
-            return try context.fetch(request)
-        } catch {
-            errorMessage = "Failed to fetch stunt groups: \(error.localizedDescription)"
-            return []
+        // Use cached data if available and for the same team
+        if lastTeamID == team.id && isDataLoaded {
+            return stuntGroups
         }
+        
+        // If not loaded or different team, trigger load
+        if lastTeamID != team.id {
+            setTeam(team)
+        }
+        
+        return stuntGroups
     }
     
     func getAthletes(for team: Team) -> [Athlete] {
-        let request = NSFetchRequest<Athlete>(entityName: "Athlete")
-        request.predicate = NSPredicate(format: "team == %@", team)
-        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        
-        do {
-            return try context.fetch(request)
-        } catch {
-            errorMessage = "Failed to fetch athletes: \(error.localizedDescription)"
-            return []
+        // Use cached data if available and for the same team
+        if lastTeamID == team.id && isDataLoaded {
+            return athletes
         }
+        
+        // If not loaded or different team, trigger load
+        if lastTeamID != team.id {
+            setTeam(team)
+        }
+        
+        return athletes
     }
     
     // MARK: - Helper Methods
@@ -154,9 +227,5 @@ class StuntGroupViewModel: ObservableObject {
         return stuntGroup.frontSpot
     }
     
-    // MARK: - Error Handling
-    
-    func clearError() {
-        errorMessage = nil
-    }
+    // MARK: - Form Management
 }

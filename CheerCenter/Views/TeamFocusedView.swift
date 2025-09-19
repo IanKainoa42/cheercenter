@@ -146,8 +146,10 @@ struct TeamFocusedView: View {
     }
     
     private func deleteAthletes(offsets: IndexSet) {
-        for index in offsets {
-            athleteViewModel.deleteAthlete(athletes[index])
+        Task {
+            for index in offsets {
+                await athleteViewModel.deleteAthlete(athletes[index])
+            }
         }
     }
 }

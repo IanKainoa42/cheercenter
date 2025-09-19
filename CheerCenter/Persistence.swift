@@ -78,8 +78,8 @@ struct PersistenceController {
         // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
         // Core Data loaded, checking for preset data
         
-        // Delay the preset data creation to avoid blocking startup
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5) { [container] in
+        // Delay the preset data creation significantly to avoid blocking startup
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2.0) { [container] in
             Self.createPresetDataIfNeeded(in: container)
         }
         container.viewContext.automaticallyMergesChangesFromParent = true
@@ -318,9 +318,9 @@ struct PersistenceController {
                 let savedTeams = try backgroundContext.fetch(verifyRequest)
                 // Verification: Found \(savedTeams.count) teams after creation
                 for team in savedTeams {
-                    let name = team.value(forKey: "name") as? String ?? "Unnamed"
-                    let athletes = team.value(forKey: "athletes") as? NSSet
-                    // \(name): \(athletes?.count ?? 0) athletes
+                    let _ = team.value(forKey: "name") as? String ?? "Unnamed"
+                    let _ = team.value(forKey: "athletes") as? NSSet
+                    // Verification completed
                 }
             } catch {
                 // Error creating preset data: \(error)

@@ -36,7 +36,9 @@ struct TeamSelectionView: View {
                                     teamViewModel.editTeam(team)
                                 }
                                 Button("Delete Team", role: .destructive) {
-                                    teamViewModel.deleteTeam(team)
+                                    Task {
+                                        await teamViewModel.deleteTeam(team)
+                                    }
                                 }
                             }
                         }
@@ -54,6 +56,18 @@ struct TeamSelectionView: View {
                         teamViewModel.showingAddTeam = true
                     }
                 }
+                #if DEBUG
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Menu("Debug") {
+                        NavigationLink("Startup Debug") {
+                            StartupDebugView()
+                        }
+                        NavigationLink("Lazy Loading Test") {
+                            LazyLoadingTestView()
+                        }
+                    }
+                }
+                #endif
             }
             .sheet(isPresented: $teamViewModel.showingAddTeam) {
                 AddTeamView()
@@ -61,14 +75,10 @@ struct TeamSelectionView: View {
             }
             .sheet(isPresented: $teamViewModel.showingEditTeam) {
                 if let editingTeam = teamViewModel.editingTeam {
-                    GenericFormView.teamForm(existingTeam: editingTeam) {
-                        teamViewModel.showingEditTeam = false
-                        teamViewModel.editingTeam = nil
-                    } onCancel: {
+                    AddTeamView.editTeam(team: editingTeam) {
                         teamViewModel.showingEditTeam = false
                         teamViewModel.editingTeam = nil
                     }
-                    .environmentObject(teamViewModel)
                 }
             }
             .fullScreenCover(item: $selectionService.selectedTeam) { team in
@@ -78,8 +88,10 @@ struct TeamSelectionView: View {
     }
     
     private func deleteTeams(offsets: IndexSet) {
-        for index in offsets {
-            teamViewModel.deleteTeam(teams[index])
+        Task {
+            for index in offsets {
+                await teamViewModel.deleteTeam(teams[index])
+            }
         }
     }
 }

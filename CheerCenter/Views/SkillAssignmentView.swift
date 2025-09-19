@@ -11,6 +11,9 @@ struct SkillAssignmentView: View {
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isMultiSelectMode = false
     
+    // Performance optimization: debounce UI updates
+    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+    
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
     init(skill: Skill) {
@@ -210,14 +213,20 @@ struct SkillAssignmentView: View {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .onTapGesture {
+                            .highPriorityTapGesture {
+                                // Lightweight gesture handler - defer heavy work
                                 if isMultiSelectMode {
                                     toggleAthleteSelection(athlete)
                                 } else {
-                                    if skillViewModel.isAthleteAssigned(athlete, to: skill) {
-                                        skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
-                                    } else {
-                                        skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
+                                    // Defer Core Data operations to avoid blocking gesture recognizer
+                                    Task {
+                                        await MainActor.run {
+                                            if skillViewModel.isAthleteAssigned(athlete, to: skill) {
+                                                skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
+                                            } else {
+                                                skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -243,10 +252,13 @@ struct SkillAssignmentView: View {
     }
     
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        if selectedAthletes.contains(athlete.objectID) {
-            selectedAthletes.remove(athlete.objectID)
-        } else {
-            selectedAthletes.insert(athlete.objectID)
+        // Debounce UI updates to prevent excessive re-renders
+        uiDebouncer.debounce {
+            if selectedAthletes.contains(athlete.objectID) {
+                selectedAthletes.remove(athlete.objectID)
+            } else {
+                selectedAthletes.insert(athlete.objectID)
+            }
         }
     }
     

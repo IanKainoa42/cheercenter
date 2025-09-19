@@ -5,21 +5,12 @@ struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
     @StateObject private var selectionService = TeamSelectionService.shared
-    @FetchRequest private var athletes: FetchedResults<Athlete>
-    @FetchRequest private var practiceSessions: FetchedResults<PracticeSession>
+    @StateObject private var teamDataService = TeamDataService()
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var skillViewModel = SkillViewModel()
 
     init(team: Team) {
         self.team = team
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
-            predicate: NSPredicate(format: "team == %@", team)
-        )
-        self._practiceSessions = FetchRequest<PracticeSession>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
-            predicate: NSPredicate(format: "team == %@", team)
-        )
     }
 
     var body: some View {
@@ -28,8 +19,8 @@ struct TeamWorkspaceView: View {
                 NavigationStack {
                     TeamOverviewTab(
                         team: team,
-                        athletes: Array(athletes),
-                        sessionCount: practiceSessions.count
+                        athletes: teamDataService.athletes,
+                        sessionCount: teamDataService.sessionCount
                     )
                 }
                 .tabItem {
@@ -38,7 +29,7 @@ struct TeamWorkspaceView: View {
                 }
 
                 NavigationStack {
-                    TeamAthletesTab(team: team, athletes: Array(athletes))
+                    TeamAthletesTab(team: team, athletes: teamDataService.athletes)
                         .environmentObject(athleteViewModel)
                 }
                 .tabItem {
@@ -75,7 +66,9 @@ struct TeamWorkspaceView: View {
             }
         }
         .onAppear {
+            print("📱 TeamWorkspaceView appeared at: \(Date())")
             athleteViewModel.setTeam(team)
+            teamDataService.loadDataForTeam(team)
         }
     }
 }
@@ -84,12 +77,6 @@ private struct TeamOverviewTab: View {
     let team: Team
     let athletes: [Athlete]
     let sessionCount: Int
-    @State private var quickAction: QuickAction? = nil
-
-    enum QuickAction: Identifiable {
-        case viewRoutine, practiceTracker, addAthletes, routineScoring
-        var id: Int { hashValue }
-    }
 
     var body: some View {
         ScrollView {
@@ -136,34 +123,63 @@ private struct TeamOverviewTab: View {
                         GridItem(.flexible()),
                         GridItem(.flexible())
                     ], spacing: 12) {
-                        QuickActionCard(
-                            title: "View Routine",
-                            icon: "list.bullet.rectangle",
-                            color: .orange,
-                            isEnabled: team.routine != nil,
-                            action: { quickAction = .viewRoutine }
-                        )
-                        QuickActionCard(
-                            title: "Practice Tracker",
-                            icon: "chart.bar.doc.horizontal",
-                            color: .green,
-                            isEnabled: true,
-                            action: { quickAction = .practiceTracker }
-                        )
-                        QuickActionCard(
-                            title: "Add Athletes",
-                            icon: "person.badge.plus",
-                            color: .blue,
-                            isEnabled: true,
-                            action: { quickAction = .addAthletes }
-                        )
-                        QuickActionCard(
-                            title: "Routine Scoring",
-                            icon: "star.circle",
-                            color: .purple,
-                            isEnabled: team.routine != nil,
-                            action: { quickAction = .routineScoring }
-                        )
+                        if let routine = team.routine {
+                            NavigationLink(destination: FlexibleRoutineView(routine: routine)) {
+                                QuickActionCardContent(
+                                    title: "View Routine",
+                                    icon: "list.bullet.rectangle",
+                                    color: .orange,
+                                    isEnabled: true
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        } else {
+                            QuickActionCardContent(
+                                title: "View Routine",
+                                icon: "list.bullet.rectangle",
+                                color: .orange,
+                                isEnabled: false
+                            )
+                        }
+                        
+                        NavigationLink(destination: PracticeTrackerView(team: team)) {
+                            QuickActionCardContent(
+                                title: "Practice Tracker",
+                                icon: "chart.bar.doc.horizontal",
+                                color: .green,
+                                isEnabled: true
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        
+                        NavigationLink(destination: AddAthleteView(team: team)) {
+                            QuickActionCardContent(
+                                title: "Add Athletes",
+                                icon: "person.badge.plus",
+                                color: .blue,
+                                isEnabled: true
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        
+                        if let routine = team.routine {
+                            NavigationLink(destination: RoutineScoringView(team: team)) {
+                                QuickActionCardContent(
+                                    title: "Routine Scoring",
+                                    icon: "star.circle",
+                                    color: .purple,
+                                    isEnabled: true
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        } else {
+                            QuickActionCardContent(
+                                title: "Routine Scoring",
+                                icon: "star.circle",
+                                color: .purple,
+                                isEnabled: false
+                            )
+                        }
                     }
                     .padding(.horizontal)
                 }
@@ -172,18 +188,6 @@ private struct TeamOverviewTab: View {
         }
         .navigationTitle("Overview")
         .navigationBarTitleDisplayMode(.inline)
-        .alert(item: $quickAction) { action in
-            switch action {
-            case .viewRoutine:
-                return Alert(title: Text("View Routine"), message: Text("Routine view action triggered."), dismissButton: .default(Text("OK")))
-            case .practiceTracker:
-                return Alert(title: Text("Practice Tracker"), message: Text("Practice tracker action triggered."), dismissButton: .default(Text("OK")))
-            case .addAthletes:
-                return Alert(title: Text("Add Athletes"), message: Text("Add athletes action triggered."), dismissButton: .default(Text("OK")))
-            case .routineScoring:
-                return Alert(title: Text("Routine Scoring"), message: Text("Routine scoring action triggered."), dismissButton: .default(Text("OK")))
-            }
-        }
     }
 }
 
@@ -231,42 +235,37 @@ private struct TeamAthletesTab: View {
     }
 
     private func deleteAthletes(offsets: IndexSet) {
-        for index in offsets {
-            athleteViewModel.deleteAthlete(athletes[index])
+        Task {
+            for index in offsets {
+                await athleteViewModel.deleteAthlete(athletes[index])
+            }
         }
     }
 }
 
-private struct QuickActionCard: View {
+private struct QuickActionCardContent: View {
     let title: String
     let icon: String
     let color: Color
     let isEnabled: Bool
-    let action: () -> Void
 
     var body: some View {
-        Button(action: {
-            if isEnabled { action() }
-        }) {
-            VStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundColor(isEnabled ? color : .gray)
-                Text(title)
-                    .font(.caption.weight(.medium))
-                    .foregroundColor(isEnabled ? .primary : .secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(height: 80)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color(.tertiarySystemBackground))
-            )
-            .opacity(isEnabled ? 1.0 : 0.6)
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(isEnabled ? color : .gray)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundColor(isEnabled ? .primary : .secondary)
+                .multilineTextAlignment(.center)
         }
-        .buttonStyle(PlainButtonStyle())
-        .disabled(!isEnabled)
+        .frame(height: 80)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(.tertiarySystemBackground))
+        )
+        .opacity(isEnabled ? 1.0 : 0.6)
     }
 }
 

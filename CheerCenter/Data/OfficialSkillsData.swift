@@ -16,10 +16,11 @@ public class OfficialSkillsData {
     private var allCachedSkills: [OfficialSkill]?
     private var isLoading = false
     private var loadingCompletionHandlers: [(Bool) -> Void] = []
+    private var levelCache: [Int: [OfficialSkill]] = [:]
 
     private init() {
-        // Load skills asynchronously to avoid blocking app launch
-        loadAllSkillsAsync()
+        // Don't load skills on init - use lazy loading instead
+        print("📚 OfficialSkillsData initialized - skills will load on demand")
     }
 
     // MARK: - Markdown Parsing Helpers
@@ -125,12 +126,16 @@ public class OfficialSkillsData {
     private func loadAllSkillsAsync() {
         guard !isLoading else { return }
         isLoading = true
+        print("📚 Starting lazy load of all skills...")
 
         // Use lower priority to avoid blocking UI interactions
         DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self = self else { return }
 
+            let startTime = Date()
             let allSkills = self.loadAllSkills()
+            let loadTime = Date().timeIntervalSince(startTime)
+            print("📚 Loaded \(allSkills.count) skills in \(String(format: "%.3f", loadTime))s")
 
             DispatchQueue.main.async {
                 self.allCachedSkills = allSkills
@@ -141,6 +146,7 @@ public class OfficialSkillsData {
                     handler(true)
                 }
                 self.loadingCompletionHandlers.removeAll()
+                print("📚 All skills loaded and cached")
             }
         }
     }
@@ -166,10 +172,15 @@ public class OfficialSkillsData {
                 }
             }
         } else {
-            // Fallback to synchronous loading if async failed
-            let skills = loadAllSkills()
-            allCachedSkills = skills
-            completion(skills)
+            // Start lazy loading
+            loadAllSkillsAsync()
+            loadingCompletionHandlers.append { _ in
+                if let cached = self.allCachedSkills {
+                    completion(cached)
+                } else {
+                    completion([])
+                }
+            }
         }
     }
 
@@ -177,10 +188,11 @@ public class OfficialSkillsData {
         if let cached = allCachedSkills {
             return cached
         } else {
-            // Synchronous fallback for compatibility
-            let skills = loadAllSkills()
-            allCachedSkills = skills
-            return skills
+            // Start lazy loading and return empty array for now
+            // The caller should use the async version for better performance
+            print("📚 getAllSkills() called - starting lazy load, returning empty array")
+            loadAllSkillsAsync()
+            return []
         }
     }
     
@@ -206,22 +218,50 @@ public class OfficialSkillsData {
     }
 
     public func getSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        if let cached = allCachedSkills {
-            return cached.filter { $0.level == level }
-        } else {
-            // Synchronous fallback for compatibility
-            if allCachedSkills == nil {
-                let skills = loadAllSkills()
-                allCachedSkills = skills
-            }
-            return (allCachedSkills ?? []).filter { $0.level == level }
+        // Check level cache first
+        if let cachedLevelSkills = levelCache[level] {
+            return cachedLevelSkills
         }
+        
+        // If all skills are cached, filter from there
+        if let cached = allCachedSkills {
+            let levelSkills = cached.filter { $0.level == level }
+            levelCache[level] = levelSkills
+            return levelSkills
+        }
+        
+        // Load only this level's skills lazily
+        print("📚 Lazy loading skills for level \(level)")
+        let levelSkills = loadSkillsForLevel(level)
+        levelCache[level] = levelSkills
+        return levelSkills
     }
 
     public func getSkillsForLevel(_ level: Int, completion: @escaping ([OfficialSkill]) -> Void) {
-        getAllSkills { allSkills in
-            let filteredSkills = allSkills.filter { $0.level == level }
-            completion(filteredSkills)
+        // Check level cache first
+        if let cachedLevelSkills = levelCache[level] {
+            completion(cachedLevelSkills)
+            return
+        }
+        
+        // If all skills are cached, filter from there
+        if let cached = allCachedSkills {
+            let levelSkills = cached.filter { $0.level == level }
+            levelCache[level] = levelSkills
+            completion(levelSkills)
+            return
+        }
+        
+        // Load only this level's skills lazily on background thread
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            print("📚 Lazy loading skills for level \(level) on background thread")
+            let levelSkills = self.loadSkillsForLevel(level)
+            
+            DispatchQueue.main.async {
+                self.levelCache[level] = levelSkills
+                completion(levelSkills)
+            }
         }
     }
     

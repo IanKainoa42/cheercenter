@@ -8,7 +8,7 @@ struct AddPracticeSessionView: View {
     @Environment(\.managedObjectContext) private var viewContext
 
     private var saveDisabled: Bool {
-        viewModel.isSaving
+        viewModel.isLoading
     }
 
     var body: some View {
@@ -44,9 +44,11 @@ struct AddPracticeSessionView: View {
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        viewModel.createSession(for: team, context: viewContext)
-                        if viewModel.errorMessage == nil {
-                            dismiss()
+                        Task {
+                            await viewModel.createSession(for: team, context: viewContext)
+                            if viewModel.errorMessage == nil {
+                                dismiss()
+                            }
                         }
                     }
                     .disabled(saveDisabled)

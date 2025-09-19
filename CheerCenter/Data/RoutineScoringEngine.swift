@@ -181,45 +181,46 @@ func standingDoD(teamSize: Int, passes: [StandingPass]) -> Double {
             }
         }
     
-    // Sort skills by participation strength and tier
-    let orderedPasses = bestBySkill.values.sorted { a, b in
-        let bandA = participationBand(for: a.participants, thresholds: thresholds)
-        let bandB = participationBand(for: b.participants, thresholds: thresholds)
-        
-        func bandRank(_ band: ParticipationBand?) -> Int {
-            switch band {
-            case .max: return 3
-            case .most: return 2
-            case .majority: return 1
-            case .none: return 0
-            }
-        }
-        
-        let rankA = bandRank(bandA)
-        let rankB = bandRank(bandB)
-        
-        if rankA != rankB { return rankA > rankB }
-        
-        // If bands are equal, prioritize advanced/elite
-        return a.tier.isAdvancedOrElite && !b.tier.isAdvancedOrElite
-    }
-    
     var totalDoD = 0.0
     
-    // Pass 1: Look for MAJORITY participation
-    if let pass1 = orderedPasses.first,
-       let band1 = participationBand(for: pass1.participants, thresholds: thresholds),
-       band1 == .majority {
-        
-        let key = DoDBandKey(passNumber: 1, tier: pass1.tier, band: band1)
+    // Pass 1: Find the highest tier skill with MAJORITY participation
+    let majorityPasses = bestBySkill.values.filter { pass in
+        guard let band = participationBand(for: pass.participants, thresholds: thresholds) else { return false }
+        return band == .majority
+    }
+    
+    if let pass1 = majorityPasses.max(by: { a, b in
+        // Prioritize by tier: Elite > Advanced > Level
+        func tierRank(_ tier: SkillTier) -> Int {
+            switch tier {
+            case .elite: return 3
+            case .advanced: return 2
+            case .level: return 1
+            }
+        }
+        return tierRank(a.tier) < tierRank(b.tier)
+    }) {
+        let key = DoDBandKey(passNumber: 1, tier: pass1.tier, band: .majority)
         if let points = standingDoDPoints[key] {
             totalDoD += points
         }
         
-        // Pass 2: Look for MOST participation with different skill
-        if let pass2 = orderedPasses.dropFirst().first(where: { pass in
+        // Pass 2: Find the highest tier skill with MOST participation (different from Pass 1)
+        let mostPasses = bestBySkill.values.filter { pass in
             guard let band = participationBand(for: pass.participants, thresholds: thresholds) else { return false }
             return band == .most && pass.skillId != pass1.skillId
+        }
+        
+        if let pass2 = mostPasses.max(by: { a, b in
+            // Prioritize by tier: Elite > Advanced > Level
+            func tierRank(_ tier: SkillTier) -> Int {
+                switch tier {
+                case .elite: return 3
+                case .advanced: return 2
+                case .level: return 1
+                }
+            }
+            return tierRank(a.tier) < tierRank(b.tier)
         }) {
             let key2 = DoDBandKey(passNumber: 2, tier: pass2.tier, band: .most)
             if let points2 = standingDoDPoints[key2] {
@@ -608,6 +609,7 @@ func scoreJumps(teamSize: Int, jumpSkills: [JumpSkill]) -> CategoryScore {
 
 // MARK: - Routine Scoring Engine
 
+@MainActor
 class RoutineScoringEngine: ObservableObject {
     @Published var currentScore: RoutineScore?
     @Published var scoringGuidance: [ScoringGuidance] = []
@@ -926,7 +928,9 @@ class RoutineScoringEngine: ObservableObject {
         }
         
         // Expose names for UI listing
-        self.pyramidSkills = names.sorted()
+        DispatchQueue.main.async { [weak self] in
+            self?.pyramidSkills = names.sorted()
+        }
         
         // Determine range and interpolate within range based on total count up to 30
         let reachedHigh = levelAppropriateCount >= 4
@@ -1169,3 +1173,4 @@ extension CategoryScore {
         return "Good"
     }
 }
+

@@ -12,46 +12,77 @@ struct RoutineScoringView: View {
     }
     
     var body: some View {
-        NavigationView {
-            if scoringEngine.isInitialized {
-                ScrollView {
-                    VStack(spacing: 20) {
-                        // Overall Score Header
-                        if let score = scoringEngine.currentScore {
-                            OverallScoreCard(score: score)
-                        }
-                        
-                        // Category Breakdown
-                        if let score = scoringEngine.currentScore {
-                            CategoryBreakdownView(score: score, teamSize: teamSize)
-                        }
-                        
-                        // Coaching Guidance
-                        CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
-                    }
-                    .padding()
-                    .environmentObject(scoringEngine)
-                }
-                .navigationTitle("Routine Scoring")
-                .onAppear {
-                    scoringEngine.scoreRoutine(for: team)
-                }
-                .refreshable {
-                    scoringEngine.scoreRoutine(for: team)
-                }
-            } else {
+        if scoringEngine.isInitialized {
+            ScrollView {
                 VStack(spacing: 20) {
-                    ProgressView()
-                        .scaleEffect(1.5)
+                    // Category Breakdown - Main Focus
+                    if let score = scoringEngine.currentScore {
+                        CategoryBreakdownView(score: score, teamSize: teamSize)
+                    }
                     
-                    Text("Loading scoring engine...")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
+                    // Overall Score Summary (Compact)
+                    if let score = scoringEngine.currentScore {
+                        CompactScoreSummary(score: score)
+                    }
+                    
+                    // Coaching Guidance
+                    CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle("Routine Scoring")
+                .padding()
+                .environmentObject(scoringEngine)
             }
+            .navigationTitle("Routine Scoring")
+            .onAppear {
+                scoringEngine.scoreRoutine(for: team)
+            }
+            .refreshable {
+                scoringEngine.scoreRoutine(for: team)
+            }
+        } else {
+            VStack(spacing: 20) {
+                ProgressView()
+                    .scaleEffect(1.5)
+                
+                Text("Loading scoring engine...")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle("Routine Scoring")
         }
+    }
+}
+
+struct CompactScoreSummary: View {
+    let score: RoutineScore
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("Overall Score")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+                
+                Text("\(String(format: "%.1f", score.totalScore))/\(String(format: "%.1f", score.maxPossibleScore))")
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .foregroundColor(score.overallPercentage >= 90 ? .green : score.overallPercentage >= 70 ? .orange : .red)
+            }
+            
+            // Progress Bar
+            ProgressView(value: score.totalScore, total: score.maxPossibleScore)
+                .progressViewStyle(LinearProgressViewStyle())
+                .scaleEffect(x: 1, y: 1.5, anchor: .center)
+            
+            Text("\(String(format: "%.1f", score.overallPercentage))% Complete")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .padding()
+        .background(Color.gray.opacity(0.12))
+        .cornerRadius(8)
     }
 }
 
@@ -109,17 +140,17 @@ struct CategoryBreakdownView: View {
     @EnvironmentObject var scoringEngine: RoutineScoringEngine
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 20) {
             Text("Category Breakdown")
                 .font(.title2)
                 .fontWeight(.bold)
             
-            CategoryScoreRow(title: "Standing Tumbling", score: score.standingTumbling, teamSize: teamSize)
-            CategoryScoreRow(title: "Running Tumbling", score: score.runningTumbling, teamSize: teamSize)
-            CategoryScoreRow(title: "Stunts", score: score.stunts, teamSize: teamSize)
-            CategoryScoreRow(title: "Tosses", score: score.tosses, teamSize: teamSize)
-            CategoryScoreRow(title: "Jumps", score: score.jumps, teamSize: teamSize)
-            CategoryScoreRow(title: "Pyramid", score: score.pyramid, teamSize: teamSize)
+            EnhancedCategoryScoreRow(title: "Standing Tumbling", score: score.standingTumbling, teamSize: teamSize)
+            EnhancedCategoryScoreRow(title: "Running Tumbling", score: score.runningTumbling, teamSize: teamSize)
+            EnhancedCategoryScoreRow(title: "Stunts", score: score.stunts, teamSize: teamSize)
+            EnhancedCategoryScoreRow(title: "Tosses", score: score.tosses, teamSize: teamSize)
+            EnhancedCategoryScoreRow(title: "Jumps", score: score.jumps, teamSize: teamSize)
+            EnhancedCategoryScoreRow(title: "Pyramid", score: score.pyramid, teamSize: teamSize)
             
             // Pyramid details
             if !scoringEngine.pyramidSkills.isEmpty {
@@ -136,6 +167,41 @@ struct CategoryBreakdownView: View {
         .padding()
         .background(Color.gray.opacity(0.12))
         .cornerRadius(12)
+    }
+}
+
+struct EnhancedCategoryScoreRow: View {
+    let title: String
+    let score: CategoryScore
+    let teamSize: Int
+    
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Text(title)
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+                
+                Text("\(String(format: "%.1f", score.total))/\(String(format: "%.1f", score.maxTotal))")
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .foregroundColor(statusColor)
+            }
+            
+            // Enhanced skill slots view
+            SkillSlotsView(title: title, score: score, teamSize: teamSize)
+        }
+        .padding()
+        .background(Color.white.opacity(0.9))
+        .cornerRadius(8)
+    }
+    
+    private var statusColor: Color {
+        if score.isMaximized { return .green }
+        if score.needsImprovement { return .red }
+        return .orange
     }
 }
 
@@ -171,6 +237,409 @@ struct CategoryScoreRow: View {
         if score.isMaximized { return .green }
         if score.needsImprovement { return .red }
         return .orange
+    }
+}
+
+struct SkillSlotsView: View {
+    let title: String
+    let score: CategoryScore
+    let teamSize: Int
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if title == "Standing Tumbling" {
+                StandingTumblingSlots(score: score, teamSize: teamSize)
+            } else if title == "Running Tumbling" {
+                RunningTumblingSlots(score: score, teamSize: teamSize)
+            } else if title == "Stunts" {
+                StuntsSlots(score: score, teamSize: teamSize)
+            } else if title == "Tosses" {
+                TossesSlots(score: score, teamSize: teamSize)
+            } else if title == "Jumps" {
+                JumpsSlots(score: score, teamSize: teamSize)
+            } else if title == "Pyramid" {
+                PyramidSlots(score: score, teamSize: teamSize)
+            }
+        }
+    }
+}
+
+struct StandingTumblingSlots: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Skill Requirements")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            // Difficulty slots
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Level Skills (Difficulty)")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                HStack(spacing: 8) {
+                    // MOST level skills (3.0 points)
+                    SkillSlotGroup(
+                        title: "MOST Level",
+                        filled: score.difficulty >= 3.0 ? thresholds.most : 0,
+                        total: thresholds.most,
+                        color: .green,
+                        description: "3.0 pts"
+                    )
+                    
+                    Spacer()
+                    
+                    // MAJORITY level skills (2.5 points)
+                    SkillSlotGroup(
+                        title: "MAJORITY Level",
+                        filled: score.difficulty >= 2.5 ? thresholds.majority : 0,
+                        total: thresholds.majority,
+                        color: .orange,
+                        description: "2.5 pts"
+                    )
+                }
+            }
+            
+            Divider()
+            
+            // DoD slots
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Advanced/Elite Skills (Degree of Difficulty)")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                HStack(spacing: 8) {
+                    // Pass 1: MAJORITY advanced/elite
+                    SkillSlotGroup(
+                        title: "Pass 1",
+                        filled: score.degreeOfDifficulty >= 0.4 ? thresholds.majority : 0,
+                        total: thresholds.majority,
+                        color: .blue,
+                        description: "0.4 pts"
+                    )
+                    
+                    Spacer()
+                    
+                    // Pass 2: MOST elite
+                    SkillSlotGroup(
+                        title: "Pass 2",
+                        filled: score.degreeOfDifficulty >= 1.0 ? thresholds.most : 0,
+                        total: thresholds.most,
+                        color: .purple,
+                        description: "0.6 pts"
+                    )
+                }
+            }
+        }
+    }
+}
+
+struct RunningTumblingSlots: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Skill Requirements")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Advanced/Elite Skills")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                HStack(spacing: 8) {
+                    // MOST elite (0.5 points)
+                    SkillSlotGroup(
+                        title: "MOST Elite",
+                        filled: Int(Double(thresholds.most) * min(score.degreeOfDifficulty / 0.5, 1.0)),
+                        total: thresholds.most,
+                        color: .blue,
+                        description: "0.5 pts"
+                    )
+                    
+                    Spacer()
+                    
+                    // MAX advanced/elite (0.5 points)
+                    SkillSlotGroup(
+                        title: "MAX Elite",
+                        filled: Int(Double(thresholds.max) * min(max(0, score.degreeOfDifficulty - 0.5) / 0.5, 1.0)),
+                        total: thresholds.max,
+                        color: .purple,
+                        description: "0.5 pts"
+                    )
+                }
+            }
+        }
+    }
+}
+
+struct StuntsSlots: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Skill Requirements")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Level Skills (Difficulty)")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                // Different level skills by MOST
+                SkillSlotGroup(
+                    title: "4 Different Level Skills",
+                    filled: score.difficulty >= 4.5 ? 4 : Int((score.difficulty - 3.5) / 0.5 * 2 + 2),
+                    total: 4,
+                    color: .green,
+                    description: "4.5 pts"
+                )
+            }
+            
+            Divider()
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Advanced/Elite Skills (Degree of Difficulty)")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                // Different advanced/elite skills by MOST
+                SkillSlotGroup(
+                    title: "4 Different Adv/Elite",
+                    filled: Int(min(score.degreeOfDifficulty / 0.2, 4.0)),
+                    total: 4,
+                    color: .blue,
+                    description: "0.8 pts"
+                )
+            }
+        }
+    }
+}
+
+struct TossesSlots: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Skill Requirements")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Level Tosses")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                HStack(spacing: 8) {
+                    // Same section (2.0 points)
+                    SkillSlotGroup(
+                        title: "Same Section",
+                        filled: score.difficulty >= 2.0 ? thresholds.majority : 0,
+                        total: thresholds.majority,
+                        color: .green,
+                        description: "2.0 pts"
+                    )
+                    
+                    Spacer()
+                    
+                    // Anywhere (1.5 points)
+                    SkillSlotGroup(
+                        title: "Anywhere",
+                        filled: score.difficulty >= 1.5 ? thresholds.majority : 0,
+                        total: thresholds.majority,
+                        color: .orange,
+                        description: "1.5 pts"
+                    )
+                }
+            }
+        }
+    }
+}
+
+struct JumpsSlots: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    private var thresholds: (majority: Int, most: Int, max: Int) {
+        switch teamSize {
+        case 5...11: return (5, 6, 10)
+        case 12...17: return (6, 7, 12)
+        case 18...22: return (9, 10, 18)
+        case 23...30: return (11, 12, 22)
+        default: return (6, 7, 12)
+        }
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Skill Requirements")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Advanced Jumps")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                SkillSlotGroup(
+                    title: "3 Connected OR 2+1 Advanced",
+                    filled: score.difficulty >= 2.0 ? thresholds.max : 0,
+                    total: thresholds.max,
+                    color: .green,
+                    description: "2.0 pts"
+                )
+            }
+        }
+    }
+}
+
+struct PyramidSlots: View {
+    let score: CategoryScore
+    let teamSize: Int
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Skill Requirements")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Level Skills")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                SkillSlotGroup(
+                    title: "4+ Level Skills",
+                    filled: score.difficulty >= 3.5 ? 4 : 0,
+                    total: 4,
+                    color: .green,
+                    description: "High Range"
+                )
+            }
+            
+            Divider()
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Total Skills")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                SkillSlotGroup(
+                    title: "30+ Total Skills",
+                    filled: score.difficulty >= 4.0 ? 30 : Int(score.difficulty * 7.5),
+                    total: 30,
+                    color: .orange,
+                    description: "Max Difficulty"
+                )
+            }
+        }
+    }
+}
+
+struct SkillSlotGroup: View {
+    let title: String
+    let filled: Int
+    let total: Int
+    let color: Color
+    let description: String
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(.primary)
+                
+                Spacer()
+                
+                Text(description)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            
+            HStack(spacing: 4) {
+                ForEach(0..<total, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(index < filled ? color : Color.gray.opacity(0.3))
+                        .frame(width: 16, height: 12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3)
+                                .stroke(index < filled ? color : Color.gray.opacity(0.5), lineWidth: 1)
+                        )
+                }
+                
+                if filled < total {
+                    Text("Need \(total - filled) more")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .padding(.leading, 4)
+                }
+            }
+        }
     }
 }
 

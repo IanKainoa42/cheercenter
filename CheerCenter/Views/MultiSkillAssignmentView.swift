@@ -10,6 +10,9 @@ struct MultiSkillAssignmentView: View {
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isAssigning = false
     
+    // Performance optimization: debounce UI updates
+    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+    
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
     init(skills: [Skill]) {
@@ -49,7 +52,8 @@ struct MultiSkillAssignmentView: View {
                     AthleteSelectionSection(
                         skills: skills,
                         athletes: Array(athletes),
-                        selectedAthletes: $selectedAthletes
+                        selectedAthletes: $selectedAthletes,
+                        uiDebouncer: uiDebouncer
                     )
                 }
                 
@@ -157,6 +161,7 @@ struct AthleteSelectionSection: View {
     let skills: [Skill]
     let athletes: [Athlete]
     @Binding var selectedAthletes: Set<NSManagedObjectID>
+    let uiDebouncer: GestureDebouncer
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -196,10 +201,13 @@ struct AthleteSelectionSection: View {
     }
     
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        if selectedAthletes.contains(athlete.objectID) {
-            selectedAthletes.remove(athlete.objectID)
-        } else {
-            selectedAthletes.insert(athlete.objectID)
+        // Debounce UI updates to prevent excessive re-renders
+        uiDebouncer.debounce {
+            if selectedAthletes.contains(athlete.objectID) {
+                selectedAthletes.remove(athlete.objectID)
+            } else {
+                selectedAthletes.insert(athlete.objectID)
+            }
         }
     }
 }
@@ -233,7 +241,10 @@ struct StuntGroupMultiSelectionRow: View {
             Spacer()
         }
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .highPriorityTapGesture { 
+            // Lightweight gesture handler - just toggle selection
+            onToggle() 
+        }
     }
 }
 
@@ -256,7 +267,10 @@ struct AthleteMultiSelectionRow: View {
             Spacer()
         }
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .highPriorityTapGesture { 
+            // Lightweight gesture handler - just toggle selection
+            onToggle() 
+        }
     }
 }
 

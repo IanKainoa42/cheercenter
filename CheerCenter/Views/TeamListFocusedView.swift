@@ -37,7 +37,9 @@ struct TeamListFocusedView: View {
                                 }
 
                                 Button("Delete Team", role: .destructive) {
-                                    teamViewModel.deleteTeam(team)
+                                    Task {
+                                        await teamViewModel.deleteTeam(team)
+                                    }
                                 }
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -47,7 +49,9 @@ struct TeamListFocusedView: View {
                                 .tint(.blue)
 
                                 Button("Delete") {
-                                    teamViewModel.deleteTeam(team)
+                                    Task {
+                                        await teamViewModel.deleteTeam(team)
+                                    }
                                 }
                                 .tint(.red)
                             }
@@ -74,22 +78,20 @@ struct TeamListFocusedView: View {
             }
             .sheet(isPresented: $teamViewModel.showingEditTeam) {
                 if let editingTeam = teamViewModel.editingTeam {
-                    GenericFormView.teamForm(existingTeam: editingTeam) {
-                        teamViewModel.showingEditTeam = false
-                        teamViewModel.editingTeam = nil
-                    } onCancel: {
+                    AddTeamView.editTeam(team: editingTeam) {
                         teamViewModel.showingEditTeam = false
                         teamViewModel.editingTeam = nil
                     }
-                    .environmentObject(teamViewModel)
                 }
             }
         }
     }
     
     private func deleteTeams(offsets: IndexSet) {
-        for index in offsets {
-            teamViewModel.deleteTeam(teams[index])
+        Task {
+            for index in offsets {
+                await teamViewModel.deleteTeam(teams[index])
+            }
         }
     }
 }

@@ -114,15 +114,17 @@ struct EditStuntGroupView: View {
     }
     
     private func saveStuntGroup() {
-        stuntGroupViewModel.updateStuntGroup(
-            stuntGroup,
-            name: groupName,
-            flyer: athlete(for: selectedFlyerId),
-            spotter: athlete(for: selectedSpotterId),
-            mainBase: athlete(for: selectedMainBaseId),
-            sideBase: athlete(for: selectedSideBaseId),
-            frontSpot: athlete(for: selectedFrontSpotId)
-        )
+        Task {
+            await stuntGroupViewModel.updateStuntGroup(
+                stuntGroup,
+                name: groupName,
+                flyer: athlete(for: selectedFlyerId),
+                spotter: athlete(for: selectedSpotterId),
+                mainBase: athlete(for: selectedMainBaseId),
+                sideBase: athlete(for: selectedSideBaseId),
+                frontSpot: athlete(for: selectedFrontSpotId)
+            )
+        }
         dismiss()
     }
 }

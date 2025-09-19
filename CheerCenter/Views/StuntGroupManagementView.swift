@@ -67,8 +67,10 @@ struct StuntGroupManagementView: View {
     
     private func deleteStuntGroups(offsets: IndexSet) {
         let stuntGroups = stuntGroupViewModel.getStuntGroups(for: team)
-        for index in offsets {
-            stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
+        Task {
+            for index in offsets {
+                await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
+            }
         }
     }
 }

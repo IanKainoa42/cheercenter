@@ -18,6 +18,10 @@ struct FlexibleRoutineView: View {
     @State private var selectedSkills: [Skill] = []
     @State private var isMultiSelectMode = false
     @State private var selectedSectionName = "Opening"
+    @State private var showingSectionManagement = false
+    
+    // Performance optimization: debounce UI updates
+    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -48,67 +52,44 @@ struct FlexibleRoutineView: View {
     }
     
     var body: some View {
-        NavigationView {
-            VStack {
-                if skills.isEmpty {
-                    VStack(spacing: 24) {
-                        Image(systemName: "star")
-                            .font(.system(size: 64))
-                            .foregroundColor(.secondary.opacity(0.7))
-
-                        VStack(spacing: 8) {
-                            Text("No skills yet")
-                                .font(.title2)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.primary)
-
-                            Text("Add skills to build your routine")
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 32)
-                        }
-
-                        Button(action: {
-                            selectedSectionName = "Opening"
-                            showingAddSkill = true
-                        }) {
-                            Label("Add First Skill", systemImage: "plus.square.on.square")
-                                .font(.headline)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.regular)
-                    }
-                    .padding(.vertical, 48)
-                    .padding(.horizontal)
-                } else {
+        VStack(spacing: 0) {
+            if skills.isEmpty {
+                emptyStateView
+            } else {
+                // Enhanced routine view with better organization
+                VStack(spacing: 0) {
+                    // Routine summary header
+                    routineSummaryHeader
+                    
+                    // Skills list with enhanced sections
                     List {
                         ForEach(sectionOrder, id: \.self) { sectionName in
-                            SwiftUI.Section(header: SectionHeaderView(sectionName: sectionName)) {
+                            SwiftUI.Section(header: EnhancedSectionHeaderView(
+                                sectionName: sectionName,
+                                skills: groupedSkills[sectionName] ?? [],
+                                skillViewModel: skillViewModel
+                            )) {
                                 ForEach(groupedSkills[sectionName] ?? [], id: \.objectID) { skill in
-                                    FlexibleSkillRowView(
+                                    EnhancedSkillRowView(
                                         skill: skill,
                                         isMultiSelectMode: isMultiSelectMode,
                                         isSelected: selectedSkills.contains(skill),
                                         onEdit: {
-                                            print("Edit button tapped for skill: \(skill.name ?? "Unknown")")
                                             skillToEdit = skill
-                                            print("DEBUG: skillToEdit set to: \(skillToEdit?.name ?? "nil")")
                                             showingEditSkill = true
                                         },
                                         onAssignAthletes: {
-                                            print("Assign Athletes button tapped for skill: \(skill.name ?? "Unknown")")
                                             skillToAssign = skill
-                                            print("DEBUG: skillToAssign set to: \(skillToAssign?.name ?? "nil")")
                                             showingAthleteAssignment = true
                                         },
                                         onToggleSelection: {
-                                            if selectedSkills.contains(skill) {
-                                                selectedSkills.removeAll { $0 == skill }
-                                            } else {
-                                                selectedSkills.append(skill)
+                                            // Debounce UI updates to prevent excessive re-renders
+                                            uiDebouncer.debounce {
+                                                if selectedSkills.contains(skill) {
+                                                    selectedSkills.removeAll { $0 == skill }
+                                                } else {
+                                                    selectedSkills.append(skill)
+                                                }
                                             }
                                         }
                                     )
@@ -120,45 +101,53 @@ struct FlexibleRoutineView: View {
                             }
                         }
                     }
+                    .listStyle(.insetGrouped)
                 }
             }
-            .navigationTitle("Routine")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
+        }
+        .navigationTitle("Routine")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    Button("Add Skill") {
+                        selectedSectionName = "Opening"
+                        showingAddSkill = true
+                    }
+                    Button("Bulk Add Skills") {
+                        selectedSectionName = "Opening"
+                        showingBulkAdd = true
+                    }
+                    Button("Bulk Assign Athletes") {
+                        isMultiSelectMode = true
+                    }
+                    Button("Manage Sections") {
+                        showingSectionManagement = true
+                    }
+                    Divider()
+                    Button("Routine Scoring") {
+                        // This would navigate to scoring view
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+            }
+            
+            if isMultiSelectMode {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        isMultiSelectMode = false
+                        selectedSkills.removeAll()
+                    }
+                }
+            }
+            
+            if isMultiSelectMode && !selectedSkills.isEmpty {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        Button("Add Skill") {
-                            selectedSectionName = "Opening"
-                            showingAddSkill = true
-                        }
-                        Button("Bulk Add Skills") {
-                            selectedSectionName = "Opening"
-                            showingBulkAdd = true
-                        }
-                        Button("Bulk Assign Athletes") {
-                            isMultiSelectMode = true
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+                    Button("Assign (\(selectedSkills.count))") {
+                        showingBulkAssignment = true
                     }
-                }
-                
-                if isMultiSelectMode {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button("Cancel") {
-                            isMultiSelectMode = false
-                            selectedSkills.removeAll()
-                        }
-                    }
-                }
-                
-                if isMultiSelectMode && !selectedSkills.isEmpty {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button("Assign (\(selectedSkills.count))") {
-                            showingBulkAssignment = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
+                    .buttonStyle(.borderedProminent)
                 }
             }
         }
@@ -212,6 +201,9 @@ struct FlexibleRoutineView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingSectionManagement) {
+            SectionManagementView(routine: routine)
+        }
         .onChange(of: showingEditSkill) { oldValue, newValue in
             if newValue {
                 // Edit sheet opening
@@ -232,9 +224,178 @@ struct FlexibleRoutineView: View {
             skillViewModel.deleteSkill(skill, context: viewContext)
         }
     }
+    
+    // MARK: - Computed Properties
+    
+    private var totalSkills: Int { skills.count }
+    private var totalSkillInstances: Int { 
+        skillViewModel.getTotalSkillInstances(for: Array(skills))
+    }
+    private var assignedSkills: Int { 
+        skills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count 
+    }
+    private var uniqueSections: Int {
+        Set(skills.compactMap { $0.sectionName }).count
+    }
+    
+    // MARK: - View Components
+    
+    private var emptyStateView: some View {
+        VStack(spacing: 24) {
+            Image(systemName: "star.circle")
+                .font(.system(size: 64))
+                .foregroundColor(.secondary.opacity(0.7))
+
+            VStack(spacing: 8) {
+                Text("No skills yet")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+
+                Text("Add skills to build your routine")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+
+            VStack(spacing: 12) {
+                Button(action: {
+                    selectedSectionName = "Opening"
+                    showingAddSkill = true
+                }) {
+                    Label("Add First Skill", systemImage: "plus.square.on.square")
+                        .font(.headline)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                
+                Button(action: {
+                    selectedSectionName = "Opening"
+                    showingBulkAdd = true
+                }) {
+                    Label("Bulk Add Skills", systemImage: "plus.rectangle.on.rectangle")
+                        .font(.subheadline)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
+        }
+        .padding(.vertical, 48)
+        .padding(.horizontal)
+    }
+    
+    private var routineSummaryHeader: some View {
+        VStack(spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Routine Summary")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    
+                    Text("\(uniqueSections) sections • \(totalSkills) skills • \(totalSkillInstances) attempts")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                // Progress indicator
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("\(assignedSkills)/\(totalSkills)")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.primary)
+                    
+                    Text("assigned")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            // Progress bar
+            ProgressView(value: Double(assignedSkills), total: Double(totalSkills))
+                .progressViewStyle(LinearProgressViewStyle())
+                .scaleEffect(x: 1, y: 1.5, anchor: .center)
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(.secondarySystemBackground))
+        )
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
 }
 
-/// Header view for each section
+/// Enhanced header view for each section
+struct EnhancedSectionHeaderView: View {
+    let sectionName: String
+    let skills: [Skill]
+    let skillViewModel: SkillViewModel
+    
+    private var assignedSkillsCount: Int {
+        skills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count
+    }
+    
+    private var skillInstancesCount: Int {
+        skillViewModel.getTotalSkillInstances(for: skills)
+    }
+    
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(sectionName)
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+                
+                Text("\(assignedSkillsCount)/\(skills.count) assigned • \(skillInstancesCount) attempts")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            
+            Spacer()
+            
+            // Section-specific actions
+            HStack(spacing: 8) {
+                if sectionName.lowercased().contains("jump") {
+                    Button("Jump Slots") {
+                        // Jump slots management - to be implemented
+                    }
+                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                
+                // Section completion indicator
+                if assignedSkillsCount == skills.count && skills.count > 0 {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                        .font(.caption)
+                } else if skills.count > 0 {
+                    // Show assignment progress
+                    Text("\(assignedSkillsCount)/\(skills.count)")
+                        .font(.caption2)
+                        .fontWeight(.medium)
+                        .foregroundColor(.orange)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(4)
+                }
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 4)
+    }
+}
+
+/// Header view for each section (legacy)
 struct SectionHeaderView: View {
     let sectionName: String
     
@@ -262,6 +423,148 @@ struct SectionHeaderView: View {
 }
 
 /// Enhanced skill row view for flexible routine
+struct EnhancedSkillRowView: View {
+    let skill: Skill
+    let isMultiSelectMode: Bool
+    let isSelected: Bool
+    let onEdit: () -> Void
+    let onAssignAthletes: () -> Void
+    let onToggleSelection: () -> Void
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    
+    private var isAssigned: Bool {
+        !(skill.athletes?.allObjects.isEmpty ?? true)
+    }
+    
+    private var athleteCount: Int {
+        skill.athletes?.count ?? 0
+    }
+    
+    private var skillInstances: Int {
+        skillViewModel.getSkillInstances(for: skill)
+    }
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Selection indicator for multi-select mode
+            if isMultiSelectMode {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundColor(isSelected ? .blue : .gray)
+                    .highPriorityTapGesture {
+                        // Lightweight gesture handler - just toggle selection state
+                        onToggleSelection()
+                    }
+            }
+            
+            // Skill icon based on assignment status
+            Image(systemName: isAssigned ? "person.circle.fill" : "person.circle")
+                .font(.title2)
+                .foregroundColor(isAssigned ? .green : .gray)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text(skill.name ?? "Unnamed Skill")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                
+                HStack(spacing: 8) {
+                    // Difficulty badge
+                    Text(skill.difficulty ?? "Unknown")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(difficultyColor(skill.difficulty ?? ""))
+                        .cornerRadius(6)
+                    
+                    // Assignment status
+                    HStack(spacing: 4) {
+                        Image(systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle")
+                            .font(.caption2)
+                            .foregroundColor(isAssigned ? .green : .orange)
+                        
+                        Text(assignmentText)
+                            .font(.caption)
+                            .foregroundColor(isAssigned ? .green : .orange)
+                    }
+                }
+            }
+            
+            Spacer()
+            
+            if !isMultiSelectMode {
+                HStack(spacing: 8) {
+                    Button(action: onAssignAthletes) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "person.badge.plus")
+                                .font(.caption)
+                            Text("Assign")
+                                .font(.caption)
+                                .fontWeight(.medium)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .foregroundColor(.blue)
+                    
+                    Button(action: onEdit) {
+                        Image(systemName: "pencil")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
+        )
+        .contentShape(Rectangle())
+        .highPriorityTapGesture {
+            // Lightweight gesture handler - avoid heavy work
+            if isMultiSelectMode {
+                onToggleSelection()
+            }
+        }
+    }
+    
+    private var assignmentText: String {
+        if athleteCount == 0 {
+            return "Unassigned"
+        } else if athleteCount == 1 {
+            return "1 athlete"
+        } else {
+            return "\(athleteCount) athletes"
+        }
+    }
+    
+    private func difficultyColor(_ difficulty: String) -> Color {
+        switch difficulty {
+        case "Level Appropriate":
+            return .blue
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
+        case "Beginner":
+            return .green
+        case "Intermediate":
+            return .yellow
+        case "Advanced":
+            return .orange
+        case "Elite":
+            return .red
+        default:
+            return .gray
+        }
+    }
+}
+
+/// Enhanced skill row view for flexible routine (legacy)
 struct FlexibleSkillRowView: View {
     let skill: Skill
     let isMultiSelectMode: Bool

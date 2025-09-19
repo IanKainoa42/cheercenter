@@ -9,6 +9,8 @@ struct EditSkillView: View {
     @State private var selectedCategory: String
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
+    @State private var availableSkills: [OfficialSkill] = []
+    @State private var isLoadingSkills = false
     
     private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
     
@@ -34,10 +36,8 @@ struct EditSkillView: View {
         }
     }
     
-    private var availableSkills: [OfficialSkill] {
-        let allSkills = OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-        
-        var filtered = allSkills
+    private var filteredSkills: [OfficialSkill] {
+        var filtered = availableSkills
         
         if selectedCategory != "All" {
             filtered = filtered.filter { $0.category == selectedCategory }
@@ -53,6 +53,18 @@ struct EditSkillView: View {
     init(skill: Skill) {
         self.skill = skill
         self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: skill.sectionName))
+    }
+    
+    private func loadSkills() {
+        guard !isLoadingSkills else { return }
+        isLoadingSkills = true
+        
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+            DispatchQueue.main.async {
+                self.availableSkills = skills
+                self.isLoadingSkills = false
+            }
+        }
     }
     
     var body: some View {
@@ -162,7 +174,7 @@ struct EditSkillView: View {
                 Divider()
                 
                 // Skills List
-                if availableSkills.isEmpty {
+                if filteredSkills.isEmpty {
                     VStack(spacing: 20) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 60))
@@ -179,7 +191,7 @@ struct EditSkillView: View {
                     }
                     .padding()
                 } else {
-                    List(availableSkills, id: \.name) { officialSkill in
+                    List(filteredSkills, id: \.name) { officialSkill in
                         SkillRowView(skill: officialSkill) {
                             selectedSkill = officialSkill
                         }
@@ -202,6 +214,9 @@ struct EditSkillView: View {
                 dismiss()
             }
             .environmentObject(skillViewModel)
+        }
+        .onAppear {
+            loadSkills()
         }
     }
 }

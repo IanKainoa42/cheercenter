@@ -3,13 +3,10 @@ import Foundation
 import SwiftUI
 
 @MainActor
-class AthleteViewModel: ObservableObject {
+class AthleteViewModel: BaseViewModelImpl {
     @Published var showingAddAthlete = false
     @Published var newAthleteName = ""
-    @Published var errorMessage: String?
-    @Published var isLoading = false
 
-    private let context = PersistenceController.shared.container.viewContext
     private var team: Team?
 
     private var trimmedAthleteName: String {
@@ -26,65 +23,51 @@ class AthleteViewModel: ObservableObject {
 
     func prepareForAddAthlete() {
         newAthleteName = ""
-        errorMessage = nil
-        isLoading = false
+        resetForm()
     }
 
-    func addAthlete() {
+    func addAthlete() async {
         guard let team = team else {
-            errorMessage = "No team selected"
+            setError("No team selected")
             return
         }
 
         let name = trimmedAthleteName
 
-        guard !name.isEmpty else {
-            errorMessage = "Athlete name cannot be empty"
+        if let validationError = validateNotEmpty(name, fieldName: "Athlete name") {
+            setError(validationError)
             return
         }
 
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        do {
-            let athlete = Athlete(context: context)
-            athlete.id = UUID()
-            athlete.name = name
-            athlete.team = team
-
-            try context.save()
-            resetForm()
-        } catch {
-            errorMessage = "Failed to save athlete: \(error.localizedDescription)"
-        }
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let athlete = Athlete(context: context)
+                athlete.id = UUID()
+                athlete.name = name
+                athlete.team = context.object(with: team.objectID) as? Team
+                return athlete
+            },
+            onSuccess: { _ in
+                self.resetForm()
+            }
+        )
     }
     
-    func deleteAthlete(_ athlete: Athlete) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        do {
-            context.delete(athlete)
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete athlete: \(error.localizedDescription)"
-        }
+    func deleteAthlete(_ athlete: Athlete) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let athleteInContext = context.object(with: athlete.objectID)
+                context.delete(athleteInContext)
+                return ()
+            }
+        )
     }
 
-    // MARK: - Error Handling
+    // MARK: - Form Management
 
-    func clearError() {
-        errorMessage = nil
-    }
-
-    func resetForm() {
+    override func resetForm() {
+        super.resetForm()
         newAthleteName = ""
-        errorMessage = nil
         showingAddAthlete = false
-        isLoading = false
     }
 }

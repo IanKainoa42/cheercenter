@@ -8,6 +8,7 @@ struct EditRoutineSheetView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAddSkill = false
     @State private var selectedSectionName = "Opening"
+    @State private var showingSectionManagement = false
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -75,7 +76,11 @@ struct EditRoutineSheetView: View {
                 } else {
                     List {
                         ForEach(sectionOrder, id: \.self) { sectionName in
-                            SwiftUI.Section(header: Text(sectionName).font(.headline)) {
+                            SwiftUI.Section(header: EnhancedSectionHeaderView(
+                                sectionName: sectionName,
+                                skills: groupedSkills[sectionName] ?? [],
+                                skillViewModel: SkillViewModel()
+                            )) {
                                 ForEach(groupedSkills[sectionName] ?? [], id: \.objectID) { skill in
                                     HStack {
                                         VStack(alignment: .leading, spacing: 4) {
@@ -89,9 +94,17 @@ struct EditRoutineSheetView: View {
                                         
                                         Spacer()
                                         
-                                        Text("\(skill.athletes?.count ?? 0) athletes")
-                                            .font(.caption)
-                                            .foregroundColor(.blue)
+                                        HStack(spacing: 8) {
+                                            Text("\(skill.athletes?.count ?? 0) athletes")
+                                                .font(.caption)
+                                                .foregroundColor(.blue)
+                                            
+                                            if !(skill.athletes?.allObjects.isEmpty ?? true) {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .font(.caption)
+                                                    .foregroundColor(.green)
+                                            }
+                                        }
                                     }
                                     .padding(.vertical, 4)
                                 }
@@ -112,8 +125,15 @@ struct EditRoutineSheetView: View {
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Add Skill") {
-                        showingAddSkill = true
+                    Menu {
+                        Button("Add Skill") {
+                            showingAddSkill = true
+                        }
+                        Button("Manage Sections") {
+                            showingSectionManagement = true
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
                     }
                 }
             }
@@ -121,6 +141,9 @@ struct EditRoutineSheetView: View {
         .sheet(isPresented: $showingAddSkill) {
             AddSkillView(routine: routine, sectionName: selectedSectionName)
                 .environmentObject(SkillViewModel())
+        }
+        .sheet(isPresented: $showingSectionManagement) {
+            SectionManagementView(routine: routine)
         }
     }
     

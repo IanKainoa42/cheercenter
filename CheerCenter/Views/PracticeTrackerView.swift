@@ -133,7 +133,9 @@ struct PracticeTrackerView: View {
             .alert("Delete this session?", isPresented: $showingDeleteAlert) {
                 Button("Delete", role: .destructive) {
                     if let pending = sessionPendingDeletion {
-                        viewModel.deleteSession(pending, context: viewContext)
+                        Task {
+                            await viewModel.deleteSession(pending, context: viewContext)
+                        }
                         sessionPendingDeletion = nil
                     }
                 }

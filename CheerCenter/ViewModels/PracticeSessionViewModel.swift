@@ -2,74 +2,69 @@ import CoreData
 import Foundation
 
 @MainActor
-final class PracticeSessionViewModel: ObservableObject {
+final class PracticeSessionViewModel: BaseViewModelImpl {
     @Published var showingAddSession = false
     @Published var sessionDate = Date()
     @Published var focus = ""
     @Published var notes = ""
-    @Published var isSaving = false
-    @Published var errorMessage: String?
     @Published var lastCreatedSessionID: NSManagedObjectID?
 
     func prepareForNewSession(defaultFocus: String? = nil) {
         sessionDate = Date()
         focus = defaultFocus ?? ""
         notes = ""
-        errorMessage = nil
+        clearError()
         showingAddSession = true
     }
 
-    func createSession(for team: Team, context: NSManagedObjectContext) {
-        isSaving = true
-        errorMessage = nil
+    func createSession(for team: Team, context: NSManagedObjectContext) async {
+        await performCoreDataOperationAndSave(
+            operation: { backgroundContext in
+                guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
+                    throw NSError(domain: "SessionCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unable to resolve team context"])
+                }
 
-        defer { isSaving = false }
+                let session = PracticeSession(context: backgroundContext)
+                session.id = UUID()
+                session.date = self.sessionDate
 
-        do {
-            guard let teamInContext = context.object(with: team.objectID) as? Team else {
-                errorMessage = "Unable to resolve team context"
-                return
+                let trimmedFocus = self.focus.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmedFocus.isEmpty {
+                    session.focus = trimmedFocus
+                }
+
+                let trimmedNotes = self.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmedNotes.isEmpty {
+                    session.notes = trimmedNotes
+                }
+
+                session.team = teamInContext
+                session.routine = teamInContext.routine
+
+                return session
+            },
+            onSuccess: { session in
+                self.lastCreatedSessionID = session.objectID
+                self.resetForm()
             }
-
-            let session = PracticeSession(context: context)
-            session.id = UUID()
-            session.date = sessionDate
-
-            let trimmedFocus = focus.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedFocus.isEmpty {
-                session.focus = trimmedFocus
-            }
-
-            let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedNotes.isEmpty {
-                session.notes = trimmedNotes
-            }
-
-            session.team = teamInContext
-            session.routine = teamInContext.routine
-
-            try context.save()
-            lastCreatedSessionID = session.objectID
-            resetForm()
-        } catch {
-            errorMessage = "Failed to save session: \(error.localizedDescription)"
-        }
+        )
     }
 
-    func deleteSession(_ session: PracticeSession, context: NSManagedObjectContext) {
-        context.delete(session)
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete session: \(error.localizedDescription)"
-        }
+    func deleteSession(_ session: PracticeSession, context: NSManagedObjectContext) async {
+        await performCoreDataOperationAndSave(
+            operation: { backgroundContext in
+                let sessionInContext = backgroundContext.object(with: session.objectID)
+                backgroundContext.delete(sessionInContext)
+                return ()
+            }
+        )
     }
 
-    func resetForm() {
+    override func resetForm() {
+        super.resetForm()
         sessionDate = Date()
         focus = ""
         notes = ""
-        errorMessage = nil
         showingAddSession = false
     }
 }

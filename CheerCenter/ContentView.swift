@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreData
 
 struct ContentView: View {
     @StateObject private var selectionService = TeamSelectionService.shared
@@ -11,6 +12,9 @@ struct ContentView: View {
                 TeamSelectionView()
             }
         }
+        #if DEBUG
+        .withGesturePerformanceOverlay()
+        #endif
     }
 }
 

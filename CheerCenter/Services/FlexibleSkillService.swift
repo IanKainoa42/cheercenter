@@ -2,53 +2,68 @@ import Foundation
 import CoreData
 import SwiftUI
 
-/// Service to manage skills with section metadata instead of Section entities
-class FlexibleSkillService {
-    private let context: NSManagedObjectContext
+/// Statistics for a routine section
+struct SectionStats {
+    let skillCount: Int
+    let assignedSkills: Int
+    let totalAthletes: Int
+    let sectionOrder: Int16
     
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
-        self.context = context
+    var isComplete: Bool {
+        return assignedSkills == skillCount && skillCount > 0
+    }
+    
+    var assignmentPercentage: Double {
+        guard skillCount > 0 else { return 0 }
+        return Double(assignedSkills) / Double(skillCount)
+    }
+}
+
+/// Service to manage skills with section metadata instead of Section entities
+@MainActor
+class FlexibleSkillService: BaseCoreDataService {
+    override init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+        super.init(context: context)
     }
     
     /// Add a skill to a routine with section metadata
     func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, isSequence: Bool = false, sequenceSkills: String? = nil) -> Skill? {
-        let skill = Skill(context: context)
-        skill.id = UUID()
-        skill.name = name
-        skill.difficulty = difficulty
-        skill.isSequence = isSequence
-        skill.sectionName = sectionName
-        skill.sectionType = determineSectionType(from: sectionName)
-        skill.isSpecialized = sectionName.lowercased().contains("jump")
-        skill.routine = routine
-        
-        // Set section order
-        skill.sectionOrder = getNextOrder(for: sectionName, in: routine)
-        
-        if let sequenceSkills = sequenceSkills {
-            skill.sequenceSkills = sequenceSkills
-        }
-        
         do {
-            try context.save()
-            return skill
+            let skill = try createEntity(entityName: "Skill") { skill in
+                skill.setValue(UUID(), forKey: "id")
+                skill.setValue(name, forKey: "name")
+                skill.setValue(difficulty, forKey: "difficulty")
+                skill.setValue(isSequence, forKey: "isSequence")
+                skill.setValue(sectionName, forKey: "sectionName")
+                skill.setValue(determineSectionType(from: sectionName), forKey: "sectionType")
+                skill.setValue(sectionName.lowercased().contains("jump"), forKey: "isSpecialized")
+                skill.setValue(routine, forKey: "routine")
+                skill.setValue(getNextOrder(for: sectionName, in: routine), forKey: "sectionOrder")
+                
+                if let sequenceSkills = sequenceSkills {
+                    skill.setValue(sequenceSkills, forKey: "sequenceSkills")
+                }
+            }
+            
+            try saveContext()
+            return skill as? Skill
         } catch {
-            // Failed to add skill: \(error)
+            setError("Failed to add skill: \(error.localizedDescription)")
             return nil
         }
     }
     
     /// Move a skill to a different section
     func moveSkill(_ skill: Skill, toSection sectionName: String) {
-        skill.sectionName = sectionName
-        skill.sectionType = determineSectionType(from: sectionName)
-        skill.isSpecialized = sectionName.lowercased().contains("jump")
-        skill.sectionOrder = getNextOrder(for: sectionName, in: skill.routine!)
-        
         do {
-            try context.save()
+            try updateEntity(skill) { skill in
+                skill.sectionName = sectionName
+                skill.sectionType = determineSectionType(from: sectionName)
+                skill.isSpecialized = sectionName.lowercased().contains("jump")
+                skill.sectionOrder = getNextOrder(for: sectionName, in: skill.routine!)
+            }
         } catch {
-            // Failed to move skill: \(error)
+            setError("Failed to move skill: \(error.localizedDescription)")
         }
     }
     
@@ -56,17 +71,17 @@ class FlexibleSkillService {
     func reorderSections(in routine: Routine, newOrder: [String]) {
         guard let skills = routine.skills as? Set<Skill> else { return }
         
-        for (index, sectionName) in newOrder.enumerated() {
-            let sectionSkills = skills.filter { $0.sectionName == sectionName }
-            for skill in sectionSkills {
-                skill.sectionOrder = Int16(index)
-            }
-        }
-        
         do {
-            try context.save()
+            for (index, sectionName) in newOrder.enumerated() {
+                let sectionSkills = skills.filter { $0.sectionName == sectionName }
+                for skill in sectionSkills {
+                    try updateEntity(skill) { skill in
+                        skill.sectionOrder = Int16(index)
+                    }
+                }
+            }
         } catch {
-            // Failed to reorder sections: \(error)
+            setError("Failed to reorder sections: \(error.localizedDescription)")
         }
     }
     
@@ -98,20 +113,76 @@ class FlexibleSkillService {
         // Section '\(sectionName)' will be created when first skill is added
     }
     
+    /// Rename a section by updating all skills in that section
+    func renameSection(from oldName: String, to newName: String, in routine: Routine) {
+        guard let skills = routine.skills as? Set<Skill> else { return }
+        
+        let sectionSkills = skills.filter { $0.sectionName == oldName }
+        
+        do {
+            for skill in sectionSkills {
+                try updateEntity(skill) { skill in
+                    skill.sectionName = newName
+                    skill.sectionType = determineSectionType(from: newName)
+                    skill.isSpecialized = newName.lowercased().contains("jump")
+                }
+            }
+        } catch {
+            setError("Failed to rename section: \(error.localizedDescription)")
+        }
+    }
+    
+    /// Get section statistics for a routine
+    func getSectionStatistics(for routine: Routine) -> [String: SectionStats] {
+        guard let skills = routine.skills as? Set<Skill> else { return [:] }
+        
+        let groupedSkills = Dictionary(grouping: skills) { $0.sectionName ?? "Unassigned" }
+        
+        var stats: [String: SectionStats] = [:]
+        
+        for (sectionName, sectionSkills) in groupedSkills {
+            let assignedSkills = sectionSkills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }
+            let totalAthletes = sectionSkills.compactMap { $0.athletes?.count }.reduce(0, +)
+            
+            stats[sectionName] = SectionStats(
+                skillCount: sectionSkills.count,
+                assignedSkills: assignedSkills.count,
+                totalAthletes: totalAthletes,
+                sectionOrder: sectionSkills.first?.sectionOrder ?? 0
+            )
+        }
+        
+        return stats
+    }
+    
+    /// Check if a section name is available (not already used)
+    func isSectionNameAvailable(_ name: String, in routine: Routine) -> Bool {
+        guard let skills = routine.skills as? Set<Skill> else { return true }
+        
+        let existingNames = skills.compactMap { $0.sectionName }
+        return !existingNames.contains(name)
+    }
+    
+    /// Get the next available section order
+    func getNextSectionOrder(for routine: Routine) -> Int16 {
+        guard let skills = routine.skills as? Set<Skill> else { return 0 }
+        
+        let maxOrder = skills.map { $0.sectionOrder }.max() ?? -1
+        return maxOrder + 1
+    }
+    
     /// Delete a section by removing all skills in that section
     func deleteSection(named sectionName: String, in routine: Routine) {
         guard let skills = routine.skills as? Set<Skill> else { return }
         
         let sectionSkills = skills.filter { $0.sectionName == sectionName }
         
-        for skill in sectionSkills {
-            context.delete(skill)
-        }
-        
         do {
-            try context.save()
+            for skill in sectionSkills {
+                try deleteEntity(skill)
+            }
         } catch {
-            // Failed to delete section: \(error)
+            setError("Failed to delete section: \(error.localizedDescription)")
         }
     }
     

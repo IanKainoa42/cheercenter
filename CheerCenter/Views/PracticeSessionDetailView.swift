@@ -199,7 +199,7 @@ struct PracticeSessionDetailView: View {
             }
             .onChange(of: showingAssignmentSheet) { oldValue, newValue in
                 if newValue {
-                    if let skill = selectedSkillForAssignment {
+                    if selectedSkillForAssignment != nil {
                         // Sheet opening with skill
                     } else {
                         // Sheet opening but selectedSkillForAssignment is nil

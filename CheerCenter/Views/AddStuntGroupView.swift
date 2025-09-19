@@ -116,7 +116,9 @@ struct AddStuntGroupView: View {
         stuntGroupViewModel.selectedSideBase = athlete(for: selectedSideBaseId)
         stuntGroupViewModel.selectedFrontSpot = athlete(for: selectedFrontSpotId)
         stuntGroupViewModel.newStuntGroupName = groupName
-        stuntGroupViewModel.addStuntGroup()
+        Task {
+            await stuntGroupViewModel.addStuntGroup()
+        }
         dismiss()
     }
 }

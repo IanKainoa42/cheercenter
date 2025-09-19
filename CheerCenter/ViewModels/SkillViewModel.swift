@@ -3,10 +3,7 @@ import Foundation
 import SwiftUI
 
 @MainActor
-class SkillViewModel: ObservableObject {
-    @Published var errorMessage: String?
-    @Published var isLoading = false
-    
+class SkillViewModel: BaseViewModelImpl {
     // Removed complex service dependencies for now to fix basic functionality
     
     let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
@@ -21,102 +18,96 @@ class SkillViewModel: ObservableObject {
     
     func addSkill(to section: NSManagedObject, name: String, difficulty: String, context: NSManagedObjectContext) {
         // Basic validation
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            errorMessage = "Skill name cannot be empty"
+        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
+            setError(validationError)
             return
         }
         
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        do {
-            let sectionInContext = context.object(with: section.objectID)
-
-            guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: context) else {
-                throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
-            }
-
-            let skill = NSManagedObject(entity: skillEntity, insertInto: context)
-            skill.setValue(UUID(), forKey: "id")
-            skill.setValue(name, forKey: "name")
-            skill.setValue(difficulty, forKey: "difficulty")
-            skill.setValue(sectionInContext, forKey: "section")
-
-            let skills = sectionInContext.mutableSetValue(forKey: "skills")
-            skills.add(skill)
-
-            try context.save()
-        } catch {
-            errorMessage = "Failed to save skill: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let sectionInContext = context.object(with: section.objectID)
+                    
+                    let skill = try self.coreDataService.createEntity(
+                        entityName: "Skill",
+                        context: context
+                    ) { skill in
+                        skill.setValue(UUID(), forKey: "id")
+                        skill.setValue(name, forKey: "name")
+                        skill.setValue(difficulty, forKey: "difficulty")
+                        skill.setValue(sectionInContext, forKey: "section")
+                    }
+                    
+                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
+                    skills.add(skill)
+                    
+                    return skill
+                }
+            )
         }
     }
     
     func addSkillSequence(to section: NSManagedObject, name: String, difficulty: String, sequenceSkills: String, context: NSManagedObjectContext) {
         // Basic validation
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            errorMessage = "Skill name cannot be empty"
+        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
+            setError(validationError)
             return
         }
         
-        guard !sequenceSkills.isEmpty else {
-            errorMessage = "Sequence skills cannot be empty"
+        if let validationError = validateNotEmpty(sequenceSkills, fieldName: "Sequence skills") {
+            setError(validationError)
             return
         }
         
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        do {
-            let sectionInContext = context.object(with: section.objectID)
-
-            guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: context) else {
-                throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
-            }
-
-            let skill = NSManagedObject(entity: skillEntity, insertInto: context)
-            skill.setValue(UUID(), forKey: "id")
-            skill.setValue(name, forKey: "name")
-            skill.setValue(difficulty, forKey: "difficulty")
-            skill.setValue(true, forKey: "isSequence")
-            skill.setValue(sequenceSkills, forKey: "sequenceSkills")
-            skill.setValue(sectionInContext, forKey: "section")
-
-            let skills = sectionInContext.mutableSetValue(forKey: "skills")
-            skills.add(skill)
-
-            try context.save()
-        } catch {
-            errorMessage = "Failed to save skill sequence: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let sectionInContext = context.object(with: section.objectID)
+                    
+                    let skill = try self.coreDataService.createEntity(
+                        entityName: "Skill",
+                        context: context
+                    ) { skill in
+                        skill.setValue(UUID(), forKey: "id")
+                        skill.setValue(name, forKey: "name")
+                        skill.setValue(difficulty, forKey: "difficulty")
+                        skill.setValue(true, forKey: "isSequence")
+                        skill.setValue(sequenceSkills, forKey: "sequenceSkills")
+                        skill.setValue(sectionInContext, forKey: "section")
+                    }
+                    
+                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
+                    skills.add(skill)
+                    
+                    return skill
+                }
+            )
         }
     }
     
     func deleteSkill(_ skill: NSManagedObject, context: NSManagedObjectContext) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        do {
-            context.delete(skill)
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete skill: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    context.delete(skill)
+                    return true
+                }
+            )
         }
     }
     
     // MARK: - Athlete Assignment
     
     func assignAthlete(_ athlete: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
-        do {
-            let athletes = skill.mutableSetValue(forKey: "athletes")
-            athletes.add(athlete)
-            try context.save()
-        } catch {
-            errorMessage = "Failed to assign athlete to skill: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let skillInContext = context.object(with: skill.objectID)
+                    let athletes = skillInContext.mutableSetValue(forKey: "athletes")
+                    athletes.add(athlete)
+                    return true
+                }
+            )
         }
     }
     
@@ -155,12 +146,15 @@ class SkillViewModel: ObservableObject {
     }
     
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
-        do {
-            let athletes = skill.mutableSetValue(forKey: "athletes")
-            athletes.remove(athlete)
-            try context.save()
-        } catch {
-            errorMessage = "Failed to unassign athlete from skill: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let skillInContext = context.object(with: skill.objectID)
+                    let athletes = skillInContext.mutableSetValue(forKey: "athletes")
+                    athletes.remove(athlete)
+                    return true
+                }
+            )
         }
     }
     
@@ -172,23 +166,29 @@ class SkillViewModel: ObservableObject {
     // MARK: - Stunt Group Assignment
     
     func assignStuntGroup(_ stuntGroup: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
-        do {
-            skill.setValue(stuntGroup, forKey: "stuntGroup")
-            try context.save()
-        } catch {
-            errorMessage = "Failed to assign stunt group to skill: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let skillInContext = context.object(with: skill.objectID)
+                    skillInContext.setValue(stuntGroup, forKey: "stuntGroup")
+                    return true
+                }
+            )
         }
     }
 
     func unassignStuntGroup(_ stuntGroup: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
-        do {
-            if let currentStuntGroup = skill.value(forKey: "stuntGroup") as? NSManagedObject,
-               currentStuntGroup == stuntGroup {
-                skill.setValue(nil, forKey: "stuntGroup")
-            }
-            try context.save()
-        } catch {
-            errorMessage = "Failed to unassign stunt group from skill: \(error.localizedDescription)"
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let skillInContext = context.object(with: skill.objectID)
+                    if let currentStuntGroup = skillInContext.value(forKey: "stuntGroup") as? NSManagedObject,
+                       currentStuntGroup == stuntGroup {
+                        skillInContext.setValue(nil, forKey: "stuntGroup")
+                    }
+                    return true
+                }
+            )
         }
     }
     
@@ -200,29 +200,35 @@ class SkillViewModel: ObservableObject {
     // MARK: - Bulk Assignment
     
     func bulkAssignStuntGroups(_ stuntGroups: [NSManagedObject], to skills: [NSManagedObject], context: NSManagedObjectContext) {
-        do {
-            for skill in skills {
-                if let firstGroup = stuntGroups.first {
-                    skill.setValue(firstGroup, forKey: "stuntGroup")
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    for skill in skills {
+                        if let firstGroup = stuntGroups.first {
+                            let skillInContext = context.object(with: skill.objectID)
+                            skillInContext.setValue(firstGroup, forKey: "stuntGroup")
+                        }
+                    }
+                    return true
                 }
-            }
-            try context.save()
-        } catch {
-            errorMessage = "Failed to bulk assign stunt groups: \(error.localizedDescription)"
+            )
         }
     }
 
     func bulkAssignAthletes(_ athletes: [NSManagedObject], to skills: [NSManagedObject], context: NSManagedObjectContext) {
-        do {
-            for skill in skills {
-                let skillAthletes = skill.mutableSetValue(forKey: "athletes")
-                for athlete in athletes {
-                    skillAthletes.add(athlete)
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    for skill in skills {
+                        let skillInContext = context.object(with: skill.objectID)
+                        let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+                        for athlete in athletes {
+                            skillAthletes.add(athlete)
+                        }
+                    }
+                    return true
                 }
-            }
-            try context.save()
-        } catch {
-            errorMessage = "Failed to bulk assign athletes: \(error.localizedDescription)"
+            )
         }
     }
     
@@ -368,49 +374,43 @@ class SkillViewModel: ObservableObject {
     
     func updateSkill(_ skill: NSManagedObject, name: String, difficulty: String, isNameCustomized: Bool = false, context: NSManagedObjectContext) {
         // Basic validation
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            errorMessage = "Skill name cannot be empty"
+        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
+            setError(validationError)
             return
         }
         
-        isLoading = true
-        errorMessage = nil
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let skillInContext = context.object(with: skill.objectID)
+                    skillInContext.setValue(difficulty, forKey: "difficulty")
 
-        defer { isLoading = false }
-
-        do {
-            let skillInContext = context.object(with: skill.objectID)
-            skillInContext.setValue(difficulty, forKey: "difficulty")
-
-            if isNameCustomized {
-                skillInContext.setValue(name, forKey: "name")
-            } else {
-                skillInContext.setValue(getDefaultNameForDifficulty(difficulty), forKey: "name")
-            }
-
-            try context.save()
-        } catch {
-            errorMessage = "Failed to update skill: \(error.localizedDescription)"
+                    if isNameCustomized {
+                        skillInContext.setValue(name, forKey: "name")
+                    } else {
+                        skillInContext.setValue(self.getDefaultNameForDifficulty(difficulty), forKey: "name")
+                    }
+                    
+                    return true
+                }
+            )
         }
     }
     
     func replaceSkill(_ skill: NSManagedObject, with officialSkill: [String: Any], context: NSManagedObjectContext) {
-        isLoading = true
-        errorMessage = nil
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let skillInContext = context.object(with: skill.objectID)
 
-        defer { isLoading = false }
-
-        do {
-            let skillInContext = context.object(with: skill.objectID)
-
-            skillInContext.setValue(officialSkill["name"], forKey: "name")
-            skillInContext.setValue(officialSkill["difficulty"], forKey: "difficulty")
-            skillInContext.setValue(officialSkill["isSequence"], forKey: "isSequence")
-            skillInContext.setValue(officialSkill["sequenceSkills"], forKey: "sequenceSkills")
-
-            try context.save()
-        } catch {
-            errorMessage = "Failed to replace skill: \(error.localizedDescription)"
+                    skillInContext.setValue(officialSkill["name"], forKey: "name")
+                    skillInContext.setValue(officialSkill["difficulty"], forKey: "difficulty")
+                    skillInContext.setValue(officialSkill["isSequence"], forKey: "isSequence")
+                    skillInContext.setValue(officialSkill["sequenceSkills"], forKey: "sequenceSkills")
+                    
+                    return true
+                }
+            )
         }
     }
     
@@ -521,31 +521,32 @@ class SkillViewModel: ObservableObject {
         return OfficialSkillsData.shared.getSkillsForLevel(level)
     }
     
-    func getAllOfficialSkills() -> [OfficialSkill] {
-        return OfficialSkillsData.shared.getAllSkills()
+    func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
+        OfficialSkillsData.shared.getAllSkills(completion: completion)
     }
     
-    func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
-        return OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty)
+    func findOfficialSkill(name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void) {
+        OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty, completion: completion)
     }
     
-    func getSkillLevel(name: String, difficulty: String) -> Int? {
-        return OfficialSkillsData.shared.getSkillLevel(name: name, difficulty: difficulty)
+    func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
+        OfficialSkillsData.shared.getSkillLevel(name: name, difficulty: difficulty, completion: completion)
     }
     
-    func getOfficialSkillsByCategory(_ category: String) -> [OfficialSkill] {
-        let allSkills = OfficialSkillsData.shared.getAllSkills()
-        return allSkills.filter { $0.category == category }
+    func getOfficialSkillsByCategory(_ category: String, completion: @escaping ([OfficialSkill]) -> Void) {
+        OfficialSkillsData.shared.getAllSkills { allSkills in
+            let filteredSkills = allSkills.filter { $0.category == category }
+            completion(filteredSkills)
+        }
     }
     
-    func getOfficialSkillsByDifficulty(_ difficulty: String) -> [OfficialSkill] {
-        let allSkills = OfficialSkillsData.shared.getAllSkills()
-        return allSkills.filter { $0.difficulty == difficulty }
+    func getOfficialSkillsByDifficulty(_ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void) {
+        OfficialSkillsData.shared.getAllSkills { allSkills in
+            let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
+            completion(filteredSkills)
+        }
     }
     
     // MARK: - Error Handling
-    
-    func clearError() {
-        errorMessage = nil
-    }
+    // Error handling is now provided by BaseViewModelImpl
 }

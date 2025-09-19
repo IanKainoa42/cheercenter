@@ -3,55 +3,43 @@ import Foundation
 import SwiftUI
 
 @MainActor
-class RoutineViewModel: ObservableObject {
+class RoutineViewModel: BaseViewModelImpl {
     @Published var showingAddRoutine = false
-    @Published var errorMessage: String?
-    @Published var isLoading = false
     
-    private let context = PersistenceController.shared.container.viewContext
     private let skillService = FlexibleSkillService()
     
-    func addRoutine(to team: Team, sections: [String] = ["Opening"]) {
+    func addRoutine(to team: Team, sections: [String] = ["Opening"]) async {
         // Check if team already has a routine (USASF rule: one routine per team)
         if team.value(forKey: "routine") != nil {
-            errorMessage = "Team already has a routine"
+            setError("Team already has a routine")
             return
         }
         
-        isLoading = true
-        errorMessage = nil
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let routine = Routine(context: context)
+                routine.id = UUID()
+                routine.createdDate = Date()
+                routine.team = context.object(with: team.objectID) as? Team
 
-        defer { isLoading = false }
-
-        let routine = Routine(context: context)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-
-        // Sections are now created implicitly when skills are added
-        // Just create the routine with the specified sections ready for skills
-
-        do {
-            try context.save()
-            showingAddRoutine = false
-        } catch {
-            errorMessage = "Failed to save routine: \(error.localizedDescription)"
-        }
+                // Sections are now created implicitly when skills are added
+                // Just create the routine with the specified sections ready for skills
+                return routine
+            },
+            onSuccess: { _ in
+                self.showingAddRoutine = false
+            }
+        )
     }
     
-    func deleteRoutine(_ routine: Routine) {
-        isLoading = true
-        errorMessage = nil
-
-        defer { isLoading = false }
-
-        context.delete(routine)
-
-        do {
-            try context.save()
-        } catch {
-            errorMessage = "Failed to delete routine: \(error.localizedDescription)"
-        }
+    func deleteRoutine(_ routine: Routine) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let routineInContext = context.object(with: routine.objectID)
+                context.delete(routineInContext)
+                return ()
+            }
+        )
     }
     
     // MARK: - Section Management (now using metadata)
@@ -84,9 +72,10 @@ class RoutineViewModel: ObservableObject {
         return skillService.getSkills(for: sectionName, in: routine)
     }
     
-    // MARK: - Error Handling
+    // MARK: - Form Management
     
-    func clearError() {
-        errorMessage = nil
+    override func resetForm() {
+        super.resetForm()
+        showingAddRoutine = false
     }
 }
