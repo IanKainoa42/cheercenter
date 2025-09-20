@@ -7,7 +7,7 @@ struct EditRoutineSheetView: View {
     @StateObject private var routineViewModel = RoutineViewModel()
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAddSkill = false
-    @State private var selectedSectionName = "Opening"
+    @State private var selectedSectionNumber: Int16 = 0
     @State private var showingSectionManagement = false
     
     @FetchRequest private var skills: FetchedResults<Skill>
@@ -23,19 +23,72 @@ struct EditRoutineSheetView: View {
         )
     }
     
-    private var groupedSkills: [String: [Skill]] {
+    private var groupedSkills: [Int16: [Skill]] {
         Dictionary(grouping: skills) { skill in
-            skill.sectionName ?? "Unassigned"
+            skill.sectionOrder
         }
     }
     
-    private var sectionOrder: [String] {
-        let sections = groupedSkills.keys.sorted { first, second in
-            let order1 = skills.first { $0.sectionName == first }?.sectionOrder ?? 0
-            let order2 = skills.first { $0.sectionName == second }?.sectionOrder ?? 0
-            return order1 < order2
+    private var sectionOrder: [Int16] {
+        return groupedSkills.keys.sorted()
+    }
+    
+    private var skillsList: some View {
+        List {
+            ForEach(sectionOrder, id: \.self) { sectionNumber in
+                let sectionSkills = groupedSkills[sectionNumber] ?? []
+                SwiftUI.Section(header: sectionHeader(for: sectionNumber)) {
+                    ForEach(sectionSkills, id: \.objectID) { skill in
+                        skillRow(skill: skill)
+                    }
+                    .onDelete { indexSet in
+                        deleteSkills(at: indexSet, in: sectionNumber)
+                    }
+                }
+            }
         }
-        return sections
+    }
+    
+    private func sectionHeader(for sectionNumber: Int16) -> some View {
+        EnhancedSectionHeaderView(
+            sectionNumber: sectionNumber,
+            skills: groupedSkills[sectionNumber] ?? [],
+            skillViewModel: SkillViewModel()
+        )
+    }
+    
+    private func skillRow(skill: Skill) -> some View {
+        HStack {
+            skillInfo(skill: skill)
+            Spacer()
+            skillStatus(skill: skill)
+        }
+        .padding(.vertical, 4)
+    }
+    
+    private func skillInfo(skill: Skill) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(skill.name ?? "Unnamed Skill")
+                .font(.headline)
+            
+            Text(skill.difficulty ?? "Unknown")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+    }
+    
+    private func skillStatus(skill: Skill) -> some View {
+        HStack(spacing: 8) {
+            Text("\(skill.athletes?.count ?? 0) athletes")
+                .font(.caption)
+                .foregroundColor(.blue)
+            
+            if !(skill.athletes?.allObjects.isEmpty ?? true) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundColor(.green)
+            }
+        }
     }
     
     var body: some View {
@@ -61,6 +114,7 @@ struct EditRoutineSheetView: View {
                         }
 
                         Button(action: {
+                            selectedSectionNumber = 0
                             showingAddSkill = true
                         }) {
                             Label("Add First Skill", systemImage: "plus")
@@ -74,46 +128,7 @@ struct EditRoutineSheetView: View {
                     .padding(.vertical, 48)
                     .padding(.horizontal)
                 } else {
-                    List {
-                        ForEach(sectionOrder, id: \.self) { sectionName in
-                            SwiftUI.Section(header: EnhancedSectionHeaderView(
-                                sectionName: sectionName,
-                                skills: groupedSkills[sectionName] ?? [],
-                                skillViewModel: SkillViewModel()
-                            )) {
-                                ForEach(groupedSkills[sectionName] ?? [], id: \.objectID) { skill in
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(skill.name ?? "Unnamed Skill")
-                                                .font(.headline)
-
-                                            Text(skill.difficulty ?? "Unknown")
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
-                                        }
-                                        
-                                        Spacer()
-                                        
-                                        HStack(spacing: 8) {
-                                            Text("\(skill.athletes?.count ?? 0) athletes")
-                                                .font(.caption)
-                                                .foregroundColor(.blue)
-                                            
-                                            if !(skill.athletes?.allObjects.isEmpty ?? true) {
-                                                Image(systemName: "checkmark.circle.fill")
-                                                    .font(.caption)
-                                                    .foregroundColor(.green)
-                                            }
-                                        }
-                                    }
-                                    .padding(.vertical, 4)
-                                }
-                                .onDelete { indexSet in
-                                    deleteSkills(at: indexSet, in: sectionName)
-                                }
-                            }
-                        }
-                    }
+                    skillsList
                 }
             }
             .navigationTitle("Edit Routine")
@@ -127,6 +142,7 @@ struct EditRoutineSheetView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button("Add Skill") {
+                            selectedSectionNumber = 0
                             showingAddSkill = true
                         }
                         Button("Manage Sections") {
@@ -139,7 +155,7 @@ struct EditRoutineSheetView: View {
             }
         }
         .sheet(isPresented: $showingAddSkill) {
-            AddSkillView(routine: routine, sectionName: selectedSectionName)
+            AddSkillView(routine: routine, sectionName: "Section \(selectedSectionNumber)")
                 .environmentObject(SkillViewModel())
         }
         .sheet(isPresented: $showingSectionManagement) {
@@ -147,8 +163,8 @@ struct EditRoutineSheetView: View {
         }
     }
     
-    private func deleteSkills(at indexSet: IndexSet, in sectionName: String) {
-        guard let sectionSkills = groupedSkills[sectionName] else { return }
+    private func deleteSkills(at indexSet: IndexSet, in sectionNumber: Int16) {
+        guard let sectionSkills = groupedSkills[sectionNumber] else { return }
         
         for index in indexSet {
             let skill = sectionSkills[index]

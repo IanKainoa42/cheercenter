@@ -17,7 +17,7 @@ struct FlexibleRoutineView: View {
     @State private var skillToAssign: Skill?
     @State private var selectedSkills: [Skill] = []
     @State private var isMultiSelectMode = false
-    @State private var selectedSectionName = "Opening"
+    @State private var selectedSectionNumber: Int16 = 0
     @State private var showingSectionManagement = false
     
     // Performance optimization: debounce UI updates
@@ -36,19 +36,14 @@ struct FlexibleRoutineView: View {
         )
     }
     
-    private var groupedSkills: [String: [Skill]] {
+    private var groupedSkills: [Int16: [Skill]] {
         Dictionary(grouping: skills) { skill in
-            skill.sectionName ?? "Unassigned"
+            skill.sectionOrder
         }
     }
     
-    private var sectionOrder: [String] {
-        let sections = groupedSkills.keys.sorted { first, second in
-            let order1 = skills.first { $0.sectionName == first }?.sectionOrder ?? 0
-            let order2 = skills.first { $0.sectionName == second }?.sectionOrder ?? 0
-            return order1 < order2
-        }
-        return sections
+    private var sectionOrder: [Int16] {
+        return groupedSkills.keys.sorted()
     }
     
     var body: some View {
@@ -63,13 +58,13 @@ struct FlexibleRoutineView: View {
                     
                     // Skills list with enhanced sections
                     List {
-                        ForEach(sectionOrder, id: \.self) { sectionName in
+                        ForEach(sectionOrder, id: \.self) { sectionNumber in
                             SwiftUI.Section(header: EnhancedSectionHeaderView(
-                                sectionName: sectionName,
-                                skills: groupedSkills[sectionName] ?? [],
+                                sectionNumber: sectionNumber,
+                                skills: groupedSkills[sectionNumber] ?? [],
                                 skillViewModel: skillViewModel
                             )) {
-                                ForEach(groupedSkills[sectionName] ?? [], id: \.objectID) { skill in
+                                ForEach(groupedSkills[sectionNumber] ?? [], id: \.objectID) { skill in
                                     EnhancedSkillRowView(
                                         skill: skill,
                                         isMultiSelectMode: isMultiSelectMode,
@@ -96,7 +91,7 @@ struct FlexibleRoutineView: View {
                                     .environmentObject(skillViewModel)
                                 }
                                 .onDelete { indexSet in
-                                    deleteSkills(at: indexSet, in: sectionName)
+                                    deleteSkills(at: indexSet, in: sectionNumber)
                                 }
                             }
                         }
@@ -111,11 +106,11 @@ struct FlexibleRoutineView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button("Add Skill") {
-                        selectedSectionName = "Opening"
+                        selectedSectionNumber = 0
                         showingAddSkill = true
                     }
                     Button("Bulk Add Skills") {
-                        selectedSectionName = "Opening"
+                        selectedSectionNumber = 0
                         showingBulkAdd = true
                     }
                     Button("Bulk Assign Athletes") {
@@ -152,11 +147,11 @@ struct FlexibleRoutineView: View {
             }
         }
         .sheet(isPresented: $showingAddSkill) {
-            AddSkillView(routine: routine, sectionName: selectedSectionName)
+            AddSkillView(routine: routine, sectionName: "Section \(selectedSectionNumber)")
                 .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingBulkAdd) {
-            BulkAddSkillsView(routine: routine, sectionName: selectedSectionName)
+            BulkAddSkillsView(routine: routine, sectionName: "Section \(selectedSectionNumber)")
                 .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingBulkAssignment) {
@@ -205,19 +200,21 @@ struct FlexibleRoutineView: View {
             SectionManagementView(routine: routine)
         }
         .onChange(of: showingEditSkill) { oldValue, newValue in
-            if newValue {
-                // Edit sheet opening
+            if !newValue {
+                // Clean up when edit sheet closes
+                skillToEdit = nil
             }
         }
         .onChange(of: showingAthleteAssignment) { oldValue, newValue in
-            if newValue {
-                // Athlete assignment sheet opening
+            if !newValue {
+                // Clean up when athlete assignment sheet closes
+                skillToAssign = nil
             }
         }
     }
     
-    private func deleteSkills(at indexSet: IndexSet, in sectionName: String) {
-        guard let sectionSkills = groupedSkills[sectionName] else { return }
+    private func deleteSkills(at indexSet: IndexSet, in sectionNumber: Int16) {
+        guard let sectionSkills = groupedSkills[sectionNumber] else { return }
         
         for index in indexSet {
             let skill = sectionSkills[index]
@@ -235,7 +232,7 @@ struct FlexibleRoutineView: View {
         skills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count 
     }
     private var uniqueSections: Int {
-        Set(skills.compactMap { $0.sectionName }).count
+        Set(skills.map { $0.sectionOrder }).count
     }
     
     // MARK: - View Components
@@ -261,7 +258,7 @@ struct FlexibleRoutineView: View {
 
             VStack(spacing: 12) {
                 Button(action: {
-                    selectedSectionName = "Opening"
+                    selectedSectionNumber = 0
                     showingAddSkill = true
                 }) {
                     Label("Add First Skill", systemImage: "plus.square.on.square")
@@ -273,7 +270,7 @@ struct FlexibleRoutineView: View {
                 .controlSize(.regular)
                 
                 Button(action: {
-                    selectedSectionName = "Opening"
+                    selectedSectionNumber = 0
                     showingBulkAdd = true
                 }) {
                     Label("Bulk Add Skills", systemImage: "plus.rectangle.on.rectangle")
@@ -325,7 +322,7 @@ struct FlexibleRoutineView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Color(UIColor.secondarySystemBackground))
         )
         .padding(.horizontal)
         .padding(.top, 8)
@@ -334,7 +331,7 @@ struct FlexibleRoutineView: View {
 
 /// Enhanced header view for each section
 struct EnhancedSectionHeaderView: View {
-    let sectionName: String
+    let sectionNumber: Int16
     let skills: [Skill]
     let skillViewModel: SkillViewModel
     
@@ -349,7 +346,7 @@ struct EnhancedSectionHeaderView: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(sectionName)
+                Text("Section \(sectionNumber)")
                     .font(.headline)
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
@@ -361,18 +358,8 @@ struct EnhancedSectionHeaderView: View {
             
             Spacer()
             
-            // Section-specific actions
+            // Section completion indicator
             HStack(spacing: 8) {
-                if sectionName.lowercased().contains("jump") {
-                    Button("Jump Slots") {
-                        // Jump slots management - to be implemented
-                    }
-                    .font(.caption)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-                
-                // Section completion indicator
                 if assignedSkillsCount == skills.count && skills.count > 0 {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.green)
@@ -392,33 +379,6 @@ struct EnhancedSectionHeaderView: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 4)
-    }
-}
-
-/// Header view for each section (legacy)
-struct SectionHeaderView: View {
-    let sectionName: String
-    
-    var body: some View {
-        HStack {
-            Text(sectionName)
-                .font(.headline)
-                .foregroundColor(.primary)
-            
-            Spacer()
-            
-            // Add specialized features based on section type
-            if sectionName.lowercased().contains("jump") {
-                Button("Jump Slots") {
-                    // Jump slots management - to be implemented
-                    // This could show a view for managing jump positions/slots
-                }
-                .font(.caption)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-        }
-        .padding(.vertical, 4)
     }
 }
 
@@ -451,7 +411,7 @@ struct EnhancedSkillRowView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundColor(isSelected ? .blue : .gray)
-                    .highPriorityTapGesture {
+                    .onTapGesture {
                         // Lightweight gesture handler - just toggle selection state
                         onToggleSelection()
                     }
@@ -524,7 +484,7 @@ struct EnhancedSkillRowView: View {
                 .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
         )
         .contentShape(Rectangle())
-        .highPriorityTapGesture {
+        .onTapGesture {
             // Lightweight gesture handler - avoid heavy work
             if isMultiSelectMode {
                 onToggleSelection()
@@ -564,115 +524,7 @@ struct EnhancedSkillRowView: View {
     }
 }
 
-/// Enhanced skill row view for flexible routine (legacy)
-struct FlexibleSkillRowView: View {
-    let skill: Skill
-    let isMultiSelectMode: Bool
-    let isSelected: Bool
-    let onEdit: () -> Void
-    let onAssignAthletes: () -> Void
-    let onToggleSelection: () -> Void
-    @EnvironmentObject var skillViewModel: SkillViewModel
-    
-    var body: some View {
-        HStack {
-            // Selection indicator for multi-select mode
-            if isMultiSelectMode {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundColor(isSelected ? .blue : .gray)
-                    .onTapGesture {
-                        onToggleSelection()
-                    }
-            }
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(skill.name ?? "Unnamed Skill")
-                    .font(.headline)
-                
-                HStack {
-                    Text(skill.difficulty ?? "Unknown")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(difficultyColor(skill.difficulty ?? "").opacity(0.2))
-                        .cornerRadius(4)
-                    
-                    Text(getAssignmentText(for: skill))
-                        .font(.caption)
-                        .foregroundColor(.blue)
-                }
-            }
-            
-            Spacer()
-            
-            if !isMultiSelectMode {
-                HStack(spacing: 8) {
-                    Button("Assign Athletes") {
-                        onAssignAthletes()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .foregroundColor(.blue)
-                    
-                    Button("Edit") {
-                        onEdit()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if isMultiSelectMode {
-                onToggleSelection()
-            }
-        }
-    }
-    
-    private func getAssignmentText(for skill: Skill) -> String {
-        let athleteCount = skill.athletes?.count ?? 0
-        if athleteCount > 0 {
-            if athleteCount == 1 {
-                return "1 athlete (1 attempt)"
-            } else {
-                return "\(athleteCount) athletes (\(athleteCount) attempts)"
-            }
-        }
-        return "No athletes assigned"
-    }
-    
-    private func difficultyColor(_ difficulty: String) -> Color {
-        switch difficulty {
-        case "Level Appropriate":
-            return .blue
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        case "Beginner":
-            return .green
-        case "Intermediate":
-            return .yellow
-        case "Advanced":
-            return .orange
-        case "Elite":
-            return .red
-        default:
-            return .gray
-        }
-    }
-}
-
-#Preview {
-    FlexibleRoutineView(routine: {
-        let context = PersistenceController.shared.container.viewContext
-        let routine = Routine(context: context)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        return routine
-    }())
-}
+// Preview temporarily disabled due to SourceKit issues
+// #Preview {
+//     FlexibleRoutineView(routine: previewRoutine)
+// }
