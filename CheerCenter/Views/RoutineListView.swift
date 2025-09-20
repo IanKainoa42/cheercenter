@@ -79,14 +79,30 @@ struct RoutineListView: View {
         .navigationTitle(team.name ?? "Team")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    Button("Edit Routine") {
-                        showingEditRoutine = true
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                if let routine = teamRoutine {
+                    // Edit/Pencil button - goes to FlexibleRoutineView for editing
+                    NavigationLink(destination: FlexibleRoutineView(routine: routine)) {
+                        Image(systemName: "pencil")
                     }
-                    
-                    Button("View Scoring") {
-                        showingScoring = true
+                }
+                
+                // 3-dot menu
+                Menu {
+                    if teamRoutine != nil {
+                        Button("Edit Routine") {
+                            showingEditRoutine = true
+                        }
+                        
+                        Button("View Scoring") {
+                            showingScoring = true
+                        }
+                    } else {
+                        Button("Create Routine") {
+                            Task {
+                                await routineViewModel.addRoutine(to: team)
+                            }
+                        }
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -192,7 +208,7 @@ struct RoutineListView: View {
                             subtitle: "Edit skills & sections",
                             icon: "list.bullet.rectangle",
                             color: .blue,
-                            destination: AnyView(FlexibleRoutineView(routine: routine))
+                            destination: FlexibleRoutineView(routine: routine)
                         )
                         
                         QuickActionButton(
@@ -200,7 +216,7 @@ struct RoutineListView: View {
                             subtitle: "Check performance",
                             icon: "star.circle",
                             color: .purple,
-                            destination: AnyView(RoutineScoringView(team: team))
+                            destination: RoutineScoringView(team: team)
                         )
                         
                         QuickActionButton(
@@ -214,11 +230,11 @@ struct RoutineListView: View {
                         )
                         
                         QuickActionButton(
-                            title: "Routine Overview",
-                            subtitle: "See all sections",
-                            icon: "chart.bar.doc.horizontal",
+                            title: "Stunt Groups",
+                            subtitle: "Manage formations",
+                            icon: "person.3.sequence",
                             color: .orange,
-                            destination: AnyView(RoutineOverviewView(team: team))
+                            destination: StuntGroupManagementView(team: team)
                         )
                     }
                     .padding(.horizontal)
@@ -253,8 +269,43 @@ struct RoutineListView: View {
                         .padding(.horizontal)
                     }
                 }
+                
+                // Detailed section breakdown
+                if !skills.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Routine Sections")
+                            .font(.headline)
+                            .padding(.horizontal)
+                        
+                        ForEach(sectionOrder, id: \.self) { sectionName in
+                            SectionCard(
+                                sectionName: sectionName,
+                                skills: groupedSkills[sectionName] ?? [],
+                                skillViewModel: skillViewModel,
+                                routine: routine
+                            )
+                        }
+                        .padding(.horizontal)
+                    }
+                }
             }
         }
+    }
+    
+    // Computed property to get skills grouped by section
+    private var groupedSkills: [String: [Skill]] {
+        Dictionary(grouping: skills) { skill in
+            skill.sectionName ?? "Unassigned"
+        }
+    }
+    
+    private var sectionOrder: [String] {
+        let sections = groupedSkills.keys.sorted { first, second in
+            let order1 = skills.first { $0.sectionName == first }?.sectionOrder ?? 0
+            let order2 = skills.first { $0.sectionName == second }?.sectionOrder ?? 0
+            return order1 < order2
+        }
+        return sections
     }
     
     private var noRoutineView: some View {
@@ -342,12 +393,12 @@ struct QuickActionButton: View {
     let destination: AnyView?
     let action: (() -> Void)?
     
-    init(title: String, subtitle: String, icon: String, color: Color, destination: AnyView) {
+    init(title: String, subtitle: String, icon: String, color: Color, destination: some View) {
         self.title = title
         self.subtitle = subtitle
         self.icon = icon
         self.color = color
-        self.destination = destination
+        self.destination = AnyView(destination)
         self.action = nil
     }
     
@@ -366,14 +417,13 @@ struct QuickActionButton: View {
                 NavigationLink(destination: destination) {
                     buttonContent
                 }
-                .buttonStyle(PlainButtonStyle())
             } else if let action = action {
                 Button(action: action) {
                     buttonContent
                 }
-                .buttonStyle(PlainButtonStyle())
             }
         }
+        .buttonStyle(PlainButtonStyle())
     }
     
     private var buttonContent: some View {
@@ -435,11 +485,146 @@ struct RoutineTipCard: View {
     }
 }
 
+struct SectionCard: View {
+    let sectionName: String
+    let skills: [Skill]
+    let skillViewModel: SkillViewModel
+    let routine: Routine
+    
+    private var assignedSkillsCount: Int {
+        skills.filter { skill in
+            return !(skill.athletes?.allObjects.isEmpty ?? true)
+        }.count
+    }
+    
+    private var skillInstancesCount: Int {
+        skillViewModel.getTotalSkillInstances(for: skills)
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(sectionName)
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                    
+                    Text("\(assignedSkillsCount)/\(skills.count) assigned • \(skillInstancesCount) instances")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                NavigationLink(destination: FlexibleRoutineView(routine: routine)) {
+                    HStack(spacing: 4) {
+                        Text("View Details")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                        
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                    }
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            
+            // Skills preview
+            if !skills.isEmpty {
+                LazyVGrid(columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible())
+                ], spacing: 8) {
+                    ForEach(Array(skills.prefix(4)), id: \.objectID) { skill in
+                        SkillChipView(skill: skill, skillViewModel: skillViewModel)
+                    }
+                    
+                    if skills.count > 4 {
+                        Text("+\(skills.count - 4)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color(.systemGray5))
+                            .cornerRadius(6)
+                    }
+                }
+            }
+        }
+        .padding()
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
+    }
+}
+
+struct SkillChipView: View {
+    let skill: Skill
+    let skillViewModel: SkillViewModel
+    @State private var showingAssignment = false
+    
+    private var isAssigned: Bool {
+        return !(skill.athletes?.allObjects.isEmpty ?? true)
+    }
+    
+    private var skillInstances: Int {
+        skillViewModel.getSkillInstances(for: skill)
+    }
+    
+    var body: some View {
+        Button(action: {
+            showingAssignment = true
+        }) {
+            HStack(spacing: 4) {
+                Text(skill.name ?? "Unknown")
+                    .font(.caption)
+                    .lineLimit(1)
+                
+                if skillInstances > 0 {
+                    Text("(\(skillInstances))")
+                        .font(.caption2)
+                        .foregroundColor(.blue)
+                        .fontWeight(.semibold)
+                }
+                
+                if let difficulty = skill.difficulty {
+                    Text(difficulty)
+                        .font(.caption2)
+                        .foregroundColor(.orange)
+                        .fontWeight(.semibold)
+                }
+                
+                // Small assign icon
+                Image(systemName: "person.badge.plus")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(isAssigned ? Color.green.opacity(0.1) : Color(.systemGray6))
+            .cornerRadius(6)
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(isAssigned ? Color.green.opacity(0.3) : Color.clear, lineWidth: 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+        .sheet(isPresented: $showingAssignment) {
+            SkillAssignmentView(skill: skill)
+                .environmentObject(skillViewModel)
+        }
+    }
+}
+
 #Preview {
     let context = PersistenceController.shared.container.viewContext
     let team = Team(context: context)
     team.id = UUID()
     team.name = "Preview Team"
-    
+    // Add a dummy routine so the UI shows its content
+    let routine = Routine(context: context)
+    routine.createdDate = Date()
+    team.routine = routine
+
     return RoutineListView(team: team)
 }

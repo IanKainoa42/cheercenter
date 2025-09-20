@@ -46,6 +46,12 @@ struct TumblingQuantity {
     let max: Int
 }
 
+struct BuildingQuantity {
+    let majority: Int
+    let most: Int
+    let max: Int
+}
+
 extension Comparable {
     func clamped(to range: ClosedRange<Self>) -> Self {
         min(max(self, range.lowerBound), range.upperBound)
@@ -65,6 +71,24 @@ func standingTumblingThresholds(teamSize n: Int) -> TumblingQuantity {
             majority: Int(Double(n) * 0.5).clamped(to: 1...n),
             most: Int(Double(n) * 0.6).clamped(to: 1...n),
             max: n
+        )
+    }
+}
+
+func buildingQuantityThresholds(teamSize n: Int) -> BuildingQuantity {
+    switch n {
+    case 5...11:   return BuildingQuantity(majority: 1, most: 2, max: 3)
+    case 12...17:  return BuildingQuantity(majority: 2, most: 3, max: 4)
+    case 18...22:  return BuildingQuantity(majority: 3, most: 4, max: 5)
+    case 23...30:  return BuildingQuantity(majority: 4, most: 5, max: 6)
+    case 31...38:  return BuildingQuantity(majority: 5, most: 6, max: 7)
+    default:
+        if n < 5 { return BuildingQuantity(majority: 1, most: 1, max: 1) }
+        // For teams larger than 38, use proportional scaling
+        return BuildingQuantity(
+            majority: Int(Double(n) * 0.13).clamped(to: 1...n),
+            most: Int(Double(n) * 0.16).clamped(to: 1...n),
+            max: Int(Double(n) * 0.18).clamped(to: 1...n)
         )
     }
 }
@@ -354,7 +378,7 @@ enum StuntDifficultyScore: Double, CaseIterable {
 
 /// Calculate stunt difficulty score based on different level-appropriate skills
 func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDifficultyScore {
-    let thresholds = standingTumblingThresholds(teamSize: teamSize)
+    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
     // Count different level-appropriate skills performed by MOST
     let differentLevelSkills = levelSkillsByMost.filter { skill in
@@ -379,7 +403,7 @@ func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDif
 /// Calculate stunt degree of difficulty (0-0.8 points)
 /// 4 different skills by MOST, each worth 0.1 (Advanced) or 0.2 (Elite)
 func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
-    let thresholds = standingTumblingThresholds(teamSize: teamSize)
+    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
     // Find skills performed by MOST that are Advanced/Elite
     let mostSkills = skills.filter { skill in
@@ -417,7 +441,7 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
 
 /// Calculate stunt max participation (0-0.7 points)
 func stuntMaxParticipation(teamSize: Int, skills: [StuntSkill]) -> Double {
-    let thresholds = standingTumblingThresholds(teamSize: teamSize)
+    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
     // Check for Elite skill by MAX (0.7 points)
     let eliteByMax = skills.filter { skill in
@@ -497,14 +521,14 @@ struct TossSkill {
 
 /// Toss difficulty scores
 enum TossDifficultyScore: Double, CaseIterable {
-    case none = 0.0         // Doesn't meet requirements
+    case none = 1.0         // Doesn't meet requirements (minimum score)
     case anywhere = 1.5     // MAJORITY performs level toss anywhere in routine
     case sameSection = 2.0  // MAJORITY performs level toss in same section
 }
 
 /// Calculate toss difficulty score
 func tossDifficulty(teamSize: Int, tossSkills: [TossSkill]) -> TossDifficultyScore {
-    let thresholds = standingTumblingThresholds(teamSize: teamSize)
+    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
     // Check for level-appropriate tosses by MAJORITY
     let levelTosses = tossSkills.filter { toss in
@@ -685,34 +709,142 @@ class RoutineScoringEngine: ObservableObject {
             return
         }
         
-        let teamSize = team.athletes?.count ?? 0
-        
-        // Perform scoring calculations on background queue to avoid blocking UI
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self = self else { return }
-            
-            let standingTumblingScore = self.scoreStandingTumblingForRoutine(routine: routine, teamSize: teamSize)
-            let runningTumblingScore = self.scoreRunningTumblingForRoutine(routine: routine, teamSize: teamSize)
-            let stuntsScore = self.scoreStuntsForRoutine(routine: routine, teamSize: teamSize)
-            let tossesScore = self.scoreTossesForRoutine(routine: routine, teamSize: teamSize)
-            let jumpsScore = self.scoreJumpsForRoutine(routine: routine, teamSize: teamSize)
-            let pyramidScore = self.scorePyramidForRoutine(routine: routine, teamSize: teamSize)
-            
-            let routineScore = RoutineScore(
-                standingTumbling: standingTumblingScore,
-                runningTumbling: runningTumblingScore,
-                stunts: stuntsScore,
-                tosses: tossesScore,
-                jumps: jumpsScore,
-                pyramid: pyramidScore
-            )
-            
-            let guidance = self.generateScoringGuidance(standingScore: standingTumblingScore, runningScore: runningTumblingScore, stuntsScore: stuntsScore, teamSize: teamSize)
-            
-            DispatchQueue.main.async {
-                self.currentScore = routineScore
-                self.scoringGuidance = guidance
+        Task { [weak self] in
+            guard let self else { return }
+            // Snapshot inputs on the main actor to avoid capturing non-Sendable Core Data objects across concurrency domains
+            let teamSize = team.athletes?.count ?? 0
+            let routineSkills: [Skill] = (team.routine?.skills as? Set<Skill>).map(Array.init) ?? []
+
+            // Transform Core Data objects into Sendable value representations before leaving the main actor
+            struct SkillSnapshot: Sendable {
+                let name: String
+                let difficulty: String?
+                let sectionName: String?
+                let stuntGroupHasMembers: Bool
+                let stuntGroupCount: Int
+                let athleteCount: Int
             }
+
+            let snapshots: [SkillSnapshot] = routineSkills.map { skill in
+                let name = skill.name ?? ""
+                let difficulty = skill.difficulty
+                let sectionName = skill.sectionName
+                var stuntCount = 0
+                if let group = skill.stuntGroup {
+                    if group.flyer != nil { stuntCount += 1 }
+                    if group.spotter != nil { stuntCount += 1 }
+                    if group.mainBase != nil { stuntCount += 1 }
+                    if group.sideBase != nil { stuntCount += 1 }
+                    if group.frontSpot != nil { stuntCount += 1 }
+                }
+                let athleteCount = skill.athletes?.count ?? 0
+                return SkillSnapshot(
+                    name: name,
+                    difficulty: difficulty,
+                    sectionName: sectionName,
+                    stuntGroupHasMembers: stuntCount > 0,
+                    stuntGroupCount: stuntCount,
+                    athleteCount: athleteCount
+                )
+            }
+
+            // Compute off the main actor using a detached task with Sendable inputs
+            let (standingTumblingScore, runningTumblingScore, stuntsScore, tossesScore, jumpsScore, pyramidScore, guidance): (CategoryScore, CategoryScore, CategoryScore, CategoryScore, CategoryScore, CategoryScore, [ScoringGuidance]) = await Task.detached(priority: .userInitiated) { [snapshots, teamSize] in
+                // Rebuild the value-model inputs needed by the pure scoring functions from snapshots
+
+                // Standing passes
+                var standingPasses: [StandingPass] = []
+                var standingLevelCount = 0
+                for s in snapshots {
+                    guard !s.name.isEmpty else { continue }
+                    if await self.isStandingTumblingSkill(s.name) {
+                        let tier = SkillTier.from(difficulty: s.difficulty ?? "")
+                        let participants = s.athleteCount
+                        if tier == .level { standingLevelCount = max(standingLevelCount, participants) }
+                        standingPasses.append(StandingPass(skillId: s.name, skillName: s.name, tier: tier, participants: participants, isLevelAppropriate: tier == .level))
+                    }
+                }
+
+                let standingResult = scoreStandingTumbling(teamSize: teamSize, countAttemptingLevelPass: standingLevelCount, passes: standingPasses).categoryScore
+
+                // Running passes
+                var runningPasses: [RunningPass] = []
+                var runningLevelCount = 0
+                for s in snapshots {
+                    if await self.isRunningTumblingSkill(s.name) {
+                        let tier = SkillTier.from(difficulty: s.difficulty ?? "")
+                        let participants = s.athleteCount
+                        if tier == .level { runningLevelCount = max(runningLevelCount, participants) }
+                        runningPasses.append(RunningPass(skillId: s.name, skillName: s.name, tier: tier, participants: participants, isLevelAppropriate: tier == .level))
+                    }
+                }
+                let runningResultWrapped = scoreRunningTumbling(teamSize: teamSize, countAttemptingLevelPass: runningLevelCount, passes: runningPasses)
+                let runningResult = runningResultWrapped.categoryScore
+
+                // Stunts
+                var stuntSkills: [StuntSkill] = []
+                for s in snapshots {
+                    if await self.isStuntSkill(s.name) {
+                        let tier = SkillTier.from(difficulty: s.difficulty ?? "")
+                        let participants = s.stuntGroupHasMembers ? s.stuntGroupCount : 0
+                        stuntSkills.append(StuntSkill(skillId: s.name, skillName: s.name, tier: tier, participants: participants, isLevelAppropriate: tier == .level))
+                    }
+                }
+                let stuntsWrapped = scoreStunts(teamSize: teamSize, skills: stuntSkills)
+                let stuntsResult = stuntsWrapped.categoryScore
+
+                // Tosses
+                var tossSkills: [TossSkill] = []
+                for s in snapshots {
+                    if await self.isTossSkill(s.name) {
+                        let tier = SkillTier.from(difficulty: s.difficulty ?? "")
+                        let participants = s.stuntGroupHasMembers ? s.stuntGroupCount : 0
+                        tossSkills.append(TossSkill(skillId: s.name, skillName: s.name, tier: tier, participants: participants, sectionId: s.sectionName ?? "Unknown", isLevelAppropriate: tier == .level))
+                    }
+                }
+                let tossesResult = scoreTosses(teamSize: teamSize, tossSkills: tossSkills)
+
+                // Jumps
+                var jumpSkills: [JumpSkill] = []
+                for s in snapshots {
+                    if await self.isJumpSkill(s.name) {
+                        let tier = SkillTier.from(difficulty: s.difficulty ?? "")
+                        let participants = s.athleteCount
+                        let isAdvanced = tier == .advanced || tier == .elite
+                        jumpSkills.append(JumpSkill(skillId: s.name, skillName: s.name, tier: tier, participants: participants, sectionId: s.sectionName ?? "Unknown", isAdvanced: isAdvanced, isConnected: false, connectionGroup: nil))
+                    }
+                }
+                let jumpsResult = scoreJumps(teamSize: teamSize, jumpSkills: jumpSkills)
+
+                // Pyramid (reuse simplified logic by counting from snapshots)
+                var pyramidNames: [String] = []
+                var totalPyramidSkills = 0
+                var levelPyramidCount = 0
+                for s in snapshots {
+                    if (s.sectionName ?? "").lowercased().contains("pyramid") {
+                        pyramidNames.append(s.name)
+                        totalPyramidSkills += 1
+                        if (s.difficulty ?? "") == "Level Appropriate" { levelPyramidCount += 1 }
+                    }
+                }
+                // Recreate the same scoring as scorePyramidForRoutine using extracted values
+                let reachedHigh = levelPyramidCount >= 4
+                let rangeMin: Double = reachedHigh ? 3.5 : 3.0
+                let rangeMax: Double = reachedHigh ? 4.0 : 3.5
+                let clampedCount = min(max(totalPyramidSkills, 0), 30)
+                let progress = Double(clampedCount) / 30.0
+                let pyramidDifficulty = rangeMin + (rangeMax - rangeMin) * progress
+                let pyramidResult = CategoryScore(difficulty: pyramidDifficulty, degreeOfDifficulty: 0.0, maxDifficulty: 4.0, maxDegreeOfDifficulty: 0.0)
+
+                // Guidance (reuse existing helper but we need only standing/running/stunts)
+                let guidance = await self.generateScoringGuidance(standingScore: standingResult, runningScore: runningResult, stuntsScore: stuntsResult, teamSize: teamSize)
+
+                return (standingResult, runningResult, stuntsResult, tossesResult, jumpsResult, pyramidResult, guidance)
+            }.value
+
+            // Update UI on the main actor
+            self.currentScore = RoutineScore(standingTumbling: standingTumblingScore, runningTumbling: runningTumblingScore, stunts: stuntsScore, tosses: tossesScore, jumps: jumpsScore, pyramid: pyramidScore)
+            self.scoringGuidance = guidance
         }
     }
     
@@ -835,7 +967,7 @@ class RoutineScoringEngine: ObservableObject {
     /// Score tosses for a routine
     private func scoreTossesForRoutine(routine: Routine, teamSize: Int) -> CategoryScore {
         guard let skills = routine.skills as? Set<Skill> else {
-            return CategoryScore(difficulty: 0.0, degreeOfDifficulty: 0, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.0)
+            return CategoryScore(difficulty: 1.0, degreeOfDifficulty: 0, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.0)
         }
         
         var allTossSkills: [TossSkill] = []
@@ -1000,6 +1132,7 @@ class RoutineScoringEngine: ObservableObject {
         var guidance: [ScoringGuidance] = []
         
         let thresholds = standingTumblingThresholds(teamSize: teamSize)
+        let buildingThresholds = buildingQuantityThresholds(teamSize: teamSize)
         
         // Standing Tumbling Guidance
         if standingScore.difficulty < 3.0 {
@@ -1088,20 +1221,20 @@ class RoutineScoringEngine: ObservableObject {
                 if stuntsScore.difficulty < 3.5 {
                     guidance.append(ScoringGuidance(
                         category: "Stunts",
-                        message: "Need MOST (\(thresholds.most) athletes) to perform 2 different level-appropriate stunt skills to reach 3.5 difficulty",
+                        message: "Need MOST (\(buildingThresholds.most) groups) to perform 2 different level-appropriate stunt skills to reach 3.5 difficulty",
                         priority: .high
                     ))
                 } else {
                     guidance.append(ScoringGuidance(
                         category: "Stunts",
-                        message: "Need MOST (\(thresholds.most) athletes) to perform 3 different level-appropriate stunt skills to reach 4.0 difficulty",
+                        message: "Need MOST (\(buildingThresholds.most) groups) to perform 3 different level-appropriate stunt skills to reach 4.0 difficulty",
                         priority: .high
                     ))
                 }
             } else {
                 guidance.append(ScoringGuidance(
                     category: "Stunts",
-                    message: "Need MOST (\(thresholds.most) athletes) to perform 4 different level-appropriate stunt skills to maximize at 4.5 difficulty",
+                    message: "Need MOST (\(buildingThresholds.most) groups) to perform 4 different level-appropriate stunt skills to maximize at 4.5 difficulty",
                     priority: .medium
                 ))
             }
@@ -1120,7 +1253,7 @@ class RoutineScoringEngine: ObservableObject {
             if maxParticipationPoints < 0.7 {
                 guidance.append(ScoringGuidance(
                     category: "Stunts Max",
-                    message: "Get MAX participation (\(thresholds.max) athletes) in elite stunts for 0.7 points, or advanced stunts for 0.5 points",
+                    message: "Get MAX participation (\(buildingThresholds.max) groups) in elite stunts for 0.7 points, or advanced stunts for 0.5 points",
                     priority: .medium
                 ))
             }

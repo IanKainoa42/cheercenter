@@ -277,12 +277,17 @@ struct StuntGroupRowView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            if isAssigned {
-                // Tapping the assigned group unassigns it
-                skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
-            } else {
-                // Tapping a new group assigns it (this will replace any existing assignment)
-                skillViewModel.assignStuntGroup(stuntGroup, to: skill, context: viewContext)
+            // Defer heavy Core Data operations to avoid blocking gesture recognizer
+            Task {
+                await MainActor.run {
+                    if isAssigned {
+                        // Tapping the assigned group unassigns it
+                        skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
+                    } else {
+                        // Tapping a new group assigns it (this will replace any existing assignment)
+                        skillViewModel.assignStuntGroup(stuntGroup, to: skill, context: viewContext)
+                    }
+                }
             }
         }
     }

@@ -40,12 +40,15 @@ class BaseCoreDataService: ObservableObject {
         let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
         
+        nonisolated(unsafe) let capturedPredicate = predicate
+        nonisolated(unsafe) let capturedSortDescriptors = sortDescriptors
+        
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
                     let request = NSFetchRequest<T>(entityName: entityName)
-                    request.predicate = predicate
-                    request.sortDescriptors = sortDescriptors
+                    request.predicate = capturedPredicate
+                    request.sortDescriptors = capturedSortDescriptors
                     let results = try backgroundContext.fetch(request)
                     continuation.resume(returning: results)
                 } catch {
@@ -190,10 +193,12 @@ class BaseCoreDataService: ObservableObject {
         let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
         
+        nonisolated(unsafe) let capturedOperation = operation
+        
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
-                    let result = try operation(backgroundContext)
+                    let result = try capturedOperation(backgroundContext)
                     continuation.resume(returning: result)
                 } catch {
                     continuation.resume(throwing: error)
@@ -209,10 +214,12 @@ class BaseCoreDataService: ObservableObject {
         let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
         
+        nonisolated(unsafe) let capturedOperation = operation
+        
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
-                    let result = try operation(backgroundContext)
+                    let result = try capturedOperation(backgroundContext)
                     try backgroundContext.save()
                     continuation.resume(returning: result)
                 } catch {
