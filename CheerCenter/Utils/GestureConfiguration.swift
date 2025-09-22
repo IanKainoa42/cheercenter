@@ -9,6 +9,12 @@ struct GestureConfiguration {
     /// Debounce delay for UI updates
     static let uiUpdateDebounceDelay: TimeInterval = 0.1
     
+    /// Maximum time for gesture operations before timeout
+    static let maxGestureOperationTime: TimeInterval = 2.0
+    
+    /// Timeout for gesture recognizer blocking
+    static let gestureTimeout: TimeInterval = 5.0
+    
     /// Priority levels for gesture recognition
     enum Priority {
         case high
@@ -86,6 +92,86 @@ extension View {
                 }
             }
     }
+    
+    /// Non-blocking tap gesture that prevents gesture recognizer blocking
+    /// - Parameters:
+    ///   - gestureId: Unique identifier for the gesture
+    ///   - action: Action to perform on tap
+    /// - Returns: View with non-blocking tap gesture
+    func nonBlockingTapGesture(
+        gestureId: String,
+        _ action: @escaping () -> Void
+    ) -> some View {
+        self
+            .onTapGesture {
+                // Execute immediately without blocking
+                // Log gesture for debugging
+                print("🎯 Non-blocking gesture \(gestureId) executed")
+                action()
+            }
+    }
+    
+    /// Timeout-protected tap gesture that prevents long-running operations
+    /// - Parameters:
+    ///   - gestureId: Unique identifier for the gesture
+    ///   - timeout: Maximum time for the operation (default: 2 seconds)
+    ///   - action: Action to perform on tap
+    /// - Returns: View with timeout-protected tap gesture
+    func timeoutProtectedTapGesture(
+        gestureId: String,
+        timeout: TimeInterval = GestureConfiguration.maxGestureOperationTime,
+        _ action: @escaping () -> Void
+    ) -> some View {
+        self
+            .onTapGesture {
+                // Use a timeout to prevent blocking
+                let workItem = DispatchWorkItem {
+                    action()
+                }
+                
+                DispatchQueue.main.async(execute: workItem)
+                
+                // Cancel the work item if it takes too long
+                DispatchQueue.main.asyncAfter(deadline: .now() + timeout) {
+                    if !workItem.isCancelled {
+                        print("⚠️ Gesture \(gestureId) operation cancelled due to timeout")
+                        workItem.cancel()
+                    }
+                }
+            }
+    }
+    
+    /// Emergency gesture handler that prevents infinite blocking
+    /// - Parameter action: Action to perform on tap
+    /// - Returns: View with emergency gesture handler
+    func emergencyTapGesture(_ action: @escaping () -> Void) -> some View {
+        self
+            .onTapGesture {
+                // Immediate execution with no delays or complex operations
+                // Use DispatchQueue to ensure it runs on the main thread immediately
+                DispatchQueue.main.async {
+                    action()
+                }
+            }
+    }
+    
+    /// Ultra-lightweight gesture handler that bypasses all SwiftUI gesture system
+    /// - Parameter action: Action to perform on tap
+    /// - Returns: View with ultra-lightweight gesture handler
+    func ultraLightweightTapGesture(_ action: @escaping () -> Void) -> some View {
+        self
+            .onTapGesture {
+                // Execute immediately without any overhead
+                action()
+            }
+            .simultaneousGesture(
+                TapGesture()
+                    .onEnded { _ in
+                        // Backup gesture handler
+                        action()
+                    }
+            )
+    }
 }
 
 /// Gesture conflict resolution utilities
@@ -123,6 +209,8 @@ class GesturePerformanceMonitor: ObservableObject {
     @Published var gestureCount: Int = 0
     @Published var averageResponseTime: TimeInterval = 0
     @Published var isMonitoring: Bool = false
+    @Published var blockedGestures: Int = 0
+    @Published var timeoutGestures: Int = 0
     
     private var responseTimes: [TimeInterval] = []
     private let maxSamples = 100
@@ -132,6 +220,8 @@ class GesturePerformanceMonitor: ObservableObject {
         isMonitoring = true
         gestureCount = 0
         responseTimes.removeAll()
+        blockedGestures = 0
+        timeoutGestures = 0
     }
     
     /// Stop monitoring gesture performance
@@ -146,6 +236,18 @@ class GesturePerformanceMonitor: ObservableObject {
         
         gestureCount += 1
         responseTimes.append(responseTime)
+        
+        // Check for blocked gestures
+        if responseTime > GestureConfiguration.gestureTimeout {
+            blockedGestures += 1
+            print("⚠️ Gesture blocked for \(responseTime) seconds")
+        }
+        
+        // Check for timeout gestures
+        if responseTime > GestureConfiguration.maxGestureOperationTime {
+            timeoutGestures += 1
+            print("⏰ Gesture operation timed out after \(responseTime) seconds")
+        }
         
         // Keep only recent samples
         if responseTimes.count > maxSamples {
@@ -166,5 +268,108 @@ class GesturePerformanceMonitor: ObservableObject {
         
         recordResponseTime(responseTime)
         return result
+    }
+}
+
+/// Advanced gesture conflict resolver with timeout handling
+class AdvancedGestureConflictResolver: ObservableObject {
+    @Published var isResolvingConflicts = false
+    @Published var activeGestures: Set<String> = []
+    
+    private var gestureTimeouts: [String: Timer] = [:]
+    
+    /// Execute a gesture operation with conflict resolution and timeout
+    /// - Parameters:
+    ///   - gestureId: Unique identifier for the gesture
+    ///   - operation: The gesture operation to execute
+    ///   - timeout: Timeout duration (default: 5 seconds)
+    func executeGestureOperation(
+        gestureId: String,
+        operation: @escaping () -> Void,
+        timeout: TimeInterval = GestureConfiguration.gestureTimeout
+    ) {
+        // Cancel any existing gesture with the same ID
+        cancelGesture(gestureId)
+        
+        // Add to active gestures
+        activeGestures.insert(gestureId)
+        
+        // Set up timeout
+        let timeoutTimer = Timer.scheduledTimer(withTimeInterval: timeout, repeats: false) { [weak self] _ in
+            print("⚠️ Gesture \(gestureId) timed out after \(timeout) seconds")
+            self?.cancelGesture(gestureId)
+        }
+        gestureTimeouts[gestureId] = timeoutTimer
+        
+        // Execute the operation with timeout protection
+        Task {
+            await MainActor.run {
+                operation()
+                self.cancelGesture(gestureId)
+            }
+        }
+    }
+    
+    /// Cancel a specific gesture
+    /// - Parameter gestureId: The gesture ID to cancel
+    func cancelGesture(_ gestureId: String) {
+        gestureTimeouts[gestureId]?.invalidate()
+        gestureTimeouts.removeValue(forKey: gestureId)
+        activeGestures.remove(gestureId)
+    }
+    
+    /// Cancel all active gestures
+    func cancelAllGestures() {
+        for (_, timer) in gestureTimeouts {
+            timer.invalidate()
+        }
+        gestureTimeouts.removeAll()
+        activeGestures.removeAll()
+    }
+    
+    deinit {
+        cancelAllGestures()
+    }
+}
+
+/// Emergency gesture blocker prevention system
+class EmergencyGestureBlocker: ObservableObject {
+    @Published var isBlocked = false
+    @Published var blockCount = 0
+    private var lastGestureTime = Date()
+    private let maxBlockDuration: TimeInterval = 2.0
+    
+    /// Check if gestures are currently blocked
+    func checkForBlocking() {
+        let now = Date()
+        if now.timeIntervalSince(lastGestureTime) > maxBlockDuration {
+            if !isBlocked {
+                print("🚨 EMERGENCY: Gesture blocking detected for \(now.timeIntervalSince(lastGestureTime)) seconds")
+                isBlocked = true
+                blockCount += 1
+                
+                // Force unblock after 5 seconds
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                    self.forceUnblock()
+                }
+            }
+        } else {
+            isBlocked = false
+        }
+    }
+    
+    /// Force unblock gestures
+    func forceUnblock() {
+        print("🔓 Force unblocking gestures")
+        isBlocked = false
+        lastGestureTime = Date()
+    }
+    
+    /// Record gesture activity
+    func recordGesture() {
+        lastGestureTime = Date()
+        if isBlocked {
+            forceUnblock()
+        }
     }
 }

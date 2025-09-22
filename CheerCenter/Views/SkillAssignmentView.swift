@@ -13,6 +13,8 @@ struct SkillAssignmentView: View {
     
     // Performance optimization: debounce UI updates
     @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+    @StateObject private var gestureManager = LightweightGestureManager()
+    @StateObject private var emergencyBlocker = EmergencyGestureBlocker()
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
@@ -59,7 +61,7 @@ struct SkillAssignmentView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
-                        .background(Color(UIColor.systemGray5))
+                        .background(Color.gray.opacity(0.2))
                         .cornerRadius(8)
                     
                     if skill.isSequence, let _ = skill.sequenceSkills {
@@ -93,7 +95,7 @@ struct SkillAssignmentView: View {
                         .foregroundColor(.blue)
                 }
                 .padding()
-                .background(Color(UIColor.systemGray6))
+                .background(Color.gray.opacity(0.1))
                 .cornerRadius(12)
                 .padding(.horizontal)
                 
@@ -213,20 +215,15 @@ struct SkillAssignmentView: View {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .highPriorityTapGesture {
-                                // Lightweight gesture handler - defer heavy work
+                            .onTapGesture {
                                 if isMultiSelectMode {
                                     toggleAthleteSelection(athlete)
                                 } else {
-                                    // Defer Core Data operations to avoid blocking gesture recognizer
-                                    Task {
-                                        await MainActor.run {
-                                            if skillViewModel.isAthleteAssigned(athlete, to: skill) {
-                                                skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
-                                            } else {
-                                                skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
-                                            }
-                                        }
+                                    // Execute Core Data operations immediately
+                                    if skillViewModel.isAthleteAssigned(athlete, to: skill) {
+                                        skillViewModel.unassignAthleteSync(athlete, from: skill, context: viewContext)
+                                    } else {
+                                        skillViewModel.assignAthleteSync(athlete, to: skill, context: viewContext)
                                     }
                                 }
                             }

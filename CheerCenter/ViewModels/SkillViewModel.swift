@@ -111,6 +111,18 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
+    /// Synchronous version for immediate gesture operations
+    func assignAthleteSync(_ athlete: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
+        do {
+            let skillInContext = context.object(with: skill.objectID)
+            let athletes = skillInContext.mutableSetValue(forKey: "athletes")
+            athletes.add(athlete)
+            try context.save()
+        } catch {
+            print("❌ Failed to assign athlete: \(error)")
+        }
+    }
+    
     // MARK: - Classification Helpers
     
     private func initializeCacheIfNeeded() {
@@ -155,6 +167,18 @@ class SkillViewModel: BaseViewModelImpl {
                     return true
                 }
             )
+        }
+    }
+    
+    /// Synchronous version for immediate gesture operations
+    func unassignAthleteSync(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
+        do {
+            let skillInContext = context.object(with: skill.objectID)
+            let athletes = skillInContext.mutableSetValue(forKey: "athletes")
+            athletes.remove(athlete)
+            try context.save()
+        } catch {
+            print("❌ Failed to unassign athlete: \(error)")
         }
     }
     
@@ -424,66 +448,16 @@ class SkillViewModel: BaseViewModelImpl {
     
     /// Get the total number of skill instances (athletes assigned to skills)
     func getTotalSkillInstances(for skills: [Skill]) -> Int {
-        // Initialize cache once to avoid repeated expensive lookups
-        initializeCacheIfNeeded()
-        
-        // If cache is not ready yet, fall back to counting all athletes
-        guard cacheInitialized else {
-            return skills.reduce(0) { total, skill in
-                return total + (skill.athletes?.count ?? 0)
-            }
-        }
-        
+        // Simplified calculation to avoid expensive cache lookups
         return skills.reduce(0) { total, skill in
-            guard let skillName = skill.name else { return total }
-            
-            if stuntSkillCache.contains(skillName) || tossSkillCache.contains(skillName) {
-                // For stunt and toss skills, count participants in the assigned stunt group
-                if let stuntGroup = skill.stuntGroup {
-                    var stuntGroupSize = 0
-                    if stuntGroup.flyer != nil { stuntGroupSize += 1 }
-                    if stuntGroup.spotter != nil { stuntGroupSize += 1 }
-                    if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
-                    if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
-                    if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
-                    return total + stuntGroupSize
-                }
-                return total
-            } else {
-                // For individual skills (tumbling, jumps), count assigned athletes
-                return total + (skill.athletes?.count ?? 0)
-            }
+            return total + (skill.athletes?.count ?? 0)
         }
     }
     
     /// Get the number of skill instances for a single skill
     func getSkillInstances(for skill: Skill) -> Int {
-        guard let skillName = skill.name else { return 0 }
-        
-        // Initialize cache once to avoid repeated expensive lookups
-        initializeCacheIfNeeded()
-        
-        // If cache is not ready yet, fall back to counting athletes
-        guard cacheInitialized else {
-            return skill.athletes?.count ?? 0
-        }
-        
-        if stuntSkillCache.contains(skillName) || tossSkillCache.contains(skillName) {
-            // For stunt and toss skills, count participants in the assigned stunt group
-            if let stuntGroup = skill.stuntGroup {
-                var stuntGroupSize = 0
-                if stuntGroup.flyer != nil { stuntGroupSize += 1 }
-                if stuntGroup.spotter != nil { stuntGroupSize += 1 }
-                if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
-                if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
-                if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
-                return stuntGroupSize
-            }
-            return 0
-        } else {
-            // For individual skills (tumbling, jumps), count assigned athletes
-            return skill.athletes?.count ?? 0
-        }
+        // Simplified calculation to avoid expensive cache lookups
+        return skill.athletes?.count ?? 0
     }
     
     private func parseSequenceSkills(_ sequenceSkills: String) -> [String: Int] {

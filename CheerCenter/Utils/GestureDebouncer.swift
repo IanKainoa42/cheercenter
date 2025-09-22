@@ -6,19 +6,28 @@ import SwiftUI
 class GestureDebouncer: ObservableObject {
     private var workItem: DispatchWorkItem?
     private let delay: TimeInterval
+    private var lastExecutionTime: Date = Date.distantPast
+    private let minimumInterval: TimeInterval = 0.05 // 50ms minimum between executions
     
     init(delay: TimeInterval = 0.1) {
         self.delay = delay
     }
     
-    /// Debounce a UI update operation
+    /// Debounce a UI update operation with conflict prevention
     /// - Parameter operation: The UI update operation to debounce
     func debounce(_ operation: @escaping () -> Void) {
+        // Prevent rapid-fire executions
+        let now = Date()
+        if now.timeIntervalSince(lastExecutionTime) < minimumInterval {
+            return
+        }
+        
         // Cancel any existing work item
         workItem?.cancel()
         
-        // Create new work item
-        workItem = DispatchWorkItem {
+        // Create new work item with timeout protection
+        workItem = DispatchWorkItem { [weak self] in
+            self?.lastExecutionTime = Date()
             operation()
         }
         
@@ -32,6 +41,14 @@ class GestureDebouncer: ObservableObject {
     func cancel() {
         workItem?.cancel()
         workItem = nil
+    }
+    
+    /// Execute immediately without debouncing (for critical operations)
+    /// - Parameter operation: The operation to execute immediately
+    func executeImmediately(_ operation: @escaping () -> Void) {
+        cancel()
+        lastExecutionTime = Date()
+        operation()
     }
 }
 

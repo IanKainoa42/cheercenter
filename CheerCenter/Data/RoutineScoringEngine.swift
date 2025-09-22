@@ -703,7 +703,7 @@ class RoutineScoringEngine: ObservableObject {
             return
         }
         
-        guard let routine = team.routine else {
+        guard team.routine != nil else {
             currentScore = nil
             scoringGuidance = [ScoringGuidance(category: "General", message: "No routine found for this team", priority: .high)]
             return

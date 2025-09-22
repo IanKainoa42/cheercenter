@@ -57,16 +57,6 @@ struct TeamSelectionView: View {
                     }
                 }
                 #if DEBUG
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Menu("Debug") {
-                        NavigationLink("Startup Debug") {
-                            StartupDebugView()
-                        }
-                        NavigationLink("Lazy Loading Test") {
-                            LazyLoadingTestView()
-                        }
-                    }
-                }
                 #endif
             }
             .sheet(isPresented: $teamViewModel.showingAddTeam) {
@@ -80,9 +70,6 @@ struct TeamSelectionView: View {
                         teamViewModel.editingTeam = nil
                     }
                 }
-            }
-            .fullScreenCover(item: $selectionService.selectedTeam) { team in
-                TeamWorkspaceView(team: team)
             }
         }
     }

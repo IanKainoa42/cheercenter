@@ -21,7 +21,7 @@ struct FlexibleRoutineView: View {
     @State private var showingSectionManagement = false
     
     // Performance optimization: debounce UI updates
-    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.2)
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -37,7 +37,9 @@ struct FlexibleRoutineView: View {
     }
     
     private var groupedSkills: [Int16: [Skill]] {
-        Dictionary(grouping: skills) { skill in
+        // Always recalculate to ensure data is fresh when skills change
+        // The @FetchRequest will trigger view updates when Core Data changes
+        return Dictionary(grouping: skills) { skill in
             skill.sectionOrder
         }
     }
@@ -46,58 +48,77 @@ struct FlexibleRoutineView: View {
         return groupedSkills.keys.sorted()
     }
     
+    private var routineContentView: some View {
+        VStack(spacing: 0) {
+            routineSummaryHeader
+            skillsListView
+        }
+    }
+    
+    private var skillsListView: some View {
+        List {
+            ForEach(sectionOrder, id: \.self) { sectionNumber in
+                sectionView(for: sectionNumber)
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+    
+    private func sectionView(for sectionNumber: Int16) -> some View {
+        SwiftUI.Section(header: sectionHeaderView(for: sectionNumber)) {
+            ForEach(groupedSkills[sectionNumber] ?? [], id: \.objectID) { skill in
+                skillRowView(for: skill)
+            }
+            .onDelete { indexSet in
+                deleteSkills(at: indexSet, in: sectionNumber)
+            }
+        }
+    }
+    
+    private func sectionHeaderView(for sectionNumber: Int16) -> some View {
+        EnhancedSectionHeaderView(
+            sectionNumber: sectionNumber,
+            skills: groupedSkills[sectionNumber] ?? [],
+            skillViewModel: skillViewModel
+        )
+    }
+    
+    private func skillRowView(for skill: Skill) -> some View {
+        EnhancedSkillRowView(
+            skill: skill,
+            isMultiSelectMode: isMultiSelectMode,
+            isSelected: selectedSkills.contains(skill),
+            onEdit: {
+                skillToEdit = skill
+                showingEditSkill = true
+            },
+            onAssignAthletes: {
+                skillToAssign = skill
+                showingAthleteAssignment = true
+            },
+            onToggleSelection: {
+                toggleSkillSelection(skill)
+            }
+        )
+        .environmentObject(skillViewModel)
+    }
+    
+    private func toggleSkillSelection(_ skill: Skill) {
+        uiDebouncer.debounce {
+            if selectedSkills.contains(skill) {
+                selectedSkills.removeAll { $0 == skill }
+            } else {
+                selectedSkills.append(skill)
+            }
+        }
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
             if skills.isEmpty {
                 emptyStateView
             } else {
-                // Enhanced routine view with better organization
-                VStack(spacing: 0) {
-                    // Routine summary header
-                    routineSummaryHeader
-                    
-                    // Skills list with enhanced sections
-                    List {
-                        ForEach(sectionOrder, id: \.self) { sectionNumber in
-                            SwiftUI.Section(header: EnhancedSectionHeaderView(
-                                sectionNumber: sectionNumber,
-                                skills: groupedSkills[sectionNumber] ?? [],
-                                skillViewModel: skillViewModel
-                            )) {
-                                ForEach(groupedSkills[sectionNumber] ?? [], id: \.objectID) { skill in
-                                    EnhancedSkillRowView(
-                                        skill: skill,
-                                        isMultiSelectMode: isMultiSelectMode,
-                                        isSelected: selectedSkills.contains(skill),
-                                        onEdit: {
-                                            skillToEdit = skill
-                                            showingEditSkill = true
-                                        },
-                                        onAssignAthletes: {
-                                            skillToAssign = skill
-                                            showingAthleteAssignment = true
-                                        },
-                                        onToggleSelection: {
-                                            // Debounce UI updates to prevent excessive re-renders
-                                            uiDebouncer.debounce {
-                                                if selectedSkills.contains(skill) {
-                                                    selectedSkills.removeAll { $0 == skill }
-                                                } else {
-                                                    selectedSkills.append(skill)
-                                                }
-                                            }
-                                        }
-                                    )
-                                    .environmentObject(skillViewModel)
-                                }
-                                .onDelete { indexSet in
-                                    deleteSkills(at: indexSet, in: sectionNumber)
-                                }
-                            }
-                        }
-                    }
-                    .listStyle(.insetGrouped)
-                }
+                routineContentView
             }
         }
         .navigationTitle("Routine")
@@ -329,6 +350,353 @@ struct FlexibleRoutineView: View {
     }
 }
 
+// MARK: - Embedded BulkAddSkillsView
+
+private struct BulkAddSkillsView: View {
+    let routine: Routine
+    let sectionName: String
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var selectedSkills: Set<String> = []
+    @State private var selectedDifficulty: String
+
+    private let commonSkills = [
+        "Back Handspring", "Roundoff Back Handspring", "Standing Tuck", "Running Tuck",
+        "Layout", "Full Twist", "Double Full", "Toe Touch", "Pike Jump", "Hurdler",
+        "Scorpion", "Arabesque", "Scale", "Liberty", "Heel Stretch", "Bow and Arrow",
+        "Cupie", "Extension", "Prep", "Half", "Full", "Rewind", "Basket Toss",
+        "Sponge Toss", "Pop Off", "Cradle", "Dismount", "Pyramid", "Inversion"
+    ]
+
+    init(routine: Routine, sectionName: String) {
+        self.routine = routine
+        self.sectionName = sectionName
+        self._selectedDifficulty = State(initialValue: SkillViewModel().difficultyLevels.first ?? "Level Appropriate")
+    }
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Select Skills to Add")
+                        .font(.headline)
+
+                    Text("Choose multiple skills to add to this section at once.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    // Difficulty Selection
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Difficulty Level")
+                            .font(.subheadline)
+
+                        Picker("Difficulty", selection: $selectedDifficulty) {
+                            ForEach(skillViewModel.difficultyLevels, id: \.self) { level in
+                                Text(level).tag(level)
+                            }
+                        }
+                        .pickerStyle(SegmentedPickerStyle())
+                    }
+                    .padding()
+                    .background(Color(UIColor.systemGray6))
+                    .cornerRadius(8)
+                }
+                .padding(.horizontal)
+
+                ScrollView {
+                    LazyVGrid(columns: [
+                        GridItem(.flexible()),
+                        GridItem(.flexible())
+                    ], spacing: 8) {
+                        ForEach(commonSkills, id: \.self) { skill in
+                            SkillToggleView(
+                                skillName: skill,
+                                isSelected: selectedSkills.contains(skill)
+                            ) {
+                                if selectedSkills.contains(skill) {
+                                    selectedSkills.remove(skill)
+                                } else {
+                                    selectedSkills.insert(skill)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+
+                if !selectedSkills.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Selected Skills (\(selectedSkills.count))")
+                            .font(.headline)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(Array(selectedSkills).sorted(), id: \.self) { skill in
+                                    Text(skill)
+                                        .font(.caption)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(Color.blue)
+                                        .foregroundColor(.white)
+                                        .cornerRadius(8)
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+            }
+            .navigationTitle("Bulk Add Skills")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Add Skills") {
+                        addSelectedSkills()
+                    }
+                    .disabled(selectedSkills.isEmpty)
+                }
+            }
+        }
+    }
+
+    private func addSelectedSkills() {
+        let skillService = FlexibleSkillService(context: viewContext)
+        for skillName in selectedSkills {
+            _ = skillService.addSkill(to: routine, name: skillName, difficulty: selectedDifficulty, sectionName: sectionName)
+        }
+        dismiss()
+    }
+}
+
+private struct SkillToggleView: View {
+    let skillName: String
+    let isSelected: Bool
+    let onToggle: () -> Void
+
+    var body: some View {
+        Button(action: onToggle) {
+            HStack {
+                Text(skillName)
+                    .font(.caption)
+                    .lineLimit(1)
+
+                Spacer()
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.caption)
+                        .foregroundColor(.white)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(isSelected ? Color.blue : Color(.systemGray5))
+            .foregroundColor(isSelected ? .white : .primary)
+            .cornerRadius(8)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+
+// MARK: - Embedded MultiSkillAssignmentView
+
+private struct MultiSkillAssignmentView: View {
+    let skills: [Skill]
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
+
+    @State private var selectedAthletes: Set<NSManagedObjectID> = []
+    @State private var isAssigning = false
+
+    // Performance optimization: debounce UI updates
+    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+
+    @FetchRequest private var athletes: FetchedResults<Athlete>
+
+    init(skills: [Skill]) {
+        self.skills = skills
+
+        // Get the team from the first skill
+        let team = skills.first?.routine?.team
+
+        // Fetch athletes for the team
+        self._athletes = FetchRequest<Athlete>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
+            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : NSPredicate(value: false)
+        )
+    }
+
+    // Simplified: All skills are treated the same - just assign athletes
+    private var hasSkills: Bool { !skills.isEmpty }
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 16) {
+                // Skills Summary
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Assigning \(skills.count) Skills")
+                        .font(.headline)
+
+                    Text("All skills will be assigned to athletes")
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                }
+                .padding()
+                .background(Color.gray.opacity(0.1))
+                .cornerRadius(10)
+
+                // Athlete Selection Section
+                if hasSkills {
+                    AthleteSelectionSection(
+                        skills: skills,
+                        athletes: Array(athletes),
+                        selectedAthletes: $selectedAthletes,
+                        uiDebouncer: uiDebouncer
+                    )
+                }
+
+                Spacer()
+
+                // Assignment Button
+                Button(action: performAssignment) {
+                    HStack {
+                        if isAssigning {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                        }
+                        Text("Assign Skills")
+                    }
+                }
+                .disabled(
+                    selectedAthletes.isEmpty || isAssigning
+                )
+                .buttonStyle(.borderedProminent)
+                .padding()
+            }
+            .navigationTitle("Assign Multiple Skills")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func performAssignment() {
+        isAssigning = true
+
+        Task {
+            await MainActor.run {
+                if !selectedAthletes.isEmpty {
+                    let selectedAthleteObjects = selectedAthletes.compactMap { athleteID in
+                        viewContext.object(with: athleteID) as? Athlete
+                    }
+                    skillViewModel.bulkAssignAthletes(selectedAthleteObjects, to: skills, context: viewContext)
+                }
+
+                isAssigning = false
+                dismiss()
+            }
+        }
+    }
+}
+
+// MARK: - Selection Sections
+
+private struct AthleteSelectionSection: View {
+    let skills: [Skill]
+    let athletes: [Athlete]
+    @Binding var selectedAthletes: Set<NSManagedObjectID>
+    let uiDebouncer: GestureDebouncer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Select Athletes")
+                    .font(.headline)
+                    .foregroundColor(.green)
+                Spacer()
+                Button(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All") {
+                    if selectedAthletes.count == athletes.count {
+                        selectedAthletes.removeAll()
+                    } else {
+                        selectedAthletes = Set(athletes.map { $0.objectID })
+                    }
+                }
+                .font(.caption)
+                .foregroundColor(.green)
+            }
+            .padding(.horizontal)
+
+            Text("For: \(skills.map { $0.name ?? "Unknown" }.joined(separator: ", "))")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .padding(.horizontal)
+
+            List {
+                ForEach(athletes, id: \.objectID) { athlete in
+                    AthleteMultiSelectionRow(
+                        athlete: athlete,
+                        isSelected: selectedAthletes.contains(athlete.objectID),
+                        onToggle: { toggleAthleteSelection(athlete) }
+                    )
+                }
+            }
+            .frame(maxHeight: 200)
+        }
+    }
+
+    private func toggleAthleteSelection(_ athlete: Athlete) {
+        // Debounce UI updates to prevent excessive re-renders
+        uiDebouncer.debounce {
+            if selectedAthletes.contains(athlete.objectID) {
+                selectedAthletes.remove(athlete.objectID)
+            } else {
+                selectedAthletes.insert(athlete.objectID)
+            }
+        }
+    }
+}
+
+// MARK: - Selection Row Views
+
+private struct AthleteMultiSelectionRow: View {
+    let athlete: Athlete
+    let isSelected: Bool
+    let onToggle: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: onToggle) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .green : .gray)
+            }
+
+            Text(athlete.name ?? "Unnamed Athlete")
+                .font(.body)
+                .fontWeight(isSelected ? .medium : .regular)
+
+            Spacer()
+        }
+        .contentShape(Rectangle())
+        .highPriorityTapGesture {
+            // Lightweight gesture handler - just toggle selection
+            onToggle()
+        }
+    }
+}
+
+
 /// Enhanced header view for each section
 struct EnhancedSectionHeaderView: View {
     let sectionNumber: Int16
@@ -412,7 +780,6 @@ struct EnhancedSkillRowView: View {
                     .font(.title3)
                     .foregroundColor(isSelected ? .blue : .gray)
                     .onTapGesture {
-                        // Lightweight gesture handler - just toggle selection state
                         onToggleSelection()
                     }
             }
@@ -485,7 +852,6 @@ struct EnhancedSkillRowView: View {
         )
         .contentShape(Rectangle())
         .onTapGesture {
-            // Lightweight gesture handler - avoid heavy work
             if isMultiSelectMode {
                 onToggleSelection()
             }

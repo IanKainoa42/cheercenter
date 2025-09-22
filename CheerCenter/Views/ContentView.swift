@@ -12,9 +12,6 @@ struct ContentView: View {
                 TeamSelectionView()
             }
         }
-        #if DEBUG
-        .withGesturePerformanceOverlay()
-        #endif
     }
 }
 
