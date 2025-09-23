@@ -313,24 +313,69 @@ struct PracticeSessionDetailView: View {
 
         // For each skill in the routine, create hit performances for all assigned athletes
         for skill in rawSkills {
-            let assignedAthletes = (skill.athletes as? Set<Athlete>) ?? []
+            // Check if this is a stunt/toss skill (uses stunt group assignment)
+            let isStuntOrTossSkill = isStuntSkill(skill.name ?? "") || isTossSkill(skill.name ?? "")
             
-            if assignedAthletes.isEmpty {
-                // If no athletes assigned to skill, create a team performance
-                let key = PerformanceKey(skillID: skill.objectID, athleteID: nil)
-                if !lookup.contains(key) {
-                    createHitPerformance(skill: skill, athlete: nil, session: sessionInContext)
-                    lookup.insert(key)
-                    didChange = true
-                }
-            } else {
-                // Create hit performance for each assigned athlete
-                for athlete in assignedAthletes {
-                    let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID)
+            if isStuntOrTossSkill {
+                // For stunt/toss skills, create performance for stunt group members
+                if let stuntGroup = skill.stuntGroup {
+                    let stuntGroupMembers = [
+                        stuntGroup.flyer,
+                        stuntGroup.spotter,
+                        stuntGroup.mainBase,
+                        stuntGroup.sideBase,
+                        stuntGroup.frontSpot
+                    ].compactMap { $0 }
+                    
+                    if stuntGroupMembers.isEmpty {
+                        // If stunt group has no members, create a team performance
+                        let key = PerformanceKey(skillID: skill.objectID, athleteID: nil)
+                        if !lookup.contains(key) {
+                            createHitPerformance(skill: skill, athlete: nil, session: sessionInContext)
+                            lookup.insert(key)
+                            didChange = true
+                        }
+                    } else {
+                        // Create hit performance for each stunt group member
+                        for athlete in stuntGroupMembers {
+                            let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID)
+                            if !lookup.contains(key) {
+                                createHitPerformance(skill: skill, athlete: athlete, session: sessionInContext)
+                                lookup.insert(key)
+                                didChange = true
+                            }
+                        }
+                    }
+                } else {
+                    // If no stunt group assigned, create a team performance
+                    let key = PerformanceKey(skillID: skill.objectID, athleteID: nil)
                     if !lookup.contains(key) {
-                        createHitPerformance(skill: skill, athlete: athlete, session: sessionInContext)
+                        createHitPerformance(skill: skill, athlete: nil, session: sessionInContext)
                         lookup.insert(key)
                         didChange = true
+                    }
+                }
+            } else {
+                // For individual skills (tumbling, jumps), use athlete assignments
+                let assignedAthletes = (skill.athletes as? Set<Athlete>) ?? []
+                
+                if assignedAthletes.isEmpty {
+                    // If no athletes assigned to skill, create a team performance
+                    let key = PerformanceKey(skillID: skill.objectID, athleteID: nil)
+                    if !lookup.contains(key) {
+                        createHitPerformance(skill: skill, athlete: nil, session: sessionInContext)
+                        lookup.insert(key)
+                        didChange = true
+                    }
+                } else {
+                    // Create hit performance for each assigned athlete
+                    for athlete in assignedAthletes {
+                        let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID)
+                        if !lookup.contains(key) {
+                            createHitPerformance(skill: skill, athlete: athlete, session: sessionInContext)
+                            lookup.insert(key)
+                            didChange = true
+                        }
                     }
                 }
             }
@@ -559,5 +604,15 @@ private struct PerformanceRow: View {
         let tolerance = 0.05
         return performance.deductionValue <= tolerance || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
     }
+}
+
+// MARK: - Helper Functions for Skill Classification
+
+private func isStuntSkill(_ skillName: String) -> Bool {
+    return OfficialSkillsData.shared.isStuntSkill(skillName)
+}
+
+private func isTossSkill(_ skillName: String) -> Bool {
+    return OfficialSkillsData.shared.isTossSkill(skillName)
 }
 

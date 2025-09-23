@@ -49,11 +49,45 @@ struct AddStuntGroupView: View {
                         }
                     }
                     
+                    // Show warning if athlete is already assigned to another stunt group
+                    if let selectedFlyer = athlete(for: selectedFlyerId),
+                       let existingGroups = selectedFlyer.stuntGroupsAsFlyer,
+                       existingGroups.count > 0 {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedFlyer.name ?? "This athlete") is already a flyer in \(existingGroups.count) other stunt group\(existingGroups.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
                     Picker("Spotter", selection: $selectedSpotterId) {
                         Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
                             Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
+                    }
+                    
+                    // Show warning if spotter is already assigned
+                    if let selectedSpotter = athlete(for: selectedSpotterId),
+                       let existingGroups = selectedSpotter.stuntGroupsAsSpotter,
+                       existingGroups.count > 0 {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedSpotter.name ?? "This athlete") is already a spotter in \(existingGroups.count) other stunt group\(existingGroups.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
                     }
                     
                     Picker("Main Base", selection: $selectedMainBaseId) {
@@ -63,6 +97,23 @@ struct AddStuntGroupView: View {
                         }
                     }
                     
+                    // Show warning if main base is already assigned
+                    if let selectedMainBase = athlete(for: selectedMainBaseId),
+                       let existingGroups = selectedMainBase.stuntGroupsAsMainBase,
+                       existingGroups.count > 0 {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedMainBase.name ?? "This athlete") is already a main base in \(existingGroups.count) other stunt group\(existingGroups.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
                     Picker("Side Base", selection: $selectedSideBaseId) {
                         Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
@@ -70,11 +121,45 @@ struct AddStuntGroupView: View {
                         }
                     }
                     
+                    // Show warning if side base is already assigned
+                    if let selectedSideBase = athlete(for: selectedSideBaseId),
+                       let existingGroups = selectedSideBase.stuntGroupsAsSideBase,
+                       existingGroups.count > 0 {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedSideBase.name ?? "This athlete") is already a side base in \(existingGroups.count) other stunt group\(existingGroups.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
                     Picker("Front Spot", selection: $selectedFrontSpotId) {
                         Text("None").tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
                             Text(athlete.name ?? "Unknown").tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                         }
+                    }
+                    
+                    // Show warning if front spot is already assigned
+                    if let selectedFrontSpot = athlete(for: selectedFrontSpotId),
+                       let existingGroups = selectedFrontSpot.stuntGroupsAsFrontSpot,
+                       existingGroups.count > 0 {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedFrontSpot.name ?? "This athlete") is already a front spot in \(existingGroups.count) other stunt group\(existingGroups.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
                     }
                 }
                 .padding()

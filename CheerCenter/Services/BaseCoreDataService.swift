@@ -162,6 +162,52 @@ class BaseCoreDataService: ObservableObject {
             context: context
         )
     }
+
+    /// Count entities for a specific team using a background context
+    func countForTeam(
+        entityName: String,
+        teamID: NSManagedObjectID
+    ) async throws -> Int {
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
+
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+                    let teamInContext = backgroundContext.object(with: teamID)
+                    request.predicate = NSPredicate(format: "team == %@", teamInContext)
+                    let count = try backgroundContext.count(for: request)
+                    continuation.resume(returning: count)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// Count entities for a specific routine using a background context
+    func countForRoutine(
+        entityName: String,
+        routineID: NSManagedObjectID
+    ) async throws -> Int {
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
+
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+                    let routineInContext = backgroundContext.object(with: routineID)
+                    request.predicate = NSPredicate(format: "routine == %@", routineInContext)
+                    let count = try backgroundContext.count(for: request)
+                    continuation.resume(returning: count)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
     
     // MARK: - Error Handling
     

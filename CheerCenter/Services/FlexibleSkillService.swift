@@ -27,7 +27,7 @@ class FlexibleSkillService: BaseCoreDataService {
     }
     
     /// Add a skill to a routine with section metadata
-    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, isSequence: Bool = false, sequenceSkills: String? = nil) -> Skill? {
+    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, isSequence: Bool = false, sequenceSkills: String? = nil, attemptCount: Int = 1) -> Skill? {
         do {
             let skill = try createEntity(entityName: "Skill") { skill in
                 skill.setValue(UUID(), forKey: "id")
@@ -39,6 +39,7 @@ class FlexibleSkillService: BaseCoreDataService {
                 skill.setValue(sectionName.lowercased().contains("jump"), forKey: "isSpecialized")
                 skill.setValue(routine, forKey: "routine")
                 skill.setValue(getNextOrder(for: sectionName, in: routine), forKey: "sectionOrder")
+                skill.setValue(Int16(attemptCount), forKey: "attemptCount")
                 
                 if let sequenceSkills = sequenceSkills {
                     skill.setValue(sequenceSkills, forKey: "sequenceSkills")

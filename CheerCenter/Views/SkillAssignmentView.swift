@@ -5,6 +5,7 @@ import Foundation
 struct SkillAssignmentView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -36,8 +37,29 @@ struct SkillAssignmentView: View {
     }
     
     var body: some View {
-        // Simplified: All skills just assign athletes directly
-        athleteAssignmentView
+        // Route to appropriate assignment view based on skill type
+        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+            // Check if this is a multi-attempt skill
+            if skill.attemptCount > 1 {
+                multiAttemptStuntGroupView
+            } else {
+                stuntGroupAssignmentView
+            }
+        } else {
+            athleteAssignmentView
+        }
+    }
+    
+    private var multiAttemptStuntGroupView: some View {
+        MultiAttemptStuntGroupView(skill: skill)
+            .environmentObject(skillViewModel)
+            .environmentObject(stuntGroupViewModel)
+    }
+    
+    private var stuntGroupAssignmentView: some View {
+        StuntGroupAssignmentView(skill: skill)
+            .environmentObject(skillViewModel)
+            .environmentObject(stuntGroupViewModel)
     }
     
     private var athleteAssignmentView: some View {
@@ -276,5 +298,6 @@ struct SkillAssignmentView: View {
         return skill
     }())
     .environmentObject(SkillViewModel())
+    .environmentObject(StuntGroupViewModel())
 }
 }

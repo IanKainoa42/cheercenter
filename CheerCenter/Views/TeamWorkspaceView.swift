@@ -5,6 +5,13 @@ extension Notification.Name {
     static let athleteDataChanged = Notification.Name("athleteDataChanged")
 }
 
+private enum TeamTab: Hashable {
+    case overview
+    case athletes
+    case routine
+    case practice
+}
+
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
@@ -13,45 +20,79 @@ struct TeamWorkspaceView: View {
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var skillViewModel = SkillViewModel()
     @StateObject private var routineViewModel = RoutineViewModel()
+    @State private var selectedTab: TeamTab = .overview
+    @State private var loadedTabs: Set<TeamTab> = [.overview]
 
     init(team: Team) {
         self.team = team
     }
 
+    private var loadingMessage: String? {
+        if selectionService.isLoading {
+            return "Loading team…"
+        }
+        if teamDataService.isLoading {
+            return "Syncing team data…"
+        }
+        return nil
+    }
+
     var body: some View {
-        TabView {
-            TeamOverviewTab(
-                team: team,
-                athletes: teamDataService.athletes,
-                sessionCount: teamDataService.sessionCount
-            )
-            .tabItem {
-                Image(systemName: "house.fill")
-                Text("Overview")
+        ZStack {
+            TabView(selection: $selectedTab) {
+                TeamOverviewTab(
+                    team: team,
+                    athleteCount: teamDataService.athleteCount,
+                    sessionCount: teamDataService.sessionCount
+                )
+                .tabItem {
+                    Image(systemName: "house.fill")
+                    Text("Overview")
+                }
+                .tag(TeamTab.overview)
+
+                LazyTab(isLoaded: loadedTabs.contains(.athletes)) {
+                    TeamAthletesTab(team: team)
+                        .environmentObject(athleteViewModel)
+                } placeholder: {
+                    TabLoadingPlaceholder(title: "Athletes")
+                }
+                .tabItem {
+                    Image(systemName: "person.3")
+                    Text("Athletes")
+                }
+                .tag(TeamTab.athletes)
+
+                LazyTab(isLoaded: loadedTabs.contains(.routine)) {
+                    RoutineTab(
+                        team: team,
+                        routine: team.routine,
+                        routineViewModel: routineViewModel,
+                        skillViewModel: skillViewModel
+                    )
+                } placeholder: {
+                    TabLoadingPlaceholder(title: "Routine")
+                }
+                .tabItem {
+                    Image(systemName: "list.bullet.rectangle")
+                    Text("Routine")
+                }
+                .tag(TeamTab.routine)
+
+                LazyTab(isLoaded: loadedTabs.contains(.practice)) {
+                    PracticeTrackerView(team: team)
+                } placeholder: {
+                    TabLoadingPlaceholder(title: "Run-thrus")
+                }
+                .tabItem {
+                    Image(systemName: "chart.bar.doc.horizontal")
+                    Text("Run-thrus")
+                }
+                .tag(TeamTab.practice)
             }
 
-            TeamAthletesTab(team: team)
-                .environmentObject(athleteViewModel)
-            .tabItem {
-                Image(systemName: "person.3")
-                Text("Athletes")
-            }
-
-            RoutineTab(
-                team: team,
-                routine: team.routine,
-                routineViewModel: routineViewModel,
-                skillViewModel: skillViewModel
-            )
-            .tabItem {
-                Image(systemName: "list.bullet.rectangle")
-                Text("Routine")
-            }
-
-            PracticeTrackerView(team: team)
-            .tabItem {
-                Image(systemName: "chart.bar.doc.horizontal")
-                Text("Run-thrus")
+            if let message = loadingMessage {
+                LoadingOverlayView(message: message)
             }
         }
         .navigationTitle(team.name ?? "Team")
@@ -66,8 +107,13 @@ struct TeamWorkspaceView: View {
         }
         .onAppear {
             print("📱 TeamWorkspaceView appeared at: \(Date())")
+            selectedTab = .overview
+            loadedTabs = [.overview]
             athleteViewModel.setTeam(team)
             teamDataService.loadDataForTeam(team)
+        }
+        .onChange(of: selectedTab) { newValue in
+            loadedTabs.insert(newValue)
         }
     }
 }
@@ -128,7 +174,7 @@ private struct RoutineTab: View {
 
 private struct TeamOverviewTab: View {
     let team: Team
-    let athletes: [Athlete]
+    let athleteCount: Int
     let sessionCount: Int
 
     var body: some View {
@@ -146,7 +192,7 @@ private struct TeamOverviewTab: View {
                         HStack(spacing: 20) {
                             TeamStatCard(
                                 title: "Athletes",
-                                value: "\(athletes.count)",
+                                value: "\(athleteCount)",
                                 icon: "person.3.fill",
                                 color: .blue
                             )
@@ -531,6 +577,72 @@ private struct EnhancedAthleteRowView: View {
 private struct SkillSection {
     let sectionName: String
     let skills: [SkillAssignment]
+}
+
+private struct LoadingOverlayView: View {
+    let message: String
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.2)
+                .ignoresSafeArea()
+
+            VStack(spacing: 12) {
+                ProgressView()
+                    .scaleEffect(1.2)
+                Text(message)
+                    .font(.headline)
+                    .foregroundColor(.primary)
+            }
+            .padding(24)
+            .background(.ultraThinMaterial)
+            .cornerRadius(16)
+        }
+        .transition(.opacity)
+    }
+}
+
+private struct TabLoadingPlaceholder: View {
+    let title: String
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            ProgressView()
+            Text("Preparing \(title)…")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground))
+    }
+}
+
+private struct LazyTab<Content: View, Placeholder: View>: View {
+    let isLoaded: Bool
+    let buildContent: () -> Content
+    let buildPlaceholder: () -> Placeholder
+
+    init(
+        isLoaded: Bool,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder placeholder: @escaping () -> Placeholder
+    ) {
+        self.isLoaded = isLoaded
+        self.buildContent = content
+        self.buildPlaceholder = placeholder
+    }
+
+    var body: some View {
+        Group {
+            if isLoaded {
+                buildContent()
+            } else {
+                buildPlaceholder()
+            }
+        }
+    }
 }
 
 private struct AthleteRowView: View {

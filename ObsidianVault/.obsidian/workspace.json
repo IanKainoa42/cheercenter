@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Deductions.md",
+                "file": "App Interaction Diagram.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Deductions"
+              "title": "App Interaction Diagram"
             }
           }
         ]
@@ -171,15 +171,18 @@
   },
   "active": "d25ad3564f4f3f41",
   "lastOpenFiles": [
-    "Deductions.pdf",
-    "Deductions.md",
-    "App Interaction Diagram.md",
-    "Service Layer.md",
-    "View Layer Architecture.md",
-    "Scoring Engine.md",
-    "ViewModel Layer.md",
-    "Athlete Management and Skill Assignment.md",
     "App Architecture Overview.md",
-    "Data Flow Patterns.md"
+    "Service Layer.md",
+    "Scoring Engine.md",
+    "Navigation Flow.md",
+    "Development Workflow.md",
+    "Data Models and Core Data.md",
+    "Data Flow Patterns.md",
+    "Deductions.md",
+    "Deductions.pdf",
+    "App Interaction Diagram.md",
+    "View Layer Architecture.md",
+    "ViewModel Layer.md",
+    "Athlete Management and Skill Assignment.md"
   ]
 }

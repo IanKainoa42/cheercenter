@@ -93,7 +93,9 @@ class SkillViewModel: BaseViewModelImpl {
         Task {
             await performCoreDataOperationAndSave(
                 operation: { context in
-                    context.delete(skill)
+                    // Get the object in the current context before deleting
+                    let skillInContext = context.object(with: skill.objectID)
+                    context.delete(skillInContext)
                     return true
                 }
             )
@@ -620,6 +622,80 @@ class SkillViewModel: BaseViewModelImpl {
         if athleteSkills.contains(skillInContext) && !skillAthletes.contains(athleteInContext) {
             skillAthletes.add(athleteInContext)
         }
+    }
+    
+    // MARK: - Multi-Attempt Management
+    
+    func updateSkillAttemptCount(_ skill: Skill, newCount: Int, context: NSManagedObjectContext) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let skillInContext = context.object(with: skill.objectID) as! Skill
+                skillInContext.attemptCount = Int16(newCount)
+                
+                // Get existing attempts from the current context
+                let existingAttempts = (skillInContext.attempts as? Set<SkillAttempt>) ?? []
+                
+                if newCount > existingAttempts.count {
+                    // Add new attempts
+                    for i in (existingAttempts.count + 1)...newCount {
+                        let attempt = SkillAttempt(context: context)
+                        attempt.id = UUID()
+                        attempt.attemptNumber = Int16(i)
+                        attempt.isAssigned = false
+                        attempt.skill = skillInContext
+                    }
+                } else if newCount < existingAttempts.count {
+                    // Remove excess attempts - get objects in current context first
+                    let attemptsToRemove = existingAttempts.sorted { $0.attemptNumber < $1.attemptNumber }.dropFirst(newCount)
+                    for attempt in attemptsToRemove {
+                        // Get the object in the current context before deleting
+                        let attemptInContext = context.object(with: attempt.objectID) as! SkillAttempt
+                        context.delete(attemptInContext)
+                    }
+                }
+                
+                return true
+            }
+        )
+    }
+    
+    func assignStuntGroupToAttempt(_ skill: Skill, attemptNumber: Int, stuntGroup: StuntGroup?, context: NSManagedObjectContext) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let skillInContext = context.object(with: skill.objectID) as! Skill
+                
+                // Find or create the attempt
+                let attempts = (skillInContext.attempts as? Set<SkillAttempt>) ?? []
+                let attempt = attempts.first { $0.attemptNumber == attemptNumber } ?? {
+                    let newAttempt = SkillAttempt(context: context)
+                    newAttempt.id = UUID()
+                    newAttempt.attemptNumber = Int16(attemptNumber)
+                    newAttempt.skill = skillInContext
+                    return newAttempt
+                }()
+                
+                // Assign the stunt group
+                if let stuntGroup = stuntGroup {
+                    attempt.stuntGroup = context.object(with: stuntGroup.objectID) as? StuntGroup
+                    attempt.isAssigned = true
+                } else {
+                    attempt.stuntGroup = nil
+                    attempt.isAssigned = false
+                }
+                
+                return true
+            }
+        )
+    }
+    
+    func getSkillAttempts(_ skill: Skill) -> [SkillAttempt] {
+        guard let attempts = skill.attempts as? Set<SkillAttempt> else { return [] }
+        return attempts.sorted { $0.attemptNumber < $1.attemptNumber }
+    }
+    
+    func getAssignedAttemptsCount(_ skill: Skill) -> Int {
+        guard let attempts = skill.attempts as? Set<SkillAttempt> else { return 0 }
+        return attempts.filter { $0.isAssigned }.count
     }
     
     // MARK: - Error Handling

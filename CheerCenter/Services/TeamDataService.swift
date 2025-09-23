@@ -4,9 +4,9 @@ import SwiftUI
 
 @MainActor
 class TeamDataService: BaseCoreDataService {
-    @Published var athletes: [Athlete] = []
-    @Published var practiceSessions: [PracticeSession] = []
-    @Published var skills: [Skill] = []
+    @Published private(set) var athleteCount: Int = 0
+    @Published private(set) var sessionCount: Int = 0
+    @Published private(set) var skillCount: Int = 0
     
     private var currentTeam: Team?
     private var cacheTimestamp: Date?
@@ -23,37 +23,27 @@ class TeamDataService: BaseCoreDataService {
         
         Task {
             do {
-                // Fetch athletes
-                let fetchedAthletes = try await fetchForTeamInBackground(
+                let teamID = team.objectID
+                let fetchedAthleteCount = try await countForTeam(
                     entityName: "Athlete",
-                    team: team,
-                    sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
-                ) as [Athlete]
-                
-                // Fetch practice sessions
-                let fetchedSessions = try await fetchForTeamInBackground(
+                    teamID: teamID
+                )
+                let fetchedSessionCount = try await countForTeam(
                     entityName: "PracticeSession",
-                    team: team,
-                    sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)]
-                ) as [PracticeSession]
-                
-                // Fetch skills from routine
-                var fetchedSkills: [Skill] = []
+                    teamID: teamID
+                )
+                var fetchedSkillCount = 0
                 if let routine = team.routine {
-                    fetchedSkills = try await fetchForRoutine(
+                    fetchedSkillCount = try await countForRoutine(
                         entityName: "Skill",
-                        routine: routine,
-                        sortDescriptors: [
-                            NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
-                            NSSortDescriptor(keyPath: \Skill.name, ascending: true)
-                        ]
-                    ) as [Skill]
+                        routineID: routine.objectID
+                    )
                 }
                 
                 await MainActor.run {
-                    self.athletes = fetchedAthletes
-                    self.practiceSessions = fetchedSessions
-                    self.skills = fetchedSkills
+                    self.athleteCount = fetchedAthleteCount
+                    self.sessionCount = fetchedSessionCount
+                    self.skillCount = fetchedSkillCount
                     self.setLoading(false)
                     self.cacheTimestamp = Date()
                 }
@@ -75,30 +65,12 @@ class TeamDataService: BaseCoreDataService {
         return Date().timeIntervalSince(timestamp) > cacheValidityDuration
     }
     
-    // MARK: - Computed Properties for UI
-    
-    var athleteCount: Int {
-        athletes.count
-    }
-    
-    var sessionCount: Int {
-        practiceSessions.count
-    }
-    
-    var skillCount: Int {
-        skills.count
-    }
-    
-    var uniqueSections: Int {
-        Set(skills.compactMap { $0.sectionName }).count
-    }
-    
     var routineStatusColor: Color {
-        if skills.isEmpty {
+        if skillCount == 0 {
             return .gray
-        } else if skills.count >= 20 {
+        } else if skillCount >= 20 {
             return .green
-        } else if skills.count >= 10 {
+        } else if skillCount >= 10 {
             return .orange
         } else {
             return .red

@@ -373,94 +373,162 @@ private struct BulkAddSkillsView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var selectedSkills: Set<String> = []
-    @State private var selectedDifficulty: String
+    @State private var selectedSkillKeys: Set<String> = []
+    @State private var selectedCategory: String
+    @State private var searchText = ""
+    @State private var allSkills: [OfficialSkill] = []
+    @State private var isLoadingSkills = true
 
-    private let commonSkills = [
-        "Back Handspring", "Roundoff Back Handspring", "Standing Tuck", "Running Tuck",
-        "Layout", "Full Twist", "Double Full", "Toe Touch", "Pike Jump", "Hurdler",
-        "Scorpion", "Arabesque", "Scale", "Liberty", "Heel Stretch", "Bow and Arrow",
-        "Cupie", "Extension", "Prep", "Half", "Full", "Rewind", "Basket Toss",
-        "Sponge Toss", "Pop Off", "Cradle", "Dismount", "Pyramid", "Inversion"
+    private let categories = [
+        "All",
+        "Stunts - Release Style",
+        "Stunts - Inversion Style",
+        "Stunts - Twisting",
+        "Stunts - Combination/Other",
+        "Stunts - Dismount",
+        "Standing Tumbling",
+        "Running Tumbling",
+        "Tosses"
     ]
 
     init(routine: Routine, sectionName: String) {
         self.routine = routine
         self.sectionName = sectionName
-        self._selectedDifficulty = State(initialValue: SkillViewModel().difficultyLevels.first ?? "Level Appropriate")
+        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: sectionName))
+    }
+
+    private var teamLevel: Int {
+        Int(routine.team?.level ?? 1)
+    }
+
+    private var filteredSkills: [OfficialSkill] {
+        var filtered = allSkills
+
+        if selectedCategory != "All" {
+            filtered = filtered.filter { $0.category == selectedCategory }
+        }
+
+        if !searchText.isEmpty {
+            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        }
+
+        return filtered
+    }
+
+    private var selectedOfficialSkills: [OfficialSkill] {
+        let keys = selectedSkillKeys
+        return allSkills
+            .filter { keys.contains(Self.skillKey(for: $0)) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     var body: some View {
         NavigationView {
-            VStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Select Skills to Add")
-                        .font(.headline)
+            VStack(spacing: 0) {
+                VStack(spacing: 16) {
+                    Text("Add Official Skills")
+                        .font(.title3)
+                        .fontWeight(.semibold)
 
-                    Text("Choose multiple skills to add to this section at once.")
-                        .font(.caption)
+                    Text("Level \(teamLevel) Skills")
+                        .font(.callout)
                         .foregroundColor(.secondary)
 
-                    // Difficulty Selection
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Difficulty Level")
-                            .font(.subheadline)
-
-                        Picker("Difficulty", selection: $selectedDifficulty) {
-                            ForEach(skillViewModel.difficultyLevels, id: \.self) { level in
-                                Text(level).tag(level)
-                            }
+                    Picker("Category", selection: $selectedCategory) {
+                        ForEach(categories, id: \.self) { category in
+                            Text(category).tag(category)
                         }
-                        .pickerStyle(SegmentedPickerStyle())
+                    }
+                    .pickerStyle(MenuPickerStyle())
+
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundColor(.secondary)
+                        TextField("Search skills...", text: $searchText)
+                            .textInputAutocapitalization(.words)
                     }
                     .padding()
+                    #if os(iOS)
                     .background(Color(UIColor.systemGray6))
-                    .cornerRadius(8)
+                    #else
+                    .background(Color.gray.opacity(0.12))
+                    #endif
+                    .cornerRadius(10)
                 }
-                .padding(.horizontal)
+                .padding()
+                #if os(iOS)
+                .background(Color(UIColor.systemBackground))
+                #endif
 
-                ScrollView {
-                    LazyVGrid(columns: [
-                        GridItem(.flexible()),
-                        GridItem(.flexible())
-                    ], spacing: 8) {
-                        ForEach(commonSkills, id: \.self) { skill in
-                            SkillToggleView(
-                                skillName: skill,
-                                isSelected: selectedSkills.contains(skill)
-                            ) {
-                                if selectedSkills.contains(skill) {
-                                    selectedSkills.remove(skill)
-                                } else {
-                                    selectedSkills.insert(skill)
-                                }
-                            }
-                        }
+                Divider()
+
+                if isLoadingSkills {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                            .scaleEffect(1.2)
+                        Text("Loading official skills...")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
-                    .padding(.horizontal)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if filteredSkills.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "list.bullet")
+                            .font(.system(size: 28))
+                            .foregroundColor(.secondary)
+                        Text("No skills match your filters")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
+                } else {
+                    List(filteredSkills, id: \.id) { skill in
+                        SelectableSkillRow(
+                            skill: skill,
+                            isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill))
+                        ) {
+                            toggleSelection(for: skill)
+                        }
+                        .listRowBackground(
+                            selectedSkillKeys.contains(Self.skillKey(for: skill))
+                            ? Color.blue.opacity(0.08)
+                            : Color.clear
+                        )
+                    }
+                    .listStyle(PlainListStyle())
                 }
 
-                if !selectedSkills.isEmpty {
+                if !selectedOfficialSkills.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Selected Skills (\(selectedSkills.count))")
+                        Text("Selected Skills (\(selectedOfficialSkills.count))")
                             .font(.headline)
 
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
-                                ForEach(Array(selectedSkills).sorted(), id: \.self) { skill in
-                                    Text(skill)
-                                        .font(.caption)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(Color.blue)
-                                        .foregroundColor(.white)
-                                        .cornerRadius(8)
+                                ForEach(selectedOfficialSkills, id: \.id) { skill in
+                                    HStack(spacing: 6) {
+                                        Text(skill.name)
+                                            .font(.caption)
+                                            .fontWeight(.medium)
+                                        Text(skill.difficulty)
+                                            .font(.caption2)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(difficultyColor(for: skill))
+                                            .foregroundColor(.white)
+                                            .cornerRadius(6)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.blue.opacity(0.15))
+                                    .cornerRadius(10)
                                 }
                             }
                             .padding(.horizontal)
                         }
                     }
-                    .padding(.horizontal)
+                    .padding()
                 }
             }
             .navigationTitle("Bulk Add Skills")
@@ -475,48 +543,155 @@ private struct BulkAddSkillsView: View {
                     Button("Add Skills") {
                         addSelectedSkills()
                     }
-                    .disabled(selectedSkills.isEmpty)
+                    .disabled(selectedOfficialSkills.isEmpty)
                 }
             }
+        }
+        .onAppear(perform: loadSkills)
+    }
+
+    private func toggleSelection(for skill: OfficialSkill) {
+        let key = Self.skillKey(for: skill)
+        if selectedSkillKeys.contains(key) {
+            selectedSkillKeys.remove(key)
+        } else {
+            selectedSkillKeys.insert(key)
         }
     }
 
     private func addSelectedSkills() {
+        guard !selectedOfficialSkills.isEmpty else { return }
+
         let skillService = FlexibleSkillService(context: viewContext)
-        for skillName in selectedSkills {
-            _ = skillService.addSkill(to: routine, name: skillName, difficulty: selectedDifficulty, sectionName: sectionName)
+        for skill in selectedOfficialSkills {
+            if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                _ = skillService.addSkill(
+                    to: routine,
+                    name: skill.name,
+                    difficulty: skill.difficulty,
+                    sectionName: sectionName,
+                    isSequence: true,
+                    sequenceSkills: sequenceSkills
+                )
+            } else {
+                _ = skillService.addSkill(
+                    to: routine,
+                    name: skill.name,
+                    difficulty: skill.difficulty,
+                    sectionName: sectionName
+                )
+            }
         }
+
         dismiss()
+    }
+
+    private func loadSkills() {
+        isLoadingSkills = true
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+            let sorted = skills.sorted { lhs, rhs in
+                if lhs.category != rhs.category {
+                    return lhs.category < rhs.category
+                }
+                if lhs.difficulty != rhs.difficulty {
+                    return lhs.difficulty < rhs.difficulty
+                }
+                return lhs.name < rhs.name
+            }
+            allSkills = sorted
+            let availableKeys = Set(sorted.map { Self.skillKey(for: $0) })
+            selectedSkillKeys = selectedSkillKeys.intersection(availableKeys)
+            isLoadingSkills = false
+        }
+    }
+
+    private func difficultyColor(for skill: OfficialSkill) -> Color {
+        switch skill.difficulty {
+        case "Level Appropriate":
+            return .green
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
+        default:
+            return .gray
+        }
+    }
+
+    private static func getDefaultCategory(for sectionName: String) -> String {
+        let lowered = sectionName.lowercased()
+        if lowered.contains("running tumbling") {
+            return "Running Tumbling"
+        } else if lowered.contains("standing tumbling") {
+            return "Standing Tumbling"
+        } else if lowered.contains("stunt") {
+            return "Stunts - Combination/Other"
+        } else if lowered.contains("toss") {
+            return "Tosses"
+        } else {
+            return "All"
+        }
+    }
+
+    private static func skillKey(for skill: OfficialSkill) -> String {
+        "\(skill.name)|\(skill.difficulty)|\(skill.category)"
     }
 }
 
-private struct SkillToggleView: View {
-    let skillName: String
+private struct SelectableSkillRow: View {
+    let skill: OfficialSkill
     let isSelected: Bool
     let onToggle: () -> Void
 
     var body: some View {
         Button(action: onToggle) {
-            HStack {
-                Text(skillName)
-                    .font(.caption)
-                    .lineLimit(1)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(skill.name)
+                            .font(.headline)
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Text(skill.difficulty)
+                            .font(.caption)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(difficultyColor)
+                            .foregroundColor(.white)
+                            .cornerRadius(8)
+                    }
 
-                Spacer()
+                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                        Text("Sequence: \(sequenceSkills)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
 
-                if isSelected {
-                    Image(systemName: "checkmark")
+                    Text(skill.category)
                         .font(.caption)
-                        .foregroundColor(.white)
+                        .foregroundColor(.secondary)
                 }
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .blue : .gray)
+                    .imageScale(.large)
             }
-            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(isSelected ? Color.blue : Color(.systemGray5))
-            .foregroundColor(isSelected ? .white : .primary)
-            .cornerRadius(8)
         }
         .buttonStyle(PlainButtonStyle())
+    }
+
+    private var difficultyColor: Color {
+        switch skill.difficulty {
+        case "Level Appropriate":
+            return .green
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
+        default:
+            return .gray
+        }
     }
 }
 
@@ -550,8 +725,30 @@ private struct MultiSkillAssignmentView: View {
         )
     }
 
-    // Simplified: All skills are treated the same - just assign athletes
+    // Handle both individual skills (athlete assignment) and stunt/toss skills (stunt group assignment)
     private var hasSkills: Bool { !skills.isEmpty }
+    
+    private var hasStuntSkills: Bool {
+        skills.contains { skill in
+            skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
+        }
+    }
+    
+    private var hasIndividualSkills: Bool {
+        skills.contains { skill in
+            !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "")
+        }
+    }
+    
+    private var assignmentDescriptionText: String {
+        if hasStuntSkills && hasIndividualSkills {
+            return "Mixed skills: stunt/toss skills need stunt groups, individual skills need athletes"
+        } else if hasStuntSkills {
+            return "Stunt/toss skills will be assigned to stunt groups"
+        } else {
+            return "Individual skills will be assigned to athletes"
+        }
+    }
 
     var body: some View {
         NavigationView {
@@ -561,7 +758,7 @@ private struct MultiSkillAssignmentView: View {
                     Text("Assigning \(skills.count) Skills")
                         .font(.headline)
 
-                    Text("All skills will be assigned to athletes")
+                    Text(assignmentDescriptionText)
                         .font(.caption)
                         .foregroundColor(.blue)
                 }
@@ -776,11 +973,52 @@ struct EnhancedSkillRowView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     
     private var isAssigned: Bool {
-        !(skill.athletes?.allObjects.isEmpty ?? true)
+        // Check if this is a stunt/toss skill (uses stunt group assignment)
+        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+            // For multi-attempt skills, check if all attempts are assigned
+            if skill.attemptCount > 1 {
+                return skillViewModel.getAssignedAttemptsCount(skill) == skill.attemptCount
+            } else {
+                return skill.stuntGroup != nil
+            }
+        } else {
+            // For individual skills (tumbling, jumps), check athlete assignments
+            return !(skill.athletes?.allObjects.isEmpty ?? true)
+        }
     }
     
     private var athleteCount: Int {
-        skill.athletes?.count ?? 0
+        // Check if this is a stunt/toss skill (uses stunt group assignment)
+        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+            // For multi-attempt skills, count total participants across all attempts
+            if skill.attemptCount > 1 {
+                let attempts = skillViewModel.getSkillAttempts(skill)
+                return attempts.compactMap { attempt in
+                    guard let stuntGroup = attempt.stuntGroup else { return 0 }
+                    var stuntGroupSize = 0
+                    if stuntGroup.flyer != nil { stuntGroupSize += 1 }
+                    if stuntGroup.spotter != nil { stuntGroupSize += 1 }
+                    if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
+                    if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
+                    if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
+                    return stuntGroupSize
+                }.reduce(0, +)
+            } else {
+                if let stuntGroup = skill.stuntGroup {
+                    var stuntGroupSize = 0
+                    if stuntGroup.flyer != nil { stuntGroupSize += 1 }
+                    if stuntGroup.spotter != nil { stuntGroupSize += 1 }
+                    if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
+                    if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
+                    if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
+                    return stuntGroupSize
+                }
+                return 0
+            }
+        } else {
+            // For individual skills (tumbling, jumps), count assigned athletes
+            return skill.athletes?.count ?? 0
+        }
     }
     
     private var skillInstances: Int {
@@ -874,12 +1112,42 @@ struct EnhancedSkillRowView: View {
     }
     
     private var assignmentText: String {
-        if athleteCount == 0 {
-            return "Unassigned"
-        } else if athleteCount == 1 {
-            return "1 athlete"
+        // Check if this is a stunt/toss skill (uses stunt group assignment)
+        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+            // For multi-attempt skills, show attempt assignment status
+            if skill.attemptCount > 1 {
+                let assignedAttempts = skillViewModel.getAssignedAttemptsCount(skill)
+                if assignedAttempts == 0 {
+                    return "\(skill.attemptCount) attempts - none assigned"
+                } else if assignedAttempts == skill.attemptCount {
+                    return "\(skill.attemptCount) attempts - all assigned"
+                } else {
+                    return "\(skill.attemptCount) attempts - \(assignedAttempts) assigned"
+                }
+            } else {
+                // Single attempt stunt skill
+                if let stuntGroup = skill.stuntGroup {
+                    let groupName = stuntGroup.name ?? "Stunt Group"
+                    if athleteCount == 0 {
+                        return "\(groupName) (no members)"
+                    } else if athleteCount == 1 {
+                        return "\(groupName) (1 member)"
+                    } else {
+                        return "\(groupName) (\(athleteCount) members)"
+                    }
+                } else {
+                    return "No stunt group"
+                }
+            }
         } else {
-            return "\(athleteCount) athletes"
+            // For individual skills (tumbling, jumps)
+            if athleteCount == 0 {
+                return "Unassigned"
+            } else if athleteCount == 1 {
+                return "1 athlete"
+            } else {
+                return "\(athleteCount) athletes"
+            }
         }
     }
     

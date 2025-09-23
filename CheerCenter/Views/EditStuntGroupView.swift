@@ -61,11 +61,45 @@ struct EditStuntGroupView: View {
                         }
                     }
                     
+                    // Show warning if athlete is already assigned to another stunt group
+                    if let selectedFlyer = athlete(for: selectedFlyerId),
+                       let existingGroups = selectedFlyer.stuntGroupsAsFlyer,
+                       existingGroups.count > 1 || (existingGroups.count == 1 && !existingGroups.contains(stuntGroup)) {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedFlyer.name ?? "This athlete") is already a flyer in \(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0)) other stunt group\(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0) == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
                     Picker("Spotter", selection: $selectedSpotterId) {
                         Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
                             Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
+                    }
+                    
+                    // Show warning if spotter is already assigned to another stunt group
+                    if let selectedSpotter = athlete(for: selectedSpotterId),
+                       let existingGroups = selectedSpotter.stuntGroupsAsSpotter,
+                       existingGroups.count > 1 || (existingGroups.count == 1 && !existingGroups.contains(stuntGroup)) {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedSpotter.name ?? "This athlete") is already a spotter in \(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0)) other stunt group\(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0) == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
                     }
                     
                     Picker("Main Base", selection: $selectedMainBaseId) {
@@ -75,6 +109,23 @@ struct EditStuntGroupView: View {
                         }
                     }
                     
+                    // Show warning if main base is already assigned to another stunt group
+                    if let selectedMainBase = athlete(for: selectedMainBaseId),
+                       let existingGroups = selectedMainBase.stuntGroupsAsMainBase,
+                       existingGroups.count > 1 || (existingGroups.count == 1 && !existingGroups.contains(stuntGroup)) {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedMainBase.name ?? "This athlete") is already a main base in \(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0)) other stunt group\(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0) == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
                     Picker("Side Base", selection: $selectedSideBaseId) {
                         Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
@@ -82,11 +133,45 @@ struct EditStuntGroupView: View {
                         }
                     }
                     
+                    // Show warning if side base is already assigned to another stunt group
+                    if let selectedSideBase = athlete(for: selectedSideBaseId),
+                       let existingGroups = selectedSideBase.stuntGroupsAsSideBase,
+                       existingGroups.count > 1 || (existingGroups.count == 1 && !existingGroups.contains(stuntGroup)) {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedSideBase.name ?? "This athlete") is already a side base in \(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0)) other stunt group\(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0) == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
                     Picker("Front Spot", selection: $selectedFrontSpotId) {
                         Text("None").tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
                             Text(athlete.name ?? "Unknown").tag(athlete.objectID as NSManagedObjectID?)
                         }
+                    }
+                    
+                    // Show warning if front spot is already assigned to another stunt group
+                    if let selectedFrontSpot = athlete(for: selectedFrontSpotId),
+                       let existingGroups = selectedFrontSpot.stuntGroupsAsFrontSpot,
+                       existingGroups.count > 1 || (existingGroups.count == 1 && !existingGroups.contains(stuntGroup)) {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("\(selectedFrontSpot.name ?? "This athlete") is already a front spot in \(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0)) other stunt group\(existingGroups.count - (existingGroups.contains(stuntGroup) ? 1 : 0) == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(6)
                     }
                 }
                 .padding()

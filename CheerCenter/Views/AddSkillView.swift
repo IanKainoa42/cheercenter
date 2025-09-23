@@ -186,6 +186,8 @@ struct SkillConfirmationView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
+    
+    @State private var attemptCount: Int = 1
 
     init(skill: OfficialSkill, routine: Routine, sectionName: String, onSkillAdded: @escaping () -> Void) {
         self.skill = skill
@@ -222,13 +224,47 @@ struct SkillConfirmationView: View {
                 .padding()
                 .background(Color(.systemGray6))
                 .cornerRadius(12)
+                
+                // Attempt count selector for stunt/toss skills
+                if skillViewModel.isStuntSkill(skill.name) || skillViewModel.isTossSkill(skill.name) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Number of Attempts")
+                            .font(.headline)
+                        
+                        HStack {
+                            Text("How many times will this skill be attempted?")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Stepper(value: $attemptCount, in: 1...10) {
+                                Text("\(attemptCount)")
+                                    .font(.title2)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.blue)
+                            }
+                        }
+                        
+                        if attemptCount > 1 {
+                            Text("This will create \(attemptCount) attempt containers that you can assign stunt groups to later")
+                                .font(.caption)
+                                .foregroundColor(.blue)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.blue.opacity(0.1))
+                                .cornerRadius(6)
+                        }
+                    }
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(12)
+                }
 
                 Button("Add to Section") {
                     let skillService = FlexibleSkillService(context: viewContext)
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount)
                     } else {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, attemptCount: attemptCount)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()
