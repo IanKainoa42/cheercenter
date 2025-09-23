@@ -223,6 +223,16 @@ private struct TeamOverviewTab: View {
                             GridItem(.flexible()),
                             GridItem(.flexible())
                         ], spacing: 12) {
+                            NavigationLink(destination: TeamDetailsView(team: team)) {
+                                QuickActionCardContent(
+                                    title: "Team Details",
+                                    icon: "info.circle",
+                                    color: .indigo,
+                                    isEnabled: true
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            
                             if let routine = team.routine {
                                 NavigationLink(destination: FlexibleRoutineView(routine: routine)) {
                                     QuickActionCardContent(

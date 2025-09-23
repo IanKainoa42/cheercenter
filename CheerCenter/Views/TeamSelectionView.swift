@@ -104,13 +104,9 @@ private struct TeamSelectionRow: View {
                         .font(.headline)
                         .foregroundColor(.primary)
                     
-                    HStack(spacing: 12) {
-                        LevelBadge(level: Int(team.level))
-                        
-                        Text("Tap to focus")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
+                    Text("Tap to focus")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
                 
                 Spacer()

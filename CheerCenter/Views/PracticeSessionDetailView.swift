@@ -197,6 +197,7 @@ struct PracticeSessionDetailView: View {
                     NavigationStack {
                         SkillAssignmentView(skill: skill)
                             .environmentObject(SkillViewModel())
+                            .environmentObject(StuntGroupViewModel())
                     }
                 } else {
                     Text("No skill selected")

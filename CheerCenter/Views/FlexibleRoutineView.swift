@@ -214,6 +214,7 @@ struct FlexibleRoutineView: View {
             if let skill = skillToAssign {
                 SkillAssignmentView(skill: skill)
                     .environmentObject(skillViewModel)
+                    .environmentObject(StuntGroupViewModel())
                     .onDisappear {
                         refreshView()
                     }
