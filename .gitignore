@@ -1,1 +1,41 @@
+# Xcode
 CheerCenter.xcodeproj/project.xcworkspace/xcuserdata/ianrichardson.xcuserdatad/UserInterfaceState.xcuserstate
+
+# Build directories
+build/
+DerivedData/
+
+# Xcode generated files
+*.xcuserstate
+*.xcuserdatad/
+*.xcbuilddata/
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Xcode
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# CocoaPods
+Pods/
+
+# Carthage
+Carthage/Build/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Code Injection
+iOSInjectionProject/
