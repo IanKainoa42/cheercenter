@@ -1,0 +1,229 @@
+# Data Models and Core Data
+
+## Core Data Entity Relationships
+
+CheerCenter uses a well-structured Core Data model with clear entity relationships:
+
+```
+Team (1) ──→ (0..1) Routine
+  │
+  ├── (0..*) Athletes
+  ├── (0..*) StuntGroups  
+  └── (0..*) PracticeSessions
+
+Routine (1) ──→ (0..*) Sections
+  │
+  └── (0..*) Skills
+
+Skill (0..1) ──→ (1) Section
+  │
+  ├── (0..*) Athletes (for individual skills)
+  ├── (0..1) StuntGroup (for group skills)
+  └── (0..*) Performances
+
+StuntGroup (1) ──→ (1) Team
+  │
+  ├── (0..1) Flyer
+  ├── (0..1) Spotter
+  ├── (0..1) MainBase
+  ├── (0..1) SideBase
+  └── (0..1) FrontSpot
+
+Athlete (1) ──→ (1) Team
+  │
+  ├── (0..*) Skills (as individual performer)
+  ├── (0..*) Performances (skill performance tracking)
+  └── (0..*) StuntGroupRoles (flyer, spotter, base, etc.)
+
+PracticeSession (1) ──→ (1) Team
+  │
+  ├── (0..1) Routine
+  └── (0..*) Performances
+
+SkillPerformance (1) ──→ (1) PracticeSession
+  │
+  ├── (0..1) Skill
+  └── (0..1) Athlete
+```
+
+## Entity Details
+
+### Team Entity
+**Purpose**: Central entity representing a cheerleading team
+- `id`: UUID (primary identifier)
+- `name`: String (team name)
+- `level`: Int16 (USASF level 1-7)
+- `createdDate`: Date (when team was created)
+
+**Relationships**:
+- `athletes`: One-to-many with Athlete
+- `routine`: One-to-one with Routine (each team has max one routine)
+- `stuntGroups`: One-to-many with StuntGroup
+- `practiceSessions`: One-to-many with PracticeSession
+
+### Athlete Entity
+**Purpose**: Individual team members
+- `name`: String (athlete name)
+
+**Relationships**:
+- `team`: Many-to-one with Team
+- `skills`: Many-to-many with Skill (for individual skills)
+- `performances`: One-to-many with SkillPerformance
+- `stuntGroupRoles`: Multiple one-to-many with StuntGroup (different roles)
+
+### Routine Entity
+**Purpose**: Competitive routine for a team
+- `createdDate`: Date (when routine was created)
+
+**Relationships**:
+- `team`: Many-to-one with Team
+- `sections`: One-to-many with Section
+- `skills`: One-to-many with Skill
+- `practiceSessions`: One-to-many with PracticeSession
+
+### Section Entity
+**Purpose**: Organizes skills within a routine (e.g., "Opening", "Pyramid")
+- `id`: UUID (primary identifier)
+- `name`: String (section name)
+- `order`: Int16 (display order)
+
+**Relationships**:
+- `routine`: Many-to-one with Routine
+- `skills`: One-to-many with Skill
+
+### Skill Entity
+**Purpose**: Individual skills within a routine
+- `id`: UUID (primary identifier)
+- `name`: String (skill name)
+- `difficulty`: String (Level Appropriate, Advanced, Elite)
+- `isSequence`: Boolean (whether skill is a sequence)
+- `sequenceSkills`: String (sequence components if applicable)
+- `sectionName`: String (which section it belongs to)
+- `sectionOrder`: Int16 (order within section)
+- `sectionType`: String (type of section)
+- `isSpecialized`: Boolean (whether skill requires specialization)
+
+**Relationships**:
+- `routine`: Many-to-one with Routine
+- `section`: Many-to-one with Section
+- `athletes`: Many-to-many with Athlete (for individual skills)
+- `stuntGroup`: Many-to-one with StuntGroup (for group skills)
+- `performances`: One-to-many with SkillPerformance
+
+### StuntGroup Entity
+**Purpose**: Groups of athletes performing stunts together
+- `id`: UUID (primary identifier)
+- `name`: String (group name)
+- `createdDate`: Date (when group was created)
+
+**Relationships**:
+- `team`: Many-to-one with Team
+- `skills`: One-to-many with Skill
+- `flyer`: Many-to-one with Athlete
+- `spotter`: Many-to-one with Athlete
+- `mainBase`: Many-to-one with Athlete
+- `sideBase`: Many-to-one with Athlete
+- `frontSpot`: Many-to-one with Athlete
+
+### SkillPerformance Entity
+**Purpose**: Tracks individual skill performance during practice sessions
+- `id`: UUID (primary identifier)
+- `status`: String (Hit, Miss, etc.)
+- `deductionValue`: Double (deduction points)
+- `notes`: String (performance notes)
+- `skillNameSnapshot`: String (cached skill name)
+- `athleteNameSnapshot`: String (cached athlete name)
+
+**Relationships**:
+- `session`: Many-to-one with PracticeSession
+- `skill`: Many-to-one with Skill
+- `athlete`: Many-to-one with Athlete
+
+## Data Persistence Strategy
+
+### Core Data Stack
+- **PersistenceController**: Singleton managing Core Data stack
+- **Main Context**: Used for UI operations
+- **Background Context**: Used for heavy operations
+- **Preview Context**: Used for SwiftUI previews
+
+### Data Loading Patterns
+
+#### 1. **Lazy Loading**
+- Only load relationships when needed
+- Use `@FetchRequest` for automatic UI updates
+- Background loading for heavy operations
+
+#### 2. **Caching Strategy**
+- `TeamDataService` caches team-specific data
+- `TeamSelectionService` caches selected team data
+- 30-second cache validity for performance
+
+#### 3. **Background Operations**
+- Heavy data operations on background queues
+- Main context updates for UI responsiveness
+- Proper error handling and rollback
+
+## Data Validation Rules
+
+### Team Level Constraints
+- Level must be between 1-7 (USASF standard)
+- Team name cannot be empty
+- Each team can have only one routine
+
+### Skill Assignment Rules
+- Individual skills: assigned to athletes
+- Group skills: assigned to stunt groups
+- Skills must belong to a section
+- Skills must have valid difficulty levels
+
+### Stunt Group Rules
+- Each stunt group belongs to one team
+- Athletes can have multiple roles in different groups
+- Groups can perform multiple skills
+
+## Performance Optimizations
+
+### 1. **Fetch Request Optimization**
+- Use specific predicates to limit data
+- Sort descriptors for consistent ordering
+- Batch size limits for large datasets
+
+### 2. **Memory Management**
+- Weak references in closures
+- Proper cleanup of observers
+- Background context for heavy operations
+
+### 3. **Data Synchronization**
+- Main context for UI updates
+- Background context for data processing
+- Proper merge policies for conflicts
+
+## Data Flow Examples
+
+### Creating a New Team
+1. User enters team name and level
+2. `TeamViewModel.addTeam()` called
+3. Background Core Data operation creates Team entity
+4. Main context saves changes
+5. UI automatically updates with new team
+
+### Loading Team Data
+1. Team selected in `TeamSelectionService`
+2. `TeamDataService.loadDataForTeam()` called
+3. Background fetch of athletes, skills, sessions
+4. Published properties update UI
+5. Cached data available for quick access
+
+### Adding Skills to Routine
+1. User selects skill from official database
+2. `SkillViewModel.addSkill()` called
+3. Skill entity created with proper relationships
+4. Section created if needed
+5. Routine scoring engine recalculates
+
+## Related Topics
+- [[View Layer Architecture]] - How data is displayed
+- [[ViewModel Layer]] - How data is managed
+- [[Service Layer]] - How data is accessed
+- [[Scoring Engine]] - How data is processed for scoring

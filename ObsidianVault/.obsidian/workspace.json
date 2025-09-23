@@ -1,0 +1,185 @@
+{
+  "main": {
+    "id": "69876ab2ad19b4df",
+    "type": "split",
+    "children": [
+      {
+        "id": "9a3444b7c9622c52",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "d25ad3564f4f3f41",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Deductions.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Deductions"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "e47fd3b4931c1d10",
+    "type": "split",
+    "children": [
+      {
+        "id": "e602631e475dd69d",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a8419393026061d6",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "24f6f20269840899",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "8776cdaf2ea360dc",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "aad681a8f2f397c7",
+    "type": "split",
+    "children": [
+      {
+        "id": "be311c89d9804a37",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ac808fda8c9f127f",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Service Layer.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for Service Layer"
+            }
+          },
+          {
+            "id": "d1a0ae2754d30396",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Service Layer.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from Service Layer"
+            }
+          },
+          {
+            "id": "74e727596f1f8450",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "6a0aec4446782ef0",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Service Layer.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of Service Layer"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "d25ad3564f4f3f41",
+  "lastOpenFiles": [
+    "Deductions.pdf",
+    "Deductions.md",
+    "App Interaction Diagram.md",
+    "Service Layer.md",
+    "View Layer Architecture.md",
+    "Scoring Engine.md",
+    "ViewModel Layer.md",
+    "Athlete Management and Skill Assignment.md",
+    "App Architecture Overview.md",
+    "Data Flow Patterns.md"
+  ]
+}

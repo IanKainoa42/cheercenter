@@ -1,0 +1,35 @@
+# CheerCenter App Architecture Vault
+
+This Obsidian vault documents the architecture and interactions of the CheerCenter iOS app, a comprehensive cheerleading team management and routine scoring application.
+
+## Overview
+
+CheerCenter is a SwiftUI-based iOS app that helps cheerleading coaches manage teams, athletes, routines, and practice sessions while providing official USASF scoring calculations for competitive routines.
+
+## Vault Structure
+
+- **[[App Architecture Overview]]** - High-level app structure and main components
+- **[[Data Models and Core Data]]** - Entity relationships and data persistence
+- **[[View Layer Architecture]]** - SwiftUI views and their responsibilities
+- **[[ViewModel Layer]]** - Business logic and state management
+- **[[Service Layer]]** - Data services and external integrations
+- **[[Scoring Engine]]** - Official USASF routine scoring system
+- **[[Athlete Management and Skill Assignment]]** - How athletes are managed and assigned to skills
+- **[[Navigation Flow]]** - How users move through the app
+- **[[Data Flow Patterns]]** - How data moves between layers
+- **[[Key Features]]** - Major app capabilities and workflows
+
+## Quick Start
+
+Start with [[App Architecture Overview]] to understand the big picture, then dive into specific areas based on your interests.
+
+## App Purpose
+
+CheerCenter serves as a comprehensive tool for cheerleading coaches to:
+- Manage multiple teams and athletes
+- Create and organize competitive routines
+- Track practice sessions and skill development
+- Calculate official USASF scores for routines
+- Monitor team progress and performance
+
+The app follows MVVM architecture with Core Data for persistence and provides real-time scoring based on official cheerleading competition rules.

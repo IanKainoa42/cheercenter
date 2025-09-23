@@ -1,0 +1,246 @@
+# View Layer Architecture
+
+## SwiftUI View Hierarchy
+
+CheerCenter uses a clean SwiftUI view hierarchy with clear separation of concerns:
+
+```
+ContentView (Root)
+├── TeamSelectionView (No team selected)
+│   ├── EmptyStateView (No teams exist)
+│   └── TeamSelectionRow (Individual team cards)
+└── TeamWorkspaceView (Team selected)
+    ├── TeamOverviewTab
+    ├── TeamAthletesTab
+    ├── RoutineTab
+    └── PracticeTrackerView
+```
+
+## Main View Components
+
+### 1. **ContentView** - Root Navigation
+**Purpose**: Main app coordinator
+**Responsibilities**:
+- Decide between team selection and workspace
+- Listen to `TeamSelectionService` for state changes
+- Provide Core Data context to child views
+
+**Key Features**:
+- Conditional rendering based on team selection
+- Environment object injection
+- Clean separation of concerns
+
+### 2. **TeamSelectionView** - Team Management
+**Purpose**: List and manage teams
+**Responsibilities**:
+- Display all available teams
+- Handle team creation and editing
+- Provide team selection interface
+
+**Key Features**:
+- `@FetchRequest` for automatic Core Data updates
+- Empty state handling
+- Context menu for team actions
+- Modal sheets for team forms
+
+**Sub-views**:
+- `EmptyStateView`: When no teams exist
+- `TeamSelectionRow`: Individual team display
+- `AddTeamView`: Team creation form
+
+### 3. **TeamWorkspaceView** - Main Working Area
+**Purpose**: Central hub when team is selected
+**Structure**: Tab-based interface with 4 main sections
+
+**Tab Structure**:
+```
+TabView
+├── TeamOverviewTab (House icon)
+├── TeamAthletesTab (Person.3 icon)
+├── RoutineTab (List.bullet.rectangle icon)
+└── PracticeTrackerView (Chart.bar.doc.horizontal icon)
+```
+
+**Key Features**:
+- Tab-based navigation
+- Team-specific data loading
+- Shared ViewModels across tabs
+- Consistent toolbar and navigation
+
+## Reusable Components
+
+### Located in `Views/Reusable/`
+
+#### 1. **EmptyStateView**
+**Purpose**: Consistent empty state display
+**Usage**: When no data exists to show
+**Features**:
+- Customizable icon, title, message
+- Action button support
+- Consistent styling
+
+#### 2. **LevelBadge**
+**Purpose**: Display team level with consistent styling
+**Usage**: Throughout app where level is shown
+**Features**:
+- Color-coded by level
+- Consistent sizing and appearance
+
+#### 3. **ModalFormContainer**
+**Purpose**: Wrapper for modal forms
+**Usage**: All add/edit forms
+**Features**:
+- Consistent modal presentation
+- Form validation display
+- Loading state handling
+
+#### 4. **SkillRowView**
+**Purpose**: Display individual skills
+**Usage**: In skill lists and assignments
+**Features**:
+- Skill name and difficulty
+- Assignment indicators
+- Consistent row styling
+
+#### 5. **TeamFormFields**
+**Purpose**: Reusable team input fields
+**Usage**: Add and edit team forms
+**Features**:
+- Name and level input
+- Validation feedback
+- Consistent styling
+
+## View-Specific Architecture
+
+### Team Management Views
+
+#### **AddTeamView**
+- **Purpose**: Create new teams
+- **Data Flow**: User input → TeamViewModel → Core Data
+- **Features**: Form validation, error handling, loading states
+
+#### **EditTeamView**
+- **Purpose**: Modify existing teams
+- **Data Flow**: Pre-populated form → User changes → TeamViewModel → Core Data
+- **Features**: Pre-filled data, same validation as add
+
+### Athlete Management Views
+
+#### **AddAthleteView**
+- **Purpose**: Add athletes to team
+- **Data Flow**: User input → AthleteViewModel → Core Data
+- **Features**: Name validation, team association
+
+#### **Athlete List Views**
+- **Purpose**: Display and manage athletes
+- **Data Flow**: Core Data → @FetchRequest → UI
+- **Features**: Search, filtering, context actions
+
+### Routine Management Views
+
+#### **FlexibleRoutineView**
+- **Purpose**: Main routine editing interface
+- **Features**: Drag-and-drop skill organization, section management
+- **Data Flow**: Routine data → SkillViewModel → Core Data
+
+#### **AddSkillView**
+- **Purpose**: Add skills to routine
+- **Features**: Official skill database integration, difficulty selection
+- **Data Flow**: Skill selection → SkillViewModel → Core Data
+
+#### **RoutineScoringView**
+- **Purpose**: Display calculated routine scores
+- **Features**: Real-time scoring, coaching guidance, category breakdown
+- **Data Flow**: Routine data → ScoringEngine → UI
+
+### Practice Management Views
+
+#### **PracticeTrackerView**
+- **Purpose**: Track practice sessions and analytics
+- **Features**: Session logging, performance tracking, analytics
+- **Data Flow**: Practice data → PracticeSessionViewModel → Core Data
+
+#### **AddPracticeSessionView**
+- **Purpose**: Create new practice sessions
+- **Features**: Date/time selection, session notes, skill tracking
+- **Data Flow**: User input → PracticeSessionViewModel → Core Data
+
+## View State Management
+
+### Loading States
+- **Consistent Pattern**: All views use `@Published var isLoading`
+- **Visual Feedback**: Progress indicators during operations
+- **Error Handling**: Clear error messages with retry options
+
+### Error Handling
+- **BaseViewModel**: Common error handling patterns
+- **User Feedback**: Toast messages and alerts
+- **Recovery**: Clear error messages with suggested actions
+
+### Data Binding
+- **@StateObject**: For ViewModels
+- **@ObservedObject**: For shared ViewModels
+- **@EnvironmentObject**: For services
+- **@FetchRequest**: For Core Data queries
+
+## Navigation Patterns
+
+### 1. **Modal Presentation**
+- **Usage**: Forms and detailed views
+- **Pattern**: Sheet presentation with dismiss handling
+- **Examples**: AddTeamView, AddSkillView, EditSkillView
+
+### 2. **Navigation Stack**
+- **Usage**: Hierarchical navigation
+- **Pattern**: NavigationLink with destination views
+- **Examples**: Team selection → Team workspace
+
+### 3. **Tab Navigation**
+- **Usage**: Main workspace sections
+- **Pattern**: TabView with consistent tab items
+- **Examples**: TeamWorkspaceView tabs
+
+### 4. **Programmatic Navigation**
+- **Usage**: Conditional navigation based on state
+- **Pattern**: State-driven view changes
+- **Examples**: Team selection → Workspace transition
+
+## Performance Considerations
+
+### 1. **Lazy Loading**
+- Views only load data when needed
+- Background data loading for heavy operations
+- Cached data for quick access
+
+### 2. **Memory Management**
+- Proper use of `@StateObject` vs `@ObservedObject`
+- Weak references in closures
+- Cleanup of observers and timers
+
+### 3. **UI Responsiveness**
+- Background operations don't block UI
+- Loading states provide user feedback
+- Smooth animations and transitions
+
+## Accessibility Features
+
+### 1. **VoiceOver Support**
+- Proper accessibility labels
+- Semantic grouping of elements
+- Clear navigation hierarchy
+
+### 2. **Dynamic Type**
+- Support for system font sizes
+- Flexible layouts that adapt
+- Readable text at all sizes
+
+### 3. **Color Contrast**
+- High contrast color schemes
+- Color-blind friendly palettes
+- Clear visual hierarchy
+
+## Related Topics
+- [[ViewModel Layer]] - How views get their data
+- [[Data Models and Core Data]] - What data is displayed
+- [[Navigation Flow]] - How users move through views
+- [[Key Features]] - What functionality views provide

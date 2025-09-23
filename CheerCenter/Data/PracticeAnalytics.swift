@@ -1,12 +1,14 @@
 import CoreData
 import Foundation
+import SwiftUI
 
 enum PerformanceStatus: String, CaseIterable, Identifiable {
     case hit = "Hit"
-    case bobble = "Bobble"
-    case touchdown = "Touchdown"
-    case fall = "Fall"
-    case incomplete = "Incomplete"
+    case athleteFall = "Athlete Fall"
+    case majorAthleteFall = "Major Athlete Fall"
+    case buildingBobble = "Building Bobble"
+    case buildingFall = "Building Fall"
+    case majorBuildingFall = "Major Building Fall"
 
     var id: String { rawValue }
 
@@ -14,14 +16,16 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
         switch self {
         case .hit:
             return 0
-        case .bobble:
+        case .athleteFall:
+            return 0.15
+        case .majorAthleteFall:
             return 0.25
-        case .touchdown:
-            return 0.5
-        case .fall:
-            return 1.0
-        case .incomplete:
-            return 1.5
+        case .buildingBobble:
+            return 0.25
+        case .buildingFall:
+            return 0.75
+        case .majorBuildingFall:
+            return 1.25
         }
     }
 
@@ -29,23 +33,36 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
         switch self {
         case .hit:
             return 0
-        case .bobble:
+        case .athleteFall:
+            return 0.3
+        case .majorAthleteFall:
             return 0.5
-        case .touchdown:
-            return 0.75
-        case .fall:
+        case .buildingBobble:
+            return 0.5
+        case .buildingFall:
+            return 0.8
+        case .majorBuildingFall:
             return 1.0
-        case .incomplete:
-            return 1.2
         }
     }
 
     var isMajorFault: Bool {
         switch self {
-        case .fall, .incomplete:
+        case .buildingFall, .majorBuildingFall:
             return true
         default:
             return false
+        }
+    }
+    
+    var color: Color {
+        switch self {
+        case .hit: return .green
+        case .athleteFall: return .yellow
+        case .majorAthleteFall: return .orange
+        case .buildingBobble: return .yellow
+        case .buildingFall: return .red
+        case .majorBuildingFall: return .purple
         }
     }
 

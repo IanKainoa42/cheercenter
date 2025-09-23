@@ -73,13 +73,13 @@ struct PracticeTrackerView: View {
                     }
                 }
 
-                SwiftUI.Section(header: Text("Sessions")) {
+                SwiftUI.Section(header: Text("Run-thru History")) {
                     if sessions.isEmpty {
                         EmptyStateView(
                             systemImage: "chart.line.uptrend.xyaxis",
-                            title: "No sessions logged",
-                            message: "Track practice run-throughs to spot weak skills early.",
-                            actionTitle: "Add Session"
+                            title: "No run-thrus logged",
+                            message: "Track run-throughs to spot weak skills early.",
+                            actionTitle: "Add Run-thru"
                         ) {
                             viewModel.prepareForNewSession()
                         }
@@ -108,13 +108,13 @@ struct PracticeTrackerView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("Practice")
+            .navigationTitle("Run-thrus")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         viewModel.prepareForNewSession()
                     } label: {
-                        Label("Add Session", systemImage: "plus")
+                        Label("Add Run-thru", systemImage: "plus")
                     }
                 }
             }
@@ -217,19 +217,20 @@ private struct PracticeOverviewCard: View {
                         .foregroundColor(.secondary)
                     Text(totals.totalDeduction, format: .number.precision(.fractionLength(2)))
                         .font(.title2.weight(.semibold))
+                        .foregroundColor(totals.totalDeduction > 0 ? .red : .green)
                 }
                 Spacer()
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Hit Rate")
+                    Text("Major Faults")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Text(hitRateString)
+                    Text("\(totals.majorFaults)")
                         .font(.title2.weight(.semibold))
-                        .foregroundColor(totals.hitRate >= 0.8 ? .green : .orange)
+                        .foregroundColor(totals.majorFaults > 0 ? .red : .green)
                 }
                 Spacer()
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sessions")
+                    Text("Run-thrus")
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Text("\(sessionCount)")
@@ -241,17 +242,18 @@ private struct PracticeOverviewCard: View {
 
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Skills needing reps")
+                    Text("Problem skills")
                         .font(.footnote.weight(.semibold))
                         .foregroundColor(.secondary)
                     if topSkillIssues.isEmpty {
-                        Text("Nothing flagged yet")
+                        Text("All skills clean")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.green)
                     } else {
                         ForEach(topSkillIssues) { summary in
                             HStack {
                                 Text(summary.skillName)
+                                    .font(.caption)
                                 Spacer()
                                 Text(summary.averageDeduction, format: .number.precision(.fractionLength(2)))
                                     .font(.caption)
@@ -262,25 +264,59 @@ private struct PracticeOverviewCard: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Athlete load")
+                    Text("Performance issues")
                         .font(.footnote.weight(.semibold))
                         .foregroundColor(.secondary)
-                    if athleteLoads.isEmpty {
-                        Text("Assignments balanced")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    } else {
-                        ForEach(athleteLoads) { summary in
-                            HStack {
-                                Text(summary.athleteName)
-                                Spacer()
-                                Text("\(summary.attempts) reps")
-                                    .font(.caption)
-                                    .foregroundColor(.primary)
-                            }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("No-throws:")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("\(totals.attempts - Int(totals.hitRate * Double(totals.attempts)))")
+                                .font(.caption)
+                                .foregroundColor(totals.attempts - Int(totals.hitRate * Double(totals.attempts)) > 0 ? .orange : .green)
+                        }
+                        HStack {
+                            Text("Major faults:")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("\(totals.majorFaults)")
+                                .font(.caption)
+                                .foregroundColor(totals.majorFaults > 0 ? .red : .green)
                         }
                     }
                 }
+            }
+            
+            // Future: Absences and Injuries tracking
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Team status")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(.secondary)
+                HStack {
+                    Text("Absences:")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text("0")
+                        .font(.caption)
+                        .foregroundColor(.green)
+                }
+                HStack {
+                    Text("Injuries:")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text("0")
+                        .font(.caption)
+                        .foregroundColor(.green)
+                }
+                Text("Note: Absence and injury tracking coming soon")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .italic()
             }
         }
         .padding()
@@ -354,13 +390,23 @@ private struct PracticeSessionRow: View {
             }
 
             HStack(spacing: 12) {
+                // Major faults (falls/incomplete)
                 Label("\(totals.majorFaults) major", systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundColor(totals.majorFaults > 0 ? .red : .secondary)
 
+                // Hit rate
                 Label(hitRateString, systemImage: "checkmark.seal")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                
+                // No throws (skills not attempted)
+                let noThrows = totals.attempts - Int(totals.hitRate * Double(totals.attempts))
+                if noThrows > 0 {
+                    Label("\(noThrows) no-throw", systemImage: "xmark.circle")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                }
             }
 
             if let worstSkill {

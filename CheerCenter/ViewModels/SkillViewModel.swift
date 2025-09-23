@@ -2,6 +2,10 @@ import CoreData
 import Foundation
 import SwiftUI
 
+extension Notification.Name {
+    static let skillAssignmentChanged = Notification.Name("skillAssignmentChanged")
+}
+
 @MainActor
 class SkillViewModel: BaseViewModelImpl {
     // Removed complex service dependencies for now to fix basic functionality
@@ -103,9 +107,20 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    let athletes = skillInContext.mutableSetValue(forKey: "athletes")
-                    athletes.add(athlete)
+                    let athleteInContext = context.object(with: athlete.objectID)
+                    
+                    // Add athlete to skill's athletes relationship
+                    let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+                    skillAthletes.add(athleteInContext)
+                    
+                    // Add skill to athlete's skills relationship (bidirectional)
+                    let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
+                    athleteSkills.add(skillInContext)
+                    
                     return true
+                },
+                onSuccess: { _ in
+                    self.notifyAssignmentChange()
                 }
             )
         }
@@ -115,9 +130,21 @@ class SkillViewModel: BaseViewModelImpl {
     func assignAthleteSync(_ athlete: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
         do {
             let skillInContext = context.object(with: skill.objectID)
-            let athletes = skillInContext.mutableSetValue(forKey: "athletes")
-            athletes.add(athlete)
+            let athleteInContext = context.object(with: athlete.objectID)
+            
+            // Add athlete to skill's athletes relationship
+            let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+            skillAthletes.add(athleteInContext)
+            
+            // Add skill to athlete's skills relationship (bidirectional)
+            let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
+            athleteSkills.add(skillInContext)
+            
+            // Ensure relationship integrity
+            ensureRelationshipIntegrity(athlete: athleteInContext, skill: skillInContext, context: context)
+            
             try context.save()
+            notifyAssignmentChange()
         } catch {
             print("❌ Failed to assign athlete: \(error)")
         }
@@ -162,9 +189,20 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    let athletes = skillInContext.mutableSetValue(forKey: "athletes")
-                    athletes.remove(athlete)
+                    let athleteInContext = context.object(with: athlete.objectID)
+                    
+                    // Remove athlete from skill's athletes relationship
+                    let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+                    skillAthletes.remove(athleteInContext)
+                    
+                    // Remove skill from athlete's skills relationship (bidirectional)
+                    let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
+                    athleteSkills.remove(skillInContext)
+                    
                     return true
+                },
+                onSuccess: { _ in
+                    self.notifyAssignmentChange()
                 }
             )
         }
@@ -174,9 +212,18 @@ class SkillViewModel: BaseViewModelImpl {
     func unassignAthleteSync(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
         do {
             let skillInContext = context.object(with: skill.objectID)
-            let athletes = skillInContext.mutableSetValue(forKey: "athletes")
-            athletes.remove(athlete)
+            let athleteInContext = context.object(with: athlete.objectID)
+            
+            // Remove athlete from skill's athletes relationship
+            let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+            skillAthletes.remove(athleteInContext)
+            
+            // Remove skill from athlete's skills relationship (bidirectional)
+            let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
+            athleteSkills.remove(skillInContext)
+            
             try context.save()
+            notifyAssignmentChange()
         } catch {
             print("❌ Failed to unassign athlete: \(error)")
         }
@@ -246,11 +293,22 @@ class SkillViewModel: BaseViewModelImpl {
                     for skill in skills {
                         let skillInContext = context.object(with: skill.objectID)
                         let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+                        
                         for athlete in athletes {
-                            skillAthletes.add(athlete)
+                            let athleteInContext = context.object(with: athlete.objectID)
+                            
+                            // Add athlete to skill's athletes relationship
+                            skillAthletes.add(athleteInContext)
+                            
+                            // Add skill to athlete's skills relationship (bidirectional)
+                            let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
+                            athleteSkills.add(skillInContext)
                         }
                     }
                     return true
+                },
+                onSuccess: { _ in
+                    self.notifyAssignmentChange()
                 }
             )
         }
@@ -518,6 +576,49 @@ class SkillViewModel: BaseViewModelImpl {
         OfficialSkillsData.shared.getAllSkills { allSkills in
             let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
             completion(filteredSkills)
+        }
+    }
+    
+    // MARK: - Data Validation and Integrity
+    
+    /// Posts a notification when skill assignments change
+    private func notifyAssignmentChange() {
+        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+    }
+    
+    /// Validates that the athlete-skill relationship is properly maintained
+    private func validateRelationshipIntegrity(athlete: NSManagedObject, skill: NSManagedObject) -> Bool {
+        guard let skillAthletes = skill.value(forKey: "athletes") as? NSSet,
+              let athleteSkills = athlete.value(forKey: "skills") as? NSSet else {
+            return false
+        }
+        
+        // Check if athlete is in skill's athletes set
+        let athleteInSkill = skillAthletes.contains(athlete)
+        
+        // Check if skill is in athlete's skills set
+        let skillInAthlete = athleteSkills.contains(skill)
+        
+        // Both should be true or both should be false for consistency
+        return athleteInSkill == skillInAthlete
+    }
+    
+    /// Ensures relationship integrity by checking both sides of the relationship
+    private func ensureRelationshipIntegrity(athlete: NSManagedObject, skill: NSManagedObject, context: NSManagedObjectContext) {
+        let skillInContext = context.object(with: skill.objectID)
+        let athleteInContext = context.object(with: athlete.objectID)
+        
+        let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
+        let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
+        
+        // Ensure consistency: if athlete is in skill's athletes, skill should be in athlete's skills
+        if skillAthletes.contains(athleteInContext) && !athleteSkills.contains(skillInContext) {
+            athleteSkills.add(skillInContext)
+        }
+        
+        // Ensure consistency: if skill is in athlete's skills, athlete should be in skill's athletes
+        if athleteSkills.contains(skillInContext) && !skillAthletes.contains(athleteInContext) {
+            skillAthletes.add(athleteInContext)
         }
     }
     

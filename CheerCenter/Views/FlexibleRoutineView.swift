@@ -19,6 +19,7 @@ struct FlexibleRoutineView: View {
     @State private var isMultiSelectMode = false
     @State private var selectedSectionNumber: Int16 = 0
     @State private var showingSectionManagement = false
+    @State private var refreshTrigger = false
     
     // Performance optimization: debounce UI updates
     @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.2)
@@ -39,6 +40,8 @@ struct FlexibleRoutineView: View {
     private var groupedSkills: [Int16: [Skill]] {
         // Always recalculate to ensure data is fresh when skills change
         // The @FetchRequest will trigger view updates when Core Data changes
+        // The refreshTrigger ensures we also update when relationships change
+        let _ = refreshTrigger // This forces the view to recalculate when refreshTrigger changes
         return Dictionary(grouping: skills) { skill in
             skill.sectionOrder
         }
@@ -113,6 +116,11 @@ struct FlexibleRoutineView: View {
         }
     }
     
+    /// Refreshes the view when skill assignments change
+    private func refreshView() {
+        refreshTrigger.toggle()
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
             if skills.isEmpty {
@@ -182,6 +190,7 @@ struct FlexibleRoutineView: View {
                     .onDisappear {
                         isMultiSelectMode = false
                         selectedSkills.removeAll()
+                        refreshView()
                     }
             }
         }
@@ -205,6 +214,9 @@ struct FlexibleRoutineView: View {
             if let skill = skillToAssign {
                 SkillAssignmentView(skill: skill)
                     .environmentObject(skillViewModel)
+                    .onDisappear {
+                        refreshView()
+                    }
             } else {
                 VStack {
                     Text("No skill selected")
@@ -231,6 +243,9 @@ struct FlexibleRoutineView: View {
                 // Clean up when athlete assignment sheet closes
                 skillToAssign = nil
             }
+        }
+        .onAppear {
+            refreshView()
         }
     }
     

@@ -1,0 +1,365 @@
+# Service Layer
+
+## Service Architecture Overview
+
+CheerCenter uses a layered service architecture that provides data access, business logic, and cross-cutting concerns:
+
+```
+Service Layer
+├── BaseCoreDataService (Foundation)
+├── TeamDataService (Team-specific data)
+├── TeamSelectionService (Global state)
+├── FlexibleSkillService (Skill management)
+└── RoutineScoringEngine (Scoring calculations)
+```
+
+## Core Services
+
+### 1. **BaseCoreDataService**
+**Purpose**: Foundation for all Core Data operations
+**Key Features**:
+- Generic fetch methods
+- Background context operations
+- Error handling patterns
+- Performance optimizations
+
+**Key Methods**:
+```swift
+func fetch<T: NSManagedObject>(entityName: String, predicate: NSPredicate?, sortDescriptors: [NSSortDescriptor]) async throws -> [T]
+func fetchInBackground<T: NSManagedObject>(entityName: String, predicate: NSPredicate?, sortDescriptors: [NSSortDescriptor]) async throws -> [T]
+func performInBackground<T>(operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T
+```
+
+**Responsibilities**:
+- Provide common Core Data patterns
+- Handle background operations
+- Manage context lifecycle
+- Provide error handling
+
+### 2. **TeamDataService**
+**Purpose**: Team-specific data loading and caching
+**Inherits**: BaseCoreDataService
+**Key Properties**:
+- `@Published var athletes: [Athlete]`
+- `@Published var practiceSessions: [PracticeSession]`
+- `@Published var skills: [Skill]`
+
+**Key Methods**:
+```swift
+func loadDataForTeam(_ team: Team)
+func refreshDataForTeam(_ team: Team)
+private func shouldRefreshCache() -> Bool
+```
+
+**Caching Strategy**:
+- 30-second cache validity
+- Team-specific data isolation
+- Background loading for performance
+- Automatic cache invalidation
+
+**Data Flow**:
+1. Team selected → Load team data
+2. Check cache validity → Load if needed
+3. Background fetch → Update published properties
+4. UI automatically updates
+
+### 3. **TeamSelectionService**
+**Purpose**: Global team selection state management
+**Pattern**: Singleton service
+**Key Properties**:
+- `@Published var selectedTeam: Team?`
+- `@Published var isLoading: Bool`
+- `@Published var errorMessage: String?`
+
+**Key Methods**:
+```swift
+func selectTeam(_ team: Team)
+func clearSelection()
+var currentTeamData: TeamData?
+```
+
+**State Management**:
+- Single source of truth for team selection
+- Cached team data for quick switching
+- Published properties for UI binding
+- Clean separation of concerns
+
+**Data Flow**:
+1. User selects team → Update selectedTeam
+2. Load team data if needed → Cache data
+3. UI observes changes → Update display
+4. Team switching → Use cached data
+
+### 4. **FlexibleSkillService**
+**Purpose**: Skill and routine management
+**Key Features**:
+- Official skill database integration
+- Section management within routines
+- Skill assignment and organization
+- Routine validation
+
+**Key Methods**:
+```swift
+func createSection(named name: String, in routine: Routine)
+func deleteSection(named sectionName: String, in routine: Routine)
+func reorderSections(in routine: Routine, newOrder: [String])
+func getSectionNames(for routine: Routine) -> [String]
+func getSkills(for sectionName: String, in routine: Routine) -> [Skill]
+```
+
+**Skill Management**:
+- Integration with official USASF skill database
+- Difficulty level management
+- Section-based organization
+- Skill assignment to athletes/groups
+
+### 5. **RoutineScoringEngine**
+**Purpose**: Official USASF routine scoring calculations
+**Key Features**:
+- Real-time scoring calculations
+- Category-specific scoring (tumbling, stunts, etc.)
+- Coaching guidance generation
+- Performance optimization
+
+**Key Properties**:
+- `@Published var currentScore: RoutineScore?`
+- `@Published var scoringGuidance: [ScoringGuidance]`
+- `@Published var isInitialized: Bool`
+
+**Scoring Categories**:
+- Standing Tumbling
+- Running Tumbling
+- Stunts
+- Tosses
+- Jumps
+- Pyramid
+
+**Data Flow**:
+1. Routine data → Skill analysis
+2. Category classification → Score calculation
+3. Guidance generation → UI update
+4. Background processing → Performance
+
+## Service Communication Patterns
+
+### 1. **Dependency Injection**
+**Pattern**: Services injected via initializer
+**Example**: ViewModels receive services
+```swift
+class TeamViewModel: BaseViewModelImpl {
+    init(coreDataService: BaseCoreDataService? = nil) {
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
+    }
+}
+```
+
+**Benefits**:
+- Testable code
+- Flexible implementation
+- Clear dependencies
+
+### 2. **Singleton Services**
+**Pattern**: Shared services for global state
+**Example**: TeamSelectionService
+```swift
+class TeamSelectionService: ObservableObject {
+    static let shared = TeamSelectionService()
+    private init() {}
+}
+```
+
+**Benefits**:
+- Single source of truth
+- Consistent state
+- Easy access
+
+### 3. **Published Properties**
+**Pattern**: Reactive data binding
+**Example**: Service state changes
+```swift
+@Published var selectedTeam: Team?
+@Published var isLoading: Bool
+```
+
+**Benefits**:
+- Automatic UI updates
+- Reactive programming
+- Clean separation
+
+## Data Access Patterns
+
+### 1. **Generic Fetch Operations**
+**Pattern**: Type-safe Core Data operations
+**Example**: BaseCoreDataService.fetch()
+```swift
+func fetch<T: NSManagedObject>(
+    entityName: String,
+    predicate: NSPredicate? = nil,
+    sortDescriptors: [NSSortDescriptor] = []
+) async throws -> [T]
+```
+
+**Benefits**:
+- Type safety
+- Reusable code
+- Consistent patterns
+
+### 2. **Background Processing**
+**Pattern**: Heavy operations on background queues
+**Example**: Data loading operations
+```swift
+func performInBackground<T>(
+    operation: @escaping (NSManagedObjectContext) throws -> T
+) async throws -> T
+```
+
+**Benefits**:
+- UI responsiveness
+- Better performance
+- Proper concurrency
+
+### 3. **Caching Strategy**
+**Pattern**: Intelligent data caching
+**Example**: TeamDataService caching
+```swift
+private var teamDataCache: [NSManagedObjectID: TeamData] = [:]
+private let cacheValidityDuration: TimeInterval = 30
+```
+
+**Benefits**:
+- Performance optimization
+- Reduced Core Data queries
+- Quick data access
+
+## Error Handling Patterns
+
+### 1. **Service-Level Error Handling**
+**Pattern**: Centralized error management
+**Example**: BaseCoreDataService error handling
+```swift
+func performOperation<T>(
+    operation: @escaping () async throws -> T,
+    onSuccess: @escaping (T) -> Void,
+    onError: @escaping (Error) -> Void
+) async
+```
+
+**Benefits**:
+- Consistent error handling
+- User-friendly messages
+- Proper error recovery
+
+### 2. **Error Propagation**
+**Pattern**: Errors bubble up through layers
+**Example**: Core Data → Service → ViewModel → View
+**Benefits**:
+- Clear error sources
+- Appropriate error handling
+- User feedback
+
+### 3. **Error Recovery**
+**Pattern**: Automatic retry and fallback
+**Example**: Network operation retry
+**Benefits**:
+- Better user experience
+- Resilient operations
+- Graceful degradation
+
+## Performance Optimizations
+
+### 1. **Lazy Loading**
+**Pattern**: Load data only when needed
+**Example**: Team data loading
+```swift
+func loadDataForTeam(_ team: Team) {
+    guard currentTeam?.id != team.id || shouldRefreshCache() else {
+        return
+    }
+    // Load data
+}
+```
+
+**Benefits**:
+- Reduced memory usage
+- Faster app startup
+- Better performance
+
+### 2. **Background Processing**
+**Pattern**: Heavy operations off main thread
+**Example**: Scoring calculations
+```swift
+Task.detached(priority: .userInitiated) { [snapshots, teamSize] in
+    // Heavy calculation
+}
+```
+
+**Benefits**:
+- UI responsiveness
+- Better performance
+- Proper concurrency
+
+### 3. **Caching Strategy**
+**Pattern**: Intelligent data caching
+**Example**: Team data caching
+**Benefits**:
+- Reduced Core Data queries
+- Quick data access
+- Better performance
+
+## Testing Considerations
+
+### 1. **Service Mocking**
+**Pattern**: Mock services for testing
+**Example**: Mock Core Data service
+**Benefits**:
+- Unit testing
+- Isolated testing
+- Predictable behavior
+
+### 2. **Dependency Injection**
+**Pattern**: Injected dependencies
+**Example**: Service injection
+**Benefits**:
+- Testable code
+- Flexible implementation
+- Clear dependencies
+
+### 3. **State Testing**
+**Pattern**: Testable service state
+**Example**: Published properties
+**Benefits**:
+- Integration testing
+- State validation
+- Behavior verification
+
+## Service Lifecycle Management
+
+### 1. **Initialization**
+**Pattern**: Proper service initialization
+**Example**: Singleton initialization
+**Benefits**:
+- Consistent state
+- Proper setup
+- Resource management
+
+### 2. **Cleanup**
+**Pattern**: Proper resource cleanup
+**Example**: Observer cleanup
+**Benefits**:
+- Memory efficiency
+- Resource management
+- Prevent leaks
+
+### 3. **State Management**
+**Pattern**: Consistent state management
+**Example**: Published properties
+**Benefits**:
+- Predictable behavior
+- Clear state
+- Easy debugging
+
+## Related Topics
+- [[ViewModel Layer]] - How services are used by ViewModels
+- [[Data Models and Core Data]] - What data services manage
+- [[Scoring Engine]] - How scoring services work
+- [[App Architecture Overview]] - How services fit in overall architecture

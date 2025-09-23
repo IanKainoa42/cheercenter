@@ -18,6 +18,24 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     }
 
     func createSession(for team: Team, context: NSManagedObjectContext) async {
+        await createSession(
+            for: team,
+            context: context,
+            sessionDate: sessionDate,
+            focus: focus,
+            notes: notes,
+            skillPerformances: []
+        )
+    }
+    
+    func createSession(
+        for team: Team, 
+        context: NSManagedObjectContext,
+        sessionDate: Date,
+        focus: String,
+        notes: String,
+        skillPerformances: [SkillPerformanceData]
+    ) async {
         await performCoreDataOperationAndSave(
             operation: { backgroundContext in
                 guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
@@ -26,20 +44,38 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
 
                 let session = PracticeSession(context: backgroundContext)
                 session.id = UUID()
-                session.date = self.sessionDate
+                session.date = sessionDate
 
-                let trimmedFocus = self.focus.trimmingCharacters(in: .whitespacesAndNewlines)
+                let trimmedFocus = focus.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmedFocus.isEmpty {
                     session.focus = trimmedFocus
                 }
 
-                let trimmedNotes = self.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmedNotes.isEmpty {
                     session.notes = trimmedNotes
                 }
 
                 session.team = teamInContext
                 session.routine = teamInContext.routine
+
+                // Create skill performance records
+                for performanceData in skillPerformances {
+                    // Only create records for non-hit performances or when there's an athlete assigned
+                    if performanceData.status != .hit || performanceData.athlete != nil {
+                        let skillPerformance = SkillPerformance(context: backgroundContext)
+                        skillPerformance.id = UUID()
+                        skillPerformance.status = performanceData.status.rawValue
+                        skillPerformance.deductionValue = performanceData.deduction
+                        skillPerformance.notes = performanceData.notes
+                        skillPerformance.skill = backgroundContext.object(with: performanceData.skill.objectID) as? Skill
+                        skillPerformance.athlete = performanceData.athlete != nil ? 
+                            backgroundContext.object(with: performanceData.athlete!.objectID) as? Athlete : nil
+                        skillPerformance.skillNameSnapshot = performanceData.skill.name
+                        skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
+                        skillPerformance.session = session
+                    }
+                }
 
                 return session
             },

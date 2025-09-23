@@ -1,6 +1,10 @@
 import SwiftUI
 import CoreData
 
+extension Notification.Name {
+    static let athleteDataChanged = Notification.Name("athleteDataChanged")
+}
+
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
@@ -26,7 +30,7 @@ struct TeamWorkspaceView: View {
                 Text("Overview")
             }
 
-            TeamAthletesTab(team: team, athletes: teamDataService.athletes)
+            TeamAthletesTab(team: team)
                 .environmentObject(athleteViewModel)
             .tabItem {
                 Image(systemName: "person.3")
@@ -47,7 +51,7 @@ struct TeamWorkspaceView: View {
             PracticeTrackerView(team: team)
             .tabItem {
                 Image(systemName: "chart.bar.doc.horizontal")
-                Text("Practice")
+                Text("Run-thrus")
             }
         }
         .navigationTitle(team.name ?? "Team")
@@ -244,8 +248,23 @@ private struct TeamOverviewTab: View {
 
 private struct TeamAthletesTab: View {
     let team: Team
-    let athletes: [Athlete]
     @EnvironmentObject var athleteViewModel: AthleteViewModel
+    @State private var refreshTrigger = false
+    
+    @FetchRequest private var athletes: FetchedResults<Athlete>
+    
+    init(team: Team) {
+        self.team = team
+        self._athletes = FetchRequest<Athlete>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
+            predicate: NSPredicate(format: "team == %@", team)
+        )
+    }
+    
+    /// Refreshes the view when athlete data changes
+    private func refreshView() {
+        refreshTrigger.toggle()
+    }
 
     var body: some View {
         NavigationStack {
@@ -264,9 +283,13 @@ private struct TeamAthletesTab: View {
                     .listRowBackground(Color.clear)
                 } else {
                     ForEach(athletes, id: \.objectID) { athlete in
-                        AthleteRowView(name: athlete.name ?? "Unnamed Athlete")
+                        EnhancedAthleteRowView(
+                            athlete: athlete,
+                            athleteViewModel: athleteViewModel
+                        )
                     }
                     .onDelete(perform: deleteAthletes)
+                    .id(refreshTrigger) // Force refresh when trigger changes
                 }
             }
             .listStyle(.insetGrouped)
@@ -283,6 +306,15 @@ private struct TeamAthletesTab: View {
             .sheet(isPresented: $athleteViewModel.showingAddAthlete) {
                 AddAthleteView(team: team)
                     .environmentObject(athleteViewModel)
+                    .onDisappear {
+                        refreshView()
+                    }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
+                refreshView()
+            }
+            .onAppear {
+                refreshView()
             }
         }
     }
@@ -347,6 +379,158 @@ private struct TeamStatCard: View {
                 .fill(Color.gray.opacity(0.1))
         )
     }
+}
+
+private struct EnhancedAthleteRowView: View {
+    let athlete: Athlete
+    @ObservedObject var athleteViewModel: AthleteViewModel
+    @State private var isExpanded = false
+    
+    private var athleteName: String {
+        athlete.name ?? "Unnamed Athlete"
+    }
+    
+    private var skillStats: AthleteSkillStats {
+        athleteViewModel.getSkillAssignmentStats(for: athlete)
+    }
+    
+    private var skillAssignments: [SkillAssignment] {
+        athleteViewModel.getSkillAssignments(for: athlete)
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Main athlete info row
+            HStack(spacing: 12) {
+                Image(systemName: "person.circle.fill")
+                    .font(.title2)
+                    .foregroundColor(.blue)
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(athleteName)
+                        .font(.body.weight(.medium))
+                        .foregroundColor(.primary)
+                    
+                    if skillStats.hasSkills {
+                        HStack(spacing: 12) {
+                            Label("\(skillStats.totalSkills) skills", systemImage: "star.fill")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            
+                            Label("\(skillStats.sectionCount) sections", systemImage: "list.bullet")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            
+                            if skillStats.sequenceSkills > 0 {
+                                Label("\(skillStats.sequenceSkills) sequences", systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.caption)
+                                    .foregroundColor(.orange)
+                            }
+                        }
+                    } else {
+                        Text("No skills assigned")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                
+                Spacer()
+                
+                if skillStats.hasSkills {
+                    Button(action: { 
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            isExpanded.toggle()
+                        }
+                    }) {
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+            
+            // Expanded skill details
+            if isExpanded && skillStats.hasSkills {
+                VStack(alignment: .leading, spacing: 8) {
+                    Divider()
+                    
+                    ForEach(groupedSkills, id: \.sectionName) { section in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(section.sectionName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.blue)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Color.blue.opacity(0.1))
+                                .cornerRadius(4)
+                            
+                            ForEach(section.skills) { skill in
+                                HStack {
+                                    Text(skill.skillName)
+                                        .font(.caption)
+                                        .foregroundColor(.primary)
+                                    
+                                    Spacer()
+                                    
+                                    HStack(spacing: 4) {
+                                        Text(skill.difficulty)
+                                            .font(.caption2)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 2)
+                                            .background(difficultyColor(for: skill.difficulty))
+                                            .foregroundColor(.white)
+                                            .cornerRadius(3)
+                                        
+                                        if skill.isSequence {
+                                            Image(systemName: "arrow.triangle.2.circlepath")
+                                                .font(.caption2)
+                                                .foregroundColor(.orange)
+                                        }
+                                    }
+                                }
+                                .padding(.leading, 12)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if skillStats.hasSkills {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    isExpanded.toggle()
+                }
+            }
+        }
+    }
+    
+    private var groupedSkills: [SkillSection] {
+        let grouped = Dictionary(grouping: skillAssignments) { $0.sectionName }
+        return grouped.map { sectionName, skills in
+            SkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+        }.sorted { $0.sectionName < $1.sectionName }
+    }
+    
+    private func difficultyColor(for difficulty: String) -> Color {
+        switch difficulty {
+        case "Level Appropriate":
+            return .green
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
+        default:
+            return .gray
+        }
+    }
+}
+
+private struct SkillSection {
+    let sectionName: String
+    let skills: [SkillAssignment]
 }
 
 private struct AthleteRowView: View {

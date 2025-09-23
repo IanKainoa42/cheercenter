@@ -93,9 +93,9 @@ struct PracticeSessionDetailView: View {
     
     private var runThroughExplanation: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Run Through Recording")
+            Text("Run-thru Recording")
                 .font(.headline)
-            Text("This run through assumes all skills were hit successfully. Only record deductions for skills that had issues. If no deduction is recorded, the skill is considered a hit.")
+            Text("This run-thru assumes all skills were hit successfully. Only record deductions for skills that had issues. If no deduction is recorded, the skill is considered a hit.")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
@@ -163,7 +163,7 @@ struct PracticeSessionDetailView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Run Through Details")
+            .navigationTitle("Run-thru Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -264,7 +264,7 @@ struct PracticeSessionDetailView: View {
                     .font(.caption)
                     .foregroundColor(.orange)
             } else if totals.totalDeduction == 0 {
-                Text("Perfect run through! No deductions recorded.")
+                Text("Perfect run-thru! No deductions recorded.")
                     .font(.caption)
                     .foregroundColor(.green)
             }
@@ -487,8 +487,8 @@ private struct PerformanceRow: View {
                 
                 // Quick deduction buttons
                 HStack(spacing: 8) {
-                    ForEach([0.25, 0.5, 1.0, 1.5], id: \.self) { deduction in
-                        Button("\(deduction, format: .number.precision(.fractionLength(0...1)))") {
+                    ForEach([0.15, 0.25, 0.75, 1.25], id: \.self) { deduction in
+                        Button("\(deduction, format: .number.precision(.fractionLength(0...2)))") {
                             performance.deductionValue = deduction
                             updateStatusFromDeduction(deduction)
                             saveAction()
@@ -530,26 +530,26 @@ private struct PerformanceRow: View {
         switch deduction {
         case 0:
             newStatus = .hit
+        case 0.15:
+            newStatus = .athleteFall
         case 0.25:
-            newStatus = .bobble
-        case 0.5:
-            newStatus = .touchdown
-        case 1.0:
-            newStatus = .fall
-        case 1.5:
-            newStatus = .incomplete
+            newStatus = .buildingBobble
+        case 0.75:
+            newStatus = .buildingFall
+        case 1.25:
+            newStatus = .majorBuildingFall
         default:
             // For custom deduction values, determine closest status
-            if deduction <= 0.125 {
+            if deduction <= 0.075 {
                 newStatus = .hit
-            } else if deduction <= 0.375 {
-                newStatus = .bobble
-            } else if deduction <= 0.75 {
-                newStatus = .touchdown
-            } else if deduction <= 1.25 {
-                newStatus = .fall
+            } else if deduction <= 0.2 {
+                newStatus = .athleteFall
+            } else if deduction <= 0.5 {
+                newStatus = .buildingBobble
+            } else if deduction <= 1.0 {
+                newStatus = .buildingFall
             } else {
-                newStatus = .incomplete
+                newStatus = .majorBuildingFall
             }
         }
         performance.status = newStatus.rawValue
