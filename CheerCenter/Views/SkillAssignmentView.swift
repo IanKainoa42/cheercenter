@@ -19,6 +19,19 @@ struct SkillAssignmentView: View {
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
+    private var filteredAthletes: [Athlete] {
+        let athleteArray = Array(athletes)
+        
+        // For individual skills (tumbling, jumps), only show assigned athletes
+        // since they're the only ones who can receive athlete falls
+        if !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "") {
+            return athleteArray.filter { skillViewModel.isAthleteAssigned($0, to: skill) }
+        }
+        
+        // For stunt/toss skills, show all athletes (stunt group assignment is handled separately)
+        return athleteArray
+    }
+    
     init(skill: Skill) {
         self.skill = skill
         // SkillAssignmentView initialized
@@ -123,14 +136,20 @@ struct SkillAssignmentView: View {
                 
                 // Instruction text
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("💡 Tip:")
+                    Text("💡 Important:")
                         .font(.caption)
                         .fontWeight(.semibold)
                         .foregroundColor(.orange)
                     
-                    Text("Assign multiple athletes to a skill to have that skill attempted multiple times. Each athlete assigned = 1 attempt of the skill.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    if !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "") {
+                        Text("Only assigned athletes can receive athlete falls during run-throughs. Assign athletes to this skill to enable deduction tracking.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    } else {
+                        Text("For stunt/toss skills, athletes are assigned via stunt groups. Only the assigned stunt group can receive building falls.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -138,20 +157,35 @@ struct SkillAssignmentView: View {
                 .cornerRadius(8)
                 .padding(.horizontal)
                 
+                // Context-aware filtering explanation
+                VStack(spacing: 8) {
+                    if !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "") {
+                        Text("Showing only athletes assigned to this skill")
+                            .font(.caption2)
+                            .foregroundColor(.blue)
+                            .padding(.horizontal)
+                    } else {
+                        Text("For stunt/toss skills, athletes are assigned via stunt groups")
+                            .font(.caption2)
+                            .foregroundColor(.orange)
+                            .padding(.horizontal)
+                    }
+                }
+                
                 // Athletes List
-                if athletes.isEmpty {
+                if filteredAthletes.isEmpty {
                     VStack(spacing: 24) {
                         Image(systemName: "person.3")
                             .font(.system(size: 64))
                             .foregroundColor(.secondary.opacity(0.7))
 
                         VStack(spacing: 8) {
-                            Text("No athletes available")
+                            Text("No athletes assigned to this skill")
                                 .font(.title2)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.primary)
 
-                            Text("Add athletes to the team first before assigning them to skills")
+                            Text("Assign athletes to this skill first, then they can receive athlete falls during run-throughs")
                                 .font(.body)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)
@@ -208,7 +242,7 @@ struct SkillAssignmentView: View {
                     }
                     
                     List {
-                        ForEach(athletes, id: \.id) { athlete in
+                        ForEach(filteredAthletes, id: \.id) { athlete in
                             HStack {
                                 // Selection indicator
                                 if isMultiSelectMode {
@@ -287,6 +321,8 @@ struct SkillAssignmentView: View {
         selectedAthletes.removeAll()
         isMultiSelectMode = false
     }
+
+// MARK: - Supporting Types
 
 #Preview {
     SkillAssignmentView(skill: {

@@ -112,8 +112,8 @@ struct TeamWorkspaceView: View {
             athleteViewModel.setTeam(team)
             teamDataService.loadDataForTeam(team)
         }
-        .onChange(of: selectedTab) { newValue in
-            loadedTabs.insert(newValue)
+        .onChange(of: selectedTab) {
+            loadedTabs.insert(selectedTab)
         }
     }
 }

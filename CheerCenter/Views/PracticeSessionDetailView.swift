@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct PracticeSessionDetailView: View {
     @ObservedObject var session: PracticeSession
@@ -107,30 +108,35 @@ struct PracticeSessionDetailView: View {
     }
     
     private var skillsGroupsView: some View {
-        ForEach(groupedSkills, id: \.name) { group in
-            VStack(alignment: .leading, spacing: 12) {
-                Text(group.name)
-                    .font(.title3.weight(.semibold))
+        LazyVStack(spacing: 16) {
+            ForEach(groupedSkills, id: \.name) { group in
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(group.name)
+                        .font(.title3.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                ForEach(group.skills, id: \.objectID) { skill in
-                    SkillPerformanceEditor(
-                        skill: skill,
-                        performances: performances(for: skill),
-                        saveAction: saveChanges,
-                        openAssignment: {
-                            // Setting selectedSkillForAssignment
-                            selectedSkillForAssignment = skill
-                            // selectedSkillForAssignment updated
-                            showingAssignmentSheet = true
+                    LazyVStack(spacing: 8) {
+                        ForEach(group.skills, id: \.objectID) { skill in
+                            SkillPerformanceEditor(
+                                skill: skill,
+                                performances: performances(for: skill),
+                                saveAction: saveChanges,
+                                openAssignment: {
+                                    // Setting selectedSkillForAssignment
+                                    selectedSkillForAssignment = skill
+                                    // selectedSkillForAssignment updated
+                                    showingAssignmentSheet = true
+                                }
+                            )
                         }
-                    )
+                    }
                 }
+                .padding()
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color(.secondarySystemBackground))
+                )
             }
-            .padding()
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color(.secondarySystemBackground))
-            )
         }
     }
 
@@ -427,32 +433,127 @@ private struct SkillPerformanceEditor: View {
     let performances: [SkillPerformance]
     let saveAction: () -> Void
     let openAssignment: () -> Void
+    
+    @State private var showingAllPerformances = false
+    
+    private var summaryPerformances: [SkillPerformance] {
+        // Group performances by athlete/stunt group and show summary
+        let grouped = Dictionary(grouping: performances) { $0.displayAthleteName }
+        return grouped.compactMap { (_, group) in
+            // Return the first performance as representative, but show count
+            group.first
+        }.sorted { $0.displayAthleteName < $1.displayAthleteName }
+    }
+    
+    private var totalDeductions: Double {
+        performances.reduce(0) { $0 + $1.deductionValue }
+    }
+    
+    private var hitCount: Int {
+        performances.filter { $0.statusValue.isHit }.count
+    }
+    
+    private var totalAttempts: Int {
+        performances.count
+    }
+    
+    private var assignedAthletes: [Athlete] {
+        // Get athletes assigned to this specific skill from routine overview
+        if let skillAthletes = skill.athletes as? Set<Athlete> {
+            return Array(skillAthletes).sorted { ($0.name ?? "") < ($1.name ?? "") }
+        }
+        return []
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // Fixed header to prevent jumping
             HStack(alignment: .top) {
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(skill.name ?? "Unnamed Skill")
                         .font(.headline)
+                        .lineLimit(2)
                     if let difficulty = skill.difficulty {
                         Text(difficulty)
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                 }
-                Spacer()
-                Button("Adjust") {
-                    openAssignment()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                VStack(alignment: .trailing, spacing: 4) {
+                    Button(assignedAthletes.isEmpty ? "Assign Athletes" : "Manage Athletes") {
+                        openAssignment()
+                    }
+                    .font(.caption)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    
+                    if performances.count > summaryPerformances.count {
+                        Button(showingAllPerformances ? "Summary" : "All (\(performances.count))") {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                showingAllPerformances.toggle()
+                            }
+                        }
+                        .font(.caption2)
+                        .foregroundColor(.blue)
+                    }
                 }
-                .font(.caption)
+            }
+            
+            // Summary stats in fixed layout
+            HStack(spacing: 16) {
+                HStack(spacing: 4) {
+                    Text("\(hitCount)/\(totalAttempts)")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                    Text("Hits")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                
+                if totalDeductions > 0 {
+                    HStack(spacing: 4) {
+                        Text("\(totalDeductions, format: .number.precision(.fractionLength(2)))")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundColor(.red)
+                        Text("Deductions")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                
+                Spacer()
+                
+                // Show assigned athletes count
+                if !assignedAthletes.isEmpty {
+                    Text("\(assignedAthletes.count) athlete\(assignedAthletes.count == 1 ? "" : "s")")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
             }
 
-            ForEach(performances, id: \.objectID) { performance in
-                PerformanceRow(
-                    performance: performance,
-                    saveAction: saveAction,
-                    label: performance.displayAthleteName
-                )
+            // Stable list of performances
+            LazyVStack(spacing: 8) {
+                if showingAllPerformances {
+                    ForEach(performances, id: \.objectID) { performance in
+                        PerformanceRow(
+                            performance: performance,
+                            saveAction: saveAction,
+                            label: performance.displayAthleteName
+                        )
+                    }
+                } else {
+                    ForEach(summaryPerformances, id: \.objectID) { performance in
+                        let athletePerformances = performances.filter { $0.displayAthleteName == performance.displayAthleteName }
+                        SummaryPerformanceRow(
+                            representativePerformance: performance,
+                            allPerformances: athletePerformances,
+                            saveAction: saveAction
+                        )
+                    }
+                }
             }
         }
         .padding(12)
@@ -504,10 +605,12 @@ private struct PerformanceRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            // Fixed header with athlete name and deduction display
             HStack {
                 Text(label)
                     .font(.subheadline)
+                    .fontWeight(.medium)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(performance.deductionValue, format: .number.precision(.fractionLength(2)))
@@ -519,37 +622,84 @@ private struct PerformanceRow: View {
                 }
             }
 
-            HStack {
-                Text("Deduction")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                TextField("0.0", value: deductionBinding, format: .number.precision(.fractionLength(0...2)))
-                    .keyboardType(.decimalPad)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 80)
+            // Deduction input and quick buttons in stable layout
+            VStack(spacing: 8) {
+                // Manual deduction input
+                HStack {
+                    Text("Deduction")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .frame(width: 60, alignment: .leading)
+                    TextField("0.0", value: deductionBinding, format: .number.precision(.fractionLength(0...2)))
+                        .keyboardType(.decimalPad)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 80)
+                    
+                    Spacer()
+                }
                 
-                Spacer()
-                
-                // Quick deduction buttons
-                HStack(spacing: 8) {
-                    ForEach([0.15, 0.25, 0.75, 1.25], id: \.self) { deduction in
-                        Button("\(deduction, format: .number.precision(.fractionLength(0...2)))") {
-                            performance.deductionValue = deduction
-                            updateStatusFromDeduction(deduction)
+                // Quick deduction buttons in organized grid
+                LazyVGrid(columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible()),
+                    GridItem(.flexible())
+                ], spacing: 6) {
+                    // Athlete Falls
+                    Group {
+                        Button("0.15") {
+                            applyDeduction(0.15)
+                        }
+                        Button("0.25") {
+                            applyDeduction(0.25)
+                        }
+                        Text("Athlete Falls")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    
+                    // Building Deductions
+                    Group {
+                        Button("0.25") {
+                            applyDeduction(0.25)
+                        }
+                        Button("0.75") {
+                            applyDeduction(0.75)
+                        }
+                        Button("1.25") {
+                            applyDeduction(1.25)
+                        }
+                    }
+                    
+                    // Rule Violations
+                    Group {
+                        Button("0.05") {
+                            applyDeduction(0.05)
+                        }
+                        Button("5.0") {
+                            applyDeduction(5.0)
+                        }
+                        Text("Rule Violations")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    
+                    // Special Status
+                    Group {
+                        Button("Not Attempted") {
+                            performance.status = PerformanceStatus.notAttempted.rawValue
+                            performance.deductionValue = 0
                             saveAction()
                         }
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(Color(.systemGray5))
-                        )
+                        Spacer()
+                        Text("Special")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
                     }
                 }
+                .buttonStyle(DeductionButtonStyle())
             }
 
-            // Status picker (less prominent)
+            // Status picker
             Picker("Status", selection: statusBinding) {
                 ForEach(PerformanceStatus.allCases) { status in
                     Text(status.rawValue).tag(status)
@@ -558,6 +708,7 @@ private struct PerformanceRow: View {
             .pickerStyle(.segmented)
             .opacity(0.8)
 
+            // Notes field
             TextField("Notes", text: notesBinding, axis: .vertical)
                 .focused($isNotesFocused)
                 .lineLimit(1...2)
@@ -566,8 +717,16 @@ private struct PerformanceRow: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(performance.deductionValue > 0 ? Color(.systemRed).opacity(0.1) : Color(.systemGreen).opacity(0.1))
+                .fill(backgroundColorForPerformance(performance))
         )
+    }
+    
+    private func applyDeduction(_ deduction: Double) {
+        withAnimation(.easeInOut(duration: 0.15)) {
+            performance.deductionValue = deduction
+            updateStatusFromDeduction(deduction)
+            saveAction()
+        }
     }
 
     private func updateStatusFromDeduction(_ deduction: Double) {
@@ -575,26 +734,46 @@ private struct PerformanceRow: View {
         switch deduction {
         case 0:
             newStatus = .hit
+        case 0.01:
+            newStatus = .imagePolicyUniform
+        case 0.05:
+            newStatus = .boundaryViolation
+        case 0.10:
+            newStatus = .usasfBuildingOutOfLevel
         case 0.15:
             newStatus = .athleteFall
         case 0.25:
             newStatus = .buildingBobble
+        case 0.50:
+            newStatus = .usasfAllLevelRules
         case 0.75:
             newStatus = .buildingFall
         case 1.25:
             newStatus = .majorBuildingFall
+        case 5.0:
+            newStatus = .divisionViolation
         default:
             // For custom deduction values, determine closest status
-            if deduction <= 0.075 {
+            if deduction <= 0.005 {
                 newStatus = .hit
+            } else if deduction <= 0.02 {
+                newStatus = .imagePolicyUniform
+            } else if deduction <= 0.075 {
+                newStatus = .boundaryViolation
+            } else if deduction <= 0.125 {
+                newStatus = .usasfBuildingOutOfLevel
             } else if deduction <= 0.2 {
                 newStatus = .athleteFall
-            } else if deduction <= 0.5 {
+            } else if deduction <= 0.375 {
                 newStatus = .buildingBobble
+            } else if deduction <= 0.625 {
+                newStatus = .usasfAllLevelRules
             } else if deduction <= 1.0 {
                 newStatus = .buildingFall
-            } else {
+            } else if deduction <= 3.0 {
                 newStatus = .majorBuildingFall
+            } else {
+                newStatus = .divisionViolation
             }
         }
         performance.status = newStatus.rawValue
@@ -603,6 +782,146 @@ private struct PerformanceRow: View {
     private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool {
         let tolerance = 0.05
         return performance.deductionValue <= tolerance || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
+    }
+    
+    private func backgroundColorForPerformance(_ performance: SkillPerformance) -> Color {
+        let status = performance.statusValue
+        switch status {
+        case .hit:
+            return Color(.systemGreen).opacity(0.1)
+        case .notAttempted:
+            return Color(.systemGray).opacity(0.1)
+        case .athleteFall, .majorAthleteFall:
+            return Color(.systemYellow).opacity(0.1)
+        case .buildingBobble:
+            return Color(.systemOrange).opacity(0.1)
+        case .buildingFall, .majorBuildingFall:
+            return Color(.systemRed).opacity(0.1)
+        case .boundaryViolation, .timeLimitViolation:
+            return Color(.systemBlue).opacity(0.1)
+        case .divisionViolation:
+            return Color(.systemPurple).opacity(0.1)
+        case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel, .usasfAllLevelRules:
+            return Color(.systemCyan).opacity(0.1)
+        }
+    }
+}
+
+private struct SummaryPerformanceRow: View {
+    @ObservedObject var representativePerformance: SkillPerformance
+    let allPerformances: [SkillPerformance]
+    let saveAction: () -> Void
+    
+    @State private var showingDetails = false
+    
+    private var totalDeductions: Double {
+        allPerformances.reduce(0) { $0 + $1.deductionValue }
+    }
+    
+    private var hitCount: Int {
+        allPerformances.filter { $0.statusValue.isHit }.count
+    }
+    
+    private var hasMultipleAttempts: Bool {
+        allPerformances.count > 1
+    }
+    
+    private var hasDeductions: Bool {
+        totalDeductions > 0
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(representativePerformance.displayAthleteName)
+                    .font(.subheadline)
+                
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: 2) {
+                    if hasMultipleAttempts {
+                        Text("\(hitCount)/\(allPerformances.count)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    
+                    if hasDeductions {
+                        Text("\(totalDeductions, format: .number.precision(.fractionLength(2)))")
+                            .font(.title3.weight(.semibold))
+                            .foregroundColor(.red)
+                        Text("Total Deductions")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    } else {
+                        Text("All Hits")
+                            .font(.caption)
+                            .foregroundColor(.green)
+                    }
+                }
+            }
+            
+            if hasMultipleAttempts {
+                Button(showingDetails ? "Hide Details" : "Show Details (\(allPerformances.count) attempts)") {
+                    showingDetails.toggle()
+                }
+                .font(.caption2)
+                .foregroundColor(.blue)
+            }
+            
+            if showingDetails {
+                ForEach(allPerformances, id: \.objectID) { performance in
+                    PerformanceRow(
+                        performance: performance,
+                        saveAction: saveAction,
+                        label: "Attempt \(allPerformances.firstIndex(of: performance)! + 1)"
+                    )
+                }
+            } else if !hasDeductions {
+                // Show a simple hit indicator for single clean attempts
+                HStack {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                    Text("Clean Hit")
+                        .font(.caption)
+                        .foregroundColor(.green)
+                    Spacer()
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(backgroundColorForSummary())
+        )
+    }
+    
+    private func backgroundColorForSummary() -> Color {
+        if hasDeductions {
+            return Color(.systemRed).opacity(0.1)
+        } else {
+            return Color(.systemGreen).opacity(0.1)
+        }
+    }
+}
+
+// MARK: - Custom Button Style for Deduction Buttons
+
+private struct DeductionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.caption2)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(.systemBlue).opacity(0.1))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(Color(.systemBlue).opacity(0.3), lineWidth: 1)
+                    )
+            )
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 

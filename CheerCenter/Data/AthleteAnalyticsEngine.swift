@@ -1,0 +1,900 @@
+import CoreData
+import Foundation
+import SwiftUI
+
+// MARK: - Athlete Performance Profile
+
+/// Comprehensive performance analytics for an individual athlete
+struct AthletePerformanceProfile: Identifiable {
+    let id = UUID()
+    let athlete: Athlete
+    let workload: AthleteWorkload
+    let performanceStats: AthletePerformanceStats
+    let skillBreakdown: AthleteSkillBreakdown
+    let trendsData: AthleteTrendsData
+    let competitiveMetrics: AthleteCompetitiveMetrics
+    
+    /// Overall athlete rating (0-100)
+    var overallRating: Double {
+        let hitRateScore = performanceStats.overallHitRate * 30
+        let consistencyScore = performanceStats.consistency * 25
+        let workloadScore = min(Double(workload.totalSkills) / 10.0, 1.0) * 20
+        let improvementScore = trendsData.improvementTrend * 25
+        return hitRateScore + consistencyScore + workloadScore + improvementScore
+    }
+}
+
+// MARK: - Athlete Workload
+
+/// Tracks athlete's skill assignments and workload distribution
+struct AthleteWorkload {
+    let totalSkills: Int
+    let stuntSkills: Int
+    let tumblingPasses: Int
+    let jumpSkills: Int
+    let pyramidPositions: Int
+    let tossSkills: Int
+    
+    // Detailed skill breakdowns
+    let assignedStunts: [StuntAssignment]
+    let assignedPasses: [PassAssignment]
+    let assignedJumps: [JumpAssignment]
+    let assignedPositions: [PositionAssignment]
+    
+    /// Workload intensity (0-1 scale)
+    var intensity: Double {
+        let maxReasonableSkills = 15.0
+        return min(Double(totalSkills) / maxReasonableSkills, 1.0)
+    }
+    
+    /// Primary role based on skill distribution
+    var primaryRole: AthleteRole {
+        if stuntSkills > max(tumblingPasses, jumpSkills) && stuntSkills > 0 {
+            return .stuntSpecialist
+        } else if tumblingPasses > max(stuntSkills, jumpSkills) && tumblingPasses > 0 {
+            return .tumblingSpecialist
+        } else if jumpSkills > max(stuntSkills, tumblingPasses) && jumpSkills > 0 {
+            return .jumpSpecialist
+        } else {
+            return .allAround
+        }
+    }
+}
+
+enum AthleteRole: String, CaseIterable {
+    case stuntSpecialist = "Stunt Specialist"
+    case tumblingSpecialist = "Tumbling Specialist"
+    case jumpSpecialist = "Jump Specialist"
+    case allAround = "All-Around"
+    case pyramidSpecialist = "Pyramid Specialist"
+}
+
+// MARK: - Performance Statistics
+
+/// Detailed performance statistics for an athlete
+struct AthletePerformanceStats {
+    let totalAttempts: Int
+    let totalHits: Int
+    let totalDeductions: Double
+    let majorFaults: Int
+    let minorFaults: Int
+    
+    // Category-specific stats
+    let stuntStats: CategoryPerformanceStats
+    let tumblingStats: CategoryPerformanceStats
+    let jumpStats: CategoryPerformanceStats
+    let pyramidStats: CategoryPerformanceStats
+    
+    // Advanced metrics
+    let overallHitRate: Double
+    let averageDeduction: Double
+    let consistency: Double // Based on variance in performance
+    let clutchFactor: Double // Performance under pressure (later practices)
+    let improvementRate: Double // Rate of improvement over time
+    
+    /// Points contributed to team scoring
+    var pointsContributed: Double {
+        // Calculate based on successful skill executions and scoring value
+        return Double(totalHits) * 0.1 - totalDeductions
+    }
+    
+    /// Performance grade (A+ to F)
+    var performanceGrade: String {
+        let percentage = overallHitRate * 100
+        switch percentage {
+        case 95...: return "A+"
+        case 90..<95: return "A"
+        case 85..<90: return "A-"
+        case 80..<85: return "B+"
+        case 75..<80: return "B"
+        case 70..<75: return "B-"
+        case 65..<70: return "C+"
+        case 60..<65: return "C"
+        case 55..<60: return "C-"
+        case 50..<55: return "D"
+        default: return "F"
+        }
+    }
+}
+
+/// Performance statistics for a specific skill category
+struct CategoryPerformanceStats {
+    let attempts: Int
+    let hits: Int
+    let deductions: Double
+    let hitRate: Double
+    let averageDeduction: Double
+    let skillsInCategory: Int
+    
+    init(attempts: Int, hits: Int, deductions: Double, skillsInCategory: Int) {
+        self.attempts = attempts
+        self.hits = hits
+        self.deductions = deductions
+        self.hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
+        self.averageDeduction = attempts > 0 ? deductions / Double(attempts) : 0
+        self.skillsInCategory = skillsInCategory
+    }
+}
+
+// MARK: - Skill Breakdown
+
+/// Detailed breakdown of specific skills and assignments
+struct AthleteSkillBreakdown {
+    let stuntBreakdown: [SkillPerformanceDetail]
+    let tumblingBreakdown: [SkillPerformanceDetail]
+    let jumpBreakdown: [SkillPerformanceDetail]
+    let pyramidBreakdown: [SkillPerformanceDetail]
+}
+
+struct SkillPerformanceDetail: Identifiable {
+    let id = UUID()
+    let skillName: String
+    let skillType: String
+    let difficulty: String
+    let attempts: Int
+    let hits: Int
+    let deductions: Double
+    let hitRate: Double
+    let lastPerformed: Date?
+    let improvementTrend: Double // -1 to 1, negative is declining
+    
+    var status: SkillStatus {
+        if hitRate >= 0.9 { return .mastered }
+        if hitRate >= 0.7 { return .proficient }
+        if hitRate >= 0.5 { return .developing }
+        return .struggling
+    }
+}
+
+enum SkillStatus: String, CaseIterable {
+    case mastered = "Mastered"
+    case proficient = "Proficient"
+    case developing = "Developing"
+    case struggling = "Struggling"
+    
+    var color: Color {
+        switch self {
+        case .mastered: return .green
+        case .proficient: return .blue
+        case .developing: return .orange
+        case .struggling: return .red
+        }
+    }
+}
+
+// MARK: - Assignment Details
+
+struct StuntAssignment {
+    let stuntName: String
+    let role: StuntRole
+    let difficulty: String
+    let section: String
+}
+
+struct PassAssignment {
+    let passName: String
+    let passType: PassType
+    let difficulty: String
+    let section: String
+}
+
+struct JumpAssignment {
+    let jumpName: String
+    let jumpType: JumpType
+    let difficulty: String
+    let section: String
+}
+
+struct PositionAssignment {
+    let positionName: String
+    let section: String
+    let importance: PositionImportance
+}
+
+enum StuntRole: String, CaseIterable {
+    case flyer = "Flyer"
+    case mainBase = "Main Base"
+    case sideBase = "Side Base"
+    case frontSpot = "Front Spot"
+    case spotter = "Spotter"
+}
+
+enum PassType: String, CaseIterable {
+    case standingTumbling = "Standing Tumbling"
+    case runningTumbling = "Running Tumbling"
+}
+
+enum JumpType: String, CaseIterable {
+    case individual = "Individual"
+    case connected = "Connected Sequence"
+    case formation = "Formation"
+}
+
+enum PositionImportance: String, CaseIterable {
+    case critical = "Critical"
+    case important = "Important"
+    case supporting = "Supporting"
+}
+
+// MARK: - Trends and Analytics
+
+/// Historical performance trends for an athlete
+struct AthleteTrendsData {
+    let performanceOverTime: [PerformanceDataPoint]
+    let skillProgressionHistory: [SkillProgressionPoint]
+    let improvementTrend: Double // -1 to 1, positive is improving
+    let consistencyTrend: Double // 0 to 1, higher is more consistent
+    let recentForm: RecentFormStatus
+}
+
+struct PerformanceDataPoint {
+    let date: Date
+    let hitRate: Double
+    let deductions: Double
+    let attempts: Int
+}
+
+struct SkillProgressionPoint {
+    let date: Date
+    let skillName: String
+    let hitRate: Double
+    let difficulty: String
+}
+
+enum RecentFormStatus: String, CaseIterable {
+    case excellent = "Excellent"
+    case good = "Good"
+    case average = "Average"
+    case concerningDecline = "Concerning Decline"
+    case needsImprovement = "Needs Improvement"
+    
+    var color: Color {
+        switch self {
+        case .excellent: return .green
+        case .good: return .blue
+        case .average: return .orange
+        case .concerningDecline: return .red
+        case .needsImprovement: return .purple
+        }
+    }
+}
+
+// MARK: - Competitive Metrics
+
+/// ESPN/Trading card style competitive metrics
+struct AthleteCompetitiveMetrics {
+    // Season totals
+    let seasonAttempts: Int
+    let seasonHits: Int
+    let seasonDeductions: Double
+    let seasonsPlayed: Int
+    
+    // Career highs
+    let bestHitRateInSession: Double
+    let mostAttemptsInSession: Int
+    let longestHitStreak: Int
+    let bestPerformanceDate: Date?
+    
+    // Comparative rankings
+    let teamRankHitRate: Int // Rank among team members
+    let teamRankConsistency: Int
+    let teamRankWorkload: Int
+    
+    // Advanced metrics
+    let valorRating: Double // Overall performance rating
+    let clutchRating: Double // Performance in high-pressure situations
+    let versatilityScore: Double // Based on number of different skills
+    let leadershipScore: Double // Based on tenure and performance
+    
+    /// MVP probability based on comprehensive metrics
+    var mvpProbability: Double {
+        let performanceWeight = 0.4
+        let consistencyWeight = 0.3
+        let workloadWeight = 0.2
+        let leadershipWeight = 0.1
+        
+        let performanceScore = min(bestHitRateInSession * 100, 100) / 100
+        let consistencyScore = min(100 - Double(teamRankConsistency * 10), 100) / 100
+        let workloadScore = min(Double(seasonAttempts) / 500, 1.0)
+        let leadershipNorm = leadershipScore / 100
+        
+        return (performanceScore * performanceWeight) + 
+               (consistencyScore * consistencyWeight) + 
+               (workloadScore * workloadWeight) + 
+               (leadershipNorm * leadershipWeight)
+    }
+}
+
+// MARK: - Analytics Engine
+
+@MainActor
+class AthleteAnalyticsEngine: ObservableObject {
+    @Published var isCalculating = false
+    @Published var lastCalculated: Date?
+    
+    private let context: NSManagedObjectContext
+    
+    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+        self.context = context
+    }
+    
+    /// Generate comprehensive performance profile for an athlete
+    func generatePerformanceProfile(for athlete: Athlete) async -> AthletePerformanceProfile? {
+        guard let team = athlete.team else { return nil }
+        
+        isCalculating = true
+        defer { isCalculating = false }
+        
+        return await withCheckedContinuation { continuation in
+            Task.detached { [weak self] in
+                guard let self = self else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                
+                do {
+                    let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+                    backgroundContext.parent = self.context
+                    
+                    let athleteObjectID = athlete.objectID
+                    let teamObjectID = team.objectID
+                    
+                    let profile = try await backgroundContext.perform {
+                        guard let athleteInContext = backgroundContext.object(with: athleteObjectID) as? Athlete,
+                              let teamInContext = backgroundContext.object(with: teamObjectID) as? Team else {
+                            throw NSError(domain: "Analytics", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to resolve athlete context"])
+                        }
+                        
+                        let workload = self.calculateWorkload(for: athleteInContext)
+                        let performanceStats = self.calculatePerformanceStats(for: athleteInContext)
+                        let skillBreakdown = self.calculateSkillBreakdown(for: athleteInContext)
+                        let trendsData = self.calculateTrendsData(for: athleteInContext)
+                        let competitiveMetrics = self.calculateCompetitiveMetrics(for: athleteInContext, team: teamInContext)
+                        
+                        return AthletePerformanceProfile(
+                            athlete: athleteInContext,
+                            workload: workload,
+                            performanceStats: performanceStats,
+                            skillBreakdown: skillBreakdown,
+                            trendsData: trendsData,
+                            competitiveMetrics: competitiveMetrics
+                        )
+                    }
+                    
+                    await MainActor.run {
+                        self.lastCalculated = Date()
+                        continuation.resume(returning: profile)
+                    }
+                } catch {
+                    await MainActor.run {
+                        continuation.resume(returning: nil)
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: - Private Calculation Methods
+    
+    nonisolated private func calculateWorkload(for athlete: Athlete) -> AthleteWorkload {
+        guard let skills = athlete.skills as? Set<Skill> else {
+            return AthleteWorkload(
+                totalSkills: 0, stuntSkills: 0, tumblingPasses: 0, 
+                jumpSkills: 0, pyramidPositions: 0, tossSkills: 0,
+                assignedStunts: [], assignedPasses: [], 
+                assignedJumps: [], assignedPositions: []
+            )
+        }
+        
+        var stuntCount = 0
+        var tumblingCount = 0
+        var jumpCount = 0
+        var pyramidCount = 0
+        var tossCount = 0
+        
+        var stunts: [StuntAssignment] = []
+        var passes: [PassAssignment] = []
+        var jumps: [JumpAssignment] = []
+        var positions: [PositionAssignment] = []
+        
+        for skill in skills {
+            let skillName = skill.name ?? "Unknown"
+            let difficulty = skill.difficulty ?? "Unknown"
+            let sectionName = skill.sectionName ?? "Unknown"
+            
+            // Categorize skills based on type
+            if isStuntSkill(skillName) {
+                stuntCount += 1
+                if let stuntGroup = skill.stuntGroup {
+                    let role = determineStuntRole(for: athlete, in: stuntGroup)
+                    stunts.append(StuntAssignment(
+                        stuntName: skillName,
+                        role: role,
+                        difficulty: difficulty,
+                        section: sectionName
+                    ))
+                }
+            } else if isTumblingSkill(skillName) {
+                tumblingCount += 1
+                let passType: PassType = isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
+                passes.append(PassAssignment(
+                    passName: skillName,
+                    passType: passType,
+                    difficulty: difficulty,
+                    section: sectionName
+                ))
+            } else if isJumpSkill(skillName) {
+                jumpCount += 1
+                jumps.append(JumpAssignment(
+                    jumpName: skillName,
+                    jumpType: .individual, // Could be enhanced to detect sequences
+                    difficulty: difficulty,
+                    section: sectionName
+                ))
+            } else if isPyramidSkill(sectionName) {
+                pyramidCount += 1
+                positions.append(PositionAssignment(
+                    positionName: skillName,
+                    section: sectionName,
+                    importance: .important
+                ))
+            } else if isTossSkill(skillName) {
+                tossCount += 1
+            }
+        }
+        
+        // Add stunt group positions even without specific skills
+        if let stuntGroups = athlete.stuntGroupsAsFlyer as? Set<StuntGroup> {
+            for group in stuntGroups {
+                positions.append(PositionAssignment(
+                    positionName: "Flyer - \(group.name ?? "Unknown")",
+                    section: "Stunts",
+                    importance: .critical
+                ))
+            }
+        }
+        
+        return AthleteWorkload(
+            totalSkills: skills.count,
+            stuntSkills: stuntCount,
+            tumblingPasses: tumblingCount,
+            jumpSkills: jumpCount,
+            pyramidPositions: pyramidCount,
+            tossSkills: tossCount,
+            assignedStunts: stunts,
+            assignedPasses: passes,
+            assignedJumps: jumps,
+            assignedPositions: positions
+        )
+    }
+    
+    nonisolated private func calculatePerformanceStats(for athlete: Athlete) -> AthletePerformanceStats {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else {
+            return self.createEmptyPerformanceStats()
+        }
+        
+        let totalAttempts = performances.count
+        let hits = performances.filter { $0.statusValue.isHit }.count
+        let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+        let majorFaults = performances.filter { $0.statusValue.isMajorFault }.count
+        let minorFaults = totalAttempts - hits - majorFaults
+        
+        // Category-specific calculations
+        let stuntPerformances = performances.filter { isStuntSkill($0.displaySkillName) }
+        let tumblingPerformances = performances.filter { isTumblingSkill($0.displaySkillName) }
+        let jumpPerformances = performances.filter { isJumpSkill($0.displaySkillName) }
+        let pyramidPerformances = performances.filter { isPyramidSkill($0.skill?.sectionName ?? "") }
+        
+        let stuntStats = calculateCategoryStats(stuntPerformances, skillCount: athlete.skills?.allObjects.filter { isStuntSkill(($0 as? Skill)?.name ?? "") }.count ?? 0)
+        let tumblingStats = calculateCategoryStats(tumblingPerformances, skillCount: athlete.skills?.allObjects.filter { isTumblingSkill(($0 as? Skill)?.name ?? "") }.count ?? 0)
+        let jumpStats = calculateCategoryStats(jumpPerformances, skillCount: athlete.skills?.allObjects.filter { isJumpSkill(($0 as? Skill)?.name ?? "") }.count ?? 0)
+        let pyramidStats = calculateCategoryStats(pyramidPerformances, skillCount: athlete.skills?.allObjects.filter { isPyramidSkill(($0 as? Skill)?.sectionName ?? "") }.count ?? 0)
+        
+        let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
+        let avgDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
+        
+        // Calculate consistency (inverse of performance variance)
+        let consistency = calculateConsistency(from: performances)
+        let clutchFactor = calculateClutchFactor(from: performances)
+        let improvementRate = calculateImprovementRate(from: performances)
+        
+        return AthletePerformanceStats(
+            totalAttempts: totalAttempts,
+            totalHits: hits,
+            totalDeductions: totalDeductions,
+            majorFaults: majorFaults,
+            minorFaults: minorFaults,
+            stuntStats: stuntStats,
+            tumblingStats: tumblingStats,
+            jumpStats: jumpStats,
+            pyramidStats: pyramidStats,
+            overallHitRate: hitRate,
+            averageDeduction: avgDeduction,
+            consistency: consistency,
+            clutchFactor: clutchFactor,
+            improvementRate: improvementRate
+        )
+    }
+    
+    nonisolated private func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else {
+            return AthleteSkillBreakdown(
+                stuntBreakdown: [],
+                tumblingBreakdown: [],
+                jumpBreakdown: [],
+                pyramidBreakdown: []
+            )
+        }
+        
+        // Group performances by skill
+        let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
+        
+        let stuntBreakdown = createSkillDetails(from: groupedPerformances, filter: { isStuntSkill($0) })
+        let tumblingBreakdown = createSkillDetails(from: groupedPerformances, filter: { isTumblingSkill($0) })
+        let jumpBreakdown = createSkillDetails(from: groupedPerformances, filter: { isJumpSkill($0) })
+        let pyramidBreakdown = createSkillDetails(from: groupedPerformances, filter: { skillName in
+            // For pyramid, check if any performance has a pyramid section
+            return groupedPerformances[skillName]?.first?.skill?.sectionName?.lowercased().contains("pyramid") ?? false
+        })
+        
+        return AthleteSkillBreakdown(
+            stuntBreakdown: stuntBreakdown,
+            tumblingBreakdown: tumblingBreakdown,
+            jumpBreakdown: jumpBreakdown,
+            pyramidBreakdown: pyramidBreakdown
+        )
+    }
+    
+    nonisolated private func calculateTrendsData(for athlete: Athlete) -> AthleteTrendsData {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else {
+            return AthleteTrendsData(
+                performanceOverTime: [],
+                skillProgressionHistory: [],
+                improvementTrend: 0,
+                consistencyTrend: 0,
+                recentForm: .average
+            )
+        }
+        
+        // Group performances by session date
+        let groupedBySession = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        
+        let performanceOverTime: [PerformanceDataPoint] = groupedBySession.compactMap { date, sessionPerformances in
+            let hits = sessionPerformances.filter { $0.statusValue.isHit }.count
+            let attempts = sessionPerformances.count
+            let deductions = sessionPerformances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+            let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
+            
+            return PerformanceDataPoint(
+                date: date,
+                hitRate: hitRate,
+                deductions: deductions,
+                attempts: attempts
+            )
+        }.sorted { $0.date < $1.date }
+        
+        let improvementTrend = self.calculateImprovementTrend(from: performanceOverTime)
+        let consistencyTrend = self.calculateConsistencyTrend(from: performanceOverTime)
+        let recentForm = self.determineRecentForm(from: performanceOverTime)
+        
+        // Skill progression history
+        let skillProgressionHistory = calculateSkillProgression(from: performances)
+        
+        return AthleteTrendsData(
+            performanceOverTime: performanceOverTime,
+            skillProgressionHistory: skillProgressionHistory,
+            improvementTrend: improvementTrend,
+            consistencyTrend: consistencyTrend,
+            recentForm: recentForm
+        )
+    }
+    
+    nonisolated private func calculateCompetitiveMetrics(for athlete: Athlete, team: Team) -> AthleteCompetitiveMetrics {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else {
+            return self.createEmptyCompetitiveMetrics()
+        }
+        
+        let seasonAttempts = performances.count
+        let seasonHits = performances.filter { $0.statusValue.isHit }.count
+        let seasonDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+        
+        // Calculate career highs
+        let sessionPerformances = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        let bestSessionHitRate = sessionPerformances.values.map { sessionPerfs in
+            let hits = sessionPerfs.filter { $0.statusValue.isHit }.count
+            return sessionPerfs.count > 0 ? Double(hits) / Double(sessionPerfs.count) : 0
+        }.max() ?? 0
+        
+        let mostAttemptsInSession = sessionPerformances.values.map { $0.count }.max() ?? 0
+        let longestHitStreak = calculateLongestHitStreak(from: performances)
+        
+        // Team rankings (placeholder - would need to compare against other athletes)
+        let teamRankHitRate = 1 // Would calculate actual rank
+        let teamRankConsistency = 1
+        let teamRankWorkload = 1
+        
+        // Advanced metrics
+        let valorRating = calculateValorRating(performances: performances, attempts: seasonAttempts, hits: seasonHits)
+        let clutchRating = calculateClutchFactor(from: performances) * 100
+        let versatilityScore = calculateVersatilityScore(for: athlete)
+        let leadershipScore = calculateLeadershipScore(for: athlete, team: team)
+        
+        return AthleteCompetitiveMetrics(
+            seasonAttempts: seasonAttempts,
+            seasonHits: seasonHits,
+            seasonDeductions: seasonDeductions,
+            seasonsPlayed: 1, // Would track actual seasons
+            bestHitRateInSession: bestSessionHitRate,
+            mostAttemptsInSession: mostAttemptsInSession,
+            longestHitStreak: longestHitStreak,
+            bestPerformanceDate: sessionPerformances.keys.max(),
+            teamRankHitRate: teamRankHitRate,
+            teamRankConsistency: teamRankConsistency,
+            teamRankWorkload: teamRankWorkload,
+            valorRating: valorRating,
+            clutchRating: clutchRating,
+            versatilityScore: versatilityScore,
+            leadershipScore: leadershipScore
+        )
+    }
+    
+    // MARK: - Helper Methods
+    
+    nonisolated private func isStuntSkill(_ skillName: String) -> Bool {
+        // Use existing official skills data for accurate categorization
+        return OfficialSkillsData.shared.isStuntSkill(skillName)
+    }
+    
+    nonisolated private func isTumblingSkill(_ skillName: String) -> Bool {
+        return OfficialSkillsData.shared.isTumblingSkill(skillName)
+    }
+    
+    nonisolated private func isRunningTumbling(_ skillName: String) -> Bool {
+        return OfficialSkillsData.shared.isRunningTumblingSkill(skillName)
+    }
+    
+    nonisolated private func isJumpSkill(_ skillName: String) -> Bool {
+        return OfficialSkillsData.shared.isJumpSkill(skillName)
+    }
+    
+    nonisolated private func isTossSkill(_ skillName: String) -> Bool {
+        return OfficialSkillsData.shared.isTossSkill(skillName)
+    }
+    
+    nonisolated private func isPyramidSkill(_ sectionName: String) -> Bool {
+        return sectionName.lowercased().contains("pyramid")
+    }
+    
+    nonisolated private func determineStuntRole(for athlete: Athlete, in stuntGroup: StuntGroup) -> StuntRole {
+        if stuntGroup.flyer == athlete { return .flyer }
+        if stuntGroup.mainBase == athlete { return .mainBase }
+        if stuntGroup.sideBase == athlete { return .sideBase }
+        if stuntGroup.frontSpot == athlete { return .frontSpot }
+        if stuntGroup.spotter == athlete { return .spotter }
+        return .spotter // Default
+    }
+    
+    nonisolated private func calculateCategoryStats(_ performances: Set<SkillPerformance>, skillCount: Int) -> CategoryPerformanceStats {
+        let attempts = performances.count
+        let hits = performances.filter { $0.statusValue.isHit }.count
+        let deductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+        
+        return CategoryPerformanceStats(
+            attempts: attempts,
+            hits: hits,
+            deductions: deductions,
+            skillsInCategory: skillCount
+        )
+    }
+    
+    nonisolated private func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
+        // Calculate consistency based on variance in hit rates across sessions
+        let sessionHitRates = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+            .values.map { sessionPerfs in
+                let hits = sessionPerfs.filter { $0.statusValue.isHit }.count
+                return sessionPerfs.count > 0 ? Double(hits) / Double(sessionPerfs.count) : 0
+            }
+        
+        guard sessionHitRates.count > 1 else { return 1.0 }
+        
+        let mean = sessionHitRates.reduce(0, +) / Double(sessionHitRates.count)
+        let variance = sessionHitRates.reduce(0) { $0 + pow($1 - mean, 2) } / Double(sessionHitRates.count)
+        let standardDeviation = sqrt(variance)
+        
+        // Convert to consistency score (lower variance = higher consistency)
+        return max(0, 1.0 - standardDeviation)
+    }
+    
+    nonisolated private func calculateClutchFactor(from performances: Set<SkillPerformance>) -> Double {
+        // Placeholder: would analyze performance in later sessions or high-pressure situations
+        return 0.75
+    }
+    
+    nonisolated private func calculateImprovementRate(from performances: Set<SkillPerformance>) -> Double {
+        // Placeholder: would analyze trend over time
+        return 0.1
+    }
+    
+    nonisolated private func createEmptyPerformanceStats() -> AthletePerformanceStats {
+        let emptyCategory = CategoryPerformanceStats(attempts: 0, hits: 0, deductions: 0, skillsInCategory: 0)
+        return AthletePerformanceStats(
+            totalAttempts: 0, totalHits: 0, totalDeductions: 0,
+            majorFaults: 0, minorFaults: 0,
+            stuntStats: emptyCategory, tumblingStats: emptyCategory,
+            jumpStats: emptyCategory, pyramidStats: emptyCategory,
+            overallHitRate: 0, averageDeduction: 0,
+            consistency: 0, clutchFactor: 0, improvementRate: 0
+        )
+    }
+    
+    nonisolated private func createSkillDetails(from groupedPerformances: [String: [SkillPerformance]], filter: (String) -> Bool) -> [SkillPerformanceDetail] {
+        return groupedPerformances.compactMap { skillName, performances in
+            guard filter(skillName) else { return nil }
+            
+            let attempts = performances.count
+            let hits = performances.filter { $0.statusValue.isHit }.count
+            let deductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+            let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
+            let lastPerformed = performances.compactMap { $0.session?.date }.max()
+            
+            return SkillPerformanceDetail(
+                skillName: skillName,
+                skillType: determineSkillType(skillName),
+                difficulty: performances.first?.skill?.difficulty ?? "Unknown",
+                attempts: attempts,
+                hits: hits,
+                deductions: deductions,
+                hitRate: hitRate,
+                lastPerformed: lastPerformed,
+                improvementTrend: 0.0 // Placeholder
+            )
+        }.sorted { $0.hitRate > $1.hitRate }
+    }
+    
+    nonisolated private func determineSkillType(_ skillName: String) -> String {
+        if isStuntSkill(skillName) { return "Stunt" }
+        if isTumblingSkill(skillName) { return "Tumbling" }
+        if isJumpSkill(skillName) { return "Jump" }
+        if isTossSkill(skillName) { return "Toss" }
+        return "Other"
+    }
+    
+    nonisolated private func calculateImprovementTrend(from dataPoints: [PerformanceDataPoint]) -> Double {
+        guard dataPoints.count >= 2 else { return 0 }
+        
+        // Simple linear regression slope
+        let n = Double(dataPoints.count)
+        let sumX = dataPoints.enumerated().reduce(0.0) { $0 + Double($1.offset) }
+        let sumY = dataPoints.reduce(0.0) { $0 + $1.hitRate }
+        let sumXY = dataPoints.enumerated().reduce(0.0) { $0 + Double($1.offset) * $1.element.hitRate }
+        let sumX2 = dataPoints.enumerated().reduce(0.0) { $0 + Double($1.offset * $1.offset) }
+        
+        let slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX)
+        return min(max(slope, -1.0), 1.0) // Normalize to -1 to 1
+    }
+    
+    nonisolated private func calculateConsistencyTrend(from dataPoints: [PerformanceDataPoint]) -> Double {
+        guard dataPoints.count >= 3 else { return 0.5 }
+        
+        // Calculate variance over time
+        let hitRates = dataPoints.map { $0.hitRate }
+        let mean = hitRates.reduce(0, +) / Double(hitRates.count)
+        let variance = hitRates.reduce(0) { $0 + pow($1 - mean, 2) } / Double(hitRates.count)
+        
+        return max(0, 1.0 - sqrt(variance))
+    }
+    
+    nonisolated private func determineRecentForm(from dataPoints: [PerformanceDataPoint]) -> RecentFormStatus {
+        guard let recentData = dataPoints.suffix(3).last else { return .average }
+        
+        let recentHitRate = recentData.hitRate
+        
+        switch recentHitRate {
+        case 0.9...: return .excellent
+        case 0.75..<0.9: return .good
+        case 0.6..<0.75: return .average
+        case 0.4..<0.6: return .concerningDecline
+        default: return .needsImprovement
+        }
+    }
+    
+    nonisolated private func calculateSkillProgression(from performances: Set<SkillPerformance>) -> [SkillProgressionPoint] {
+        // Group by skill and calculate progression over time
+        let skillGroups = Dictionary(grouping: performances) { $0.displaySkillName }
+        
+        return skillGroups.flatMap { skillName, skillPerformances in
+            let sortedPerformances = skillPerformances.sorted { 
+                ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
+            }
+            
+            return stride(from: 0, to: sortedPerformances.count, by: max(1, sortedPerformances.count / 5))
+                .compactMap { (index: Int) -> SkillProgressionPoint? in
+                    guard index < sortedPerformances.count else { return nil }
+                    let performance = sortedPerformances[index]
+                    
+                    // Calculate hit rate for performances up to this point
+                    let performancesToDate = Array(sortedPerformances[0...index])
+                    let hits = performancesToDate.filter { $0.statusValue.isHit }.count
+                    let hitRate = Double(hits) / Double(performancesToDate.count)
+                    
+                    return SkillProgressionPoint(
+                        date: performance.session?.date ?? Date(),
+                        skillName: skillName,
+                        hitRate: hitRate,
+                        difficulty: performance.skill?.difficulty ?? "Unknown"
+                    )
+                }
+        }
+    }
+    
+    nonisolated private func createEmptyCompetitiveMetrics() -> AthleteCompetitiveMetrics {
+        return AthleteCompetitiveMetrics(
+            seasonAttempts: 0, seasonHits: 0, seasonDeductions: 0, seasonsPlayed: 0,
+            bestHitRateInSession: 0, mostAttemptsInSession: 0, longestHitStreak: 0,
+            bestPerformanceDate: nil, teamRankHitRate: 1, teamRankConsistency: 1,
+            teamRankWorkload: 1, valorRating: 0, clutchRating: 0,
+            versatilityScore: 0, leadershipScore: 0
+        )
+    }
+    
+    nonisolated private func calculateLongestHitStreak(from performances: Set<SkillPerformance>) -> Int {
+        let sortedPerformances = performances.sorted { 
+            ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
+        }
+        
+        var currentStreak = 0
+        var maxStreak = 0
+        
+        for performance in sortedPerformances {
+            if performance.statusValue.isHit {
+                currentStreak += 1
+                maxStreak = max(maxStreak, currentStreak)
+            } else {
+                currentStreak = 0
+            }
+        }
+        
+        return maxStreak
+    }
+    
+    nonisolated private func calculateValorRating(performances: Set<SkillPerformance>, attempts: Int, hits: Int) -> Double {
+        guard attempts > 0 else { return 0 }
+        
+        let hitRate = Double(hits) / Double(attempts)
+        let attemptMultiplier = min(Double(attempts) / 100.0, 2.0) // Bonus for high volume
+        
+        return (hitRate * 100) * attemptMultiplier
+    }
+    
+    nonisolated private func calculateVersatilityScore(for athlete: Athlete) -> Double {
+        guard let skills = athlete.skills as? Set<Skill> else { return 0 }
+        
+        let skillTypes = Set(skills.compactMap { determineSkillType($0.name ?? "") })
+        return Double(skillTypes.count) * 20 // Max 100 for 5 types
+    }
+    
+    nonisolated private func calculateLeadershipScore(for athlete: Athlete, team: Team) -> Double {
+        // Placeholder: would consider tenure, mentorship, team role, etc.
+        return 75.0
+    }
+}

@@ -324,6 +324,29 @@ public class OfficialSkillsData {
         }
     }
     
+    /// Check if a skill is a tumbling skill based on its category
+    public func isTumblingSkill(_ skillName: String) -> Bool {
+        let allSkills = getAllSkills()
+        return allSkills.contains { skill in
+            skill.name == skillName && (skill.category == "Standing Tumbling" || skill.category == "Running Tumbling")
+        }
+    }
+    
+    /// Check if a skill is a running tumbling skill based on its category
+    public func isRunningTumblingSkill(_ skillName: String) -> Bool {
+        let allSkills = getAllSkills()
+        return allSkills.contains { skill in
+            skill.name == skillName && skill.category == "Running Tumbling"
+        }
+    }
+    
+    /// Check if a skill is a jump skill based on keywords (since jumps aren't in official skills data)
+    public func isJumpSkill(_ skillName: String) -> Bool {
+        let jumpKeywords = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "SWITCH", "FRONT", "SIDE", "DOUBLE", "TRIPLE"]
+        let upperSkillName = skillName.uppercased()
+        return jumpKeywords.contains { upperSkillName.contains($0) }
+    }
+    
     private func getLevel1Skills() -> [OfficialSkill] {
         return [
             // STUNTS - RELEASE STYLE
