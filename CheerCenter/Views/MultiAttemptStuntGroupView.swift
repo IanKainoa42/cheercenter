@@ -40,8 +40,7 @@ struct MultiAttemptStuntGroupView: View {
     }
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 16) {
+        VStack(spacing: 16) {
                 // Header
                 SkillHeaderView(skill: skill, skillViewModel: skillViewModel)
                 
@@ -113,6 +112,7 @@ struct MultiAttemptStuntGroupView: View {
                                     skill: skill,
                                     stuntGroups: Array(stuntGroups),
                                     skillViewModel: skillViewModel,
+                                    stuntGroupViewModel: stuntGroupViewModel,
                                     viewContext: viewContext
                                 )
                             }
@@ -145,9 +145,8 @@ struct MultiAttemptStuntGroupView: View {
                         .environmentObject(stuntGroupViewModel)
                 }
             }
-            .onChange(of: attemptCount) { _, newValue in
-                updateAttemptsCount(newValue)
-            }
+        .onChange(of: attemptCount) { _, newValue in
+            updateAttemptsCount(newValue)
         }
     }
     
@@ -170,6 +169,7 @@ struct AttemptRowView: View {
     let skill: Skill
     let stuntGroups: [StuntGroup]
     let skillViewModel: SkillViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
     let viewContext: NSManagedObjectContext
     
     @State private var showingAssignmentSheet = false
@@ -251,150 +251,17 @@ struct AttemptRowView: View {
             showingAssignmentSheet = true
         }
         .sheet(isPresented: $showingAssignmentSheet) {
-            AttemptAssignmentSheet(
+            DynamicAttemptAssignmentView(
                 attemptNumber: attemptNumber,
-                skill: skill,
-                stuntGroups: stuntGroups,
-                skillViewModel: skillViewModel,
-                viewContext: viewContext
+                skill: skill
             )
+            .environmentObject(skillViewModel)
+            .environmentObject(stuntGroupViewModel)
         }
     }
 }
 
-struct AttemptAssignmentSheet: View {
-    let attemptNumber: Int
-    let skill: Skill
-    let stuntGroups: [StuntGroup]
-    let skillViewModel: SkillViewModel
-    let viewContext: NSManagedObjectContext
-    
-    @Environment(\.dismiss) private var dismiss
-    @State private var selectedStuntGroup: StuntGroup?
-    
-    private var currentAttempt: SkillAttempt? {
-        skill.attempts?.first { attempt in
-            (attempt as? SkillAttempt)?.attemptNumber == Int16(attemptNumber)
-        } as? SkillAttempt
-    }
-    
-    init(attemptNumber: Int, skill: Skill, stuntGroups: [StuntGroup], skillViewModel: SkillViewModel, viewContext: NSManagedObjectContext) {
-        self.attemptNumber = attemptNumber
-        self.skill = skill
-        self.stuntGroups = stuntGroups
-        self.skillViewModel = skillViewModel
-        self.viewContext = viewContext
-        
-        // Set initial selection
-        if let currentAttempt = skill.attempts?.first(where: { attempt in
-            (attempt as? SkillAttempt)?.attemptNumber == Int16(attemptNumber)
-        }) as? SkillAttempt, let stuntGroup = currentAttempt.stuntGroup {
-            self._selectedStuntGroup = State(initialValue: stuntGroup)
-        }
-    }
-    
-    var body: some View {
-        NavigationView {
-            VStack(spacing: 16) {
-                Text("Assign Stunt Group for Attempt \(attemptNumber)")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .padding()
-                
-                if stuntGroups.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        
-                        Text("No stunt groups available")
-                            .font(.headline)
-                        
-                        Text("Create stunt groups first to assign them to attempts")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding()
-                } else {
-                    List {
-                        ForEach(stuntGroups, id: \.id) { stuntGroup in
-                            StuntGroupSelectionRow(
-                                stuntGroup: stuntGroup,
-                                isSelected: selectedStuntGroup?.id == stuntGroup.id,
-                                onSelect: { selectedStuntGroup = stuntGroup }
-                            )
-                        }
-                    }
-                    .listStyle(PlainListStyle())
-                }
-                
-                Spacer()
-            }
-            .navigationTitle("Select Stunt Group")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") { saveAssignment() }
-                        .disabled(selectedStuntGroup == nil)
-                }
-            }
-        }
-    }
-    
-    private func saveAssignment() {
-        Task {
-            await skillViewModel.assignStuntGroupToAttempt(
-                skill,
-                attemptNumber: attemptNumber,
-                stuntGroup: selectedStuntGroup,
-                context: viewContext
-            )
-        }
-        dismiss()
-    }
-}
-
-struct StuntGroupSelectionRow: View {
-    let stuntGroup: StuntGroup
-    let isSelected: Bool
-    let onSelect: () -> Void
-    
-    var body: some View {
-        HStack {
-            Button(action: onSelect) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(isSelected ? .blue : .gray)
-            }
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(stuntGroup.name ?? "Unnamed Group")
-                    .font(.body)
-                    .fontWeight(.medium)
-                
-                if let flyer = stuntGroup.flyer {
-                    Text("Flyer: \(flyer.name ?? "Unknown")")
-                        .font(.caption)
-                        .foregroundColor(.blue)
-                }
-                
-                HStack(spacing: 8) {
-                    PositionChip(position: "S", athlete: stuntGroup.spotter, color: .green)
-                    PositionChip(position: "MB", athlete: stuntGroup.mainBase, color: .orange)
-                    PositionChip(position: "SB", athlete: stuntGroup.sideBase, color: .purple)
-                    PositionChip(position: "FS", athlete: stuntGroup.frontSpot, color: .red)
-                }
-            }
-            
-            Spacer()
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { onSelect() }
-    }
-}
+// Old AttemptAssignmentSheet has been replaced with DynamicAttemptAssignmentView
 
 #Preview {
     MultiAttemptStuntGroupView(skill: {

@@ -9,41 +9,50 @@ struct StuntGroupManagementView: View {
     
     var body: some View {
         VStack {
-                if stuntGroupViewModel.getStuntGroups(for: team).isEmpty {
-                    VStack(spacing: 20) {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 60))
-                            .foregroundColor(.gray)
-                        
-                        Text("No Stunt Groups")
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                        
-                        Text("Create stunt groups to organize your athletes for stunting")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                        
-                        Button("Add Stunt Group") {
-                            showingAddStuntGroup = true
-                        }
-                        .buttonStyle(.borderedProminent)
+            if stuntGroupViewModel.isLoading {
+                VStack(spacing: 16) {
+                    ProgressView()
+                        .scaleEffect(1.2)
+                    Text("Loading stunt groups...")
+                        .font(.body)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.vertical, 48)
+            } else if stuntGroupViewModel.getStuntGroups(for: team).isEmpty {
+                VStack(spacing: 20) {
+                    Image(systemName: "person.3.fill")
+                        .font(.system(size: 60))
+                        .foregroundColor(.gray)
+                    
+                    Text("No Stunt Groups")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                    
+                    Text("Create stunt groups to organize your athletes for stunting")
+                        .font(.body)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                    
+                    Button("Add Stunt Group") {
+                        showingAddStuntGroup = true
                     }
-                    .padding()
-                } else {
-                    VStack(spacing: 16) {
-                        // Summary view
-                        StuntGroupSummaryView(team: team)
-                        
-                        List {
-                            ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
-                                StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
-                            }
-                            .onDelete(perform: deleteStuntGroups)
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding()
+            } else {
+                VStack(spacing: 16) {
+                    // Summary view
+                    StuntGroupSummaryView(team: team)
+                    
+                    List {
+                        ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
+                            StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
                         }
+                        .onDelete(perform: deleteStuntGroups)
                     }
                 }
             }
+        }
             .navigationTitle("Stunt Groups")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,6 +71,10 @@ struct StuntGroupManagementView: View {
             .sheet(isPresented: $showingAddStuntGroup) {
                 AddStuntGroupView(team: team)
                     .environmentObject(stuntGroupViewModel)
+            }
+            .onAppear {
+                // Ensure data is loaded for this team
+                stuntGroupViewModel.setTeam(team)
             }
     }
     

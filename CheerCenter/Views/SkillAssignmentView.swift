@@ -34,24 +34,22 @@ struct SkillAssignmentView: View {
     
     init(skill: Skill) {
         self.skill = skill
-        // SkillAssignmentView initialized
         // Get all athletes from the same team as this skill's routine
-        if let team = skill.routine?.team {
-            self._athletes = FetchRequest<Athlete>(
-                sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
-                predicate: NSPredicate(format: "team == %@", team)
-            )
-        } else {
-            // Fallback if no team found - get all athletes
-            self._athletes = FetchRequest<Athlete>(
-                sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)]
-            )
-        }
+        let team = skill.routine?.team
+        
+        self._athletes = FetchRequest<Athlete>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
+            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : NSPredicate(value: false)
+        )
     }
     
-    var body: some View {
+    @ViewBuilder var body: some View {
         // Route to appropriate assignment view based on skill type
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        let skillName = skill.name ?? ""
+        let isStuntSkill = skillViewModel.isStuntSkill(skillName)
+        let isTossSkill = skillViewModel.isTossSkill(skillName)
+        
+        if isStuntSkill || isTossSkill {
             // Check if this is a multi-attempt skill
             if skill.attemptCount > 1 {
                 multiAttemptStuntGroupView
@@ -70,7 +68,7 @@ struct SkillAssignmentView: View {
     }
     
     private var stuntGroupAssignmentView: some View {
-        StuntGroupAssignmentView(skill: skill)
+        DynamicStuntPositionView(skill: skill)
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
     }

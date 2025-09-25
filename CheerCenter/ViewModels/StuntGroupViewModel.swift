@@ -227,5 +227,123 @@ class StuntGroupViewModel: BaseViewModelImpl {
         return stuntGroup.frontSpot
     }
     
+    // MARK: - Dynamic Stunt Group Creation
+    
+    func createDynamicStuntGroup(
+        for skill: Skill,
+        team: Team,
+        flyer: Athlete?,
+        spotter: Athlete?,
+        mainBase: Athlete?,
+        sideBase: Athlete?,
+        frontSpot: Athlete?,
+        context: NSManagedObjectContext
+    ) async {
+        await performCoreDataOperationAndSave(
+            operation: { backgroundContext in
+                let skillInContext = backgroundContext.object(with: skill.objectID) as! Skill
+                let teamInContext = backgroundContext.object(with: team.objectID) as! Team
+                
+                var stuntGroup: StuntGroup
+                
+                // Check if skill already has a stunt group
+                if let existingStuntGroup = skillInContext.stuntGroup {
+                    // Update existing stunt group
+                    stuntGroup = existingStuntGroup
+                } else {
+                    // Create new stunt group with generated name
+                    stuntGroup = StuntGroup(context: backgroundContext)
+                    stuntGroup.id = UUID()
+                    stuntGroup.name = self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
+                    stuntGroup.createdDate = Date()
+                    stuntGroup.team = teamInContext
+                    
+                    // Assign stunt group to skill
+                    skillInContext.stuntGroup = stuntGroup
+                }
+                
+                // Assign athletes to positions
+                stuntGroup.flyer = flyer != nil ? backgroundContext.object(with: flyer!.objectID) as? Athlete : nil
+                stuntGroup.spotter = spotter != nil ? backgroundContext.object(with: spotter!.objectID) as? Athlete : nil
+                stuntGroup.mainBase = mainBase != nil ? backgroundContext.object(with: mainBase!.objectID) as? Athlete : nil
+                stuntGroup.sideBase = sideBase != nil ? backgroundContext.object(with: sideBase!.objectID) as? Athlete : nil
+                stuntGroup.frontSpot = frontSpot != nil ? backgroundContext.object(with: frontSpot!.objectID) as? Athlete : nil
+                
+                return stuntGroup
+            },
+            onSuccess: { _ in
+                self.refreshData() // Refresh cached data
+            }
+        )
+    }
+    
+    private func generateStuntGroupName(for skillName: String) -> String {
+        // Generate a concise name based on skill name
+        let cleanSkillName = skillName.replacingOccurrences(of: " ", with: "")
+        return "\(cleanSkillName)Group"
+    }
+    
+    func createDynamicStuntGroupForAttempt(
+        skill: Skill,
+        attemptNumber: Int,
+        team: Team,
+        flyer: Athlete?,
+        spotter: Athlete?,
+        mainBase: Athlete?,
+        sideBase: Athlete?,
+        frontSpot: Athlete?,
+        context: NSManagedObjectContext
+    ) async {
+        await performCoreDataOperationAndSave(
+            operation: { backgroundContext in
+                let skillInContext = backgroundContext.object(with: skill.objectID) as! Skill
+                let teamInContext = backgroundContext.object(with: team.objectID) as! Team
+                
+                // Find or create the specific attempt
+                var attempt: SkillAttempt
+                if let existingAttempt = skillInContext.attempts?.first(where: { attempt in
+                    (attempt as? SkillAttempt)?.attemptNumber == Int16(attemptNumber)
+                }) as? SkillAttempt {
+                    attempt = existingAttempt
+                } else {
+                    attempt = SkillAttempt(context: backgroundContext)
+                    attempt.attemptNumber = Int16(attemptNumber)
+                    attempt.skill = skillInContext
+                }
+                
+                var stuntGroup: StuntGroup
+                
+                // Check if attempt already has a stunt group
+                if let existingStuntGroup = attempt.stuntGroup {
+                    // Update existing stunt group
+                    stuntGroup = existingStuntGroup
+                } else {
+                    // Create new stunt group with generated name
+                    stuntGroup = StuntGroup(context: backgroundContext)
+                    stuntGroup.id = UUID()
+                    stuntGroup.name = self.generateStuntGroupName(for: "\(skillInContext.name ?? "Stunt")_Attempt\(attemptNumber)")
+                    stuntGroup.createdDate = Date()
+                    stuntGroup.team = teamInContext
+                    
+                    // Assign stunt group to attempt
+                    attempt.stuntGroup = stuntGroup
+                    attempt.isAssigned = true
+                }
+                
+                // Assign athletes to positions
+                stuntGroup.flyer = flyer != nil ? backgroundContext.object(with: flyer!.objectID) as? Athlete : nil
+                stuntGroup.spotter = spotter != nil ? backgroundContext.object(with: spotter!.objectID) as? Athlete : nil
+                stuntGroup.mainBase = mainBase != nil ? backgroundContext.object(with: mainBase!.objectID) as? Athlete : nil
+                stuntGroup.sideBase = sideBase != nil ? backgroundContext.object(with: sideBase!.objectID) as? Athlete : nil
+                stuntGroup.frontSpot = frontSpot != nil ? backgroundContext.object(with: frontSpot!.objectID) as? Athlete : nil
+                
+                return stuntGroup
+            },
+            onSuccess: { _ in
+                self.refreshData() // Refresh cached data
+            }
+        )
+    }
+    
     // MARK: - Form Management
 }

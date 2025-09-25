@@ -20,8 +20,10 @@ struct TeamWorkspaceView: View {
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var skillViewModel = SkillViewModel()
     @StateObject private var routineViewModel = RoutineViewModel()
+    @StateObject private var performanceOptimizer = PerformanceOptimizer.shared
     @State private var selectedTab: TeamTab = .overview
     @State private var loadedTabs: Set<TeamTab> = [.overview]
+    @State private var isInitialLoad = true
 
     init(team: Team) {
         self.team = team
@@ -106,11 +108,17 @@ struct TeamWorkspaceView: View {
             }
         }
         .onAppear {
-            print("📱 TeamWorkspaceView appeared at: \(Date())")
             selectedTab = .overview
             loadedTabs = [.overview]
-            athleteViewModel.setTeam(team)
-            teamDataService.loadDataForTeam(team)
+            
+            // Defer heavy operations to avoid blocking initial UI
+            if isInitialLoad {
+                isInitialLoad = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    athleteViewModel.setTeam(team)
+                    teamDataService.loadDataForTeam(team)
+                }
+            }
         }
         .onChange(of: selectedTab) {
             loadedTabs.insert(selectedTab)
@@ -311,9 +319,11 @@ private struct TeamAthletesTab: View {
     
     init(team: Team) {
         self.team = team
+        // Optimize fetch request to avoid loading unnecessary relationships
         self._athletes = FetchRequest<Athlete>(
             sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
-            predicate: NSPredicate(format: "team == %@", team)
+            predicate: NSPredicate(format: "team == %@", team),
+            animation: .default
         )
     }
     
@@ -442,16 +452,25 @@ private struct EnhancedAthleteRowView: View {
     @ObservedObject var athleteViewModel: AthleteViewModel
     @State private var isExpanded = false
     
+    // Cache expensive computations to avoid recalculation
+    @State private var cachedSkillStats: AthleteSkillStats?
+    @State private var cachedSkillAssignments: [SkillAssignment] = []
+    @State private var isComputingStats = false
+    
     private var athleteName: String {
         athlete.name ?? "Unnamed Athlete"
     }
     
     private var skillStats: AthleteSkillStats {
-        athleteViewModel.getSkillAssignmentStats(for: athlete)
+        if let cached = cachedSkillStats {
+            return cached
+        }
+        // Return empty stats while computing
+        return AthleteSkillStats(totalSkills: 0, sections: [], sequenceSkills: 0)
     }
     
     private var skillAssignments: [SkillAssignment] {
-        athleteViewModel.getSkillAssignments(for: athlete)
+        return cachedSkillAssignments
     }
     
     var body: some View {
@@ -561,6 +580,12 @@ private struct EnhancedAthleteRowView: View {
                 }
             }
         }
+        .onAppear {
+            loadAthleteDataAsync()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
+            loadAthleteDataAsync()
+        }
     }
     
     private var groupedSkills: [SkillSection] {
@@ -581,6 +606,24 @@ private struct EnhancedAthleteRowView: View {
         default:
             return .gray
         }
+    }
+    
+    private func loadAthleteDataAsync() {
+        guard !isComputingStats else { return }
+        isComputingStats = true
+        
+        PerformanceOptimizer.shared.performHeavyOperation(
+            operation: {
+                let stats = athleteViewModel.getSkillAssignmentStats(for: athlete)
+                let assignments = athleteViewModel.getSkillAssignments(for: athlete)
+                return (stats, assignments)
+            },
+            completion: { [self] result in
+                cachedSkillStats = result.0
+                cachedSkillAssignments = result.1
+                isComputingStats = false
+            }
+        )
     }
 }
 
