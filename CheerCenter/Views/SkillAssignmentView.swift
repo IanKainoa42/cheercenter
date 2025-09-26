@@ -4,7 +4,6 @@ import CoreData
 struct SkillAssignmentView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -13,7 +12,7 @@ struct SkillAssignmentView: View {
     init(skill: Skill) {
         self.skill = skill
         // Get all athletes from the same team as this skill's section's routine
-        if let team = skill.section?.routine?.team {
+        if let team = skill.routine?.team ?? skill.section?.routine?.team {
             self._athletes = FetchRequest<Athlete>(
                 sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
                 predicate: NSPredicate(format: "team == %@", team)
@@ -173,6 +172,5 @@ struct SkillAssignmentView: View {
         return skill
     }())
     .environmentObject(SkillViewModel())
-    .environmentObject(StuntGroupViewModel())
 }
 }

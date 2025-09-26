@@ -1,0 +1,57 @@
+import SwiftUI
+import CoreData
+
+struct AddPracticeSessionView: View {
+    let team: Team
+    @EnvironmentObject var viewModel: PracticeSessionViewModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
+
+    private var saveDisabled: Bool {
+        viewModel.isSaving
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("Run Date", selection: $viewModel.sessionDate, displayedComponents: [.date, .hourAndMinute])
+
+                TextField("Focus", text: $viewModel.focus)
+                    .textInputAutocapitalization(.sentences)
+
+                Section("Notes") {
+                    TextEditor(text: $viewModel.notes)
+                        .frame(minHeight: 120)
+                }
+
+                if let errorMessage = viewModel.errorMessage {
+                    Section {
+                        Text(errorMessage)
+                            .foregroundColor(.red)
+                            .font(.footnote)
+                    }
+                }
+            }
+            .navigationTitle("New Practice Run")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        viewModel.resetForm()
+                        dismiss()
+                    }
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        viewModel.createSession(for: team, context: viewContext)
+                        if viewModel.errorMessage == nil {
+                            dismiss()
+                        }
+                    }
+                    .disabled(saveDisabled)
+                }
+            }
+        }
+    }
+}
