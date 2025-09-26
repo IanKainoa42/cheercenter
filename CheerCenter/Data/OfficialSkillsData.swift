@@ -1,13 +1,23 @@
 import Foundation
 
 public struct OfficialSkill: Identifiable, Sendable {
-    public let id = UUID()
+    public let id: String
     let name: String
     let difficulty: String
     let isSequence: Bool
     let sequenceSkills: String?
     let category: String
     let level: Int
+    
+    init(name: String, difficulty: String, isSequence: Bool, sequenceSkills: String?, category: String, level: Int) {
+        self.id = "\(level)-\(name)" // Create unique ID combining level and name
+        self.name = name
+        self.difficulty = difficulty
+        self.isSequence = isSequence
+        self.sequenceSkills = sequenceSkills
+        self.category = category
+        self.level = level
+    }
 }
 
 public class OfficialSkillsData {
