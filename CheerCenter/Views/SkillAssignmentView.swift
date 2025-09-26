@@ -22,10 +22,10 @@ struct SkillAssignmentView: View {
     private var filteredAthletes: [Athlete] {
         let athleteArray = Array(athletes)
         
-        // For individual skills (tumbling, jumps), only show assigned athletes
-        // since they're the only ones who can receive athlete falls
+        // For individual skills (tumbling, jumps), show all athletes for assignment
+        // The restriction to assigned athletes only applies during deduction tracking
         if !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "") {
-            return athleteArray.filter { skillViewModel.isAthleteAssigned($0, to: skill) }
+            return athleteArray
         }
         
         // For stunt/toss skills, show all athletes (stunt group assignment is handled separately)
@@ -140,7 +140,7 @@ struct SkillAssignmentView: View {
                         .foregroundColor(.orange)
                     
                     if !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "") {
-                        Text("Only assigned athletes can receive athlete falls during run-throughs. Assign athletes to this skill to enable deduction tracking.")
+                        Text("Assign athletes to this skill to enable deduction tracking during run-throughs. Only assigned athletes can receive athlete falls.")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     } else {
@@ -158,7 +158,7 @@ struct SkillAssignmentView: View {
                 // Context-aware filtering explanation
                 VStack(spacing: 8) {
                     if !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "") {
-                        Text("Showing only athletes assigned to this skill")
+                        Text("Showing all team athletes for assignment")
                             .font(.caption2)
                             .foregroundColor(.blue)
                             .padding(.horizontal)
@@ -178,12 +178,12 @@ struct SkillAssignmentView: View {
                             .foregroundColor(.secondary.opacity(0.7))
 
                         VStack(spacing: 8) {
-                            Text("No athletes assigned to this skill")
+                            Text("No athletes available")
                                 .font(.title2)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.primary)
 
-                            Text("Assign athletes to this skill first, then they can receive athlete falls during run-throughs")
+                            Text("Add athletes to your team first, then you can assign them to skills")
                                 .font(.body)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)
