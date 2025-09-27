@@ -38,7 +38,33 @@ struct MultiAttemptStuntGroupView: View {
     private var unassignedAttempts: Int {
         attemptCount - assignedAttempts
     }
-    
+
+    private var teamPerformanceSummary: TeamSkillPerformanceSummary {
+        skillViewModel.teamPerformanceSummary(for: skill)
+    }
+
+    private static let percentFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .percent
+        formatter.maximumFractionDigits = 0
+        return formatter
+    }()
+
+    private static let deductionFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
+        return formatter
+    }()
+
+    private static let historyDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
     var body: some View {
         VStack(spacing: 16) {
                 // Header
@@ -89,6 +115,8 @@ struct MultiAttemptStuntGroupView: View {
                 .background(Color(UIColor.systemGray6))
                 .cornerRadius(12)
                 .padding(.horizontal)
+
+                performanceTrackingSection
                 
                 // Attempts List
                 if attemptCount > 0 {
@@ -148,19 +176,157 @@ struct MultiAttemptStuntGroupView: View {
         .onChange(of: attemptCount) { _, newValue in
             updateAttemptsCount(newValue)
         }
+        .onAppear {
+            // Refresh the view context to ensure we have the latest data
+            viewContext.refreshAllObjects()
+        }
     }
-    
+
+    @ViewBuilder
+    private var performanceTrackingSection: some View {
+        let summary = teamPerformanceSummary
+
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Team Performance")
+                    .font(.headline)
+                Spacer()
+                if let lastUpdated = summary.lastUpdated {
+                    Text("Updated \(lastUpdated, style: .relative)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            if summary.hasData {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 2), spacing: 16) {
+                    metricColumn(
+                        title: "Hit Rate",
+                        value: formattedHitRate(summary),
+                        color: .green
+                    )
+                    metricColumn(
+                        title: "Total Attempts",
+                        value: "\(summary.totals.attempts)"
+                    )
+                    metricColumn(
+                        title: "Major Faults",
+                        value: "\(summary.totals.majorFaults)",
+                        color: summary.totals.majorFaults > 0 ? .orange : .primary
+                    )
+                    metricColumn(
+                        title: "Avg Deduction",
+                        value: formattedAverageDeduction(summary)
+                    )
+                }
+
+                Divider()
+
+                Text("Recent History")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                ForEach(Array(summary.history.prefix(5))) { entry in
+                    historyRow(for: entry)
+                }
+
+                if summary.history.count > 5 {
+                    Text("Showing last 5 records")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            } else {
+                Text("No team performance records yet. Track practice attempts to build history.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding()
+        .background(Color(UIColor.systemGray6))
+        .cornerRadius(12)
+        .padding(.horizontal)
+    }
+
     private func updateAttemptsCount(_ newCount: Int) {
         Task {
             await skillViewModel.updateSkillAttemptCount(skill, newCount: newCount, context: viewContext)
         }
     }
-    
+
     private func saveChanges() {
         Task {
             await skillViewModel.updateSkillAttemptCount(skill, newCount: attemptCount, context: viewContext)
         }
         dismiss()
+    }
+
+    private func formattedHitRate(_ summary: TeamSkillPerformanceSummary) -> String {
+        guard summary.hasData else { return "—" }
+        return Self.percentFormatter.string(from: NSNumber(value: summary.hitRate)) ?? String(format: "%.0f%%", summary.hitRate * 100)
+    }
+
+    private func formattedAverageDeduction(_ summary: TeamSkillPerformanceSummary) -> String {
+        guard summary.hasData else { return "—" }
+        return Self.deductionFormatter.string(from: NSNumber(value: summary.totals.averageDeduction)) ?? String(format: "%.2f", summary.totals.averageDeduction)
+    }
+
+    private func formattedDeduction(value: Double) -> String {
+        Self.deductionFormatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
+    }
+
+    private func formattedDate(for entry: TeamSkillPerformanceHistoryEntry) -> String {
+        guard let date = entry.date else { return "Unknown Date" }
+        return Self.historyDateFormatter.string(from: date)
+    }
+
+    private func metricColumn(title: String, value: String, color: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Text(value)
+                .font(.headline)
+                .foregroundColor(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func historyRow(for entry: TeamSkillPerformanceHistoryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(formattedDate(for: entry))
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Spacer()
+                Text(entry.status.rawValue)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(entry.status.color.opacity(0.18))
+                    .foregroundColor(entry.status.color)
+                    .clipShape(Capsule())
+            }
+
+            Text(entry.displayFocus)
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            if entry.deduction > 0 {
+                Text("Deduction: \(formattedDeduction(value: entry.deduction))")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+
+            if entry.hasNotes, let notes = entry.notes {
+                Text(notes)
+                    .font(.footnote)
+                    .foregroundColor(.primary)
+            }
+        }
+        .padding(12)
+        .background(Color(UIColor.secondarySystemBackground))
+        .cornerRadius(10)
     }
 }
 
@@ -257,6 +423,12 @@ struct AttemptRowView: View {
             )
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
+        }
+        .onChange(of: showingAssignmentSheet) { _, isShowing in
+            if !isShowing {
+                // Refresh the view context when the assignment sheet is dismissed
+                viewContext.refreshAllObjects()
+            }
         }
     }
 }

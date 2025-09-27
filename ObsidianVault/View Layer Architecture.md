@@ -165,6 +165,36 @@ TabView
 - **Features**: Date/time selection, session notes, skill tracking
 - **Data Flow**: User input → PracticeSessionViewModel → Core Data
 
+### Multi-Attempt Assignment Views
+
+#### **MultiAttemptStuntGroupView**
+- **Purpose**: Manage multi-attempt skills with stunt group assignments
+- **Features**: 
+  - Attempt count selection (1-10 attempts)
+  - Team performance tracking and analytics
+  - Individual attempt assignment to stunt groups
+  - Real-time assignment status indicators
+- **Data Flow**: Skill data → SkillViewModel → StuntGroupViewModel → Core Data
+- **Key Components**:
+  - Attempt count stepper
+  - Performance metrics display
+  - Assignment status warnings
+  - Individual attempt management
+
+#### **DynamicAttemptAssignmentView**
+- **Purpose**: Assign athletes to specific stunt positions for individual attempts
+- **Features**:
+  - Position-based athlete selection (Flyer, Spotter, Main Base, Side Base, Front Spot)
+  - Dynamic stunt group creation
+  - Real-time assignment summary
+  - Athlete conflict prevention
+- **Data Flow**: Attempt data → StuntGroupViewModel → Dynamic stunt group creation
+- **Key Components**:
+  - Position picker interface
+  - Assignment summary view
+  - Conflict resolution system
+  - Dynamic stunt group naming
+
 ## View State Management
 
 ### Loading States

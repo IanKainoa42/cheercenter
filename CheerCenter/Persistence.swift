@@ -79,7 +79,8 @@ struct PersistenceController {
         // Core Data loaded, checking for preset data
         
         // Delay the preset data creation significantly to avoid blocking startup
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2.0) { [container] in
+        // Use a longer delay to ensure app UI is fully loaded first
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5.0) { [container] in
             Self.createPresetDataIfNeeded(in: container)
         }
         container.viewContext.automaticallyMergesChangesFromParent = true

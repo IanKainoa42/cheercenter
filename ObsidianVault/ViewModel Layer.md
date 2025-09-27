@@ -117,19 +117,56 @@ BaseViewModel (Protocol)
 5. Validate routine completeness
 
 ### 5. **StuntGroupViewModel**
-**Purpose**: Manage stunt group operations
+**Purpose**: Manage stunt group operations with enhanced caching and dynamic creation
 **Key Features**:
-- Stunt group creation
+- Stunt group creation and management
 - Athlete role assignment
-- Skill group assignment
-- Group management
+- Dynamic stunt group creation for attempts
+- Intelligent caching system
+- Background data loading
+
+**Enhanced Properties**:
+```swift
+@Published var stuntGroups: [StuntGroup] = []
+@Published var athletes: [Athlete] = []
+@Published var isDataLoaded = false
+
+// Cache management
+private var lastTeamID: UUID?
+private var cacheTimestamp: Date?
+private let cacheValidityDuration: TimeInterval = 30
+```
+
+**Key Methods**:
+```swift
+func setTeam(_ team: Team) // Intelligent team switching with cache validation
+func refreshData() // Manual cache refresh
+func createDynamicStuntGroup(for skill: Skill, team: Team, ...) // Dynamic creation
+func createDynamicStuntGroupForAttempt(skill: Skill, attemptNumber: Int, ...) // Attempt-specific creation
+func getStuntGroups(for team: Team) -> [StuntGroup] // Cached data access
+func getAthletes(for team: Team) -> [Athlete] // Cached data access
+```
+
+**Caching Strategy**:
+- 30-second cache validity
+- Team-specific data isolation
+- Background loading for performance
+- Automatic cache invalidation
+- Parallel data fetching (stunt groups + athletes)
+
+**Dynamic Stunt Group Creation**:
+- Auto-generated names based on skill
+- Attempt-specific group creation
+- Background context operations
+- Automatic UI refresh
 
 **Data Flow**:
-1. User creates stunt group
-2. Assign athletes to roles
-3. Assign skills to group
-4. Update routine scoring
-5. Refresh UI
+1. Team selected → Check cache validity
+2. Load stunt groups and athletes in parallel
+3. Cache data with timestamp
+4. User creates/modifies stunt groups
+5. Dynamic creation for attempts
+6. Background save → UI refresh
 
 ### 6. **PracticeSessionViewModel**
 **Purpose**: Manage practice session tracking

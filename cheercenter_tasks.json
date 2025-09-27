@@ -8,7 +8,7 @@
       "description": "Finish implementing core features that are marked as 'coming soon' or incomplete",
       "priority": "critical",
       "category": "coreFeatures",
-      "status": "pending",
+      "status": "in_progress",
       "estimatedHours": 40,
       "tags": ["core", "features", "implementation"],
       "subtasks": [
@@ -152,7 +152,7 @@
       "description": "Complete performance monitoring and optimization",
       "priority": "high",
       "category": "technical",
-      "status": "in_progress",
+      "status": "completed",
       "estimatedHours": 24,
       "tags": ["performance", "optimization", "monitoring"],
       "subtasks": [
@@ -164,7 +164,41 @@
         "Performance metrics and reporting"
       ],
       "completed": [
-        "Fix duplicate skill ID warnings in ForEach loops (completed 2025-09-26)"
+        "Fix duplicate skill ID warnings in ForEach loops (completed 2025-09-26)",
+        "Implement BaseCoreDataService with background context operations (completed 2025-01-26)",
+        "Add TeamContextManager for centralized team validation (completed 2025-01-26)",
+        "Implement intelligent caching in StuntGroupViewModel (completed 2025-01-26)",
+        "Add parallel data loading for performance optimization (completed 2025-01-26)"
+      ]
+    },
+    {
+      "id": "multi-attempt-assignment",
+      "title": "Multi-Attempt Assignment System",
+      "description": "Implement multi-attempt skills with dynamic stunt group creation",
+      "priority": "high",
+      "category": "coreFeatures",
+      "status": "completed",
+      "estimatedHours": 32,
+      "tags": ["multi-attempt", "stunt-groups", "assignment", "dynamic-creation"],
+      "subtasks": [
+        "Create MultiAttemptStuntGroupView for attempt management",
+        "Implement DynamicAttemptAssignmentView for position assignment",
+        "Add dynamic stunt group creation in StuntGroupViewModel",
+        "Implement attempt count validation and status tracking",
+        "Add team performance analytics for multi-attempt skills",
+        "Create SkillAttempt Core Data entity",
+        "Implement background context operations for performance",
+        "Add real-time assignment status indicators"
+      ],
+      "completed": [
+        "MultiAttemptStuntGroupView with attempt count selector (completed 2025-01-26)",
+        "DynamicAttemptAssignmentView with position-based athlete selection (completed 2025-01-26)",
+        "Dynamic stunt group creation with auto-naming (completed 2025-01-26)",
+        "Enhanced StuntGroupViewModel with caching and background operations (completed 2025-01-26)",
+        "Team performance analytics integration (completed 2025-01-26)",
+        "SkillAttempt entity and Core Data relationships (completed 2025-01-26)",
+        "Assignment status validation and warning system (completed 2025-01-26)",
+        "Real-time UI updates and performance optimizations (completed 2025-01-26)"
       ]
     },
     {
@@ -220,14 +254,70 @@
         "API documentation",
         "Developer guides and best practices"
       ]
+    },
+    {
+      "id": "ui-polish-improvements",
+      "title": "UI Polish and User Experience Improvements",
+      "description": "Polish the user interface and improve overall user experience",
+      "priority": "medium",
+      "category": "userExperience",
+      "status": "pending",
+      "estimatedHours": 24,
+      "tags": ["ui", "polish", "ux", "design"],
+      "subtasks": [
+        "Improve visual consistency across all views",
+        "Add smooth animations and transitions",
+        "Enhance loading states and feedback",
+        "Improve error handling and user messaging",
+        "Add haptic feedback for better interaction",
+        "Optimize layout for different device sizes"
+      ]
+    },
+    {
+      "id": "data-validation-security",
+      "title": "Data Validation and Security Enhancements",
+      "description": "Implement comprehensive data validation and security measures",
+      "priority": "high",
+      "category": "technical",
+      "status": "pending",
+      "estimatedHours": 28,
+      "tags": ["security", "validation", "data-integrity"],
+      "subtasks": [
+        "Implement input validation for all forms",
+        "Add data encryption for sensitive information",
+        "Implement user authentication and authorization",
+        "Add audit logging for data changes",
+        "Implement backup and recovery procedures",
+        "Add data integrity checks and validation"
+      ]
+    },
+    {
+      "id": "gesture-system-optimization",
+      "title": "Gesture System Optimization",
+      "description": "Optimize and enhance the gesture management system for better performance",
+      "priority": "medium",
+      "category": "technical",
+      "status": "pending",
+      "estimatedHours": 16,
+      "tags": ["gestures", "performance", "optimization"],
+      "subtasks": [
+        "Optimize gesture recognition performance",
+        "Improve gesture conflict resolution",
+        "Add gesture customization options",
+        "Implement gesture accessibility features",
+        "Add gesture analytics and monitoring",
+        "Test gesture system across different devices"
+      ]
     }
   ],
   "summary": {
-    "totalTasks": 12,
-    "totalEstimatedHours": 388,
+    "totalTasks": 16,
+    "totalEstimatedHours": 508,
     "criticalPriority": 1,
-    "highPriority": 4,
-    "mediumPriority": 4,
-    "lowPriority": 3
+    "highPriority": 6,
+    "mediumPriority": 6,
+    "lowPriority": 3,
+    "completedTasks": 2,
+    "completedHours": 56
   }
 }

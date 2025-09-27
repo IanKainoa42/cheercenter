@@ -358,6 +358,84 @@ Task.detached(priority: .userInitiated) { [snapshots, teamSize] in
 - Clear state
 - Easy debugging
 
+## Recent Updates (2025-01-26)
+
+### New Service: TeamContextManager
+
+**Purpose**: Centralized team context validation and management
+**Pattern**: Singleton with environment integration
+**Key Features**:
+- Team context validation
+- Environment key integration
+- Team-scoped operation enforcement
+- Athlete filtering utilities
+
+**Key Properties**:
+```swift
+@Published private(set) var currentTeam: Team?
+@Published private(set) var isTeamContextValid: Bool
+```
+
+**Key Methods**:
+```swift
+func setCurrentTeam(_ team: Team?)
+func ensureTeamScopedOperation<T>(_ operation: @escaping (Team) -> T) -> T?
+func getTeamAthletes() -> FetchRequest<Athlete>
+func validateAthletesBelongToCurrentTeam(_ athletes: [Athlete]) -> Bool
+```
+
+**Environment Integration**:
+```swift
+struct TeamContextKey: @MainActor EnvironmentKey {
+    @MainActor static let defaultValue = TeamContextManager.shared
+}
+
+extension EnvironmentValues {
+    @MainActor
+    var teamContext: TeamContextManager {
+        get { self[TeamContextKey.self] }
+        set { self[TeamContextKey.self] = newValue }
+    }
+}
+```
+
+### Enhanced BaseCoreDataService
+
+**New Features**:
+- Team-specific fetch patterns with background processing
+- Routine-specific fetch patterns
+- Count operations for performance optimization
+- Enhanced error handling and loading state management
+
+**New Methods**:
+```swift
+func fetchForTeam<T: NSManagedObject>(entityName: String, team: Team, sortDescriptors: [NSSortDescriptor]) async throws -> [T]
+func fetchForTeamInBackground<T: NSManagedObject>(entityName: String, team: Team, sortDescriptors: [NSSortDescriptor]) async throws -> [T]
+func fetchForRoutine<T: NSManagedObject>(entityName: String, routine: Routine, sortDescriptors: [NSSortDescriptor]) async throws -> [T]
+func countForTeam(entityName: String, teamID: NSManagedObjectID) async throws -> Int
+func countForRoutine(entityName: String, routineID: NSManagedObjectID) async throws -> Int
+```
+
+**Performance Optimizations**:
+- Background context operations for heavy fetches
+- Cached fetch request builders
+- Optimized team and routine filtering
+- Memory-efficient object counting
+
+### Updated Service Communication Patterns
+
+**New Pattern**: Environment-based service access
+- Services accessible through SwiftUI environment
+- Type-safe service injection
+- Automatic service lifecycle management
+- Clean separation of concerns
+
+**Benefits**:
+- Reduced coupling between components
+- Easier testing and mocking
+- Better performance through lazy initialization
+- Cleaner architecture
+
 ## Related Topics
 - [[ViewModel Layer]] - How services are used by ViewModels
 - [[Data Models and Core Data]] - What data services manage

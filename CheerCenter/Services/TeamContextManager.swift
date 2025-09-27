@@ -55,9 +55,8 @@ class TeamContextManager: ObservableObject {
     }
 }
 
-@MainActor
-struct TeamContextKey: EnvironmentKey {
-    static let defaultValue = TeamContextManager.shared
+struct TeamContextKey: @MainActor EnvironmentKey {
+    @MainActor static let defaultValue = TeamContextManager.shared
 }
 
 extension EnvironmentValues {

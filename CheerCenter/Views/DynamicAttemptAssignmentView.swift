@@ -306,6 +306,11 @@ struct DynamicAttemptAssignmentView: View {
             frontSpot: athlete(for: selectedFrontSpotId),
             context: viewContext
         )
+        
+        // Refresh the view context to ensure UI updates
+        await MainActor.run {
+            viewContext.refreshAllObjects()
+        }
     }
 }
 

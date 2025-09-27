@@ -339,8 +339,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 
                 return stuntGroup
             },
-            onSuccess: { _ in
+            onSuccess: { (_: StuntGroup) in
                 self.refreshData() // Refresh cached data
+                // Also refresh the main view context to ensure UI updates
+                DispatchQueue.main.async {
+                    self.coreDataService.context.refreshAllObjects()
+                }
             }
         )
     }

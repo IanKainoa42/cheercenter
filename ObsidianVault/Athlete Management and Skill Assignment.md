@@ -271,6 +271,99 @@ UI Refresh
 3. **Optimize performance** with debouncing and caching
 4. **Maintain data consistency** across all related entities
 
+## Multi-Attempt Assignment System (2025-01-26)
+
+### Overview
+The app now supports multi-attempt skills where coaches can assign different stunt groups to individual attempts of the same skill. This is essential for complex routines where different athletes perform the same skill at different times.
+
+### Multi-Attempt Workflow
+
+#### **Skill Setup**
+1. Coach creates a skill with multiple attempts (1-10)
+2. System tracks attempt count vs. assigned stunt groups
+3. Real-time validation ensures all attempts have assignments
+
+#### **Attempt Assignment Process**
+1. **MultiAttemptStuntGroupView**: Main interface for managing attempts
+   - Attempt count selector with stepper control
+   - Team performance analytics display
+   - Assignment status indicators (complete/incomplete)
+   - Individual attempt management
+
+2. **DynamicAttemptAssignmentView**: Position-specific assignment
+   - Athlete selection for each stunt position
+   - Dynamic stunt group creation
+   - Conflict prevention (athletes can't be in multiple positions)
+   - Real-time assignment summary
+
+#### **Dynamic Stunt Group Creation**
+- **Auto-naming**: Groups named based on skill and attempt number
+- **Background Creation**: Stunt groups created in background context
+- **Automatic Assignment**: Groups automatically assigned to specific attempts
+- **UI Refresh**: Immediate UI updates after creation
+
+### Technical Implementation
+
+#### **Core Data Model Updates**
+```swift
+// SkillAttempt entity
+- attemptNumber: Int16
+- skill: Skill (relationship)
+- stuntGroup: StuntGroup (relationship)
+- isAssigned: Bool
+
+// Enhanced StuntGroup
+- Dynamic creation for attempts
+- Auto-generated names
+- Position-specific athlete assignments
+```
+
+#### **Assignment Logic**
+```swift
+// Multi-attempt validation
+private var assignedAttempts: Int {
+    attempts.filter { $0.isAssigned }.count
+}
+
+private var unassignedAttempts: Int {
+    attemptCount - assignedAttempts
+}
+```
+
+#### **Performance Optimizations**
+- Background context operations for stunt group creation
+- Cached athlete and stunt group data
+- Parallel data loading
+- Intelligent cache invalidation
+
+### User Experience Features
+
+#### **Visual Feedback**
+- **Assignment Status**: Clear indicators for complete/incomplete assignments
+- **Performance Metrics**: Team hit rate, total attempts, major faults
+- **Assignment Summary**: Real-time display of current assignments
+- **Warning System**: Alerts for incomplete assignments
+
+#### **Interaction Patterns**
+- **Stepper Control**: Easy attempt count adjustment
+- **Position Pickers**: Intuitive athlete selection interface
+- **Conflict Prevention**: Automatic athlete conflict detection
+- **Dynamic Updates**: Real-time UI refresh after changes
+
+### Integration with Scoring System
+
+#### **Scoring Impact**
+- Each attempt counts as separate skill performance
+- Multiple attempts increase difficulty scores
+- Team performance tracking across all attempts
+- Real-time scoring updates
+
+#### **Analytics Integration**
+- Team performance summaries
+- Historical attempt tracking
+- Performance trend analysis
+- Coaching guidance based on attempt success rates
+
 ## Future Enhancements
 
 ### Planned Features
@@ -278,13 +371,14 @@ UI Refresh
 - **Athlete Photos**: Profile pictures for better identification
 - **Skill History**: Track which athletes performed which skills over time
 - **Performance Analytics**: Individual athlete skill progression
-- **Role Management**: Assign specific roles (flyer, base, spotter) to athletes
+- **Advanced Role Management**: Enhanced role assignment with validation
 
 ### Technical Improvements
 - **Offline Sync**: Support for offline athlete management
-- **Conflict Resolution**: Handle concurrent assignment changes
-- **Audit Trail**: Track all assignment changes
-- **Advanced Filtering**: Filter athletes by skill level, role, etc.
+- **Conflict Resolution**: Enhanced concurrent assignment handling
+- **Audit Trail**: Track all assignment changes with timestamps
+- **Advanced Filtering**: Filter athletes by skill level, role, performance history
+- **Batch Operations**: Bulk assignment operations for efficiency
 
 ## Troubleshooting
 
