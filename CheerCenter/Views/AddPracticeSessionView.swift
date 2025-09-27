@@ -3,6 +3,34 @@ import CoreData
 
 // MARK: - Supporting Types
 
+enum AttendanceStatus: String, CaseIterable, Identifiable {
+    case present = "Present"
+    case missing = "Missing"
+    case injured = "Injured"
+
+    var id: String { rawValue }
+
+    var isAvailableForAttempt: Bool {
+        switch self {
+        case .present:
+            return true
+        case .missing, .injured:
+            return false
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .present:
+            return .green
+        case .missing:
+            return .orange
+        case .injured:
+            return .red
+        }
+    }
+}
+
 struct SkillPerformanceData: Identifiable {
     let id = UUID()
     let skill: Skill
@@ -34,6 +62,7 @@ struct AddPracticeSessionView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var showingScoringPreview = false
+    @State private var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
 
     private var saveDisabled: Bool {
         isLoading || skillPerformances.isEmpty
@@ -54,17 +83,44 @@ struct AddPracticeSessionView: View {
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
+    private var presentAthletes: [Athlete] {
+        teamAthletes.filter { attendanceStatuses[$0.objectID] ?? .present == .present }
+    }
+
+    private var attemptedSkillsBySection: [(name: String, skills: [Skill])] {
+        let sections = skillsBySection.compactMap { entry -> (String, [Skill])? in
+            let attempted = entry.value
+                .filter { skill in skillPerformances.contains { $0.skill.objectID == skill.objectID } }
+                .sorted { (lhs: Skill, rhs: Skill) in
+                    if lhs.sectionOrder != rhs.sectionOrder {
+                        return lhs.sectionOrder < rhs.sectionOrder
+                    }
+                    return (lhs.name ?? "") < (rhs.name ?? "")
+                }
+            return attempted.isEmpty ? nil : (entry.key, attempted)
+        }
+
+        return sections.sorted { (lhs: (name: String, skills: [Skill]), rhs: (name: String, skills: [Skill])) in
+            if lhs.skills.first?.sectionOrder != rhs.skills.first?.sectionOrder {
+                return (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
+            }
+            return lhs.name < rhs.name
+        }
+    }
+
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 20) {
                     if routine != nil {
                         sessionDetailsCard
-                        
+
+                        attendanceCard
+
                         if showingScoringPreview {
                             scoringPreviewCard
                         }
-                        
+
                         skillsPerformanceCard
                     } else {
                         noRoutineCard
@@ -95,7 +151,7 @@ struct AddPracticeSessionView: View {
                 }
             }
             .onAppear {
-                setupSkillPerformances()
+                initializeAttendanceStatuses()
                 scoringEngine.scoreRoutine(for: team)
             }
         }
@@ -190,23 +246,23 @@ struct AddPracticeSessionView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Skill Performance")
                 .font(.headline)
-            
-            Text("Tap skills to mark as miss, absent, or injured. Skills without marks are recorded as hits.")
+
+            Text("Attendance filters which skills were attempted. Log only deductions—unmarked skills are saved as hits.")
                 .font(.caption)
                 .foregroundColor(.secondary)
             
-            ForEach(Array(skillsBySection.keys.sorted()), id: \.self) { sectionName in
+            ForEach(attemptedSkillsBySection, id: \.name) { section in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(sectionName)
+                    Text(section.name)
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundColor(.primary)
-                    
-                    ForEach(skillsBySection[sectionName] ?? [], id: \.self) { skill in
+
+                    ForEach(section.skills, id: \.objectID) { skill in
                         SkillPerformanceRow(
                             skill: skill,
-                            performance: skillPerformances.first { $0.skill == skill },
-                            athletes: teamAthletes,
+                            performance: skillPerformances.first { $0.skill.objectID == skill.objectID },
+                            athletes: presentAthletes,
                             onUpdate: { updatedPerformance in
                                 updateSkillPerformance(updatedPerformance)
                             }
@@ -244,22 +300,103 @@ struct AddPracticeSessionView: View {
                 .fill(Color(UIColor.secondarySystemBackground))
         )
     }
-    
+
+    private var attendanceCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Attendance")
+                .font(.headline)
+
+            Text("Mark who is out so attempts only include the athletes on the floor.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            if teamAthletes.isEmpty {
+                Text("No athletes on this team yet.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            } else {
+                ForEach(teamAthletes, id: \.objectID) { athlete in
+                    AttendanceRow(
+                        athlete: athlete,
+                        status: attendanceStatuses[athlete.objectID] ?? .present,
+                        onStatusChange: { newStatus in
+                            attendanceStatuses[athlete.objectID] = newStatus
+                            setupSkillPerformances()
+                        }
+                    )
+                }
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(UIColor.secondarySystemBackground))
+        )
+    }
+
     private func setupSkillPerformances() {
         guard let routine = routine else { return }
         let skills = Array(routine.skills as? Set<Skill> ?? [])
-        skillPerformances = skills.map { SkillPerformanceData(skill: $0) }
+        let existing = Dictionary(uniqueKeysWithValues: skillPerformances.map { ($0.skill.objectID, $0) })
+
+        let attemptedSkills = skills
+            .filter { shouldAttemptSkill($0) }
+            .sorted { lhs, rhs in
+                if lhs.sectionOrder != rhs.sectionOrder {
+                    return lhs.sectionOrder < rhs.sectionOrder
+                }
+                return (lhs.name ?? "") < (rhs.name ?? "")
+            }
+
+        skillPerformances = attemptedSkills.map { skill in
+            existing[skill.objectID] ?? SkillPerformanceData(skill: skill)
+        }
     }
-    
+
     private func updateSkillPerformance(_ updatedPerformance: SkillPerformanceData) {
-        if let index = skillPerformances.firstIndex(where: { $0.skill == updatedPerformance.skill }) {
+        if let index = skillPerformances.firstIndex(where: { $0.skill.objectID == updatedPerformance.skill.objectID }) {
             skillPerformances[index] = updatedPerformance
         }
     }
-    
+
+    private func initializeAttendanceStatuses() {
+        var updated: [NSManagedObjectID: AttendanceStatus] = attendanceStatuses
+        for athlete in teamAthletes {
+            if updated[athlete.objectID] == nil {
+                updated[athlete.objectID] = .present
+            }
+        }
+        attendanceStatuses = updated
+        setupSkillPerformances()
+    }
+
+    private func shouldAttemptSkill(_ skill: Skill) -> Bool {
+        let assignedAthletes = Array(skill.athletes as? Set<Athlete> ?? [])
+        if !assignedAthletes.isEmpty {
+            return assignedAthletes.allSatisfy { athlete in
+                (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
+            }
+        }
+
+        if let stuntGroup = skill.stuntGroup {
+            let groupAthletes = stuntGroupMembers(stuntGroup)
+            if !groupAthletes.isEmpty {
+                return groupAthletes.allSatisfy { athlete in
+                    (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
+                }
+            }
+        }
+
+        return !presentAthletes.isEmpty
+    }
+
+    private func stuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
+        [stuntGroup.flyer, stuntGroup.mainBase, stuntGroup.sideBase, stuntGroup.frontSpot, stuntGroup.spotter].compactMap { $0 }
+    }
+
     private func saveSession() {
         guard routine != nil else { return }
-        
+
         isLoading = true
         errorMessage = nil
         
@@ -402,6 +539,36 @@ struct SkillPerformanceRow: View {
         updatedPerformance.deduction = localDeduction
         updatedPerformance.notes = localNotes
         onUpdate(updatedPerformance)
+    }
+}
+
+struct AttendanceRow: View {
+    let athlete: Athlete
+    let status: AttendanceStatus
+    let onStatusChange: (AttendanceStatus) -> Void
+
+    var body: some View {
+        HStack {
+            Text(athlete.name ?? "Unnamed Athlete")
+                .font(.body)
+                .accessibilityLabel(athlete.name ?? "Athlete")
+
+            Spacer()
+
+            Picker("Status", selection: Binding(
+                get: { status },
+                set: { newValue in onStatusChange(newValue) }
+            )) {
+                ForEach(AttendanceStatus.allCases) { option in
+                    Text(option.rawValue)
+                        .tag(option)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 220)
+            .tint(status.tint)
+        }
+        .padding(.vertical, 4)
     }
 }
 

@@ -59,22 +59,19 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                 session.team = teamInContext
                 session.routine = teamInContext.routine
 
-                // Create skill performance records
+                // Create skill performance records for every attempted skill
                 for performanceData in skillPerformances {
-                    // Only create records for non-hit performances or when there's an athlete assigned
-                    if performanceData.status != .hit || performanceData.athlete != nil {
-                        let skillPerformance = SkillPerformance(context: backgroundContext)
-                        skillPerformance.id = UUID()
-                        skillPerformance.status = performanceData.status.rawValue
-                        skillPerformance.deductionValue = performanceData.deduction
-                        skillPerformance.notes = performanceData.notes
-                        skillPerformance.skill = backgroundContext.object(with: performanceData.skill.objectID) as? Skill
-                        skillPerformance.athlete = performanceData.athlete != nil ? 
-                            backgroundContext.object(with: performanceData.athlete!.objectID) as? Athlete : nil
-                        skillPerformance.skillNameSnapshot = performanceData.skill.name
-                        skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
-                        skillPerformance.session = session
-                    }
+                    let skillPerformance = SkillPerformance(context: backgroundContext)
+                    skillPerformance.id = UUID()
+                    skillPerformance.status = performanceData.status.rawValue
+                    skillPerformance.deductionValue = max(performanceData.deduction, 0)
+                    skillPerformance.notes = performanceData.notes
+                    skillPerformance.skill = backgroundContext.object(with: performanceData.skill.objectID) as? Skill
+                    skillPerformance.athlete = performanceData.athlete != nil ?
+                        backgroundContext.object(with: performanceData.athlete!.objectID) as? Athlete : nil
+                    skillPerformance.skillNameSnapshot = performanceData.skill.name
+                    skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
+                    skillPerformance.session = session
                 }
 
                 return session
