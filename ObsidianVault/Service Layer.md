@@ -387,44 +387,61 @@ Task.detached(priority: .userInitiated) { [snapshots, teamSize] in
 
 ## Recent Updates (2025-01-26)
 
-### New Service: TeamContextManager
+### Unified Team Management Service
 
-**Purpose**: Centralized team context validation and management
+**Purpose**: Centralized team selection, context validation, and data management
 **Pattern**: Singleton with environment integration
 **Key Features**:
+- Team selection and caching
 - Team context validation
 - Environment key integration
 - Team-scoped operation enforcement
 - Athlete filtering utilities
+- Data loading and caching
 
 **Key Properties**:
 ```swift
-@Published private(set) var currentTeam: Team?
+@Published var selectedTeam: Team?
+@Published var isLoading: Bool
+@Published var errorMessage: String?
 @Published private(set) var isTeamContextValid: Bool
 ```
 
 **Key Methods**:
 ```swift
+// Team Selection
+func selectTeam(_ team: Team)
+func clearSelection()
+
+// Backward Compatibility (TeamContextManager API)
 func setCurrentTeam(_ team: Team?)
+var team: Team? { get }
+var currentTeam: Team? { get }
 func ensureTeamScopedOperation<T>(_ operation: @escaping (Team) -> T) -> T?
 func getTeamAthletes() -> FetchRequest<Athlete>
 func validateAthletesBelongToCurrentTeam(_ athletes: [Athlete]) -> Bool
+func clearTeamContext()
+
+// Data Caching
+var currentTeamData: TeamData? { get }
 ```
 
 **Environment Integration**:
 ```swift
 struct TeamContextKey: @MainActor EnvironmentKey {
-    @MainActor static let defaultValue = TeamContextManager.shared
+    @MainActor static let defaultValue = TeamSelectionService.shared
 }
 
 extension EnvironmentValues {
     @MainActor
-    var teamContext: TeamContextManager {
+    var teamContext: TeamSelectionService {
         get { self[TeamContextKey.self] }
         set { self[TeamContextKey.self] = newValue }
     }
 }
 ```
+
+**Note**: This service replaces both TeamSelectionService and TeamContextManager to eliminate duplicate state management.
 
 ### Enhanced BaseCoreDataService
 

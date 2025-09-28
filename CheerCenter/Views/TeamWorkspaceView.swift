@@ -29,6 +29,11 @@ struct TeamWorkspaceView: View {
         self.team = team
     }
 
+    private func handleSwitchTeam() {
+        selectionService.clearSelection()
+        dismiss()
+    }
+
     private var loadingMessage: String? {
         if selectionService.isLoading {
             return "Loading team…"
@@ -45,7 +50,8 @@ struct TeamWorkspaceView: View {
                 TeamOverviewTab(
                     team: team,
                     athleteCount: teamDataService.athleteCount,
-                    sessionCount: teamDataService.sessionCount
+                    sessionCount: teamDataService.sessionCount,
+                    onSwitchTeam: handleSwitchTeam
                 )
                 .tabItem {
                     Image(systemName: "house.fill")
@@ -54,7 +60,7 @@ struct TeamWorkspaceView: View {
                 .tag(TeamTab.overview)
 
                 LazyTab(isLoaded: loadedTabs.contains(.athletes)) {
-                    TeamAthletesTab(team: team)
+                    TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam)
                         .environmentObject(athleteViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Athletes")
@@ -70,7 +76,8 @@ struct TeamWorkspaceView: View {
                         team: team,
                         routine: team.routine,
                         routineViewModel: routineViewModel,
-                        skillViewModel: skillViewModel
+                        skillViewModel: skillViewModel,
+                        onSwitchTeam: handleSwitchTeam
                     )
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Routine")
@@ -82,7 +89,7 @@ struct TeamWorkspaceView: View {
                 .tag(TeamTab.routine)
 
                 LazyTab(isLoaded: loadedTabs.contains(.practice)) {
-                    PracticeTrackerView(team: team)
+                    PracticeTrackerView(team: team, onSwitchTeam: handleSwitchTeam)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Run-thrus")
                 }
@@ -102,8 +109,7 @@ struct TeamWorkspaceView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Switch Team") {
-                    selectionService.clearSelection()
-                    dismiss()
+                    handleSwitchTeam()
                 }
             }
         }
@@ -134,6 +140,7 @@ private struct RoutineTab: View {
     let routine: Routine?
     @ObservedObject var routineViewModel: RoutineViewModel
     @ObservedObject var skillViewModel: SkillViewModel
+    let onSwitchTeam: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -142,6 +149,15 @@ private struct RoutineTab: View {
                     .environmentObject(skillViewModel)
             } else {
                 noRoutineView
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button {
+                    onSwitchTeam()
+                } label: {
+                    Label("Switch Team", systemImage: "arrow.uturn.backward")
+                }
             }
         }
     }
@@ -187,6 +203,7 @@ private struct TeamOverviewTab: View {
     let team: Team
     let athleteCount: Int
     let sessionCount: Int
+    let onSwitchTeam: () -> Void
     @StateObject private var skillCountingService = SkillCountingService.shared
     @State private var skillCounts: [CategorySkillCount] = []
 
@@ -265,7 +282,7 @@ private struct TeamOverviewTab: View {
                                 )
                             }
                             
-                            NavigationLink(destination: PracticeTrackerView(team: team)) {
+                            NavigationLink(destination: PracticeTrackerView(team: team, onSwitchTeam: onSwitchTeam)) {
                                 QuickActionCardContent(
                                     title: "Practice Tracker",
                                     icon: "chart.bar.doc.horizontal",
@@ -316,6 +333,15 @@ private struct TeamOverviewTab: View {
             }
             .navigationTitle("Overview")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        onSwitchTeam()
+                    } label: {
+                        Label("Switch Team", systemImage: "arrow.uturn.backward")
+                    }
+                }
+            }
             .onAppear {
                 loadSkillCounts()
             }
@@ -335,13 +361,15 @@ private struct TeamOverviewTab: View {
 
 private struct TeamAthletesTab: View {
     let team: Team
+    let onSwitchTeam: () -> Void
     @EnvironmentObject var athleteViewModel: AthleteViewModel
     @State private var refreshTrigger = false
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
-    init(team: Team) {
+    init(team: Team, onSwitchTeam: @escaping () -> Void) {
         self.team = team
+        self.onSwitchTeam = onSwitchTeam
         // Optimize fetch request to avoid loading unnecessary relationships
         self._athletes = FetchRequest<Athlete>(
             sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
@@ -385,6 +413,13 @@ private struct TeamAthletesTab: View {
             .navigationTitle("Athletes (\(athletes.count))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        onSwitchTeam()
+                    } label: {
+                        Label("Switch Team", systemImage: "arrow.uturn.backward")
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Athlete") {
                         athleteViewModel.prepareForAddAthlete()

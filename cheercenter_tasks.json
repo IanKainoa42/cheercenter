@@ -166,7 +166,7 @@
       "completed": [
         "Fix duplicate skill ID warnings in ForEach loops (completed 2025-09-26)",
         "Implement BaseCoreDataService with background context operations (completed 2025-01-26)",
-        "Add TeamContextManager for centralized team validation (completed 2025-01-26)",
+        "Merge TeamContextManager and TeamSelectionService to eliminate duplicate state (completed 2025-01-26)",
         "Implement intelligent caching in StuntGroupViewModel (completed 2025-01-26)",
         "Add parallel data loading for performance optimization (completed 2025-01-26)"
       ]

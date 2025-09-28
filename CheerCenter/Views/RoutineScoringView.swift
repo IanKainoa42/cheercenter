@@ -6,9 +6,11 @@ struct RoutineScoringView: View {
     let team: Team
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
+    @StateObject private var selectionService = TeamSelectionService.shared
+    @State private var currentTeamID: NSManagedObjectID?
     
     private var teamSize: Int {
-        return team.athletes?.count ?? 12
+        return selectionService.selectedTeam?.athletes?.count ?? team.athletes?.count ?? 12
     }
     
     var body: some View {
@@ -33,10 +35,16 @@ struct RoutineScoringView: View {
             }
             .navigationTitle("Routine Scoring")
             .onAppear {
-                scoringEngine.scoreRoutine(for: team)
+                refreshScoringForCurrentTeam()
+            }
+            .onChange(of: team.objectID) { _ in
+                refreshScoringForCurrentTeam()
+            }
+            .onChange(of: selectionService.selectedTeam?.objectID) { _ in
+                refreshScoringForCurrentTeam()
             }
             .refreshable {
-                scoringEngine.scoreRoutine(for: team)
+                refreshScoringForCurrentTeam()
             }
         } else {
             VStack(spacing: 20) {
@@ -49,6 +57,19 @@ struct RoutineScoringView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle("Routine Scoring")
+        }
+    }
+    
+    private func refreshScoringForCurrentTeam() {
+        // Use the currently selected team from the selection service to ensure consistency
+        guard let currentTeam = selectionService.selectedTeam else {
+            return
+        }
+        
+        // Only refresh if the team has actually changed
+        if currentTeamID != currentTeam.objectID {
+            currentTeamID = currentTeam.objectID
+            scoringEngine.scoreRoutine(for: currentTeam)
         }
     }
 }

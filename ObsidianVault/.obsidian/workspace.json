@@ -11,10 +11,14 @@
             "id": "d25ad3564f4f3f41",
             "type": "leaf",
             "state": {
-              "type": "graph",
-              "state": {},
-              "icon": "lucide-git-fork",
-              "title": "Graph view"
+              "type": "markdown",
+              "state": {
+                "file": "Navigation Flow.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Navigation Flow"
             }
           }
         ]
@@ -74,8 +78,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "right": {
     "id": "aad681a8f2f397c7",
@@ -91,6 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
+                "file": "Navigation Flow.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -100,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks"
+              "title": "Backlinks for Navigation Flow"
             }
           },
           {
@@ -167,6 +171,7 @@
   },
   "active": "d25ad3564f4f3f41",
   "lastOpenFiles": [
+    "Data Flow Patterns.md",
     "Entity Relationships - Visual Overview.md",
     "Entity Relationship Diagram.md",
     "Skill Counting Logic.md",
@@ -179,7 +184,6 @@
     "Scoring Engine.md",
     "Navigation Flow.md",
     "Data Models and Core Data.md",
-    "Data Flow Patterns.md",
     "Deductions.md",
     "Deductions.pdf",
     "View Layer Architecture.md",

@@ -3,6 +3,7 @@ import CoreData
 
 struct PracticeTrackerView: View {
     let team: Team
+    let onSwitchTeam: (() -> Void)?
     @Environment(\.managedObjectContext) private var viewContext
     @StateObject private var viewModel = PracticeSessionViewModel()
     @FetchRequest private var sessions: FetchedResults<PracticeSession>
@@ -19,8 +20,9 @@ struct PracticeTrackerView: View {
     @State private var lastSessionCount = 0
     @State private var isCalculating = false
 
-    init(team: Team) {
+    init(team: Team, onSwitchTeam: (() -> Void)? = nil) {
         self.team = team
+        self.onSwitchTeam = onSwitchTeam
         _sessions = FetchRequest(
             sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
             predicate: NSPredicate(format: "team == %@", team)
@@ -110,6 +112,15 @@ struct PracticeTrackerView: View {
             .listStyle(.insetGrouped)
             .navigationTitle("Run-thrus")
             .toolbar {
+                if let onSwitchTeam {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button {
+                            onSwitchTeam()
+                        } label: {
+                            Label("Switch Team", systemImage: "arrow.uturn.backward")
+                        }
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         viewModel.prepareForNewSession()

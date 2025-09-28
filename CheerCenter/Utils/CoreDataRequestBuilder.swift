@@ -117,12 +117,12 @@ struct CoreDataRequestBuilder {
     
     // MARK: - Team Filtering Utilities
     
-    /// Validates that a view is properly filtering by team
+    /// Validates that athletes belong to the expected team (production method)
     /// - Parameters:
     ///   - athletes: The fetched athletes
     ///   - expectedTeam: The expected team
     /// - Returns: True if all athletes belong to the expected team
-    static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
+    static func validateAthletesBelongToTeam(athletes: [Athlete], expectedTeam: Team?) -> Bool {
         guard let expectedTeam = expectedTeam else {
             return athletes.isEmpty
         }
@@ -131,6 +131,17 @@ struct CoreDataRequestBuilder {
             athlete.team?.objectID == expectedTeam.objectID
         }
     }
+    
+    #if DEBUG
+    /// Validates that a view is properly filtering by team (debug-only)
+    /// - Parameters:
+    ///   - athletes: The fetched athletes
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all athletes belong to the expected team
+    static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
+        return validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
+    }
+    #endif
     
     /// Gets the team from various skill contexts
     /// - Parameter skill: The skill to extract team from
