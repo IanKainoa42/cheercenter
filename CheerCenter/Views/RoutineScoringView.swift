@@ -34,13 +34,16 @@ struct RoutineScoringView: View {
                 .environmentObject(scoringEngine)
             }
             .navigationTitle("Routine Scoring")
-            .onAppear {
+            .task {
+                // Initial load and whenever the view appears
                 refreshScoringForCurrentTeam()
             }
-            .onChange(of: team.objectID) { _ in
+            .task(id: team.objectID) {
+                // Recompute when the injected team changes
                 refreshScoringForCurrentTeam()
             }
-            .onChange(of: selectionService.selectedTeam?.objectID) { _ in
+            .task(id: selectionService.selectedTeam?.objectID) {
+                // Recompute when the selected team changes
                 refreshScoringForCurrentTeam()
             }
             .refreshable {

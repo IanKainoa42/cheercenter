@@ -104,6 +104,9 @@ struct FlexibleRoutineView: View {
             }
         )
         .environmentObject(skillViewModel)
+        .contextMenu {
+            SectionMoveMenu(skill: skill, availableSections: sectionOrder, onMove: moveSkillToSection)
+        }
     }
     
     private func toggleSkillSelection(_ skill: Skill) {
@@ -256,6 +259,17 @@ struct FlexibleRoutineView: View {
         for index in indexSet {
             let skill = sectionSkills[index]
             skillViewModel.deleteSkill(skill, context: viewContext)
+        }
+    }
+    
+    private func moveSkillToSection(_ skill: Skill, to sectionNumber: Int16) {
+        skill.sectionOrder = sectionNumber
+        
+        do {
+            try viewContext.save()
+            refreshView()
+        } catch {
+            print("Error moving skill to section: \(error)")
         }
     }
     
@@ -1193,6 +1207,24 @@ struct EnhancedSkillRowView: View {
             return .red
         default:
             return .gray
+        }
+    }
+}
+
+struct SectionMoveMenu: View {
+    let skill: Skill
+    let availableSections: [Int16]
+    let onMove: (Skill, Int16) -> Void
+    
+    var body: some View {
+        Menu("Move to Section") {
+            ForEach(availableSections, id: \.self) { sectionNumber in
+                if sectionNumber != skill.sectionOrder {
+                    Button("Section \(sectionNumber)") {
+                        onMove(skill, sectionNumber)
+                    }
+                }
+            }
         }
     }
 }

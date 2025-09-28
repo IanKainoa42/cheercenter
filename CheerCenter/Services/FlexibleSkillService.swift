@@ -80,6 +80,17 @@ class FlexibleSkillService: BaseCoreDataService {
         }
     }
     
+    /// Move a skill to a different numbered section
+    func moveSkill(_ skill: Skill, toSectionNumber sectionNumber: Int16) {
+        do {
+            try updateEntity(skill) { skill in
+                skill.sectionOrder = sectionNumber
+            }
+        } catch {
+            setError("Failed to move skill: \(error.localizedDescription)")
+        }
+    }
+    
     /// Reorder sections by updating sectionOrder values
     func reorderSections(in routine: Routine, newOrder: [String]) {
         guard let skills = routine.skills as? Set<Skill> else { return }

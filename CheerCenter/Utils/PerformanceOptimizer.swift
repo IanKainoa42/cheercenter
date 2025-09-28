@@ -11,6 +11,7 @@ class PerformanceOptimizer: ObservableObject {
     @Published private(set) var lastOperationTime: TimeInterval = 0
     
     private let baseService: BaseCoreDataService
+    private let debouncer = Debouncer(delay: 0.1)
     
     private init() {
         self.baseService = BaseCoreDataService()
@@ -52,16 +53,20 @@ class PerformanceOptimizer: ObservableObject {
     
     /// Debounce UI updates to prevent excessive re-renders
     func debounceUpdate(delay: TimeInterval = 0.1, action: @escaping () -> Void) {
-        // Cancel any existing timer
-        debounceTimer?.invalidate()
-        
-        // Create new timer
-        debounceTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
-            action()
+        // Use unified debouncer for consistency
+        if delay != debouncer.delay {
+            // Create temporary debouncer for custom delay
+            let customDebouncer = Debouncer(delay: delay)
+            customDebouncer.debounce(action)
+        } else {
+            debouncer.debounce(action)
         }
     }
     
-    private var debounceTimer: Timer?
+    /// Cancel any pending debounced updates
+    func cancelDebounce() {
+        debouncer.cancel()
+    }
 }
 
 /// Performance monitoring for debugging
@@ -85,6 +90,7 @@ struct PerformanceMonitor {
 
 
 /// Lazy loading wrapper for expensive data
+@MainActor
 @propertyWrapper
 struct LazyLoaded<T> {
     private var _value: T?

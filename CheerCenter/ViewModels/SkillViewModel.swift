@@ -287,6 +287,13 @@ class SkillViewModel: BaseViewModelImpl {
                         skill.addToStuntGroups(stuntGroup)
                     }
                     return true
+                },
+                onSuccess: { _ in
+                    // Refresh the main context to ensure UI updates
+                    Task { @MainActor in
+                        context.refreshAllObjects()
+                        self.notifyAssignmentChange()
+                    }
                 }
             )
         }
@@ -303,6 +310,13 @@ class SkillViewModel: BaseViewModelImpl {
                         skill.removeFromStuntGroups(stuntGroup)
                     }
                     return true
+                },
+                onSuccess: { _ in
+                    // Refresh the main context to ensure UI updates
+                    Task { @MainActor in
+                        context.refreshAllObjects()
+                        self.notifyAssignmentChange()
+                    }
                 }
             )
         }
@@ -389,6 +403,13 @@ class SkillViewModel: BaseViewModelImpl {
                         }
                     }
                     return true
+                },
+                onSuccess: { _ in
+                    // Refresh the main context to ensure UI updates
+                    Task { @MainActor in
+                        context.refreshAllObjects()
+                        self.notifyAssignmentChange()
+                    }
                 }
             )
         }

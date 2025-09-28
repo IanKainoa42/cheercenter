@@ -36,6 +36,8 @@ class BackgroundContextPool: ObservableObject {
                 let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
                 context.persistentStoreCoordinator = coordinator
                 context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+                // Enable automatic merging from parent context
+                context.automaticallyMergesChangesFromParent = true
                 inUseContexts.insert(ObjectIdentifier(context))
                 return context
             }
@@ -44,6 +46,8 @@ class BackgroundContextPool: ObservableObject {
             let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
             context.persistentStoreCoordinator = coordinator
             context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+            // Enable automatic merging from parent context
+            context.automaticallyMergesChangesFromParent = true
             return context
         }
     }
@@ -109,6 +113,15 @@ class BackgroundContextPool: ObservableObject {
                 do {
                     let result = try operation(context)
                     try context.save()
+                    
+                    // Post notification on main thread to refresh main context
+                    DispatchQueue.main.async {
+                        NotificationCenter.default.post(
+                            name: .NSManagedObjectContextDidSave,
+                            object: context
+                        )
+                    }
+                    
                     continuation.resume(returning: result)
                 } catch {
                     continuation.resume(throwing: error)

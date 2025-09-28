@@ -11,6 +11,8 @@ struct EditSkillView: View {
     @State private var selectedSkill: OfficialSkill?
     @State private var availableSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = false
+    @State private var showingQuantityEditor = false
+    @State private var attemptCount: Int = 1
     
     private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
     
@@ -18,6 +20,56 @@ struct EditSkillView: View {
         // Get team level from the skill's routine's team
         guard let team = skill.routine?.team else { return 1 } // Default to level 1
         return Int(team.level)
+    }
+    
+    private var skillType: SkillType {
+        let sectionName = skill.sectionName?.lowercased() ?? ""
+        if sectionName.contains("tumbling") || sectionName.contains("jump") {
+            return .individual
+        } else if sectionName.contains("stunt") || sectionName.contains("toss") {
+            return .group
+        } else {
+            return .individual // Default to individual
+        }
+    }
+    
+    private var currentQuantity: Int {
+        switch skillType {
+        case .individual:
+            return skill.athletes?.count ?? 0
+        case .group:
+            return skill.stuntGroups?.count ?? 0
+        case .multiAttempt:
+            return Int(skill.attemptCount)
+        }
+    }
+    
+    enum SkillType {
+        case individual
+        case group
+        case multiAttempt
+    }
+    
+    private var quantityLabel: String {
+        switch skillType {
+        case .individual:
+            return "Athletes Assigned"
+        case .group:
+            return "Stunt Groups"
+        case .multiAttempt:
+            return "Attempts"
+        }
+    }
+    
+    private var quantityUnit: String {
+        switch skillType {
+        case .individual:
+            return "athletes"
+        case .group:
+            return "groups"
+        case .multiAttempt:
+            return "attempts"
+        }
     }
     
     private static func getDefaultCategory(for sectionName: String?) -> String {
@@ -137,6 +189,57 @@ struct EditSkillView: View {
                 .cornerRadius(12)
                 .padding(.horizontal)
                 
+                // Quantity Editing Section
+                VStack(spacing: 12) {
+                    HStack {
+                        Text("Skill Quantity")
+                            .font(.headline)
+                            .foregroundColor(.secondary)
+                        
+                        Spacer()
+                        
+                        Button("Edit Quantity") {
+                            attemptCount = Int(skill.attemptCount)
+                            showingQuantityEditor = true
+                        }
+                        .font(.caption)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.blue.opacity(0.1))
+                        .foregroundColor(.blue)
+                        .cornerRadius(8)
+                    }
+                    
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(quantityLabel)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            
+                            Text("Current: \(currentQuantity)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        
+                        Spacer()
+                        
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text("\(currentQuantity)")
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(.blue)
+                            
+                            Text(quantityUnit)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .padding()
+                .background(Color.blue.opacity(0.05))
+                .cornerRadius(12)
+                .padding(.horizontal)
+                
                 Divider()
                     .padding(.vertical, 8)
                 
@@ -212,6 +315,17 @@ struct EditSkillView: View {
         .sheet(item: $selectedSkill) { officialSkill in
             SkillReplacementConfirmationView(skill: officialSkill, currentSkill: skill) {
                 dismiss()
+            }
+            .environmentObject(skillViewModel)
+        }
+        .sheet(isPresented: $showingQuantityEditor) {
+            SkillQuantityEditorView(
+                skill: skill,
+                skillType: skillType,
+                currentQuantity: currentQuantity,
+                attemptCount: $attemptCount
+            ) {
+                showingQuantityEditor = false
             }
             .environmentObject(skillViewModel)
         }
@@ -304,6 +418,206 @@ struct SkillReplacementConfirmationView: View {
                 }
             })
         }
+    }
+}
+
+struct SkillQuantityEditorView: View {
+    let skill: Skill
+    let skillType: EditSkillView.SkillType
+    let currentQuantity: Int
+    @Binding var attemptCount: Int
+    let onDismiss: () -> Void
+    
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var newQuantity: Int = 1
+    @State private var isLoading = false
+    
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 24) {
+                // Header
+                VStack(spacing: 8) {
+                    Text("Edit Skill Quantity")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                    
+                    Text(skill.name ?? "Unknown Skill")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                }
+                
+                // Current Quantity Display
+                VStack(spacing: 12) {
+                    Text("Current Quantity")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                    
+                    Text("\(currentQuantity)")
+                        .font(.system(size: 48, weight: .bold))
+                        .foregroundColor(.blue)
+                    
+                    Text(quantityUnit)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                .padding()
+                .background(Color.blue.opacity(0.1))
+                .cornerRadius(12)
+                
+                // Quantity Editor
+                VStack(spacing: 16) {
+                    Text("New Quantity")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                    
+                    if skillType == .multiAttempt {
+                        // Stepper for multi-attempt skills
+                        VStack(spacing: 8) {
+                            HStack {
+                                Button("-") {
+                                    if newQuantity > 1 {
+                                        newQuantity -= 1
+                                    }
+                                }
+                                .buttonStyle(QuantityButtonStyle())
+                                
+                                Text("\(newQuantity)")
+                                    .font(.title)
+                                    .fontWeight(.bold)
+                                    .frame(minWidth: 60)
+                                
+                                Button("+") {
+                                    if newQuantity < 10 {
+                                        newQuantity += 1
+                                    }
+                                }
+                                .buttonStyle(QuantityButtonStyle())
+                            }
+                            
+                            Text("Range: 1-10 attempts")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    } else {
+                        // Info text for individual/group skills
+                        VStack(spacing: 8) {
+                            Text("For \(skillType == .individual ? "individual" : "group") skills, quantity is managed by athlete or stunt group assignments.")
+                                .font(.body)
+                                .multilineTextAlignment(.center)
+                                .foregroundColor(.secondary)
+                            
+                            Text("Use the skill assignment view to add or remove \(quantityUnit).")
+                                .font(.caption)
+                                .multilineTextAlignment(.center)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding()
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(8)
+                    }
+                }
+                
+                Spacer()
+                
+                // Action Buttons
+                VStack(spacing: 12) {
+                    if skillType == .multiAttempt {
+                        Button("Update Attempt Count") {
+                            updateAttemptCount()
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(isLoading)
+                    }
+                    
+                    Button("Close") {
+                        onDismiss()
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+            }
+            .padding()
+            .navigationTitle("Edit Quantity")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .onAppear {
+            newQuantity = skillType == .multiAttempt ? Int(skill.attemptCount) : currentQuantity
+        }
+    }
+    
+    private var quantityUnit: String {
+        switch skillType {
+        case .individual:
+            return "athletes"
+        case .group:
+            return "stunt groups"
+        case .multiAttempt:
+            return "attempts"
+        }
+    }
+    
+    private func updateAttemptCount() {
+        guard skillType == .multiAttempt else { return }
+        
+        isLoading = true
+        
+        Task {
+            await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            
+            await MainActor.run {
+                isLoading = false
+                onDismiss()
+            }
+        }
+    }
+}
+
+// MARK: - Button Styles
+
+struct QuantityButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.title2)
+            .fontWeight(.bold)
+            .foregroundColor(.white)
+            .frame(width: 44, height: 44)
+            .background(Color.blue)
+            .cornerRadius(22)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+    }
+}
+
+struct PrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(Color.blue)
+            .cornerRadius(12)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+    }
+}
+
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundColor(.blue)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(Color.blue.opacity(0.1))
+            .cornerRadius(12)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
     }
 }
 

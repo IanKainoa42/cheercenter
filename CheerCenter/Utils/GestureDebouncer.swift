@@ -2,71 +2,34 @@ import Foundation
 import SwiftUI
 
 /// Utility class for debouncing UI updates in gesture handlers to prevent performance issues
+/// This is now a wrapper around the unified Debouncer class
 @MainActor
 class GestureDebouncer: ObservableObject {
-    private var workItem: DispatchWorkItem?
-    private let delay: TimeInterval
-    private var lastExecutionTime: Date = Date.distantPast
-    private let minimumInterval: TimeInterval = 0.05 // 50ms minimum between executions
+    private let debouncer: Debouncer
     
     init(delay: TimeInterval = 0.1) {
-        self.delay = delay
+        self.debouncer = Debouncer(delay: delay, minimumInterval: 0.05) // 50ms minimum between executions
     }
     
     /// Debounce a UI update operation with conflict prevention
     /// - Parameter operation: The UI update operation to debounce
     func debounce(_ operation: @escaping () -> Void) {
-        // Prevent rapid-fire executions
-        let now = Date()
-        if now.timeIntervalSince(lastExecutionTime) < minimumInterval {
-            return
-        }
-        
-        // Cancel any existing work item
-        workItem?.cancel()
-        
-        // Create new work item with timeout protection
-        workItem = DispatchWorkItem { [weak self] in
-            self?.lastExecutionTime = Date()
-            operation()
-        }
-        
-        // Schedule the work item with delay
-        if let workItem = workItem {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
-        }
+        debouncer.debounce(operation)
     }
     
     /// Cancel any pending debounced operations
     func cancel() {
-        workItem?.cancel()
-        workItem = nil
+        debouncer.cancel()
     }
     
     /// Execute immediately without debouncing (for critical operations)
     /// - Parameter operation: The operation to execute immediately
     func executeImmediately(_ operation: @escaping () -> Void) {
-        cancel()
-        lastExecutionTime = Date()
-        operation()
+        debouncer.executeImmediately(operation)
     }
 }
 
-/// View modifier for debouncing gesture operations
-struct DebouncedGestureModifier: ViewModifier {
-    @StateObject private var debouncer = GestureDebouncer()
-    let delay: TimeInterval
-    let operation: () -> Void
-    
-    func body(content: Content) -> some View {
-        content
-            .onTapGesture {
-                debouncer.debounce(operation)
-            }
-    }
-}
-
-// Note: debouncedTapGesture extension is defined in GestureConfiguration.swift
+// Note: DebouncedGestureModifier and debouncedTapGesture extension are now defined in Debouncer.swift
 
 /// High-performance gesture handler that avoids blocking the main thread
 struct HighPerformanceGestureHandler {

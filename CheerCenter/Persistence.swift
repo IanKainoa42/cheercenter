@@ -83,7 +83,27 @@ struct PersistenceController {
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5.0) { [container] in
             Self.createPresetDataIfNeeded(in: container)
         }
+        
+        // Configure main context for automatic merging
         container.viewContext.automaticallyMergesChangesFromParent = true
+        container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        // Set up notification observer to merge changes from background contexts
+        NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextDidSave,
+            object: nil,
+            queue: .main
+        ) { [weak container] notification in
+            guard let container = container,
+                  let context = notification.object as? NSManagedObjectContext,
+                  context != container.viewContext,
+                  context.persistentStoreCoordinator == container.viewContext.persistentStoreCoordinator else {
+                return
+            }
+            
+            // Merge changes from background context into main context
+            container.viewContext.mergeChanges(fromContextDidSave: notification)
+        }
     }
     
     private func loadPersistentStoreWithErrorHandling() {
