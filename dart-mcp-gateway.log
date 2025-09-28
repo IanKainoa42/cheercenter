@@ -1,0 +1,18 @@
+- Reading configuration...
+  - Reading catalog from [docker-mcp.yaml]
+  - Reading config from config.yaml
+  - Reading tools from tools.yaml
+  - Reading secrets [dart.token]
+- Configuration read in 266.383542ms
+- Using images:
+  - mcp/dart@sha256:4f659b1a51ca3367c42022d179c303770525d4aa8027165c9bd1154f274751c6
+> Images pulled in 28.232125ms
+- Those servers are enabled: dart
+- Listing MCP tools...
+  - Running mcp/dart with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=dart -l docker-mcp-transport=stdio -e DART_TOKEN -e DART_HOST]
+  > dart: (16 tools) (3 prompts) (3 resourceTemplates)
+> 16 tools listed in 338.886125ms
+- Watching for configuration updates...
+> Initialized in 634.144625ms
+> Start stdio server
+> Stop watching for updates
