@@ -1,0 +1,6 @@
+{
+  "cheercenter-mcp": {
+    "command": "node",
+    "args": ["/Users/ianrichardson/Projects/CheerCenter/mcp-server/index.js"]
+  }
+}
