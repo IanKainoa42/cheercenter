@@ -178,7 +178,7 @@ struct PracticeTrackerView: View {
         // Capture sessions array to avoid accessing @FetchRequest from background thread
         let sessionArray = Array(sessions)
         
-        DispatchQueue.global(qos: .userInitiated).async {
+        Task {
             // Perform the expensive aggregation on background thread
             let records = sessionArray.flatMap { $0.performanceRecords() }
             let calculatedTotals = PracticeAnalytics.totals(for: records)
@@ -192,7 +192,7 @@ struct PracticeTrackerView: View {
                 .prefix(3)
                 .map { $0 }
             
-            DispatchQueue.main.async {
+            await MainActor.run {
                 self.cachedTotals = calculatedTotals
                 self.cachedTopSkillIssues = calculatedTopSkillIssues
                 self.cachedAthleteLoads = calculatedAthleteLoads
@@ -354,12 +354,12 @@ private struct PracticeSessionRow: View {
         guard !isLoading else { return }
         isLoading = true
         
-        DispatchQueue.global(qos: .utility).async {
+        Task {
             let records = session.performanceRecords()
             let calculatedTotals = PracticeAnalytics.totals(for: records)
             let calculatedWorstSkill = PracticeAnalytics.summariesBySkill(for: records).first
             
-            DispatchQueue.main.async {
+            await MainActor.run {
                 self.cachedTotals = calculatedTotals
                 self.cachedWorstSkill = calculatedWorstSkill
                 self.isLoading = false

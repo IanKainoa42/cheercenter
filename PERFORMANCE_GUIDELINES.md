@@ -20,6 +20,42 @@ This document provides guidelines for maintaining optimal performance in the Che
 - **Perform heavy computations on the main thread**
 - **Load large datasets without pagination**
 
+## Concurrency Model
+
+### ✅ DO:
+- **Use async/await** for all background operations
+- **Use BaseCoreDataService.performInBackground** for Core Data operations
+- **Use MainActor.run** for UI updates from background tasks
+- **Use Task** to create async contexts from synchronous code
+- **Handle errors properly** with try/catch in async contexts
+
+### ❌ DON'T:
+- **Mix DispatchQueue and async/await** - use one consistent pattern
+- **Use DispatchQueue.main.async** in async contexts - use MainActor.run instead
+- **Block the main thread** with synchronous operations
+- **Forget to handle errors** in async operations
+
+### Async/Await Patterns
+```swift
+// ✅ Good: Use async/await with proper error handling
+Task {
+    do {
+        let result = try await someAsyncOperation()
+        await MainActor.run {
+            // Update UI
+        }
+    } catch {
+        print("Error: \(error)")
+    }
+}
+
+// ✅ Good: Use BaseCoreDataService for Core Data operations
+let data = try await baseService.performInBackground { context in
+    // Core Data operations
+    return someResult
+}
+```
+
 ## Data Loading Patterns
 
 ### Core Data Best Practices
@@ -117,11 +153,19 @@ let result = PerformanceMonitor.measureTime({
     // Your operation here
 }, label: "Data Loading")
 
-// Use performance optimizer for heavy operations
-PerformanceOptimizer.shared.performHeavyOperation(
-    operation: { /* heavy work */ },
-    completion: { result in /* update UI */ }
-)
+// Use performance optimizer for heavy operations (async/await)
+Task {
+    do {
+        let result = try await PerformanceOptimizer.shared.performHeavyOperation {
+            // heavy work
+        }
+        await MainActor.run {
+            // update UI with result
+        }
+    } catch {
+        print("Error: \(error)")
+    }
+}
 ```
 
 ### Debugging Performance

@@ -353,13 +353,10 @@ class AthleteAnalyticsEngine: ObservableObject {
                 }
                 
                 do {
-                    let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-                    backgroundContext.parent = self.context
-                    
                     let athleteObjectID = athlete.objectID
                     let teamObjectID = team.objectID
                     
-                    let profile = try await backgroundContext.perform {
+                    let profile = try await BackgroundContextPool.shared.performWithBackgroundContext { backgroundContext in
                         guard let athleteInContext = backgroundContext.object(with: athleteObjectID) as? Athlete,
                               let teamInContext = backgroundContext.object(with: teamObjectID) as? Team else {
                             throw NSError(domain: "Analytics", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to resolve athlete context"])

@@ -10,45 +10,43 @@ class PerformanceOptimizer: ObservableObject {
     @Published private(set) var isPerformingHeavyOperation = false
     @Published private(set) var lastOperationTime: TimeInterval = 0
     
-    private init() {}
+    private let baseService: BaseCoreDataService
+    
+    private init() {
+        self.baseService = BaseCoreDataService()
+    }
     
     /// Execute a heavy operation on background thread with UI updates on main thread
+    /// This is now a thin wrapper around BaseCoreDataService.performInBackground
     func performHeavyOperation<T>(
-        operation: @escaping () -> T,
-        completion: @escaping (T) -> Void
-    ) {
-        guard !isPerformingHeavyOperation else { return }
+        operation: @escaping () throws -> T
+    ) async throws -> T {
+        guard !isPerformingHeavyOperation else { 
+            throw NSError(domain: "PerformanceOptimizer", code: 1, userInfo: [NSLocalizedDescriptionKey: "Heavy operation already in progress"])
+        }
         
         isPerformingHeavyOperation = true
         let startTime = Date()
         
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result = operation()
-            let operationTime = Date().timeIntervalSince(startTime)
-            
-            DispatchQueue.main.async {
-                self?.isPerformingHeavyOperation = false
-                self?.lastOperationTime = operationTime
-                completion(result)
-            }
+        defer {
+            isPerformingHeavyOperation = false
+            lastOperationTime = Date().timeIntervalSince(startTime)
+        }
+        
+        // Use BaseCoreDataService's performInBackground for consistency
+        return try await baseService.performInBackground { _ in
+            try operation()
         }
     }
     
     /// Execute Core Data operation on background context
+    /// This is now a thin wrapper around BaseCoreDataService.performInBackground
     func performCoreDataOperation<T>(
         context: NSManagedObjectContext,
-        operation: @escaping (NSManagedObjectContext) -> T,
-        completion: @escaping (T) -> Void
-    ) {
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.parent = context
-        
-        backgroundContext.perform {
-            let result = operation(backgroundContext)
-            
-            DispatchQueue.main.async {
-                completion(result)
-            }
+        operation: @escaping (NSManagedObjectContext) throws -> T
+    ) async throws -> T {
+        return try await baseService.performInBackground { backgroundContext in
+            try operation(backgroundContext)
         }
     }
     
@@ -85,24 +83,6 @@ struct PerformanceMonitor {
     }
 }
 
-/// Optimized FetchRequest builder
-struct OptimizedFetchRequest {
-    static func create<T: NSManagedObject>(
-        entityName: String,
-        predicate: NSPredicate? = nil,
-        sortDescriptors: [NSSortDescriptor] = [],
-        fetchLimit: Int = 0,
-        relationshipKeyPathsForPrefetching: [String] = []
-    ) -> NSFetchRequest<T> {
-        let request = NSFetchRequest<T>(entityName: entityName)
-        request.predicate = predicate
-        request.sortDescriptors = sortDescriptors
-        request.fetchLimit = fetchLimit
-        request.relationshipKeyPathsForPrefetching = relationshipKeyPathsForPrefetching
-        request.returnsObjectsAsFaults = false // Load objects immediately to avoid lazy loading
-        return request
-    }
-}
 
 /// Lazy loading wrapper for expensive data
 @propertyWrapper

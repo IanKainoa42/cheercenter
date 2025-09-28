@@ -1,0 +1,215 @@
+import CoreData
+import Foundation
+import SwiftUI
+
+/// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
+class BackgroundContextPool: ObservableObject {
+    static let shared = BackgroundContextPool()
+    
+    private let coordinator: NSPersistentStoreCoordinator
+    private var availableContexts: [NSManagedObjectContext] = []
+    private var inUseContexts: Set<ObjectIdentifier> = []
+    private let maxPoolSize = 5
+    private let queue = DispatchQueue(label: "BackgroundContextPool", attributes: .concurrent)
+    
+    private init() {
+        // Get the coordinator from the main context
+        self.coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator!
+    }
+    
+    /// Get a background context from the pool
+    func getBackgroundContext() -> NSManagedObjectContext {
+        return queue.sync {
+            // Try to reuse an available context
+            if let context = availableContexts.popLast() {
+                inUseContexts.insert(ObjectIdentifier(context))
+                return context
+            }
+            
+            // Create a new context if pool is not full
+            if availableContexts.count + inUseContexts.count < maxPoolSize {
+                let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+                context.persistentStoreCoordinator = coordinator
+                inUseContexts.insert(ObjectIdentifier(context))
+                return context
+            }
+            
+            // If pool is full, create a temporary context (fallback)
+            let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            context.persistentStoreCoordinator = coordinator
+            return context
+        }
+    }
+    
+    /// Return a context to the pool for reuse
+    func returnContext(_ context: NSManagedObjectContext) {
+        queue.async(flags: .barrier) { [weak self] in
+            guard let self = self else { return }
+            // Only return contexts that were created by this pool
+            if self.inUseContexts.contains(ObjectIdentifier(context)) {
+                // Reset the context to clean state
+                context.reset()
+                self.inUseContexts.remove(ObjectIdentifier(context))
+                self.availableContexts.append(context)
+            }
+        }
+    }
+    
+    /// Perform an operation with a background context from the pool
+    func performWithBackgroundContext<T>(
+        operation: @escaping (NSManagedObjectContext) throws -> T
+    ) async throws -> T {
+        let context = getBackgroundContext()
+        let isPooledContext = inUseContexts.contains(ObjectIdentifier(context))
+        
+        defer {
+            // Only return pooled contexts to the pool
+            if isPooledContext {
+                self.returnContext(context)
+            }
+        }
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            context.perform {
+                do {
+                    let result = try operation(context)
+                    continuation.resume(returning: result)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+    
+    /// Perform an operation with a background context and save
+    func performWithBackgroundContextAndSave<T>(
+        operation: @escaping (NSManagedObjectContext) throws -> T
+    ) async throws -> T {
+        let context = getBackgroundContext()
+        let isPooledContext = inUseContexts.contains(ObjectIdentifier(context))
+        
+        defer {
+            // Only return pooled contexts to the pool
+            if isPooledContext {
+                self.returnContext(context)
+            }
+        }
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            context.perform {
+                do {
+                    let result = try operation(context)
+                    try context.save()
+                    continuation.resume(returning: result)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+    
+    /// Clear all contexts from the pool (useful for testing or memory management)
+    func clearPool() {
+        queue.async(flags: .barrier) {
+            self.availableContexts.removeAll()
+            self.inUseContexts.removeAll()
+        }
+    }
+    
+    /// Get pool statistics for debugging
+    func getPoolStats() -> (available: Int, inUse: Int, total: Int) {
+        return queue.sync {
+            (available: availableContexts.count, 
+             inUse: inUseContexts.count, 
+             total: availableContexts.count + inUseContexts.count)
+        }
+    }
+}
+
+// MARK: - Convenience Extensions
+
+extension BackgroundContextPool {
+    /// Perform a fetch operation with a pooled background context
+    func fetchInBackground<T: NSManagedObject>(
+        entityName: String,
+        predicate: NSPredicate? = nil,
+        sortDescriptors: [NSSortDescriptor] = []
+    ) async throws -> [T] {
+        return try await performWithBackgroundContext { context in
+            let request = NSFetchRequest<T>(entityName: entityName)
+            request.predicate = predicate
+            request.sortDescriptors = sortDescriptors
+            return try context.fetch(request)
+        }
+    }
+    
+    /// Perform a count operation with a pooled background context
+    func countInBackground(
+        entityName: String,
+        predicate: NSPredicate? = nil
+    ) async throws -> Int {
+        return try await performWithBackgroundContext { context in
+            let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+            request.predicate = predicate
+            return try context.count(for: request)
+        }
+    }
+    
+    /// Perform a team-specific fetch with a pooled background context
+    func fetchForTeamInBackground<T: NSManagedObject>(
+        entityName: String,
+        team: NSManagedObject,
+        sortDescriptors: [NSSortDescriptor] = []
+    ) async throws -> [T] {
+        return try await performWithBackgroundContext { context in
+            let teamInContext = context.object(with: team.objectID)
+            let predicate = NSPredicate(format: "team == %@", teamInContext)
+            let request = NSFetchRequest<T>(entityName: entityName)
+            request.predicate = predicate
+            request.sortDescriptors = sortDescriptors
+            return try context.fetch(request)
+        }
+    }
+    
+    /// Perform a routine-specific fetch with a pooled background context
+    func fetchForRoutineInBackground<T: NSManagedObject>(
+        entityName: String,
+        routine: NSManagedObject,
+        sortDescriptors: [NSSortDescriptor] = []
+    ) async throws -> [T] {
+        return try await performWithBackgroundContext { context in
+            let routineInContext = context.object(with: routine.objectID)
+            let predicate = NSPredicate(format: "routine == %@", routineInContext)
+            let request = NSFetchRequest<T>(entityName: entityName)
+            request.predicate = predicate
+            request.sortDescriptors = sortDescriptors
+            return try context.fetch(request)
+        }
+    }
+    
+    /// Count entities for a specific team using a pooled background context
+    func countForTeamInBackground(
+        entityName: String,
+        teamID: NSManagedObjectID
+    ) async throws -> Int {
+        return try await performWithBackgroundContext { context in
+            let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+            let teamInContext = context.object(with: teamID)
+            request.predicate = NSPredicate(format: "team == %@", teamInContext)
+            return try context.count(for: request)
+        }
+    }
+    
+    /// Count entities for a specific routine using a pooled background context
+    func countForRoutineInBackground(
+        entityName: String,
+        routineID: NSManagedObjectID
+    ) async throws -> Int {
+        return try await performWithBackgroundContext { context in
+            let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+            let routineInContext = context.object(with: routineID)
+            request.predicate = NSPredicate(format: "routine == %@", routineInContext)
+            return try context.count(for: request)
+        }
+    }
+}

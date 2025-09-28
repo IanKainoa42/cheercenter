@@ -10,7 +10,14 @@ class TeamDataService: BaseCoreDataService {
     
     private var currentTeam: Team?
     private var cacheTimestamp: Date?
-    private let cacheValidityDuration: TimeInterval = 30 // 30 seconds
+    private let cacheValidityDuration: TimeInterval
+    
+    // MARK: - Initialization
+    
+    init(cacheValidityDuration: TimeInterval = 30.0) {
+        self.cacheValidityDuration = cacheValidityDuration
+        super.init()
+    }
     
     func loadDataForTeam(_ team: Team) {
         // Check if we need to refresh data
@@ -58,6 +65,39 @@ class TeamDataService: BaseCoreDataService {
     func refreshData() {
         guard let team = currentTeam else { return }
         loadDataForTeam(team)
+    }
+    
+    /// Check if cache is stale and refresh if needed
+    /// Returns true if data was refreshed, false if cache was still valid
+    @discardableResult
+    func refreshIfStale() -> Bool {
+        guard let team = currentTeam else { return false }
+        
+        if shouldRefreshCache() {
+            loadDataForTeam(team)
+            return true
+        }
+        return false
+    }
+    
+    /// Force refresh data regardless of cache validity
+    func forceRefresh() {
+        guard let team = currentTeam else { return }
+        cacheTimestamp = nil // Invalidate cache
+        loadDataForTeam(team)
+    }
+    
+    /// Check if cache is currently stale
+    var isCacheStale: Bool {
+        return shouldRefreshCache()
+    }
+    
+    /// Get time remaining until cache expires
+    var cacheTimeRemaining: TimeInterval? {
+        guard let timestamp = cacheTimestamp else { return nil }
+        let elapsed = Date().timeIntervalSince(timestamp)
+        let remaining = cacheValidityDuration - elapsed
+        return max(0, remaining)
     }
     
     private func shouldRefreshCache() -> Bool {

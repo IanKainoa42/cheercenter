@@ -36,10 +36,13 @@ class SkillViewModel: BaseViewModelImpl {
                         entityName: "Skill",
                         context: context
                     ) { skill in
-                        skill.setValue(UUID(), forKey: "id")
-                        skill.setValue(name, forKey: "name")
-                        skill.setValue(difficulty, forKey: "difficulty")
-                        skill.setValue(sectionInContext, forKey: "section")
+                        guard let skill = skill as? Skill else { return }
+                        
+                        // Use typed property access for better type safety
+                        skill.id = UUID()
+                        skill.name = name
+                        skill.difficulty = difficulty
+                        skill.section = sectionInContext as? Section
                     }
                     
                     let skills = sectionInContext.mutableSetValue(forKey: "skills")
@@ -72,12 +75,15 @@ class SkillViewModel: BaseViewModelImpl {
                         entityName: "Skill",
                         context: context
                     ) { skill in
-                        skill.setValue(UUID(), forKey: "id")
-                        skill.setValue(name, forKey: "name")
-                        skill.setValue(difficulty, forKey: "difficulty")
-                        skill.setValue(true, forKey: "isSequence")
-                        skill.setValue(sequenceSkills, forKey: "sequenceSkills")
-                        skill.setValue(sectionInContext, forKey: "section")
+                        guard let skill = skill as? Skill else { return }
+                        
+                        // Use typed property access for better type safety
+                        skill.id = UUID()
+                        skill.name = name
+                        skill.difficulty = difficulty
+                        skill.isSequence = true
+                        skill.sequenceSkills = sequenceSkills
+                        skill.section = sectionInContext as? Section
                     }
                     
                     let skills = sectionInContext.mutableSetValue(forKey: "skills")
@@ -160,8 +166,10 @@ class SkillViewModel: BaseViewModelImpl {
         cacheInitializing = true
         
         // Use the async version to avoid blocking the main thread
-        OfficialSkillsData.shared.getAllSkills { [weak self] (allSkills: [OfficialSkill]) in
-            DispatchQueue.main.async {
+        Task {
+            let allSkills = await OfficialSkillsData.shared.getAllSkills()
+            
+            await MainActor.run { [weak self] in
                 guard let self = self else { return }
                 
                 self.stuntSkillCache = Set(allSkills.filter { $0.category.hasPrefix("Stunts") }.map { $0.name })
@@ -232,7 +240,8 @@ class SkillViewModel: BaseViewModelImpl {
     }
     
     func isAthleteAssigned(_ athlete: NSManagedObject, to skill: NSManagedObject) -> Bool {
-        guard let athletes = skill.value(forKey: "athletes") as? NSSet else { return false }
+        guard let skill = skill as? Skill,
+              let athletes = skill.athletes else { return false }
         return athletes.contains(athlete)
     }
     
@@ -243,7 +252,7 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    skillInContext.setValue(stuntGroup, forKey: "stuntGroup")
+                    (skillInContext as? Skill)?.stuntGroup = stuntGroup as? StuntGroup
                     return true
                 }
             )
@@ -255,9 +264,10 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    if let currentStuntGroup = skillInContext.value(forKey: "stuntGroup") as? NSManagedObject,
+                    if let skill = skillInContext as? Skill,
+                       let currentStuntGroup = skill.stuntGroup,
                        currentStuntGroup == stuntGroup {
-                        skillInContext.setValue(nil, forKey: "stuntGroup")
+                        skill.stuntGroup = nil
                     }
                     return true
                 }
@@ -266,7 +276,8 @@ class SkillViewModel: BaseViewModelImpl {
     }
     
     func isStuntGroupAssigned(_ stuntGroup: NSManagedObject, to skill: NSManagedObject) -> Bool {
-        guard let currentStuntGroup = skill.value(forKey: "stuntGroup") as? NSManagedObject else { return false }
+        guard let skill = skill as? Skill,
+              let currentStuntGroup = skill.stuntGroup else { return false }
         return currentStuntGroup == stuntGroup
     }
 
@@ -332,7 +343,7 @@ class SkillViewModel: BaseViewModelImpl {
                     for skill in skills {
                         if let firstGroup = stuntGroups.first {
                             let skillInContext = context.object(with: skill.objectID)
-                            skillInContext.setValue(firstGroup, forKey: "stuntGroup")
+                            (skillInContext as? Skill)?.stuntGroup = firstGroup as? StuntGroup
                         }
                     }
                     return true
@@ -372,138 +383,120 @@ class SkillViewModel: BaseViewModelImpl {
     // MARK: - Official Skills
     
     func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
-        isLoading = true
-        errorMessage = nil
-        
-        // Get skills asynchronously to avoid blocking the UI
-        OfficialSkillsData.shared.getSkillsForLevel(level) { [weak self] (officialSkills: [OfficialSkill]) in
-            guard let self = self else { return }
-            let sectionID = section.objectID
-            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-            backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-            
-            backgroundContext.perform {
-                do {
-                    let sectionInContext = backgroundContext.object(with: sectionID)
+        Task {
+            await withLoading(
+                operation: { [weak self] in
+                    guard let self = self else { throw NSError(domain: "SkillViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
                     
-                    guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
-                        DispatchQueue.main.async {
-                            self.errorMessage = "Failed to create Skill entity"
-                            self.isLoading = false
-                        }
-                        return
-                    }
+                    // Get skills asynchronously to avoid blocking the UI
+                    let officialSkills = await OfficialSkillsData.shared.getSkillsForLevel(level)
+                    let sectionID = section.objectID
                     
-                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
-                    var addedCount = 0
-                    
-                    for officialSkill in officialSkills {
-                        // Check if skill already exists to avoid duplicates
-                        let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
-                        let skillExists = existingSkills.contains { skill in
-                            (skill.value(forKey: "name") as? String) == officialSkill.name &&
-                            (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
+                    let addedCount = try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
+                        let sectionInContext = backgroundContext.object(with: sectionID)
+                        
+                        guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
+                            throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
                         }
                         
-                        if !skillExists {
-                            let skill = NSManagedObject(entity: skillEntity, insertInto: backgroundContext)
-                            skill.setValue(UUID(), forKey: "id")
-                            skill.setValue(officialSkill.name, forKey: "name")
-                            skill.setValue(officialSkill.difficulty, forKey: "difficulty")
-                            skill.setValue(officialSkill.isSequence, forKey: "isSequence")
-                            skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
-                            skill.setValue(sectionInContext, forKey: "section")
+                        let skills = sectionInContext.mutableSetValue(forKey: "skills")
+                        var addedCount = 0
+                        
+                        for officialSkill in officialSkills {
+                            // Check if skill already exists to avoid duplicates
+                            let existingSkills = skills.allObjects.compactMap { $0 as? Skill }
+                            let skillExists = existingSkills.contains { skill in
+                                skill.name == officialSkill.name && skill.difficulty == officialSkill.difficulty
+                            }
                             
-                            skills.add(skill)
-                            addedCount += 1
+                            if !skillExists {
+                                let skill = Skill(entity: skillEntity, insertInto: backgroundContext)
+                                // Use typed property access for better type safety
+                                skill.id = UUID()
+                                skill.name = officialSkill.name
+                                skill.difficulty = officialSkill.difficulty
+                                skill.isSequence = officialSkill.isSequence
+                                skill.sequenceSkills = officialSkill.sequenceSkills
+                                skill.section = sectionInContext as? Section
+                                
+                                skills.add(skill)
+                                addedCount += 1
+                            }
                         }
+                        
+                        return addedCount
                     }
                     
-                    try backgroundContext.save()
-                    
-                    DispatchQueue.main.async {
-                        if addedCount == 0 {
-                            self.errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
-                        } else {
-                            self.errorMessage = nil // Clear any previous error
-                        }
-                        self.isLoading = false
-                    }
-                } catch {
-                    DispatchQueue.main.async {
-                        self.errorMessage = "Failed to add official skills: \(error.localizedDescription)"
-                        self.isLoading = false
+                    return addedCount
+                },
+                errorMessage: { _ in "Failed to add official skills" },
+                onSuccess: { addedCount in
+                    if addedCount == 0 {
+                        self.errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
+                    } else {
+                        self.errorMessage = nil // Clear any previous error
                     }
                 }
-            }
+            )
         }
     }
     
     func addAllOfficialSkills(to section: NSManagedObject, context: NSManagedObjectContext) {
-        isLoading = true
-        errorMessage = nil
-        
-        // Get all skills asynchronously to avoid blocking the UI
-        OfficialSkillsData.shared.getAllSkills { [weak self] (allOfficialSkills: [OfficialSkill]) in
-            guard let self = self else { return }
-            let sectionID = section.objectID
-            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-            backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-            
-            backgroundContext.perform {
-                do {
-                    let sectionInContext = backgroundContext.object(with: sectionID)
+        Task {
+            await withLoading(
+                operation: { [weak self] in
+                    guard let self = self else { throw NSError(domain: "SkillViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
                     
-                    guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
-                        DispatchQueue.main.async {
-                            self.errorMessage = "Failed to create Skill entity"
-                            self.isLoading = false
-                        }
-                        return
-                    }
+                    // Get all skills asynchronously to avoid blocking the UI
+                    let allOfficialSkills = await OfficialSkillsData.shared.getAllSkills()
+                    let sectionID = section.objectID
                     
-                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
-                    var addedCount = 0
-                    
-                    for officialSkill in allOfficialSkills {
-                        // Check if skill already exists to avoid duplicates
-                        let existingSkills = skills.allObjects as? [NSManagedObject] ?? []
-                        let skillExists = existingSkills.contains { skill in
-                            (skill.value(forKey: "name") as? String) == officialSkill.name &&
-                            (skill.value(forKey: "difficulty") as? String) == officialSkill.difficulty
+                    let addedCount = try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
+                        let sectionInContext = backgroundContext.object(with: sectionID)
+                        
+                        guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
+                            throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
                         }
                         
-                        if !skillExists {
-                            let skill = NSManagedObject(entity: skillEntity, insertInto: backgroundContext)
-                            skill.setValue(UUID(), forKey: "id")
-                            skill.setValue(officialSkill.name, forKey: "name")
-                            skill.setValue(officialSkill.difficulty, forKey: "difficulty")
-                            skill.setValue(officialSkill.isSequence, forKey: "isSequence")
-                            skill.setValue(officialSkill.sequenceSkills, forKey: "sequenceSkills")
-                            skill.setValue(sectionInContext, forKey: "section")
+                        let skills = sectionInContext.mutableSetValue(forKey: "skills")
+                        var addedCount = 0
+                        
+                        for officialSkill in allOfficialSkills {
+                            // Check if skill already exists to avoid duplicates
+                            let existingSkills = skills.allObjects.compactMap { $0 as? Skill }
+                            let skillExists = existingSkills.contains { skill in
+                                skill.name == officialSkill.name && skill.difficulty == officialSkill.difficulty
+                            }
                             
-                            skills.add(skill)
-                            addedCount += 1
+                            if !skillExists {
+                                let skill = Skill(entity: skillEntity, insertInto: backgroundContext)
+                                // Use typed property access for better type safety
+                                skill.id = UUID()
+                                skill.name = officialSkill.name
+                                skill.difficulty = officialSkill.difficulty
+                                skill.isSequence = officialSkill.isSequence
+                                skill.sequenceSkills = officialSkill.sequenceSkills
+                                skill.section = sectionInContext as? Section
+                                
+                                skills.add(skill)
+                                addedCount += 1
+                            }
                         }
+                        
+                        return addedCount
                     }
                     
-                    try backgroundContext.save()
-                    
-                    DispatchQueue.main.async {
-                        if addedCount == 0 {
-                            self.errorMessage = "No new skills added - all official skills already exist in this section"
-                        } else {
-                            self.errorMessage = nil // Clear any previous error
-                        }
-                        self.isLoading = false
-                    }
-                } catch {
-                    DispatchQueue.main.async {
-                        self.errorMessage = "Failed to add all official skills: \(error.localizedDescription)"
-                        self.isLoading = false
+                    return addedCount
+                },
+                errorMessage: { _ in "Failed to add all official skills" },
+                onSuccess: { addedCount in
+                    if addedCount == 0 {
+                        self.errorMessage = "No new skills added - all official skills already exist in this section"
+                    } else {
+                        self.errorMessage = nil // Clear any previous error
                     }
                 }
-            }
+            )
         }
     }
     
@@ -520,12 +513,15 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    skillInContext.setValue(difficulty, forKey: "difficulty")
+                    guard let skill = skillInContext as? Skill else { return true }
+                    
+                    // Use typed property access for better type safety
+                    skill.difficulty = difficulty
 
                     if isNameCustomized {
-                        skillInContext.setValue(name, forKey: "name")
+                        skill.name = name
                     } else {
-                        skillInContext.setValue(self.getDefaultNameForDifficulty(difficulty), forKey: "name")
+                        skill.name = self.getDefaultNameForDifficulty(difficulty)
                     }
                     
                     return true
@@ -539,11 +535,13 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
+                    guard let skill = skillInContext as? Skill else { return true }
 
-                    skillInContext.setValue(officialSkill["name"], forKey: "name")
-                    skillInContext.setValue(officialSkill["difficulty"], forKey: "difficulty")
-                    skillInContext.setValue(officialSkill["isSequence"], forKey: "isSequence")
-                    skillInContext.setValue(officialSkill["sequenceSkills"], forKey: "sequenceSkills")
+                    // Use typed property access for better type safety
+                    skill.name = officialSkill["name"] as? String
+                    skill.difficulty = officialSkill["difficulty"] as? String
+                    skill.isSequence = officialSkill["isSequence"] as? Bool ?? false
+                    skill.sequenceSkills = officialSkill["sequenceSkills"] as? String
                     
                     return true
                 }
@@ -554,8 +552,9 @@ class SkillViewModel: BaseViewModelImpl {
     // MARK: - Helper Methods
     
     func getSequenceSkillCounts(for skill: NSManagedObject) -> [String: Int] {
-        guard let isSequence = skill.value(forKey: "isSequence") as? Bool, isSequence,
-              let sequenceSkills = skill.value(forKey: "sequenceSkills") as? String else { return [:] }
+        guard let skill = skill as? Skill,
+              skill.isSequence,
+              let sequenceSkills = skill.sequenceSkills else { return [:] }
         return parseSequenceSkills(sequenceSkills)
     }
     
@@ -643,8 +642,10 @@ class SkillViewModel: BaseViewModelImpl {
     
     /// Validates that the athlete-skill relationship is properly maintained
     private func validateRelationshipIntegrity(athlete: NSManagedObject, skill: NSManagedObject) -> Bool {
-        guard let skillAthletes = skill.value(forKey: "athletes") as? NSSet,
-              let athleteSkills = athlete.value(forKey: "skills") as? NSSet else {
+        guard let skill = skill as? Skill,
+              let athlete = athlete as? Athlete,
+              let skillAthletes = skill.athletes,
+              let athleteSkills = athlete.skills else {
             return false
         }
         

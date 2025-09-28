@@ -63,6 +63,74 @@ class BaseViewModelImpl: ObservableObject, BaseViewModel {
         }
     }
     
+    /// Execute an async operation with automatic loading state management and error handling
+    /// This eliminates the boilerplate of manual setLoading/setError calls
+    func withLoading<T>(
+        operation: @escaping () async throws -> T,
+        onSuccess: @escaping (T) -> Void = { _ in },
+        onError: @escaping (Error) -> Void = { _ in }
+    ) async {
+        setLoading(true)
+        
+        do {
+            let result = try await operation()
+            await MainActor.run {
+                self.setLoading(false)
+                onSuccess(result)
+            }
+        } catch {
+            await MainActor.run {
+                self.setError("Operation failed: \(error.localizedDescription)")
+                onError(error)
+            }
+        }
+    }
+    
+    /// Execute an async operation with automatic loading state management and error handling
+    /// Returns the result directly, useful for operations that need to return values
+    func withLoading<T>(
+        operation: @escaping () async throws -> T
+    ) async -> T? {
+        setLoading(true)
+        
+        do {
+            let result = try await operation()
+            await MainActor.run {
+                self.setLoading(false)
+            }
+            return result
+        } catch {
+            await MainActor.run {
+                self.setError("Operation failed: \(error.localizedDescription)")
+            }
+            return nil
+        }
+    }
+    
+    /// Execute an async operation with automatic loading state management and custom error handling
+    /// Allows custom error messages while still managing loading state
+    func withLoading<T>(
+        operation: @escaping () async throws -> T,
+        errorMessage: @escaping (Error) -> String = { "Operation failed: \($0.localizedDescription)" },
+        onSuccess: @escaping (T) -> Void = { _ in },
+        onError: @escaping (Error) -> Void = { _ in }
+    ) async {
+        setLoading(true)
+        
+        do {
+            let result = try await operation()
+            await MainActor.run {
+                self.setLoading(false)
+                onSuccess(result)
+            }
+        } catch {
+            await MainActor.run {
+                self.setError(errorMessage(error))
+                onError(error)
+            }
+        }
+    }
+    
     /// Perform a Core Data operation with error handling
     func performCoreDataOperation<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T,

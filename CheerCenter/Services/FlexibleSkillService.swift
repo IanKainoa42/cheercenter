@@ -30,19 +30,22 @@ class FlexibleSkillService: BaseCoreDataService {
     func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, isSequence: Bool = false, sequenceSkills: String? = nil, attemptCount: Int = 1) -> Skill? {
         do {
             let skill = try createEntity(entityName: "Skill") { skill in
-                skill.setValue(UUID(), forKey: "id")
-                skill.setValue(name, forKey: "name")
-                skill.setValue(difficulty, forKey: "difficulty")
-                skill.setValue(isSequence, forKey: "isSequence")
-                skill.setValue(sectionName, forKey: "sectionName")
-                skill.setValue(determineSectionType(from: sectionName), forKey: "sectionType")
-                skill.setValue(sectionName.lowercased().contains("jump"), forKey: "isSpecialized")
-                skill.setValue(routine, forKey: "routine")
-                skill.setValue(getNextOrder(for: sectionName, in: routine), forKey: "sectionOrder")
-                skill.setValue(Int16(attemptCount), forKey: "attemptCount")
+                guard let skill = skill as? Skill else { return }
+                
+                // Use typed property access for better type safety
+                skill.id = UUID()
+                skill.name = name
+                skill.difficulty = difficulty
+                skill.isSequence = isSequence
+                skill.sectionName = sectionName
+                skill.sectionType = determineSectionType(from: sectionName)
+                skill.isSpecialized = sectionName.lowercased().contains("jump")
+                skill.routine = routine
+                skill.sectionOrder = getNextOrder(for: sectionName, in: routine)
+                skill.attemptCount = Int16(attemptCount)
                 
                 if let sequenceSkills = sequenceSkills {
-                    skill.setValue(sequenceSkills, forKey: "sequenceSkills")
+                    skill.sequenceSkills = sequenceSkills
                 }
             }
             

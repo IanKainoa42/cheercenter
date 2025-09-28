@@ -31,31 +31,17 @@ class BaseCoreDataService: ObservableObject {
         return try fetchContext.fetch(request)
     }
     
-    /// Fetch with background context for performance
+    /// Fetch with background context for performance using context pool
     func fetchInBackground<T: NSManagedObject>(
         entityName: String,
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-        
-        nonisolated(unsafe) let capturedPredicate = predicate
-        nonisolated(unsafe) let capturedSortDescriptors = sortDescriptors
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            backgroundContext.perform {
-                do {
-                    let request = NSFetchRequest<T>(entityName: entityName)
-                    request.predicate = capturedPredicate
-                    request.sortDescriptors = capturedSortDescriptors
-                    let results = try backgroundContext.fetch(request)
-                    continuation.resume(returning: results)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        return try await BackgroundContextPool.shared.fetchInBackground(
+            entityName: entityName,
+            predicate: predicate,
+            sortDescriptors: sortDescriptors
+        )
     }
     
     /// Save context with error handling
@@ -133,16 +119,15 @@ class BaseCoreDataService: ObservableObject {
         )
     }
     
-    /// Fetch entities for a specific team in background
+    /// Fetch entities for a specific team in background using context pool
     func fetchForTeamInBackground<T: NSManagedObject>(
         entityName: String,
-        team: Team,
+        team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        let predicate = NSPredicate(format: "team == %@", team)
-        return try await fetchInBackground(
+        return try await BackgroundContextPool.shared.fetchForTeamInBackground(
             entityName: entityName,
-            predicate: predicate,
+            team: team,
             sortDescriptors: sortDescriptors
         )
     }
@@ -150,7 +135,7 @@ class BaseCoreDataService: ObservableObject {
     /// Fetch entities for a specific routine
     func fetchForRoutine<T: NSManagedObject>(
         entityName: String,
-        routine: Routine,
+        routine: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = [],
         context: NSManagedObjectContext? = nil
     ) async throws -> [T] {
@@ -163,50 +148,26 @@ class BaseCoreDataService: ObservableObject {
         )
     }
 
-    /// Count entities for a specific team using a background context
+    /// Count entities for a specific team using context pool
     func countForTeam(
         entityName: String,
         teamID: NSManagedObjectID
     ) async throws -> Int {
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-
-        return try await withCheckedThrowingContinuation { continuation in
-            backgroundContext.perform {
-                do {
-                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-                    let teamInContext = backgroundContext.object(with: teamID)
-                    request.predicate = NSPredicate(format: "team == %@", teamInContext)
-                    let count = try backgroundContext.count(for: request)
-                    continuation.resume(returning: count)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        return try await BackgroundContextPool.shared.countForTeamInBackground(
+            entityName: entityName,
+            teamID: teamID
+        )
     }
 
-    /// Count entities for a specific routine using a background context
+    /// Count entities for a specific routine using context pool
     func countForRoutine(
         entityName: String,
         routineID: NSManagedObjectID
     ) async throws -> Int {
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-
-        return try await withCheckedThrowingContinuation { continuation in
-            backgroundContext.perform {
-                do {
-                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-                    let routineInContext = backgroundContext.object(with: routineID)
-                    request.predicate = NSPredicate(format: "routine == %@", routineInContext)
-                    let count = try backgroundContext.count(for: request)
-                    continuation.resume(returning: count)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        return try await BackgroundContextPool.shared.countForRoutineInBackground(
+            entityName: entityName,
+            routineID: routineID
+        )
     }
     
     // MARK: - Error Handling
@@ -232,87 +193,18 @@ class BaseCoreDataService: ObservableObject {
     
     // MARK: - Background Context Operations
     
-    /// Perform operation in background context
+    /// Perform operation in background context using context pool
     func performInBackground<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-        
-        nonisolated(unsafe) let capturedOperation = operation
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            backgroundContext.perform {
-                do {
-                    let result = try capturedOperation(backgroundContext)
-                    continuation.resume(returning: result)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        return try await BackgroundContextPool.shared.performWithBackgroundContext(operation: operation)
     }
     
-    /// Perform operation in background context and save
+    /// Perform operation in background context and save using context pool
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = context.persistentStoreCoordinator
-        
-        nonisolated(unsafe) let capturedOperation = operation
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            backgroundContext.perform {
-                do {
-                    let result = try capturedOperation(backgroundContext)
-                    try backgroundContext.save()
-                    continuation.resume(returning: result)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        return try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
     }
 }
 
-// MARK: - Common Fetch Request Builders
-
-extension BaseCoreDataService {
-    /// Build a fetch request for athletes of a team
-    func buildAthleteFetchRequest(for team: Team, sortBy name: Bool = true) -> NSFetchRequest<Athlete> {
-        let request = NSFetchRequest<Athlete>(entityName: "Athlete")
-        request.predicate = NSPredicate(format: "team == %@", team)
-        if name {
-            request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        }
-        return request
-    }
-    
-    /// Build a fetch request for practice sessions of a team
-    func buildPracticeSessionFetchRequest(for team: Team) -> NSFetchRequest<PracticeSession> {
-        let request = NSFetchRequest<PracticeSession>(entityName: "PracticeSession")
-        request.predicate = NSPredicate(format: "team == %@", team)
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)]
-        return request
-    }
-    
-    /// Build a fetch request for skills of a routine
-    func buildSkillFetchRequest(for routine: Routine) -> NSFetchRequest<Skill> {
-        let request = NSFetchRequest<Skill>(entityName: "Skill")
-        request.predicate = NSPredicate(format: "routine == %@", routine)
-        request.sortDescriptors = [
-            NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
-            NSSortDescriptor(keyPath: \Skill.name, ascending: true)
-        ]
-        return request
-    }
-    
-    /// Build a fetch request for stunt groups of a team
-    func buildStuntGroupFetchRequest(for team: Team) -> NSFetchRequest<StuntGroup> {
-        let request = NSFetchRequest<StuntGroup>(entityName: "StuntGroup")
-        request.predicate = NSPredicate(format: "team == %@", team)
-        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        return request
-    }
-}

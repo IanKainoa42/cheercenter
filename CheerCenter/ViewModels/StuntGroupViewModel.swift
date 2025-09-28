@@ -22,7 +22,14 @@ class StuntGroupViewModel: BaseViewModelImpl {
     // Cache management
     private var lastTeamID: UUID?
     private var cacheTimestamp: Date?
-    private let cacheValidityDuration: TimeInterval = 30 // 30 seconds
+    private let cacheValidityDuration: TimeInterval
+    
+    // MARK: - Initialization
+    
+    init(cacheValidityDuration: TimeInterval = 30.0) {
+        self.cacheValidityDuration = cacheValidityDuration
+        super.init()
+    }
     
     func setTeam(_ team: Team) {
         self.team = team
@@ -42,39 +49,75 @@ class StuntGroupViewModel: BaseViewModelImpl {
         guard !isLoading else { return }
         
         Task {
-            do {
-                setLoading(true)
-                
-                // Fetch stunt groups and athletes in parallel
-                async let stuntGroupsTask = coreDataService.fetchForTeamInBackground(
-                    entityName: "StuntGroup",
-                    team: team,
-                    sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
-                ) as [StuntGroup]
-                
-                async let athletesTask = coreDataService.fetchForTeamInBackground(
-                    entityName: "Athlete",
-                    team: team,
-                    sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
-                ) as [Athlete]
-                
-                let (fetchedStuntGroups, fetchedAthletes) = try await (stuntGroupsTask, athletesTask)
-                
-                self.stuntGroups = fetchedStuntGroups
-                self.athletes = fetchedAthletes
-                self.isDataLoaded = true
-                self.lastTeamID = team.id
-                self.cacheTimestamp = Date()
-                self.setLoading(false)
-            } catch {
-                self.setError("Failed to load data: \(error.localizedDescription)")
-            }
+            await withLoading(
+                operation: { [weak self] in
+                    guard let self = self else { throw NSError(domain: "StuntGroupViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
+                    
+                    // Fetch stunt groups and athletes in parallel
+                    async let stuntGroupsTask = self.coreDataService.fetchForTeamInBackground(
+                        entityName: "StuntGroup",
+                        team: team,
+                        sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
+                    ) as [StuntGroup]
+                    
+                    async let athletesTask = self.coreDataService.fetchForTeamInBackground(
+                        entityName: "Athlete",
+                        team: team,
+                        sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
+                    ) as [Athlete]
+                    
+                    let (fetchedStuntGroups, fetchedAthletes) = try await (stuntGroupsTask, athletesTask)
+                    
+                    return (fetchedStuntGroups, fetchedAthletes)
+                },
+                errorMessage: { _ in "Failed to load data" },
+                onSuccess: { (fetchedStuntGroups, fetchedAthletes) in
+                    self.stuntGroups = fetchedStuntGroups
+                    self.athletes = fetchedAthletes
+                    self.isDataLoaded = true
+                    self.lastTeamID = team.id
+                    self.cacheTimestamp = Date()
+                }
+            )
         }
     }
     
     func refreshData() {
         guard let team = team else { return }
         loadDataForTeam(team)
+    }
+    
+    /// Check if cache is stale and refresh if needed
+    /// Returns true if data was refreshed, false if cache was still valid
+    @discardableResult
+    func refreshIfStale() -> Bool {
+        guard let team = team else { return false }
+        
+        if shouldRefreshCache() {
+            loadDataForTeam(team)
+            return true
+        }
+        return false
+    }
+    
+    /// Force refresh data regardless of cache validity
+    func forceRefresh() {
+        guard let team = team else { return }
+        cacheTimestamp = nil // Invalidate cache
+        loadDataForTeam(team)
+    }
+    
+    /// Check if cache is currently stale
+    var isCacheStale: Bool {
+        return shouldRefreshCache()
+    }
+    
+    /// Get time remaining until cache expires
+    var cacheTimeRemaining: TimeInterval? {
+        guard let timestamp = cacheTimestamp else { return nil }
+        let elapsed = Date().timeIntervalSince(timestamp)
+        let remaining = cacheValidityDuration - elapsed
+        return max(0, remaining)
     }
     
     func addStuntGroup() async {
@@ -342,8 +385,10 @@ class StuntGroupViewModel: BaseViewModelImpl {
             onSuccess: { (_: StuntGroup) in
                 self.refreshData() // Refresh cached data
                 // Also refresh the main view context to ensure UI updates
-                DispatchQueue.main.async {
-                    self.coreDataService.context.refreshAllObjects()
+                Task {
+                    await MainActor.run {
+                        self.coreDataService.context.refreshAllObjects()
+                    }
                 }
             }
         )

@@ -39,13 +39,13 @@ class TeamContextManager: ObservableObject {
     
     /// Get team-filtered athletes for the current team
     func getTeamAthletes() -> FetchRequest<Athlete> {
-        return TeamFilteringUtils.createAthleteFetchRequest(for: currentTeam)
+        return CoreDataRequestBuilder.createAthleteFetchRequest(for: currentTeam)
     }
     
     /// Validate that athletes belong to the current team
     func validateAthletesBelongToCurrentTeam(_ athletes: [Athlete]) -> Bool {
         guard let currentTeam = currentTeam else { return false }
-        return TeamFilteringUtils.validateTeamFiltering(athletes: athletes, expectedTeam: currentTeam)
+        return CoreDataRequestBuilder.validateTeamFiltering(athletes: athletes, expectedTeam: currentTeam)
     }
     
     /// Clear team context (useful for testing or logout scenarios)

@@ -118,6 +118,9 @@ struct TeamWorkspaceView: View {
                     athleteViewModel.setTeam(team)
                     teamDataService.loadDataForTeam(team)
                 }
+            } else {
+                // Refresh cache if stale when returning to view
+                _ = teamDataService.refreshIfStale()
             }
         }
         .onChange(of: selectedTab) {
@@ -612,18 +615,26 @@ private struct EnhancedAthleteRowView: View {
         guard !isComputingStats else { return }
         isComputingStats = true
         
-        PerformanceOptimizer.shared.performHeavyOperation(
-            operation: {
-                let stats = athleteViewModel.getSkillAssignmentStats(for: athlete)
-                let assignments = athleteViewModel.getSkillAssignments(for: athlete)
-                return (stats, assignments)
-            },
-            completion: { [self] result in
-                cachedSkillStats = result.0
-                cachedSkillAssignments = result.1
-                isComputingStats = false
+        Task {
+            do {
+                let result = try await PerformanceOptimizer.shared.performHeavyOperation {
+                    let stats = athleteViewModel.getSkillAssignmentStats(for: athlete)
+                    let assignments = athleteViewModel.getSkillAssignments(for: athlete)
+                    return (stats, assignments)
+                }
+                
+                await MainActor.run {
+                    cachedSkillStats = result.0
+                    cachedSkillAssignments = result.1
+                    isComputingStats = false
+                }
+            } catch {
+                await MainActor.run {
+                    isComputingStats = false
+                }
+                print("Error loading athlete data: \(error)")
             }
-        )
+        }
     }
 }
 

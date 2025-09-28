@@ -10,8 +10,8 @@ class GestureEmergencySystem: ObservableObject {
     @Published var lastGestureTime = Date()
     @Published var emergencyCount = 0
     
-    nonisolated(unsafe) private var monitoringTimer: Timer?
-    nonisolated(unsafe) private var emergencyTimer: Timer?
+    private var monitoringTimer: Timer?
+    private var emergencyTimer: Timer?
     private let maxBlockDuration: TimeInterval = 3.0
     private let emergencyCheckInterval: TimeInterval = 2.0
     
@@ -37,7 +37,7 @@ class GestureEmergencySystem: ObservableObject {
     }
     
     /// Stop monitoring
-    nonisolated func stopMonitoring() {
+    func stopMonitoring() {
         monitoringTimer?.invalidate()
         monitoringTimer = nil
         emergencyTimer?.invalidate()

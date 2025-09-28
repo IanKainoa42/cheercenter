@@ -193,14 +193,23 @@ public class OfficialSkillsData {
             }
         }
     }
+    
+    /// Async/await version of getAllSkills
+    public func getAllSkills() async -> [OfficialSkill] {
+        return await withCheckedContinuation { continuation in
+            getAllSkills { skills in
+                continuation.resume(returning: skills)
+            }
+        }
+    }
 
-    public func getAllSkills() -> [OfficialSkill] {
+    public func getAllSkillsSync() -> [OfficialSkill] {
         if let cached = allCachedSkills {
             return cached
         } else {
             // Start lazy loading and return empty array for now
             // The caller should use the async version for better performance
-            print("📚 getAllSkills() called - starting lazy load, returning empty array")
+            print("📚 getAllSkillsSync() called - starting lazy load, returning empty array")
             loadAllSkillsAsync()
             return []
         }
@@ -277,7 +286,7 @@ public class OfficialSkillsData {
     
     /// Find the level of a skill by matching name and difficulty
     func getSkillLevel(name: String, difficulty: String) -> Int? {
-        let allSkills = getAllSkills()
+        let allSkills = getAllSkillsSync()
         return allSkills.first { skill in
             skill.name == name && skill.difficulty == difficulty
         }?.level
@@ -290,7 +299,7 @@ public class OfficialSkillsData {
 
     /// Find official skill by name and difficulty
     public func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
-        let allSkills = getAllSkills()
+        let allSkills = getAllSkillsSync()
         return allSkills.first { skill in
             skill.name == name && skill.difficulty == difficulty
         }
@@ -320,7 +329,7 @@ public class OfficialSkillsData {
     
     /// Check if a skill is a stunt skill based on its category
     public func isStuntSkill(_ skillName: String) -> Bool {
-        let allSkills = getAllSkills()
+        let allSkills = getAllSkillsSync()
         return allSkills.contains { skill in
             skill.name == skillName && skill.category.hasPrefix("Stunts")
         }
@@ -328,7 +337,7 @@ public class OfficialSkillsData {
     
     /// Check if a skill is a toss skill based on its category
     public func isTossSkill(_ skillName: String) -> Bool {
-        let allSkills = getAllSkills()
+        let allSkills = getAllSkillsSync()
         return allSkills.contains { skill in
             skill.name == skillName && skill.category == "Tosses"
         }
@@ -336,7 +345,7 @@ public class OfficialSkillsData {
     
     /// Check if a skill is a tumbling skill based on its category
     public func isTumblingSkill(_ skillName: String) -> Bool {
-        let allSkills = getAllSkills()
+        let allSkills = getAllSkillsSync()
         return allSkills.contains { skill in
             skill.name == skillName && (skill.category == "Standing Tumbling" || skill.category == "Running Tumbling")
         }
@@ -344,7 +353,7 @@ public class OfficialSkillsData {
     
     /// Check if a skill is a running tumbling skill based on its category
     public func isRunningTumblingSkill(_ skillName: String) -> Bool {
-        let allSkills = getAllSkills()
+        let allSkills = getAllSkillsSync()
         return allSkills.contains { skill in
             skill.name == skillName && skill.category == "Running Tumbling"
         }
