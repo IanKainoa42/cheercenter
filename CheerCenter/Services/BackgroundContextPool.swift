@@ -14,7 +14,12 @@ class BackgroundContextPool: ObservableObject {
     
     private init() {
         // Get the coordinator from the main context
-        self.coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator!
+        // We'll get this from the container passed to us
+        fatalError("Use init(coordinator:) instead")
+    }
+    
+    init(coordinator: NSPersistentStoreCoordinator) {
+        self.coordinator = coordinator
     }
     
     /// Get a background context from the pool
@@ -30,6 +35,7 @@ class BackgroundContextPool: ObservableObject {
             if availableContexts.count + inUseContexts.count < maxPoolSize {
                 let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
                 context.persistentStoreCoordinator = coordinator
+                context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
                 inUseContexts.insert(ObjectIdentifier(context))
                 return context
             }
@@ -37,6 +43,7 @@ class BackgroundContextPool: ObservableObject {
             // If pool is full, create a temporary context (fallback)
             let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
             context.persistentStoreCoordinator = coordinator
+            context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
             return context
         }
     }

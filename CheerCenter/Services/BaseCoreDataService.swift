@@ -3,7 +3,6 @@ import Foundation
 import SwiftUI
 
 /// Base service that provides common Core Data operations and patterns
-@MainActor
 class BaseCoreDataService: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
@@ -24,11 +23,31 @@ class BaseCoreDataService: ObservableObject {
         context: NSManagedObjectContext? = nil
     ) async throws -> [T] {
         let fetchContext = context ?? self.context
+        
+        // Validate entity name
+        guard NSEntityDescription.entity(forEntityName: entityName, in: fetchContext) != nil else {
+            throw NSError(domain: "CoreDataService", code: 1, userInfo: [NSLocalizedDescriptionKey: "Entity '\(entityName)' not found"])
+        }
+        
         let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = predicate
         request.sortDescriptors = sortDescriptors
         
-        return try fetchContext.fetch(request)
+        // Ensure we're on the correct queue for the context
+        if fetchContext.concurrencyType == .privateQueueConcurrencyType {
+            return try await withCheckedThrowingContinuation { continuation in
+                fetchContext.perform {
+                    do {
+                        let result = try fetchContext.fetch(request)
+                        continuation.resume(returning: result)
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
+        } else {
+            return try fetchContext.fetch(request)
+        }
     }
     
     /// Fetch with background context for performance using context pool
@@ -37,7 +56,8 @@ class BaseCoreDataService: ObservableObject {
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await BackgroundContextPool.shared.fetchInBackground(
+        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        return try await pool.fetchInBackground(
             entityName: entityName,
             predicate: predicate,
             sortDescriptors: sortDescriptors
@@ -47,6 +67,17 @@ class BaseCoreDataService: ObservableObject {
     /// Save context with error handling
     func saveContext(_ context: NSManagedObjectContext? = nil) throws {
         let saveContext = context ?? self.context
+        
+        // Check if there are changes to save
+        guard saveContext.hasChanges else {
+            return
+        }
+        
+        // Ensure we're on the correct queue for the context
+        if saveContext.concurrencyType == .privateQueueConcurrencyType {
+            throw NSError(domain: "CoreDataService", code: 2, userInfo: [NSLocalizedDescriptionKey: "Cannot save private queue context from main thread. Use saveInBackground instead."])
+        }
+        
         try saveContext.save()
     }
     
@@ -106,7 +137,7 @@ class BaseCoreDataService: ObservableObject {
     /// Fetch entities for a specific team
     func fetchForTeam<T: NSManagedObject>(
         entityName: String,
-        team: Team,
+        team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = [],
         context: NSManagedObjectContext? = nil
     ) async throws -> [T] {
@@ -125,7 +156,8 @@ class BaseCoreDataService: ObservableObject {
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await BackgroundContextPool.shared.fetchForTeamInBackground(
+        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        return try await pool.fetchForTeamInBackground(
             entityName: entityName,
             team: team,
             sortDescriptors: sortDescriptors
@@ -153,7 +185,8 @@ class BaseCoreDataService: ObservableObject {
         entityName: String,
         teamID: NSManagedObjectID
     ) async throws -> Int {
-        return try await BackgroundContextPool.shared.countForTeamInBackground(
+        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        return try await pool.countForTeamInBackground(
             entityName: entityName,
             teamID: teamID
         )
@@ -164,7 +197,8 @@ class BaseCoreDataService: ObservableObject {
         entityName: String,
         routineID: NSManagedObjectID
     ) async throws -> Int {
-        return try await BackgroundContextPool.shared.countForRoutineInBackground(
+        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        return try await pool.countForRoutineInBackground(
             entityName: entityName,
             routineID: routineID
         )
@@ -197,14 +231,16 @@ class BaseCoreDataService: ObservableObject {
     func performInBackground<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await BackgroundContextPool.shared.performWithBackgroundContext(operation: operation)
+        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        return try await pool.performWithBackgroundContext(operation: operation)
     }
     
     /// Perform operation in background context and save using context pool
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
+        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        return try await pool.performWithBackgroundContextAndSave(operation: operation)
     }
 }
 

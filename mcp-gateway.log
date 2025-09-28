@@ -1,0 +1,54 @@
+- Reading configuration...
+  - Reading registry from registry.yaml
+  - Reading catalog from [docker-mcp.yaml]
+  - Reading config from config.yaml
+  - Reading tools from tools.yaml
+  - Reading secrets [github.personal_access_token notion.internal_integration_token obsidian.api_key perplexity-ask.api_key wolfram-alpha.api_key dart.token]
+- Configuration read in 591.444292ms
+- Using images:
+  - alpine/curl@sha256:168563f2fe4b3f5d60fc3071af68ac9a6db40cfe07110ef0e942e91d80754200
+  - docker:cli@sha256:6a73c9433f2ba4279815be1e60f5739288b939dda1e48151d8c393537802de37
+  - ghcr.io/github/github-mcp-server@sha256:e8e5663bdac87864ffa72d3a6d7f97e3df1f1b244da329b6b6a5d2d25deecdbb
+  - mcp/dart@sha256:4f659b1a51ca3367c42022d179c303770525d4aa8027165c9bd1154f274751c6
+  - mcp/desktop-commander@sha256:0b9b5c37261f2bd1c14b4747904ae7872158e401c9df6663de24901c9dd1192b
+  - mcp/fetch@sha256:ef9535a3f07249142f9ca5a6033d7024950afdb6dc05e98292794a23e9f5dfbe
+  - mcp/notion@sha256:27fc9ba99c6b9840c9631d2ae4cfc7665e6f2fa6607c0cee413be4d5e99aeea2
+  - mcp/obsidian@sha256:0eba4c05742ad35faeb91eca40b792454d440d86449c9f1b3cb6c387a510651b
+  - mcp/perplexity-ask@sha256:7816f45a6f266ad30a21d96c69749f88dd15552c0d1db0ce38704156a49ee538
+  - mcp/sequentialthinking@sha256:cd3174b2ecf37738654cf7671fb1b719a225c40a78274817da00c4241f465e5f
+  - mcp/wolfram-alpha@sha256:4cd89d002d55d3f6f1115745b7d05a9d3e6fbb28e1e57536406b79805208571a
+  - mcp/youtube-transcript@sha256:1f21b08eb52d2fd6d098c5f6da822666d723a956036f85e61357a143bd96ce91
+> Images pulled in 1.123535958s
+- Those servers are enabled: curl, dart, desktop-commander, docker, fetch, github-official, hugging-face, notion, obsidian, perplexity-ask, sequentialthinking, wolfram-alpha, youtube_transcript
+- Listing MCP tools...
+  - Running mcp/youtube-transcript with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=youtube_transcript -l docker-mcp-transport=stdio]
+  - Running mcp/notion with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=notion -l docker-mcp-transport=stdio -e INTERNAL_INTEGRATION_TOKEN -e OPENAPI_MCP_HEADERS]
+  - Running mcp/fetch with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=fetch -l docker-mcp-transport=stdio]
+  - Running ghcr.io/github/github-mcp-server with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=github-official -l docker-mcp-transport=stdio -e GITHUB_PERSONAL_ACCESS_TOKEN]
+  - Running mcp/desktop-commander with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=desktop-commander -l docker-mcp-transport=stdio -v Users/ianrichardson:Users/ianrichardson] and command [npm run start]
+  - Running mcp/obsidian with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=obsidian -l docker-mcp-transport=stdio -e OBSIDIAN_API_KEY -e OBSIDIAN_HOST]
+  - Running mcp/perplexity-ask with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=perplexity-ask -l docker-mcp-transport=stdio -e PERPLEXITY_API_KEY]
+  - Running mcp/wolfram-alpha with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=wolfram-alpha -l docker-mcp-transport=stdio -e WOLFRAM_API_KEY]
+  - Running mcp/dart with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=dart -l docker-mcp-transport=stdio -e DART_TOKEN -e DART_HOST]
+  - Running mcp/sequentialthinking with [run --rm -i --init --security-opt no-new-privileges --cpus 1 --memory 2Gb --pull never -l docker-mcp=true -l docker-mcp-tool-type=mcp -l docker-mcp-name=sequentialthinking -l docker-mcp-transport=stdio]
+  > Can't start desktop-commander: failed to connect: calling "initialize": EOF
+  > perplexity-ask: (3 tools)
+  > github-official: (96 tools) (2 prompts) (5 resourceTemplates)
+  > sequentialthinking: (1 tools)
+  > notion: (19 tools)
+  > dart: (16 tools) (3 prompts) (3 resourceTemplates)
+  > fetch: (1 tools) (1 prompts)
+  > obsidian: (12 tools)
+  > hugging-face: (9 tools) (4 prompts)
+  > youtube_transcript: (2 tools)
+  > wolfram-alpha: (1 tools) (1 prompts)
+> 162 tools listed in 2.127706417s
+invalid resource template uri "repo://{owner}/{repo}/contents{/path*}": parse "repo://{owner}/{repo}/contents{/path*}": invalid character "{" in host name
+invalid resource template uri "repo://{owner}/{repo}/refs/heads/{branch}/contents{/path*}": parse "repo://{owner}/{repo}/refs/heads/{branch}/contents{/path*}": invalid character "{" in host name
+invalid resource template uri "repo://{owner}/{repo}/sha/{sha}/contents{/path*}": parse "repo://{owner}/{repo}/sha/{sha}/contents{/path*}": invalid character "{" in host name
+invalid resource template uri "repo://{owner}/{repo}/refs/pull/{prNumber}/head/contents{/path*}": parse "repo://{owner}/{repo}/refs/pull/{prNumber}/head/contents{/path*}": invalid character "{" in host name
+invalid resource template uri "repo://{owner}/{repo}/refs/tags/{tag}/contents{/path*}": parse "repo://{owner}/{repo}/refs/tags/{tag}/contents{/path*}": invalid character "{" in host name
+- Watching for configuration updates...
+> Initialized in 3.843248167s
+> Start stdio server
+> Stop watching for updates
