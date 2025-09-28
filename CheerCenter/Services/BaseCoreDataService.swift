@@ -1,4 +1,4 @@
-import CoreData
+@preconcurrency import CoreData
 import Foundation
 import SwiftUI
 
@@ -36,7 +36,7 @@ class BaseCoreDataService: ObservableObject {
         // Ensure we're on the correct queue for the context
         if fetchContext.concurrencyType == .privateQueueConcurrencyType {
             return try await withCheckedThrowingContinuation { continuation in
-                fetchContext.perform {
+                fetchContext.perform { [request] in
                     do {
                         let result = try fetchContext.fetch(request)
                         continuation.resume(returning: result)

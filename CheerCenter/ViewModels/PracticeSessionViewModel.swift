@@ -93,6 +93,41 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         )
     }
 
+    // MARK: - Category Management
+    
+    /// Get performance data by category for a session
+    func getPerformanceDataByCategory(for session: PracticeSession) -> [String: [SkillPerformance]] {
+        guard let performances = session.performances?.allObjects as? [SkillPerformance] else { return [:] }
+        
+        var categoryPerformances: [String: [SkillPerformance]] = [:]
+        for performance in performances {
+            if let skill = performance.skill,
+               let category = skill.category,
+               let categoryName = category.value(forKey: "name") as? String {
+                categoryPerformances[categoryName, default: []].append(performance)
+            }
+        }
+        return categoryPerformances
+    }
+    
+    /// Get hit rate by category for a session
+    func getHitRateByCategory(for session: PracticeSession) -> [String: Double] {
+        let categoryPerformances = getPerformanceDataByCategory(for: session)
+        
+        var hitRates: [String: Double] = [:]
+        for (categoryName, performances) in categoryPerformances {
+            let hits = performances.filter { $0.statusValue.isHit }.count
+            let hitRate = performances.count > 0 ? Double(hits) / Double(performances.count) : 0.0
+            hitRates[categoryName] = hitRate
+        }
+        return hitRates
+    }
+    
+    /// Get all available categories
+    func getAllCategories() -> [NSManagedObject] {
+        return CategoryService.shared.getAllCategories()
+    }
+    
     override func resetForm() {
         super.resetForm()
         sessionDate = Date()

@@ -289,21 +289,15 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 
                 var stuntGroup: StuntGroup
                 
-                // Check if skill already has a stunt group
-                if let existingStuntGroup = skillInContext.stuntGroup {
-                    // Update existing stunt group
-                    stuntGroup = existingStuntGroup
-                } else {
-                    // Create new stunt group with generated name
-                    stuntGroup = StuntGroup(context: backgroundContext)
-                    stuntGroup.id = UUID()
-                    stuntGroup.name = self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
-                    stuntGroup.createdDate = Date()
-                    stuntGroup.team = teamInContext
-                    
-                    // Assign stunt group to skill
-                    skillInContext.stuntGroup = stuntGroup
-                }
+                // Create new stunt group with generated name
+                stuntGroup = StuntGroup(context: backgroundContext)
+                stuntGroup.id = UUID()
+                stuntGroup.name = self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
+                stuntGroup.createdDate = Date()
+                stuntGroup.team = teamInContext
+                
+                // Add stunt group to skill's stunt groups
+                skillInContext.addToStuntGroups(stuntGroup)
                 
                 // Assign athletes to positions
                 stuntGroup.flyer = flyer != nil ? backgroundContext.object(with: flyer!.objectID) as? Athlete : nil
@@ -392,6 +386,46 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 }
             }
         )
+    }
+    
+    // MARK: - Category Management
+    
+    /// Get skills for a stunt group by category
+    func getSkillsForCategory(_ category: NSManagedObject, for stuntGroup: StuntGroup) -> [Skill] {
+        guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
+        return skills.filter { skill in
+            skill.category?.objectID == category.objectID
+        }
+    }
+    
+    /// Get all categories that a stunt group has skills in
+    func getCategoriesForStuntGroup(_ stuntGroup: StuntGroup) -> [NSManagedObject] {
+        guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
+        let categories = skills.compactMap { $0.category }
+        let uniqueCategories = Array(Set(categories.map { $0.objectID }))
+            .compactMap { objectID in
+                categories.first { $0.objectID == objectID }
+            }
+        return uniqueCategories
+    }
+    
+    /// Get skill count by category for a stunt group
+    func getSkillCountByCategory(for stuntGroup: StuntGroup) -> [String: Int] {
+        guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [:] }
+        
+        var categoryCounts: [String: Int] = [:]
+        for skill in skills {
+            if let category = skill.category,
+               let categoryName = category.value(forKey: "name") as? String {
+                categoryCounts[categoryName, default: 0] += 1
+            }
+        }
+        return categoryCounts
+    }
+    
+    /// Get all available categories
+    func getAllCategories() -> [NSManagedObject] {
+        return CategoryService.shared.getAllCategories()
     }
     
     // MARK: - Form Management

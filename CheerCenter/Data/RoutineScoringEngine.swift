@@ -729,21 +729,23 @@ class RoutineScoringEngine: ObservableObject {
                 let name = skill.name ?? ""
                 let difficulty = skill.difficulty
                 let sectionName = skill.sectionName
-                var stuntCount = 0
-                if let group = skill.stuntGroup {
-                    if group.flyer != nil { stuntCount += 1 }
-                    if group.spotter != nil { stuntCount += 1 }
-                    if group.mainBase != nil { stuntCount += 1 }
-                    if group.sideBase != nil { stuntCount += 1 }
-                    if group.frontSpot != nil { stuntCount += 1 }
+                var stuntGroupInstanceCount = 0
+                var stuntGroupHasMembers = false
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                    // Count stunt group instances (1 group = 1 skill instance)
+                    stuntGroupInstanceCount = stuntGroups.count
+                    // Check if any stunt groups have members
+                    stuntGroupHasMembers = stuntGroups.contains { group in
+                        group.flyer != nil || group.spotter != nil || group.mainBase != nil || group.sideBase != nil || group.frontSpot != nil
+                    }
                 }
                 let athleteCount = skill.athletes?.count ?? 0
                 return SkillSnapshot(
                     name: name,
                     difficulty: difficulty,
                     sectionName: sectionName,
-                    stuntGroupHasMembers: stuntCount > 0,
-                    stuntGroupCount: stuntCount,
+                    stuntGroupHasMembers: stuntGroupHasMembers,
+                    stuntGroupCount: stuntGroupInstanceCount,
                     athleteCount: athleteCount
                 )
             }
@@ -786,7 +788,9 @@ class RoutineScoringEngine: ObservableObject {
                 for s in snapshots {
                     if await self.isStuntSkill(s.name) {
                         let tier = SkillTier.from(difficulty: s.difficulty ?? "")
-                        let participants = s.stuntGroupHasMembers ? s.stuntGroupCount : 0
+                        // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
+                        // For individual skills: 1 athlete = 1 skill instance
+                        let participants = s.stuntGroupHasMembers ? 1 : s.athleteCount
                         stuntSkills.append(StuntSkill(skillId: s.name, skillName: s.name, tier: tier, participants: participants, isLevelAppropriate: tier == .level))
                     }
                 }
@@ -798,7 +802,9 @@ class RoutineScoringEngine: ObservableObject {
                 for s in snapshots {
                     if await self.isTossSkill(s.name) {
                         let tier = SkillTier.from(difficulty: s.difficulty ?? "")
-                        let participants = s.stuntGroupHasMembers ? s.stuntGroupCount : 0
+                        // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
+                        // For individual skills: 1 athlete = 1 skill instance
+                        let participants = s.stuntGroupHasMembers ? 1 : s.athleteCount
                         tossSkills.append(TossSkill(skillId: s.name, skillName: s.name, tier: tier, participants: participants, sectionId: s.sectionName ?? "Unknown", isLevelAppropriate: tier == .level))
                     }
                 }
@@ -1107,22 +1113,16 @@ class RoutineScoringEngine: ObservableObject {
         return jumpSkillKeywords.contains { upperSkillName.contains($0) }
     }
     
-    /// Get number of participants for a skill
+    /// Get number of skill instances for a skill
     private func getSkillParticipants(skill: Skill) -> Int {
         if isStuntSkill(skill.name ?? "") || isTossSkill(skill.name ?? "") {
-            // For stunt and toss skills, count participants in the assigned stunt group
-            if let stuntGroup = skill.stuntGroup {
-                var stuntGroupSize = 0
-                if stuntGroup.flyer != nil { stuntGroupSize += 1 }
-                if stuntGroup.spotter != nil { stuntGroupSize += 1 }
-                if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
-                if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
-                if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
-                return stuntGroupSize
+            // For stunt and toss skills, count stunt group instances (1 group = 1 skill instance)
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                return stuntGroups.count
             }
             return 0
         } else {
-            // For individual skills (tumbling, jumps), count assigned athletes
+            // For individual skills (tumbling, jumps), count assigned athletes (1 athlete = 1 skill instance)
             return skill.athletes?.count ?? 0
         }
     }

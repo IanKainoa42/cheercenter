@@ -375,27 +375,16 @@ private struct BulkAddSkillsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var selectedSkillKeys: Set<String> = []
-    @State private var selectedCategory: String
+    @State private var selectedCategory: NSManagedObject?
     @State private var searchText = ""
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
-
-    private let categories = [
-        "All",
-        "Stunts - Release Style",
-        "Stunts - Inversion Style",
-        "Stunts - Twisting",
-        "Stunts - Combination/Other",
-        "Stunts - Dismount",
-        "Standing Tumbling",
-        "Running Tumbling",
-        "Tosses"
-    ]
+    @State private var availableCategories: [NSManagedObject] = []
 
     init(routine: Routine, sectionName: String) {
         self.routine = routine
         self.sectionName = sectionName
-        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: sectionName))
+        self._selectedCategory = State(initialValue: nil)
     }
 
     private var teamLevel: Int {
@@ -405,8 +394,9 @@ private struct BulkAddSkillsView: View {
     private var filteredSkills: [OfficialSkill] {
         var filtered = allSkills
 
-        if selectedCategory != "All" {
-            filtered = filtered.filter { $0.category == selectedCategory }
+        if let selectedCategory = selectedCategory,
+           let categoryName = selectedCategory.value(forKey: "name") as? String {
+            filtered = filtered.filter { $0.category == categoryName }
         }
 
         if !searchText.isEmpty {
@@ -414,6 +404,33 @@ private struct BulkAddSkillsView: View {
         }
 
         return filtered
+    }
+    
+    private func loadCategories() {
+        availableCategories = CategoryService.shared.getAllCategories()
+        if selectedCategory == nil {
+            selectedCategory = getDefaultCategory(for: sectionName)
+        }
+    }
+    
+    private func getDefaultCategory(for sectionName: String) -> NSManagedObject? {
+        let name = sectionName.lowercased()
+        
+        if name.contains("running tumbling") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Running Tumbling" }
+        } else if name.contains("standing tumbling") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Standing Tumbling" }
+        } else if name.contains("stunt") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Stunt" }
+        } else if name.contains("toss") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Toss" }
+        } else if name.contains("jump") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Jump" }
+        } else if name.contains("pyramid") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Pyramid" }
+        }
+        
+        return nil
     }
 
     private var selectedOfficialSkills: [OfficialSkill] {
@@ -436,8 +453,11 @@ private struct BulkAddSkillsView: View {
                         .foregroundColor(.secondary)
 
                     Picker("Category", selection: $selectedCategory) {
-                        ForEach(categories, id: \.self) { category in
-                            Text(category).tag(category)
+                        Text("All Categories")
+                            .tag(nil as NSManagedObject?)
+                        ForEach(availableCategories, id: \.objectID) { category in
+                            Text(category.value(forKey: "name") as? String ?? "Unknown")
+                                .tag(category as NSManagedObject?)
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
@@ -548,7 +568,10 @@ private struct BulkAddSkillsView: View {
                 }
             }
         }
-        .onAppear(perform: loadSkills)
+        .onAppear {
+            loadCategories()
+            loadSkills()
+        }
     }
 
     private func toggleSelection(for skill: OfficialSkill) {
@@ -564,6 +587,8 @@ private struct BulkAddSkillsView: View {
         guard !selectedOfficialSkills.isEmpty else { return }
 
         let skillService = FlexibleSkillService(context: viewContext)
+        let categoryName = selectedCategory?.value(forKey: "name") as? String
+        
         for skill in selectedOfficialSkills {
             if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                 _ = skillService.addSkill(
@@ -572,14 +597,18 @@ private struct BulkAddSkillsView: View {
                     difficulty: skill.difficulty,
                     sectionName: sectionName,
                     isSequence: true,
-                    sequenceSkills: sequenceSkills
+                    sequenceSkills: sequenceSkills,
+                    attemptCount: 1,
+                    categoryName: categoryName
                 )
             } else {
                 _ = skillService.addSkill(
                     to: routine,
                     name: skill.name,
                     difficulty: skill.difficulty,
-                    sectionName: sectionName
+                    sectionName: sectionName,
+                    attemptCount: 1,
+                    categoryName: categoryName
                 )
             }
         }
@@ -980,7 +1009,7 @@ struct EnhancedSkillRowView: View {
             if skill.attemptCount > 1 {
                 return skillViewModel.getAssignedAttemptsCount(skill) == skill.attemptCount
             } else {
-                return skill.stuntGroup != nil
+                return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
             }
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
@@ -988,43 +1017,28 @@ struct EnhancedSkillRowView: View {
         }
     }
     
-    private var athleteCount: Int {
+    private var skillInstanceCount: Int {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-            // For multi-attempt skills, count total participants across all attempts
+            // For multi-attempt skills, count stunt group instances across all attempts
             if skill.attemptCount > 1 {
                 let attempts = skillViewModel.getSkillAttempts(skill)
                 return attempts.compactMap { attempt in
-                    guard let stuntGroup = attempt.stuntGroup else { return 0 }
-                    var stuntGroupSize = 0
-                    if stuntGroup.flyer != nil { stuntGroupSize += 1 }
-                    if stuntGroup.spotter != nil { stuntGroupSize += 1 }
-                    if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
-                    if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
-                    if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
-                    return stuntGroupSize
+                    return attempt.stuntGroup != nil ? 1 : 0
                 }.reduce(0, +)
             } else {
-                if let stuntGroup = skill.stuntGroup {
-                    var stuntGroupSize = 0
-                    if stuntGroup.flyer != nil { stuntGroupSize += 1 }
-                    if stuntGroup.spotter != nil { stuntGroupSize += 1 }
-                    if stuntGroup.mainBase != nil { stuntGroupSize += 1 }
-                    if stuntGroup.sideBase != nil { stuntGroupSize += 1 }
-                    if stuntGroup.frontSpot != nil { stuntGroupSize += 1 }
-                    return stuntGroupSize
+                // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                    return stuntGroups.count
                 }
                 return 0
             }
         } else {
-            // For individual skills (tumbling, jumps), count assigned athletes
+            // For individual skills (tumbling, jumps): 1 athlete = 1 skill instance
             return skill.athletes?.count ?? 0
         }
     }
     
-    private var skillInstances: Int {
-        skillViewModel.getSkillInstances(for: skill)
-    }
     
     var body: some View {
         HStack(spacing: 12) {
@@ -1127,27 +1141,36 @@ struct EnhancedSkillRowView: View {
                 }
             } else {
                 // Single attempt stunt skill
-                if let stuntGroup = skill.stuntGroup {
-                    let groupName = stuntGroup.name ?? "Stunt Group"
-                    if athleteCount == 0 {
-                        return "\(groupName) (no members)"
-                    } else if athleteCount == 1 {
-                        return "\(groupName) (1 member)"
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
+                    let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
+                    let totalMembers = stuntGroups.reduce(0) { total, group in
+                        var memberCount = 0
+                        if group.flyer != nil { memberCount += 1 }
+                        if group.spotter != nil { memberCount += 1 }
+                        if group.mainBase != nil { memberCount += 1 }
+                        if group.sideBase != nil { memberCount += 1 }
+                        if group.frontSpot != nil { memberCount += 1 }
+                        return total + memberCount
+                    }
+                    if totalMembers == 0 {
+                        return "\(groupNames) (no members)"
+                    } else if totalMembers == 1 {
+                        return "\(groupNames) (1 member)"
                     } else {
-                        return "\(groupName) (\(athleteCount) members)"
+                        return "\(groupNames) (\(totalMembers) members)"
                     }
                 } else {
-                    return "No stunt group"
+                    return "No stunt groups assigned"
                 }
             }
         } else {
             // For individual skills (tumbling, jumps)
-            if athleteCount == 0 {
+            if skillInstanceCount == 0 {
                 return "Unassigned"
-            } else if athleteCount == 1 {
+            } else if skillInstanceCount == 1 {
                 return "1 athlete"
             } else {
-                return "\(athleteCount) athletes"
+                return "\(skillInstanceCount) athletes"
             }
         }
     }

@@ -378,11 +378,16 @@ struct AddPracticeSessionView: View {
             }
         }
 
-        if let stuntGroup = skill.stuntGroup {
-            let groupAthletes = stuntGroupMembers(stuntGroup)
-            if !groupAthletes.isEmpty {
-                return groupAthletes.allSatisfy { athlete in
-                    (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
+        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+            for stuntGroup in stuntGroups {
+                let groupAthletes = stuntGroupMembers(stuntGroup)
+                if !groupAthletes.isEmpty {
+                    let allAvailable = groupAthletes.allSatisfy { athlete in
+                        (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
+                    }
+                    if !allAvailable {
+                        return false
+                    }
                 }
             }
         }

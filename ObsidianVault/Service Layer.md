@@ -10,6 +10,7 @@ Service Layer
 ├── TeamDataService (Team-specific data)
 ├── TeamSelectionService (Global state)
 ├── FlexibleSkillService (Skill management)
+├── CategoryService (Category management)
 └── RoutineScoringEngine (Scoring calculations)
 ```
 
@@ -113,7 +114,33 @@ func getSkills(for sectionName: String, in routine: Routine) -> [Skill]
 - Section-based organization
 - Skill assignment to athletes/groups
 
-### 5. **RoutineScoringEngine**
+### 5. **CategoryService**
+**Purpose**: Skill classification and category management
+**Key Features**:
+- 6 main categories (Stunt, Pyramid, Toss, Jump, Standing Tumbling, Running Tumbling)
+- Automatic category creation and management
+- Category-based skill organization
+- Routine and section category analysis
+
+**Key Methods**:
+```swift
+func getAllCategories() -> [NSManagedObject]
+func getCategory(by name: String) -> NSManagedObject?
+func createCategory(name: String, displayOrder: Int16, isMainCategory: Bool) -> NSManagedObject?
+func getCategoriesForRoutine(_ routine: NSManagedObject) -> [NSManagedObject]
+func getCategoriesForSection(_ section: NSManagedObject) -> [NSManagedObject]
+func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject)
+func addCategoryToSection(_ category: NSManagedObject, section: NSManagedObject)
+func getSkillsForCategory(_ category: NSManagedObject) -> [NSManagedObject]
+```
+
+**Category Management**:
+- Singleton pattern for global access
+- Automatic main category creation
+- Relationship management with routines and sections
+- Skill classification support
+
+### 6. **RoutineScoringEngine**
 **Purpose**: Official USASF routine scoring calculations
 **Key Features**:
 - Real-time scoring calculations

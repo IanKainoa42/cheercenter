@@ -27,6 +27,30 @@ The engine calculates scores for six main categories:
 
 **Total Possible Score**: 22.0 points
 
+## Skill Counting Logic
+
+The scoring engine uses a specific skill counting system that differentiates between individual and group skills:
+
+### **Individual Skills** (Tumbling, Jumps)
+- **Counting Rule**: 1 athlete = 1 skill instance
+- **Examples**: 
+  - 3 athletes doing back handsprings = 3 skill instances
+  - 5 athletes doing toe touches = 5 skill instances
+- **Scoring Impact**: Each athlete's performance counts toward participation thresholds
+
+### **Group Skills** (Stunts, Tosses)
+- **Counting Rule**: 1 stunt group = 1 skill instance (regardless of group size)
+- **Examples**:
+  - 1 stunt group (5 athletes) doing a liberty = 1 skill instance
+  - 2 stunt groups doing tosses = 2 skill instances
+- **Scoring Impact**: Each stunt group counts as one unit toward building thresholds
+
+### **Multi-Attempt Skills**
+- **Counting Rule**: Each attempt counts as a separate skill instance
+- **Examples**:
+  - 1 stunt group doing 3 attempts of a stunt = 3 skill instances
+  - 2 athletes each doing 2 attempts of tumbling = 4 skill instances
+
 ## Scoring Components
 
 ### 1. **Difficulty Score**

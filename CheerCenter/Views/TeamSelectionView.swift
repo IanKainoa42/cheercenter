@@ -2,8 +2,11 @@ import SwiftUI
 import CoreData
 
 struct TeamSelectionView: View {
-    @StateObject private var teamViewModel = TeamViewModel()
+    @StateObject private var teamDataService = TeamDataService()
     @StateObject private var selectionService = TeamSelectionService.shared
+    @State private var showingAddTeam = false
+    @State private var showingEditTeam = false
+    @State private var editingTeam: Team?
     
     // Only fetch basic team info - no relationships loaded
     @FetchRequest(
@@ -21,8 +24,7 @@ struct TeamSelectionView: View {
                         message: "Create your first cheer team to get started",
                         actionTitle: "Create First Team"
                     ) {
-                        teamViewModel.prepareForAddTeam()
-                        teamViewModel.showingAddTeam = true
+                        showingAddTeam = true
                     }
                 } else {
                     List {
@@ -33,11 +35,12 @@ struct TeamSelectionView: View {
                             .listRowSeparator(.hidden)
                             .contextMenu {
                                 Button("Edit Team") {
-                                    teamViewModel.editTeam(team)
+                                    editingTeam = team
+                                    showingEditTeam = true
                                 }
                                 Button("Delete Team", role: .destructive) {
                                     Task {
-                                        await teamViewModel.deleteTeam(team)
+                                        await teamDataService.deleteTeam(team)
                                     }
                                 }
                             }
@@ -52,22 +55,22 @@ struct TeamSelectionView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Team") {
-                        teamViewModel.prepareForAddTeam()
-                        teamViewModel.showingAddTeam = true
+                        showingAddTeam = true
                     }
                 }
                 #if DEBUG
                 #endif
             }
-            .sheet(isPresented: $teamViewModel.showingAddTeam) {
-                AddTeamView()
-                    .environmentObject(teamViewModel)
+            .sheet(isPresented: $showingAddTeam) {
+                AddTeamView.addTeam {
+                    showingAddTeam = false
+                }
             }
-            .sheet(isPresented: $teamViewModel.showingEditTeam) {
-                if let editingTeam = teamViewModel.editingTeam {
+            .sheet(isPresented: $showingEditTeam) {
+                if let editingTeam = editingTeam {
                     AddTeamView.editTeam(team: editingTeam) {
-                        teamViewModel.showingEditTeam = false
-                        teamViewModel.editingTeam = nil
+                        showingEditTeam = false
+                        self.editingTeam = nil
                     }
                 }
             }
@@ -77,7 +80,7 @@ struct TeamSelectionView: View {
     private func deleteTeams(offsets: IndexSet) {
         Task {
             for index in offsets {
-                await teamViewModel.deleteTeam(teams[index])
+                await teamDataService.deleteTeam(teams[index])
             }
         }
     }

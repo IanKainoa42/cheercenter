@@ -27,7 +27,7 @@ class FlexibleSkillService: BaseCoreDataService {
     }
     
     /// Add a skill to a routine with section metadata
-    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, isSequence: Bool = false, sequenceSkills: String? = nil, attemptCount: Int = 1) -> Skill? {
+    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, isSequence: Bool = false, sequenceSkills: String? = nil, attemptCount: Int = 1, categoryName: String? = nil) -> Skill? {
         do {
             let skill = try createEntity(entityName: "Skill") { skill in
                 guard let skill = skill as? Skill else { return }
@@ -46,6 +46,15 @@ class FlexibleSkillService: BaseCoreDataService {
                 
                 if let sequenceSkills = sequenceSkills {
                     skill.sequenceSkills = sequenceSkills
+                }
+                
+                // Assign category if provided
+                if let categoryName = categoryName {
+                    let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
+                    request.predicate = NSPredicate(format: "name == %@", categoryName)
+                    if let category = try? context.fetch(request).first {
+                        skill.setValue(category, forKey: "category")
+                    }
                 }
             }
             

@@ -117,6 +117,21 @@ class TeamDataService: BaseCoreDataService {
         }
     }
     
+    // MARK: - Team Management
+    
+    /// Delete a team and all its associated data
+    func deleteTeam(_ team: Team) async {
+        do {
+            try await performInBackgroundAndSave { context in
+                let teamInContext = context.object(with: team.objectID)
+                context.delete(teamInContext)
+                return ()
+            }
+        } catch {
+            setError("Failed to delete team: \(error.localizedDescription)")
+        }
+    }
+    
     // MARK: - Error Handling
     // Error handling is now provided by BaseCoreDataService
 }

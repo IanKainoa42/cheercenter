@@ -9,47 +9,51 @@ struct AddSkillView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var selectedCategory: String
+    @State private var selectedCategory: NSManagedObject?
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
     @State private var isShowingConfirmation = false
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
     @State private var isScoringOverlayVisible = false
+    @State private var availableCategories: [NSManagedObject] = []
 
     init(routine: Routine, sectionName: String) {
         self.routine = routine
         self.sectionName = sectionName
-        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: sectionName))
+        self._selectedCategory = State(initialValue: nil)
     }
     
-    private static func getDefaultCategory(for sectionName: String) -> String {
+    private func getDefaultCategory(for sectionName: String) -> NSManagedObject? {
         let name = sectionName.lowercased()
         
         if name.contains("running tumbling") {
-            return "Running Tumbling"
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Running Tumbling" }
         } else if name.contains("standing tumbling") {
-            return "Standing Tumbling"
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Standing Tumbling" }
         } else if name.contains("stunt") {
-            return "Stunts - Combination/Other"
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Stunt" }
         } else if name.contains("toss") {
-            return "Tosses"
-        } else {
-            return "All"
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Toss" }
+        } else if name.contains("jump") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Jump" }
+        } else if name.contains("pyramid") {
+            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Pyramid" }
         }
+        
+        return nil
     }
     
     private var teamLevel: Int {
         Int(routine.team?.level ?? 1)
     }
     
-    private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
-    
     private var filteredSkills: [OfficialSkill] {
         var filtered = allSkills
 
-        if selectedCategory != "All" {
-            filtered = filtered.filter { $0.category == selectedCategory }
+        if let selectedCategory = selectedCategory,
+           let categoryName = selectedCategory.value(forKey: "name") as? String {
+            filtered = filtered.filter { $0.category == categoryName }
         }
 
         if !searchText.isEmpty {
@@ -69,6 +73,13 @@ struct AddSkillView: View {
         }
     }
     
+    private func loadCategories() {
+        availableCategories = CategoryService.shared.getAllCategories()
+        if selectedCategory == nil {
+            selectedCategory = getDefaultCategory(for: sectionName)
+        }
+    }
+    
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
@@ -85,9 +96,11 @@ struct AddSkillView: View {
                     
                     // Category Picker
                     Picker("Category", selection: $selectedCategory) {
-                        ForEach(categories, id: \.self) { category in
-                            Text(category)
-                                .tag(category)
+                        Text("All Categories")
+                            .tag(nil as NSManagedObject?)
+                        ForEach(availableCategories, id: \.objectID) { category in
+                            Text(category.value(forKey: "name") as? String ?? "Unknown")
+                                .tag(category as NSManagedObject?)
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
@@ -159,11 +172,12 @@ struct AddSkillView: View {
         }
         .onAppear {
             isScoringOverlayVisible = false
+            loadCategories()
             loadSkills()
         }
         .sheet(isPresented: $isShowingConfirmation) {
             if let skill = selectedSkill {
-                SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, onSkillAdded: {
+                SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, selectedCategory: selectedCategory, onSkillAdded: {
                     // Close confirmation and the AddSkillView after saving
                     isShowingConfirmation = false
                     dismiss()
@@ -181,6 +195,7 @@ struct SkillConfirmationView: View {
     let skill: OfficialSkill
     let routine: Routine
     let sectionName: String
+    let selectedCategory: NSManagedObject?
     let onSkillAdded: () -> Void
 
     @EnvironmentObject var skillViewModel: SkillViewModel
@@ -189,10 +204,11 @@ struct SkillConfirmationView: View {
     
     @State private var attemptCount: Int = 1
 
-    init(skill: OfficialSkill, routine: Routine, sectionName: String, onSkillAdded: @escaping () -> Void) {
+    init(skill: OfficialSkill, routine: Routine, sectionName: String, selectedCategory: NSManagedObject?, onSkillAdded: @escaping () -> Void) {
         self.skill = skill
         self.routine = routine
         self.sectionName = sectionName
+        self.selectedCategory = selectedCategory
         self.onSkillAdded = onSkillAdded
     }
 
@@ -261,10 +277,11 @@ struct SkillConfirmationView: View {
 
                 Button("Add to Section") {
                     let skillService = FlexibleSkillService(context: viewContext)
+                    let categoryName = selectedCategory?.value(forKey: "name") as? String
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount, categoryName: categoryName)
                     } else {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, attemptCount: attemptCount)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, attemptCount: attemptCount, categoryName: categoryName)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()

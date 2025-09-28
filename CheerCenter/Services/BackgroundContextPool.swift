@@ -54,8 +54,10 @@ class BackgroundContextPool: ObservableObject {
             guard let self = self else { return }
             // Only return contexts that were created by this pool
             if self.inUseContexts.contains(ObjectIdentifier(context)) {
-                // Reset the context to clean state
-                context.reset()
+                // Reset the context to clean state on its own queue
+                context.performAndWait {
+                    context.reset()
+                }
                 self.inUseContexts.remove(ObjectIdentifier(context))
                 self.availableContexts.append(context)
             }

@@ -13,13 +13,24 @@ Team (1) ──→ (0..1) Routine
 
 Routine (1) ──→ (0..*) Sections
   │
-  └── (0..*) Skills
+  ├── (0..*) Skills
+  └── (0..*) Categories
+
+Section (1) ──→ (0..*) Skills
+  │
+  └── (0..*) Categories
 
 Skill (0..1) ──→ (1) Section
   │
+  ├── (0..1) Category
   ├── (0..*) Athletes (for individual skills)
   ├── (0..1) StuntGroup (for group skills)
   └── (0..*) Performances
+
+Category (1) ──→ (0..*) Skills
+  │
+  ├── (0..*) Routines
+  └── (0..*) Sections
 
 StuntGroup (1) ──→ (1) Team
   │
@@ -79,6 +90,7 @@ SkillPerformance (1) ──→ (1) PracticeSession
 - `team`: Many-to-one with Team
 - `sections`: One-to-many with Section
 - `skills`: One-to-many with Skill
+- `categories`: Many-to-many with Category
 - `practiceSessions`: One-to-many with PracticeSession
 
 ### Section Entity
@@ -90,6 +102,7 @@ SkillPerformance (1) ──→ (1) PracticeSession
 **Relationships**:
 - `routine`: Many-to-one with Routine
 - `skills`: One-to-many with Skill
+- `categories`: Many-to-many with Category
 
 ### Skill Entity
 **Purpose**: Individual skills within a routine
@@ -102,13 +115,32 @@ SkillPerformance (1) ──→ (1) PracticeSession
 - `sectionOrder`: Int16 (order within section)
 - `sectionType`: String (type of section)
 - `isSpecialized`: Boolean (whether skill requires specialization)
+- `attemptCount`: Int16 (number of attempts for multi-attempt skills)
 
 **Relationships**:
 - `routine`: Many-to-one with Routine
 - `section`: Many-to-one with Section
+- `category`: Many-to-one with Category
 - `athletes`: Many-to-many with Athlete (for individual skills)
-- `stuntGroup`: Many-to-one with StuntGroup (for group skills)
+- `stuntGroups`: Many-to-many with StuntGroup (for group skills)
 - `performances`: One-to-many with SkillPerformance
+
+**Skill Counting Logic**:
+- **Individual Skills** (tumbling, jumps): 1 athlete = 1 skill instance
+- **Group Skills** (stunts, tosses): 1 stunt group = 1 skill instance (regardless of group size)
+- **Multi-attempt Skills**: Each attempt counts as a separate skill instance
+
+### Category Entity
+**Purpose**: Skill classification system for organizing skills by type
+- `id`: UUID (primary identifier)
+- `name`: String (category name: Stunt, Pyramid, Toss, Jump, Standing Tumbling, Running Tumbling)
+- `displayOrder`: Int16 (sort order for UI display)
+- `isMainCategory`: Boolean (indicates if this is one of the 6 main categories)
+
+**Relationships**:
+- `skills`: One-to-many with Skill (each skill belongs to one category)
+- `routines`: Many-to-many with Routine (routines can have multiple categories)
+- `sections`: Many-to-many with Section (sections can address multiple categories)
 
 ### StuntGroup Entity
 **Purpose**: Groups of athletes performing stunts together

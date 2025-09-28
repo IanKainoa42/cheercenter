@@ -37,6 +37,7 @@
         <relationship name="sections" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Section" inverseName="routine" inverseEntity="Section"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="routine" inverseEntity="Skill"/>
         <relationship name="practiceSessions" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="PracticeSession" inverseName="routine" inverseEntity="PracticeSession"/>
+        <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Category" inverseName="routines" inverseEntity="Category"/>
     </entity>
     <entity name="Section" representedClassName="Section" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
@@ -44,6 +45,7 @@
         <attribute name="order" optional="NO" attributeType="Integer 16" defaultValue="0" usesScalarValueType="YES"/>
         <relationship name="routine" optional="NO" maxCount="1" deletionRule="Nullify" destinationEntity="Routine" inverseName="sections" inverseEntity="Routine"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="section" inverseEntity="Skill"/>
+        <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Category" inverseName="sections" inverseEntity="Category"/>
     </entity>
     <entity name="Skill" representedClassName="Skill" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
@@ -59,9 +61,10 @@
         <relationship name="section" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Section" inverseName="skills" inverseEntity="Section"/>
         <relationship name="routine" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Routine" inverseName="skills" inverseEntity="Routine"/>
         <relationship name="athletes" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Athlete" inverseName="skills" inverseEntity="Athlete"/>
-        <relationship name="stuntGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="skills" inverseEntity="StuntGroup"/>
+        <relationship name="stuntGroups" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="skills" inverseEntity="StuntGroup"/>
         <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SkillAttempt" inverseName="skill" inverseEntity="SkillAttempt"/>
         <relationship name="performances" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillPerformance" inverseName="skill" inverseEntity="SkillPerformance"/>
+        <relationship name="category" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Category" inverseName="skills" inverseEntity="Category"/>
     </entity>
     <entity name="PracticeSession" representedClassName="PracticeSession" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
@@ -95,12 +98,21 @@
         <attribute name="name" optional="NO" attributeType="String"/>
         <attribute name="createdDate" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
         <relationship name="team" optional="NO" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="stuntGroups" inverseEntity="Team"/>
-        <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="stuntGroup" inverseEntity="Skill"/>
+        <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="stuntGroups" inverseEntity="Skill"/>
         <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillAttempt" inverseName="stuntGroup" inverseEntity="SkillAttempt"/>
         <relationship name="flyer" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsFlyer" inverseEntity="Athlete"/>
         <relationship name="spotter" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsSpotter" inverseEntity="Athlete"/>
         <relationship name="mainBase" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsMainBase" inverseEntity="Athlete"/>
         <relationship name="sideBase" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsSideBase" inverseEntity="Athlete"/>
         <relationship name="frontSpot" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsFrontSpot" inverseEntity="Athlete"/>
+    </entity>
+    <entity name="Category" representedClassName="Category" syncable="YES" codeGenerationType="class">
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="name" optional="NO" attributeType="String"/>
+        <attribute name="displayOrder" optional="NO" attributeType="Integer 16" defaultValue="0" usesScalarValueType="YES"/>
+        <attribute name="isMainCategory" optional="NO" attributeType="Boolean" defaultValue="YES" usesScalarValueType="YES"/>
+        <relationship name="skills" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Skill" inverseName="category" inverseEntity="Skill"/>
+        <relationship name="routines" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Routine" inverseName="categories" inverseEntity="Routine"/>
+        <relationship name="sections" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Section" inverseName="categories" inverseEntity="Section"/>
     </entity>
 </model>

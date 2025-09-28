@@ -20,10 +20,8 @@ class GestureEmergencySystem: ObservableObject {
         // startMonitoring()
     }
     
-    deinit {
-        Task { @MainActor in
-            stopMonitoring()
-        }
+    @MainActor deinit {
+        stopMonitoring()
     }
     
     /// Start monitoring for gesture blocking (DISABLED)

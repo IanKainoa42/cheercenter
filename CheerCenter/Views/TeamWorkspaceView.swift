@@ -187,6 +187,8 @@ private struct TeamOverviewTab: View {
     let team: Team
     let athleteCount: Int
     let sessionCount: Int
+    @StateObject private var skillCountingService = SkillCountingService.shared
+    @State private var skillCounts: [CategorySkillCount] = []
 
     var body: some View {
         NavigationStack {
@@ -304,11 +306,29 @@ private struct TeamOverviewTab: View {
                         }
                         .padding(.horizontal)
                     }
+                    
+                    // Skill Counters Section
+                    if team.routine != nil {
+                        SkillCountersView(skillCounts: skillCounts)
+                    }
                 }
                 .padding()
             }
             .navigationTitle("Overview")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                loadSkillCounts()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
+                loadSkillCounts()
+            }
+        }
+    }
+    
+    private func loadSkillCounts() {
+        // Safely load skill counts with error handling
+        DispatchQueue.main.async {
+            self.skillCounts = self.skillCountingService.getSkillCountsForTeam(self.team as NSManagedObject)
         }
     }
 }

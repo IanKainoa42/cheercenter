@@ -231,6 +231,46 @@ class AthleteViewModel: BaseViewModelImpl {
         }
     }
     
+    // MARK: - Category Management
+    
+    /// Get skills for an athlete by category
+    func getSkillsForCategory(_ category: NSManagedObject, for athlete: Athlete) -> [Skill] {
+        guard let skills = athlete.skills?.allObjects as? [Skill] else { return [] }
+        return skills.filter { skill in
+            skill.category?.objectID == category.objectID
+        }
+    }
+    
+    /// Get all categories that an athlete has skills in
+    func getCategoriesForAthlete(_ athlete: Athlete) -> [NSManagedObject] {
+        guard let skills = athlete.skills?.allObjects as? [Skill] else { return [] }
+        let categories = skills.compactMap { $0.category }
+        let uniqueCategories = Array(Set(categories.map { $0.objectID }))
+            .compactMap { objectID in
+                categories.first { $0.objectID == objectID }
+            }
+        return uniqueCategories
+    }
+    
+    /// Get skill count by category for an athlete
+    func getSkillCountByCategory(for athlete: Athlete) -> [String: Int] {
+        guard let skills = athlete.skills?.allObjects as? [Skill] else { return [:] }
+        
+        var categoryCounts: [String: Int] = [:]
+        for skill in skills {
+            if let category = skill.category,
+               let categoryName = category.value(forKey: "name") as? String {
+                categoryCounts[categoryName, default: 0] += 1
+            }
+        }
+        return categoryCounts
+    }
+    
+    /// Get all available categories
+    func getAllCategories() -> [NSManagedObject] {
+        return CategoryService.shared.getAllCategories()
+    }
+    
     /// Calculate workload intensity for an athlete (0-1 scale)
     func getWorkloadIntensity(for athlete: Athlete) -> Double {
         let assignments = getSkillAssignments(for: athlete)

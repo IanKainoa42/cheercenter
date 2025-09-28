@@ -421,17 +421,21 @@ class AthleteAnalyticsEngine: ObservableObject {
             
             // Categorize skills based on type
             if isStuntSkill(skillName) {
-                stuntCount += 1
-                if let stuntGroup = skill.stuntGroup {
-                    let role = determineStuntRole(for: athlete, in: stuntGroup)
-                    stunts.append(StuntAssignment(
-                        stuntName: skillName,
-                        role: role,
-                        difficulty: difficulty,
-                        section: sectionName
-                    ))
+                // For stunt skills: count stunt group instances (1 group = 1 skill instance)
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                    stuntCount += stuntGroups.count
+                    for stuntGroup in stuntGroups {
+                        let role = determineStuntRole(for: athlete, in: stuntGroup)
+                        stunts.append(StuntAssignment(
+                            stuntName: skillName,
+                            role: role,
+                            difficulty: difficulty,
+                            section: sectionName
+                        ))
+                    }
                 }
             } else if isTumblingSkill(skillName) {
+                // For individual skills: 1 athlete = 1 skill instance
                 tumblingCount += 1
                 let passType: PassType = isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
                 passes.append(PassAssignment(
@@ -441,6 +445,7 @@ class AthleteAnalyticsEngine: ObservableObject {
                     section: sectionName
                 ))
             } else if isJumpSkill(skillName) {
+                // For individual skills: 1 athlete = 1 skill instance
                 jumpCount += 1
                 jumps.append(JumpAssignment(
                     jumpName: skillName,
@@ -449,6 +454,7 @@ class AthleteAnalyticsEngine: ObservableObject {
                     section: sectionName
                 ))
             } else if isPyramidSkill(sectionName) {
+                // For individual skills: 1 athlete = 1 skill instance
                 pyramidCount += 1
                 positions.append(PositionAssignment(
                     positionName: skillName,
@@ -456,7 +462,10 @@ class AthleteAnalyticsEngine: ObservableObject {
                     importance: .important
                 ))
             } else if isTossSkill(skillName) {
-                tossCount += 1
+                // For toss skills: count stunt group instances (1 group = 1 skill instance)
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                    tossCount += stuntGroups.count
+                }
             }
         }
         

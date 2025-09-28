@@ -258,8 +258,9 @@ struct DynamicStuntPositionView: View {
     }
     
     private func loadExistingAssignments() {
-        // If skill already has a stunt group assigned, load those assignments
-        if let stuntGroup = skill.stuntGroup {
+        // If skill already has stunt groups assigned, load the first one's assignments
+        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>,
+           let stuntGroup = stuntGroups.first {
             selectedFlyerId = stuntGroup.flyer?.objectID
             selectedSpotterId = stuntGroup.spotter?.objectID
             selectedMainBaseId = stuntGroup.mainBase?.objectID

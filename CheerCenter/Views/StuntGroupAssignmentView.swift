@@ -85,7 +85,7 @@ struct StuntGroupAssignmentView: View {
     }
     
     private func getTotalStuntGroupsForSkill(_ skill: Skill) -> Int {
-        return skill.stuntGroup == nil ? 0 : 1
+        return skill.stuntGroups?.count ?? 0
     }
 }
 
@@ -131,7 +131,7 @@ struct SkillHeaderView: View {
     }
     
     private func getTotalStuntGroupsForSkill(_ skill: Skill) -> Int {
-        return skill.stuntGroup == nil ? 0 : 1
+        return skill.stuntGroups?.count ?? 0
     }
 }
 

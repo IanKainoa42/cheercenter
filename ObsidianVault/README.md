@@ -10,10 +10,12 @@ CheerCenter is a SwiftUI-based iOS app that helps cheerleading coaches manage te
 
 - **[[App Architecture Overview]]** - High-level app structure and main components
 - **[[Data Models and Core Data]]** - Entity relationships and data persistence
+- **[[Category System]]** - Skill classification and category-based organization
 - **[[View Layer Architecture]]** - SwiftUI views and their responsibilities
 - **[[ViewModel Layer]]** - Business logic and state management
 - **[[Service Layer]]** - Data services and external integrations
 - **[[Scoring Engine]]** - Official USASF routine scoring system
+- **[[Skill Counting Logic]]** - How skills are counted for scoring and analytics
 - **[[Athlete Management and Skill Assignment]]** - How athletes are managed and assigned to skills
 - **[[Multi-Attempt Assignment System]]** - Multi-attempt skills with dynamic stunt group creation
 - **[[Navigation Flow]]** - How users move through the app
@@ -28,9 +30,9 @@ Start with [[App Architecture Overview]] to understand the big picture, then div
 
 CheerCenter serves as a comprehensive tool for cheerleading coaches to:
 - Manage multiple teams and athletes
-- Create and organize competitive routines
-- Track practice sessions and skill development
+- Create and organize competitive routines with category-based organization
+- Track practice sessions and skill development by category
 - Calculate official USASF scores for routines
-- Monitor team progress and performance
+- Monitor team progress and performance with category-based analytics
 
 The app follows MVVM architecture with Core Data for persistence and provides real-time scoring based on official cheerleading competition rules.

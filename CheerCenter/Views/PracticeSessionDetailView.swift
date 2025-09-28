@@ -324,37 +324,19 @@ struct PracticeSessionDetailView: View {
             let isStuntOrTossSkill = isStuntSkill(skill.name ?? "") || isTossSkill(skill.name ?? "")
             
             if isStuntOrTossSkill {
-                // For stunt/toss skills, create performance for stunt group members
-                if let stuntGroup = skill.stuntGroup {
-                    let stuntGroupMembers = [
-                        stuntGroup.flyer,
-                        stuntGroup.spotter,
-                        stuntGroup.mainBase,
-                        stuntGroup.sideBase,
-                        stuntGroup.frontSpot
-                    ].compactMap { $0 }
-                    
-                    if stuntGroupMembers.isEmpty {
-                        // If stunt group has no members, create a team performance
-                        let key = PerformanceKey(skillID: skill.objectID, athleteID: nil)
+                // For stunt/toss skills, create one performance record per stunt group (1 group = 1 skill instance)
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                    for stuntGroup in stuntGroups {
+                        // Create one performance record per stunt group, not per individual athlete
+                        let key = PerformanceKey(skillID: skill.objectID, athleteID: stuntGroup.objectID)
                         if !lookup.contains(key) {
                             createHitPerformance(skill: skill, athlete: nil, session: sessionInContext)
                             lookup.insert(key)
                             didChange = true
                         }
-                    } else {
-                        // Create hit performance for each stunt group member
-                        for athlete in stuntGroupMembers {
-                            let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID)
-                            if !lookup.contains(key) {
-                                createHitPerformance(skill: skill, athlete: athlete, session: sessionInContext)
-                                lookup.insert(key)
-                                didChange = true
-                            }
-                        }
                     }
                 } else {
-                    // If no stunt group assigned, create a team performance
+                    // If no stunt groups assigned, create a team performance
                     let key = PerformanceKey(skillID: skill.objectID, athleteID: nil)
                     if !lookup.contains(key) {
                         createHitPerformance(skill: skill, athlete: nil, session: sessionInContext)
