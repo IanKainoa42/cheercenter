@@ -594,7 +594,7 @@ private struct BulkAddSkillsView: View {
     private func addSelectedSkills() {
         guard !selectedOfficialSkills.isEmpty else { return }
 
-        let skillService = FlexibleSkillService(context: viewContext)
+        let skillService = SkillManagementService(context: viewContext)
         let categoryName = selectedCategory?.value(forKey: "name") as? String
         
         for skill in selectedOfficialSkills {

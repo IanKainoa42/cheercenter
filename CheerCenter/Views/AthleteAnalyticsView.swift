@@ -3,7 +3,7 @@ import CoreData
 
 struct AthleteAnalyticsView: View {
     let athlete: Athlete
-    @StateObject private var analyticsEngine = AthleteAnalyticsEngine()
+    @StateObject private var analyticsEngine = AthleteAnalyticsService()
     @State private var performanceProfile: AthletePerformanceProfile?
     @State private var isLoading = true
     

@@ -9,7 +9,7 @@ Service Layer
 ├── BaseCoreDataService (Foundation)
 ├── TeamDataService (Team-specific data)
 ├── TeamSelectionService (Global state)
-├── FlexibleSkillService (Skill management)
+├── SkillManagementService (Skill management)
 ├── CategoryService (Category management)
 └── RoutineScoringEngine (Scoring calculations)
 ```
@@ -91,7 +91,7 @@ var currentTeamData: TeamData?
 3. UI observes changes → Update display
 4. Team switching → Use cached data
 
-### 4. **FlexibleSkillService**
+### 4. **SkillManagementService**
 **Purpose**: Skill and routine management
 **Key Features**:
 - Official skill database integration

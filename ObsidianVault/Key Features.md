@@ -113,7 +113,7 @@ Routine Tab (Central Hub)
 
 **Technical Implementation**:
 - `RoutineViewModel` manages routine operations (inherits from `BaseViewModelImpl`)
-- `FlexibleSkillService` handles skill management
+- `SkillManagementService` handles skill management
 - `FlexibleRoutineView` provides the main routine editing interface
 - Section-based organization with drag-and-drop ordering
 - Real-time scoring integration via `RoutineScoringEngine`

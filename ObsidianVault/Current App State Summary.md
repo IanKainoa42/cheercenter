@@ -56,7 +56,7 @@ The app has been significantly consolidated to eliminate confusion and improve u
 ### Key Services
 - `TeamSelectionService` - Global team selection state
 - `TeamDataService` - Team data management and caching
-- `FlexibleSkillService` - Skill and routine management
+- `SkillManagementService` - Skill and routine management
 - `RoutineScoringEngine` - Official USASF scoring calculations
 - `SkillCountingService` - Real-time skill counting
 

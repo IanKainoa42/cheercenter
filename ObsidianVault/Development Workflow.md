@@ -13,7 +13,7 @@ CheerCenter/
 │   └── RoutineScoringEngine.swift
 ├── Services/                     # Service layer
 │   ├── BaseCoreDataService.swift
-│   ├── FlexibleSkillService.swift
+│   ├── SkillManagementService.swift
 │   ├── TeamDataService.swift
 │   └── TeamSelectionService.swift
 ├── ViewModels/                   # ViewModel layer

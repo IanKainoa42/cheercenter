@@ -151,6 +151,18 @@ class BackgroundContextPool: ObservableObject {
              total: availableContexts.count + inUseContexts.count)
         }
     }
+    
+    /// Get current context count for testing
+    var currentContextCount: Int {
+        return queue.sync {
+            availableContexts.count + inUseContexts.count
+        }
+    }
+    
+    /// Get a context (alias for getBackgroundContext for testing compatibility)
+    func getContext() -> NSManagedObjectContext {
+        return getBackgroundContext()
+    }
 }
 
 // MARK: - Convenience Extensions

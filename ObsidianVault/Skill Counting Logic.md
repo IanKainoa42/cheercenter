@@ -125,7 +125,7 @@ Scoring: Each attempt counts toward building thresholds
 - `athleteCount`: Shows participant count for individual skills
 - `stuntGroupCount`: Shows stunt group count for group skills
 
-#### **AthleteAnalyticsEngine**
+#### **AthleteAnalyticsService**
 - `calculateWorkload()`: Counts skill instances per athlete
 - `categorizeSkills()`: Groups skills with proper counting
 - `trackPerformance()`: Records performance per skill instance

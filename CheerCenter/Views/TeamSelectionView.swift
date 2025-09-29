@@ -11,6 +11,16 @@ struct TeamSelectionView: View {
     @FetchRequest private var teams: FetchedResults<Team>
     
     init() {
+        // Guard against FetchRequest initialization during tests
+        guard !isRunningTests else {
+            // Create an empty fetch request that will never execute
+            self._teams = FetchRequest(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+            return
+        }
+        
         self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
     }
     

@@ -19,7 +19,7 @@ The comprehensive athlete analytics system has been successfully integrated with
 - **Workload Calculation**: Counts stunts, tumbling, jumps, pyramid positions
 
 ### **3. Analytics Calculation Engine** ✅
-- **Engine**: `AthleteAnalyticsEngine.swift` - 897 lines of comprehensive analytics
+- **Service**: `AthleteAnalyticsService.swift` - 897 lines of comprehensive analytics
 - **Real Data**: Processes actual `SkillPerformance` entities, not mock data
 - **Statistics**: Hit rates, deductions, consistency, trends, competitive metrics
 - **Integration**: Connects directly to Core Data via background contexts
@@ -72,7 +72,7 @@ private func calculateCompetitiveMetrics() -> AthleteCompetitiveMetrics {
 - **Component**: `AthleteAnalyticsView.swift` - 596 lines of comprehensive UI
 - **Access**: Tap analytics button on any athlete row
 - **Features**: Trading card header, performance breakdown, trends, competitive metrics
-- **Integration**: Connects to `AthleteAnalyticsEngine` for real data
+- **Integration**: Connects to `AthleteAnalyticsService` for real data
 
 ### **3. Analytics Methods in AthleteViewModel** ✅
 ```swift

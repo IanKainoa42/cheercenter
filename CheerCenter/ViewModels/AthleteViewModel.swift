@@ -11,7 +11,7 @@ class AthleteViewModel: BaseViewModelImpl {
     @Published var selectedAthleteForAnalytics: Athlete?
     
     // Analytics engine
-    @Published private var analyticsEngine = AthleteAnalyticsEngine()
+    @Published private var analyticsEngine = AthleteAnalyticsService()
 
     private var team: Team?
 

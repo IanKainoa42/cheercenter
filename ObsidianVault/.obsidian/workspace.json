@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Navigation Flow.md",
+                "file": "Scoring Engine.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Navigation Flow"
+              "title": "Scoring Engine"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Navigation Flow.md",
+                "file": "Scoring Engine.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for Navigation Flow"
+              "title": "Backlinks for Scoring Engine"
             }
           },
           {
@@ -171,6 +171,7 @@
   },
   "active": "d25ad3564f4f3f41",
   "lastOpenFiles": [
+    "Navigation Flow.md",
     "Current App State Summary.md",
     "Data Flow Patterns.md",
     "Entity Relationships - Visual Overview.md",
@@ -183,7 +184,6 @@
     "App Architecture Overview.md",
     "Service Layer.md",
     "Scoring Engine.md",
-    "Navigation Flow.md",
     "Data Models and Core Data.md",
     "Deductions.md",
     "Deductions.pdf",

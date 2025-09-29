@@ -8,6 +8,8 @@
 import SwiftUI
 import CoreData
 
+// MARK: - Test-Aware App Entry Point
+
 @main
 struct CheerCenterApp: App {
     let persistenceController = PersistenceController.shared
@@ -17,20 +19,28 @@ struct CheerCenterApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if isAppReady {
-                    ContentView()
-                        .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                        .onAppear {
-                            print("🚀 App UI appeared at: \(Date())")
-                        }
-                } else {
-                    LoadingView(progress: $loadingProgress, message: $loadingMessage)
-                        .environment(\.managedObjectContext, persistenceController.container.viewContext)
+            // Don't initialize UI during tests (using global test config)
+            if isRunningTests {
+                EmptyView()
+                    .onAppear {
+                        logTestModeStatus()
+                    }
+            } else {
+                Group {
+                    if isAppReady {
+                        ContentView()
+                            .environment(\.managedObjectContext, persistenceController.container.viewContext)
+                            .onAppear {
+                                print("🚀 App UI appeared at: \(Date())")
+                            }
+                    } else {
+                        LoadingView(progress: $loadingProgress, message: $loadingMessage)
+                            .environment(\.managedObjectContext, persistenceController.container.viewContext)
+                    }
                 }
-            }
-            .onAppear {
-                startInitialization()
+                .onAppear {
+                    startInitialization()
+                }
             }
         }
     }

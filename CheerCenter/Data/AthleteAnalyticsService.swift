@@ -325,10 +325,13 @@ struct AthleteCompetitiveMetrics {
     }
 }
 
-// MARK: - Analytics Engine
+// MARK: - Analytics Service
 
+/// Comprehensive analytics service for athlete performance tracking and analysis.
+/// Provides detailed performance profiles, workload analysis, skill breakdowns,
+/// trend analysis, and competitive metrics for individual athletes.
 @MainActor
-class AthleteAnalyticsEngine: ObservableObject {
+class AthleteAnalyticsService: ObservableObject {
     @Published var isCalculating = false
     @Published var lastCalculated: Date?
     

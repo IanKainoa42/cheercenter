@@ -6,7 +6,7 @@ import SwiftUI
 class RoutineViewModel: BaseViewModelImpl {
     @Published var showingAddRoutine = false
     
-    private let skillService = FlexibleSkillService()
+    private let skillService = SkillManagementService()
     
     override init(coreDataService: BaseCoreDataService? = nil) {
         super.init(coreDataService: coreDataService)

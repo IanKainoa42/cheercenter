@@ -19,9 +19,10 @@ struct SectionStats {
     }
 }
 
-/// Service to manage skills with section metadata instead of Section entities
-@MainActor
-class FlexibleSkillService: BaseCoreDataService {
+/// Service for comprehensive skill management including assignment, organization, and tracking.
+/// Handles skill creation, section management, athlete assignments, and performance tracking
+/// with flexible section-based organization instead of rigid Section entities.
+class SkillManagementService: BaseCoreDataService {
     override init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
         super.init(context: context)
     }

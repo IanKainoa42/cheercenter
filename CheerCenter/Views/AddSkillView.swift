@@ -276,7 +276,7 @@ struct SkillConfirmationView: View {
                 }
 
                 Button("Add to Section") {
-                    let skillService = FlexibleSkillService(context: viewContext)
+                    let skillService = SkillManagementService(context: viewContext)
                     let categoryName = selectedCategory?.value(forKey: "name") as? String
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                         _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount, categoryName: categoryName)

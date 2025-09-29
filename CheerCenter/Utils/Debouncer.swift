@@ -2,7 +2,6 @@ import Foundation
 import SwiftUI
 
 /// Unified debouncing utility for preventing rapid-fire operations
-@MainActor
 class Debouncer: ObservableObject {
     static let shared = Debouncer()
     

@@ -94,7 +94,7 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 - **BaseCoreDataService**: Common Core Data operations
 - **TeamDataService**: Team-specific data loading and caching
 - **TeamSelectionService**: Global team selection state
-- **FlexibleSkillService**: Skill and routine management
+- **SkillManagementService**: Skill and routine management
 
 ### Dependency Injection
 - ViewModels receive services through initializers

@@ -100,7 +100,7 @@ graph TD
     C --> D
     D --> E[Core Data Context]
     
-    F[FlexibleSkillService] --> D
+    F[SkillManagementService] --> D
     G[RoutineScoringEngine] --> D
     H[PracticeAnalytics] --> D
     
@@ -114,7 +114,7 @@ graph TD
 graph LR
     A[TeamViewModel] --> B[TeamSelectionService]
     C[AthleteViewModel] --> D[TeamDataService]
-    E[SkillViewModel] --> F[FlexibleSkillService]
+    E[SkillViewModel] --> F[SkillManagementService]
     G[RoutineViewModel] --> F
     H[StuntGroupViewModel] --> D
     I[PracticeSessionViewModel] --> D

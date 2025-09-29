@@ -12,7 +12,7 @@ struct SectionManagementView: View {
     let routine: Routine
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @StateObject private var skillService = FlexibleSkillService()
+    @StateObject private var skillService = SkillManagementService()
     @State private var sectionToDelete: Int16?
     @State private var showingDeleteConfirmation = false
     @State private var sectionForSkillManagement: Int16?
