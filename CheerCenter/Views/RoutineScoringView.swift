@@ -6,7 +6,7 @@ struct RoutineScoringView: View {
     let team: Team
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
-    @StateObject private var selectionService = TeamSelectionService.shared
+    @StateObject private var selectionService = TeamManager.shared
     @State private var currentTeamID: NSManagedObjectID?
     
     private var teamSize: Int {

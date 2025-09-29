@@ -27,16 +27,14 @@ struct GestureConfiguration {
 extension View {
     /// Unified performant gesture handler with configurable policies
     /// - Parameters:
-    ///   - policy: The gesture performance policy to use
-    ///   - minimumDuration: For long press gestures (default: 0.3)
-    ///   - delay: For debounced gestures (default: 0.1)
+    ///   - policy: Gesture performance policy
+    ///   - minimumDuration: Minimum duration for long press gestures
     ///   - action: Action to perform on gesture
     /// - Returns: View with performant gesture
     func performantGesture(
-        policy: GestureConfiguration.GesturePolicy,
-        minimumDuration: TimeInterval = 0.3,
-        delay: TimeInterval = GestureConfiguration.uiUpdateDebounceDelay,
-        _ action: @escaping () -> Void
+        policy: GestureConfiguration.GesturePolicy = .highPriority,
+        minimumDuration: TimeInterval = GestureConfiguration.maxLongPressDuration,
+        action: @escaping () -> Void
     ) -> some View {
         switch policy {
         case .highPriority:
@@ -44,7 +42,7 @@ extension View {
         case .optimizedLongPress:
             return AnyView(self.optimizedLongPressGesture(minimumDuration: minimumDuration, action))
         case .debounced:
-            return AnyView(self.debouncedTapGesture(delay: delay, action))
+            return AnyView(self.debouncedTapGesture(action))
         }
     }
     
@@ -56,19 +54,18 @@ extension View {
             .highPriorityGesture(
                 TapGesture()
                     .onEnded { _ in
-                        // Lightweight gesture handler - avoid heavy work
                         action()
                     }
             )
     }
     
-    /// Optimized long-press gesture with reduced duration and background work
+    /// Optimized long press gesture with background work
     /// - Parameters:
-    ///   - minimumDuration: Minimum duration for long press (default: 0.3)
+    ///   - minimumDuration: Minimum duration for long press
     ///   - action: Action to perform on long press
-    /// - Returns: View with optimized long-press gesture
+    /// - Returns: View with optimized long press gesture
     func optimizedLongPressGesture(
-        minimumDuration: TimeInterval = 0.3,
+        minimumDuration: TimeInterval = GestureConfiguration.maxLongPressDuration,
         _ action: @escaping () -> Void
     ) -> some View {
         self
@@ -101,10 +98,8 @@ extension View {
     ) -> some View {
         return self
             .onTapGesture {
-                // Use a simple debouncing approach
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                    action()
-                }
+                // Use unified debouncer
+                Debouncer.shared.debounce(action)
             }
     }
 }
@@ -113,8 +108,8 @@ extension View {
 struct GestureConflictResolver {
     /// Resolve conflicts between scroll view and custom gestures
     /// - Parameters:
-    ///   - scrollView: The scroll view
-    ///   - customGesture: Custom gesture to add
+    ///   - scrollView: The scroll view to configure
+    ///   - customGesture: The custom gesture to add
     /// - Returns: Configured scroll view with resolved conflicts
     static func resolveScrollViewConflicts<Content: View>(
         _ scrollView: ScrollView<Content>,
@@ -124,219 +119,13 @@ struct GestureConflictResolver {
             .simultaneousGesture(customGesture)
     }
     
-    /// Create explicit gesture ordering to avoid conflicts
-    /// - Parameters:
-    ///   - highPriorityGesture: Gesture that should preempt others
-    ///   - simultaneousGesture: Gesture that can run alongside others
-    /// - Returns: View with explicit gesture ordering
-    static func createExplicitOrdering<HighGesture: Gesture, SimGesture: Gesture>(
-        highPriorityGesture: HighGesture,
-        simultaneousGesture: SimGesture
-    ) -> some View {
-        return EmptyView()
-            .highPriorityGesture(highPriorityGesture)
-            .simultaneousGesture(simultaneousGesture)
-    }
-}
-
-/// Performance monitoring for gesture handlers using exponential moving average
-@MainActor
-class GesturePerformanceMonitor: ObservableObject {
-    @Published var gestureCount: Int = 0
-    @Published var averageResponseTime: TimeInterval = 0
-    @Published var isMonitoring: Bool = false
-    @Published var blockedGestures: Int = 0
-    @Published var timeoutGestures: Int = 0
-    
-    // Use exponential moving average instead of storing all samples
-    private let smoothingFactor: Double = 0.1 // Alpha for EMA calculation
-    
-    /// Start monitoring gesture performance
-    func startMonitoring() {
-        isMonitoring = true
-        gestureCount = 0
-        averageResponseTime = 0
-        blockedGestures = 0
-        timeoutGestures = 0
-    }
-    
-    /// Stop monitoring gesture performance
-    func stopMonitoring() {
-        isMonitoring = false
-    }
-    
-    /// Record a gesture response time using exponential moving average
-    /// - Parameter responseTime: Time taken to respond to gesture
-    func recordResponseTime(_ responseTime: TimeInterval) {
-        guard isMonitoring else { return }
-        
-        gestureCount += 1
-        
-        // Update exponential moving average
-        if averageResponseTime == 0 {
-            averageResponseTime = responseTime
-        } else {
-            averageResponseTime = (smoothingFactor * responseTime) + ((1 - smoothingFactor) * averageResponseTime)
-        }
-        
-        // Check for blocked gestures
-        if responseTime > GestureConfiguration.gestureTimeout {
-            blockedGestures += 1
-            print("⚠️ Gesture blocked for \(responseTime) seconds")
-        }
-        
-        // Check for timeout gestures
-        if responseTime > GestureConfiguration.maxGestureOperationTime {
-            timeoutGestures += 1
-            print("⏰ Gesture operation timed out after \(responseTime) seconds")
-        }
-    }
-    
-    /// Measure gesture response time
-    /// - Parameter operation: Operation to measure
-    /// - Returns: Response time in seconds
-    func measureResponseTime<T>(_ operation: () -> T) -> T {
-        let startTime = CFAbsoluteTimeGetCurrent()
-        let result = operation()
-        let responseTime = CFAbsoluteTimeGetCurrent() - startTime
-        
-        recordResponseTime(responseTime)
-        return result
-    }
-}
-
-/// Advanced gesture conflict resolver with timeout handling using Task.sleep
-@MainActor
-class AdvancedGestureConflictResolver: ObservableObject {
-    @Published var isResolvingConflicts = false
-    @Published var activeGestures: Set<String> = []
-    
-    private var gestureTimeoutTasks: [String: Task<Void, Never>] = [:]
-    
-    /// Execute a gesture operation with conflict resolution and timeout
-    /// - Parameters:
-    ///   - gestureId: Unique identifier for the gesture
-    ///   - operation: The gesture operation to execute
-    ///   - timeout: Timeout duration (default: 5 seconds)
-    func executeGestureOperation(
-        gestureId: String,
-        operation: @escaping () -> Void,
-        timeout: TimeInterval = GestureConfiguration.gestureTimeout
-    ) {
-        // Cancel any existing gesture with the same ID
-        cancelGesture(gestureId)
-        
-        // Add to active gestures
-        activeGestures.insert(gestureId)
-        
-        // Set up timeout using Task.sleep
-        let timeoutTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .seconds(timeout))
-                await MainActor.run {
-                    print("⚠️ Gesture \(gestureId) timed out after \(timeout) seconds")
-                    self?.cancelGesture(gestureId)
-                }
-            } catch {
-                // Task was cancelled, which is expected behavior
+    /// Create a gesture that can coexist with scrolling
+    /// - Parameter action: Action to perform
+    /// - Returns: Gesture that works with scrolling
+    static func scrollFriendlyTapGesture(_ action: @escaping () -> Void) -> some Gesture {
+        TapGesture()
+            .onEnded { _ in
+                action()
             }
-        }
-        gestureTimeoutTasks[gestureId] = timeoutTask
-        
-        // Execute the operation with timeout protection
-        Task.detached {
-            // Perform heavy work on background thread
-            await Task {
-                // Heavy computation here if needed
-            }.value
-            
-            // Return to main actor only for UI updates
-            await MainActor.run { [weak self] in
-                operation()
-                self?.cancelGesture(gestureId)
-            }
-        }
-    }
-    
-    /// Cancel a specific gesture
-    /// - Parameter gestureId: The gesture ID to cancel
-    func cancelGesture(_ gestureId: String) {
-        gestureTimeoutTasks[gestureId]?.cancel()
-        gestureTimeoutTasks.removeValue(forKey: gestureId)
-        activeGestures.remove(gestureId)
-    }
-    
-    /// Cancel all active gestures
-    func cancelAllGestures() {
-        for (_, task) in gestureTimeoutTasks {
-            task.cancel()
-        }
-        gestureTimeoutTasks.removeAll()
-        activeGestures.removeAll()
-    }
-    
-    deinit {
-        // Clean up synchronously to avoid capture issues
-        for (_, task) in gestureTimeoutTasks {
-            task.cancel()
-        }
-    }
-}
-
-/// Emergency gesture blocker prevention system using Task.sleep
-@MainActor
-class EmergencyGestureBlocker: ObservableObject {
-    @Published var isBlocked = false
-    @Published var blockCount = 0
-    private var lastGestureTime = Date()
-    private let maxBlockDuration: TimeInterval = 2.0
-    private var unblockTask: Task<Void, Never>?
-    
-    /// Check if gestures are currently blocked
-    func checkForBlocking() {
-        let now = Date()
-        if now.timeIntervalSince(lastGestureTime) > maxBlockDuration {
-            if !isBlocked {
-                print("🚨 EMERGENCY: Gesture blocking detected for \(now.timeIntervalSince(lastGestureTime)) seconds")
-                isBlocked = true
-                blockCount += 1
-                
-                // Force unblock after 5 seconds using Task.sleep
-                unblockTask?.cancel()
-                unblockTask = Task { [weak self] in
-                    do {
-                        try await Task.sleep(for: .seconds(5.0))
-                        await MainActor.run {
-                            self?.forceUnblock()
-                        }
-                    } catch {
-                        // Task was cancelled, which is expected behavior
-                    }
-                }
-            }
-        } else {
-            isBlocked = false
-        }
-    }
-    
-    /// Force unblock gestures
-    func forceUnblock() {
-        print("🔓 Force unblocking gestures")
-        isBlocked = false
-        lastGestureTime = Date()
-        unblockTask?.cancel()
-        unblockTask = nil
-    }
-    
-    /// Record gesture activity
-    func recordGesture() {
-        lastGestureTime = Date()
-        if isBlocked {
-            forceUnblock()
-        }
-    }
-    
-    deinit {
-        unblockTask?.cancel()
     }
 }

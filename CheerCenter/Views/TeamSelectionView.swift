@@ -3,7 +3,7 @@ import CoreData
 
 struct TeamSelectionView: View {
     @StateObject private var teamDataService = TeamDataService()
-    @StateObject private var selectionService = TeamSelectionService.shared
+    @StateObject private var selectionService = TeamManager.shared
     @State private var showingAddTeam = false
     @State private var showingEditTeam = false
     @State private var editingTeam: Team?
@@ -16,62 +16,60 @@ struct TeamSelectionView: View {
     
     var body: some View {
         NavigationStack {
-            Group {
-                if teams.isEmpty {
-                    EmptyStateView(
-                        systemImage: "person.3.fill",
-                        title: "No teams yet",
-                        message: "Create your first cheer team to get started",
-                        actionTitle: "Create First Team"
-                    ) {
-                        showingAddTeam = true
-                    }
-                } else {
-                    List {
-                        ForEach(teams, id: \.objectID) { team in
-                            TeamSelectionRow(team: team) {
-                                selectionService.selectTeam(team)
+            if teams.isEmpty {
+                EmptyStateView(
+                    systemImage: "person.3.fill",
+                    title: "No teams yet",
+                    message: "Create your first cheer team to get started",
+                    actionTitle: "Create First Team"
+                ) {
+                    showingAddTeam = true
+                }
+            } else {
+                List {
+                    ForEach(teams, id: \.objectID) { team in
+                        TeamSelectionRow(team: team) {
+                            selectionService.setTeam(team)
+                        }
+                        .listRowSeparator(.hidden)
+                        .contextMenu {
+                            Button("Edit Team") {
+                                editingTeam = team
+                                showingEditTeam = true
                             }
-                            .listRowSeparator(.hidden)
-                            .contextMenu {
-                                Button("Edit Team") {
-                                    editingTeam = team
-                                    showingEditTeam = true
-                                }
-                                Button("Delete Team", role: .destructive) {
-                                    Task {
-                                        await teamDataService.deleteTeam(team)
-                                    }
+                            Button("Delete Team", role: .destructive) {
+                                Task {
+                                    await teamDataService.deleteTeam(team)
                                 }
                             }
                         }
-                        .onDelete(perform: deleteTeams)
                     }
-                    .listStyle(.insetGrouped)
+                    .onDelete(perform: deleteTeams)
+                }
+                .listStyle(.insetGrouped)
+            }
+        }
+        .navigationTitle("Select Team")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Add Team") {
+                    showingAddTeam = true
                 }
             }
-            .navigationTitle("Select Team")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Add Team") {
-                        showingAddTeam = true
-                    }
-                }
-                #if DEBUG
-                #endif
+            #if DEBUG
+            #endif
+        }
+        .sheet(isPresented: $showingAddTeam) {
+            AddTeamView.addTeam {
+                showingAddTeam = false
             }
-            .sheet(isPresented: $showingAddTeam) {
-                AddTeamView.addTeam {
-                    showingAddTeam = false
-                }
-            }
-            .sheet(isPresented: $showingEditTeam) {
-                if let editingTeam = editingTeam {
-                    AddTeamView.editTeam(team: editingTeam) {
-                        showingEditTeam = false
-                        self.editingTeam = nil
-                    }
+        }
+        .sheet(isPresented: $showingEditTeam) {
+            if let editingTeam = editingTeam {
+                AddTeamView.editTeam(team: editingTeam) {
+                    showingEditTeam = false
+                    self.editingTeam = nil
                 }
             }
         }

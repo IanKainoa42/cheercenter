@@ -13,9 +13,8 @@ struct SkillAssignmentView: View {
     @State private var isMultiSelectMode = false
     
     // Performance optimization: debounce UI updates
-    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+    private let uiDebouncer = Debouncer.shared
     @StateObject private var gestureManager = LightweightGestureManager()
-    @StateObject private var emergencyBlocker = EmergencyGestureBlocker()
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     

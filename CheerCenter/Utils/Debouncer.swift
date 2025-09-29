@@ -4,6 +4,8 @@ import SwiftUI
 /// Unified debouncing utility for preventing rapid-fire operations
 @MainActor
 class Debouncer: ObservableObject {
+    static let shared = Debouncer()
+    
     private var workItem: DispatchWorkItem?
     private var timer: Timer?
     let delay: TimeInterval
@@ -43,20 +45,6 @@ class Debouncer: ObservableObject {
         }
     }
     
-    /// Debounce an operation using Timer (for compatibility with existing Timer-based code)
-    /// - Parameter operation: The operation to debounce
-    func debounceWithTimer(_ operation: @escaping () -> Void) {
-        // Cancel any existing timer
-        timer?.invalidate()
-        
-        // Create new timer
-        timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
-            Task { @MainActor in
-                self?.lastExecutionTime = Date()
-                operation()
-            }
-        }
-    }
     
     /// Cancel any pending debounced operations
     func cancel() {

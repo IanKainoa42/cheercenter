@@ -2,7 +2,7 @@ import SwiftUI
 import CoreData
 
 struct ContentView: View {
-    @StateObject private var selectionService = TeamSelectionService.shared
+    @StateObject private var selectionService = TeamManager.shared
     @StateObject private var performanceOptimizer = PerformanceOptimizer.shared
     
     var body: some View {

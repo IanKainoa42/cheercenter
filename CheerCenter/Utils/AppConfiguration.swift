@@ -148,6 +148,15 @@ struct AppConfiguration {
         static let listSpacing: CGFloat = 8
     }
     
+    // MARK: - Core Data Configuration
+    
+    /// Configuration for Core Data fetch requests
+    struct CoreData {
+        /// Default value for returnsObjectsAsFaults in fetch requests
+        /// Set to false for better performance (objects are fully loaded)
+        static let returnsObjectsAsFaults: Bool = false
+    }
+    
     // MARK: - Debug Configuration
     
     #if DEBUG

@@ -14,10 +14,10 @@ class BackgroundContextPool: ObservableObject {
     
     private init() {
         // Get the coordinator from the main context
-        // We'll get this from the container passed to us
-        fatalError("Use init(coordinator:) instead")
+        self.coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator!
     }
     
+    /// Initialize with a specific coordinator (for testing or custom setups)
     init(coordinator: NSPersistentStoreCoordinator) {
         self.coordinator = coordinator
     }
@@ -92,6 +92,11 @@ class BackgroundContextPool: ObservableObject {
                 }
             }
         }
+    }
+    
+    /// Simple perform method that matches the requested API
+    func perform<T>(operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T {
+        return try await performWithBackgroundContext(operation: operation)
     }
     
     /// Perform an operation with a background context and save

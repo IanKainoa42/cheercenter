@@ -12,10 +12,8 @@ class PerformanceOptimizer: ObservableObject {
     
     // Internal state that doesn't need to trigger UI updates
     private var isPerformingHeavyOperation = false
-    private var lastOperationTime: TimeInterval = 0
     
     private let baseService: BaseCoreDataService
-    private let debouncer = Debouncer(delay: 0.1)
     
     private init() {
         self.baseService = BaseCoreDataService()
@@ -26,18 +24,12 @@ class PerformanceOptimizer: ObservableObject {
     func performHeavyOperation<T>(
         operation: @escaping () throws -> T
     ) async throws -> T {
-        // Remove the blocking guard - allow concurrent operations
-        // The background context pool will handle concurrency properly
-        
-        let startTime = Date()
-        
-        // Set operation state but don't trigger UI updates unless needed
+        // Set operation state and update busy flag
         isPerformingHeavyOperation = true
         updateBusyState()
         
         defer {
             isPerformingHeavyOperation = false
-            lastOperationTime = Date().timeIntervalSince(startTime)
             updateBusyState()
         }
         
@@ -56,52 +48,17 @@ class PerformanceOptimizer: ObservableObject {
         }
     }
     
-    /// Get the last operation time (for debug purposes)
-    /// This doesn't trigger UI updates
-    var debugLastOperationTime: TimeInterval {
-        return lastOperationTime
-    }
-    
-    /// Check if currently performing heavy operation (for debug purposes)
-    /// This doesn't trigger UI updates
-    var debugIsPerformingHeavyOperation: Bool {
-        return isPerformingHeavyOperation
-    }
-    
-    /// Execute Core Data operation on background context
-    /// This is now a thin wrapper around BaseCoreDataService.performInBackground
-    func performCoreDataOperation<T>(
-        context: NSManagedObjectContext,
-        operation: @escaping (NSManagedObjectContext) throws -> T
-    ) async throws -> T {
-        return try await baseService.performInBackground { backgroundContext in
-            try operation(backgroundContext)
-        }
-    }
-    
-    /// Debounce UI updates to prevent excessive re-renders
-    func debounceUpdate(delay: TimeInterval = 0.1, action: @escaping () -> Void) {
-        // Use unified debouncer for consistency
-        if delay != debouncer.delay {
-            // Create temporary debouncer for custom delay
-            let customDebouncer = Debouncer(delay: delay)
-            customDebouncer.debounce(action)
-        } else {
-            debouncer.debounce(action)
-        }
-    }
-    
-    /// Cancel any pending debounced updates
-    func cancelDebounce() {
-        debouncer.cancel()
+    /// Measure operation time and forward to PerformanceMonitor
+    func measure<T>(label: String, operation: () throws -> T) throws -> T {
+        return try PerformanceMonitor.measureTime(operation, label: label)
     }
 }
 
 /// Performance monitoring for debugging
 struct PerformanceMonitor {
-    static func measureTime<T>(_ operation: () -> T, label: String) -> T {
+    static func measureTime<T>(_ operation: () throws -> T, label: String) throws -> T {
         let startTime = CFAbsoluteTimeGetCurrent()
-        let result = operation()
+        let result = try operation()
         let timeElapsed = CFAbsoluteTimeGetCurrent() - startTime
         
         if timeElapsed > 0.016 { // More than one frame (60fps)

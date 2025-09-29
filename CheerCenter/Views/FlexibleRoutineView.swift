@@ -22,7 +22,7 @@ struct FlexibleRoutineView: View {
     @State private var refreshTrigger = false
     
     // Performance optimization: debounce UI updates
-    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.2)
+    private let uiDebouncer = Debouncer.shared
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
@@ -746,7 +746,7 @@ private struct MultiSkillAssignmentView: View {
     @State private var isAssigning = false
 
     // Performance optimization: debounce UI updates
-    @StateObject private var uiDebouncer = GestureDebouncer(delay: 0.1)
+    private let uiDebouncer = Debouncer.shared
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
 
@@ -806,8 +806,7 @@ private struct MultiSkillAssignmentView: View {
                     AthleteSelectionSection(
                         skills: skills,
                         athletes: Array(athletes),
-                        selectedAthletes: $selectedAthletes,
-                        uiDebouncer: uiDebouncer
+                        selectedAthletes: $selectedAthletes
                     )
                 }
 
@@ -864,7 +863,7 @@ private struct AthleteSelectionSection: View {
     let skills: [Skill]
     let athletes: [Athlete]
     @Binding var selectedAthletes: Set<NSManagedObjectID>
-    let uiDebouncer: GestureDebouncer
+    private let uiDebouncer = Debouncer.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -936,7 +935,7 @@ private struct AthleteMultiSelectionRow: View {
             Spacer()
         }
         .contentShape(Rectangle())
-        .highPriorityTapGesture {
+        .performantGesture(policy: .highPriority) {
             // Lightweight gesture handler - just toggle selection
             onToggle()
         }

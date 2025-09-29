@@ -3,16 +3,21 @@ import CoreData
 import SwiftUI
 
 /// Unified service to manage team selection, context validation, and data loading
-/// Replaces both TeamSelectionService and TeamContextManager to eliminate duplicate state
+/// Single source of truth for team selection across the entire app
 @MainActor
-class TeamSelectionService: ObservableObject {
-    static let shared = TeamSelectionService()
+class TeamManager: ObservableObject {
+    static let shared = TeamManager()
     
     // MARK: - Published Properties
     @Published var selectedTeam: Team?
     @Published var isLoading = false
     @Published var errorMessage: String?
-    @Published private(set) var isTeamContextValid = true
+    
+    // MARK: - Computed Properties
+    /// Derives team context validity from selectedTeam != nil
+    var isTeamContextValid: Bool {
+        return selectedTeam != nil
+    }
     
     // MARK: - Private Properties
     private var teamDataCache: [NSManagedObjectID: TeamData] = [:]
@@ -28,29 +33,26 @@ class TeamSelectionService: ObservableObject {
         }
     }
     
-    // MARK: - Team Selection Methods
-    /// Select a team and load only its data
-    func selectTeam(_ team: Team) {
-        selectedTeam = team
-        validateTeamContext()
-        loadTeamDataIfNeeded(team)
+    // MARK: - Public API
+    /// Set the current team (main public interface)
+    func setTeam(_ team: Team?) {
+        if let team = team {
+            selectedTeam = team
+            loadTeamDataIfNeeded(team)
+        } else {
+            selectedTeam = nil
+        }
     }
     
     /// Clear current team selection
     func clearSelection() {
         selectedTeam = nil
-        isTeamContextValid = false
-        // Keep cache for quick switching
     }
     
-    // MARK: - Backward Compatibility API (TeamContextManager methods)
+    // MARK: - Backward Compatibility API
     /// Set the current team context (backward compatibility)
     func setCurrentTeam(_ team: Team?) {
-        if let team = team {
-            selectTeam(team)
-        } else {
-            clearSelection()
-        }
+        setTeam(team)
     }
     
     /// Get the current team context (backward compatibility)
@@ -63,25 +65,11 @@ class TeamSelectionService: ObservableObject {
         return selectedTeam
     }
     
-    /// Validate that the current team context is valid
-    private func validateTeamContext() {
-        guard let team = selectedTeam,
-              let context = team.managedObjectContext else {
-            isTeamContextValid = false
-            return
-        }
-        
-        // Check if team still exists in persistent store and hasn't been deleted
-        let isTeamValid = context.object(with: team.objectID).isFault == false && 
-                         !context.deletedObjects.contains(team)
-        
-        isTeamContextValid = isTeamValid
-    }
     
     /// Ensure all data operations are scoped to the current team
     func ensureTeamScopedOperation<T>(_ operation: @escaping (Team) -> T) -> T? {
         guard let team = selectedTeam else {
-            print("⚠️ TeamSelectionService: No team selected for operation")
+            print("⚠️ TeamManager: No team selected for operation")
             return nil
         }
         return operation(team)
@@ -105,11 +93,9 @@ class TeamSelectionService: ObservableObject {
     
     /// Refresh team context validation (useful when app becomes active)
     func refreshTeamContextValidation() {
-        validateTeamContext()
-        
         // If team is no longer valid, clear the selection to prevent ghost object usage
         if !isTeamContextValid {
-            print("⚠️ TeamSelectionService: Selected team is no longer valid, clearing selection")
+            print("⚠️ TeamManager: Selected team is no longer valid, clearing selection")
             clearSelection()
         }
     }
@@ -174,9 +160,6 @@ class TeamSelectionService: ObservableObject {
         }
         
         if shouldRefresh {
-            // Refresh team context validation
-            validateTeamContext()
-            
             // Clear cached data for the current team to force refresh
             if let team = selectedTeam {
                 teamDataCache.removeValue(forKey: team.objectID)
@@ -185,7 +168,7 @@ class TeamSelectionService: ObservableObject {
             // Trigger UI update
             objectWillChange.send()
             
-            print("🔄 TeamSelectionService: Core Data changes detected, refreshing team data")
+            print("🔄 TeamManager: Core Data changes detected, refreshing team data")
         }
     }
     
@@ -227,14 +210,14 @@ struct TeamData {
     }
 }
 
-// MARK: - Environment Support (Backward Compatibility)
+// MARK: - Environment Support
 struct TeamContextKey: @MainActor EnvironmentKey {
-    @MainActor static let defaultValue = TeamSelectionService.shared
+    @MainActor static let defaultValue = TeamManager.shared
 }
 
 extension EnvironmentValues {
     @MainActor
-    var teamContext: TeamSelectionService {
+    var teamContext: TeamManager {
         get { self[TeamContextKey.self] }
         set { self[TeamContextKey.self] = newValue }
     }

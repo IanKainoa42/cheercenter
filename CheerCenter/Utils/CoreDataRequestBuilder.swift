@@ -15,7 +15,7 @@ struct CoreDataRequestBuilder {
     ///   - sortDescriptors: Array of sort descriptors
     ///   - fetchLimit: Maximum number of results (0 = no limit)
     ///   - relationshipKeyPathsForPrefetching: Key paths to prefetch relationships
-    ///   - returnsObjectsAsFaults: Whether to return objects as faults (default: false for performance)
+    ///   - returnsObjectsAsFaults: Whether to return objects as faults (default: from AppConfiguration)
     /// - Returns: Configured NSFetchRequest
     static func create<T: NSManagedObject>(
         entityName: String,
@@ -23,7 +23,7 @@ struct CoreDataRequestBuilder {
         sortDescriptors: [NSSortDescriptor] = [],
         fetchLimit: Int = 0,
         relationshipKeyPathsForPrefetching: [String] = [],
-        returnsObjectsAsFaults: Bool = false
+        returnsObjectsAsFaults: Bool = AppConfiguration.CoreData.returnsObjectsAsFaults
     ) -> NSFetchRequest<T> {
         let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = predicate

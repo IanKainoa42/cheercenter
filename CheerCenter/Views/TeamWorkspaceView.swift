@@ -15,7 +15,7 @@ private enum TeamTab: Hashable {
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var selectionService = TeamSelectionService.shared
+    @StateObject private var selectionService = TeamManager.shared
     @StateObject private var teamDataService = TeamDataService()
     @StateObject private var athleteViewModel = AthleteViewModel()
     @StateObject private var skillViewModel = SkillViewModel()

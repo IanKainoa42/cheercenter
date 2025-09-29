@@ -56,8 +56,7 @@ class BaseCoreDataService: ObservableObject {
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
-        return try await pool.fetchInBackground(
+        return try await BackgroundContextPool.shared.fetchInBackground(
             entityName: entityName,
             predicate: predicate,
             sortDescriptors: sortDescriptors
@@ -156,8 +155,7 @@ class BaseCoreDataService: ObservableObject {
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
-        return try await pool.fetchForTeamInBackground(
+        return try await BackgroundContextPool.shared.fetchForTeamInBackground(
             entityName: entityName,
             team: team,
             sortDescriptors: sortDescriptors
@@ -185,8 +183,7 @@ class BaseCoreDataService: ObservableObject {
         entityName: String,
         teamID: NSManagedObjectID
     ) async throws -> Int {
-        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
-        return try await pool.countForTeamInBackground(
+        return try await BackgroundContextPool.shared.countForTeamInBackground(
             entityName: entityName,
             teamID: teamID
         )
@@ -197,8 +194,7 @@ class BaseCoreDataService: ObservableObject {
         entityName: String,
         routineID: NSManagedObjectID
     ) async throws -> Int {
-        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
-        return try await pool.countForRoutineInBackground(
+        return try await BackgroundContextPool.shared.countForRoutineInBackground(
             entityName: entityName,
             routineID: routineID
         )
@@ -231,16 +227,14 @@ class BaseCoreDataService: ObservableObject {
     func performInBackground<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
-        return try await pool.performWithBackgroundContext(operation: operation)
+        return try await BackgroundContextPool.shared.perform(operation: operation)
     }
     
     /// Perform operation in background context and save using context pool
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
-        return try await pool.performWithBackgroundContextAndSave(operation: operation)
+        return try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
     }
 }
 
