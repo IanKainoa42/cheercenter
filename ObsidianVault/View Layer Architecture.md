@@ -30,26 +30,32 @@ ContentView (Root)
 - Environment object injection
 - Clean separation of concerns
 
-## View Consolidation (Updated 2025-09-28)
+## View Consolidation (Updated 2025-09-29)
 
-### **Consolidated Views for Better Navigation**
+### **Consolidated Assignment Methods**
 
-#### **Stunt Assignment Views - UNIFIED**
-- **`DynamicStuntPositionView`** - Single unified view for all stunt position assignments
-  - Handles both single attempt and multi-attempt scenarios
-  - Replaces the previous `DynamicAttemptAssignmentView`
-  - Supports dynamic athlete assignment to stunt positions
-  - Includes verification logging for assignment confirmation
+#### **Current Assignment Architecture**
+- **Individual Skills (Tumbling, Jumps)**: Bulk assignment via "Bulk Assign Athletes" toolbar button
+- **Stunt/Toss Skills**: Individual assignment via "Groups" button on each skill row
+- **Mixed Skills**: Bulk assignment handles both types appropriately
+
+#### **Assignment View Routing**
+- **`SkillAssignmentView`** - Smart router that directs to appropriate assignment method:
+  - **Stunt/Toss Skills** → `MultiAttemptStuntGroupView` or `DynamicStuntPositionView`
+  - **Individual Skills** → Athlete assignment interface
+- **`MultiSkillAssignmentView`** - Handles bulk assignment for multiple skills
+- **`StuntGroupManagementView`** - Manages existing stunt groups
 
 #### **Removed Redundant Views**
-- **`DynamicAttemptAssignmentView`** - DELETED (functionality merged into `DynamicStuntPositionView`)
 - **`StuntGroupAssignmentView`** - DELETED (was unused dead code)
+- Individual assignment buttons removed from non-stunt skills (consolidated to bulk assignment)
 
 #### **Navigation Flow Improvements**
-- **Before**: 4 different ways to assign stunt groups
-- **After**: 2 clean paths:
-  1. `DynamicStuntPositionView` - For all stunt position assignments
-  2. `StuntGroupManagementView` - For managing existing stunt groups
+- **Before**: 2 different assignment methods causing confusion
+- **After**: Clear separation:
+  1. **Individual assignment**: Only for stunt/toss skills via "Groups" button
+  2. **Bulk assignment**: For individual skills via toolbar
+  3. **Stunt group management**: Via "Manage Groups" button in routine tab
 
 ### 2. **TeamSelectionView** - Team Management
 **Purpose**: List and manage teams

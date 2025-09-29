@@ -19,7 +19,7 @@ struct MultiAttemptStuntGroupView: View {
         self.skill = skill
         self._attemptCount = State(initialValue: Int(skill.attemptCount))
         
-        let team = skill.section?.routine?.team
+        _ = skill.section?.routine?.team
         self._stuntGroups = CoreDataRequestBuilder.createStuntGroupFetchRequest(from: skill)
         self._attempts = CoreDataRequestBuilder.createSkillAttemptFetchRequest(for: skill)
     }
@@ -170,13 +170,13 @@ struct MultiAttemptStuntGroupView: View {
                 }
             }
             .sheet(isPresented: $showingStuntGroupManagement) {
-                if let team = skill.section?.routine?.team as? Team {
+                if let team = skill.routine?.team as? Team {
                     StuntGroupManagementView(team: team)
                         .environmentObject(stuntGroupViewModel)
                 }
             }
             .sheet(isPresented: $showingAddStuntGroup) {
-                if let team = skill.section?.routine?.team as? Team {
+                if let team = skill.routine?.team as? Team {
                     AddStuntGroupView(team: team)
                         .environmentObject(stuntGroupViewModel)
                 }

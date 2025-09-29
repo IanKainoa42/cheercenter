@@ -17,30 +17,34 @@ App Launch
     └── Practice Tab
 ```
 
-## Navigation Consolidation (Updated 2025-09-28)
+## Navigation Consolidation (Updated 2025-09-29)
 
-### **Simplified Stunt Assignment Flow**
+### **Consolidated Tab Structure**
 
-#### **Before Consolidation** (4 different paths):
-- `DynamicStuntPositionView` - Single attempt assignments
-- `DynamicAttemptAssignmentView` - Multi-attempt assignments  
-- `StuntGroupAssignmentView` - Unused dead code
-- `StuntGroupManagementView` - Managing existing groups
+#### **Overview Tab** - Pure Dashboard
+- **Purpose**: Team insights and quick navigation
+- **Features**: Statistics, quick actions, skill counters
+- **No routine management** (consolidated to Routine tab)
 
-#### **After Consolidation** (2 clean paths):
-- **`DynamicStuntPositionView`** - Unified view for ALL stunt position assignments
-  - Handles both single and multi-attempt scenarios
-  - Single interface for all assignment types
-  - Includes verification logging
-- **`StuntGroupManagementView`** - Managing existing stunt groups
-  - Create, edit, delete stunt groups
-  - View group details and assignments
+#### **Routine Tab** - Complete Routine Management
+- **Purpose**: Central hub for all routine work
+- **Assignment Methods**:
+  - **Individual**: "Groups" button for stunt/toss skills
+  - **Bulk**: "Bulk Assign Athletes" for individual skills
+- **Management**: Stunt groups, sections, scoring
+
+#### **Assignment Flow Consolidation**:
+- **Before**: 2 confusing assignment methods
+- **After**: Clear separation by skill type
+  1. **Stunt/Toss Skills**: Individual "Groups" button
+  2. **Individual Skills**: Bulk assignment via toolbar
+  3. **Stunt Group Management**: Via "Manage Groups" button
 
 #### **Benefits**:
-- **Reduced cognitive load** - Fewer ways to do the same thing
-- **Consistent UX** - Same interface for all assignment types
-- **Easier maintenance** - Single codebase for assignment logic
-- **Better performance** - Eliminated unused code paths
+- **Clear separation** - Different methods for different skill types
+- **Reduced confusion** - No overlap between tabs
+- **Better UX** - Appropriate assignment method for each skill type
+- **Easier maintenance** - Consolidated functionality
 
 ## Main Navigation Patterns
 

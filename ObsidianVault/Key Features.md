@@ -30,7 +30,36 @@ Team Selection View
 - Form validation and error handling
 - Async/await pattern for Core Data operations
 
-### 2. **Athlete Management**
+### 2. **Team Dashboard (Overview Tab)**
+**Purpose**: Pure dashboard for team insights and quick navigation
+**Key Capabilities**:
+- **Team Statistics**: Athlete count, practice sessions, routine status
+- **Quick Actions**: Navigate to key features
+- **Skill Counters**: Real-time skill counting (when routine exists)
+- **Team Overview**: High-level team information
+- **Quick Navigation**: Fast access to other tabs
+
+**User Flow**:
+```
+Overview Tab (Dashboard)
+├── Team Statistics → View Key Metrics
+├── Quick Actions → Navigate to Features
+│   ├── Team Details → Edit Team Info
+│   ├── Practice Tracker → Track Sessions
+│   ├── Add Athletes → Manage Athletes
+│   └── Routine Scoring → View Scores
+├── Skill Counters → Routine Progress (if routine exists)
+└── Team Information → Level, Name, Status
+```
+
+**Technical Implementation**:
+- `TeamOverviewTab` provides dashboard interface
+- `SkillCountingService` for real-time skill counting
+- Quick action cards for navigation
+- Statistics display with `TeamStatCard` components
+- No routine management (consolidated to Routine tab)
+
+### 3. **Athlete Management**
 **Purpose**: Manage team members and their information
 **Key Capabilities**:
 - **Athlete Creation**: Add athletes to teams
@@ -55,22 +84,28 @@ Athletes Tab
 - Skill assignment capabilities
 - Async/await pattern for Core Data operations
 
-### 3. **Routine Management**
+### 4. **Routine Management**
 **Purpose**: Create and manage competitive routines
 **Key Capabilities**:
 - **Routine Creation**: Create routines for teams (one per team)
 - **Section Organization**: Organize skills into sections (Opening, Pyramid, etc.)
-- **Skill Assignment**: Assign skills to athletes or stunt groups
+- **Smart Skill Assignment**: 
+  - **Individual Skills**: Bulk assignment via "Bulk Assign Athletes" toolbar button
+  - **Stunt/Toss Skills**: Individual assignment via "Groups" button on each skill
 - **Skill Organization**: Drag-and-drop skill ordering
+- **Stunt Group Management**: Manage stunt groups via "Manage Groups" button
 - **Routine Validation**: Ensure routine completeness
 
 **User Flow**:
 ```
-Routine Tab
+Routine Tab (Central Hub)
 ├── No Routine → Create Routine
 ├── Routine Exists → Edit Routine
 │   ├── Section Management → Add/Edit Sections
-│   ├── Skill Assignment → Assign Skills
+│   ├── Skill Assignment → Smart Assignment by Skill Type
+│   │   ├── Individual Skills → Bulk Assignment
+│   │   └── Stunt/Toss Skills → Individual "Groups" Button
+│   ├── Stunt Group Management → "Manage Groups" Button
 │   ├── Skill Organization → Order Skills
 │   └── Routine Scoring → View Scores
 └── Routine Actions → Edit/Delete/Score
@@ -83,7 +118,7 @@ Routine Tab
 - Section-based organization with drag-and-drop ordering
 - Real-time scoring integration via `RoutineScoringEngine`
 
-### 4. **Official USASF Scoring**
+### 5. **Official USASF Scoring**
 **Purpose**: Calculate official competitive routine scores
 **Key Capabilities**:
 - **Real-time Scoring**: Automatic score calculation
@@ -116,7 +151,7 @@ Routine Scoring
 - Real-time UI updates via `@Published` properties
 - Comprehensive scoring guidance and coaching advice
 
-### 5. **Practice Session Tracking**
+### 6. **Practice Session Tracking**
 **Purpose**: Track practice sessions and monitor progress
 **Key Capabilities**:
 - **Session Creation**: Log practice sessions
@@ -142,7 +177,7 @@ Practice Tab
 - `PracticeAnalytics` service provides analytics and reporting
 - Core Data persistence with proper relationships
 
-### 6. **Stunt Group Management**
+### 7. **Stunt Group Management**
 **Purpose**: Organize athletes into stunt groups
 **Key Capabilities**:
 - **Group Creation**: Create stunt groups

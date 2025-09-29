@@ -33,12 +33,15 @@ CheerCenter/
 │   └── [Other views...]
 ```
 
-## Recent Consolidation (2025-09-28)
+## Recent Consolidation (2025-09-29)
 
-### **View Consolidation Completed**
-- **Merged**: `DynamicAttemptAssignmentView` → `DynamicStuntPositionView`
-- **Deleted**: `StuntGroupAssignmentView` (unused)
-- **Result**: Cleaner navigation with fewer redundant paths
+### **Tab Structure Consolidation Completed**
+- **Overview Tab**: Converted to pure dashboard (no routine management)
+- **Routine Tab**: Centralized all routine management functionality
+- **Assignment Methods**: Consolidated to smart assignment by skill type
+  - Individual skills: Bulk assignment via toolbar
+  - Stunt/toss skills: Individual "Groups" button
+- **Result**: Clear separation of concerns with no functional overlap
 │   ├── AddTeamView.swift
 │   ├── AddAthleteView.swift
 │   ├── AddRoutineView.swift

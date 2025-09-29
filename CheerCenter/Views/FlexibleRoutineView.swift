@@ -10,8 +10,8 @@ struct FlexibleRoutineView: View {
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
     @State private var showingEditSkill = false
-    @State private var showingAthleteAssignment = false
     @State private var showingBulkAssignment = false
+    @State private var showingAthleteAssignment = false
     @State private var selectedSkill: Skill?
     @State private var skillToEdit: Skill?
     @State private var skillToAssign: Skill?
@@ -1095,18 +1095,21 @@ struct EnhancedSkillRowView: View {
             
             if !isMultiSelectMode {
                 HStack(spacing: 8) {
-                    Button(action: onAssignAthletes) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "person.badge.plus")
-                                .font(.caption)
-                            Text("Assign")
-                                .font(.caption)
-                                .fontWeight(.medium)
+                    // Show assignment button for stunt/toss skills
+                    if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+                        Button(action: onAssignAthletes) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "person.3.fill")
+                                    .font(.caption)
+                                Text("Groups")
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                            }
                         }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .foregroundColor(.blue)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .foregroundColor(.blue)
                     
                     Button(action: onEdit) {
                         Image(systemName: "pencil")

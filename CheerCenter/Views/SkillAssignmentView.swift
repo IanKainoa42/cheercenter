@@ -35,7 +35,7 @@ struct SkillAssignmentView: View {
     init(skill: Skill) {
         self.skill = skill
         // Get all athletes from the same team as this skill's routine
-        let team = skill.routine?.team
+        _ = skill.routine?.team
         
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(from: skill)
     }

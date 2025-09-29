@@ -263,24 +263,6 @@ private struct TeamOverviewTab: View {
                             }
                             .buttonStyle(PlainButtonStyle())
                             
-                            if let routine = team.routine {
-                                NavigationLink(destination: FlexibleRoutineView(routine: routine)) {
-                                    QuickActionCardContent(
-                                        title: "View Routine",
-                                        icon: "list.bullet.rectangle",
-                                        color: .orange,
-                                        isEnabled: true
-                                    )
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            } else {
-                                QuickActionCardContent(
-                                    title: "View Routine",
-                                    icon: "list.bullet.rectangle",
-                                    color: .orange,
-                                    isEnabled: false
-                                )
-                            }
                             
                             NavigationLink(destination: PracticeTrackerView(team: team, onSwitchTeam: onSwitchTeam)) {
                                 QuickActionCardContent(

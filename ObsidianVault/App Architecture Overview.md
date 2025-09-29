@@ -44,10 +44,44 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 ### 4. **Team Workspace** (`TeamWorkspaceView.swift`)
 - **Purpose**: Main working area when a team is selected
 - **Structure**: Tab-based interface with 4 main sections:
-  - **Overview**: Team statistics and quick info (TeamOverviewTab)
-  - **Athletes**: Manage team members (TeamAthletesTab)
-  - **Routine**: Create and edit competitive routines (RoutineTab with FlexibleRoutineView)
+  - **Overview**: Team dashboard with statistics and quick navigation (TeamOverviewTab)
+  - **Athletes**: Manage team members and athlete assignments (TeamAthletesTab)
+  - **Routine**: Complete routine management with skill and stunt group assignments (RoutineTab with FlexibleRoutineView)
   - **Practice**: Track practice sessions and analytics (PracticeTrackerView)
+
+## Current Tab Structure (Updated 2025-09-29)
+
+### **Overview Tab** - Team Dashboard
+- **Purpose**: Pure dashboard for team insights and quick navigation
+- **Features**:
+  - Team statistics (athlete count, practice sessions, routine status)
+  - Quick action cards for navigation
+  - Skill counters (when routine exists)
+  - No routine management functionality (consolidated to Routine tab)
+
+### **Athletes Tab** - Athlete Management
+- **Purpose**: Complete athlete management
+- **Features**:
+  - Add, edit, delete athletes
+  - Athlete assignment to individual skills
+  - Athlete analytics and performance tracking
+
+### **Routine Tab** - Complete Routine Management
+- **Purpose**: Central hub for all routine-related work
+- **Features**:
+  - Skill management (add, edit, delete, organize)
+  - **Individual assignment**: "Groups" button for stunt/toss skills
+  - **Bulk assignment**: "Bulk Assign Athletes" for individual skills
+  - Stunt group management via "Manage Groups" button
+  - Section management and organization
+  - Routine scoring and analytics
+
+### **Practice Tab** - Practice Tracking
+- **Purpose**: Practice session management and analytics
+- **Features**:
+  - Create and manage practice sessions
+  - Track skill performance and deductions
+  - Analytics and progress tracking
 
 ## Architecture Patterns
 

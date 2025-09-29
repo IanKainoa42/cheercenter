@@ -8,6 +8,7 @@ CheerCenter is a SwiftUI-based iOS app that helps cheerleading coaches manage te
 
 ## Vault Structure
 
+- **[[Current App State Summary]]** - **START HERE** - Current state and recent changes
 - **[[App Architecture Overview]]** - High-level app structure and main components
 - **[[Data Models and Core Data]]** - Entity relationships and data persistence
 - **[[Category System]]** - Skill classification and category-based organization
@@ -24,7 +25,7 @@ CheerCenter is a SwiftUI-based iOS app that helps cheerleading coaches manage te
 
 ## Quick Start
 
-Start with [[App Architecture Overview]] to understand the big picture, then dive into specific areas based on your interests.
+Start with [[Current App State Summary]] for the latest changes and current state, then explore [[App Architecture Overview]] to understand the big picture.
 
 ## App Purpose
 
