@@ -282,11 +282,13 @@ class SkillViewModel: BaseViewModelImpl {
                 operation: { backgroundContext in
                     let skillInContext = backgroundContext.object(with: skill.objectID)
                     let stuntGroupInContext = backgroundContext.object(with: stuntGroup.objectID)
+                    
                     if let skill = skillInContext as? Skill,
                        let stuntGroup = stuntGroupInContext as? StuntGroup {
                         skill.addToStuntGroups(stuntGroup)
+                        return true
                     }
-                    return true
+                    return false
                 },
                 onSuccess: { _ in
                     // Refresh the main context to ensure UI updates
@@ -387,7 +389,6 @@ class SkillViewModel: BaseViewModelImpl {
         Task {
             await performCoreDataOperationAndSave(
                 operation: { backgroundContext in
-                    // Convert object IDs to avoid threading issues
                     let skillIDs = skills.map { $0.objectID }
                     let stuntGroupIDs = stuntGroups.map { $0.objectID }
                     
@@ -405,7 +406,6 @@ class SkillViewModel: BaseViewModelImpl {
                     return true
                 },
                 onSuccess: { _ in
-                    // Refresh the main context to ensure UI updates
                     Task { @MainActor in
                         context.refreshAllObjects()
                         self.notifyAssignmentChange()

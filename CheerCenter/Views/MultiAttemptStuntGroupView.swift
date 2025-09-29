@@ -20,15 +20,8 @@ struct MultiAttemptStuntGroupView: View {
         self._attemptCount = State(initialValue: Int(skill.attemptCount))
         
         let team = skill.section?.routine?.team
-        self._stuntGroups = FetchRequest<StuntGroup>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)],
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : nil
-        )
-        
-        self._attempts = FetchRequest<SkillAttempt>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \SkillAttempt.attemptNumber, ascending: true)],
-            predicate: NSPredicate(format: "skill == %@", skill)
-        )
+        self._stuntGroups = CoreDataRequestBuilder.createStuntGroupFetchRequest(from: skill)
+        self._attempts = CoreDataRequestBuilder.createSkillAttemptFetchRequest(for: skill)
     }
     
     private var assignedAttempts: Int {
@@ -68,7 +61,22 @@ struct MultiAttemptStuntGroupView: View {
     var body: some View {
         VStack(spacing: 16) {
                 // Header
-                SkillHeaderView(skill: skill, skillViewModel: skillViewModel)
+                VStack(spacing: 8) {
+                    Text(skill.name ?? "Unknown Skill")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                    
+                    Text(skill.difficulty ?? "Unknown")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .background(Color(UIColor.systemGray5))
+                        .cornerRadius(8)
+                }
+                .padding()
+                .background(Color(UIColor.systemGray6))
+                .cornerRadius(12)
                 
                 // Attempt Count Selector
                 VStack(spacing: 12) {
@@ -376,10 +384,69 @@ struct AttemptRowView: View {
                     }
                     
                     HStack(spacing: 8) {
-                        PositionChip(position: "S", athlete: stuntGroup.spotter, color: .green)
-                        PositionChip(position: "MB", athlete: stuntGroup.mainBase, color: .orange)
-                        PositionChip(position: "SB", athlete: stuntGroup.sideBase, color: .purple)
-                        PositionChip(position: "FS", athlete: stuntGroup.frontSpot, color: .red)
+                        if let spotter = stuntGroup.spotter {
+                            VStack(spacing: 2) {
+                                Text("S")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                Text(spotter.name ?? "Unknown")
+                                    .font(.caption2)
+                                    .foregroundColor(.white)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.green)
+                            .cornerRadius(8)
+                        }
+                        
+                        if let mainBase = stuntGroup.mainBase {
+                            VStack(spacing: 2) {
+                                Text("MB")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                Text(mainBase.name ?? "Unknown")
+                                    .font(.caption2)
+                                    .foregroundColor(.white)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.orange)
+                            .cornerRadius(8)
+                        }
+                        
+                        if let sideBase = stuntGroup.sideBase {
+                            VStack(spacing: 2) {
+                                Text("SB")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                Text(sideBase.name ?? "Unknown")
+                                    .font(.caption2)
+                                    .foregroundColor(.white)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.purple)
+                            .cornerRadius(8)
+                        }
+                        
+                        if let frontSpot = stuntGroup.frontSpot {
+                            VStack(spacing: 2) {
+                                Text("FS")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                Text(frontSpot.name ?? "Unknown")
+                                    .font(.caption2)
+                                    .foregroundColor(.white)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.red)
+                            .cornerRadius(8)
+                        }
                     }
                 }
                 
@@ -417,9 +484,9 @@ struct AttemptRowView: View {
             showingAssignmentSheet = true
         }
         .sheet(isPresented: $showingAssignmentSheet) {
-            DynamicAttemptAssignmentView(
-                attemptNumber: attemptNumber,
-                skill: skill
+            DynamicStuntPositionView(
+                skill: skill,
+                attemptNumber: attemptNumber
             )
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
@@ -433,7 +500,7 @@ struct AttemptRowView: View {
     }
 }
 
-// Old AttemptAssignmentSheet has been replaced with DynamicAttemptAssignmentView
+// Old AttemptAssignmentSheet has been replaced with DynamicStuntPositionView
 
 #Preview {
     MultiAttemptStuntGroupView(skill: {

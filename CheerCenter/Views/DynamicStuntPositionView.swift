@@ -3,6 +3,7 @@ import CoreData
 
 struct DynamicStuntPositionView: View {
     let skill: Skill
+    let attemptNumber: Int? // Optional - if provided, this is for a specific attempt
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
@@ -19,15 +20,24 @@ struct DynamicStuntPositionView: View {
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
-    init(skill: Skill) {
+    private var currentAttempt: SkillAttempt? {
+        guard let attemptNumber = attemptNumber else { return nil }
+        return skill.attempts?.first { attempt in
+            (attempt as? SkillAttempt)?.attemptNumber == Int16(attemptNumber)
+        } as? SkillAttempt
+    }
+    
+    private var isMultiAttempt: Bool {
+        return attemptNumber != nil
+    }
+    
+    init(skill: Skill, attemptNumber: Int? = nil) {
         self.skill = skill
+        self.attemptNumber = attemptNumber
         // Get athletes from the same team as this skill's routine
-        let team = skill.routine?.team
+        let team = skill.routine?.team ?? skill.section?.routine?.team
         
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : NSPredicate(value: false)
-        )
+        self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(from: skill)
     }
     
     var body: some View {
@@ -122,9 +132,15 @@ struct DynamicStuntPositionView: View {
     private var skillHeaderView: some View {
         VStack(spacing: 8) {
             HStack {
-                Text(skill.name ?? "Unnamed Skill")
-                    .font(.title2)
-                    .fontWeight(.bold)
+                if isMultiAttempt, let attemptNumber = attemptNumber {
+                    Text("\(skill.name ?? "Unnamed Skill") - Attempt \(attemptNumber)")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                } else {
+                    Text(skill.name ?? "Unnamed Skill")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                }
                 
                 if skill.isSequence {
                     Image(systemName: "arrow.triangle.2.circlepath")
@@ -258,14 +274,25 @@ struct DynamicStuntPositionView: View {
     }
     
     private func loadExistingAssignments() {
-        // If skill already has stunt groups assigned, load the first one's assignments
-        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>,
-           let stuntGroup = stuntGroups.first {
-            selectedFlyerId = stuntGroup.flyer?.objectID
-            selectedSpotterId = stuntGroup.spotter?.objectID
-            selectedMainBaseId = stuntGroup.mainBase?.objectID
-            selectedSideBaseId = stuntGroup.sideBase?.objectID
-            selectedFrontSpotId = stuntGroup.frontSpot?.objectID
+        if isMultiAttempt {
+            // For multi-attempt skills, load from the specific attempt's stunt group
+            if let attempt = currentAttempt, let stuntGroup = attempt.stuntGroup {
+                selectedFlyerId = stuntGroup.flyer?.objectID
+                selectedSpotterId = stuntGroup.spotter?.objectID
+                selectedMainBaseId = stuntGroup.mainBase?.objectID
+                selectedSideBaseId = stuntGroup.sideBase?.objectID
+                selectedFrontSpotId = stuntGroup.frontSpot?.objectID
+            }
+        } else {
+            // For single attempt skills, load from the skill's stunt groups
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>,
+               let stuntGroup = stuntGroups.first {
+                selectedFlyerId = stuntGroup.flyer?.objectID
+                selectedSpotterId = stuntGroup.spotter?.objectID
+                selectedMainBaseId = stuntGroup.mainBase?.objectID
+                selectedSideBaseId = stuntGroup.sideBase?.objectID
+                selectedFrontSpotId = stuntGroup.frontSpot?.objectID
+            }
         }
     }
     
@@ -285,21 +312,46 @@ struct DynamicStuntPositionView: View {
     }
     
     private func createOrUpdateStuntGroup() async {
-        // Create or update stunt group for this skill
-        guard let team = skill.routine?.team as? Team else {
-            return
+        guard let team = skill.routine?.team as? Team else { return }
+        
+        if isMultiAttempt, let attemptNumber = attemptNumber {
+            // For multi-attempt skills, assign to specific attempt
+            await stuntGroupViewModel.createDynamicStuntGroupForAttempt(
+                skill: skill,
+                attemptNumber: attemptNumber,
+                team: team,
+                flyer: athlete(for: selectedFlyerId),
+                spotter: athlete(for: selectedSpotterId),
+                mainBase: athlete(for: selectedMainBaseId),
+                sideBase: athlete(for: selectedSideBaseId),
+                frontSpot: athlete(for: selectedFrontSpotId),
+                context: viewContext
+            )
+        } else {
+            // For single attempt skills, use the standard method
+            await stuntGroupViewModel.createDynamicStuntGroup(
+                for: skill,
+                team: team,
+                flyer: athlete(for: selectedFlyerId),
+                spotter: athlete(for: selectedSpotterId),
+                mainBase: athlete(for: selectedMainBaseId),
+                sideBase: athlete(for: selectedSideBaseId),
+                frontSpot: athlete(for: selectedFrontSpotId),
+                context: viewContext
+            )
         }
         
-        await stuntGroupViewModel.createDynamicStuntGroup(
-            for: skill,
-            team: team,
-            flyer: athlete(for: selectedFlyerId),
-            spotter: athlete(for: selectedSpotterId),
-            mainBase: athlete(for: selectedMainBaseId),
-            sideBase: athlete(for: selectedSideBaseId),
-            frontSpot: athlete(for: selectedFrontSpotId),
-            context: viewContext
-        )
+        // Verify the assignment was saved
+        await MainActor.run {
+            viewContext.refreshAllObjects()
+            if isMultiAttempt {
+                let assignedAttempts = skillViewModel.getAssignedAttemptsCount(skill)
+                print("✅ Verification: Skill '\(skill.name ?? "Unknown")' now has \(assignedAttempts) assigned attempts")
+            } else {
+                let stuntGroupCount = skill.stuntGroups?.count ?? 0
+                print("✅ Verification: Skill '\(skill.name ?? "Unknown")' now has \(stuntGroupCount) stunt groups")
+            }
+        }
     }
 }
 

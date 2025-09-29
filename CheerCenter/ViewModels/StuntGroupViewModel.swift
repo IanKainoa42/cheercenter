@@ -287,10 +287,8 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 let skillInContext = backgroundContext.object(with: skill.objectID) as! Skill
                 let teamInContext = backgroundContext.object(with: team.objectID) as! Team
                 
-                var stuntGroup: StuntGroup
-                
                 // Create new stunt group with generated name
-                stuntGroup = StuntGroup(context: backgroundContext)
+                let stuntGroup = StuntGroup(context: backgroundContext)
                 stuntGroup.id = UUID()
                 stuntGroup.name = self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
                 stuntGroup.createdDate = Date()
@@ -309,7 +307,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 return stuntGroup
             },
             onSuccess: { _ in
-                self.refreshData() // Refresh cached data
+                self.refreshData()
             }
         )
     }

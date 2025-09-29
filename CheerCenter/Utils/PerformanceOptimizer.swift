@@ -7,8 +7,12 @@ import SwiftUI
 class PerformanceOptimizer: ObservableObject {
     static let shared = PerformanceOptimizer()
     
-    @Published private(set) var isPerformingHeavyOperation = false
-    @Published private(set) var lastOperationTime: TimeInterval = 0
+    // Only expose UI-relevant state
+    @Published private(set) var isBusy = false
+    
+    // Internal state that doesn't need to trigger UI updates
+    private var isPerformingHeavyOperation = false
+    private var lastOperationTime: TimeInterval = 0
     
     private let baseService: BaseCoreDataService
     private let debouncer = Debouncer(delay: 0.1)
@@ -22,22 +26,46 @@ class PerformanceOptimizer: ObservableObject {
     func performHeavyOperation<T>(
         operation: @escaping () throws -> T
     ) async throws -> T {
-        guard !isPerformingHeavyOperation else { 
-            throw NSError(domain: "PerformanceOptimizer", code: 1, userInfo: [NSLocalizedDescriptionKey: "Heavy operation already in progress"])
-        }
+        // Remove the blocking guard - allow concurrent operations
+        // The background context pool will handle concurrency properly
         
-        isPerformingHeavyOperation = true
         let startTime = Date()
+        
+        // Set operation state but don't trigger UI updates unless needed
+        isPerformingHeavyOperation = true
+        updateBusyState()
         
         defer {
             isPerformingHeavyOperation = false
             lastOperationTime = Date().timeIntervalSince(startTime)
+            updateBusyState()
         }
         
         // Use BaseCoreDataService's performInBackground for consistency
         return try await baseService.performInBackground { _ in
             try operation()
         }
+    }
+    
+    /// Update the busy state based on internal flags
+    /// Only triggers UI updates when the busy state actually changes
+    private func updateBusyState() {
+        let shouldBeBusy = isPerformingHeavyOperation
+        if isBusy != shouldBeBusy {
+            isBusy = shouldBeBusy
+        }
+    }
+    
+    /// Get the last operation time (for debug purposes)
+    /// This doesn't trigger UI updates
+    var debugLastOperationTime: TimeInterval {
+        return lastOperationTime
+    }
+    
+    /// Check if currently performing heavy operation (for debug purposes)
+    /// This doesn't trigger UI updates
+    var debugIsPerformingHeavyOperation: Bool {
+        return isPerformingHeavyOperation
     }
     
     /// Execute Core Data operation on background context

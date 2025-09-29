@@ -17,6 +17,31 @@ App Launch
     └── Practice Tab
 ```
 
+## Navigation Consolidation (Updated 2025-09-28)
+
+### **Simplified Stunt Assignment Flow**
+
+#### **Before Consolidation** (4 different paths):
+- `DynamicStuntPositionView` - Single attempt assignments
+- `DynamicAttemptAssignmentView` - Multi-attempt assignments  
+- `StuntGroupAssignmentView` - Unused dead code
+- `StuntGroupManagementView` - Managing existing groups
+
+#### **After Consolidation** (2 clean paths):
+- **`DynamicStuntPositionView`** - Unified view for ALL stunt position assignments
+  - Handles both single and multi-attempt scenarios
+  - Single interface for all assignment types
+  - Includes verification logging
+- **`StuntGroupManagementView`** - Managing existing stunt groups
+  - Create, edit, delete stunt groups
+  - View group details and assignments
+
+#### **Benefits**:
+- **Reduced cognitive load** - Fewer ways to do the same thing
+- **Consistent UX** - Same interface for all assignment types
+- **Easier maintenance** - Single codebase for assignment logic
+- **Better performance** - Eliminated unused code paths
+
 ## Main Navigation Patterns
 
 ### 1. **Root Navigation** (`ContentView`)

@@ -25,7 +25,7 @@ struct PerformanceDebugView: View {
             HStack {
                 Text("Heavy Operations:")
                 Spacer()
-                if performanceOptimizer.isPerformingHeavyOperation {
+                if performanceOptimizer.debugIsPerformingHeavyOperation {
                     Text("Running...")
                         .foregroundColor(.orange)
                 } else {
@@ -34,12 +34,12 @@ struct PerformanceDebugView: View {
                 }
             }
             
-            if performanceOptimizer.lastOperationTime > 0 {
+            if performanceOptimizer.debugLastOperationTime > 0 {
                 HStack {
                     Text("Last Operation:")
                     Spacer()
-                    Text("\(String(format: "%.3f", performanceOptimizer.lastOperationTime))s")
-                        .foregroundColor(performanceOptimizer.lastOperationTime > 0.1 ? .red : .green)
+                    Text("\(String(format: "%.3f", performanceOptimizer.debugLastOperationTime))s")
+                        .foregroundColor(performanceOptimizer.debugLastOperationTime > 0.1 ? .red : .green)
                 }
             }
             

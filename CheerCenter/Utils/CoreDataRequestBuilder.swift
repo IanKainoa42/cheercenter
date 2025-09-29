@@ -61,6 +61,93 @@ struct CoreDataRequestBuilder {
         return createAthleteFetchRequest(for: team, sortByName: sortByName)
     }
     
+    /// Creates a SwiftUI FetchRequest for Teams
+    /// - Parameters:
+    ///   - sortByName: Whether to sort by name (default: true)
+    ///   - animation: Animation for changes (default: .default)
+    /// - Returns: Configured SwiftUI FetchRequest
+    static func createTeamFetchRequest(sortByName: Bool = true, animation: Animation = .default) -> FetchRequest<Team> {
+        let sortDescriptors = sortByName ? 
+            [NSSortDescriptor(keyPath: \Team.name, ascending: true)] : []
+        
+        return FetchRequest<Team>(
+            sortDescriptors: sortDescriptors,
+            animation: animation
+        )
+    }
+    
+    /// Creates a SwiftUI FetchRequest for Skills with custom sorting
+    /// - Parameters:
+    ///   - routine: The routine to filter by
+    ///   - sortByOrderAndName: Whether to sort by section order then name (default: true)
+    /// - Returns: Configured SwiftUI FetchRequest
+    static func createSkillFetchRequestWithCustomSort(for routine: Routine, sortByOrderAndName: Bool = true) -> FetchRequest<Skill> {
+        let sortDescriptors = sortByOrderAndName ? [
+            NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
+            NSSortDescriptor(keyPath: \Skill.name, ascending: true)
+        ] : []
+        
+        return FetchRequest<Skill>(
+            sortDescriptors: sortDescriptors,
+            predicate: NSPredicate(format: "routine == %@", routine)
+        )
+    }
+    
+    /// Creates a SwiftUI FetchRequest for StuntGroups
+    /// - Parameters:
+    ///   - team: Optional team to filter by
+    ///   - sortByName: Whether to sort by name (default: true)
+    /// - Returns: Configured SwiftUI FetchRequest
+    static func createStuntGroupFetchRequest(for team: Team?, sortByName: Bool = true) -> FetchRequest<StuntGroup> {
+        let sortDescriptors = sortByName ? 
+            [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)] : []
+        
+        return FetchRequest<StuntGroup>(
+            sortDescriptors: sortDescriptors,
+            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : nil
+        )
+    }
+    
+    /// Creates a SwiftUI FetchRequest for StuntGroups from a skill's team
+    /// - Parameters:
+    ///   - skill: The skill to get team from
+    ///   - sortByName: Whether to sort by name (default: true)
+    /// - Returns: Configured SwiftUI FetchRequest
+    static func createStuntGroupFetchRequest(from skill: Skill, sortByName: Bool = true) -> FetchRequest<StuntGroup> {
+        let team = skill.section?.routine?.team
+        return createStuntGroupFetchRequest(for: team, sortByName: sortByName)
+    }
+    
+    /// Creates a SwiftUI FetchRequest for SkillAttempts
+    /// - Parameters:
+    ///   - skill: The skill to filter by
+    ///   - sortByAttemptNumber: Whether to sort by attempt number (default: true)
+    /// - Returns: Configured SwiftUI FetchRequest
+    static func createSkillAttemptFetchRequest(for skill: Skill, sortByAttemptNumber: Bool = true) -> FetchRequest<SkillAttempt> {
+        let sortDescriptors = sortByAttemptNumber ? 
+            [NSSortDescriptor(keyPath: \SkillAttempt.attemptNumber, ascending: true)] : []
+        
+        return FetchRequest<SkillAttempt>(
+            sortDescriptors: sortDescriptors,
+            predicate: NSPredicate(format: "skill == %@", skill)
+        )
+    }
+    
+    /// Creates a SwiftUI FetchRequest for PracticeSessions
+    /// - Parameters:
+    ///   - team: The team to filter by
+    ///   - sortByDate: Whether to sort by date descending (default: true)
+    /// - Returns: Configured SwiftUI FetchRequest
+    static func createPracticeSessionFetchRequest(for team: Team, sortByDate: Bool = true) -> FetchRequest<PracticeSession> {
+        let sortDescriptors = sortByDate ? 
+            [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)] : []
+        
+        return FetchRequest<PracticeSession>(
+            sortDescriptors: sortDescriptors,
+            predicate: NSPredicate(format: "team == %@", team)
+        )
+    }
+    
     // MARK: - NSFetchRequest Builders for Common Entities
     
     /// Creates an optimized NSFetchRequest for Athletes of a team
@@ -123,13 +210,7 @@ struct CoreDataRequestBuilder {
     ///   - expectedTeam: The expected team
     /// - Returns: True if all athletes belong to the expected team
     static func validateAthletesBelongToTeam(athletes: [Athlete], expectedTeam: Team?) -> Bool {
-        guard let expectedTeam = expectedTeam else {
-            return athletes.isEmpty
-        }
-        
-        return athletes.allSatisfy { athlete in
-            athlete.team?.objectID == expectedTeam.objectID
-        }
+        return ValidationUtils.validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
     }
     
     #if DEBUG
@@ -139,7 +220,7 @@ struct CoreDataRequestBuilder {
     ///   - expectedTeam: The expected team
     /// - Returns: True if all athletes belong to the expected team
     static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
-        return validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
+        return ValidationUtils.validateTeamFiltering(athletes: athletes, expectedTeam: expectedTeam)
     }
     #endif
     

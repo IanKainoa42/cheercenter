@@ -30,6 +30,27 @@ ContentView (Root)
 - Environment object injection
 - Clean separation of concerns
 
+## View Consolidation (Updated 2025-09-28)
+
+### **Consolidated Views for Better Navigation**
+
+#### **Stunt Assignment Views - UNIFIED**
+- **`DynamicStuntPositionView`** - Single unified view for all stunt position assignments
+  - Handles both single attempt and multi-attempt scenarios
+  - Replaces the previous `DynamicAttemptAssignmentView`
+  - Supports dynamic athlete assignment to stunt positions
+  - Includes verification logging for assignment confirmation
+
+#### **Removed Redundant Views**
+- **`DynamicAttemptAssignmentView`** - DELETED (functionality merged into `DynamicStuntPositionView`)
+- **`StuntGroupAssignmentView`** - DELETED (was unused dead code)
+
+#### **Navigation Flow Improvements**
+- **Before**: 4 different ways to assign stunt groups
+- **After**: 2 clean paths:
+  1. `DynamicStuntPositionView` - For all stunt position assignments
+  2. `StuntGroupManagementView` - For managing existing stunt groups
+
 ### 2. **TeamSelectionView** - Team Management
 **Purpose**: List and manage teams
 **Responsibilities**:

@@ -37,10 +37,7 @@ struct SkillAssignmentView: View {
         // Get all athletes from the same team as this skill's routine
         let team = skill.routine?.team
         
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : NSPredicate(value: false)
-        )
+        self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(from: skill)
     }
     
     @ViewBuilder var body: some View {

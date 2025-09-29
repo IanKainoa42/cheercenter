@@ -22,13 +22,7 @@ struct SectionManagementView: View {
     
     init(routine: Routine) {
         self.routine = routine
-        self._skills = FetchRequest<Skill>(
-            sortDescriptors: [
-                NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
-                NSSortDescriptor(keyPath: \Skill.name, ascending: true)
-            ],
-            predicate: NSPredicate(format: "routine == %@", routine)
-        )
+        self._skills = CoreDataRequestBuilder.createSkillFetchRequestWithCustomSort(for: routine)
     }
     
     private var groupedSkills: [Int16: [Skill]] {

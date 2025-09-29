@@ -16,6 +16,9 @@ struct PracticeSessionDetailView: View {
     @State private var cachedSkillSummaries: [PracticeAnalytics.SkillSummary] = []
     @State private var isLoadingAnalytics = false
     
+    // Task cancellation for async operations
+    @State private var analyticsTask: Task<Void, Never>?
+    
     private var sessionRecords: [SkillPerformanceRecord] {
         return cachedRecords
     }
@@ -44,12 +47,18 @@ struct PracticeSessionDetailView: View {
         guard !isLoadingAnalytics else { return }
         isLoadingAnalytics = true
         
-        DispatchQueue.global(qos: .userInitiated).async {
+        // Cancel any existing task
+        analyticsTask?.cancel()
+        
+        analyticsTask = Task {
             let records = session.performanceRecords()
             let totals = PracticeAnalytics.totals(for: records)
             let summaries = PracticeAnalytics.summariesBySkill(for: records)
             
-            DispatchQueue.main.async {
+            // Check if task was cancelled before updating UI
+            guard !Task.isCancelled else { return }
+            
+            await MainActor.run {
                 self.cachedRecords = records
                 self.cachedTotals = totals
                 self.cachedSkillSummaries = summaries
@@ -186,6 +195,10 @@ struct PracticeSessionDetailView: View {
                 seedPerformances()
                 groupedSkills = buildGroupedSkills()
                 loadAnalyticsAsync()
+            }
+            .onDisappear {
+                analyticsTask?.cancel()
+                analyticsTask = nil
             }
             .onChange(of: showingAssignmentSheet) { oldValue, newValue in
                 if !newValue {

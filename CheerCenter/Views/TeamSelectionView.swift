@@ -8,11 +8,11 @@ struct TeamSelectionView: View {
     @State private var showingEditTeam = false
     @State private var editingTeam: Team?
     
-    // Only fetch basic team info - no relationships loaded
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Team.name, ascending: true)],
-        animation: .default
-    ) private var teams: FetchedResults<Team>
+    @FetchRequest private var teams: FetchedResults<Team>
+    
+    init() {
+        self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
+    }
     
     var body: some View {
         NavigationStack {

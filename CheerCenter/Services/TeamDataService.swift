@@ -14,7 +14,7 @@ class TeamDataService: BaseCoreDataService {
     
     // MARK: - Initialization
     
-    init(cacheValidityDuration: TimeInterval = 30.0) {
+    init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
         self.cacheValidityDuration = cacheValidityDuration
         super.init()
     }
@@ -106,15 +106,7 @@ class TeamDataService: BaseCoreDataService {
     }
     
     var routineStatusColor: Color {
-        if skillCount == 0 {
-            return .gray
-        } else if skillCount >= 20 {
-            return .green
-        } else if skillCount >= 10 {
-            return .orange
-        } else {
-            return .red
-        }
+        return AppConfiguration.RoutineStatus.color(for: skillCount)
     }
     
     // MARK: - Team Management

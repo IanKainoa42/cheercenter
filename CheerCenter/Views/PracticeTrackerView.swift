@@ -19,14 +19,14 @@ struct PracticeTrackerView: View {
     @State private var cachedAthleteLoads: [PracticeAnalytics.AthleteSummary] = []
     @State private var lastSessionCount = 0
     @State private var isCalculating = false
+    
+    // Task cancellation for async operations
+    @State private var analyticsTask: Task<Void, Never>?
 
     init(team: Team, onSwitchTeam: (() -> Void)? = nil) {
         self.team = team
         self.onSwitchTeam = onSwitchTeam
-        _sessions = FetchRequest(
-            sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
-            predicate: NSPredicate(format: "team == %@", team)
-        )
+        _sessions = CoreDataRequestBuilder.createPracticeSessionFetchRequest(for: team)
     }
 
     // Remove the expensive computed property that was blocking the main thread
@@ -171,6 +171,10 @@ struct PracticeTrackerView: View {
             .onAppear {
                 updateCacheIfNeeded()
             }
+            .onDisappear {
+                analyticsTask?.cancel()
+                analyticsTask = nil
+            }
         }
     }
     
@@ -186,10 +190,13 @@ struct PracticeTrackerView: View {
         guard !isCalculating else { return }
         isCalculating = true
         
+        // Cancel any existing task
+        analyticsTask?.cancel()
+        
         // Capture sessions array to avoid accessing @FetchRequest from background thread
         let sessionArray = Array(sessions)
         
-        Task {
+        analyticsTask = Task {
             // Perform the expensive aggregation on background thread
             let records = sessionArray.flatMap { $0.performanceRecords() }
             let calculatedTotals = PracticeAnalytics.totals(for: records)
@@ -202,6 +209,9 @@ struct PracticeTrackerView: View {
                 .summariesByAthlete(for: records)
                 .prefix(3)
                 .map { $0 }
+            
+            // Check if task was cancelled before updating UI
+            guard !Task.isCancelled else { return }
             
             await MainActor.run {
                 self.cachedTotals = calculatedTotals
@@ -228,7 +238,7 @@ private struct PracticeOverviewCard: View {
                         .foregroundColor(.secondary)
                     Text(totals.totalDeduction, format: .number.precision(.fractionLength(2)))
                         .font(.title2.weight(.semibold))
-                        .foregroundColor(totals.totalDeduction > 0 ? .red : .green)
+                        .foregroundColor(AppConfiguration.Performance.color(forDeduction: totals.totalDeduction))
                 }
                 Spacer()
                 VStack(alignment: .leading, spacing: 4) {
@@ -237,7 +247,7 @@ private struct PracticeOverviewCard: View {
                         .foregroundColor(.secondary)
                     Text("\(totals.majorFaults)")
                         .font(.title2.weight(.semibold))
-                        .foregroundColor(totals.majorFaults > 0 ? .red : .green)
+                        .foregroundColor(AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
                 }
                 Spacer()
                 VStack(alignment: .leading, spacing: 4) {
@@ -295,7 +305,7 @@ private struct PracticeOverviewCard: View {
                             Spacer()
                             Text("\(totals.majorFaults)")
                                 .font(.caption)
-                                .foregroundColor(totals.majorFaults > 0 ? .red : .green)
+                                .foregroundColor(AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
                         }
                     }
                 }
@@ -348,6 +358,9 @@ private struct PracticeSessionRow: View {
     @State private var cachedTotals: PracticeAnalytics.Totals?
     @State private var cachedWorstSkill: PracticeAnalytics.SkillSummary?
     @State private var isLoading = false
+    
+    // Task cancellation for async operations
+    @State private var analyticsTask: Task<Void, Never>?
 
     private var sessionDate: Date {
         session.value(forKey: "date") as? Date ?? Date()
@@ -365,10 +378,16 @@ private struct PracticeSessionRow: View {
         guard !isLoading else { return }
         isLoading = true
         
-        Task {
+        // Cancel any existing task
+        analyticsTask?.cancel()
+        
+        analyticsTask = Task {
             let records = session.performanceRecords()
             let calculatedTotals = PracticeAnalytics.totals(for: records)
             let calculatedWorstSkill = PracticeAnalytics.summariesBySkill(for: records).first
+            
+            // Check if task was cancelled before updating UI
+            guard !Task.isCancelled else { return }
             
             await MainActor.run {
                 self.cachedTotals = calculatedTotals
@@ -429,6 +448,10 @@ private struct PracticeSessionRow: View {
         .padding(.vertical, 8)
         .onAppear {
             loadAnalyticsAsync()
+        }
+        .onDisappear {
+            analyticsTask?.cancel()
+            analyticsTask = nil
         }
     }
 

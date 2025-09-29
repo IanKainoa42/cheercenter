@@ -24,10 +24,21 @@ CheerCenter/
 │   ├── SkillViewModel.swift
 │   ├── StuntGroupViewModel.swift
 │   └── TeamViewModel.swift
-├── Views/                        # View layer
+├── Views/                        # View layer (CONSOLIDATED 2025-09-28)
 │   ├── ContentView.swift
 │   ├── TeamSelectionView.swift
 │   ├── TeamWorkspaceView.swift
+│   ├── DynamicStuntPositionView.swift  # UNIFIED stunt assignment view
+│   ├── StuntGroupManagementView.swift  # Stunt group management
+│   └── [Other views...]
+```
+
+## Recent Consolidation (2025-09-28)
+
+### **View Consolidation Completed**
+- **Merged**: `DynamicAttemptAssignmentView` → `DynamicStuntPositionView`
+- **Deleted**: `StuntGroupAssignmentView` (unused)
+- **Result**: Cleaner navigation with fewer redundant paths
 │   ├── AddTeamView.swift
 │   ├── AddAthleteView.swift
 │   ├── AddRoutineView.swift

@@ -371,11 +371,7 @@ private struct TeamAthletesTab: View {
         self.team = team
         self.onSwitchTeam = onSwitchTeam
         // Optimize fetch request to avoid loading unnecessary relationships
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
-            predicate: NSPredicate(format: "team == %@", team),
-            animation: .default
-        )
+        self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
     
     /// Refreshes the view when athlete data changes
@@ -515,6 +511,9 @@ private struct EnhancedAthleteRowView: View {
     @State private var cachedSkillAssignments: [SkillAssignment] = []
     @State private var isComputingStats = false
     
+    // Task cancellation for async operations
+    @State private var dataLoadingTask: Task<Void, Never>?
+    
     private var athleteName: String {
         athlete.name ?? "Unnamed Athlete"
     }
@@ -641,6 +640,10 @@ private struct EnhancedAthleteRowView: View {
         .onAppear {
             loadAthleteDataAsync()
         }
+        .onDisappear {
+            dataLoadingTask?.cancel()
+            dataLoadingTask = nil
+        }
         .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
             loadAthleteDataAsync()
         }
@@ -654,23 +657,17 @@ private struct EnhancedAthleteRowView: View {
     }
     
     private func difficultyColor(for difficulty: String) -> Color {
-        switch difficulty {
-        case "Level Appropriate":
-            return .green
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        default:
-            return .gray
-        }
+        return AppConfiguration.Difficulty.color(for: difficulty)
     }
     
     private func loadAthleteDataAsync() {
         guard !isComputingStats else { return }
         isComputingStats = true
         
-        Task {
+        // Cancel any existing task
+        dataLoadingTask?.cancel()
+        
+        dataLoadingTask = Task {
             do {
                 let result = try await PerformanceOptimizer.shared.performHeavyOperation {
                     let stats = athleteViewModel.getSkillAssignmentStats(for: athlete)
@@ -678,12 +675,18 @@ private struct EnhancedAthleteRowView: View {
                     return (stats, assignments)
                 }
                 
+                // Check if task was cancelled before updating UI
+                guard !Task.isCancelled else { return }
+                
                 await MainActor.run {
                     cachedSkillStats = result.0
                     cachedSkillAssignments = result.1
                     isComputingStats = false
                 }
             } catch {
+                // Check if task was cancelled before updating UI
+                guard !Task.isCancelled else { return }
+                
                 await MainActor.run {
                     isComputingStats = false
                 }

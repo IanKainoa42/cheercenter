@@ -1,0 +1,77 @@
+import Foundation
+import CoreData
+
+/// Pure validation utilities that don't depend on SwiftUI
+/// This module can be imported by non-UI code without bringing in SwiftUI dependencies
+struct ValidationUtils {
+    
+    // MARK: - Team Filtering Validation
+    
+    /// Validates that athletes belong to the expected team
+    /// - Parameters:
+    ///   - athletes: The athletes to validate
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all athletes belong to the expected team
+    static func validateAthletesBelongToTeam(athletes: [Athlete], expectedTeam: Team?) -> Bool {
+        guard let expectedTeam = expectedTeam else {
+            // If no expected team, all athletes should have no team
+            return athletes.allSatisfy { $0.team == nil }
+        }
+        
+        // All athletes should belong to the expected team
+        return athletes.allSatisfy { athlete in
+            guard let athleteTeam = athlete.team else { return false }
+            return athleteTeam.objectID == expectedTeam.objectID
+        }
+    }
+    
+    /// Validates that a view is properly filtering by team (debug-only)
+    /// - Parameters:
+    ///   - athletes: The fetched athletes
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all athletes belong to the expected team
+    static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
+        return validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
+    }
+    
+    // MARK: - Data Validation
+    
+    /// Validates that a skill has required properties
+    /// - Parameter skill: The skill to validate
+    /// - Returns: True if skill has required properties
+    static func validateSkill(_ skill: Skill) -> Bool {
+        return !(skill.name?.isEmpty ?? true) && 
+               !(skill.difficulty?.isEmpty ?? true)
+    }
+    
+    /// Validates that an athlete has required properties
+    /// - Parameter athlete: The athlete to validate
+    /// - Returns: True if athlete has required properties
+    static func validateAthlete(_ athlete: Athlete) -> Bool {
+        return !(athlete.name?.isEmpty ?? true)
+    }
+    
+    /// Validates that a team has required properties
+    /// - Parameter team: The team to validate
+    /// - Returns: True if team has required properties
+    static func validateTeam(_ team: Team) -> Bool {
+        return !(team.name?.isEmpty ?? true)
+    }
+    
+    // MARK: - Relationship Validation
+    
+    /// Validates that a stunt group has valid athlete assignments
+    /// - Parameter stuntGroup: The stunt group to validate
+    /// - Returns: True if stunt group has valid assignments
+    static func validateStuntGroupAssignments(_ stuntGroup: StuntGroup) -> Bool {
+        // At minimum, a stunt group should have a flyer
+        return stuntGroup.flyer != nil
+    }
+    
+    /// Validates that a routine has valid structure
+    /// - Parameter routine: The routine to validate
+    /// - Returns: True if routine has valid structure
+    static func validateRoutine(_ routine: Routine) -> Bool {
+        return routine.team != nil && routine.id != nil
+    }
+}

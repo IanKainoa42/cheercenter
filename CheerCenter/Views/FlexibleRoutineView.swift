@@ -28,13 +28,7 @@ struct FlexibleRoutineView: View {
     
     init(routine: Routine) {
         self.routine = routine
-        self._skills = FetchRequest<Skill>(
-            sortDescriptors: [
-                NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
-                NSSortDescriptor(keyPath: \Skill.name, ascending: true)
-            ],
-            predicate: NSPredicate(format: "routine == %@", routine)
-        )
+        self._skills = CoreDataRequestBuilder.createSkillFetchRequestWithCustomSort(for: routine)
     }
     
     private var groupedSkills: [Int16: [Skill]] {
@@ -763,10 +757,7 @@ private struct MultiSkillAssignmentView: View {
         let team = skills.first?.routine?.team
 
         // Fetch athletes for the team
-        self._athletes = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : NSPredicate(value: false)
-        )
+        self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
 
     // Handle both individual skills (athlete assignment) and stunt/toss skills (stunt group assignment)
