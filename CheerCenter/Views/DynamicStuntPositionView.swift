@@ -35,7 +35,7 @@ struct DynamicStuntPositionView: View {
         self.skill = skill
         self.attemptNumber = attemptNumber
         // Get athletes from the same team as this skill's routine
-        let team = skill.routine?.team ?? skill.section?.routine?.team
+        _ = skill.routine?.team ?? skill.section?.routine?.team
         
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(from: skill)
     }

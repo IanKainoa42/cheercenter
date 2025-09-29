@@ -19,7 +19,7 @@ struct MultiAttemptStuntGroupView: View {
         self.skill = skill
         self._attemptCount = State(initialValue: Int(skill.attemptCount))
         
-        let team = skill.section?.routine?.team
+        _ = skill.section?.routine?.team
         self._stuntGroups = CoreDataRequestBuilder.createStuntGroupFetchRequest(from: skill)
         self._attempts = CoreDataRequestBuilder.createSkillAttemptFetchRequest(for: skill)
     }
