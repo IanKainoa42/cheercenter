@@ -80,8 +80,8 @@ class RoutineScoringEngine: ObservableObject {
     func scoreRoutine(for team: Team) {
         guard isInitialized, let classifier = skillClassifier else {
             // If not initialized yet, wait for initialization and then score
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                self.scoreRoutine(for: team)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                self?.scoreRoutine(for: team)
             }
             return
         }
@@ -98,14 +98,25 @@ class RoutineScoringEngine: ObservableObject {
             // Snapshot inputs on the main actor to avoid capturing non-Sendable Core Data objects across concurrency domains
             let teamSize = team.athletes?.count ?? 0
             let routineSkills: [Skill] = (team.routine?.skills as? Set<Skill>).map(Array.init) ?? []
+            
+            // Early return if no skills to process
+            guard !routineSkills.isEmpty else {
+                await MainActor.run {
+                    self.currentScore = nil
+                    self.scoringGuidance = [ScoringGuidance(category: "General", message: "No skills found in routine", priority: .high)]
+                }
+                return
+            }
 
             // Transform Core Data objects into Sendable value representations before leaving the main actor
-            let snapshots: [SkillSnapshot] = routineSkills.map { skill in
-                let name = skill.name ?? ""
-                let difficulty = skill.difficulty
-                let sectionName = skill.sectionName
+            let snapshots: [SkillSnapshot] = routineSkills.compactMap { skill in
+                // Safely access Core Data properties with nil checks
+                guard let name = skill.name, !name.isEmpty else { return nil }
+                let difficulty = skill.difficulty ?? ""
+                let sectionName = skill.sectionName ?? ""
                 var stuntGroupInstanceCount = 0
                 var stuntGroupHasMembers = false
+                
                 if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                     // Count stunt group instances (1 group = 1 skill instance)
                     stuntGroupInstanceCount = stuntGroups.count

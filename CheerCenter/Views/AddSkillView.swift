@@ -93,6 +93,19 @@ struct AddSkillView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal)
                     
+                    // Debug info
+                    if let selectedSkill = selectedSkill {
+                        Text("Selected: \(selectedSkill.name) - \(selectedSkill.difficulty)")
+                            .font(.caption)
+                            .foregroundColor(.blue)
+                            .padding(.horizontal)
+                    } else {
+                        Text("No skill selected")
+                            .font(.caption)
+                            .foregroundColor(.red)
+                            .padding(.horizontal)
+                    }
+                    
                     // Category Picker
                     Picker("Category", selection: $selectedCategory) {
                         Text("All Categories")
@@ -142,7 +155,9 @@ struct AddSkillView: View {
                 } else {
                     List(filteredSkills, id: \.name) { skill in
                         SkillRowView(skill: skill) {
+                            print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
                             selectedSkill = skill
+                            print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
                         }
                         .listRowBackground(
                             (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
@@ -163,9 +178,13 @@ struct AddSkillView: View {
                 }
                 ToolbarItem(placement: .bottomBar) {
                     Button("Review Selection") {
+                        print("🔍 Review Selection button tapped, selectedSkill: \(selectedSkill?.name ?? "nil")")
                         isShowingConfirmation = true
                     }
                     .disabled(selectedSkill == nil)
+                    .onAppear {
+                        print("🔍 Review Selection button appeared, selectedSkill: \(selectedSkill?.name ?? "nil")")
+                    }
                 }
             })
             .onAppear {

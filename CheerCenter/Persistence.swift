@@ -96,16 +96,18 @@ struct PersistenceController {
         ) { [weak container] notification in
             guard let container = container,
                   let context = notification.object as? NSManagedObjectContext,
-                  context != container.viewContext,
                   context.persistentStoreCoordinator == container.viewContext.persistentStoreCoordinator else {
                 return
             }
             
-            // Merge changes from background context into main context
-            container.viewContext.mergeChanges(fromContextDidSave: notification)
-            
-            // Use the improved synchronization from BackgroundContextPool
-            BackgroundContextPool.shared.refreshModifiedObjectsInMainContext()
+            if context == container.viewContext {
+                // Main context saved - refresh background contexts
+                BackgroundContextPool.shared.refreshAllContexts()
+            } else {
+                // Background context saved - merge changes into main context
+                container.viewContext.mergeChanges(fromContextDidSave: notification)
+                container.viewContext.refreshAllObjects()
+            }
         }
     }
     

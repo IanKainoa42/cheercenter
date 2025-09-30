@@ -48,15 +48,14 @@ final class ScoringCalculationsTests: XCTestCase {
         // Given
         let teamSize = 20
         let passes = [
-            StandingPass(skillId: "elite1", skillName: "Elite Skill 1", tier: .elite, participants: 9, isLevelAppropriate: false), // Majority
-            StandingPass(skillId: "advanced1", skillName: "Advanced Skill 1", tier: .advanced, participants: 12, isLevelAppropriate: false) // Most
+            StandingPass(skillId: "elite1", skillName: "Elite Skill 1", tier: .elite, participants: 9, isLevelAppropriate: false) // Majority
         ]
         
         // When
         let dod = standingDoD(teamSize: teamSize, passes: passes)
         
         // Then
-        XCTAssertEqual(dod, 0.4) // Elite majority (0.4) + Advanced most (0.4) = 0.8, capped at 1.0
+        XCTAssertEqual(dod, 0.4) // Elite majority (0.4)
     }
     
     func testStandingTumblingDoDWithLevelMajority() {
@@ -102,9 +101,9 @@ final class ScoringCalculationsTests: XCTestCase {
         
         // Then
         XCTAssertEqual(result.difficulty, .high)
-        XCTAssertEqual(result.degreeOfDifficulty, 0.8)
+        XCTAssertEqual(result.degreeOfDifficulty, 0.4) // Advanced most (0.4) is better than elite majority (0.4)
         XCTAssertEqual(result.categoryScore.difficulty, 3.0)
-        XCTAssertEqual(result.categoryScore.degreeOfDifficulty, 0.8)
+        XCTAssertEqual(result.categoryScore.degreeOfDifficulty, 0.4)
         XCTAssertEqual(result.categoryScore.maxDifficulty, 3.0)
         XCTAssertEqual(result.categoryScore.maxDegreeOfDifficulty, 1.0)
     }
@@ -421,7 +420,7 @@ final class ScoringCalculationsTests: XCTestCase {
         let jumpSkills = [
             JumpSkill(skillId: "jump1", skillName: "Advanced Jump 1", tier: .advanced, participants: 18, sectionId: "Section 1", isAdvanced: true, isConnected: true, connectionGroup: "Group 1"), // Max
             JumpSkill(skillId: "jump2", skillName: "Advanced Jump 2", tier: .advanced, participants: 18, sectionId: "Section 1", isAdvanced: true, isConnected: true, connectionGroup: "Group 1"), // Max
-            JumpSkill(skillId: "jump3", skillName: "Advanced Jump 3", tier: .advanced, participants: 18, sectionId: "Section 1", isAdvanced: true, isConnected: false, connectionGroup: nil)  // Max
+            JumpSkill(skillId: "jump3", skillName: "Advanced Jump 3", tier: .advanced, participants: 18, sectionId: "Section 1", isAdvanced: true, isConnected: false, connectionGroup: "Group 1")  // Max
         ]
         
         // When

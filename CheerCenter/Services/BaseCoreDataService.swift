@@ -8,9 +8,11 @@ class BaseCoreDataService: ObservableObject {
     @Published var errorMessage: String?
     
     let context: NSManagedObjectContext
+    let backgroundContextPool: BackgroundContextPool
     
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext, backgroundContextPool: BackgroundContextPool? = nil) {
         self.context = context
+        self.backgroundContextPool = backgroundContextPool ?? BackgroundContextPool.shared
     }
     
     // MARK: - Common Fetch Patterns
@@ -56,7 +58,7 @@ class BaseCoreDataService: ObservableObject {
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await BackgroundContextPool.shared.fetchInBackground(
+        return try await backgroundContextPool.fetchInBackground(
             entityName: entityName,
             predicate: predicate,
             sortDescriptors: sortDescriptors
@@ -155,7 +157,7 @@ class BaseCoreDataService: ObservableObject {
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await BackgroundContextPool.shared.fetchForTeamInBackground(
+        return try await backgroundContextPool.fetchForTeamInBackground(
             entityName: entityName,
             team: team,
             sortDescriptors: sortDescriptors
@@ -183,7 +185,7 @@ class BaseCoreDataService: ObservableObject {
         entityName: String,
         teamID: NSManagedObjectID
     ) async throws -> Int {
-        return try await BackgroundContextPool.shared.countForTeamInBackground(
+        return try await backgroundContextPool.countForTeamInBackground(
             entityName: entityName,
             teamID: teamID
         )
@@ -194,7 +196,7 @@ class BaseCoreDataService: ObservableObject {
         entityName: String,
         routineID: NSManagedObjectID
     ) async throws -> Int {
-        return try await BackgroundContextPool.shared.countForRoutineInBackground(
+        return try await backgroundContextPool.countForRoutineInBackground(
             entityName: entityName,
             routineID: routineID
         )
@@ -227,25 +229,14 @@ class BaseCoreDataService: ObservableObject {
     func performInBackground<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await BackgroundContextPool.shared.perform(operation: operation)
+        return try await backgroundContextPool.perform(operation: operation)
     }
     
     /// Perform operation in background context and save using context pool
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let result = try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
-        
-        // Ensure proper synchronization after background save
-        await MainActor.run {
-            // Force a small delay to ensure the notification has been processed
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-                // Additional refresh to ensure UI updates
-                self.context.refreshAllObjects()
-            }
-        }
-        
-        return result
+        return try await backgroundContextPool.performWithBackgroundContextAndSave(operation: operation)
     }
     
     /// Force refresh of the main context to ensure latest data is available

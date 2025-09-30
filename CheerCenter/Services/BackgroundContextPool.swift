@@ -12,9 +12,6 @@ class BackgroundContextPool: ObservableObject {
     private let maxPoolSize = 5
     private let queue = DispatchQueue(label: "BackgroundContextPool", attributes: .concurrent)
     
-    // Track modified objects for better synchronization
-    private var modifiedObjectIDs: Set<NSManagedObjectID> = []
-    private let modifiedObjectsQueue = DispatchQueue(label: "ModifiedObjectsQueue", attributes: .concurrent)
     
     private init() {
         // Get the coordinator from the main context
@@ -40,8 +37,8 @@ class BackgroundContextPool: ObservableObject {
                 let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
                 context.persistentStoreCoordinator = coordinator
                 context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-                // Don't enable automatic merging since we don't have a parent context
-                // We'll handle merging manually through notifications
+                // Enable automatic merging to ensure data consistency
+                context.automaticallyMergesChangesFromParent = true
                 inUseContexts.insert(ObjectIdentifier(context))
                 return context
             }
@@ -50,7 +47,8 @@ class BackgroundContextPool: ObservableObject {
             let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
             context.persistentStoreCoordinator = coordinator
             context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-            // Don't enable automatic merging since we don't have a parent context
+            // Enable automatic merging to ensure data consistency
+            context.automaticallyMergesChangesFromParent = true
             return context
         }
     }
@@ -63,6 +61,10 @@ class BackgroundContextPool: ObservableObject {
             if self.inUseContexts.contains(ObjectIdentifier(context)) {
                 // Reset the context to clean state on its own queue
                 context.performAndWait {
+                    // Safely reset the context
+                    if context.hasChanges {
+                        context.rollback()
+                    }
                     context.reset()
                 }
                 self.inUseContexts.remove(ObjectIdentifier(context))
@@ -88,6 +90,10 @@ class BackgroundContextPool: ObservableObject {
         return try await withCheckedThrowingContinuation { continuation in
             context.perform {
                 do {
+                    // Ensure context is valid before performing operation
+                    guard context.persistentStoreCoordinator != nil else {
+                        throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
+                    }
                     let result = try operation(context)
                     continuation.resume(returning: result)
                 } catch {
@@ -119,23 +125,16 @@ class BackgroundContextPool: ObservableObject {
         return try await withCheckedThrowingContinuation { continuation in
             context.perform {
                 do {
+                    // Ensure context is valid before performing operation
+                    guard context.persistentStoreCoordinator != nil else {
+                        throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
+                    }
+                    
                     let result = try operation(context)
                     
                     // Check if there are changes to save
                     if context.hasChanges {
-                        // Track modified objects before saving
-                        let insertedObjects = context.insertedObjects
-                        let updatedObjects = context.updatedObjects
-                        let deletedObjects = context.deletedObjects
-                        
-                        let modifiedIDs = Set(insertedObjects.compactMap { $0.objectID } +
-                                            updatedObjects.compactMap { $0.objectID } +
-                                            deletedObjects.compactMap { $0.objectID })
-                        
                         try context.save()
-                        
-                        // Track modified objects for better synchronization
-                        self.trackModifiedObjects(modifiedIDs)
                         
                         // Post notification on main thread to refresh main context
                         DispatchQueue.main.async {
@@ -162,6 +161,17 @@ class BackgroundContextPool: ObservableObject {
         }
     }
     
+    /// Refresh all pooled contexts to ensure they see the latest data
+    func refreshAllContexts() {
+        queue.async(flags: .barrier) {
+            for context in self.availableContexts {
+                context.perform {
+                    context.refreshAllObjects()
+                }
+            }
+        }
+    }
+    
     /// Get pool statistics for debugging
     func getPoolStats() -> (available: Int, inUse: Int, total: Int) {
         return queue.sync {
@@ -183,39 +193,6 @@ class BackgroundContextPool: ObservableObject {
         return getBackgroundContext()
     }
     
-    // MARK: - Modified Objects Tracking
-    
-    /// Track modified objects for better synchronization
-    private func trackModifiedObjects(_ objectIDs: Set<NSManagedObjectID>) {
-        modifiedObjectsQueue.async(flags: .barrier) {
-            self.modifiedObjectIDs.formUnion(objectIDs)
-        }
-    }
-    
-    /// Get and clear tracked modified objects
-    private func getAndClearModifiedObjects() -> Set<NSManagedObjectID> {
-        return modifiedObjectsQueue.sync(flags: .barrier) {
-            let modified = self.modifiedObjectIDs
-            self.modifiedObjectIDs.removeAll()
-            return modified
-        }
-    }
-    
-    /// Refresh specific objects in the main context
-    func refreshModifiedObjectsInMainContext() {
-        let modifiedObjects = getAndClearModifiedObjects()
-        guard !modifiedObjects.isEmpty else { return }
-        
-        DispatchQueue.main.async {
-            let mainContext = PersistenceController.shared.container.viewContext
-            for objectID in modifiedObjects {
-                // Only refresh if the object exists in the main context
-                if let object = try? mainContext.existingObject(with: objectID) {
-                    mainContext.refresh(object, mergeChanges: true)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Convenience Extensions
@@ -254,8 +231,9 @@ extension BackgroundContextPool {
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
         return try await performWithBackgroundContext { context in
-            // Use objectID comparison to avoid context isolation issues
-            let predicate = NSPredicate(format: "team.objectID == %@", team.objectID)
+            // Get the team object in the background context
+            let teamInContext = context.object(with: team.objectID)
+            let predicate = NSPredicate(format: "team == %@", teamInContext)
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
@@ -270,8 +248,9 @@ extension BackgroundContextPool {
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
         return try await performWithBackgroundContext { context in
-            // Use objectID comparison to avoid context isolation issues
-            let predicate = NSPredicate(format: "routine.objectID == %@", routine.objectID)
+            // Get the routine object in the background context
+            let routineInContext = context.object(with: routine.objectID)
+            let predicate = NSPredicate(format: "routine == %@", routineInContext)
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
@@ -286,8 +265,9 @@ extension BackgroundContextPool {
     ) async throws -> Int {
         return try await performWithBackgroundContext { context in
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-            // Use objectID comparison to avoid context isolation issues
-            request.predicate = NSPredicate(format: "team.objectID == %@", teamID)
+            // Get the team object in the background context
+            let teamInContext = context.object(with: teamID)
+            request.predicate = NSPredicate(format: "team == %@", teamInContext)
             return try context.count(for: request)
         }
     }
@@ -299,8 +279,9 @@ extension BackgroundContextPool {
     ) async throws -> Int {
         return try await performWithBackgroundContext { context in
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-            // Use objectID comparison to avoid context isolation issues
-            request.predicate = NSPredicate(format: "routine.objectID == %@", routineID)
+            // Get the routine object in the background context
+            let routineInContext = context.object(with: routineID)
+            request.predicate = NSPredicate(format: "routine == %@", routineInContext)
             return try context.count(for: request)
         }
     }

@@ -91,7 +91,11 @@ struct AddPracticeSessionView: View {
         let sections = skillsBySection.compactMap { entry -> (String, [Skill])? in
             let attempted = entry.value
                 .filter { skill in skillPerformances.contains { $0.skill.objectID == skill.objectID } }
+<<<<<<< ours
                 .sorted { (lhs: Skill, rhs: Skill) in
+=======
+                .sorted { lhs, rhs in
+>>>>>>> theirs
                     if lhs.sectionOrder != rhs.sectionOrder {
                         return lhs.sectionOrder < rhs.sectionOrder
                     }
@@ -100,7 +104,11 @@ struct AddPracticeSessionView: View {
             return attempted.isEmpty ? nil : (entry.key, attempted)
         }
 
+<<<<<<< ours
         return sections.sorted { (lhs: (name: String, skills: [Skill]), rhs: (name: String, skills: [Skill])) in
+=======
+        return sections.sorted { lhs, rhs in
+>>>>>>> theirs
             if lhs.skills.first?.sectionOrder != rhs.skills.first?.sectionOrder {
                 return (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
             }
@@ -378,6 +386,7 @@ struct AddPracticeSessionView: View {
             }
         }
 
+<<<<<<< ours
         if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
             for stuntGroup in stuntGroups {
                 let groupAthletes = stuntGroupMembers(stuntGroup)
@@ -388,6 +397,13 @@ struct AddPracticeSessionView: View {
                     if !allAvailable {
                         return false
                     }
+=======
+        if let stuntGroup = skill.stuntGroup {
+            let groupAthletes = stuntGroupMembers(stuntGroup)
+            if !groupAthletes.isEmpty {
+                return groupAthletes.allSatisfy { athlete in
+                    (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
+>>>>>>> theirs
                 }
             }
         }

@@ -6,6 +6,7 @@ final class CoreDataServiceTests: XCTestCase {
     var container: NSPersistentContainer!
     var context: NSManagedObjectContext!
     var service: BaseCoreDataService!
+    var backgroundContextPool: BackgroundContextPool!
     
     override func setUpWithError() throws {
         // Create a fresh in-memory container for each test to avoid conflicts
@@ -21,7 +22,8 @@ final class CoreDataServiceTests: XCTestCase {
         }
         
         context = container.viewContext
-        service = BaseCoreDataService(context: context)
+        backgroundContextPool = BackgroundContextPool(coordinator: container.persistentStoreCoordinator)
+        service = BaseCoreDataService(context: context, backgroundContextPool: backgroundContextPool)
         
         // Clear any existing test data
         try clearAllData()
@@ -33,6 +35,7 @@ final class CoreDataServiceTests: XCTestCase {
         container = nil
         context = nil
         service = nil
+        backgroundContextPool = nil
     }
     
     // MARK: - Helper Methods
@@ -371,7 +374,7 @@ final class CoreDataServiceTests: XCTestCase {
         try context.save()
         
         // When
-        let predicate = NSPredicate(format: "team.objectID == %@", team1.objectID)
+        let predicate = NSPredicate(format: "team.name == %@", "Team 1")
         let athletes = try await service.fetchInBackground(
             entityName: "Athlete",
             predicate: predicate

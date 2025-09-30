@@ -74,22 +74,15 @@ struct PositionWarningView: View {
             let existingGroups = try fetchStuntGroupsForAthlete(athlete, in: role)
             guard let existingGroups = existingGroups else { return (false, 0) }
             
-            // Filter out the current group being edited (if provided) and validate each group
             let conflictingGroups = existingGroups.compactMap { group -> StuntGroup? in
                 // Validate the group object before using it
                 guard CoreDataSafetyUtils.isValidObject(group) else { return nil }
                 
-                // Additional safety check: ensure group is actually a StuntGroup
-                guard group is StuntGroup else { return nil }
-                
                 // If groups parameter is provided, exclude the current group being edited
                 if let groups = groups {
-                    // Additional safety check: ensure groups is actually a Set<StuntGroup>
-                    guard groups is Set<StuntGroup> else { return group }
-                    
                     // Use a safer comparison method instead of contains
                     let isExcluded = groups.contains { existingGroup in
-                        CoreDataSafetyUtils.isValidObject(existingGroup) && 
+                        CoreDataSafetyUtils.isValidObject(existingGroup) &&
                         existingGroup.objectID == group.objectID
                     }
                     return isExcluded ? nil : group

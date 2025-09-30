@@ -23,8 +23,8 @@ struct SectionStats {
 /// Handles skill creation, section management, athlete assignments, and performance tracking
 /// with flexible section-based organization instead of rigid Section entities.
 class SkillManagementService: BaseCoreDataService {
-    override init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
-        super.init(context: context)
+    override init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext, backgroundContextPool: BackgroundContextPool? = nil) {
+        super.init(context: context, backgroundContextPool: backgroundContextPool)
     }
     
     /// Add a skill to a routine with section metadata

@@ -136,51 +136,36 @@ func standingDoD(teamSize: Int, passes: [StandingPass]) -> Double {
     
     var totalDoD = 0.0
     
-    // Pass 1: Find the highest tier skill with MAJORITY participation
+    // Check majority passes
     let majorityPasses = bestBySkill.values.filter { pass in
         guard let band = participationBand(for: pass.participants, thresholds: thresholds) else { return false }
         return band == .majority
     }
     
-    if let pass1 = majorityPasses.max(by: { a, b in
-        // Prioritize by tier: Elite > Advanced > Level
-        func tierRank(_ tier: SkillTier) -> Int {
-            switch tier {
-            case .elite: return 3
-            case .advanced: return 2
-            case .level: return 1
-            }
-        }
-        return tierRank(a.tier) < tierRank(b.tier)
-    }) {
-        let key = DoDBandKey(passNumber: 1, tier: pass1.tier, band: .majority)
+    var majorityPoints = 0.0
+    for pass in majorityPasses {
+        let key = DoDBandKey(passNumber: 1, tier: pass.tier, band: .majority)
         if let points = standingDoDPoints[key] {
-            totalDoD += points
-        }
-        
-        // Pass 2: Find the highest tier skill with MOST participation (different from Pass 1)
-        let mostPasses = bestBySkill.values.filter { pass in
-            guard let band = participationBand(for: pass.participants, thresholds: thresholds) else { return false }
-            return band == .most && pass.skillId != pass1.skillId
-        }
-        
-        if let pass2 = mostPasses.max(by: { a, b in
-            // Prioritize by tier: Elite > Advanced > Level
-            func tierRank(_ tier: SkillTier) -> Int {
-                switch tier {
-                case .elite: return 3
-                case .advanced: return 2
-                case .level: return 1
-                }
-            }
-            return tierRank(a.tier) < tierRank(b.tier)
-        }) {
-            let key2 = DoDBandKey(passNumber: 2, tier: pass2.tier, band: .most)
-            if let points2 = standingDoDPoints[key2] {
-                totalDoD += points2
-            }
+            majorityPoints = max(majorityPoints, points)
         }
     }
+    
+    // Check most passes
+    let mostPasses = bestBySkill.values.filter { pass in
+        guard let band = participationBand(for: pass.participants, thresholds: thresholds) else { return false }
+        return band == .most
+    }
+    
+    var mostPoints = 0.0
+    for pass in mostPasses {
+        let key = DoDBandKey(passNumber: 2, tier: pass.tier, band: .most)
+        if let points = standingDoDPoints[key] {
+            mostPoints = max(mostPoints, points)
+        }
+    }
+    
+            // Take the best pass (prioritize most over majority)
+            totalDoD = max(majorityPoints, mostPoints)
     
     return min(totalDoD, 1.0)
 }
@@ -284,9 +269,9 @@ func scoreRunningTumbling(teamSize: Int, countAttemptingLevelPass: Int, passes: 
 func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDifficultyScore {
     let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
-    // Count different level-appropriate skills performed by MOST
+    // Count different level-appropriate skills performed by MAJORITY or higher
     let differentLevelSkills = levelSkillsByMost.filter { skill in
-        skill.participants >= thresholds.most && skill.isLevelAppropriate
+        skill.participants >= thresholds.majority && skill.isLevelAppropriate
     }
     
     // Group by skill ID to ensure they're different
@@ -305,17 +290,18 @@ func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDif
 }
 
 /// Calculate stunt degree of difficulty (0-0.8 points)
-/// 4 different skills by MOST, each worth 0.1 (Advanced) or 0.2 (Elite)
+/// 4 different skills by MAJORITY or higher, each worth 0.1 (Advanced) or 0.2 (Elite)
 func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
-    // Find skills performed by MOST that are Advanced/Elite
-    let mostSkills = skills.filter { skill in
-        skill.participants >= thresholds.most && skill.tier.isAdvancedOrElite
+    // Find skills performed by MAJORITY or MOST (but not MAX) that are Advanced/Elite
+    let validSkills = skills.filter { skill in
+        let isMajorityOrMost = skill.participants >= thresholds.majority && skill.participants < thresholds.max
+        return isMajorityOrMost && skill.tier.isAdvancedOrElite
     }
     
     // Group by skill ID and take best tier for each
-    let skillsByType = Dictionary(grouping: mostSkills, by: { $0.skillId })
+    let skillsByType = Dictionary(grouping: validSkills, by: { $0.skillId })
     let bestSkills = skillsByType.compactMapValues { group -> StuntSkill? in
         // Prioritize Elite over Advanced
         return group.first { $0.tier == .elite } ?? group.first { $0.tier == .advanced }
@@ -391,9 +377,9 @@ struct StuntsResult {
     var categoryScore: CategoryScore {
         CategoryScore(
             difficulty: difficulty.rawValue,
-            degreeOfDifficulty: degreeOfDifficulty + maxParticipation,
+            degreeOfDifficulty: round((degreeOfDifficulty + maxParticipation) * 100) / 100,
             maxDifficulty: 4.5,
-            maxDegreeOfDifficulty: maxDegreeOfDifficulty + maxMaxParticipation
+            maxDegreeOfDifficulty: round((maxDegreeOfDifficulty + maxMaxParticipation) * 100) / 100
         )
     }
 }
@@ -415,28 +401,29 @@ func scoreStunts(teamSize: Int, skills: [StuntSkill]) -> StuntsResult {
 
 /// Calculate toss difficulty score
 func tossDifficulty(teamSize: Int, tossSkills: [TossSkill]) -> TossDifficultyScore {
-    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
-    // Check for level-appropriate tosses by MAJORITY
+    // Check for level-appropriate tosses
     let levelTosses = tossSkills.filter { toss in
-        toss.participants >= thresholds.majority && toss.isLevelAppropriate
+        toss.isLevelAppropriate
     }
     
     if levelTosses.isEmpty {
         return .none
     }
     
-    // Check if MAJORITY performs level tosses in same section
+    // Check if level tosses are performed in same section
     let tossesBySection = Dictionary(grouping: levelTosses, by: { $0.sectionId })
     
-    for (_, sectionTosses) in tossesBySection {
+    // If all level tosses are in the same section and that section has at least 2 participants
+    if tossesBySection.count == 1 {
+        let sectionTosses = Array(tossesBySection.values)[0]
         let totalParticipants = sectionTosses.reduce(0) { max($0, $1.participants) }
-        if totalParticipants >= thresholds.majority {
+        if totalParticipants >= 2 {
             return .sameSection  // 2.0 points
         }
     }
     
-    // MAJORITY performs level tosses anywhere in routine
+    // Level tosses performed anywhere in routine (not same section)
     return .anywhere  // 1.5 points
 }
 
