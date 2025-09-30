@@ -16,13 +16,11 @@ struct AppColors {
     // MARK: - Brand Colors
     
     /// Primary brand color - used for main actions and highlights
-    static let primary = Color("PrimaryColor") ?? Color.blue
+    static let primary = Color("PrimaryColor")
     
-    /// Secondary brand color - used for secondary actions
-    static let secondary = Color("SecondaryColor") ?? Color.gray
+    static let secondary = named("SecondaryColor", fallback: .gray)
     
-    /// Accent color - used for highlights and emphasis
-    static let accent = Color("AccentColor") ?? Color.purple
+    static let accent = named("AccentColor", fallback: .purple)
     
     // MARK: - Semantic Colors
     
@@ -40,39 +38,29 @@ struct AppColors {
     
     // MARK: - Background Colors
     
-    /// Primary background color
-    static let background = Color("BackgroundColor") ?? Color(.systemBackground)
+    static let background = named("BackgroundColor", fallback: Color(.systemBackground))
     
-    /// Secondary background color
-    static let secondaryBackground = Color("SecondaryBackgroundColor") ?? Color(.secondarySystemBackground)
+    static let secondaryBackground = named("SecondaryBackgroundColor", fallback: Color(.secondarySystemBackground))
     
-    /// Tertiary background color
-    static let tertiaryBackground = Color("TertiaryBackgroundColor") ?? Color(.tertiarySystemBackground)
+    static let tertiaryBackground = named("TertiaryBackgroundColor", fallback: Color(.tertiarySystemBackground))
     
-    /// Card background color
-    static let cardBackground = Color("CardBackgroundColor") ?? Color(.systemBackground)
+    static let cardBackground = named("CardBackgroundColor", fallback: Color(.systemBackground))
     
     // MARK: - Text Colors
     
-    /// Primary text color
-    static let text = Color("TextColor") ?? Color(.label)
+    static let text = named("TextColor", fallback: Color(.label))
     
-    /// Secondary text color
-    static let secondaryText = Color("SecondaryTextColor") ?? Color(.secondaryLabel)
+    static let secondaryText = named("SecondaryTextColor", fallback: Color(.secondaryLabel))
     
-    /// Tertiary text color
-    static let tertiaryText = Color("TertiaryTextColor") ?? Color(.tertiaryLabel)
+    static let tertiaryText = named("TertiaryTextColor", fallback: Color(.tertiaryLabel))
     
-    /// Placeholder text color
-    static let placeholderText = Color("PlaceholderTextColor") ?? Color(.placeholderText)
+    static let placeholderText = named("PlaceholderTextColor", fallback: Color(.placeholderText))
     
     // MARK: - Border Colors
     
-    /// Primary border color
-    static let border = Color("BorderColor") ?? Color(.separator)
+    static let border = named("BorderColor", fallback: Color(.separator))
     
-    /// Secondary border color
-    static let secondaryBorder = Color("SecondaryBorderColor") ?? Color(.opaqueSeparator)
+    static let secondaryBorder = named("SecondaryBorderColor", fallback: Color(.opaqueSeparator))
     
     // MARK: - Status Colors
     
@@ -251,22 +239,30 @@ struct AppColors {
     
     // MARK: - Dark Mode Colors
     
-    /// Dark mode primary color
-    static let darkPrimary = Color("DarkPrimaryColor") ?? Color.blue
+    static let darkPrimary = named("DarkPrimaryColor", fallback: .blue)
     
-    /// Dark mode secondary color
-    static let darkSecondary = Color("DarkSecondaryColor") ?? Color.gray
+    static let darkSecondary = named("DarkSecondaryColor", fallback: .gray)
     
-    /// Dark mode accent color
-    static let darkAccent = Color("DarkAccentColor") ?? Color.purple
+    static let darkAccent = named("DarkAccentColor", fallback: .purple)
     
-    /// Dark mode background color
-    static let darkBackground = Color("DarkBackgroundColor") ?? Color(.systemBackground)
+    static let darkBackground = named("DarkBackgroundColor", fallback: Color(.systemBackground))
     
-    /// Dark mode text color
-    static let darkText = Color("DarkTextColor")
+    static let darkText = named("DarkTextColor", fallback: Color(.label))
     
     // MARK: - Helper Methods
+    
+    /// Returns a Color from the asset catalog with a fallback if the asset is missing
+    /// - Parameters:
+    ///   - name: The asset name
+    ///   - fallback: The fallback Color to use if the asset cannot be found
+    /// - Returns: A SwiftUI Color, using the asset if available or the fallback otherwise
+    static func named(_ name: String, fallback: Color) -> Color {
+        if let uiColor = UIColor(named: name) {
+            return Color(uiColor)
+        } else {
+            return fallback
+        }
+    }
     
     /// Get color for a specific skill level
     /// - Parameter level: The skill level (1-7)
@@ -522,3 +518,4 @@ extension Color {
         return String(format: "#%06x", rgb)
     }
 }
+

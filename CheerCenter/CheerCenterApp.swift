@@ -52,25 +52,25 @@ struct CheerCenterApp: App {
     }
     
     private func performInitialization() async {
-        // Step 1: Core Data initialization
-        await updateLoading(0.2, "Initializing Core Data...")
-        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+        // Minimal initialization for fast app launch
+        await updateLoading(0.5, "Initializing...")
         
-        // Step 2: Load essential data
-        await updateLoading(0.4, "Loading team data...")
-        try? await Task.sleep(nanoseconds: 500_000_000)
+        // Preload essential data in background to improve responsiveness
+        let preloadTask = Task.detached {
+            await OfficialSkillsData.shared.preloadSkills()
+        }
         
-        // Step 3: Initialize services
-        await updateLoading(0.6, "Initializing services...")
-        try? await Task.sleep(nanoseconds: 500_000_000)
+        await updateLoading(0.8, "Loading skills...")
         
-        // Step 4: Prepare UI
-        await updateLoading(0.8, "Preparing interface...")
-        try? await Task.sleep(nanoseconds: 500_000_000)
+        // Wait for preloading to complete before proceeding
+        await preloadTask.value
         
-        // Step 5: Complete
+        await updateLoading(0.9, "Finalizing...")
+        
+        // Brief pause to show completion
+        try? await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+        
         await updateLoading(1.0, "Ready!")
-        try? await Task.sleep(nanoseconds: 300_000_000) // 0.3 seconds
         
         await MainActor.run {
             isAppReady = true

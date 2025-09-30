@@ -234,7 +234,23 @@ class BaseCoreDataService: ObservableObject {
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
+        let result = try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
+        
+        // Ensure proper synchronization after background save
+        await MainActor.run {
+            // Force a small delay to ensure the notification has been processed
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+                // Additional refresh to ensure UI updates
+                self.context.refreshAllObjects()
+            }
+        }
+        
+        return result
+    }
+    
+    /// Force refresh of the main context to ensure latest data is available
+    func refreshMainContext() {
+        context.refreshAllObjects()
     }
 }
 

@@ -13,6 +13,7 @@ struct ContentView: View {
                 TeamSelectionView()
             }
         }
+        .keyboardAware()
         .onAppear {
             // App is ready, no need for heavy initialization here
             print("🚀 ContentView appeared - App is ready")

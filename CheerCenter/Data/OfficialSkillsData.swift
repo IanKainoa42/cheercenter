@@ -560,4 +560,18 @@ public class OfficialSkillsData {
         if !parsed.isEmpty { return parsed }
         return [OfficialSkill(name: "Rewind to extended 1 leg stunt", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 7)]
     }
+    
+    // MARK: - Preloading for Performance
+    
+    /// Preloads skills in background to improve app responsiveness
+    func preloadSkills() async {
+        let startTime = CFAbsoluteTimeGetCurrent()
+        await withCheckedContinuation { continuation in
+            self.getAllSkills { _ in
+                let loadTime = CFAbsoluteTimeGetCurrent() - startTime
+                print("📚 Preloaded skills in \(String(format: "%.3f", loadTime))s")
+                continuation.resume()
+            }
+        }
+    }
 }

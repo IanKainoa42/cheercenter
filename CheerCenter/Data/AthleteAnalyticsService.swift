@@ -418,6 +418,9 @@ class AthleteAnalyticsService: ObservableObject {
         var positions: [PositionAssignment] = []
         
         for skill in skills {
+            // Validate skill object before accessing its properties
+            guard CoreDataSafetyUtils.isValidObject(skill) else { continue }
+            
             let skillName = skill.name ?? "Unknown"
             let difficulty = skill.difficulty ?? "Unknown"
             let sectionName = skill.sectionName ?? "Unknown"
@@ -425,7 +428,7 @@ class AthleteAnalyticsService: ObservableObject {
             // Categorize skills based on type
             if isStuntSkill(skillName) {
                 // For stunt skills: count stunt group instances (1 group = 1 skill instance)
-                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
                     stuntCount += stuntGroups.count
                     for stuntGroup in stuntGroups {
                         let role = determineStuntRole(for: athlete, in: stuntGroup)
@@ -466,20 +469,23 @@ class AthleteAnalyticsService: ObservableObject {
                 ))
             } else if isTossSkill(skillName) {
                 // For toss skills: count stunt group instances (1 group = 1 skill instance)
-                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
                     tossCount += stuntGroups.count
                 }
             }
         }
         
         // Add stunt group positions even without specific skills
-        if let stuntGroups = athlete.stuntGroupsAsFlyer as? Set<StuntGroup> {
-            for group in stuntGroups {
-                positions.append(PositionAssignment(
-                    positionName: "Flyer - \(group.name ?? "Unknown")",
-                    section: "Stunts",
-                    importance: .critical
-                ))
+        // Use safe relationship access to prevent Core Data crashes
+        if CoreDataSafetyUtils.isValidObject(athlete) {
+            if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsFlyer) {
+                for group in stuntGroups {
+                    positions.append(PositionAssignment(
+                        positionName: "Flyer - \(group.name ?? "Unknown")",
+                        section: "Stunts",
+                        importance: .critical
+                    ))
+                }
             }
         }
         
@@ -695,11 +701,12 @@ class AthleteAnalyticsService: ObservableObject {
     }
     
     nonisolated private func determineStuntRole(for athlete: Athlete, in stuntGroup: StuntGroup) -> StuntRole {
-        if stuntGroup.flyer == athlete { return .flyer }
-        if stuntGroup.mainBase == athlete { return .mainBase }
-        if stuntGroup.sideBase == athlete { return .sideBase }
-        if stuntGroup.frontSpot == athlete { return .frontSpot }
-        if stuntGroup.spotter == athlete { return .spotter }
+        // Use safe object comparison to avoid Core Data crashes
+        if CoreDataSafetyUtils.safeObjectComparison(stuntGroup.flyer, athlete) { return .flyer }
+        if CoreDataSafetyUtils.safeObjectComparison(stuntGroup.mainBase, athlete) { return .mainBase }
+        if CoreDataSafetyUtils.safeObjectComparison(stuntGroup.sideBase, athlete) { return .sideBase }
+        if CoreDataSafetyUtils.safeObjectComparison(stuntGroup.frontSpot, athlete) { return .frontSpot }
+        if CoreDataSafetyUtils.safeObjectComparison(stuntGroup.spotter, athlete) { return .spotter }
         return .spotter // Default
     }
     

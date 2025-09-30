@@ -343,7 +343,7 @@ class SkillViewModel: BaseViewModelImpl {
 
         let teamPerformances = rawPerformances.filter { performance in
             guard let sessionTeam = performance.session?.team else { return false }
-            return sessionTeam == team && performance.athlete == nil
+            return CoreDataSafetyUtils.safeObjectComparison(sessionTeam, team) && performance.athlete == nil
         }
 
         guard !teamPerformances.isEmpty else {

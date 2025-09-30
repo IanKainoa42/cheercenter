@@ -78,9 +78,9 @@ struct PersistenceController {
         // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
         // Core Data loaded, checking for preset data
         
-        // Delay the preset data creation significantly to avoid blocking startup
-        // Use a longer delay to ensure app UI is fully loaded first
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5.0) { [container] in
+        // Delay the preset data creation to avoid blocking startup
+        // Reduced delay for faster app responsiveness
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.0) { [container] in
             Self.createPresetDataIfNeeded(in: container)
         }
         
@@ -103,6 +103,9 @@ struct PersistenceController {
             
             // Merge changes from background context into main context
             container.viewContext.mergeChanges(fromContextDidSave: notification)
+            
+            // Use the improved synchronization from BackgroundContextPool
+            BackgroundContextPool.shared.refreshModifiedObjectsInMainContext()
         }
     }
     
@@ -211,14 +214,16 @@ struct PersistenceController {
         let backgroundContext = container.newBackgroundContext()
         
         backgroundContext.perform {
-            // Check if teams already exist
+            // Check if teams already exist with optimized query
             let teamRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
             teamRequest.fetchLimit = 1 // Only need to check if any exist
+            teamRequest.resultType = .countResultType // More efficient count query
+            
             do {
-                let existingTeams = try backgroundContext.fetch(teamRequest)
-                if !existingTeams.isEmpty {
+                let existingTeamsCount = try backgroundContext.count(for: teamRequest)
+                if existingTeamsCount > 0 {
                     // Teams already exist, skipping preset data creation
-                    return // Teams already exist, don't create preset data
+                    return
                 }
             } catch {
                 // Error checking for existing teams: \(error)
@@ -333,16 +338,6 @@ struct PersistenceController {
             do {
                 try backgroundContext.save()
                 // Preset teams and athletes created successfully
-                
-                // Verify the data was saved
-                let verifyRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
-                let savedTeams = try backgroundContext.fetch(verifyRequest)
-                // Verification: Found \(savedTeams.count) teams after creation
-                for team in savedTeams {
-                    let _ = team.value(forKey: "name") as? String ?? "Unnamed"
-                    let _ = team.value(forKey: "athletes") as? NSSet
-                    // Verification completed
-                }
             } catch {
                 // Error creating preset data: \(error)
             }

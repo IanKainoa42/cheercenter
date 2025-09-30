@@ -23,6 +23,7 @@ struct EditStuntGroupView: View {
     @FetchRequest private var athletesFetch: FetchedResults<Athlete>
     
     // Computed property to convert FetchedResults to Array for onChange
+    // Preserves the sorting from @FetchRequest for consistent alphabetical order
     private var athletes: [Athlete] {
         Array(athletesFetch)
     }
@@ -36,11 +37,13 @@ struct EditStuntGroupView: View {
         self.stuntGroup = stuntGroup
         self.team = team
         self._groupName = State(initialValue: stuntGroup.name ?? "")
-        self._selectedFlyerId = State(initialValue: stuntGroup.flyer?.objectID)
-        self._selectedSpotterId = State(initialValue: stuntGroup.spotter?.objectID)
-        self._selectedMainBaseId = State(initialValue: stuntGroup.mainBase?.objectID)
-        self._selectedSideBaseId = State(initialValue: stuntGroup.sideBase?.objectID)
-        self._selectedFrontSpotId = State(initialValue: stuntGroup.frontSpot?.objectID)
+        
+        // Safely extract object IDs with validation to prevent crashes
+        self._selectedFlyerId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.flyer))
+        self._selectedSpotterId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.spotter))
+        self._selectedMainBaseId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.mainBase))
+        self._selectedSideBaseId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.sideBase))
+        self._selectedFrontSpotId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.frontSpot))
         
         // Initialize @FetchRequest for athletes filtered by team
         self._athletesFetch = FetchRequest<Athlete>(
@@ -109,9 +112,9 @@ struct EditStuntGroupView: View {
     private func validateStoredObjectIDs() {
         var invalidIDs: [String] = []
         
-        // Check each stored ID against current athletes
+        // Check each stored ID against current athletes using safe object ID access
         let allStoredIDs = [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
-        let validIDs = Set(athletes.map { $0.objectID })
+        let validIDs = Set(athletes.compactMap { CoreDataSafetyUtils.safeGetObjectID($0) })
         
         for (index, id) in allStoredIDs.enumerated() {
             if let id = id, !validIDs.contains(id) {
@@ -156,8 +159,8 @@ struct EditStuntGroupView: View {
     private func safeAthlete(for id: NSManagedObjectID?) -> Athlete? {
         guard let id = id else { return nil }
         
-        // First check if the ID is still valid
-        let validIDs = Set(athletes.map { $0.objectID })
+        // First check if the ID is still valid using safe object ID access
+        let validIDs = Set(athletes.compactMap { CoreDataSafetyUtils.safeGetObjectID($0) })
         guard validIDs.contains(id) else {
             // ID is no longer valid, reset it
             DispatchQueue.main.async {
@@ -170,7 +173,7 @@ struct EditStuntGroupView: View {
             return nil
         }
         
-        return athletes.first { $0.objectID == id }
+        return athletes.first { CoreDataSafetyUtils.safeGetObjectID($0) == id }
     }
     
     /// Checks if an athlete is already selected in any other position within this stunt group
@@ -264,6 +267,7 @@ struct EditStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .flyer))
                         }
                     }
+                    .pickerStyle(.menu)
                     .onChange(of: selectedFlyerId) { _, newId in
                         if let flyer = safeAthlete(for: newId) {
                             groupName = flyer.name ?? NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
@@ -288,6 +292,7 @@ struct EditStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .spotter))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if spotter is already assigned to another stunt group
                     PositionWarningView(
@@ -305,6 +310,7 @@ struct EditStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .mainBase))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if main base is already assigned to another stunt group
                     PositionWarningView(
@@ -322,6 +328,7 @@ struct EditStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .sideBase))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if side base is already assigned to another stunt group
                     PositionWarningView(
@@ -339,6 +346,7 @@ struct EditStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .frontSpot))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if front spot is already assigned to another stunt group
                     PositionWarningView(
@@ -382,6 +390,7 @@ struct EditStuntGroupView: View {
                 .disabled(!isFormValid || isSaving)
             }
         }
+        .navigationBarTitleDisplayMode(.inline)
     }
     
     private func saveStuntGroup() {

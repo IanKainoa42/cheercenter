@@ -18,6 +18,7 @@ struct AddStuntGroupView: View {
     @FetchRequest private var athletesFetch: FetchedResults<Athlete>
     
     // Computed property to convert FetchedResults to Array for onChange
+    // Preserves the sorting from @FetchRequest for consistent alphabetical order
     private var athletes: [Athlete] {
         Array(athletesFetch)
     }
@@ -161,6 +162,7 @@ struct AddStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .flyer))
                         }
                     }
+                    .pickerStyle(.menu)
                     .onChange(of: selectedFlyerId) { _, newId in
                         if let flyer = athlete(for: newId) {
                             groupName = flyer.name ?? NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
@@ -185,6 +187,7 @@ struct AddStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .spotter))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if spotter is already assigned
                     PositionWarningView(
@@ -202,6 +205,7 @@ struct AddStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .mainBase))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if main base is already assigned
                     PositionWarningView(
@@ -219,6 +223,7 @@ struct AddStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .sideBase))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if side base is already assigned
                     PositionWarningView(
@@ -236,6 +241,7 @@ struct AddStuntGroupView: View {
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .frontSpot))
                         }
                     }
+                    .pickerStyle(.menu)
                     
                     // Show warning if front spot is already assigned
                     PositionWarningView(
