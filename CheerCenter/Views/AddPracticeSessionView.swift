@@ -75,12 +75,18 @@ struct AddPracticeSessionView: View {
     private var skillsBySection: [String: [Skill]] {
         guard let routine = routine else { return [:] }
         let skills = Array(routine.skills as? Set<Skill> ?? [])
-        return Dictionary(grouping: skills) { $0.sectionName ?? "Other" }
+        return Dictionary(grouping: skills) { skill in
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) ?? "Other"
+        }
     }
     
     private var teamAthletes: [Athlete] {
-        Array(team.athletes as? Set<Athlete> ?? [])
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
+        let athletes = Array(team.athletes as? Set<Athlete> ?? [])
+        return athletes.sorted { lhs, rhs in
+            let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name } ?? nil) ?? ""
+            let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name } ?? nil) ?? ""
+            return lhsName < rhsName
+        }
     }
 
     private var presentAthletes: [Athlete] {
@@ -91,11 +97,7 @@ struct AddPracticeSessionView: View {
         let sections = skillsBySection.compactMap { entry -> (String, [Skill])? in
             let attempted = entry.value
                 .filter { skill in skillPerformances.contains { $0.skill.objectID == skill.objectID } }
-<<<<<<< ours
-                .sorted { (lhs: Skill, rhs: Skill) in
-=======
                 .sorted { lhs, rhs in
->>>>>>> theirs
                     if lhs.sectionOrder != rhs.sectionOrder {
                         return lhs.sectionOrder < rhs.sectionOrder
                     }
@@ -104,11 +106,7 @@ struct AddPracticeSessionView: View {
             return attempted.isEmpty ? nil : (entry.key, attempted)
         }
 
-<<<<<<< ours
         return sections.sorted { (lhs: (name: String, skills: [Skill]), rhs: (name: String, skills: [Skill])) in
-=======
-        return sections.sorted { lhs, rhs in
->>>>>>> theirs
             if lhs.skills.first?.sectionOrder != rhs.skills.first?.sectionOrder {
                 return (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
             }
@@ -386,24 +384,14 @@ struct AddPracticeSessionView: View {
             }
         }
 
-<<<<<<< ours
-        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
             for stuntGroup in stuntGroups {
                 let groupAthletes = stuntGroupMembers(stuntGroup)
                 if !groupAthletes.isEmpty {
                     let allAvailable = groupAthletes.allSatisfy { athlete in
                         (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
                     }
-                    if !allAvailable {
-                        return false
-                    }
-=======
-        if let stuntGroup = skill.stuntGroup {
-            let groupAthletes = stuntGroupMembers(stuntGroup)
-            if !groupAthletes.isEmpty {
-                return groupAthletes.allSatisfy { athlete in
-                    (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
->>>>>>> theirs
+                    if !allAvailable { return false }
                 }
             }
         }
@@ -412,7 +400,37 @@ struct AddPracticeSessionView: View {
     }
 
     private func stuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
-        [stuntGroup.flyer, stuntGroup.mainBase, stuntGroup.sideBase, stuntGroup.frontSpot, stuntGroup.spotter].compactMap { $0 }
+        // Safely extract athletes from stunt group relationships
+        // This prevents NSNumber member selector crashes by typing the relationships array explicitly
+        let relationships: [Any?] = [
+            stuntGroup.flyer,
+            stuntGroup.mainBase,
+            stuntGroup.sideBase,
+            stuntGroup.frontSpot,
+            stuntGroup.spotter
+        ]
+
+        let athletes: [Athlete] = relationships.compactMap { (relationship: Any?) -> Athlete? in
+            // Additional safety check to ensure we have an Athlete object, not an NSNumber or other type
+            guard let athlete = relationship as? Athlete else {
+                if let relationship = relationship {
+                    print("Warning: Expected Athlete object but got \(type(of: relationship)) in stuntGroupMembers")
+                } else {
+                    // It's fine for relationships to be nil; no warning needed
+                }
+                return nil
+            }
+
+            // Validate the athlete object is safe to use
+            guard CoreDataSafetyUtils.isValidObject(athlete) else {
+                print("Warning: Invalid Athlete object in stuntGroupMembers")
+                return nil
+            }
+
+            return athlete
+        }
+
+        return athletes
     }
 
     private func saveSession() {

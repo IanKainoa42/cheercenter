@@ -219,14 +219,10 @@ class AthleteViewModel: BaseViewModelImpl {
             // Check stunt group positions to determine specific role
             // Use safe relationship access to prevent Core Data crashes
             if CoreDataSafetyUtils.isValidObject(athlete) {
-                do {
-                    if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsFlyer) > 0 { return "Flyer" }
-                    if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsMainBase) > 0 { return "Main Base" }
-                    if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsSideBase) > 0 { return "Side Base" }
-                    if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsSpotter) > 0 { return "Spotter" }
-                } catch {
-                    print("Error accessing athlete relationships in AthleteViewModel: \(error)")
-                }
+                if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsFlyer) > 0 { return "Flyer" }
+                if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsMainBase) > 0 { return "Main Base" }
+                if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsSideBase) > 0 { return "Side Base" }
+                if CoreDataSafetyUtils.safeGetRelationshipCount(athlete.stuntGroupsAsSpotter) > 0 { return "Spotter" }
             }
             return "Stunt Specialist"
         } else if tumblingCount > max(stuntCount, jumpCount) && tumblingCount > 0 {

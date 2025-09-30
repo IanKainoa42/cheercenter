@@ -167,14 +167,29 @@ struct PositionSlotView: View {
     let stuntGroup: StuntGroup
     
     private var athlete: Athlete? {
+        let relationship: Athlete?
         switch positionKey {
-        case "flyer": return stuntGroup.flyer
-        case "spotter": return stuntGroup.spotter
-        case "mainBase": return stuntGroup.mainBase
-        case "sideBase": return stuntGroup.sideBase
-        case "frontSpot": return stuntGroup.frontSpot
+        case "flyer": relationship = stuntGroup.flyer
+        case "spotter": relationship = stuntGroup.spotter
+        case "mainBase": relationship = stuntGroup.mainBase
+        case "sideBase": relationship = stuntGroup.sideBase
+        case "frontSpot": relationship = stuntGroup.frontSpot
         default: return nil
         }
+        
+        // Safety check to prevent NSNumber member selector crashes
+        guard let athlete = relationship as? Athlete else {
+            print("Warning: Expected Athlete object but got \(type(of: relationship)) in StuntGroupManagementView")
+            return nil
+        }
+        
+        // Validate the athlete object is safe to use
+        guard CoreDataSafetyUtils.isValidObject(athlete) else {
+            print("Warning: Invalid Athlete object in StuntGroupManagementView")
+            return nil
+        }
+        
+        return athlete
     }
     
     private var isFilled: Bool {

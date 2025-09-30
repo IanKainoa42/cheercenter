@@ -98,7 +98,9 @@ class SkillManagementService: BaseCoreDataService {
         
         do {
             for (index, sectionName) in newOrder.enumerated() {
-                let sectionSkills = skills.filter { $0.sectionName == sectionName }
+                let sectionSkills = skills.filter { skill in
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+        }
                 for skill in sectionSkills {
                     try updateEntity(skill) { skill in
                         skill.sectionOrder = Int16(index)
@@ -114,10 +116,16 @@ class SkillManagementService: BaseCoreDataService {
     func getSectionNames(for routine: Routine) -> [String] {
         guard let skills = routine.skills as? Set<Skill> else { return [] }
         
-        let sectionNames = skills.compactMap { $0.sectionName }
+        let sectionNames = skills.compactMap { skill in
+            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil
+        }
         return Array(Set(sectionNames)).sorted { first, second in
-            let order1 = skills.first { $0.sectionName == first }?.sectionOrder ?? 0
-            let order2 = skills.first { $0.sectionName == second }?.sectionOrder ?? 0
+            let order1 = skills.first { skill in
+                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == first
+            }?.sectionOrder ?? 0
+            let order2 = skills.first { skill in
+                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == second
+            }?.sectionOrder ?? 0
             return order1 < order2
         }
     }
@@ -127,8 +135,14 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return [] }
         
         return skills
-            .filter { $0.sectionName == sectionName }
-            .sorted { ($0.sectionOrder, $0.name ?? "") < ($1.sectionOrder, $1.name ?? "") }
+            .filter { skill in
+                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+            }
+            .sorted { lhs, rhs in
+                let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name } ?? nil) ?? ""
+                let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name } ?? nil) ?? ""
+                return (lhs.sectionOrder, lhsName) < (rhs.sectionOrder, rhsName)
+            }
     }
     
     /// Create a new section by adding a skill with that section name
@@ -142,7 +156,9 @@ class SkillManagementService: BaseCoreDataService {
     func renameSection(from oldName: String, to newName: String, in routine: Routine) {
         guard let skills = routine.skills as? Set<Skill> else { return }
         
-        let sectionSkills = skills.filter { $0.sectionName == oldName }
+        let sectionSkills = skills.filter { skill in
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == oldName
+        }
         
         do {
             for skill in sectionSkills {
@@ -161,7 +177,9 @@ class SkillManagementService: BaseCoreDataService {
     func getSectionStatistics(for routine: Routine) -> [String: SectionStats] {
         guard let skills = routine.skills as? Set<Skill> else { return [:] }
         
-        let groupedSkills = Dictionary(grouping: skills) { $0.sectionName ?? "Unassigned" }
+        let groupedSkills = Dictionary(grouping: skills) { skill in
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) ?? "Unassigned"
+        }
         
         var stats: [String: SectionStats] = [:]
         
@@ -184,7 +202,9 @@ class SkillManagementService: BaseCoreDataService {
     func isSectionNameAvailable(_ name: String, in routine: Routine) -> Bool {
         guard let skills = routine.skills as? Set<Skill> else { return true }
         
-        let existingNames = skills.compactMap { $0.sectionName }
+        let existingNames = skills.compactMap { skill in
+            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil
+        }
         return !existingNames.contains(name)
     }
     
@@ -200,7 +220,9 @@ class SkillManagementService: BaseCoreDataService {
     func deleteSection(named sectionName: String, in routine: Routine) {
         guard let skills = routine.skills as? Set<Skill> else { return }
         
-        let sectionSkills = skills.filter { $0.sectionName == sectionName }
+        let sectionSkills = skills.filter { skill in
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+        }
         
         do {
             for skill in sectionSkills {
@@ -215,7 +237,9 @@ class SkillManagementService: BaseCoreDataService {
     private func getNextOrder(for sectionName: String, in routine: Routine) -> Int16 {
         guard let skills = routine.skills as? Set<Skill> else { return 0 }
         
-        let sectionSkills = skills.filter { $0.sectionName == sectionName }
+        let sectionSkills = skills.filter { skill in
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+        }
         let maxOrder = sectionSkills.map { $0.sectionOrder }.max() ?? -1
         return maxOrder + 1
     }

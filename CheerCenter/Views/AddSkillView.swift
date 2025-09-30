@@ -156,6 +156,7 @@ struct AddSkillView: View {
                     List(filteredSkills, id: \.name) { skill in
                         SkillRowView(skill: skill) {
                             print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
+                            
                             selectedSkill = skill
                             print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
                         }

@@ -34,6 +34,9 @@ class BaseCoreDataService: ObservableObject {
         let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = predicate
         request.sortDescriptors = sortDescriptors
+        // Reduce peak memory during larger fetches
+        request.fetchBatchSize = 50
+        request.returnsObjectsAsFaults = true
         
         // Ensure we're on the correct queue for the context
         if fetchContext.concurrencyType == .privateQueueConcurrencyType {
@@ -244,4 +247,3 @@ class BaseCoreDataService: ObservableObject {
         context.refreshAllObjects()
     }
 }
-

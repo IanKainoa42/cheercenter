@@ -197,18 +197,36 @@ struct PracticeTrackerView: View {
         let sessionArray = Array(sessions)
         
         analyticsTask = Task {
-            // Perform the expensive aggregation on background thread
-            let records = sessionArray.flatMap { $0.performanceRecords() }
+            // Use memory-optimized processing for large datasets
+            let records = await MemoryOptimizer.processInChunksAsync(
+                sessionArray,
+                chunkSize: 50
+            ) { chunk in
+                chunk.flatMap { $0.performanceRecords() }
+            }
+            
+            // Process analytics in chunks to avoid memory spikes
             let calculatedTotals = PracticeAnalytics.totals(for: records)
-            let calculatedTopSkillIssues = PracticeAnalytics
-                .summariesBySkill(for: records)
-                .filter { $0.attempts >= 2 && ($0.majorFaults > 0 || $0.averageDeduction >= 0.25) }
-                .prefix(3)
-                .map { $0 }
-            let calculatedAthleteLoads = PracticeAnalytics
-                .summariesByAthlete(for: records)
-                .prefix(3)
-                .map { $0 }
+            let calculatedTopSkillIssues = await MemoryOptimizer.processInChunksAsync(
+                records,
+                chunkSize: 100
+            ) { chunk in
+                PracticeAnalytics.summariesBySkill(for: chunk)
+            }
+            .flatMap { $0 }
+            .filter { $0.attempts >= 2 && ($0.majorFaults > 0 || $0.averageDeduction >= 0.25) }
+            .prefix(3)
+            .map { $0 }
+            
+            let calculatedAthleteLoads = await MemoryOptimizer.processInChunksAsync(
+                records,
+                chunkSize: 100
+            ) { chunk in
+                PracticeAnalytics.summariesByAthlete(for: chunk)
+            }
+            .flatMap { $0 }
+            .prefix(3)
+            .map { $0 }
             
             // Check if task was cancelled before updating UI
             guard !Task.isCancelled else { return }
@@ -382,9 +400,23 @@ private struct PracticeSessionRow: View {
         analyticsTask?.cancel()
         
         analyticsTask = Task {
-            let records = session.performanceRecords()
+            // Use memory-optimized processing for better performance
+            let records = await MemoryOptimizer.processInChunksAsync(
+                [session],
+                chunkSize: 1
+            ) { chunk in
+                chunk.flatMap { $0.performanceRecords() }
+            }
+            
             let calculatedTotals = PracticeAnalytics.totals(for: records)
-            let calculatedWorstSkill = PracticeAnalytics.summariesBySkill(for: records).first
+            let calculatedWorstSkill = await MemoryOptimizer.processInChunksAsync(
+                records,
+                chunkSize: 50
+            ) { chunk in
+                PracticeAnalytics.summariesBySkill(for: chunk)
+            }
+            .flatMap { $0 }
+            .first
             
             // Check if task was cancelled before updating UI
             guard !Task.isCancelled else { return }

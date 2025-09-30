@@ -16,6 +16,17 @@ class BackgroundContextPool: ObservableObject {
     private init() {
         // Get the coordinator from the main context
         self.coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator!
+        
+        // Proactively release pooled contexts on memory warnings
+        #if canImport(UIKit)
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.clearPool()
+        }
+        #endif
     }
     
     /// Initialize with a specific coordinator (for testing or custom setups)
@@ -135,14 +146,7 @@ class BackgroundContextPool: ObservableObject {
                     // Check if there are changes to save
                     if context.hasChanges {
                         try context.save()
-                        
-                        // Post notification on main thread to refresh main context
-                        DispatchQueue.main.async {
-                            NotificationCenter.default.post(
-                                name: .NSManagedObjectContextDidSave,
-                                object: context
-                            )
-                        }
+                        // No manual notification needed; Core Data posts didSave notifications automatically.
                     }
                     
                     continuation.resume(returning: result)
@@ -156,6 +160,13 @@ class BackgroundContextPool: ObservableObject {
     /// Clear all contexts from the pool (useful for testing or memory management)
     func clearPool() {
         queue.async(flags: .barrier) {
+            // Reset contexts to drop cached objects and release memory
+            for context in self.availableContexts {
+                context.performAndWait {
+                    if context.hasChanges { context.rollback() }
+                    context.reset()
+                }
+            }
             self.availableContexts.removeAll()
             self.inUseContexts.removeAll()
         }
@@ -208,6 +219,8 @@ extension BackgroundContextPool {
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
+            request.fetchBatchSize = 50
+            request.returnsObjectsAsFaults = true
             return try context.fetch(request)
         }
     }
@@ -220,6 +233,7 @@ extension BackgroundContextPool {
         return try await performWithBackgroundContext { context in
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             request.predicate = predicate
+            request.includesPropertyValues = false
             return try context.count(for: request)
         }
     }
@@ -237,6 +251,8 @@ extension BackgroundContextPool {
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
+            request.fetchBatchSize = 50
+            request.returnsObjectsAsFaults = true
             return try context.fetch(request)
         }
     }
@@ -254,6 +270,8 @@ extension BackgroundContextPool {
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
+            request.fetchBatchSize = 50
+            request.returnsObjectsAsFaults = true
             return try context.fetch(request)
         }
     }
@@ -268,6 +286,7 @@ extension BackgroundContextPool {
             // Get the team object in the background context
             let teamInContext = context.object(with: teamID)
             request.predicate = NSPredicate(format: "team == %@", teamInContext)
+            request.includesPropertyValues = false
             return try context.count(for: request)
         }
     }
@@ -282,6 +301,7 @@ extension BackgroundContextPool {
             // Get the routine object in the background context
             let routineInContext = context.object(with: routineID)
             request.predicate = NSPredicate(format: "routine == %@", routineInContext)
+            request.includesPropertyValues = false
             return try context.count(for: request)
         }
     }
