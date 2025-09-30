@@ -101,12 +101,10 @@ struct PersistenceController {
             }
             
             if context == container.viewContext {
-                // Main context saved - refresh background contexts
-                BackgroundContextPool.shared.refreshAllContexts()
+                // Main context saved - no need to force refresh on all background contexts
             } else {
                 // Background context saved - merge changes into main context
                 container.viewContext.mergeChanges(fromContextDidSave: notification)
-                container.viewContext.refreshAllObjects()
             }
         }
     }
@@ -339,6 +337,8 @@ struct PersistenceController {
             
             do {
                 try backgroundContext.save()
+                // Drop cached objects to minimize memory after seeding
+                backgroundContext.reset()
                 // Preset teams and athletes created successfully
             } catch {
                 // Error creating preset data: \(error)
@@ -347,6 +347,4 @@ struct PersistenceController {
     }
     
 }
-
-
 

@@ -16,6 +16,7 @@ struct CoreDataRequestBuilder {
     ///   - fetchLimit: Maximum number of results (0 = no limit)
     ///   - relationshipKeyPathsForPrefetching: Key paths to prefetch relationships
     ///   - returnsObjectsAsFaults: Whether to return objects as faults (default: from AppConfiguration)
+    ///   - fetchBatchSize: Batch size for fetching (default: 20 for performance)
     /// - Returns: Configured NSFetchRequest
     static func create<T: NSManagedObject>(
         entityName: String,
@@ -23,7 +24,8 @@ struct CoreDataRequestBuilder {
         sortDescriptors: [NSSortDescriptor] = [],
         fetchLimit: Int = 0,
         relationshipKeyPathsForPrefetching: [String] = [],
-        returnsObjectsAsFaults: Bool = AppConfiguration.CoreData.returnsObjectsAsFaults
+        returnsObjectsAsFaults: Bool = AppConfiguration.CoreData.returnsObjectsAsFaults,
+        fetchBatchSize: Int = 20
     ) -> NSFetchRequest<T> {
         let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = predicate
@@ -31,6 +33,7 @@ struct CoreDataRequestBuilder {
         request.fetchLimit = fetchLimit
         request.relationshipKeyPathsForPrefetching = relationshipKeyPathsForPrefetching
         request.returnsObjectsAsFaults = returnsObjectsAsFaults
+        request.fetchBatchSize = fetchBatchSize
         return request
     }
     
@@ -173,7 +176,8 @@ struct CoreDataRequestBuilder {
         return create(
             entityName: "PracticeSession",
             predicate: NSPredicate(format: "team == %@", team),
-            sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)]
+            sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
+            fetchBatchSize: 10 // Smaller batch size for practice sessions
         )
     }
     

@@ -74,27 +74,3 @@ struct PerformanceMonitor {
 }
 
 
-/// Lazy loading wrapper for expensive data
-@MainActor
-@propertyWrapper
-struct LazyLoaded<T> {
-    private var _value: T?
-    private let loader: () -> T
-    
-    var wrappedValue: T {
-        mutating get {
-            if _value == nil {
-                _value = loader()
-            }
-            return _value!
-        }
-    }
-    
-    init(wrappedValue: @escaping @autoclosure () -> T) {
-        self.loader = wrappedValue
-    }
-    
-    mutating func reset() {
-        _value = nil
-    }
-}

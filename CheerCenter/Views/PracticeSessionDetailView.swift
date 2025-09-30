@@ -51,9 +51,22 @@ struct PracticeSessionDetailView: View {
         analyticsTask?.cancel()
         
         analyticsTask = Task {
-            let records = session.performanceRecords()
+            // Use memory-optimized processing for better performance
+            let records = await MemoryOptimizer.processInChunksAsync(
+                [session],
+                chunkSize: 1
+            ) { chunk in
+                chunk.flatMap { $0.performanceRecords() }
+            }
+            
             let totals = PracticeAnalytics.totals(for: records)
-            let summaries = PracticeAnalytics.summariesBySkill(for: records)
+            let summaries = await MemoryOptimizer.processInChunksAsync(
+                records,
+                chunkSize: 50
+            ) { chunk in
+                PracticeAnalytics.summariesBySkill(for: chunk)
+            }
+            .flatMap { $0 }
             
             // Check if task was cancelled before updating UI
             guard !Task.isCancelled else { return }

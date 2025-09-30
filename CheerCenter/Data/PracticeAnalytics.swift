@@ -189,21 +189,23 @@ struct PracticeAnalytics {
             return Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
         }
 
-        let attempts = records.count
-        let totalDeduction = records.reduce(into: 0.0) { partialResult, record in
-            partialResult += max(record.deduction, 0)
-        }
-        let majorFaults = records.reduce(into: 0) { partialResult, record in
+        // Single pass through records to calculate all metrics at once
+        // This reduces memory allocations and improves performance
+        var totalDeduction: Double = 0
+        var majorFaults: Int = 0
+        var hitCount: Int = 0
+        
+        for record in records {
+            totalDeduction += max(record.deduction, 0)
             if record.status.isMajorFault {
-                partialResult += 1
+                majorFaults += 1
             }
-        }
-        let hitCount = records.reduce(into: 0) { partialResult, record in
             if record.status.isHit {
-                partialResult += 1
+                hitCount += 1
             }
         }
 
+        let attempts = records.count
         let hitRate = attempts > 0 ? Double(hitCount) / Double(attempts) : 0
         let averageDeduction = attempts > 0 ? totalDeduction / Double(attempts) : 0
 
@@ -219,7 +221,9 @@ struct PracticeAnalytics {
     static func summariesBySkill(for records: [SkillPerformanceRecord]) -> [SkillSummary] {
         guard !records.isEmpty else { return [] }
 
+        // Use a more efficient data structure with pre-allocated capacity
         var storage: [String: (attempts: Int, deduction: Double, majors: Int, hits: Int, severity: Double)] = [:]
+        storage.reserveCapacity(min(records.count / 4, 50)) // Estimate capacity
 
         for record in records {
             let key = normalizedSkillName(record.skillName)
@@ -232,14 +236,18 @@ struct PracticeAnalytics {
             storage[key] = entry
         }
 
-        return storage.map { key, value in
+        // Pre-allocate result array with known capacity
+        var results: [SkillSummary] = []
+        results.reserveCapacity(storage.count)
+
+        for (key, value) in storage {
             let attempts = value.attempts
             let totalDeduction = value.deduction
             let averageDeduction = attempts > 0 ? totalDeduction / Double(attempts) : 0
             let hitRate = attempts > 0 ? Double(value.hits) / Double(attempts) : 0
             let severity = attempts > 0 ? value.severity / Double(attempts) : 0
 
-            return SkillSummary(
+            results.append(SkillSummary(
                 skillName: key,
                 attempts: attempts,
                 totalDeduction: totalDeduction,
@@ -247,9 +255,11 @@ struct PracticeAnalytics {
                 averageDeduction: averageDeduction,
                 hitRate: hitRate,
                 severity: severity
-            )
+            ))
         }
-        .sorted { lhs, rhs in
+
+        // Sort in place for better performance
+        results.sort { lhs, rhs in
             if lhs.severity == rhs.severity {
                 if lhs.averageDeduction == rhs.averageDeduction {
                     return lhs.skillName < rhs.skillName
@@ -258,12 +268,16 @@ struct PracticeAnalytics {
             }
             return lhs.severity > rhs.severity
         }
+
+        return results
     }
 
     static func summariesByAthlete(for records: [SkillPerformanceRecord]) -> [AthleteSummary] {
         guard !records.isEmpty else { return [] }
 
+        // Pre-allocate storage with estimated capacity
         var storage: [String: (attempts: Int, deduction: Double, majors: Int)] = [:]
+        storage.reserveCapacity(min(records.count / 8, 20)) // Estimate capacity
 
         for record in records {
             let key = normalizedAthleteName(record.athleteName)
@@ -274,15 +288,21 @@ struct PracticeAnalytics {
             storage[key] = entry
         }
 
-        return storage.map { key, value in
-            AthleteSummary(
+        // Pre-allocate result array with known capacity
+        var results: [AthleteSummary] = []
+        results.reserveCapacity(storage.count)
+
+        for (key, value) in storage {
+            results.append(AthleteSummary(
                 athleteName: key,
                 attempts: value.attempts,
                 totalDeduction: value.deduction,
                 majorFaults: value.majors
-            )
+            ))
         }
-        .sorted { lhs, rhs in
+
+        // Sort in place for better performance
+        results.sort { lhs, rhs in
             if lhs.totalDeduction == rhs.totalDeduction {
                 if lhs.attempts == rhs.attempts {
                     return lhs.athleteName < rhs.athleteName
@@ -291,6 +311,8 @@ struct PracticeAnalytics {
             }
             return lhs.totalDeduction > rhs.totalDeduction
         }
+
+        return results
     }
 
     private static func normalizedSkillName(_ name: String) -> String {
