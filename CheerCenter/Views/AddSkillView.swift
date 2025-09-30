@@ -81,8 +81,7 @@ struct AddSkillView: View {
     }
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
                 // Header
                 VStack(spacing: 16) {
                     Text("Add Official Skill")
@@ -169,27 +168,26 @@ struct AddSkillView: View {
                     .disabled(selectedSkill == nil)
                 }
             })
-        }
-        .onAppear {
-            isScoringOverlayVisible = false
-            loadCategories()
-            loadSkills()
-        }
-        .sheet(isPresented: $isShowingConfirmation) {
-            if let skill = selectedSkill {
-                SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, selectedCategory: selectedCategory, onSkillAdded: {
-                    // Close confirmation and the AddSkillView after saving
-                    isShowingConfirmation = false
-                    dismiss()
-                })
-                .environmentObject(skillViewModel)
+            .onAppear {
+                isScoringOverlayVisible = false
+                loadCategories()
+                loadSkills()
             }
+            .sheet(isPresented: $isShowingConfirmation) {
+                if let skill = selectedSkill {
+                    SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, selectedCategory: selectedCategory, onSkillAdded: {
+                        // Close confirmation and the AddSkillView after saving
+                        isShowingConfirmation = false
+                        dismiss()
+                    })
+                    .environmentObject(skillViewModel)
+                }
+            }
+            // Prevent accidental or programmatic swipe-to-dismiss while working in this sheet
+            .interactiveDismissDisabled(true)
+            .onDisappear { }
         }
-        // Prevent accidental or programmatic swipe-to-dismiss while working in this sheet
-        .interactiveDismissDisabled(true)
-        .onDisappear { }
     }
-}
 
 struct SkillConfirmationView: View {
     let skill: OfficialSkill
@@ -213,8 +211,7 @@ struct SkillConfirmationView: View {
     }
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: 20) {
+        VStack(spacing: 20) {
                 Text("Confirm Skill Addition")
                     .font(.title2)
                     .fontWeight(.semibold)
@@ -305,7 +302,6 @@ struct SkillConfirmationView: View {
                     }
                 }
             })
-        }
     }
 }
 
@@ -315,9 +311,7 @@ struct SkillConfirmationView: View {
     routine.id = UUID()
     routine.createdDate = Date()
 
-    return NavigationView {
-        AddSkillView(routine: routine, sectionName: "Opening")
-            .environment(\.managedObjectContext, context)
-            .environmentObject(SkillViewModel())
-    }
+    return AddSkillView(routine: routine, sectionName: "Opening")
+        .environment(\.managedObjectContext, context)
+        .environmentObject(SkillViewModel())
 }

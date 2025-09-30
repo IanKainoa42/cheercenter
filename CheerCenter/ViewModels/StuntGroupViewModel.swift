@@ -2,6 +2,23 @@ import CoreData
 import Foundation
 import SwiftUI
 
+enum StuntGroupError: LocalizedError {
+    case noTeamSelected
+    case validationFailed(String)
+    case coreDataError(Error)
+    
+    var errorDescription: String? {
+        switch self {
+        case .noTeamSelected:
+            return "No team selected for stunt group"
+        case .validationFailed(let message):
+            return message
+        case .coreDataError(let error):
+            return "Database error: \(error.localizedDescription)"
+        }
+    }
+}
+
 @MainActor
 class StuntGroupViewModel: BaseViewModelImpl {
     @Published var showingAddStuntGroup = false
@@ -120,49 +137,47 @@ class StuntGroupViewModel: BaseViewModelImpl {
         return max(0, remaining)
     }
     
-    func addStuntGroup() async {
+    func addStuntGroup() async throws {
         guard let team = team else {
-            setError("No team selected")
-            return
+            throw StuntGroupError.noTeamSelected
         }
         
         if let validationError = validateNotEmpty(newStuntGroupName, fieldName: "Stunt group name") {
-            setError(validationError)
-            return
+            throw StuntGroupError.validationFailed(validationError)
         }
         
-        await performCoreDataOperationAndSave(
-            operation: { context in
-                let stuntGroup = StuntGroup(context: context)
-                stuntGroup.id = UUID()
-                stuntGroup.name = self.newStuntGroupName
-                stuntGroup.createdDate = Date()
-                stuntGroup.team = context.object(with: team.objectID) as? Team
+        _ = try await coreDataService.performInBackgroundAndSave { context in
+            let stuntGroup = StuntGroup(context: context)
+            stuntGroup.id = UUID()
+            stuntGroup.name = self.newStuntGroupName
+            stuntGroup.createdDate = Date()
+            stuntGroup.team = context.object(with: team.objectID) as? Team
 
-                // Convert athletes to background context
-                if let flyer = self.selectedFlyer {
-                    stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete
-                }
-                if let spotter = self.selectedSpotter {
-                    stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete
-                }
-                if let mainBase = self.selectedMainBase {
-                    stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete
-                }
-                if let sideBase = self.selectedSideBase {
-                    stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete
-                }
-                if let frontSpot = self.selectedFrontSpot {
-                    stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete
-                }
-
-                return stuntGroup
-            },
-            onSuccess: { _ in
-                self.resetForm()
-                self.refreshData() // Refresh cached data
+            // Convert athletes to background context
+            if let flyer = self.selectedFlyer {
+                stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete
             }
-        )
+            if let spotter = self.selectedSpotter {
+                stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete
+            }
+            if let mainBase = self.selectedMainBase {
+                stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete
+            }
+            if let sideBase = self.selectedSideBase {
+                stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete
+            }
+            if let frontSpot = self.selectedFrontSpot {
+                stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete
+            }
+
+            return stuntGroup
+        }
+        
+        // Update UI on main thread
+        await MainActor.run {
+            self.resetForm()
+            self.refreshData() // Refresh cached data
+        }
     }
     
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async {
@@ -178,25 +193,25 @@ class StuntGroupViewModel: BaseViewModelImpl {
         )
     }
     
-    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async {
-        await performCoreDataOperationAndSave(
-            operation: { context in
-                let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
-                stuntGroupInContext.name = name
-                
-                // Convert athletes to background context
-                stuntGroupInContext.flyer = flyer != nil ? context.object(with: flyer!.objectID) as? Athlete : nil
-                stuntGroupInContext.spotter = spotter != nil ? context.object(with: spotter!.objectID) as? Athlete : nil
-                stuntGroupInContext.mainBase = mainBase != nil ? context.object(with: mainBase!.objectID) as? Athlete : nil
-                stuntGroupInContext.sideBase = sideBase != nil ? context.object(with: sideBase!.objectID) as? Athlete : nil
-                stuntGroupInContext.frontSpot = frontSpot != nil ? context.object(with: frontSpot!.objectID) as? Athlete : nil
+    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws {
+        _ = try await coreDataService.performInBackgroundAndSave { context in
+            let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
+            stuntGroupInContext.name = name
+            
+            // Convert athletes to background context
+            stuntGroupInContext.flyer = flyer != nil ? context.object(with: flyer!.objectID) as? Athlete : nil
+            stuntGroupInContext.spotter = spotter != nil ? context.object(with: spotter!.objectID) as? Athlete : nil
+            stuntGroupInContext.mainBase = mainBase != nil ? context.object(with: mainBase!.objectID) as? Athlete : nil
+            stuntGroupInContext.sideBase = sideBase != nil ? context.object(with: sideBase!.objectID) as? Athlete : nil
+            stuntGroupInContext.frontSpot = frontSpot != nil ? context.object(with: frontSpot!.objectID) as? Athlete : nil
 
-                return stuntGroupInContext
-            },
-            onSuccess: { _ in
-                self.refreshData() // Refresh cached data
-            }
-        )
+            return stuntGroupInContext
+        }
+        
+        // Update UI on main thread
+        await MainActor.run {
+            self.refreshData() // Refresh cached data
+        }
     }
     
     override func resetForm() {
