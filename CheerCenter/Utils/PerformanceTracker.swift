@@ -146,12 +146,9 @@ struct PerformanceMonitorView: View {
     
     var body: some View {
         NavigationView {
-            SwiftUI.List {
-                SwiftUI.Section {
+            List {
+                Section("Performance Summary") {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Performance Summary")
-                            .font(.headline)
-                            .padding(.bottom, 4)
                         Text("Total Operations: \(tracker.performanceMetrics.totalOperations)")
                         Text("Average Duration: \(String(format: "%.3f", tracker.performanceMetrics.averageDuration))s")
                         Text("Slow Operations: \(tracker.performanceMetrics.slowOperationsCount)")
@@ -159,11 +156,7 @@ struct PerformanceMonitorView: View {
                     .font(.caption)
                 }
                 
-                SwiftUI.Section {
-                    Text("Recent Operations")
-                        .font(.headline)
-                        .padding(.bottom, 4)
-                    
+                Section("Recent Operations") {
                     ForEach(tracker.performanceMetrics.recentOperations) { metric in
                         HStack {
                             VStack(alignment: .leading) {
@@ -185,21 +178,12 @@ struct PerformanceMonitorView: View {
             }
             .navigationTitle("Performance Monitor")
             .toolbar {
-                #if os(iOS)
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Reset") {
                         tracker.resetMetrics()
                     }
                 }
-                #else
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Reset") {
-                        tracker.resetMetrics()
-                    }
-                }
-                #endif
             }
         }
     }
 }
-

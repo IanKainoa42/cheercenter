@@ -13,6 +13,7 @@ class MemoryOptimizer: ObservableObject {
     
     // Cache management
     private var activeCaches: Set<String> = []
+    private let cacheQueue = DispatchQueue(label: "MemoryOptimizer.cache", attributes: .concurrent)
     
     private init() {
         setupMemoryWarningObserver()
@@ -33,17 +34,15 @@ class MemoryOptimizer: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in
-                await self?.handleMemoryWarning()
-            }
+            self?.handleMemoryWarning()
         }
         #endif
     }
     
-    private func handleMemoryWarning() async {
+    private func handleMemoryWarning() {
         memoryPressureLevel = .high
         clearAllCaches()
-        // BackgroundContextPool.shared.clearPool() // Commented out as BackgroundContextPool is not available
+        BackgroundContextPool.shared.clearPool()
         
         // Reset memory pressure after a delay
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
@@ -55,20 +54,25 @@ class MemoryOptimizer: ObservableObject {
     
     /// Register a cache for memory management
     func registerCache(_ cacheKey: String) {
-        activeCaches.insert(cacheKey)
+        cacheQueue.async(flags: .barrier) {
+            self.activeCaches.insert(cacheKey)
+        }
     }
     
     /// Unregister a cache
     func unregisterCache(_ cacheKey: String) {
-        activeCaches.remove(cacheKey)
+        cacheQueue.async(flags: .barrier) {
+            self.activeCaches.remove(cacheKey)
+        }
     }
     
     /// Clear all registered caches
     func clearAllCaches() {
-        // Access on the main actor and make a copy before iterating
-        let cachesToClear = activeCaches
-        for cacheKey in cachesToClear {
-            NotificationCenter.default.post(name: .clearCache, object: cacheKey)
+        cacheQueue.async(flags: .barrier) {
+            // Notify all active caches to clear
+            for cacheKey in self.activeCaches {
+                NotificationCenter.default.post(name: .clearCache, object: cacheKey)
+            }
         }
     }
     
@@ -214,4 +218,3 @@ extension View {
             }
     }
 }
-
