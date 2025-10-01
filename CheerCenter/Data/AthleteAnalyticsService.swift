@@ -838,7 +838,7 @@ class AthleteAnalyticsService: ObservableObject {
         // Group by skill and calculate progression over time
         let skillGroups = Dictionary(grouping: performances) { $0.displaySkillName }
         
-        return skillGroups.flatMap { skillName, skillPerformances in
+        return skillGroups.compactMap { skillName, skillPerformances in
             let sortedPerformances = skillPerformances.sorted { 
                 ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
             }

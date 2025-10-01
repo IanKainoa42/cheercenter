@@ -202,7 +202,7 @@ struct PracticeTrackerView: View {
                 sessionArray,
                 chunkSize: 50
             ) { chunk in
-                chunk.flatMap { $0.performanceRecords() }
+                chunk.compactMap { $0.performanceRecords() }
             }
             
             // Process analytics in chunks to avoid memory spikes
@@ -405,7 +405,7 @@ private struct PracticeSessionRow: View {
                 [session],
                 chunkSize: 1
             ) { chunk in
-                chunk.flatMap { $0.performanceRecords() }
+                chunk.compactMap { $0.performanceRecords() }
             }
             
             let calculatedTotals = PracticeAnalytics.totals(for: records)

@@ -56,7 +56,7 @@ struct PracticeSessionDetailView: View {
                 [session],
                 chunkSize: 1
             ) { chunk in
-                chunk.flatMap { $0.performanceRecords() }
+                chunk.compactMap { $0.performanceRecords() }
             }
             
             let totals = PracticeAnalytics.totals(for: records)
