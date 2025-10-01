@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Scoring Engine.md",
-                "mode": "source",
+                "file": "App Interaction Diagram.md",
+                "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Scoring Engine"
+              "title": "App Interaction Diagram"
             }
           }
         ]
@@ -171,19 +171,19 @@
   },
   "active": "d25ad3564f4f3f41",
   "lastOpenFiles": [
-    "Navigation Flow.md",
     "Current App State Summary.md",
+    "App Interaction Diagram.md",
+    "App Architecture Overview.md",
     "Data Flow Patterns.md",
+    "Scoring Engine.md",
+    "Navigation Flow.md",
     "Entity Relationships - Visual Overview.md",
     "Entity Relationship Diagram.md",
     "Skill Counting Logic.md",
     "Category System.md",
     "Development Workflow.md",
     "ViewModel Layer.md",
-    "App Interaction Diagram.md",
-    "App Architecture Overview.md",
     "Service Layer.md",
-    "Scoring Engine.md",
     "Data Models and Core Data.md",
     "Deductions.md",
     "Deductions.pdf",

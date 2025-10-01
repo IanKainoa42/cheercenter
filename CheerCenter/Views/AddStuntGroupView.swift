@@ -83,45 +83,36 @@ struct AddStuntGroupView: View {
     
     /// Validates that no athlete is assigned to multiple positions
     private var hasDuplicateAssignments: Bool {
-        let assignedIDs = [
-            selectedFlyerId,
-            selectedSpotterId,
-            selectedMainBaseId,
-            selectedSideBaseId,
-            selectedFrontSpotId
-        ].compactMap { $0 }
-        
-        // Check if there are duplicates by comparing count with unique count
-        return assignedIDs.count != Set(assignedIDs).count
+        return StuntGroupValidationUtils.hasDuplicateAssignments(
+            selectedFlyerId: selectedFlyerId,
+            selectedSpotterId: selectedSpotterId,
+            selectedMainBaseId: selectedMainBaseId,
+            selectedSideBaseId: selectedSideBaseId,
+            selectedFrontSpotId: selectedFrontSpotId
+        )
     }
     
     /// Validates that all required fields are filled and no duplicates exist
     private var isFormValid: Bool {
-        return selectedFlyerId != nil && !hasDuplicateAssignments
+        return StuntGroupValidationUtils.isFormValid(
+            selectedFlyerId: selectedFlyerId,
+            selectedSpotterId: selectedSpotterId,
+            selectedMainBaseId: selectedMainBaseId,
+            selectedSideBaseId: selectedSideBaseId,
+            selectedFrontSpotId: selectedFrontSpotId
+        )
     }
     
     /// Gets a list of duplicate assignments for user feedback
     private var duplicateAssignmentsMessage: String {
-        let assignedIDs = [
-            selectedFlyerId,
-            selectedSpotterId,
-            selectedMainBaseId,
-            selectedSideBaseId,
-            selectedFrontSpotId
-        ].compactMap { $0 }
-        
-        let uniqueIDs = Set(assignedIDs)
-        if assignedIDs.count != uniqueIDs.count {
-            let duplicates = assignedIDs.filter { id in
-                assignedIDs.filter { $0 == id }.count > 1
-            }
-            
-            if let duplicateID = duplicates.first,
-               let athlete = athlete(for: duplicateID) {
-                return "\(athlete.name ?? NSLocalizedString("Unknown athlete", comment: "Fallback text for unknown athlete name")) is assigned to multiple positions"
-            }
-        }
-        return ""
+        return StuntGroupValidationUtils.duplicateAssignmentsMessage(
+            selectedFlyerId: selectedFlyerId,
+            selectedSpotterId: selectedSpotterId,
+            selectedMainBaseId: selectedMainBaseId,
+            selectedSideBaseId: selectedSideBaseId,
+            selectedFrontSpotId: selectedFrontSpotId,
+            athleteLookup: { athlete(for: $0) }
+        )
     }
     
     var body: some View {

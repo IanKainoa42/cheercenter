@@ -1,8 +1,25 @@
 # Current App State Summary
 
-*Last Updated: 2025-09-29*
+*Last Updated: 2025-01-27*
 
 ## Recent Major Changes
+
+### Code Cleanup and Refactoring (2025-01-27)
+
+#### **Dead Code Removal**
+- **Removed duplicate validation logic** in `AddStuntGroupView.swift` and `EditStuntGroupView.swift`
+- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
+- **Eliminated redundant documentation files**:
+  - `ADD_FILES_TO_XCODE.md` (outdated setup instructions)
+  - `ADD_SKILL_COUNTING_FILES.md` (completed integration)
+  - `ADD_TESTCONFIG_TO_XCODE.md` (completed setup)
+- **Verified all imports are necessary** - no unused Foundation, CoreData, or SwiftUI imports found
+
+#### **Code Quality Improvements**
+- **Reduced code duplication** by ~50 lines across stunt group views
+- **Improved maintainability** with centralized validation logic
+- **Enhanced consistency** in validation behavior between add/edit views
+- **Better separation of concerns** with utility functions
 
 ### Tab Structure Consolidation (2025-09-29)
 

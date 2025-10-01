@@ -1,5 +1,7 @@
 # View Layer Architecture
 
+*Last Updated: 2025-01-27*
+
 ## SwiftUI View Hierarchy
 
 CheerCenter uses a clean SwiftUI view hierarchy with clear separation of concerns:
@@ -29,6 +31,20 @@ ContentView (Root)
 - Conditional rendering based on team selection
 - Environment object injection
 - Clean separation of concerns
+
+## Recent Improvements (2025-01-27)
+
+### **Validation Logic Consolidation**
+- **Eliminated duplicate validation code** between `AddStuntGroupView` and `EditStuntGroupView`
+- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
+- **Improved consistency** in validation behavior across stunt group forms
+- **Enhanced maintainability** with centralized validation logic
+
+### **Code Quality Standards**
+- **Zero tolerance for code duplication** - Use shared utilities when possible
+- **Comprehensive import analysis** - All imports must be necessary and used
+- **Consistent validation patterns** - Use shared validation utilities
+- **Clean project structure** - Remove outdated files and documentation
 
 ## View Consolidation (Updated 2025-09-29)
 

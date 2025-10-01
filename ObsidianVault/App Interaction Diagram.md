@@ -1,5 +1,7 @@
 # App Interaction Diagram
 
+*Last Updated: 2025-01-27*
+
 ## High-Level App Flow
 
 ```mermaid
@@ -103,9 +105,34 @@ graph TD
     F[SkillManagementService] --> D
     G[RoutineScoringEngine] --> D
     H[PracticeAnalytics] --> D
+    I[AthleteAnalyticsService] --> D
     
-    I[OfficialSkillsData] --> F
-    I --> G
+    J[OfficialSkillsData] --> F
+    J --> G
+    K[StuntGroupValidationUtils] --> L[AddStuntGroupView]
+    K --> M[EditStuntGroupView]
+```
+
+## Validation Utility Interactions (NEW 2025-01-27)
+
+```mermaid
+graph TD
+    A[StuntGroupValidationUtils] --> B[hasDuplicateAssignments]
+    A --> C[isFormValid]
+    A --> D[duplicateAssignmentsMessage]
+    
+    E[AddStuntGroupView] --> B
+    E --> C
+    E --> D
+    
+    F[EditStuntGroupView] --> B
+    F --> C
+    F --> D
+    
+    G[Athlete Lookup Closure] --> D
+    H[Validation Parameters] --> B
+    H --> C
+    H --> D
 ```
 
 ## ViewModel Communication
@@ -118,10 +145,12 @@ graph LR
     G[RoutineViewModel] --> F
     H[StuntGroupViewModel] --> D
     I[PracticeSessionViewModel] --> D
+    J[AthleteAnalyticsService] --> K[AthleteAnalyticsView]
     
-    B --> J[TeamWorkspaceView]
-    D --> J
-    F --> J
+    B --> L[TeamWorkspaceView]
+    D --> L
+    F --> L
+    K --> L
 ```
 
 ## Core Data Entity Relationships
@@ -259,14 +288,40 @@ graph TD
     A[Unit Tests] --> B[ViewModel Tests]
     A --> C[Service Tests]
     A --> D[Model Tests]
+    A --> E[Utility Tests]
     
-    E[Integration Tests] --> F[Data Flow Tests]
-    E --> G[Service Integration Tests]
-    E --> H[ViewModel Integration Tests]
+    F[Integration Tests] --> G[Data Flow Tests]
+    F --> H[Service Integration Tests]
+    F --> I[ViewModel Integration Tests]
     
-    I[UI Tests] --> J[Navigation Tests]
-    I --> K[User Interaction Tests]
-    I --> L[Accessibility Tests]
+    J[UI Tests] --> K[Navigation Tests]
+    J --> L[User Interaction Tests]
+    J --> M[Accessibility Tests]
+```
+
+## Code Quality Workflow (NEW 2025-01-27)
+
+```mermaid
+graph TD
+    A[Code Review] --> B{Duplicate Code?}
+    B -->|Yes| C[Create Shared Utility]
+    B -->|No| D[Continue Review]
+    
+    C --> E[Extract Common Logic]
+    E --> F[Update All Usages]
+    F --> G[Remove Duplicate Code]
+    
+    H[Import Analysis] --> I{Unused Imports?}
+    I -->|Yes| J[Remove Unused Imports]
+    I -->|No| K[Continue Analysis]
+    
+    L[Documentation Review] --> M{Outdated Files?}
+    M -->|Yes| N[Update or Remove]
+    M -->|No| O[Keep Current]
+    
+    P[Validation Logic] --> Q[Use StuntGroupValidationUtils]
+    Q --> R[Consistent Behavior]
+    R --> S[Maintainable Code]
 ```
 
 ## Related Topics

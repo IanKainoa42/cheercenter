@@ -42,28 +42,130 @@ CheerCenter/
   - Individual skills: Bulk assignment via toolbar
   - Stunt/toss skills: Individual "Groups" button
 - **Result**: Clear separation of concerns with no functional overlap
+
+## Code Cleanup (2025-01-27)
+
+### **Dead Code Removal**
+- **Eliminated duplicate validation logic** between `AddStuntGroupView` and `EditStuntGroupView`
+- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
+- **Removed outdated documentation files** that were no longer relevant
+- **Verified all imports are necessary** - comprehensive analysis showed no unused imports
+
+### **Code Quality Improvements**
+- **Reduced code duplication** by ~50 lines across stunt group views
+- **Improved maintainability** with centralized validation logic
+- **Enhanced consistency** in validation behavior between add/edit views
+- **Better separation of concerns** with utility functions
+
+## Current Project Structure (Updated 2025-01-27)
+
+```
+CheerCenter/
+├── CheerCenterApp.swift          # App entry point
+├── Data/                         # Data layer
+│   ├── AthleteAnalyticsService.swift
+│   ├── OfficialSkillsData.swift
+│   ├── PracticeAnalytics.swift
+│   ├── PureScoringCalculations.swift
+│   ├── RoutineScoringEngine.swift
+│   ├── ScoringCalculations.swift
+│   └── ScoringRules.swift
+├── Models/                       # Data models
+│   └── SkillCountingModels.swift
+├── Services/                     # Service layer
+│   ├── AppInitializationManager.swift
+│   ├── BackgroundContextPool.swift
+│   ├── BaseCoreDataService.swift
+│   ├── CacheConfigurationService.swift
+│   ├── CategoryService.swift
+│   ├── SkillCountingService.swift
+│   ├── SkillManagementService.swift
+│   ├── TeamDataService.swift
+│   ├── TeamSelectionService.swift
+│   └── TeamManager.swift
+├── ViewModels/                   # ViewModel layer
+│   ├── AthleteViewModel.swift
+│   ├── BaseViewModel.swift
+│   ├── PracticeSessionViewModel.swift
+│   ├── RoutineViewModel.swift
+│   ├── SkillViewModel.swift
+│   ├── StuntGroupViewModel.swift
+│   └── TeamViewModel.swift
+├── Views/                        # View layer
+│   ├── ContentView.swift
+│   ├── TeamSelectionView.swift
+│   ├── TeamWorkspaceView.swift
 │   ├── AddTeamView.swift
 │   ├── AddAthleteView.swift
 │   ├── AddRoutineView.swift
 │   ├── AddSkillView.swift
 │   ├── AddStuntGroupView.swift
 │   ├── AddPracticeSessionView.swift
-│   ├── RoutineScoringView.swift
+│   ├── AthleteAnalyticsView.swift
+│   ├── AthleteAnalyticsRowView.swift
+│   ├── DynamicStuntPositionView.swift
+│   ├── EditSkillView.swift
+│   ├── EditStuntGroupView.swift
+│   ├── FlexibleRoutineView.swift
+│   ├── MultiAttemptStuntGroupView.swift
+│   ├── PerformanceDebugView.swift
+│   ├── PracticeSessionDetailView.swift
 │   ├── PracticeTrackerView.swift
+│   ├── RoutineScoringView.swift
+│   ├── SectionManagementView.swift
+│   ├── SkillAssignmentView.swift
+│   ├── SkillCountersView.swift
+│   ├── StuntGroupManagementView.swift
+│   ├── TeamDetailsView.swift
 │   └── Reusable/                 # Reusable components
+│       ├── ConflictWarningView.swift
 │       ├── EmptyStateView.swift
 │       ├── LevelBadge.swift
+│       ├── LoadingScreen.swift
 │       ├── ModalFormContainer.swift
+│       ├── PositionWarningView.swift
 │       ├── SkillRowView.swift
 │       └── TeamFormFields.swift
 ├── Utils/                        # Utility classes
+│   ├── AppColors.swift
+│   ├── AppConfiguration.swift
+│   ├── CacheRefreshModifier.swift
+│   ├── CoreDataRequestBuilder.swift
+│   ├── CoreDataSafetyUtils.swift
+│   ├── Debouncer.swift
 │   ├── GestureConfiguration.swift
-│   ├── GestureDebouncer.swift
-│   ├── GestureEmergencySystem.swift
-│   └── LightweightGestureManager.swift
+│   ├── KeyboardHandler.swift
+│   ├── LightweightGestureManager.swift
+│   ├── MemoryOptimizer.swift
+│   ├── PerformanceOptimizer.swift
+│   ├── PerformanceTracker.swift
+│   ├── StuntGroupValidationUtils.swift  # NEW: Shared validation logic
+│   ├── TestConfig.swift
+│   ├── ValidationUtils.swift
+│   └── ViewPerformanceOptimizer.swift
 ├── Persistence.swift             # Core Data setup
 └── CheerCenter.xcdatamodeld/     # Core Data model
 ```
+
+## Current Development Workflow (2025-01-27)
+
+### **Code Quality Standards**
+- **Zero tolerance for code duplication** - Use shared utilities when possible
+- **Comprehensive import analysis** - All imports must be necessary and used
+- **Consistent validation patterns** - Use shared validation utilities
+- **Clean project structure** - Remove outdated files and documentation
+
+### **Recent Improvements**
+- **Eliminated duplicate validation logic** across stunt group views
+- **Created reusable utilities** for common patterns
+- **Improved maintainability** with centralized logic
+- **Enhanced consistency** in user experience
+
+### **Development Guidelines**
+1. **Before adding new code**: Check for existing utilities or patterns
+2. **For validation logic**: Use `StuntGroupValidationUtils` as a template
+3. **For imports**: Verify all imports are actually used in the file
+4. **For documentation**: Keep only current, relevant documentation files
 
 ## Development Patterns
 
@@ -148,6 +250,50 @@ class TeamDataService: ObservableObject {
 - `EmptyStateView.swift`
 - `LevelBadge.swift`
 - `ModalFormContainer.swift`
+
+### 5. **Utility Files**
+**Pattern**: `[Purpose]Utils.swift` or `[Purpose]Utils.swift`
+**Examples**:
+- `StuntGroupValidationUtils.swift` - Shared validation logic
+- `CoreDataSafetyUtils.swift` - Safe Core Data operations
+- `ValidationUtils.swift` - General validation functions
+
+## Utility Patterns and Best Practices
+
+### 1. **Shared Validation Logic**
+**Pattern**: Static utility functions for common validation
+**Implementation**:
+```swift
+struct StuntGroupValidationUtils {
+    static func hasDuplicateAssignments(
+        selectedFlyerId: NSManagedObjectID?,
+        selectedSpotterId: NSManagedObjectID?,
+        // ... other parameters
+    ) -> Bool {
+        let assignedIDs = [selectedFlyerId, selectedSpotterId, /* ... */].compactMap { $0 }
+        return assignedIDs.count != Set(assignedIDs).count
+    }
+}
+```
+
+### 2. **Flexible Function Parameters**
+**Pattern**: Use closures for context-specific operations
+**Implementation**:
+```swift
+static func duplicateAssignmentsMessage(
+    // ... parameters
+    athleteLookup: (NSManagedObjectID) -> Athlete?
+) -> String {
+    // Use athleteLookup closure for different view contexts
+}
+```
+
+### 3. **Utility File Organization**
+**Guidelines**:
+- Group related functions in single utility files
+- Use static methods for stateless operations
+- Provide clear, descriptive function names
+- Include comprehensive documentation
 
 ## Code Style Guidelines
 
@@ -352,10 +498,12 @@ if let errorMessage = viewModel.errorMessage {
 
 ### 1. **Code Maintenance**
 **Guidelines**:
-- Regular code reviews
-- Refactoring when needed
+- Regular code reviews with focus on duplication
+- Refactoring when needed (especially for duplicate code)
 - Performance optimization
 - Security updates
+- **Dead code removal** - Regular cleanup of unused files and imports
+- **Utility consolidation** - Move common patterns to shared utilities
 
 ### 2. **Dependency Management**
 **Guidelines**:

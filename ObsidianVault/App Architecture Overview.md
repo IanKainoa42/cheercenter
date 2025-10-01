@@ -1,5 +1,7 @@
 # App Architecture Overview
 
+*Last Updated: 2025-01-27*
+
 ## High-Level Structure
 
 CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core Data** for persistence, built entirely in **SwiftUI**.
@@ -19,6 +21,21 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 │  └── PersistenceController (Core Data setup)               │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+## Recent Improvements (2025-01-27)
+
+### **Code Quality Enhancements**
+- **Eliminated duplicate validation logic** across stunt group views
+- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
+- **Improved maintainability** with centralized validation logic
+- **Enhanced consistency** in validation behavior between add/edit views
+- **Removed outdated documentation files** that were no longer relevant
+
+### **New Services Added**
+- **AthleteAnalyticsService** - Comprehensive athlete performance analytics
+- **SkillCountingService** - Real-time skill counting and categorization
+- **CacheConfigurationService** - Cache management and optimization
+- **AppInitializationManager** - Improved app startup performance
 
 ## Core Components
 

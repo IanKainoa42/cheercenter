@@ -1,5 +1,7 @@
 # Service Layer
 
+*Last Updated: 2025-01-27*
+
 ## Service Architecture Overview
 
 CheerCenter uses a layered service architecture that provides data access, business logic, and cross-cutting concerns:
@@ -11,6 +13,11 @@ Service Layer
 ├── TeamSelectionService (Global state)
 ├── SkillManagementService (Skill management)
 ├── CategoryService (Category management)
+├── AthleteAnalyticsService (Performance analytics)
+├── SkillCountingService (Skill counting)
+├── CacheConfigurationService (Cache management)
+├── AppInitializationManager (App startup)
+├── BackgroundContextPool (Context management)
 └── RoutineScoringEngine (Scoring calculations)
 ```
 
@@ -140,7 +147,32 @@ func getSkillsForCategory(_ category: NSManagedObject) -> [NSManagedObject]
 - Relationship management with routines and sections
 - Skill classification support
 
-### 6. **RoutineScoringEngine**
+### 6. **AthleteAnalyticsService** (NEW)
+**Purpose**: Comprehensive athlete performance analytics
+**Key Features**:
+- Performance profiling and workload analysis
+- Skill progression tracking
+- Competitive metrics calculation
+- Trend analysis and insights
+- MVP probability calculations
+
+**Key Methods**:
+```swift
+func generatePerformanceProfile(for athlete: Athlete) async -> AthletePerformanceProfile?
+func calculateWorkload(for athlete: Athlete) -> AthleteWorkload
+func calculatePerformanceStats(for athlete: Athlete) -> AthletePerformanceStats
+func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown
+```
+
+### 7. **SkillCountingService**
+**Purpose**: Real-time skill counting and categorization
+**Key Features**:
+- Count skills by category and difficulty
+- Real-time updates when skills are modified
+- Category-based organization
+- Performance optimization
+
+### 8. **RoutineScoringEngine**
 **Purpose**: Official USASF routine scoring calculations
 **Key Features**:
 - Real-time scoring calculations
