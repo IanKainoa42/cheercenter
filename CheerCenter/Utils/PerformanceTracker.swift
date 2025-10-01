@@ -147,7 +147,7 @@ struct PerformanceMonitorView: View {
     var body: some View {
         NavigationView {
             List {
-                Section("Performance Summary") {
+                SwiftUI.Section("Performance Summary") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Total Operations: \(tracker.performanceMetrics.totalOperations)")
                         Text("Average Duration: \(String(format: "%.3f", tracker.performanceMetrics.averageDuration))s")
@@ -156,7 +156,7 @@ struct PerformanceMonitorView: View {
                     .font(.caption)
                 }
                 
-                Section("Recent Operations") {
+                SwiftUI.Section("Recent Operations") {
                     ForEach(tracker.performanceMetrics.recentOperations) { metric in
                         HStack {
                             VStack(alignment: .leading) {
