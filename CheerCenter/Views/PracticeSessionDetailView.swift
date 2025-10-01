@@ -66,7 +66,7 @@ struct PracticeSessionDetailView: View {
             ) { chunk in
                 PracticeAnalytics.summariesBySkill(for: chunk)
             }
-            .flatMap { $0 }
+            .compactMap { $0 }
             
             // Check if task was cancelled before updating UI
             guard !Task.isCancelled else { return }

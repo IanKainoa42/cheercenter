@@ -213,7 +213,7 @@ struct PracticeTrackerView: View {
             ) { chunk in
                 PracticeAnalytics.summariesBySkill(for: chunk)
             }
-            .flatMap { $0 }
+            .compactMap { $0 }
             .filter { $0.attempts >= 2 && ($0.majorFaults > 0 || $0.averageDeduction >= 0.25) }
             .prefix(3)
             .map { $0 }
@@ -224,7 +224,7 @@ struct PracticeTrackerView: View {
             ) { chunk in
                 PracticeAnalytics.summariesByAthlete(for: chunk)
             }
-            .flatMap { $0 }
+            .compactMap { $0 }
             .prefix(3)
             .map { $0 }
             
@@ -415,7 +415,7 @@ private struct PracticeSessionRow: View {
             ) { chunk in
                 PracticeAnalytics.summariesBySkill(for: chunk)
             }
-            .flatMap { $0 }
+            .compactMap { $0 }
             .first
             
             // Check if task was cancelled before updating UI

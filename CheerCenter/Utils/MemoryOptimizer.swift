@@ -34,12 +34,15 @@ class MemoryOptimizer: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.handleMemoryWarning()
+            Task { @MainActor in
+                await self?.handleMemoryWarning()
+            }
         }
         #endif
     }
     
-    private func handleMemoryWarning() {
+    @MainActor
+    private func handleMemoryWarning() async {
         memoryPressureLevel = .high
         clearAllCaches()
         BackgroundContextPool.shared.clearPool()
@@ -54,23 +57,23 @@ class MemoryOptimizer: ObservableObject {
     
     /// Register a cache for memory management
     func registerCache(_ cacheKey: String) {
-        cacheQueue.async(flags: .barrier) {
-            self.activeCaches.insert(cacheKey)
+        Task { @MainActor in
+            activeCaches.insert(cacheKey)
         }
     }
     
     /// Unregister a cache
     func unregisterCache(_ cacheKey: String) {
-        cacheQueue.async(flags: .barrier) {
-            self.activeCaches.remove(cacheKey)
+        Task { @MainActor in
+            activeCaches.remove(cacheKey)
         }
     }
     
     /// Clear all registered caches
     func clearAllCaches() {
-        cacheQueue.async(flags: .barrier) {
+        Task { @MainActor in
             // Notify all active caches to clear
-            for cacheKey in self.activeCaches {
+            for cacheKey in activeCaches {
                 NotificationCenter.default.post(name: .clearCache, object: cacheKey)
             }
         }
