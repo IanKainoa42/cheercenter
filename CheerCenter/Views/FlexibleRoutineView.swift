@@ -213,8 +213,7 @@ struct FlexibleRoutineView: View {
         }
         .sheet(isPresented: $showingAthleteAssignment) {
             if let skill = skillToAssign {
-                // SkillAssignmentView(skill: skill)
-                Text("Skill Assignment temporarily disabled")
+                SkillAssignmentView(skill: skill)
                     .environmentObject(skillViewModel)
                     .environmentObject(StuntGroupViewModel())
                     .onDisappear {

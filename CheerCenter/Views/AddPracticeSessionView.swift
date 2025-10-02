@@ -1,9 +1,54 @@
 import SwiftUI
 import CoreData
-import Foundation
 
 // MARK: - Supporting Types
 
+/// Represents the performance data for a skill during a practice session
+struct SkillPerformanceData: Identifiable {
+    let id = UUID()
+    let skill: Skill
+    var athlete: Athlete?
+    var status: PerformanceStatus
+    var notes: String
+    var deduction: Double
+    
+    init(skill: Skill, athlete: Athlete? = nil, status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = "") {
+        self.skill = skill
+        self.athlete = athlete
+        self.status = status
+        self.deduction = deduction
+        self.notes = notes
+    }
+}
+
+/// Represents the category of a skill for filtering purposes
+private enum SkillCategory {
+    case tumbling, stunting, jumping, dancing, other
+    
+    static func category(for skill: Skill) -> SkillCategory {
+        let sectionName = skill.sectionName?.lowercased() ?? ""
+        let skillName = skill.name?.lowercased() ?? ""
+        
+        if sectionName.contains("tumbling") || sectionName.contains("tumble") ||
+           skillName.contains("tumbling") || skillName.contains("tumble") ||
+           skillName.contains("roundoff") || skillName.contains("handspring") ||
+           skillName.contains("tuck") || skillName.contains("walkover") ||
+           skillName.contains("cartwheel") || skillName.contains("aerial") ||
+           skillName.contains("standing") || skillName.contains("running") {
+            return .tumbling
+        } else if sectionName.contains("stunt") || sectionName.contains("pyramid") {
+            return .stunting
+        } else if sectionName.contains("jump") || sectionName.contains("leap") {
+            return .jumping
+        } else if sectionName.contains("dance") || sectionName.contains("motion") {
+            return .dancing
+        } else {
+            return .other
+        }
+    }
+}
+
+/// Represents the attendance status of an athlete for a practice session
 enum AttendanceStatus: String, CaseIterable, Identifiable {
     case present = "Present"
     case missing = "Missing"
@@ -32,23 +77,8 @@ enum AttendanceStatus: String, CaseIterable, Identifiable {
     }
 }
 
-struct SkillPerformanceData: Identifiable {
-    let id = UUID()
-    let skill: Skill
-    var athlete: Athlete?
-    var status: PerformanceStatus
-    var notes: String
-    var deduction: Double
-    
-    init(skill: Skill, athlete: Athlete? = nil) {
-        self.skill = skill
-        self.athlete = athlete
-        self.status = .hit // Default to hit
-        self.notes = ""
-        self.deduction = 0.0
-    }
-}
 
+/// Represents a mistake reported during a practice session
 struct MistakeReport: Identifiable {
     let id = UUID()
     let skill: Skill
@@ -74,9 +104,9 @@ struct AddPracticeSessionView: View {
     
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @State private var sessionDate = Date()
-    @State private var skillPerformances: [SkillPerformanceData] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var showingErrorAlert = false
     @State private var showingScoringPreview = false
     @State private var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
     
@@ -87,19 +117,11 @@ struct AddPracticeSessionView: View {
     @State private var selectedAthleteForMistake: Athlete?
 
     private var saveDisabled: Bool {
-        isLoading || skillPerformances.isEmpty
+        isLoading
     }
     
     private var routine: Routine? {
         team.routine
-    }
-    
-    private var skillsBySection: [String: [Skill]] {
-        guard let routine = routine else { return [:] }
-        let skills = Array(routine.skills as? Set<Skill> ?? [])
-        return Dictionary(grouping: skills) { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) ?? "Other"
-        }
     }
     
     private var teamAthletes: [Athlete] {
@@ -133,25 +155,7 @@ struct AddPracticeSessionView: View {
         // For athlete falls, only show tumbling skills
         if mistakeType == .athleteFall || mistakeType == .majorAthleteFall {
             return allSkills.filter { skill in
-                // Check if skill is tumbling based on section name or skill name
-                let sectionName = skill.sectionName?.lowercased() ?? ""
-                let skillName = skill.name?.lowercased() ?? ""
-                
-                return sectionName.contains("tumbling") || 
-                       sectionName.contains("tumble") ||
-                       skillName.contains("tumbling") ||
-                       skillName.contains("tumble") ||
-                       skillName.contains("roundoff") ||
-                       skillName.contains("back handspring") ||
-                       skillName.contains("front handspring") ||
-                       skillName.contains("back tuck") ||
-                       skillName.contains("front tuck") ||
-                       skillName.contains("back walkover") ||
-                       skillName.contains("front walkover") ||
-                       skillName.contains("cartwheel") ||
-                       skillName.contains("aerial") ||
-                       skillName.contains("standing") ||
-                       skillName.contains("running")
+                SkillCategory.category(for: skill) == .tumbling
             }
         }
         
@@ -192,27 +196,6 @@ struct AddPracticeSessionView: View {
             CoreDataSafetyUtils.isValidObject(athlete) && 
             (attendanceStatuses[athlete.objectID] ?? .present) == .present
         }.sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-
-    private var attemptedSkillsBySection: [(name: String, skills: [Skill])] {
-        let sections = skillsBySection.compactMap { entry -> (String, [Skill])? in
-            let attempted = entry.value
-                .filter { skill in skillPerformances.contains { $0.skill.objectID == skill.objectID } }
-                .sorted { lhs, rhs in
-                    if lhs.sectionOrder != rhs.sectionOrder {
-                        return lhs.sectionOrder < rhs.sectionOrder
-                    }
-                    return (lhs.name ?? "") < (rhs.name ?? "")
-                }
-            return attempted.isEmpty ? nil : (entry.key, attempted)
-        }
-
-        return sections.sorted { (lhs: (name: String, skills: [Skill]), rhs: (name: String, skills: [Skill])) in
-            if lhs.skills.first?.sectionOrder != rhs.skills.first?.sectionOrder {
-                return (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
-            }
-            return lhs.name < rhs.name
-        }
     }
 
     var body: some View {
@@ -261,6 +244,14 @@ struct AddPracticeSessionView: View {
                 initializeAttendanceStatuses()
                 scoringEngine.scoreRoutine(for: team)
             }
+            .alert("Error", isPresented: $showingErrorAlert) {
+                Button("OK") {
+                    errorMessage = nil
+                    showingErrorAlert = false
+                }
+            } message: {
+                Text(errorMessage ?? "")
+            }
         }
     }
     
@@ -273,9 +264,6 @@ struct AddPracticeSessionView: View {
             VStack(spacing: 16) {
                 DatePicker("Date", selection: $sessionDate, displayedComponents: [.date])
                     .datePickerStyle(.compact)
-                
-
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
             }
         }
         .padding(20)
@@ -325,10 +313,10 @@ struct AddPracticeSessionView: View {
                                 .font(.caption)
                                 .padding(.vertical, 2)
                         }
-                            .font(.body)
-                            .padding()
-                            .background(Color.blue.opacity(0.1))
-                            .cornerRadius(8)
+                        .font(.body)
+                        .padding()
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(8)
                     }
                 }
             }
@@ -373,8 +361,7 @@ struct AddPracticeSessionView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .onChange(of: selectedMistakeType) { oldValue, newValue in
                         // Reset skill and athlete selections when mistake type changes
-                        selectedSkillForMistake = nil
-                        selectedAthleteForMistake = nil
+                        resetMistakeSelections()
                     }
                 }
                 
@@ -526,7 +513,6 @@ struct AddPracticeSessionView: View {
                             status: attendanceStatuses[athlete.objectID] ?? .present,
                             onStatusChange: { newStatus in
                                 attendanceStatuses[athlete.objectID] = newStatus
-                                setupSkillPerformances()
                             }
                         )
                     }
@@ -540,31 +526,6 @@ struct AddPracticeSessionView: View {
         )
     }
 
-    private func setupSkillPerformances() {
-        guard let routine = routine else { return }
-        let skills = Array(routine.skills as? Set<Skill> ?? [])
-        let existing = Dictionary(uniqueKeysWithValues: skillPerformances.map { ($0.skill.objectID, $0) })
-
-        let attemptedSkills = skills
-            .filter { shouldAttemptSkill($0) }
-            .sorted { lhs, rhs in
-                if lhs.sectionOrder != rhs.sectionOrder {
-                    return lhs.sectionOrder < rhs.sectionOrder
-                }
-                return (lhs.name ?? "") < (rhs.name ?? "")
-            }
-
-        skillPerformances = attemptedSkills.map { skill in
-            existing[skill.objectID] ?? SkillPerformanceData(skill: skill)
-        }
-    }
-
-    private func updateSkillPerformance(_ updatedPerformance: SkillPerformanceData) {
-        if let index = skillPerformances.firstIndex(where: { $0.skill.objectID == updatedPerformance.skill.objectID }) {
-            skillPerformances[index] = updatedPerformance
-        }
-    }
-
     private func initializeAttendanceStatuses() {
         var updated: [NSManagedObjectID: AttendanceStatus] = attendanceStatuses
         for athlete in teamAthletes {
@@ -573,79 +534,13 @@ struct AddPracticeSessionView: View {
             }
         }
         attendanceStatuses = updated
-        setupSkillPerformances()
     }
 
-    private func shouldAttemptSkill(_ skill: Skill) -> Bool {
-        // First validate the skill is safe to access
-        guard CoreDataSafetyUtils.isValidObject(skill) else {
-            print("Warning: Invalid Skill object in shouldAttemptSkill")
-            return false
-        }
-        
-        // Safely get assigned athletes
-        if let athletesSet = CoreDataSafetyUtils.safeAccessRelationship({
-            return skill.athletes as? Set<Athlete>
-        }), let unwrappedAthletesSet = athletesSet, !unwrappedAthletesSet.isEmpty {
-            let assignedAthletes = Array(unwrappedAthletesSet)
-            return assignedAthletes.allSatisfy { athlete in
-                CoreDataSafetyUtils.isValidObject(athlete) &&
-                (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
-            }
-        }
-
-        // Safely get stunt group athletes
-        if let stuntGroups = CoreDataSafetyUtils.safeAccessRelationship({
-            return skill.stuntGroups as? Set<StuntGroup>
-        }), let unwrappedStuntGroups = stuntGroups, !unwrappedStuntGroups.isEmpty {
-            for stuntGroup in unwrappedStuntGroups {
-                let groupAthletes = stuntGroupMembers(stuntGroup)
-                if !groupAthletes.isEmpty {
-                    let allAvailable = groupAthletes.allSatisfy { athlete in
-                        CoreDataSafetyUtils.isValidObject(athlete) &&
-                        (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
-                    }
-                    if !allAvailable { return false }
-                }
-            }
-        }
-
-        return !presentAthletes.isEmpty
-    }
-
-    private func stuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
-        var athletes: [Athlete] = []
-        
-        // First validate the stunt group is safe to access
-        guard CoreDataSafetyUtils.isValidObject(stuntGroup) else {
-            print("Warning: Invalid StuntGroup object")
-            return athletes
-        }
-        
-        // Safely extract athletes from stunt group relationships
-        let relationshipNames = ["flyer", "mainBase", "sideBase", "frontSpot", "spotter"]
-        
-        for relationshipName in relationshipNames {
-            // Use safe access with error handling
-            let value = CoreDataSafetyUtils.safeAccessRelationship {
-                return stuntGroup.value(forKey: relationshipName)
-            }
-            
-            // Check if it's an Athlete object
-            if let athlete = value as? Athlete {
-                // Validate the athlete object is safe to use
-                if CoreDataSafetyUtils.isValidObject(athlete) {
-                    athletes.append(athlete)
-                } else {
-                    print("Warning: Invalid Athlete object for \(relationshipName)")
-                }
-            } else if value != nil {
-                print("Warning: Expected Athlete object but got \(type(of: value!)) for \(relationshipName)")
-            }
-            // nil values are fine, no warning needed
-        }
-
-        return athletes
+    /// Reset all mistake selection states to nil
+    private func resetMistakeSelections() {
+        selectedSkillForMistake = nil
+        selectedMistakeType = nil
+        selectedAthleteForMistake = nil
     }
 
     private func addMistake() {
@@ -661,29 +556,13 @@ struct AddPracticeSessionView: View {
         reportedMistakes.append(mistake)
         
         // Reset selections for next mistake
-        selectedSkillForMistake = nil
-        selectedMistakeType = nil
-        selectedAthleteForMistake = nil
-        
-        // Update skill performances
-        updateSkillPerformancesFromMistakes()
+        resetMistakeSelections()
     }
     
     private func removeMistake(_ mistake: MistakeReport) {
         reportedMistakes.removeAll { $0.id == mistake.id }
-        updateSkillPerformancesFromMistakes()
     }
     
-    private func updateSkillPerformancesFromMistakes() {
-        // Convert mistakes to skill performances
-        skillPerformances = reportedMistakes.map { mistake in
-            var performance = SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete)
-            performance.status = mistake.mistakeType
-            performance.deduction = mistake.deduction
-            performance.notes = ""
-            return performance
-        }
-    }
     
     private func saveSession() {
         guard routine != nil else { return }
@@ -692,16 +571,32 @@ struct AddPracticeSessionView: View {
         errorMessage = nil
         
         Task {
-            await viewModel.createSession(
-                for: team,
-                context: viewContext,
-                sessionDate: sessionDate,
-                skillPerformances: skillPerformances
-            )
-            
-            await MainActor.run {
-                isLoading = false
-                dismiss()
+            do {
+                await viewModel.createSession(
+                    for: team,
+                    context: viewContext,
+                    sessionDate: sessionDate,
+                    skillPerformances: reportedMistakes.map { mistake in
+                        SkillPerformanceData(
+                            skill: mistake.skill,
+                            athlete: mistake.athlete,
+                            status: mistake.mistakeType,
+                            deduction: mistake.deduction,
+                            notes: ""
+                        )
+                    }
+                )
+                
+                await MainActor.run {
+                    isLoading = false
+                    dismiss()
+                }
+            } catch {
+                await MainActor.run {
+                    isLoading = false
+                    errorMessage = "Failed to save practice session: \(error.localizedDescription)"
+                    showingErrorAlert = true
+                }
             }
         }
     }
@@ -709,128 +604,7 @@ struct AddPracticeSessionView: View {
 
 // MARK: - Supporting Views
 
-struct SkillPerformanceRow: View {
-    let skill: Skill
-    let performance: SkillPerformanceData?
-    let athletes: [Athlete]
-    let onUpdate: (SkillPerformanceData) -> Void
-    
-    @State private var localStatus: PerformanceStatus
-    @State private var localDeduction: Double
-    @State private var localNotes: String
-    @State private var localAthlete: Athlete?
-    
-    init(skill: Skill, performance: SkillPerformanceData?, athletes: [Athlete], onUpdate: @escaping (SkillPerformanceData) -> Void) {
-        self.skill = skill
-        self.performance = performance
-        self.athletes = athletes
-        self.onUpdate = onUpdate
-        self._localStatus = State(initialValue: performance?.status ?? .hit)
-        self._localDeduction = State(initialValue: performance?.deduction ?? 0.0)
-        self._localNotes = State(initialValue: performance?.notes ?? "")
-        self._localAthlete = State(initialValue: performance?.athlete)
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(skill.name ?? "Unknown Skill")
-                        .font(.body)
-                        .fontWeight(.medium)
-                    
-                    Text(skill.difficulty ?? "Unknown Difficulty")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-                
-                // Status buttons
-                HStack(spacing: 8) {
-                    ForEach(PerformanceStatus.allCases, id: \.self) { status in
-                        Button(action: {
-                            localStatus = status
-                            updatePerformance()
-                        }) {
-                            Text(status.rawValue)
-                                .font(.caption)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(localStatus == status ? status.color : Color.gray.opacity(0.2))
-                                )
-                                .foregroundColor(localStatus == status ? .white : .primary)
-                        }
-                    }
-                }
-            }
-            
-            // Athlete selection (only show for non-hit statuses)
-            if localStatus != .hit {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Athlete:")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        
-                        Picker("Select Athlete", selection: $localAthlete) {
-                            Text("Team").tag(nil as Athlete?)
-                            ForEach(athletes, id: \.self) { athlete in
-                                Text(AthleteNameFormatter.displayName(for: athlete, among: athletes)).tag(athlete as Athlete?)
-                            }
-                        }
-                        .pickerStyle(MenuPickerStyle())
-                        .onChange(of: localAthlete) {
-                            updatePerformance()
-                        }
-                        
-                        Spacer()
-                    }
-                }
-                .padding(.top, 4)
-            }
-            
-            // Deduction and notes for non-hit statuses
-            if localStatus != .hit {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Deduction:")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        
-                        TextField("0.0", value: $localDeduction, format: .number)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .frame(width: 60)
-                            .onChange(of: localDeduction) {
-                                updatePerformance()
-                            }
-                        
-                        Spacer()
-                    }
-                    
-                    TextField("Notes (optional)", text: $localNotes)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .onChange(of: localNotes) {
-                            updatePerformance()
-                        }
-                }
-                .padding(.top, 4)
-            }
-        }
-        .padding(.vertical, 4)
-    }
-    
-    private func updatePerformance() {
-        var updatedPerformance = SkillPerformanceData(skill: skill, athlete: localAthlete)
-        updatedPerformance.status = localStatus
-        updatedPerformance.deduction = localDeduction
-        updatedPerformance.notes = localNotes
-        onUpdate(updatedPerformance)
-    }
-}
-
+/// A view that displays an athlete's attendance status with a segmented control
 struct AttendanceRow: View {
     let athlete: Athlete
     let status: AttendanceStatus
@@ -864,6 +638,7 @@ struct AttendanceRow: View {
     }
 }
 
+/// A view that displays a reported mistake with details and removal option
 struct MistakeRow: View {
     let mistake: MistakeReport
     let onRemove: () -> Void

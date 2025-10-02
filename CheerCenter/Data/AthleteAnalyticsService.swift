@@ -1,6 +1,5 @@
 import CoreData
 import Foundation
-import SwiftUI
 
 // MARK: - Athlete Performance Profile
 
@@ -16,11 +15,12 @@ struct AthletePerformanceProfile: Identifiable {
     
     /// Overall athlete rating (0-100)
     var overallRating: Double {
-        let hitRateScore = performanceStats.overallHitRate * 30
-        let consistencyScore = performanceStats.consistency * 25
-        let workloadScore = min(Double(workload.totalSkills) / 10.0, 1.0) * 20
-        let improvementScore = trendsData.improvementTrend * 25
-        return hitRateScore + consistencyScore + workloadScore + improvementScore
+        return AthleteAnalyticsService.calculateOverallRating(
+            hitRate: performanceStats.overallHitRate,
+            consistency: performanceStats.consistency,
+            totalSkills: workload.totalSkills,
+            improvementTrend: trendsData.improvementTrend
+        )
     }
 }
 
@@ -49,6 +49,23 @@ struct AthleteWorkload {
     
     /// Primary role based on skill distribution
     var primaryRole: AthleteRole {
+        return AthleteRole.determinePrimaryRole(
+            stuntSkills: stuntSkills,
+            tumblingPasses: tumblingPasses,
+            jumpSkills: jumpSkills
+        )
+    }
+}
+
+enum AthleteRole: String, CaseIterable {
+    case stuntSpecialist = "Stunt Specialist"
+    case tumblingSpecialist = "Tumbling Specialist"
+    case jumpSpecialist = "Jump Specialist"
+    case allAround = "All-Around"
+    case pyramidSpecialist = "Pyramid Specialist"
+    
+    /// Determine primary role based on skill distribution
+    static func determinePrimaryRole(stuntSkills: Int, tumblingPasses: Int, jumpSkills: Int) -> AthleteRole {
         if stuntSkills > max(tumblingPasses, jumpSkills) && stuntSkills > 0 {
             return .stuntSpecialist
         } else if tumblingPasses > max(stuntSkills, jumpSkills) && tumblingPasses > 0 {
@@ -59,14 +76,6 @@ struct AthleteWorkload {
             return .allAround
         }
     }
-}
-
-enum AthleteRole: String, CaseIterable {
-    case stuntSpecialist = "Stunt Specialist"
-    case tumblingSpecialist = "Tumbling Specialist"
-    case jumpSpecialist = "Jump Specialist"
-    case allAround = "All-Around"
-    case pyramidSpecialist = "Pyramid Specialist"
 }
 
 // MARK: - Performance Statistics
@@ -172,12 +181,24 @@ enum SkillStatus: String, CaseIterable {
     case developing = "Developing"
     case struggling = "Struggling"
     
+    var colorName: String {
+        switch self {
+        case .mastered: return "green"
+        case .proficient: return "blue"
+        case .developing: return "orange"
+        case .struggling: return "red"
+        }
+    }
+    
+    /// Provides color mappings for skill status levels using the app's semantic color system.
+    /// Colors are mapped to convey performance levels: success (green) for mastered skills,
+    /// info (blue) for proficient skills, warning (orange) for developing skills, and error (red) for struggling skills.
     var color: Color {
         switch self {
-        case .mastered: return .green
-        case .proficient: return .blue
-        case .developing: return .orange
-        case .struggling: return .red
+        case .mastered: return AppColors.success
+        case .proficient: return AppColors.info
+        case .developing: return AppColors.warning
+        case .struggling: return AppColors.error
         }
     }
 }
@@ -228,12 +249,38 @@ enum JumpType: String, CaseIterable {
     case individual = "Individual"
     case connected = "Connected Sequence"
     case formation = "Formation"
+    
+    /// Determine jump type based on skill name analysis
+    static func determineJumpType(from skillName: String) -> JumpType {
+        let lowercased = skillName.lowercased()
+        if lowercased.contains("sequence") || lowercased.contains("connected") {
+            return .connected
+        } else if lowercased.contains("formation") {
+            return .formation
+        } else {
+            return .individual
+        }
+    }
 }
 
 enum PositionImportance: String, CaseIterable {
     case critical = "Critical"
     case important = "Important"
     case supporting = "Supporting"
+    
+    /// Determine position importance based on role and section
+    static func determineImportance(for role: StuntRole, in section: String) -> PositionImportance {
+        switch role {
+        case .flyer:
+            return .critical
+        case .mainBase:
+            return .important
+        case .sideBase, .frontSpot:
+            return .important
+        case .spotter:
+            return .supporting
+        }
+    }
 }
 
 // MARK: - Trends and Analytics
@@ -268,13 +315,27 @@ enum RecentFormStatus: String, CaseIterable {
     case concerningDecline = "Concerning Decline"
     case needsImprovement = "Needs Improvement"
     
+    var colorName: String {
+        switch self {
+        case .excellent: return "green"
+        case .good: return "blue"
+        case .average: return "orange"
+        case .concerningDecline: return "red"
+        case .needsImprovement: return "purple"
+        }
+    }
+    
+    /// Provides color mappings for recent form status using the app's semantic color system.
+    /// Colors follow the same semantic pattern: success (green) for excellent performance,
+    /// info (blue) for good performance, warning (orange) for average/needs improvement,
+    /// and error (red) for concerning decline.
     var color: Color {
         switch self {
-        case .excellent: return .green
-        case .good: return .blue
-        case .average: return .orange
-        case .concerningDecline: return .red
-        case .needsImprovement: return .purple
+        case .excellent: return AppColors.success
+        case .good: return AppColors.info
+        case .average: return AppColors.warning
+        case .concerningDecline: return AppColors.error
+        case .needsImprovement: return AppColors.warning
         }
     }
 }
@@ -308,20 +369,12 @@ struct AthleteCompetitiveMetrics {
     
     /// MVP probability based on comprehensive metrics
     var mvpProbability: Double {
-        let performanceWeight = 0.4
-        let consistencyWeight = 0.3
-        let workloadWeight = 0.2
-        let leadershipWeight = 0.1
-        
-        let performanceScore = min(bestHitRateInSession * 100, 100) / 100
-        let consistencyScore = min(100 - Double(teamRankConsistency * 10), 100) / 100
-        let workloadScore = min(Double(seasonAttempts) / 500, 1.0)
-        let leadershipNorm = leadershipScore / 100
-        
-        return (performanceScore * performanceWeight) + 
-               (consistencyScore * consistencyWeight) + 
-               (workloadScore * workloadWeight) + 
-               (leadershipNorm * leadershipWeight)
+        return AthleteAnalyticsService.calculateMVPProbability(
+            bestHitRate: bestHitRateInSession,
+            teamRankConsistency: teamRankConsistency,
+            seasonAttempts: seasonAttempts,
+            leadershipScore: leadershipScore
+        )
     }
 }
 
@@ -365,11 +418,13 @@ class AthleteAnalyticsService: ObservableObject {
                             throw NSError(domain: "Analytics", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to resolve athlete context"])
                         }
                         
-                        let workload = self.calculateWorkload(for: athleteInContext)
-                        let performanceStats = self.calculatePerformanceStats(for: athleteInContext)
-                        let skillBreakdown = self.calculateSkillBreakdown(for: athleteInContext)
-                        let trendsData = self.calculateTrendsData(for: athleteInContext)
-                        let competitiveMetrics = self.calculateCompetitiveMetrics(for: athleteInContext, team: teamInContext)
+                        // Create a local analytics service instance to avoid retain cycles
+                        let localService = AthleteAnalyticsService(context: backgroundContext)
+                        let workload = localService.calculateWorkload(for: athleteInContext)
+                        let performanceStats = localService.calculatePerformanceStats(for: athleteInContext)
+                        let skillBreakdown = localService.calculateSkillBreakdown(for: athleteInContext)
+                        let trendsData = localService.calculateTrendsData(for: athleteInContext)
+                        let competitiveMetrics = localService.calculateCompetitiveMetrics(for: athleteInContext, team: teamInContext)
                         
                         return AthletePerformanceProfile(
                             athlete: athleteInContext,
@@ -426,7 +481,7 @@ class AthleteAnalyticsService: ObservableObject {
             let sectionName = skill.sectionName ?? "Unknown"
             
             // Categorize skills based on type
-            if isStuntSkill(skillName) {
+            if Self.isStuntSkill(skillName) {
                 // For stunt skills: count stunt group instances (1 group = 1 skill instance)
                 if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
                     stuntCount += stuntGroups.count
@@ -440,34 +495,34 @@ class AthleteAnalyticsService: ObservableObject {
                         ))
                     }
                 }
-            } else if isTumblingSkill(skillName) {
+            } else if Self.isTumblingSkill(skillName) {
                 // For individual skills: 1 athlete = 1 skill instance
                 tumblingCount += 1
-                let passType: PassType = isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
+                let passType: PassType = Self.isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
                 passes.append(PassAssignment(
                     passName: skillName,
                     passType: passType,
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if isJumpSkill(skillName) {
+            } else if Self.isJumpSkill(skillName) {
                 // For individual skills: 1 athlete = 1 skill instance
                 jumpCount += 1
                 jumps.append(JumpAssignment(
                     jumpName: skillName,
-                    jumpType: .individual, // Could be enhanced to detect sequences
+                    jumpType: JumpType.determineJumpType(from: skillName),
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if isPyramidSkill(sectionName) {
+            } else if Self.isPyramidSkill(sectionName) {
                 // For individual skills: 1 athlete = 1 skill instance
                 pyramidCount += 1
                 positions.append(PositionAssignment(
                     positionName: skillName,
                     section: sectionName,
-                    importance: .important
+                    importance: PositionImportance.determineImportance(for: .spotter, in: sectionName)
                 ))
-            } else if isTossSkill(skillName) {
+            } else if Self.isTossSkill(skillName) {
                 // For toss skills: count stunt group instances (1 group = 1 skill instance)
                 if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
                     tossCount += stuntGroups.count
@@ -480,11 +535,11 @@ class AthleteAnalyticsService: ObservableObject {
         if CoreDataSafetyUtils.isValidObject(athlete) {
             if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsFlyer) {
                 for group in stuntGroups {
-                    positions.append(PositionAssignment(
-                        positionName: "Flyer - \(group.name ?? "Unknown")",
-                        section: "Stunts",
-                        importance: .critical
-                    ))
+                positions.append(PositionAssignment(
+                    positionName: "Flyer - \(group.name ?? "Unknown")",
+                    section: "Stunts",
+                    importance: PositionImportance.determineImportance(for: .flyer, in: "Stunts")
+                ))
                 }
             }
         }
@@ -514,16 +569,14 @@ class AthleteAnalyticsService: ObservableObject {
         let majorFaults = performances.filter { $0.statusValue.isMajorFault }.count
         let minorFaults = totalAttempts - hits - majorFaults
         
-        // Category-specific calculations
-        let stuntPerformances = performances.filter { isStuntSkill($0.displaySkillName) }
-        let tumblingPerformances = performances.filter { isTumblingSkill($0.displaySkillName) }
-        let jumpPerformances = performances.filter { isJumpSkill($0.displaySkillName) }
-        let pyramidPerformances = performances.filter { isPyramidSkill($0.skill?.sectionName ?? "") }
+        // Category-specific calculations with optimized skill counting
+        let skillCounts = calculateSkillCounts(for: athlete)
+        let categorizedPerformances = categorizePerformances(performances)
         
-        let stuntStats = calculateCategoryStats(stuntPerformances, skillCount: athlete.skills?.allObjects.filter { isStuntSkill(($0 as? Skill)?.name ?? "") }.count ?? 0)
-        let tumblingStats = calculateCategoryStats(tumblingPerformances, skillCount: athlete.skills?.allObjects.filter { isTumblingSkill(($0 as? Skill)?.name ?? "") }.count ?? 0)
-        let jumpStats = calculateCategoryStats(jumpPerformances, skillCount: athlete.skills?.allObjects.filter { isJumpSkill(($0 as? Skill)?.name ?? "") }.count ?? 0)
-        let pyramidStats = calculateCategoryStats(pyramidPerformances, skillCount: athlete.skills?.allObjects.filter { isPyramidSkill(($0 as? Skill)?.sectionName ?? "") }.count ?? 0)
+        let stuntStats = calculateCategoryStats(categorizedPerformances.stunt, skillCount: skillCounts.stunt)
+        let tumblingStats = calculateCategoryStats(categorizedPerformances.tumbling, skillCount: skillCounts.tumbling)
+        let jumpStats = calculateCategoryStats(categorizedPerformances.jump, skillCount: skillCounts.jump)
+        let pyramidStats = calculateCategoryStats(categorizedPerformances.pyramid, skillCount: skillCounts.pyramid)
         
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
         let avgDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
@@ -564,9 +617,9 @@ class AthleteAnalyticsService: ObservableObject {
         // Group performances by skill
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
         
-        let stuntBreakdown = createSkillDetails(from: groupedPerformances, filter: { isStuntSkill($0) })
-        let tumblingBreakdown = createSkillDetails(from: groupedPerformances, filter: { isTumblingSkill($0) })
-        let jumpBreakdown = createSkillDetails(from: groupedPerformances, filter: { isJumpSkill($0) })
+        let stuntBreakdown = createSkillDetails(from: groupedPerformances, filter: { Self.isStuntSkill($0) })
+        let tumblingBreakdown = createSkillDetails(from: groupedPerformances, filter: { Self.isTumblingSkill($0) })
+        let jumpBreakdown = createSkillDetails(from: groupedPerformances, filter: { Self.isJumpSkill($0) })
         let pyramidBreakdown = createSkillDetails(from: groupedPerformances, filter: { skillName in
             // For pyramid, check if any performance has a pyramid section
             return groupedPerformances[skillName]?.first?.skill?.sectionName?.lowercased().contains("pyramid") ?? false
@@ -658,7 +711,7 @@ class AthleteAnalyticsService: ObservableObject {
             seasonAttempts: seasonAttempts,
             seasonHits: seasonHits,
             seasonDeductions: seasonDeductions,
-            seasonsPlayed: 1, // Would track actual seasons
+            seasonsPlayed: calculateSeasonsPlayed(for: athlete),
             bestHitRateInSession: bestSessionHitRate,
             mostAttemptsInSession: mostAttemptsInSession,
             longestHitStreak: longestHitStreak,
@@ -675,28 +728,54 @@ class AthleteAnalyticsService: ObservableObject {
     
     // MARK: - Helper Methods
     
-    nonisolated private func isStuntSkill(_ skillName: String) -> Bool {
-        // Use existing official skills data for accurate categorization
+    // MARK: - Static Utility Methods
+    
+    static func calculateOverallRating(hitRate: Double, consistency: Double, totalSkills: Int, improvementTrend: Double) -> Double {
+        let hitRateScore = hitRate * 30
+        let consistencyScore = consistency * 25
+        let workloadScore = min(Double(totalSkills) / 10.0, 1.0) * 20
+        let improvementScore = improvementTrend * 25
+        return hitRateScore + consistencyScore + workloadScore + improvementScore
+    }
+    
+    static func calculateMVPProbability(bestHitRate: Double, teamRankConsistency: Int, seasonAttempts: Int, leadershipScore: Double) -> Double {
+        let performanceWeight = 0.4
+        let consistencyWeight = 0.3
+        let workloadWeight = 0.2
+        let leadershipWeight = 0.1
+        
+        let performanceScore = min(bestHitRate * 100, 100) / 100
+        let consistencyScore = min(100 - Double(teamRankConsistency * 10), 100) / 100
+        let workloadScore = min(Double(seasonAttempts) / 500, 1.0)
+        let leadershipNorm = leadershipScore / 100
+        
+        return (performanceScore * performanceWeight) + 
+               (consistencyScore * consistencyWeight) + 
+               (workloadScore * workloadWeight) + 
+               (leadershipNorm * leadershipWeight)
+    }
+    
+    static func isStuntSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isStuntSkill(skillName)
     }
     
-    nonisolated private func isTumblingSkill(_ skillName: String) -> Bool {
+    static func isTumblingSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isTumblingSkill(skillName)
     }
     
-    nonisolated private func isRunningTumbling(_ skillName: String) -> Bool {
+    static func isRunningTumbling(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isRunningTumblingSkill(skillName)
     }
     
-    nonisolated private func isJumpSkill(_ skillName: String) -> Bool {
+    static func isJumpSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isJumpSkill(skillName)
     }
     
-    nonisolated private func isTossSkill(_ skillName: String) -> Bool {
+    static func isTossSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isTossSkill(skillName)
     }
     
-    nonisolated private func isPyramidSkill(_ sectionName: String) -> Bool {
+    static func isPyramidSkill(_ sectionName: String) -> Bool {
         return sectionName.lowercased().contains("pyramid")
     }
     
@@ -725,14 +804,20 @@ class AthleteAnalyticsService: ObservableObject {
     
     nonisolated private func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
         // Calculate consistency based on variance in hit rates across sessions
-        let sessionHitRates = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
-            .values.map { sessionPerfs in
-                let hits = sessionPerfs.filter { $0.statusValue.isHit }.count
-                return sessionPerfs.count > 0 ? Double(hits) / Double(sessionPerfs.count) : 0
-            }
+        let sessionGroups = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        
+        guard sessionGroups.count > 1 else { return 1.0 }
+        
+        // Pre-calculate hit rates for all sessions
+        let sessionHitRates = sessionGroups.values.compactMap { sessionPerfs -> Double? in
+            guard !sessionPerfs.isEmpty else { return nil }
+            let hits = sessionPerfs.reduce(0) { count, perf in count + (perf.statusValue.isHit ? 1 : 0) }
+            return Double(hits) / Double(sessionPerfs.count)
+        }
         
         guard sessionHitRates.count > 1 else { return 1.0 }
         
+        // Calculate variance more efficiently
         let mean = sessionHitRates.reduce(0, +) / Double(sessionHitRates.count)
         let variance = sessionHitRates.reduce(0) { $0 + pow($1 - mean, 2) } / Double(sessionHitRates.count)
         let standardDeviation = sqrt(variance)
@@ -773,8 +858,12 @@ class AthleteAnalyticsService: ObservableObject {
         let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
             guard !perfs.isEmpty else { return nil }
             let hitRate = Double(perfs.filter { $0.statusValue.isHit }.count) / Double(perfs.count)
-            let sessionIndex = Double(sortedPerformances.firstIndex { $0.session?.date == date } ?? 0)
-            return (x: sessionIndex, y: hitRate)
+            
+            // Safely calculate session index with proper error handling
+            guard let sessionIndex = sortedPerformances.firstIndex(where: { $0.session?.date == date }) else {
+                return nil
+            }
+            return (x: Double(sessionIndex), y: hitRate)
         }.sorted { $0.x < $1.x }
         
         guard sessionData.count >= 2 else { return 0.0 }
@@ -795,12 +884,20 @@ class AthleteAnalyticsService: ObservableObject {
     nonisolated private func createEmptyPerformanceStats() -> AthletePerformanceStats {
         let emptyCategory = CategoryPerformanceStats(attempts: 0, hits: 0, deductions: 0, skillsInCategory: 0)
         return AthletePerformanceStats(
-            totalAttempts: 0, totalHits: 0, totalDeductions: 0,
-            majorFaults: 0, minorFaults: 0,
-            stuntStats: emptyCategory, tumblingStats: emptyCategory,
-            jumpStats: emptyCategory, pyramidStats: emptyCategory,
-            overallHitRate: 0, averageDeduction: 0,
-            consistency: 0, clutchFactor: 0, improvementRate: 0
+            totalAttempts: 0,
+            totalHits: 0,
+            totalDeductions: 0,
+            majorFaults: 0,
+            minorFaults: 0,
+            stuntStats: emptyCategory,
+            tumblingStats: emptyCategory,
+            jumpStats: emptyCategory,
+            pyramidStats: emptyCategory,
+            overallHitRate: 0,
+            averageDeduction: 0,
+            consistency: 0,
+            clutchFactor: 0,
+            improvementRate: 0
         )
     }
     
@@ -829,10 +926,10 @@ class AthleteAnalyticsService: ObservableObject {
     }
     
     nonisolated private func determineSkillType(_ skillName: String) -> String {
-        if isStuntSkill(skillName) { return "Stunt" }
-        if isTumblingSkill(skillName) { return "Tumbling" }
-        if isJumpSkill(skillName) { return "Jump" }
-        if isTossSkill(skillName) { return "Toss" }
+        if Self.isStuntSkill(skillName) { return "Stunt" }
+        if Self.isTumblingSkill(skillName) { return "Tumbling" }
+        if Self.isJumpSkill(skillName) { return "Jump" }
+        if Self.isTossSkill(skillName) { return "Toss" }
         return "Other"
     }
     
@@ -906,11 +1003,21 @@ class AthleteAnalyticsService: ObservableObject {
     
     nonisolated private func createEmptyCompetitiveMetrics() -> AthleteCompetitiveMetrics {
         return AthleteCompetitiveMetrics(
-            seasonAttempts: 0, seasonHits: 0, seasonDeductions: 0, seasonsPlayed: 0,
-            bestHitRateInSession: 0, mostAttemptsInSession: 0, longestHitStreak: 0,
-            bestPerformanceDate: nil, teamRankHitRate: 1, teamRankConsistency: 1,
-            teamRankWorkload: 1, valorRating: 0, clutchRating: 0,
-            versatilityScore: 0, leadershipScore: 0
+            seasonAttempts: 0,
+            seasonHits: 0,
+            seasonDeductions: 0,
+            seasonsPlayed: 0,
+            bestHitRateInSession: 0,
+            mostAttemptsInSession: 0,
+            longestHitStreak: 0,
+            bestPerformanceDate: nil,
+            teamRankHitRate: 1,
+            teamRankConsistency: 1,
+            teamRankWorkload: 1,
+            valorRating: 0,
+            clutchRating: 0,
+            versatilityScore: 0,
+            leadershipScore: 0
         )
     }
     
@@ -978,12 +1085,66 @@ class AthleteAnalyticsService: ObservableObject {
         return min(score, 100.0)
     }
     
-    // MARK: - Additional Helper Methods
+    // MARK: - Helper Methods
+    
+    nonisolated private func calculateSkillCounts(for athlete: Athlete) -> (stunt: Int, tumbling: Int, jump: Int, pyramid: Int) {
+        guard let skills = athlete.skills as? Set<Skill> else {
+            return (stunt: 0, tumbling: 0, jump: 0, pyramid: 0)
+        }
+        
+        var stuntCount = 0
+        var tumblingCount = 0
+        var jumpCount = 0
+        var pyramidCount = 0
+        
+        for skill in skills {
+            guard CoreDataSafetyUtils.isValidObject(skill) else { continue }
+            let skillName = skill.name ?? ""
+            let sectionName = skill.sectionName ?? ""
+            
+            if Self.isStuntSkill(skillName) {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
+                    stuntCount += stuntGroups.count
+                }
+            } else if Self.isTumblingSkill(skillName) {
+                tumblingCount += 1
+            } else if Self.isJumpSkill(skillName) {
+                jumpCount += 1
+            } else if Self.isPyramidSkill(sectionName) {
+                pyramidCount += 1
+            }
+        }
+        
+        return (stunt: stuntCount, tumbling: tumblingCount, jump: jumpCount, pyramid: pyramidCount)
+    }
+    
+    nonisolated private func categorizePerformances(_ performances: Set<SkillPerformance>) -> (stunt: Set<SkillPerformance>, tumbling: Set<SkillPerformance>, jump: Set<SkillPerformance>, pyramid: Set<SkillPerformance>) {
+        var stunt: Set<SkillPerformance> = []
+        var tumbling: Set<SkillPerformance> = []
+        var jump: Set<SkillPerformance> = []
+        var pyramid: Set<SkillPerformance> = []
+        
+        for performance in performances {
+            let skillName = performance.displaySkillName
+            let sectionName = performance.skill?.sectionName ?? ""
+            
+            if Self.isStuntSkill(skillName) {
+                stunt.insert(performance)
+            } else if Self.isTumblingSkill(skillName) {
+                tumbling.insert(performance)
+            } else if Self.isJumpSkill(skillName) {
+                jump.insert(performance)
+            } else if Self.isPyramidSkill(sectionName) {
+                pyramid.insert(performance)
+            }
+        }
+        
+        return (stunt: stunt, tumbling: tumbling, jump: jump, pyramid: pyramid)
+    }
     
     nonisolated private func calculateTeamRanking(for athlete: Athlete, team: Team, metric: RankingMetric) -> Int {
         guard let allAthletes = team.athletes as? Set<Athlete>, allAthletes.count > 1 else { return 1 }
         
-        _ = getMetricValue(for: athlete, metric: metric)
         let sortedAthletes = allAthletes.sorted { a, b in
             getMetricValue(for: a, metric: metric) > getMetricValue(for: b, metric: metric)
         }
@@ -1004,6 +1165,22 @@ class AthleteAnalyticsService: ObservableObject {
             guard let skills = athlete.skills as? Set<Skill> else { return 0 }
             return Double(skills.count)
         }
+    }
+    
+    nonisolated private func calculateSeasonsPlayed(for athlete: Athlete) -> Int {
+        // Calculate seasons based on performance data
+        guard let performances = athlete.performances as? Set<SkillPerformance> else { return 1 }
+        
+        let sessionDates = Set(performances.compactMap { $0.session?.date })
+        let sortedDates = sessionDates.sorted()
+        
+        guard !sortedDates.isEmpty else { return 1 }
+        
+        // Simple heuristic: if performances span more than 6 months, count as multiple seasons
+        let timeSpan = sortedDates.last!.timeIntervalSince(sortedDates.first!)
+        let monthsSpan = timeSpan / (30 * 24 * 60 * 60) // Approximate months
+        
+        return max(1, Int(monthsSpan / 6) + 1)
     }
     
     nonisolated private func calculateSkillImprovementTrend(skillPerformances: [SkillPerformance]) -> Double {

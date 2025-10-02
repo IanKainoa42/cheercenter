@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreData
-import Foundation
 
 struct PracticeSessionDetailView: View {
     @ObservedObject var session: PracticeSession
@@ -221,24 +220,12 @@ struct PracticeSessionDetailView: View {
             }
             .sheet(isPresented: $showingAssignmentSheet) {
                 if let skill = selectedSkillForAssignment {
-                    NavigationStack {
-                        // SkillAssignmentView(skill: skill)
-                        Text("Skill Assignment temporarily disabled")
-                            .environmentObject(SkillViewModel())
-                            .environmentObject(StuntGroupViewModel())
-                    }
+                    SkillAssignmentView(skill: skill)
+                        .environmentObject(SkillViewModel())
+                        .environmentObject(StuntGroupViewModel())
                 } else {
                     Text("No skill selected")
                         .padding()
-                }
-            }
-            .onChange(of: showingAssignmentSheet) { oldValue, newValue in
-                if newValue {
-                    if selectedSkillForAssignment != nil {
-                        // Sheet opening with skill
-                    } else {
-                        // Sheet opening but selectedSkillForAssignment is nil
-                    }
                 }
             }
         }
@@ -424,14 +411,10 @@ struct PracticeSessionDetailView: View {
         do {
             try viewContext.save()
         } catch {
-            // Failed to save practice session detail: \(error)
+            print("Failed to save practice session detail: \(error)")
         }
     }
 
-    private var hitRateString: String {
-        let percentage = totals.hitRate * 100
-        return percentage.formatted(.number.precision(.fractionLength(0...1))) + "%"
-    }
 }
 
 private struct PerformanceKey: Hashable {

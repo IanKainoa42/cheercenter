@@ -75,6 +75,13 @@ struct EditStuntGroupView: View {
     
     /// Validates that all required fields are filled and no duplicates exist
     private var isFormValid: Bool {
+        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
+            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
+            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
+            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
+            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
+        )
         return StuntGroupValidationUtils.isFormValid(
             selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
             selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
@@ -86,12 +93,15 @@ struct EditStuntGroupView: View {
     
     /// Gets a list of duplicate assignments for user feedback
     private var duplicateAssignmentsMessage: String {
-        return StuntGroupValidationUtils.duplicateAssignmentsMessage(
+        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
             selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
             selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
             selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
             selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
-            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
+        )
+        return StuntGroupValidationUtils.duplicateAssignmentsMessage(
+            assignment,
             athleteLookup: { id in
                 // Convert string back to NSManagedObjectID for lookup
                 guard let url = URL(string: id),

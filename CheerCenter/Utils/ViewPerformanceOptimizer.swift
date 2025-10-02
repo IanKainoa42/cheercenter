@@ -1,27 +1,47 @@
 import SwiftUI
-import Foundation
 
 /// Performance optimization utilities for SwiftUI views
-/// Helps reduce unnecessary re-renders and improve UI responsiveness
+/// Provides caching, debouncing, and throttling capabilities to improve UI responsiveness
+/// and reduce unnecessary re-renders in complex views.
 @MainActor
 class ViewPerformanceOptimizer: ObservableObject {
     static let shared = ViewPerformanceOptimizer()
     
-    // Cache for expensive computations
-    private var computationCache: [String: Any] = [:]
-    private let cacheQueue = DispatchQueue(label: "ViewPerformanceOptimizer.cache", attributes: .concurrent)
+    // MARK: - Constants
+    enum Defaults {
+        static let ttl: TimeInterval = 30.0
+        static let debounceDelay: TimeInterval = 0.3
+        static let throttleInterval: TimeInterval = 0.1
+        static let maxCacheSize = 100
+    }
+    
+    // MARK: - Cache Management
+    private var cache: [String: ViewCacheEntry] = [:]
+    private var accessOrder: [String] = [] // For LRU eviction
     
     private init() {}
     
-    /// Cache an expensive computation result
+    // MARK: - Public Cache Methods
+    
+    /// Cache an expensive computation result with automatic LRU eviction
     /// - Parameters:
     ///   - key: Unique key for the computation
     ///   - value: The computed value to cache
     ///   - ttl: Time to live in seconds (default: 30)
-    func cache<T>(key: String, value: T, ttl: TimeInterval = 30) {
+    func cache<T>(key: String, value: T, ttl: TimeInterval = Defaults.ttl) {
         let cacheEntry = ViewCacheEntry(value: value, expiration: Date().addingTimeInterval(ttl))
-        cacheQueue.async(flags: .barrier) {
-            self.computationCache[key] = cacheEntry
+        
+        // Update access order for LRU
+        if let index = accessOrder.firstIndex(of: key) {
+            accessOrder.remove(at: index)
+        }
+        accessOrder.append(key)
+        
+        cache[key] = cacheEntry
+        
+        // Enforce cache size limit
+        if cache.count > Defaults.maxCacheSize {
+            evictOldestEntry()
         }
     }
     
@@ -29,105 +49,98 @@ class ViewPerformanceOptimizer: ObservableObject {
     /// - Parameter key: The cache key
     /// - Returns: The cached value if it exists and hasn't expired
     func getCached<T>(key: String, as type: T.Type) -> T? {
-        return cacheQueue.sync {
-            guard let entry = computationCache[key] as? ViewCacheEntry<T>,
-                  entry.expiration > Date() else {
-                // Remove expired entry
-                computationCache.removeValue(forKey: key)
-                return nil
-            }
-            return entry.value
+        guard let entry = cache[key] else { return nil }
+        
+        // Check expiration
+        if entry.expiration <= Date() {
+            removeCacheEntry(key: key)
+            return nil
         }
+        
+        // Update access order for LRU
+        if let index = accessOrder.firstIndex(of: key) {
+            accessOrder.remove(at: index)
+            accessOrder.append(key)
+        }
+        
+        return entry.value as? T
+    }
+    
+    /// Invalidate a specific cache entry
+    /// - Parameter key: The cache key to invalidate
+    func invalidateCache(key: String) {
+        removeCacheEntry(key: key)
     }
     
     /// Clear all cached computations
-    func clearCache() {
-        cacheQueue.async(flags: .barrier) {
-            self.computationCache.removeAll()
-        }
+    func clearAllCache() {
+        cache.removeAll()
+        accessOrder.removeAll()
     }
     
     /// Clear expired cache entries
     func clearExpiredCache() {
-        cacheQueue.async(flags: .barrier) {
-            let now = Date()
-            self.computationCache = self.computationCache.filter { _, value in
-                if let entry = value as? ViewCacheEntry<Any> {
-                    return entry.expiration > now
-                }
-                return true
-            }
+        let now = Date()
+        let expiredKeys = cache.compactMap { key, entry in
+            entry.expiration <= now ? key : nil
         }
+        
+        for key in expiredKeys {
+            removeCacheEntry(key: key)
+        }
+    }
+    
+    /// Get cache statistics for monitoring
+    func getCacheStats() -> ViewCacheStats {
+        let now = Date()
+        let expiredCount = cache.values.filter { $0.expiration <= now }.count
+        let activeCount = cache.count - expiredCount
+        
+        return ViewCacheStats(
+            totalEntries: cache.count,
+            activeEntries: activeCount,
+            expiredEntries: expiredCount,
+            oldestEntry: accessOrder.first,
+            newestEntry: accessOrder.last
+        )
+    }
+    
+    // MARK: - Private Methods
+    
+    private func removeCacheEntry(key: String) {
+        cache.removeValue(forKey: key)
+        if let index = accessOrder.firstIndex(of: key) {
+            accessOrder.remove(at: index)
+        }
+    }
+    
+    private func evictOldestEntry() {
+        guard let oldestKey = accessOrder.first else { return }
+        removeCacheEntry(key: oldestKey)
     }
 }
 
-/// Cache entry with expiration
-private struct ViewCacheEntry<T> {
-    let value: T
+// MARK: - Supporting Types
+
+/// Cache entry with expiration and value
+private struct ViewCacheEntry {
+    let value: Any
     let expiration: Date
 }
 
-/// View modifier for performance optimization
-struct PerformanceOptimized: ViewModifier {
-    let cacheKey: String
-    let computation: () -> Any
-    let ttl: TimeInterval
-    
-    @StateObject private var optimizer = ViewPerformanceOptimizer.shared
-    @State private var cachedValue: Any?
-    @State private var isComputing = false
-    
-    init(cacheKey: String, ttl: TimeInterval = 30, computation: @escaping () -> Any) {
-        self.cacheKey = cacheKey
-        self.ttl = ttl
-        self.computation = computation
-    }
-    
-    func body(content: Content) -> some View {
-        content
-            .onAppear {
-                loadCachedValue()
-            }
-            .onChange(of: cacheKey) { _ in
-                loadCachedValue()
-            }
-    }
-    
-    private func loadCachedValue() {
-        if let cached = optimizer.getCached(key: cacheKey, as: Any.self) {
-            cachedValue = cached
-        } else if !isComputing {
-            isComputing = true
-            Task {
-                let result = computation()
-                await MainActor.run {
-                    optimizer.cache(key: cacheKey, value: result, ttl: ttl)
-                    cachedValue = result
-                    isComputing = false
-                }
-            }
-        }
-    }
+/// Cache statistics for monitoring
+public struct ViewCacheStats {
+    let totalEntries: Int
+    let activeEntries: Int
+    let expiredEntries: Int
+    let oldestEntry: String?
+    let newestEntry: String?
 }
 
-/// View extension for easy performance optimization
-extension View {
-    /// Apply performance optimization with caching
-    /// - Parameters:
-    ///   - cacheKey: Unique key for caching
-    ///   - ttl: Time to live in seconds
-    ///   - computation: The expensive computation to cache
-    /// - Returns: View with performance optimization applied
-    func performanceOptimized(
-        cacheKey: String,
-        ttl: TimeInterval = 30,
-        computation: @escaping () -> Any
-    ) -> some View {
-        self.modifier(PerformanceOptimized(cacheKey: cacheKey, ttl: ttl, computation: computation))
-    }
-}
+// MARK: - Property Wrappers
 
 /// Debounced state for reducing frequent updates
+/// Delays state updates until a specified time has passed since the last change
 @propertyWrapper
 struct DebouncedState<T>: DynamicProperty {
     @State private var value: T
@@ -138,23 +151,36 @@ struct DebouncedState<T>: DynamicProperty {
     var wrappedValue: T {
         get { value }
         nonmutating set {
+            // Cancel previous task
             task?.cancel()
+            
+            // Create new delayed task
             task = Task {
-                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-                await MainActor.run {
-                    self.value = newValue
+                do {
+                    try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    
+                    // Check if task was cancelled
+                    guard !Task.isCancelled else { return }
+                    
+                    await MainActor.run {
+                        self.value = newValue
+                    }
+                } catch {
+                    // Task was cancelled or failed
+                    return
                 }
             }
         }
     }
     
-    init(wrappedValue: T, delay: TimeInterval = 0.3) {
+    init(wrappedValue: T, delay: TimeInterval = ViewPerformanceOptimizer.Defaults.debounceDelay) {
         self.value = wrappedValue
         self.delay = delay
     }
 }
 
 /// Throttled state for limiting update frequency
+/// Limits state updates to occur at most once per specified interval
 @propertyWrapper
 struct ThrottledState<T>: DynamicProperty {
     @State private var value: T
@@ -173,8 +199,32 @@ struct ThrottledState<T>: DynamicProperty {
         }
     }
     
-    init(wrappedValue: T, interval: TimeInterval = 0.1) {
+    init(wrappedValue: T, interval: TimeInterval = ViewPerformanceOptimizer.Defaults.throttleInterval) {
         self.value = wrappedValue
         self.interval = interval
+    }
+}
+
+// MARK: - View Extensions
+
+extension View {
+    /// Apply caching to expensive computations
+    /// - Parameters:
+    ///   - cacheKey: Unique key for caching
+    ///   - ttl: Time to live in seconds
+    ///   - computation: The expensive computation to cache
+    /// - Returns: View with caching applied
+    func withCaching<T>(
+        cacheKey: String,
+        ttl: TimeInterval = ViewPerformanceOptimizer.Defaults.ttl,
+        computation: @escaping () -> T
+    ) -> some View {
+        self.onAppear {
+            let optimizer = ViewPerformanceOptimizer.shared
+            if optimizer.getCached(key: cacheKey, as: T.self) == nil {
+                let result = computation()
+                optimizer.cache(key: cacheKey, value: result, ttl: ttl)
+            }
+        }
     }
 }

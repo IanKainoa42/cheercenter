@@ -94,6 +94,13 @@ struct AddStuntGroupView: View {
     
     /// Validates that all required fields are filled and no duplicates exist
     private var isFormValid: Bool {
+        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
+            selectedFlyerId: selectedFlyerId,
+            selectedSpotterId: selectedSpotterId,
+            selectedMainBaseId: selectedMainBaseId,
+            selectedSideBaseId: selectedSideBaseId,
+            selectedFrontSpotId: selectedFrontSpotId
+        )
         return StuntGroupValidationUtils.isFormValid(
             selectedFlyerId: selectedFlyerId,
             selectedSpotterId: selectedSpotterId,
@@ -105,12 +112,15 @@ struct AddStuntGroupView: View {
     
     /// Gets a list of duplicate assignments for user feedback
     private var duplicateAssignmentsMessage: String {
-        return StuntGroupValidationUtils.duplicateAssignmentsMessage(
+        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
             selectedFlyerId: selectedFlyerId,
             selectedSpotterId: selectedSpotterId,
             selectedMainBaseId: selectedMainBaseId,
             selectedSideBaseId: selectedSideBaseId,
-            selectedFrontSpotId: selectedFrontSpotId,
+            selectedFrontSpotId: selectedFrontSpotId
+        )
+        return StuntGroupValidationUtils.duplicateAssignmentsMessage(
+            assignment,
             athleteLookup: { athlete(for: $0) }
         )
     }
