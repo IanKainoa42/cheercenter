@@ -5,16 +5,23 @@ struct EditSkillView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var viewContext
     @State private var selectedCategory: String
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
     @State private var availableSkills: [OfficialSkill] = []
+    @State private var filteredSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = false
     @State private var showingQuantityEditor = false
     @State private var attemptCount: Int = 1
     
-    private let categories = ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
+    private var categories: [String] {
+        if availableSkills.isEmpty {
+            // Provide default categories when skills haven't loaded yet
+            return ["All", "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting", "Stunts - Combination/Other", "Stunts - Dismount", "Standing Tumbling", "Running Tumbling", "Tosses"]
+        }
+        let allCategories = Set(availableSkills.map { $0.category })
+        return ["All"] + allCategories.sorted()
+    }
     
     private var teamLevel: Int {
         // Get team level from the skill's routine's team
@@ -23,11 +30,20 @@ struct EditSkillView: View {
     }
     
     private var skillType: SkillType {
-        let sectionName = skill.sectionName?.lowercased() ?? ""
-        if sectionName.contains("tumbling") || sectionName.contains("jump") {
-            return .individual
-        } else if sectionName.contains("stunt") || sectionName.contains("toss") {
+        // First check if this is a multi-attempt skill
+        if skill.attemptCount > 1 {
+            return .multiAttempt
+        }
+        
+        // Use official skill classification methods
+        guard let skillName = skill.name else { return .individual }
+        
+        if OfficialSkillsData.shared.isStuntSkill(skillName) || 
+           OfficialSkillsData.shared.isTossSkill(skillName) {
             return .group
+        } else if OfficialSkillsData.shared.isTumblingSkill(skillName) || 
+                  OfficialSkillsData.shared.isJumpSkill(skillName) {
+            return .individual
         } else {
             return .individual // Default to individual
         }
@@ -75,6 +91,7 @@ struct EditSkillView: View {
     private static func getDefaultCategory(for sectionName: String?) -> String {
         guard let sectionName = sectionName?.lowercased() else { return "All" }
         
+        // Use official skill classification methods for better accuracy
         if sectionName.contains("running tumbling") {
             return "Running Tumbling"
         } else if sectionName.contains("standing tumbling") {
@@ -88,7 +105,7 @@ struct EditSkillView: View {
         }
     }
     
-    private var filteredSkills: [OfficialSkill] {
+    private func updateFilteredSkills() {
         var filtered = availableSkills
         
         if selectedCategory != "All" {
@@ -99,7 +116,7 @@ struct EditSkillView: View {
             filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
         }
         
-        return filtered
+        filteredSkills = filtered
     }
     
     init(skill: Skill) {
@@ -115,6 +132,7 @@ struct EditSkillView: View {
             DispatchQueue.main.async {
                 self.availableSkills = skills
                 self.isLoadingSkills = false
+                self.updateFilteredSkills()
             }
         }
     }
@@ -271,7 +289,6 @@ struct EditSkillView: View {
                     .padding(.horizontal)
                 }
                 .padding()
-                // Use a neutral background to avoid platform-specific colors
                 .background(Color.clear)
                 
                 Divider()
@@ -331,6 +348,12 @@ struct EditSkillView: View {
         }
         .onAppear {
             loadSkills()
+        }
+        .onChange(of: selectedCategory) {
+            updateFilteredSkills()
+        }
+        .onChange(of: searchText) {
+            updateFilteredSkills()
         }
     }
 }
@@ -501,17 +524,28 @@ struct SkillQuantityEditorView: View {
                                 .foregroundColor(.secondary)
                         }
                     } else {
-                        // Info text for individual/group skills
-                        VStack(spacing: 8) {
-                            Text("For \(skillType == .individual ? "individual" : "group") skills, quantity is managed by athlete or stunt group assignments.")
-                                .font(.body)
-                                .multilineTextAlignment(.center)
+                        // Convert to multi-attempt or show assignment info
+                        VStack(spacing: 12) {
+                            Text("This skill uses \(quantityUnit) for quantity management")
+                                .font(.subheadline)
                                 .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
                             
-                            Text("Use the skill assignment view to add or remove \(quantityUnit).")
+                            Button("Convert to Multi-Attempt") {
+                                newQuantity = 2 // Start with 2 attempts
+                                // Update the attempt count immediately
+                                attemptCount = newQuantity
+                                // Trigger the conversion by updating the skill
+                                Task {
+                                    await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+                                }
+                            }
+                            .buttonStyle(PrimaryButtonStyle())
+                            
+                            Text("Multi-attempt skills allow you to set exact quantities (1-10)")
                                 .font(.caption)
-                                .multilineTextAlignment(.center)
                                 .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
                         }
                         .padding()
                         .background(Color.orange.opacity(0.1))
@@ -523,8 +557,8 @@ struct SkillQuantityEditorView: View {
                 
                 // Action Buttons
                 VStack(spacing: 12) {
-                    if skillType == .multiAttempt {
-                        Button("Update Attempt Count") {
+                    if skillType == .multiAttempt || newQuantity > 1 {
+                        Button("Update Quantity") {
                             updateAttemptCount()
                         }
                         .buttonStyle(PrimaryButtonStyle())
@@ -547,9 +581,9 @@ struct SkillQuantityEditorView: View {
                     }
                 }
             }
-        }
-        .onAppear {
-            newQuantity = skillType == .multiAttempt ? Int(skill.attemptCount) : currentQuantity
+            .onAppear {
+                newQuantity = skillType == .multiAttempt ? Int(skill.attemptCount) : currentQuantity
+            }
         }
     }
     
@@ -565,12 +599,17 @@ struct SkillQuantityEditorView: View {
     }
     
     private func updateAttemptCount() {
-        guard skillType == .multiAttempt else { return }
-        
         isLoading = true
         
         Task {
-            await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            // If this is not a multi-attempt skill but we're setting quantity > 1, convert it
+            if skillType != .multiAttempt && newQuantity > 1 {
+                // Convert to multi-attempt skill
+                await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            } else if skillType == .multiAttempt {
+                // Update existing multi-attempt skill
+                await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            }
             
             await MainActor.run {
                 isLoading = false
