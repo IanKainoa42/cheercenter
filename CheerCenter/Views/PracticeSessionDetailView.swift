@@ -221,12 +221,9 @@ struct PracticeSessionDetailView: View {
             }
             .sheet(isPresented: $showingAssignmentSheet) {
                 if let skill = selectedSkillForAssignment {
-                    NavigationStack {
-                        // SkillAssignmentView(skill: skill)
-                        Text("Skill Assignment temporarily disabled")
-                            .environmentObject(SkillViewModel())
-                            .environmentObject(StuntGroupViewModel())
-                    }
+                    SkillAssignmentView(skill: skill)
+                        .environmentObject(SkillViewModel())
+                        .environmentObject(StuntGroupViewModel())
                 } else {
                     Text("No skill selected")
                         .padding()
