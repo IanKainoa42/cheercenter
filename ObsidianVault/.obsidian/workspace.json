@@ -27,12 +27,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Scoring Engine.md",
+                "file": "Complete Entity Overview.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Scoring Engine"
+              "title": "Complete Entity Overview"
             }
           }
         ],
@@ -184,9 +184,8 @@
       "bases:Create new base": false
     }
   },
-  "active": "a8419393026061d6",
+  "active": "e8a8e5951815d9c9",
   "lastOpenFiles": [
-    "Complete Entity Overview.md",
     "Category System.md",
     "Athlete Management and Skill Assignment.md",
     "App Interaction Diagram.md",
