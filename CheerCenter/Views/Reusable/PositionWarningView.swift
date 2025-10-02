@@ -198,7 +198,7 @@ struct PositionWarningView: View {
     
     /// Safely extracts StuntGroup objects from a Core Data relationship
     private func safeGetStuntGroups(_ relationship: NSSet?) throws -> Set<StuntGroup>? {
-        return CoreDataSafetyUtils.safeGetStuntGroups(relationship)
+        return CoreDataSafetyUtils.safeGetObjects(relationship, as: StuntGroup.self)
     }
     
     /// Generates conflict warning message

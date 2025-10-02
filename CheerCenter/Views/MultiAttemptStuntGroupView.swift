@@ -377,14 +377,14 @@ struct AttemptRowView: View {
                         .font(.body)
                         .fontWeight(.medium)
                     
-                    if let flyer = stuntGroup.flyer as? Athlete, CoreDataSafetyUtils.isValidObject(flyer) {
+                    if let flyer = stuntGroup.flyer, CoreDataSafetyUtils.isValidObject(flyer) {
                         Text("Flyer: \(flyer.name ?? "Unknown")")
                             .font(.caption)
                             .foregroundColor(.blue)
                     }
                     
                     HStack(spacing: 8) {
-                        if let spotter = stuntGroup.spotter as? Athlete, CoreDataSafetyUtils.isValidObject(spotter) {
+                        if let spotter = stuntGroup.spotter, CoreDataSafetyUtils.isValidObject(spotter) {
                             VStack(spacing: 2) {
                                 Text("S")
                                     .font(.caption)
@@ -400,7 +400,7 @@ struct AttemptRowView: View {
                             .cornerRadius(8)
                         }
                         
-                        if let mainBase = stuntGroup.mainBase as? Athlete, CoreDataSafetyUtils.isValidObject(mainBase) {
+                        if let mainBase = stuntGroup.mainBase, CoreDataSafetyUtils.isValidObject(mainBase) {
                             VStack(spacing: 2) {
                                 Text("MB")
                                     .font(.caption)
@@ -416,7 +416,7 @@ struct AttemptRowView: View {
                             .cornerRadius(8)
                         }
                         
-                        if let sideBase = stuntGroup.sideBase as? Athlete, CoreDataSafetyUtils.isValidObject(sideBase) {
+                        if let sideBase = stuntGroup.sideBase, CoreDataSafetyUtils.isValidObject(sideBase) {
                             VStack(spacing: 2) {
                                 Text("SB")
                                     .font(.caption)
@@ -432,7 +432,7 @@ struct AttemptRowView: View {
                             .cornerRadius(8)
                         }
                         
-                        if let frontSpot = stuntGroup.frontSpot as? Athlete, CoreDataSafetyUtils.isValidObject(frontSpot) {
+                        if let frontSpot = stuntGroup.frontSpot, CoreDataSafetyUtils.isValidObject(frontSpot) {
                             VStack(spacing: 2) {
                                 Text("FS")
                                     .font(.caption)

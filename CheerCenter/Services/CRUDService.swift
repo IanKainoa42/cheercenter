@@ -39,17 +39,17 @@ final class CRUDService<EntityType: NSManagedObject>: CRUDServiceProtocol {
     }
     
     func fetch(predicate: NSPredicate?, sortDescriptors: [NSSortDescriptor]?) throws -> [EntityType] {
-        let request: NSFetchRequest<EntityType> = EntityType.fetchRequest()
+        let request = EntityType.fetchRequest()
         request.predicate = predicate
         request.sortDescriptors = sortDescriptors
-        return try context.fetch(request)
+        return try context.fetch(request) as? [EntityType] ?? []
     }
     
     func fetchFirst(predicate: NSPredicate?) throws -> EntityType? {
-        let request: NSFetchRequest<EntityType> = EntityType.fetchRequest()
+        let request = EntityType.fetchRequest()
         request.predicate = predicate
         request.fetchLimit = 1
-        return try context.fetch(request).first
+        return try context.fetch(request).first as? EntityType
     }
     
     func delete(_ entity: EntityType) throws {

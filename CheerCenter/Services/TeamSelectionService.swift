@@ -37,6 +37,12 @@ class TeamManager: ObservableObject {
     /// Set the current team (main public interface)
     func setTeam(_ team: Team?) {
         if let team = team {
+            // Validate the team object before setting it
+            guard CoreDataSafetyUtils.isValidObject(team) else {
+                print("⚠️ Warning: Attempted to set invalid team object")
+                selectedTeam = nil
+                return
+            }
             selectedTeam = team
             loadTeamDataIfNeeded(team)
         } else {

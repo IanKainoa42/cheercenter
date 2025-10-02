@@ -22,10 +22,10 @@ struct SkillPerformanceData: Identifiable {
 }
 
 /// Represents the category of a skill for filtering purposes
-private enum SkillCategory {
+private enum SkillType {
     case tumbling, stunting, jumping, dancing, other
     
-    static func category(for skill: Skill) -> SkillCategory {
+    static func type(for skill: Skill) -> SkillType {
         let sectionName = skill.sectionName?.lowercased() ?? ""
         let skillName = skill.name?.lowercased() ?? ""
         
@@ -155,7 +155,7 @@ struct AddPracticeSessionView: View {
         // For athlete falls, only show tumbling skills
         if mistakeType == .athleteFall || mistakeType == .majorAthleteFall {
             return allSkills.filter { skill in
-                SkillCategory.category(for: skill) == .tumbling
+                SkillType.type(for: skill) == .tumbling
             }
         }
         
@@ -186,7 +186,7 @@ struct AddPracticeSessionView: View {
             return selectedSkill.stuntGroups as? Set<StuntGroup>
         }), let unwrappedStuntGroupsSet = stuntGroupsSet {
             let stuntGroupAthletes = unwrappedStuntGroupsSet.flatMap { stuntGroup in
-                stuntGroupMembers(stuntGroup)
+                getStuntGroupMembers(stuntGroup)
             }
             allAthletes.formUnion(stuntGroupAthletes)
         }
@@ -571,34 +571,51 @@ struct AddPracticeSessionView: View {
         errorMessage = nil
         
         Task {
-            do {
-                await viewModel.createSession(
-                    for: team,
-                    context: viewContext,
-                    sessionDate: sessionDate,
-                    skillPerformances: reportedMistakes.map { mistake in
-                        SkillPerformanceData(
-                            skill: mistake.skill,
-                            athlete: mistake.athlete,
-                            status: mistake.mistakeType,
-                            deduction: mistake.deduction,
-                            notes: ""
-                        )
-                    }
-                )
-                
-                await MainActor.run {
-                    isLoading = false
-                    dismiss()
+            await viewModel.createSession(
+                for: team,
+                context: viewContext,
+                sessionDate: sessionDate,
+                skillPerformances: reportedMistakes.map { mistake in
+                    SkillPerformanceData(
+                        skill: mistake.skill,
+                        athlete: mistake.athlete,
+                        status: mistake.mistakeType,
+                        deduction: mistake.deduction,
+                        notes: ""
+                    )
                 }
-            } catch {
-                await MainActor.run {
-                    isLoading = false
-                    errorMessage = "Failed to save practice session: \(error.localizedDescription)"
-                    showingErrorAlert = true
-                }
+            )
+            
+            await MainActor.run {
+                isLoading = false
+                dismiss()
             }
         }
+    }
+    
+    // MARK: - Helper Functions
+    
+    /// Gets all athletes from a stunt group
+    private func getStuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
+        var members: [Athlete] = []
+        
+        if let flyer = stuntGroup.flyer {
+            members.append(flyer)
+        }
+        if let spotter = stuntGroup.spotter {
+            members.append(spotter)
+        }
+        if let mainBase = stuntGroup.mainBase {
+            members.append(mainBase)
+        }
+        if let sideBase = stuntGroup.sideBase {
+            members.append(sideBase)
+        }
+        if let frontSpot = stuntGroup.frontSpot {
+            members.append(frontSpot)
+        }
+        
+        return members
     }
 }
 

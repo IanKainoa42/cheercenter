@@ -37,7 +37,7 @@ struct TeamSelectionView: View {
                 }
             } else {
                 List {
-                    ForEach(teams, id: \.objectID) { team in
+                    ForEach(Array(teams.enumerated()), id: \.offset) { index, team in
                         TeamSelectionRow(team: team) {
                             selectionService.setTeam(team)
                         }
@@ -111,7 +111,7 @@ private struct TeamSelectionRow: View {
                     .clipShape(Circle())
                 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(team.name ?? "Unnamed Team")
+                    Text(safeTeamName)
                         .font(.headline)
                         .foregroundColor(.primary)
                     
@@ -133,6 +133,14 @@ private struct TeamSelectionRow: View {
             )
         }
         .buttonStyle(.plain)
+    }
+    
+    /// Safely gets the team name, handling potential Core Data issues
+    private var safeTeamName: String {
+        // Use CoreDataSafetyUtils to safely access the team name
+        return CoreDataSafetyUtils.safeAccessRelationship {
+            team.name ?? "Unnamed Team"
+        } ?? "Unnamed Team"
     }
 }
 

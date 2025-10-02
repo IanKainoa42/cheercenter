@@ -4,7 +4,7 @@ import Foundation
 /// Base service that provides common Core Data operations and patterns
 /// Handles CRUD operations, background processing, and error management
 /// for all Core Data entities in the application.
-final class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
+class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     @Published var isLoading = false
     @Published var errorMessage: String?
     
@@ -364,7 +364,7 @@ extension BaseCoreDataService {
     ) async throws -> Int {
         return try await backgroundContextPool.countForTeamInBackground(
             entityName: entityName,
-            team: team
+            teamID: team.objectID
         )
     }
 
@@ -375,7 +375,7 @@ extension BaseCoreDataService {
     ) async throws -> Int {
         return try await backgroundContextPool.countForRoutineInBackground(
             entityName: entityName,
-            routine: routine
+            routineID: routine.objectID
         )
     }
 }

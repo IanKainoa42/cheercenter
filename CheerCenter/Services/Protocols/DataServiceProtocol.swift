@@ -394,7 +394,7 @@ protocol AnalyticsServiceProtocol: AsyncDataServiceProtocol {
     /// - Throws: `DataServiceError.fetchFailed` if analytics generation fails
     /// - Note: This method performs intensive calculations on a background thread
     ///         and should be called from an async context
-    func generatePracticeAnalytics(for session: PracticeSession) async throws -> PracticeAnalytics
+    func generatePracticeAnalytics(for session: PracticeSession) async throws -> PracticeAnalytics.Totals
 }
 
 // MARK: - Scoring Service Protocol

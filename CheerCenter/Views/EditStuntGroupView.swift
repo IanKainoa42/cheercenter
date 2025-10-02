@@ -64,17 +64,6 @@ struct EditStuntGroupView: View {
     
     /// Validates that no athlete is assigned to multiple positions
     private var hasDuplicateAssignments: Bool {
-        return StuntGroupValidationUtils.hasDuplicateAssignments(
-            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
-            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
-            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
-            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
-            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
-        )
-    }
-    
-    /// Validates that all required fields are filled and no duplicates exist
-    private var isFormValid: Bool {
         let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
             selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
             selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
@@ -82,6 +71,11 @@ struct EditStuntGroupView: View {
             selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
             selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
         )
+        return StuntGroupValidationUtils.hasDuplicateAssignments(assignment)
+    }
+    
+    /// Validates that all required fields are filled and no duplicates exist
+    private var isFormValid: Bool {
         return StuntGroupValidationUtils.isFormValid(
             selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
             selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,

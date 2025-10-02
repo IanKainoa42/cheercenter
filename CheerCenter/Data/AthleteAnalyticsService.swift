@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import SwiftUI
 
 // MARK: - Athlete Performance Profile
 
@@ -390,7 +391,7 @@ class AthleteAnalyticsService: ObservableObject {
     
     private let context: NSManagedObjectContext
     
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+    nonisolated init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
         self.context = context
     }
     
@@ -483,7 +484,7 @@ class AthleteAnalyticsService: ObservableObject {
             // Categorize skills based on type
             if Self.isStuntSkill(skillName) {
                 // For stunt skills: count stunt group instances (1 group = 1 skill instance)
-                if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
                     stuntCount += stuntGroups.count
                     for stuntGroup in stuntGroups {
                         let role = determineStuntRole(for: athlete, in: stuntGroup)
@@ -524,7 +525,7 @@ class AthleteAnalyticsService: ObservableObject {
                 ))
             } else if Self.isTossSkill(skillName) {
                 // For toss skills: count stunt group instances (1 group = 1 skill instance)
-                if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
                     tossCount += stuntGroups.count
                 }
             }
@@ -533,7 +534,7 @@ class AthleteAnalyticsService: ObservableObject {
         // Add stunt group positions even without specific skills
         // Use safe relationship access to prevent Core Data crashes
         if CoreDataSafetyUtils.isValidObject(athlete) {
-            if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsFlyer) {
+            if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(athlete.stuntGroupsAsFlyer, as: StuntGroup.self) {
                 for group in stuntGroups {
                 positions.append(PositionAssignment(
                     positionName: "Flyer - \(group.name ?? "Unknown")",
@@ -730,7 +731,7 @@ class AthleteAnalyticsService: ObservableObject {
     
     // MARK: - Static Utility Methods
     
-    static func calculateOverallRating(hitRate: Double, consistency: Double, totalSkills: Int, improvementTrend: Double) -> Double {
+    nonisolated static func calculateOverallRating(hitRate: Double, consistency: Double, totalSkills: Int, improvementTrend: Double) -> Double {
         let hitRateScore = hitRate * 30
         let consistencyScore = consistency * 25
         let workloadScore = min(Double(totalSkills) / 10.0, 1.0) * 20
@@ -738,7 +739,7 @@ class AthleteAnalyticsService: ObservableObject {
         return hitRateScore + consistencyScore + workloadScore + improvementScore
     }
     
-    static func calculateMVPProbability(bestHitRate: Double, teamRankConsistency: Int, seasonAttempts: Int, leadershipScore: Double) -> Double {
+    nonisolated static func calculateMVPProbability(bestHitRate: Double, teamRankConsistency: Int, seasonAttempts: Int, leadershipScore: Double) -> Double {
         let performanceWeight = 0.4
         let consistencyWeight = 0.3
         let workloadWeight = 0.2
@@ -755,27 +756,27 @@ class AthleteAnalyticsService: ObservableObject {
                (leadershipNorm * leadershipWeight)
     }
     
-    static func isStuntSkill(_ skillName: String) -> Bool {
+    nonisolated static func isStuntSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isStuntSkill(skillName)
     }
     
-    static func isTumblingSkill(_ skillName: String) -> Bool {
+    nonisolated static func isTumblingSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isTumblingSkill(skillName)
     }
     
-    static func isRunningTumbling(_ skillName: String) -> Bool {
+    nonisolated static func isRunningTumbling(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isRunningTumblingSkill(skillName)
     }
     
-    static func isJumpSkill(_ skillName: String) -> Bool {
+    nonisolated static func isJumpSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isJumpSkill(skillName)
     }
     
-    static func isTossSkill(_ skillName: String) -> Bool {
+    nonisolated static func isTossSkill(_ skillName: String) -> Bool {
         return OfficialSkillsData.shared.isTossSkill(skillName)
     }
     
-    static func isPyramidSkill(_ sectionName: String) -> Bool {
+    nonisolated static func isPyramidSkill(_ sectionName: String) -> Bool {
         return sectionName.lowercased().contains("pyramid")
     }
     
@@ -1075,10 +1076,10 @@ class AthleteAnalyticsService: ObservableObject {
         }
         
         // Team role bonus (0-30 points) - stunt group leadership roles
-        if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsFlyer) {
+        if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(athlete.stuntGroupsAsFlyer, as: StuntGroup.self) {
             score += min(Double(stuntGroups.count) * 10, 30) // Flyer roles
         }
-        if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsMainBase) {
+        if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(athlete.stuntGroupsAsMainBase, as: StuntGroup.self) {
             score += min(Double(stuntGroups.count) * 8, 20) // Main base roles
         }
         
@@ -1103,7 +1104,7 @@ class AthleteAnalyticsService: ObservableObject {
             let sectionName = skill.sectionName ?? ""
             
             if Self.isStuntSkill(skillName) {
-                if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(skill.stuntGroups) {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
                     stuntCount += stuntGroups.count
                 }
             } else if Self.isTumblingSkill(skillName) {

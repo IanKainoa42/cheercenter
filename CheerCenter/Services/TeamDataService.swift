@@ -30,20 +30,19 @@ class TeamDataService: BaseCoreDataService {
         
         Task {
             do {
-                let teamID = team.objectID
                 let fetchedAthleteCount = try await countForTeam(
                     entityName: "Athlete",
-                    teamID: teamID
+                    team: team
                 )
                 let fetchedSessionCount = try await countForTeam(
                     entityName: "PracticeSession",
-                    teamID: teamID
+                    team: team
                 )
                 var fetchedSkillCount = 0
                 if let routine = team.routine {
                     fetchedSkillCount = try await countForRoutine(
                         entityName: "Skill",
-                        routineID: routine.objectID
+                        routine: routine
                     )
                 }
                 

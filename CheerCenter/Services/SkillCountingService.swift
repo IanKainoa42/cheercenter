@@ -2,7 +2,12 @@ import Foundation
 import CoreData
 import SwiftUI
 
-/// Service for counting skills by category and difficulty level
+/// Service for counting skill instances by category and difficulty level
+/// 
+/// Skill instances represent the actual contributing elements:
+/// - For individual skills (tumbling, jumps): 1 athlete = 1 skill instance
+/// - For group skills (stunts, tosses): 1 stunt group = 1 skill instance
+/// - For multi-attempt skills: each attempt counts as a separate skill instance
 class SkillCountingService: ObservableObject {
     
     // MARK: - Core Data Context
@@ -17,7 +22,7 @@ class SkillCountingService: ObservableObject {
     
     // MARK: - Public Methods
     
-    /// Get skill counts for a team's routine by category and difficulty level
+    /// Get skill instance counts for a team's routine by category and difficulty level
     func getSkillCountsForTeam(_ team: NSManagedObject) -> [CategorySkillCount] {
         // Use a direct fetch approach instead of object conversion
         let teamID = team.objectID
@@ -28,6 +33,8 @@ class SkillCountingService: ObservableObject {
         
         do {
             let skills = try context.fetch(request)
+            // Add safety check for empty or invalid skills
+            guard !skills.isEmpty else { return [] }
             return processSkills(skills)
         } catch {
             print("Error fetching skills for team: \(error)")
@@ -35,7 +42,7 @@ class SkillCountingService: ObservableObject {
         }
     }
     
-    /// Get skill counts for a routine by category and difficulty level
+    /// Get skill instance counts for a routine by category and difficulty level
     func getSkillCountsForRoutine(_ routine: NSManagedObject) -> [CategorySkillCount] {
         // Use a direct fetch approach instead of object conversion
         let routineID = routine.objectID
@@ -53,7 +60,7 @@ class SkillCountingService: ObservableObject {
         }
     }
     
-    /// Get total skill count for a category across all difficulty levels
+    /// Get total skill instance count for a category across all difficulty levels
     func getTotalSkillCount(for categoryName: String, in routine: NSManagedObject) -> Int {
         // Use a direct fetch approach
         let routineID = routine.objectID
@@ -80,8 +87,17 @@ class SkillCountingService: ObservableObject {
         var categoryCounts: [String: CategorySkillCount] = [:]
         
         for skill in skills {
-            guard let category = skill.value(forKey: "category") as? NSManagedObject,
-                  let categoryName = category.value(forKey: "name") as? String else { continue }
+            // Handle both NSManagedObject category and String category
+            let categoryName: String
+            if let category = skill.value(forKey: "category") as? NSManagedObject,
+               let name = category.value(forKey: "name") as? String {
+                categoryName = name
+            } else if let name = skill.value(forKey: "category") as? String {
+                categoryName = name
+            } else {
+                continue
+            }
+            
             guard let difficulty = skill.value(forKey: "difficulty") as? String else { continue }
             
             // Initialize category if not exists
@@ -127,23 +143,22 @@ class SkillCountingService: ObservableObject {
         guard let skillName = skill.value(forKey: "name") as? String else { return 0 }
         let sectionName = (skill.value(forKey: "sectionName") as? String ?? "").lowercased()
         
+        // Add safety check for skill object validity
+        guard !skillName.isEmpty else { return 0 }
+        
         // Determine if this is a group skill or individual skill
         if isGroupSkill(skillName: skillName, sectionName: sectionName) {
             // Group skills: count stunt groups (1 group = 1 skill instance)
             if let stuntGroups = skill.value(forKey: "stuntGroups") as? Set<NSManagedObject>, !stuntGroups.isEmpty {
                 return stuntGroups.count
-            } else {
-                // Fallback: if no stunt groups assigned, count as 0
-                return 0
             }
+            return 0
         } else {
             // Individual skills: count athletes (1 athlete = 1 skill instance)
             if let athletes = skill.value(forKey: "athletes") as? Set<NSManagedObject> {
                 return athletes.count
-            } else {
-                // Fallback: if no athletes assigned, count as 0
-                return 0
             }
+            return 0
         }
     }
     

@@ -336,7 +336,12 @@ private struct TeamOverviewTab: View {
     private func loadSkillCounts() {
         // Safely load skill counts with error handling
         DispatchQueue.main.async {
-            self.skillCounts = self.skillCountingService.getSkillCountsForTeam(self.team as NSManagedObject)
+            do {
+                self.skillCounts = self.skillCountingService.getSkillCountsForTeam(self.team as NSManagedObject)
+            } catch {
+                print("Error loading skill counts: \(error)")
+                self.skillCounts = []
+            }
         }
     }
 }

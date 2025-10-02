@@ -178,7 +178,7 @@ struct PositionSlotView: View {
         }
         
         // Safety check to prevent NSNumber member selector crashes
-        guard let athlete = relationship as? Athlete else {
+        guard let athlete = relationship else {
             print("Warning: Expected Athlete object but got \(type(of: relationship)) in StuntGroupManagementView")
             return nil
         }

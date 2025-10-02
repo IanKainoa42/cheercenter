@@ -25,6 +25,37 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         context.refresh(object, mergeChanges: false)
     }
     
+    // MARK: - AsyncDataServiceProtocol Implementation
+    
+    func performInBackground<T>(_ operation: @escaping () throws -> T) async throws -> T {
+        return try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let result = try operation()
+                    continuation.resume(returning: result)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+    
+    func performWithBackgroundContext<T>(_ operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T {
+        return try await withCheckedThrowingContinuation { continuation in
+            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            backgroundContext.parent = context
+            
+            backgroundContext.perform {
+                do {
+                    let result = try operation(backgroundContext)
+                    continuation.resume(returning: result)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+    
     // MARK: - AnalyticsServiceProtocol Implementation
     
     func generatePerformanceProfile(for athlete: Athlete) async throws -> AthletePerformanceProfile? {
@@ -47,7 +78,18 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         // In a real implementation, this would use the AthletePerformanceProfile from AthleteAnalyticsService
         return AthletePerformanceProfile(
             athlete: athlete,
-            workload: AthleteWorkload(totalSkills: 0, stuntSkills: 0, tumblingSkills: 0, jumpSkills: 0, pyramidSkills: 0),
+            workload: AthleteWorkload(
+                totalSkills: 0, 
+                stuntSkills: 0, 
+                tumblingPasses: 0, 
+                jumpSkills: 0, 
+                pyramidPositions: 0, 
+                tossSkills: 0,
+                assignedStunts: [],
+                assignedPasses: [],
+                assignedJumps: [],
+                assignedPositions: []
+            ),
             performanceStats: AthletePerformanceStats(
                 totalAttempts: totalAttempts,
                 totalHits: totalHits,
@@ -78,10 +120,21 @@ final class AnalyticsService: AnalyticsServiceProtocol {
                 recentForm: .excellent
             ),
             competitiveMetrics: AthleteCompetitiveMetrics(
-                competitionReadiness: 0.8,
-                pressurePerformance: 0.7,
-                leadershipScore: 0.6,
-                teamContribution: 0.9
+                seasonAttempts: totalAttempts,
+                seasonHits: totalHits,
+                seasonDeductions: totalDeductions,
+                seasonsPlayed: 1,
+                bestHitRateInSession: totalAttempts > 0 ? Double(totalHits) / Double(totalAttempts) : 0,
+                mostAttemptsInSession: totalAttempts,
+                longestHitStreak: 0,
+                bestPerformanceDate: nil,
+                teamRankHitRate: 1,
+                teamRankConsistency: 1,
+                teamRankWorkload: 1,
+                valorRating: 0.8,
+                clutchRating: 0.7,
+                versatilityScore: 0.6,
+                leadershipScore: 0.5
             )
         )
     }
@@ -127,7 +180,7 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         return rankings
     }
     
-    func generatePracticeAnalytics(for session: PracticeSession) async throws -> PracticeAnalytics {
+    func generatePracticeAnalytics(for session: PracticeSession) async throws -> PracticeAnalytics.Totals {
         // Fetch all performances for the session
         let request: NSFetchRequest<SkillPerformance> = SkillPerformance.fetchRequest()
         request.predicate = NSPredicate(format: "session == %@", session)
@@ -135,35 +188,13 @@ final class AnalyticsService: AnalyticsServiceProtocol {
         do {
             let performances = try context.fetch(request)
             
-            let totalAttempts = performances.count
-            let totalHits = performances.filter { $0.status == "Hit" }.count
-            let totalDeductions = performances.reduce(0) { $0 + $1.deductionValue }
+            // Convert SkillPerformance to SkillPerformanceRecord for analytics
+            let records = performances.map { $0.toRecord() }
             
-            return PracticeAnalytics(
-                session: session,
-                totals: PracticeAnalytics.Totals(
-                    attempts: totalAttempts,
-                    hits: totalHits,
-                    misses: totalAttempts - totalHits,
-                    deductions: totalDeductions
-                ),
-                hitRate: totalAttempts > 0 ? Double(totalHits) / Double(totalAttempts) : 0,
-                averageDeduction: totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0,
-                skillBreakdown: [],
-                athleteBreakdown: [],
-                performanceRecords: []
-            )
+            return PracticeAnalytics.totals(for: records)
         } catch {
             // Return empty analytics if fetch fails
-            return PracticeAnalytics(
-                session: session,
-                totals: PracticeAnalytics.Totals(attempts: 0, hits: 0, misses: 0, deductions: 0),
-                hitRate: 0,
-                averageDeduction: 0,
-                skillBreakdown: [],
-                athleteBreakdown: [],
-                performanceRecords: []
-            )
+            return PracticeAnalytics.totals(for: [])
         }
     }
 }

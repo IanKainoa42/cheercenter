@@ -91,24 +91,20 @@ extension AsyncCoreDataServiceProtocol {
     
     /// Rollback changes in the context asynchronously
     func rollbackAsync() async {
-        await context.performAsync {
-            do {
+        await withCheckedContinuation { continuation in
+            context.perform {
                 self.context.rollback()
-            } catch {
-                // rollback() typically doesn't throw, but handle it gracefully
-                print("Warning: Context rollback failed: \(error.localizedDescription)")
+                continuation.resume()
             }
         }
     }
     
     /// Refresh a managed object asynchronously
     func refreshAsync<T: NSManagedObject>(_ object: T) async {
-        await context.performAsync {
-            do {
+        await withCheckedContinuation { continuation in
+            context.perform {
                 self.context.refresh(object, mergeChanges: true)
-            } catch {
-                // refresh() typically doesn't throw, but handle it gracefully
-                print("Warning: Object refresh failed: \(error.localizedDescription)")
+                continuation.resume()
             }
         }
     }
@@ -145,12 +141,12 @@ extension AsyncCoreDataServiceProtocol {
             )
         }
         
-        let request = CoreDataRequestBuilder.create<T>(
+        let request = CoreDataRequestBuilder.create(
             entityName: entityName,
             predicate: predicate ?? NSPredicate(value: true),
             sortDescriptors: sortDescriptors ?? [],
             fetchLimit: limit ?? 0
-        )
+        ) as NSFetchRequest<T>
         
         return try await context.fetchAsync(request)
     }
@@ -175,12 +171,12 @@ extension AsyncCoreDataServiceProtocol {
             )
         }
         
-        let request = CoreDataRequestBuilder.create<T>(
+        let request = CoreDataRequestBuilder.create(
             entityName: entityName,
             predicate: predicate ?? NSPredicate(value: true),
             sortDescriptors: sortDescriptors ?? [],
             fetchLimit: 1
-        )
+        ) as NSFetchRequest<T>
         
         return try await context.fetchFirstAsync(request)
     }

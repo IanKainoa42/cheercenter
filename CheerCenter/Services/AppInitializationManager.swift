@@ -25,13 +25,8 @@ class AppInitializationManager: ObservableObject {
     }
     
     func initializeApp() async {
-        do {
-            await performInitializationSteps()
-            isInitialized = true
-        } catch {
-            hasError = true
-            errorMessage = error.localizedDescription
-        }
+        await performInitializationSteps()
+        isInitialized = true
     }
     
     private func performInitializationSteps() async {

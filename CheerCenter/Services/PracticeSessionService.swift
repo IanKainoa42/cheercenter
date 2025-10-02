@@ -27,6 +27,10 @@ final class PracticeSessionService: PracticeSessionServiceProtocol {
     
     // MARK: - PracticeSessionServiceProtocol Implementation
     
+    func createPracticeSession(for team: Team, date: Date) throws -> PracticeSession {
+        return try createPracticeSession(for: team, date: date, focus: nil, notes: nil)
+    }
+    
     func createPracticeSession(for team: Team, date: Date, focus: String?, notes: String?) throws -> PracticeSession {
         let session = PracticeSession(context: context)
         session.id = UUID()
@@ -45,6 +49,13 @@ final class PracticeSessionService: PracticeSessionServiceProtocol {
         request.sortDescriptors = [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)]
         
         return try context.fetch(request)
+    }
+    
+    func updatePracticeSession(_ session: PracticeSession, date: Date?) throws {
+        if let date = date {
+            session.date = date
+        }
+        try save()
     }
     
     func updatePracticeSession(_ session: PracticeSession, date: Date?, focus: String?, notes: String?) throws {
