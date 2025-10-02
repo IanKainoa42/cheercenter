@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 // MARK: - Supporting Types
 
@@ -48,6 +49,23 @@ struct SkillPerformanceData: Identifiable {
     }
 }
 
+struct MistakeReport: Identifiable {
+    let id = UUID()
+    let skill: Skill
+    let mistakeType: PerformanceStatus
+    let athlete: Athlete?
+    let deduction: Double
+    let timestamp: Date
+    
+    init(skill: Skill, mistakeType: PerformanceStatus, athlete: Athlete?) {
+        self.skill = skill
+        self.mistakeType = mistakeType
+        self.athlete = athlete
+        self.deduction = mistakeType.recommendedDeduction
+        self.timestamp = Date()
+    }
+}
+
 struct AddPracticeSessionView: View {
     let team: Team
     @EnvironmentObject var viewModel: PracticeSessionViewModel
@@ -56,13 +74,17 @@ struct AddPracticeSessionView: View {
     
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @State private var sessionDate = Date()
-    @State private var focus = ""
-    @State private var notes = ""
     @State private var skillPerformances: [SkillPerformanceData] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var showingScoringPreview = false
     @State private var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
+    
+    // New mistake reporting system
+    @State private var reportedMistakes: [MistakeReport] = []
+    @State private var selectedSkillForMistake: Skill?
+    @State private var selectedMistakeType: PerformanceStatus?
+    @State private var selectedAthleteForMistake: Athlete?
 
     private var saveDisabled: Bool {
         isLoading || skillPerformances.isEmpty
@@ -92,6 +114,85 @@ struct AddPracticeSessionView: View {
     private var presentAthletes: [Athlete] {
         teamAthletes.filter { attendanceStatuses[$0.objectID] ?? .present == .present }
     }
+    
+    private var allRoutineSkills: [Skill] {
+        guard let routine = routine else { return [] }
+        let skills = Array(routine.skills as? Set<Skill> ?? [])
+        return skills.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
+    
+    private var mistakeTypes: [PerformanceStatus] {
+        PerformanceStatus.allCases.filter { $0 != .hit && $0 != .notAttempted }
+    }
+    
+    private var filteredSkillsForMistakeType: [Skill] {
+        guard let mistakeType = selectedMistakeType else { return [] }
+        
+        let allSkills = allRoutineSkills
+        
+        // For athlete falls, only show tumbling skills
+        if mistakeType == .athleteFall || mistakeType == .majorAthleteFall {
+            return allSkills.filter { skill in
+                // Check if skill is tumbling based on section name or skill name
+                let sectionName = skill.sectionName?.lowercased() ?? ""
+                let skillName = skill.name?.lowercased() ?? ""
+                
+                return sectionName.contains("tumbling") || 
+                       sectionName.contains("tumble") ||
+                       skillName.contains("tumbling") ||
+                       skillName.contains("tumble") ||
+                       skillName.contains("roundoff") ||
+                       skillName.contains("back handspring") ||
+                       skillName.contains("front handspring") ||
+                       skillName.contains("back tuck") ||
+                       skillName.contains("front tuck") ||
+                       skillName.contains("back walkover") ||
+                       skillName.contains("front walkover") ||
+                       skillName.contains("cartwheel") ||
+                       skillName.contains("aerial") ||
+                       skillName.contains("standing") ||
+                       skillName.contains("running")
+            }
+        }
+        
+        // For other mistake types, show all skills
+        return allSkills
+    }
+    
+    private var athletesForSelectedSkill: [Athlete] {
+        guard let selectedSkill = selectedSkillForMistake else { return [] }
+        
+        // First validate the skill is safe to access
+        guard CoreDataSafetyUtils.isValidObject(selectedSkill) else {
+            print("Warning: Invalid Skill object")
+            return []
+        }
+        
+        var allAthletes: Set<Athlete> = []
+        
+        // Safely get athletes directly assigned to this skill
+        if let athletesSet = CoreDataSafetyUtils.safeAccessRelationship({
+            return selectedSkill.athletes as? Set<Athlete>
+        }), let unwrappedAthletesSet = athletesSet {
+            allAthletes.formUnion(unwrappedAthletesSet)
+        }
+        
+        // Safely get athletes from stunt groups assigned to this skill
+        if let stuntGroupsSet = CoreDataSafetyUtils.safeAccessRelationship({
+            return selectedSkill.stuntGroups as? Set<StuntGroup>
+        }), let unwrappedStuntGroupsSet = stuntGroupsSet {
+            let stuntGroupAthletes = unwrappedStuntGroupsSet.flatMap { stuntGroup in
+                stuntGroupMembers(stuntGroup)
+            }
+            allAthletes.formUnion(stuntGroupAthletes)
+        }
+        
+        // Filter to only present athletes and sort
+        return Array(allAthletes).filter { athlete in
+            CoreDataSafetyUtils.isValidObject(athlete) && 
+            (attendanceStatuses[athlete.objectID] ?? .present) == .present
+        }.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
 
     private var attemptedSkillsBySection: [(name: String, skills: [Skill])] {
         let sections = skillsBySection.compactMap { entry -> (String, [Skill])? in
@@ -115,27 +216,26 @@ struct AddPracticeSessionView: View {
     }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 24) {
                     if routine != nil {
                         sessionDetailsCard
-
                         attendanceCard
-
+                        mistakeReportingCard
+                        reportedMistakesCard
+                        
                         if showingScoringPreview {
                             scoringPreviewCard
                         }
-
-                        skillsPerformanceCard
                     } else {
                         noRoutineCard
                     }
                 }
                 .padding()
             }
-            .navigationTitle("Add Run-thru")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Log Run-thru")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
@@ -144,14 +244,15 @@ struct AddPracticeSessionView: View {
                 }
 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
+                    Button("Save Run-thru") {
                         saveSession()
                     }
                     .disabled(saveDisabled)
+                    .fontWeight(.semibold)
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(showingScoringPreview ? "Hide Scoring" : "Show Scoring") {
+                    Button(showingScoringPreview ? "Hide Score" : "Show Score") {
                         showingScoringPreview.toggle()
                     }
                 }
@@ -164,31 +265,22 @@ struct AddPracticeSessionView: View {
     }
     
     private var sessionDetailsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Session Details")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Run-thru Details")
+                .font(.title2)
+                .fontWeight(.semibold)
             
-            VStack(spacing: 12) {
-                DatePicker("Run-thru Date", selection: $sessionDate, displayedComponents: [.date, .hourAndMinute])
+            VStack(spacing: 16) {
+                DatePicker("Date", selection: $sessionDate, displayedComponents: [.date])
+                    .datePickerStyle(.compact)
                 
-                TextField("Focus Area", text: $focus)
+
                     .textFieldStyle(RoundedBorderTextFieldStyle())
-                
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Notes")
-                        .font(.headline)
-                    TextEditor(text: $notes)
-                        .frame(minHeight: 80)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color.gray.opacity(0.3), lineWidth: 1)
-                        )
-                }
             }
         }
-        .padding()
+        .padding(20)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 16)
                 .fill(Color(UIColor.secondarySystemBackground))
         )
     }
@@ -248,39 +340,142 @@ struct AddPracticeSessionView: View {
         )
     }
     
-    private var skillsPerformanceCard: some View {
+    private var mistakeReportingCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Skill Performance")
-                .font(.headline)
-
-            Text("Attendance filters which skills were attempted. Log only deductions—unmarked skills are saved as hits.")
-                .font(.caption)
+            Text("Report Mistakes")
+                .font(.title2)
+                .fontWeight(.semibold)
+            
+            Text("Select skills that had issues during this run-thru")
+                .font(.subheadline)
                 .foregroundColor(.secondary)
             
-            ForEach(attemptedSkillsBySection, id: \.name) { section in
+            VStack(spacing: 16) {
+                // Mistake Type Selection (first)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(section.name)
+                    Text("Type of mistake:")
                         .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.primary)
-
-                    ForEach(section.skills, id: \.objectID) { skill in
-                        SkillPerformanceRow(
-                            skill: skill,
-                            performance: skillPerformances.first { $0.skill.objectID == skill.objectID },
-                            athletes: presentAthletes,
-                            onUpdate: { updatedPerformance in
-                                updateSkillPerformance(updatedPerformance)
+                        .fontWeight(.medium)
+                    
+                    Picker("Mistake Type", selection: $selectedMistakeType) {
+                        Text("Choose mistake type...").tag(nil as PerformanceStatus?)
+                        ForEach(mistakeTypes, id: \.self) { mistakeType in
+                            HStack {
+                                Text(mistakeType.rawValue)
+                                Spacer()
+                                Text("\(mistakeType.recommendedDeduction, specifier: "%.2f") pts")
+                                    .foregroundColor(.secondary)
                             }
-                        )
+                            .tag(mistakeType as PerformanceStatus?)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onChange(of: selectedMistakeType) { oldValue, newValue in
+                        // Reset skill and athlete selections when mistake type changes
+                        selectedSkillForMistake = nil
+                        selectedAthleteForMistake = nil
                     }
                 }
-                .padding(.vertical, 8)
+                
+                // Skill Selection (only show if mistake type is selected)
+                if selectedMistakeType != nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Skill with mistake:")
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                        
+                        Picker("Select Skill", selection: $selectedSkillForMistake) {
+                            Text("Choose a skill...").tag(nil as Skill?)
+                            ForEach(filteredSkillsForMistakeType, id: \.objectID) { skill in
+                                Text(skill.name ?? "Unknown Skill").tag(skill as Skill?)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .onChange(of: selectedSkillForMistake) { oldValue, newValue in
+                            // Reset athlete selection when skill changes
+                            selectedAthleteForMistake = nil
+                        }
+                    }
+                }
+                
+                // Athlete Selection (only show if skill is selected)
+                if selectedSkillForMistake != nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Athlete who performed the skill:")
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                        
+                        Picker("Athlete", selection: $selectedAthleteForMistake) {
+                            Text("Choose athlete...").tag(nil as Athlete?)
+                            ForEach(athletesForSelectedSkill, id: \.objectID) { athlete in
+                                Text(AthleteNameFormatter.displayName(for: athlete, among: athletesForSelectedSkill)).tag(athlete as Athlete?)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                
+                // Add Mistake Button
+                if selectedSkillForMistake != nil && selectedMistakeType != nil {
+                    Button(action: addMistake) {
+                        HStack {
+                            Image(systemName: "plus.circle.fill")
+                            Text("Add Mistake")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
+                    }
+                }
             }
         }
-        .padding()
+        .padding(20)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color(UIColor.secondarySystemBackground))
+        )
+    }
+    
+    private var reportedMistakesCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Reported Mistakes")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+                
+                if !reportedMistakes.isEmpty {
+                    Text("\(reportedMistakes.count) mistake\(reportedMistakes.count == 1 ? "" : "s")")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            if reportedMistakes.isEmpty {
+                Text("No mistakes reported yet. All skills are considered hits unless reported.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding()
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(reportedMistakes) { mistake in
+                        MistakeRow(mistake: mistake) {
+                            removeMistake(mistake)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
                 .fill(Color(UIColor.secondarySystemBackground))
         )
     }
@@ -308,34 +503,39 @@ struct AddPracticeSessionView: View {
     }
 
     private var attendanceCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Attendance")
-                .font(.headline)
+                .font(.title2)
+                .fontWeight(.semibold)
 
-            Text("Mark who is out so attempts only include the athletes on the floor.")
-                .font(.caption)
+            Text("Mark who is present for this run-thru")
+                .font(.subheadline)
                 .foregroundColor(.secondary)
 
             if teamAthletes.isEmpty {
                 Text("No athletes on this team yet.")
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding()
             } else {
-                ForEach(teamAthletes, id: \.objectID) { athlete in
-                    AttendanceRow(
-                        athlete: athlete,
-                        status: attendanceStatuses[athlete.objectID] ?? .present,
-                        onStatusChange: { newStatus in
-                            attendanceStatuses[athlete.objectID] = newStatus
-                            setupSkillPerformances()
-                        }
-                    )
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 12) {
+                    ForEach(teamAthletes, id: \.objectID) { athlete in
+                        AttendanceRow(
+                            athlete: athlete,
+                            status: attendanceStatuses[athlete.objectID] ?? .present,
+                            onStatusChange: { newStatus in
+                                attendanceStatuses[athlete.objectID] = newStatus
+                                setupSkillPerformances()
+                            }
+                        )
+                    }
                 }
             }
         }
-        .padding()
+        .padding(20)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 16)
                 .fill(Color(UIColor.secondarySystemBackground))
         )
     }
@@ -377,18 +577,32 @@ struct AddPracticeSessionView: View {
     }
 
     private func shouldAttemptSkill(_ skill: Skill) -> Bool {
-        let assignedAthletes = Array(skill.athletes as? Set<Athlete> ?? [])
-        if !assignedAthletes.isEmpty {
+        // First validate the skill is safe to access
+        guard CoreDataSafetyUtils.isValidObject(skill) else {
+            print("Warning: Invalid Skill object in shouldAttemptSkill")
+            return false
+        }
+        
+        // Safely get assigned athletes
+        if let athletesSet = CoreDataSafetyUtils.safeAccessRelationship({
+            return skill.athletes as? Set<Athlete>
+        }), let unwrappedAthletesSet = athletesSet, !unwrappedAthletesSet.isEmpty {
+            let assignedAthletes = Array(unwrappedAthletesSet)
             return assignedAthletes.allSatisfy { athlete in
+                CoreDataSafetyUtils.isValidObject(athlete) &&
                 (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
             }
         }
 
-        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
-            for stuntGroup in stuntGroups {
+        // Safely get stunt group athletes
+        if let stuntGroups = CoreDataSafetyUtils.safeAccessRelationship({
+            return skill.stuntGroups as? Set<StuntGroup>
+        }), let unwrappedStuntGroups = stuntGroups, !unwrappedStuntGroups.isEmpty {
+            for stuntGroup in unwrappedStuntGroups {
                 let groupAthletes = stuntGroupMembers(stuntGroup)
                 if !groupAthletes.isEmpty {
                     let allAvailable = groupAthletes.allSatisfy { athlete in
+                        CoreDataSafetyUtils.isValidObject(athlete) &&
                         (attendanceStatuses[athlete.objectID] ?? .present).isAvailableForAttempt
                     }
                     if !allAvailable { return false }
@@ -400,39 +614,77 @@ struct AddPracticeSessionView: View {
     }
 
     private func stuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
+        var athletes: [Athlete] = []
+        
+        // First validate the stunt group is safe to access
+        guard CoreDataSafetyUtils.isValidObject(stuntGroup) else {
+            print("Warning: Invalid StuntGroup object")
+            return athletes
+        }
+        
         // Safely extract athletes from stunt group relationships
-        // This prevents NSNumber member selector crashes by typing the relationships array explicitly
-        let relationships: [Any?] = [
-            stuntGroup.flyer,
-            stuntGroup.mainBase,
-            stuntGroup.sideBase,
-            stuntGroup.frontSpot,
-            stuntGroup.spotter
-        ]
-
-        let athletes: [Athlete] = relationships.compactMap { (relationship: Any?) -> Athlete? in
-            // Additional safety check to ensure we have an Athlete object, not an NSNumber or other type
-            guard let athlete = relationship as? Athlete else {
-                if let relationship = relationship {
-                    print("Warning: Expected Athlete object but got \(type(of: relationship)) in stuntGroupMembers")
+        let relationshipNames = ["flyer", "mainBase", "sideBase", "frontSpot", "spotter"]
+        
+        for relationshipName in relationshipNames {
+            // Use safe access with error handling
+            let value = CoreDataSafetyUtils.safeAccessRelationship {
+                return stuntGroup.value(forKey: relationshipName)
+            }
+            
+            // Check if it's an Athlete object
+            if let athlete = value as? Athlete {
+                // Validate the athlete object is safe to use
+                if CoreDataSafetyUtils.isValidObject(athlete) {
+                    athletes.append(athlete)
                 } else {
-                    // It's fine for relationships to be nil; no warning needed
+                    print("Warning: Invalid Athlete object for \(relationshipName)")
                 }
-                return nil
+            } else if value != nil {
+                print("Warning: Expected Athlete object but got \(type(of: value!)) for \(relationshipName)")
             }
-
-            // Validate the athlete object is safe to use
-            guard CoreDataSafetyUtils.isValidObject(athlete) else {
-                print("Warning: Invalid Athlete object in stuntGroupMembers")
-                return nil
-            }
-
-            return athlete
+            // nil values are fine, no warning needed
         }
 
         return athletes
     }
 
+    private func addMistake() {
+        guard let skill = selectedSkillForMistake,
+              let mistakeType = selectedMistakeType else { return }
+        
+        let mistake = MistakeReport(
+            skill: skill,
+            mistakeType: mistakeType,
+            athlete: selectedAthleteForMistake
+        )
+        
+        reportedMistakes.append(mistake)
+        
+        // Reset selections for next mistake
+        selectedSkillForMistake = nil
+        selectedMistakeType = nil
+        selectedAthleteForMistake = nil
+        
+        // Update skill performances
+        updateSkillPerformancesFromMistakes()
+    }
+    
+    private func removeMistake(_ mistake: MistakeReport) {
+        reportedMistakes.removeAll { $0.id == mistake.id }
+        updateSkillPerformancesFromMistakes()
+    }
+    
+    private func updateSkillPerformancesFromMistakes() {
+        // Convert mistakes to skill performances
+        skillPerformances = reportedMistakes.map { mistake in
+            var performance = SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete)
+            performance.status = mistake.mistakeType
+            performance.deduction = mistake.deduction
+            performance.notes = ""
+            return performance
+        }
+    }
+    
     private func saveSession() {
         guard routine != nil else { return }
 
@@ -441,11 +693,9 @@ struct AddPracticeSessionView: View {
         
         Task {
             await viewModel.createSession(
-                for: team, 
+                for: team,
                 context: viewContext,
                 sessionDate: sessionDate,
-                focus: focus,
-                notes: notes,
                 skillPerformances: skillPerformances
             )
             
@@ -528,7 +778,7 @@ struct SkillPerformanceRow: View {
                         Picker("Select Athlete", selection: $localAthlete) {
                             Text("Team").tag(nil as Athlete?)
                             ForEach(athletes, id: \.self) { athlete in
-                                Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                                Text(AthleteNameFormatter.displayName(for: athlete, among: athletes)).tag(athlete as Athlete?)
                             }
                         }
                         .pickerStyle(MenuPickerStyle())
@@ -587,12 +837,12 @@ struct AttendanceRow: View {
     let onStatusChange: (AttendanceStatus) -> Void
 
     var body: some View {
-        HStack {
-            Text(athlete.name ?? "Unnamed Athlete")
-                .font(.body)
-                .accessibilityLabel(athlete.name ?? "Athlete")
-
-            Spacer()
+        VStack(spacing: 8) {
+            Text(AthleteNameFormatter.shortName(for: athlete))
+                .font(.subheadline)
+                .fontWeight(.medium)
+                .multilineTextAlignment(.center)
+                .accessibilityLabel(AthleteNameFormatter.shortName(for: athlete))
 
             Picker("Status", selection: Binding(
                 get: { status },
@@ -604,10 +854,58 @@ struct AttendanceRow: View {
                 }
             }
             .pickerStyle(.segmented)
-            .frame(maxWidth: 220)
             .tint(status.tint)
         }
-        .padding(.vertical, 4)
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(UIColor.tertiarySystemBackground))
+        )
+    }
+}
+
+struct MistakeRow: View {
+    let mistake: MistakeReport
+    let onRemove: () -> Void
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(mistake.skill.name ?? "Unknown Skill")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                
+                Text(mistake.mistakeType.rawValue)
+                    .font(.caption)
+                    .foregroundColor(mistake.mistakeType.color)
+                
+                if let athlete = mistake.athlete {
+                    Text(AthleteNameFormatter.shortName(for: athlete))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            Spacer()
+            
+            VStack(alignment: .trailing, spacing: 4) {
+                Text("\(mistake.deduction, specifier: "%.2f") pts")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.red)
+                
+                Button(action: onRemove) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.red)
+                        .font(.title3)
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(UIColor.tertiarySystemBackground))
+        )
     }
 }
 

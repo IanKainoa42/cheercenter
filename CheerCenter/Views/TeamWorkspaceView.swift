@@ -497,7 +497,7 @@ private struct EnhancedAthleteRowView: View {
     @State private var dataLoadingTask: Task<Void, Never>?
     
     private var athleteName: String {
-        athlete.name ?? "Unnamed Athlete"
+        AthleteNameFormatter.shortName(for: athlete)
     }
     
     private var skillStats: AthleteSkillStats {

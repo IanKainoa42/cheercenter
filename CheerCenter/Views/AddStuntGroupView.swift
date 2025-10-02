@@ -148,7 +148,7 @@ struct AddStuntGroupView: View {
                         // when Core Data model changes or when the group is deleted
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .flyer))
                         }
@@ -173,7 +173,7 @@ struct AddStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .spotter))
                         }
@@ -191,7 +191,7 @@ struct AddStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .mainBase))
                         }
@@ -209,7 +209,7 @@ struct AddStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .sideBase))
                         }
@@ -227,7 +227,7 @@ struct AddStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .frontSpot))
                         }

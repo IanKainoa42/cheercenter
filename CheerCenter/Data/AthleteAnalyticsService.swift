@@ -643,10 +643,10 @@ class AthleteAnalyticsService: ObservableObject {
         let mostAttemptsInSession = sessionPerformances.values.map { $0.count }.max() ?? 0
         let longestHitStreak = calculateLongestHitStreak(from: performances)
         
-        // Team rankings (placeholder - would need to compare against other athletes)
-        let teamRankHitRate = 1 // Would calculate actual rank
-        let teamRankConsistency = 1
-        let teamRankWorkload = 1
+        // Calculate actual team rankings by comparing against other athletes
+        let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: .hitRate)
+        let teamRankConsistency = calculateTeamRanking(for: athlete, team: team, metric: .consistency)
+        let teamRankWorkload = calculateTeamRanking(for: athlete, team: team, metric: .workload)
         
         // Advanced metrics
         let valorRating = calculateValorRating(performances: performances, attempts: seasonAttempts, hits: seasonHits)
@@ -742,13 +742,54 @@ class AthleteAnalyticsService: ObservableObject {
     }
     
     nonisolated private func calculateClutchFactor(from performances: Set<SkillPerformance>) -> Double {
-        // Placeholder: would analyze performance in later sessions or high-pressure situations
-        return 0.75
+        // Analyze performance in later sessions (last 25% of sessions) vs earlier sessions
+        let sortedPerformances = performances.sorted { 
+            ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
+        }
+        
+        guard sortedPerformances.count >= 4 else { return 0.5 } // Default for insufficient data
+        
+        let splitPoint = max(1, sortedPerformances.count / 4)
+        let earlyPerformances = Array(sortedPerformances.prefix(splitPoint))
+        let latePerformances = Array(sortedPerformances.suffix(splitPoint))
+        
+        let earlyHitRate = earlyPerformances.isEmpty ? 0 : Double(earlyPerformances.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
+        let lateHitRate = latePerformances.isEmpty ? 0 : Double(latePerformances.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
+        
+        // Clutch factor is improvement in later sessions (0-1 scale)
+        return max(0, min(1, lateHitRate - earlyHitRate + 0.5))
     }
     
     nonisolated private func calculateImprovementRate(from performances: Set<SkillPerformance>) -> Double {
-        // Placeholder: would analyze trend over time
-        return 0.1
+        // Analyze trend over time using linear regression
+        let sortedPerformances = performances.sorted { 
+            ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
+        }
+        
+        guard sortedPerformances.count >= 3 else { return 0.0 }
+        
+        // Group by session and calculate hit rate for each session
+        let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date.distantPast }
+        let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
+            guard !perfs.isEmpty else { return nil }
+            let hitRate = Double(perfs.filter { $0.statusValue.isHit }.count) / Double(perfs.count)
+            let sessionIndex = Double(sortedPerformances.firstIndex { $0.session?.date == date } ?? 0)
+            return (x: sessionIndex, y: hitRate)
+        }.sorted { $0.x < $1.x }
+        
+        guard sessionData.count >= 2 else { return 0.0 }
+        
+        // Simple linear regression to find slope (improvement rate)
+        let n = Double(sessionData.count)
+        let sumX = sessionData.reduce(0) { $0 + $1.x }
+        let sumY = sessionData.reduce(0) { $0 + $1.y }
+        let sumXY = sessionData.reduce(0) { $0 + $1.x * $1.y }
+        let sumX2 = sessionData.reduce(0) { $0 + $1.x * $1.x }
+        
+        let slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX)
+        
+        // Return improvement rate as positive slope (0-1 scale)
+        return max(0, min(1, slope + 0.5))
     }
     
     nonisolated private func createEmptyPerformanceStats() -> AthletePerformanceStats {
@@ -782,7 +823,7 @@ class AthleteAnalyticsService: ObservableObject {
                 deductions: deductions,
                 hitRate: hitRate,
                 lastPerformed: lastPerformed,
-                improvementTrend: 0.0 // Placeholder
+                improvementTrend: calculateSkillImprovementTrend(skillPerformances: performances)
             )
         }.sorted { $0.hitRate > $1.hitRate }
     }
@@ -838,7 +879,7 @@ class AthleteAnalyticsService: ObservableObject {
         // Group by skill and calculate progression over time
         let skillGroups = Dictionary(grouping: performances) { $0.displaySkillName }
         
-        return skillGroups.compactMap { skillName, skillPerformances in
+        return skillGroups.flatMap { skillName, skillPerformances in
             let sortedPerformances = skillPerformances.sorted { 
                 ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
             }
@@ -910,7 +951,83 @@ class AthleteAnalyticsService: ObservableObject {
     }
     
     nonisolated private func calculateLeadershipScore(for athlete: Athlete, team: Team) -> Double {
-        // Placeholder: would consider tenure, mentorship, team role, etc.
-        return 75.0
+        // Calculate leadership score based on performance consistency, tenure, and team role
+        var score = 0.0
+        
+        // Base score from performance consistency (0-40 points)
+        if let performances = athlete.performances as? Set<SkillPerformance>, !performances.isEmpty {
+            let consistency = calculateConsistency(from: performances)
+            score += consistency * 40
+        }
+        
+        // Tenure bonus (0-30 points) - athletes with more performances get higher scores
+        if let performances = athlete.performances as? Set<SkillPerformance> {
+            let performanceCount = performances.count
+            let tenureScore = min(Double(performanceCount) / 100.0, 1.0) * 30
+            score += tenureScore
+        }
+        
+        // Team role bonus (0-30 points) - stunt group leadership roles
+        if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsFlyer) {
+            score += min(Double(stuntGroups.count) * 10, 30) // Flyer roles
+        }
+        if let stuntGroups = CoreDataSafetyUtils.safeGetStuntGroups(athlete.stuntGroupsAsMainBase) {
+            score += min(Double(stuntGroups.count) * 8, 20) // Main base roles
+        }
+        
+        return min(score, 100.0)
     }
+    
+    // MARK: - Additional Helper Methods
+    
+    nonisolated private func calculateTeamRanking(for athlete: Athlete, team: Team, metric: RankingMetric) -> Int {
+        guard let allAthletes = team.athletes as? Set<Athlete>, allAthletes.count > 1 else { return 1 }
+        
+        _ = getMetricValue(for: athlete, metric: metric)
+        let sortedAthletes = allAthletes.sorted { a, b in
+            getMetricValue(for: a, metric: metric) > getMetricValue(for: b, metric: metric)
+        }
+        
+        return (sortedAthletes.firstIndex { $0.objectID == athlete.objectID } ?? 0) + 1
+    }
+    
+    nonisolated private func getMetricValue(for athlete: Athlete, metric: RankingMetric) -> Double {
+        switch metric {
+        case .hitRate:
+            guard let performances = athlete.performances as? Set<SkillPerformance>, !performances.isEmpty else { return 0 }
+            let hits = performances.filter { $0.statusValue.isHit }.count
+            return Double(hits) / Double(performances.count)
+        case .consistency:
+            guard let performances = athlete.performances as? Set<SkillPerformance> else { return 0 }
+            return calculateConsistency(from: performances)
+        case .workload:
+            guard let skills = athlete.skills as? Set<Skill> else { return 0 }
+            return Double(skills.count)
+        }
+    }
+    
+    nonisolated private func calculateSkillImprovementTrend(skillPerformances: [SkillPerformance]) -> Double {
+        guard skillPerformances.count >= 3 else { return 0.0 }
+        
+        let sortedPerformances = skillPerformances.sorted { 
+            ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) 
+        }
+        
+        // Calculate hit rate for first half vs second half
+        let midPoint = sortedPerformances.count / 2
+        let firstHalf = Array(sortedPerformances.prefix(midPoint))
+        let secondHalf = Array(sortedPerformances.suffix(midPoint))
+        
+        let firstHalfHitRate = firstHalf.isEmpty ? 0 : Double(firstHalf.filter { $0.statusValue.isHit }.count) / Double(firstHalf.count)
+        let secondHalfHitRate = secondHalf.isEmpty ? 0 : Double(secondHalf.filter { $0.statusValue.isHit }.count) / Double(secondHalf.count)
+        
+        // Return improvement trend (-1 to 1, positive is improving)
+        return max(-1, min(1, secondHalfHitRate - firstHalfHitRate))
+    }
+}
+
+enum RankingMetric {
+    case hitRate
+    case consistency
+    case workload
 }

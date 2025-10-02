@@ -44,29 +44,7 @@ class CacheConfigurationService: ObservableObject {
     }
 }
 
-// MARK: - CacheConfiguration Codable Support
-
-extension CacheConfiguration: Codable {
-    enum CodingKeys: String, CodingKey {
-        case teamDataCacheDuration
-        case stuntGroupCacheDuration
-        case autoRefreshOnAppear
-    }
-    
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        teamDataCacheDuration = try container.decode(TimeInterval.self, forKey: .teamDataCacheDuration)
-        stuntGroupCacheDuration = try container.decode(TimeInterval.self, forKey: .stuntGroupCacheDuration)
-        autoRefreshOnAppear = try container.decodeIfPresent(Bool.self, forKey: .autoRefreshOnAppear) ?? true
-    }
-    
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(teamDataCacheDuration, forKey: .teamDataCacheDuration)
-        try container.encode(stuntGroupCacheDuration, forKey: .stuntGroupCacheDuration)
-        try container.encode(autoRefreshOnAppear, forKey: .autoRefreshOnAppear)
-    }
-}
+// MARK: - CacheConfiguration Codable Support (moved to CacheConfiguration.swift)
 
 // MARK: - Debug Cache Information
 

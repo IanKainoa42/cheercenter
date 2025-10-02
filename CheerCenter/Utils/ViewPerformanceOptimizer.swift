@@ -19,7 +19,7 @@ class ViewPerformanceOptimizer: ObservableObject {
     ///   - value: The computed value to cache
     ///   - ttl: Time to live in seconds (default: 30)
     func cache<T>(key: String, value: T, ttl: TimeInterval = 30) {
-        let cacheEntry = CacheEntry(value: value, expiration: Date().addingTimeInterval(ttl))
+        let cacheEntry = ViewCacheEntry(value: value, expiration: Date().addingTimeInterval(ttl))
         cacheQueue.async(flags: .barrier) {
             self.computationCache[key] = cacheEntry
         }
@@ -30,7 +30,7 @@ class ViewPerformanceOptimizer: ObservableObject {
     /// - Returns: The cached value if it exists and hasn't expired
     func getCached<T>(key: String, as type: T.Type) -> T? {
         return cacheQueue.sync {
-            guard let entry = computationCache[key] as? CacheEntry<T>,
+            guard let entry = computationCache[key] as? ViewCacheEntry<T>,
                   entry.expiration > Date() else {
                 // Remove expired entry
                 computationCache.removeValue(forKey: key)
@@ -52,7 +52,7 @@ class ViewPerformanceOptimizer: ObservableObject {
         cacheQueue.async(flags: .barrier) {
             let now = Date()
             self.computationCache = self.computationCache.filter { _, value in
-                if let entry = value as? CacheEntry<Any> {
+                if let entry = value as? ViewCacheEntry<Any> {
                     return entry.expiration > now
                 }
                 return true
@@ -62,7 +62,7 @@ class ViewPerformanceOptimizer: ObservableObject {
 }
 
 /// Cache entry with expiration
-private struct CacheEntry<T> {
+private struct ViewCacheEntry<T> {
     let value: T
     let expiration: Date
 }

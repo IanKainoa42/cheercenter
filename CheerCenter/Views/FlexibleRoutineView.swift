@@ -76,7 +76,11 @@ struct FlexibleRoutineView: View {
         EnhancedSectionHeaderView(
             sectionNumber: sectionNumber,
             skills: groupedSkills[sectionNumber] ?? [],
-            skillViewModel: skillViewModel
+            skillViewModel: skillViewModel,
+            onAddSkill: {
+                selectedSectionNumber = sectionNumber
+                showingAddSkill = true
+            }
         )
     }
     
@@ -209,7 +213,8 @@ struct FlexibleRoutineView: View {
         }
         .sheet(isPresented: $showingAthleteAssignment) {
             if let skill = skillToAssign {
-                SkillAssignmentView(skill: skill)
+                // SkillAssignmentView(skill: skill)
+                Text("Skill Assignment temporarily disabled")
                     .environmentObject(skillViewModel)
                     .environmentObject(StuntGroupViewModel())
                     .onDisappear {
@@ -404,7 +409,27 @@ private struct BulkAddSkillsView: View {
 
         if let selectedCategory = selectedCategory,
            let categoryName = selectedCategory.value(forKey: "name") as? String {
-            filtered = filtered.filter { $0.category == categoryName }
+            // Handle category name mapping for filtering
+            filtered = filtered.filter { skill in
+                switch categoryName {
+                case "Stunt":
+                    return skill.category.hasPrefix("Stunts")
+                case "Toss":
+                    return skill.category == "Tosses"
+                case "Standing Tumbling":
+                    return skill.category == "Standing Tumbling"
+                case "Running Tumbling":
+                    return skill.category == "Running Tumbling"
+                case "Jump":
+                    // Jump skills aren't in official skills data, so return empty
+                    return false
+                case "Pyramid":
+                    // Pyramid skills aren't in official skills data, so return empty
+                    return false
+                default:
+                    return skill.category == categoryName
+                }
+            }
         }
 
         if !searchText.isEmpty {
@@ -928,7 +953,7 @@ private struct AthleteMultiSelectionRow: View {
                     .foregroundColor(isSelected ? .green : .gray)
             }
 
-            Text(athlete.name ?? "Unnamed Athlete")
+            Text(AthleteNameFormatter.shortName(for: athlete))
                 .font(.body)
                 .fontWeight(isSelected ? .medium : .regular)
 
@@ -948,6 +973,7 @@ struct EnhancedSectionHeaderView: View {
     let sectionNumber: Int16
     let skills: [Skill]
     let skillViewModel: SkillViewModel
+    let onAddSkill: () -> Void
     
     private var assignedSkillsCount: Int {
         skills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count
@@ -971,6 +997,23 @@ struct EnhancedSectionHeaderView: View {
             }
             
             Spacer()
+            
+            // Add Skill button
+            Button(action: onAddSkill) {
+                HStack(spacing: 4) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.caption)
+                    Text("Add Skill")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Color.blue.opacity(0.1))
+                .foregroundColor(.blue)
+                .cornerRadius(6)
+            }
+            .buttonStyle(.plain)
             
             // Section completion indicator
             HStack(spacing: 8) {

@@ -22,18 +22,14 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
             for: team,
             context: context,
             sessionDate: sessionDate,
-            focus: focus,
-            notes: notes,
             skillPerformances: []
         )
     }
     
     func createSession(
-        for team: Team, 
+        for team: Team,
         context: NSManagedObjectContext,
         sessionDate: Date,
-        focus: String,
-        notes: String,
         skillPerformances: [SkillPerformanceData]
     ) async {
         await performCoreDataOperationAndSave(
@@ -45,16 +41,6 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                 let session = PracticeSession(context: backgroundContext)
                 session.id = UUID()
                 session.date = sessionDate
-
-                let trimmedFocus = focus.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmedFocus.isEmpty {
-                    session.focus = trimmedFocus
-                }
-
-                let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmedNotes.isEmpty {
-                    session.notes = trimmedNotes
-                }
 
                 session.team = teamInContext
                 session.routine = teamInContext.routine
@@ -136,3 +122,4 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         showingAddSession = false
     }
 }
+

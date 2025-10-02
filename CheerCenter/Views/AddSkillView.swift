@@ -53,7 +53,27 @@ struct AddSkillView: View {
 
         if let selectedCategory = selectedCategory,
            let categoryName = selectedCategory.value(forKey: "name") as? String {
-            filtered = filtered.filter { $0.category == categoryName }
+            // Handle category name mapping for filtering
+            filtered = filtered.filter { skill in
+                switch categoryName {
+                case "Stunt":
+                    return skill.category.hasPrefix("Stunts")
+                case "Toss":
+                    return skill.category == "Tosses"
+                case "Standing Tumbling":
+                    return skill.category == "Standing Tumbling"
+                case "Running Tumbling":
+                    return skill.category == "Running Tumbling"
+                case "Jump":
+                    // Jump skills aren't in official skills data, so return empty
+                    return false
+                case "Pyramid":
+                    // Pyramid skills aren't in official skills data, so return empty
+                    return false
+                default:
+                    return skill.category == categoryName
+                }
+            }
         }
 
         if !searchText.isEmpty {
@@ -93,17 +113,37 @@ struct AddSkillView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal)
                     
-                    // Debug info
+                    // Selection status
                     if let selectedSkill = selectedSkill {
-                        Text("Selected: \(selectedSkill.name) - \(selectedSkill.difficulty)")
-                            .font(.caption)
-                            .foregroundColor(.blue)
-                            .padding(.horizontal)
+                        HStack {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundColor(.green)
+                            Text("Selected: \(selectedSkill.name)")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            Spacer()
+                            Text("Tap 'Confirm Selection' below")
+                                .font(.caption)
+                                .foregroundColor(.blue)
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(Color.green.opacity(0.1))
+                        .cornerRadius(8)
+                        .padding(.horizontal)
                     } else {
-                        Text("No skill selected")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                            .padding(.horizontal)
+                        HStack {
+                            Image(systemName: "exclamationmark.circle")
+                                .foregroundColor(.orange)
+                            Text("Select a skill from the list below")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(8)
+                        .padding(.horizontal)
                     }
                     
                     // Category Picker
@@ -178,13 +218,23 @@ struct AddSkillView: View {
                     }
                 }
                 ToolbarItem(placement: .bottomBar) {
-                    Button("Review Selection") {
-                        print("🔍 Review Selection button tapped, selectedSkill: \(selectedSkill?.name ?? "nil")")
+                    Button(action: {
+                        print("🔍 Confirm Selection button tapped, selectedSkill: \(selectedSkill?.name ?? "nil")")
                         isShowingConfirmation = true
+                    }) {
+                        HStack {
+                            Image(systemName: "checkmark.circle.fill")
+                            Text("Confirm Selection")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(selectedSkill == nil ? Color.gray : Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
                     }
                     .disabled(selectedSkill == nil)
                     .onAppear {
-                        print("🔍 Review Selection button appeared, selectedSkill: \(selectedSkill?.name ?? "nil")")
+                        print("🔍 Confirm Selection button appeared, selectedSkill: \(selectedSkill?.name ?? "nil")")
                     }
                 }
             })
@@ -292,7 +342,7 @@ struct SkillConfirmationView: View {
                     .cornerRadius(12)
                 }
 
-                Button("Add to Section") {
+                Button(action: {
                     let skillService = SkillManagementService(context: viewContext)
                     let categoryName = selectedCategory?.value(forKey: "name") as? String
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
@@ -302,12 +352,19 @@ struct SkillConfirmationView: View {
                     }
                     // Notify parent that skill was added
                     onSkillAdded()
+                }) {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Add Skill to Section")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.green)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                    .font(.headline)
+                    .fontWeight(.semibold)
                 }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(12)
                 .padding(.horizontal)
 
                 Spacer()

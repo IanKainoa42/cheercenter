@@ -59,9 +59,10 @@ struct PracticeSessionDetailView: View {
                 chunk.compactMap { $0.performanceRecords() }
             }
             
-            let totals = PracticeAnalytics.totals(for: records)
+            let flattenedRecords = records.flatMap { $0 }
+            let totals = PracticeAnalytics.totals(for: flattenedRecords)
             let summaries = await MemoryOptimizer.processInChunksAsync(
-                records,
+                flattenedRecords,
                 chunkSize: 50
             ) { chunk in
                 PracticeAnalytics.summariesBySkill(for: chunk)
@@ -72,7 +73,7 @@ struct PracticeSessionDetailView: View {
             guard !Task.isCancelled else { return }
             
             await MainActor.run {
-                self.cachedRecords = records
+                self.cachedRecords = flattenedRecords
                 self.cachedTotals = totals
                 self.cachedSkillSummaries = summaries
                 self.isLoadingAnalytics = false
@@ -221,7 +222,8 @@ struct PracticeSessionDetailView: View {
             .sheet(isPresented: $showingAssignmentSheet) {
                 if let skill = selectedSkillForAssignment {
                     NavigationStack {
-                        SkillAssignmentView(skill: skill)
+                        // SkillAssignmentView(skill: skill)
+                        Text("Skill Assignment temporarily disabled")
                             .environmentObject(SkillViewModel())
                             .environmentObject(StuntGroupViewModel())
                     }

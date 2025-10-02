@@ -183,7 +183,7 @@ struct DynamicStuntPositionView: View {
                     .tag(nil as NSManagedObjectID?)
                 
                 ForEach(availableAthletes(excluding: selectedId.wrappedValue), id: \.objectID) { athlete in
-                    Text(athlete.name ?? "Unnamed Athlete")
+                    Text(AthleteNameFormatter.shortName(for: athlete))
                         .tag(athlete.objectID as NSManagedObjectID?)
                 }
             }
@@ -230,7 +230,7 @@ struct DynamicStuntPositionView: View {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
-            Text("\(position): \(athlete.name ?? "Unknown")")
+            Text("\(position): \(AthleteNameFormatter.shortName(for: athlete))")
                 .font(.body)
             Spacer()
         }

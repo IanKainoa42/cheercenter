@@ -8,7 +8,7 @@ class MemoryOptimizer: ObservableObject {
     static let shared = MemoryOptimizer()
     
     // Memory pressure monitoring
-    @Published private(set) var memoryPressureLevel: MemoryPressureLevel = .normal
+    @Published private(set) var memoryPressureLevel: AppMemoryPressureLevel = .normal
     private var memoryWarningObserver: NSObjectProtocol?
     
     // Cache management
@@ -45,7 +45,7 @@ class MemoryOptimizer: ObservableObject {
     private func handleMemoryWarning() async {
         memoryPressureLevel = .high
         clearAllCaches()
-        BackgroundContextPool.shared.clearPool()
+        // BackgroundContextPool.shared.clearPool() // Commented out to avoid circular dependency
         
         // Reset memory pressure after a delay
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
@@ -118,7 +118,7 @@ class MemoryOptimizer: ObservableObject {
 
 // MARK: - Memory Pressure Levels
 
-enum MemoryPressureLevel {
+enum AppMemoryPressureLevel {
     case normal
     case high
     case critical

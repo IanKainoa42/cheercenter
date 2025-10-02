@@ -72,22 +72,4 @@ class Debouncer: ObservableObject {
     }
 }
 
-/// View modifier for debouncing gesture operations
-struct DebouncedGestureModifier: ViewModifier {
-    @StateObject private var debouncer: Debouncer
-    let operation: () -> Void
-    
-    init(delay: TimeInterval = 0.1, operation: @escaping () -> Void) {
-        self._debouncer = StateObject(wrappedValue: Debouncer(delay: delay))
-        self.operation = operation
-    }
-    
-    func body(content: Content) -> some View {
-        content
-            .onTapGesture {
-                debouncer.debounce(operation)
-            }
-    }
-}
-
 // Note: debouncedTapGesture extension already exists in GestureConfiguration.swift

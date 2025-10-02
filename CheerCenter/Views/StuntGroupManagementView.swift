@@ -212,7 +212,7 @@ struct PositionSlotView: View {
             }
             
             if let athlete = athlete {
-                Text(athlete.name ?? "Unknown")
+                Text(AthleteNameFormatter.shortName(for: athlete))
                     .font(.caption2)
                     .foregroundColor(color)
                     .lineLimit(1)
@@ -361,4 +361,3 @@ struct PreviewWrapper: View {
             .environmentObject(StuntGroupViewModel())
     }
 }
-

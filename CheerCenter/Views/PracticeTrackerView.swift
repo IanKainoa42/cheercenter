@@ -129,7 +129,7 @@ struct PracticeTrackerView: View {
                     }
                 }
             }
-            .sheet(isPresented: $viewModel.showingAddSession) {
+            .fullScreenCover(isPresented: $viewModel.showingAddSession) {
                 AddPracticeSessionView(team: team)
                     .environmentObject(viewModel)
             }
@@ -206,9 +206,10 @@ struct PracticeTrackerView: View {
             }
             
             // Process analytics in chunks to avoid memory spikes
-            let calculatedTotals = PracticeAnalytics.totals(for: records)
+            let flattenedRecords = records.flatMap { $0 }
+            let calculatedTotals = PracticeAnalytics.totals(for: flattenedRecords)
             let calculatedTopSkillIssues = await MemoryOptimizer.processInChunksAsync(
-                records,
+                flattenedRecords,
                 chunkSize: 100
             ) { chunk in
                 PracticeAnalytics.summariesBySkill(for: chunk)
@@ -219,7 +220,7 @@ struct PracticeTrackerView: View {
             .map { $0 }
             
             let calculatedAthleteLoads = await MemoryOptimizer.processInChunksAsync(
-                records,
+                flattenedRecords,
                 chunkSize: 100
             ) { chunk in
                 PracticeAnalytics.summariesByAthlete(for: chunk)
@@ -352,7 +353,7 @@ private struct PracticeOverviewCard: View {
                         .font(.caption)
                         .foregroundColor(.green)
                 }
-                Text("Note: Absence and injury tracking coming soon")
+                Text("Note: Absence and injury tracking features are planned for future release")
                     .font(.caption2)
                     .foregroundColor(.secondary)
                     .italic()
@@ -408,9 +409,10 @@ private struct PracticeSessionRow: View {
                 chunk.compactMap { $0.performanceRecords() }
             }
             
-            let calculatedTotals = PracticeAnalytics.totals(for: records)
+            let flattenedRecords = records.flatMap { $0 }
+            let calculatedTotals = PracticeAnalytics.totals(for: flattenedRecords)
             let calculatedWorstSkill = await MemoryOptimizer.processInChunksAsync(
-                records,
+                flattenedRecords,
                 chunkSize: 50
             ) { chunk in
                 PracticeAnalytics.summariesBySkill(for: chunk)

@@ -122,3 +122,96 @@ struct CoreDataSafetyUtils {
         }
     }
 }
+
+// MARK: - Athlete Name Formatting
+// Utility for consistent, compact athlete name presentation.
+// Default: "First L". If duplicates exist within a list for the same
+// first name + last initial, expand to two letters: "First La".
+struct AthleteNameFormatter {
+    static func shortName(for athlete: Athlete) -> String {
+        let raw = athlete.name ?? ""
+        let (first, last) = splitName(raw)
+        guard !first.isEmpty else { return raw.isEmpty ? "Unnamed Athlete" : raw }
+        if let last, let initial = last.first {
+            return "\(first) \(String(initial))"
+        }
+        return first
+    }
+
+    static func displayName(for athlete: Athlete, among peers: [Athlete]?) -> String {
+        guard let peers else { return shortName(for: athlete) }
+        let map = displayNames(for: peers)
+        return map[athlete.objectID] ?? shortName(for: athlete)
+    }
+
+    static func displayNames(for athletes: [Athlete]) -> [NSManagedObjectID: String] {
+        struct Parts { let first: String; let last: String? }
+        var partsByID: [NSManagedObjectID: Parts] = [:]
+        for a in athletes {
+            let (f, l) = splitName(a.name ?? "")
+            partsByID[a.objectID] = Parts(first: f, last: l)
+        }
+
+        var groups: [String: [NSManagedObjectID]] = [:]
+        for a in athletes {
+            let p = partsByID[a.objectID]
+            let key = "\(p?.first ?? "")|\(p?.last?.first.map(String.init) ?? "")"
+            groups[key, default: []].append(a.objectID)
+        }
+
+        var result: [NSManagedObjectID: String] = [:]
+
+        for a in athletes {
+            let id = a.objectID
+            guard let p = partsByID[id] else { continue }
+            let base: String
+            if let last = p.last, let initial = last.first {
+                base = "\(p.first) \(String(initial))"
+            } else {
+                base = p.first
+            }
+
+            let key = "\(p.first)|\(p.last?.first.map(String.init) ?? "")"
+            if let members = groups[key], members.count <= 1 {
+                result[id] = base
+                continue
+            }
+
+            if let last = p.last {
+                let two = String(last.prefix(2))
+                if !two.isEmpty {
+                    result[id] = "\(p.first) \(two)"
+                    continue
+                }
+            }
+
+            result[id] = base
+        }
+
+        return result
+    }
+
+    private static func splitName(_ name: String) -> (String, String?) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return ("", nil) }
+
+        // Handle "Last, First ..." explicitly
+        if trimmed.contains(",") {
+            let parts = trimmed.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            let last = parts.first.map { String($0) } ?? ""
+            let first = parts.count > 1 ? String(parts[1]) : ""
+            return (first, last.isEmpty ? nil : last)
+        }
+
+        // User preference: names are entered as "Last First" (no comma)
+        // Strategy: treat the first token as last name, the rest as first name
+        let comps = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !comps.isEmpty else { return ("", nil) }
+        if comps.count == 1 {
+            return (comps[0], nil)
+        }
+        let lastName = comps.first!
+        let firstName = comps.dropFirst().joined(separator: " ")
+        return (firstName, lastName)
+    }
+}

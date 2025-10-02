@@ -61,42 +61,5 @@ extension View {
     }
 }
 
-// MARK: - Cache Configuration
-
-/// Configuration for cache behavior across the app
-struct CacheConfiguration {
-    static let `default` = CacheConfiguration()
-    
-    let teamDataCacheDuration: TimeInterval
-    let stuntGroupCacheDuration: TimeInterval
-    let autoRefreshOnAppear: Bool
-    
-    init(
-        teamDataCacheDuration: TimeInterval = 30.0,
-        stuntGroupCacheDuration: TimeInterval = 30.0,
-        autoRefreshOnAppear: Bool = true
-    ) {
-        self.teamDataCacheDuration = teamDataCacheDuration
-        self.stuntGroupCacheDuration = stuntGroupCacheDuration
-        self.autoRefreshOnAppear = autoRefreshOnAppear
-    }
-    
-    /// Short cache duration for frequently changing data
-    static let short = CacheConfiguration(
-        teamDataCacheDuration: 10.0,
-        stuntGroupCacheDuration: 10.0
-    )
-    
-    /// Long cache duration for stable data
-    static let long = CacheConfiguration(
-        teamDataCacheDuration: 120.0,
-        stuntGroupCacheDuration: 120.0
-    )
-    
-    /// No cache - always refresh
-    static let noCache = CacheConfiguration(
-        teamDataCacheDuration: 0.0,
-        stuntGroupCacheDuration: 0.0
-    )
-}
+// MARK: - Cache Configuration (Moved to separate file to avoid conflicts)
 

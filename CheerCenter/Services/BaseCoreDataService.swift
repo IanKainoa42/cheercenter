@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 
 /// Base service that provides common Core Data operations and patterns
-class BaseCoreDataService: ObservableObject {
+class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     @Published var isLoading = false
     @Published var errorMessage: String?
     
@@ -83,6 +83,25 @@ class BaseCoreDataService: ObservableObject {
         }
         
         try saveContext.save()
+    }
+    
+    /// Save context asynchronously
+    func saveAsync() async throws {
+        try await context.saveAsync()
+    }
+    
+    /// Rollback context asynchronously
+    func rollbackAsync() async {
+        _ = await context.performAsyncResult {
+            self.context.rollback()
+        }
+    }
+    
+    /// Refresh object asynchronously
+    func refreshAsync<T: NSManagedObject>(_ object: T) async {
+        _ = await context.performAsyncResult {
+            self.context.refresh(object, mergeChanges: true)
+        }
     }
     
     /// Save context in background

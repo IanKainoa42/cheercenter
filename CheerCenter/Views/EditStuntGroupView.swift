@@ -65,34 +65,41 @@ struct EditStuntGroupView: View {
     /// Validates that no athlete is assigned to multiple positions
     private var hasDuplicateAssignments: Bool {
         return StuntGroupValidationUtils.hasDuplicateAssignments(
-            selectedFlyerId: selectedFlyerId,
-            selectedSpotterId: selectedSpotterId,
-            selectedMainBaseId: selectedMainBaseId,
-            selectedSideBaseId: selectedSideBaseId,
-            selectedFrontSpotId: selectedFrontSpotId
+            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
+            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
+            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
+            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
         )
     }
     
     /// Validates that all required fields are filled and no duplicates exist
     private var isFormValid: Bool {
         return StuntGroupValidationUtils.isFormValid(
-            selectedFlyerId: selectedFlyerId,
-            selectedSpotterId: selectedSpotterId,
-            selectedMainBaseId: selectedMainBaseId,
-            selectedSideBaseId: selectedSideBaseId,
-            selectedFrontSpotId: selectedFrontSpotId
+            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
+            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
+            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
+            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
         )
     }
     
     /// Gets a list of duplicate assignments for user feedback
     private var duplicateAssignmentsMessage: String {
         return StuntGroupValidationUtils.duplicateAssignmentsMessage(
-            selectedFlyerId: selectedFlyerId,
-            selectedSpotterId: selectedSpotterId,
-            selectedMainBaseId: selectedMainBaseId,
-            selectedSideBaseId: selectedSideBaseId,
-            selectedFrontSpotId: selectedFrontSpotId,
-            athleteLookup: { safeAthlete(for: $0) }
+            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
+            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
+            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
+            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString,
+            athleteLookup: { id in
+                // Convert string back to NSManagedObjectID for lookup
+                guard let url = URL(string: id),
+                      let objectID = PersistenceController.shared.container.persistentStoreCoordinator.managedObjectID(forURIRepresentation: url) else {
+                    return nil
+                }
+                return safeAthlete(for: objectID)
+            }
         )
     }
     
@@ -253,7 +260,7 @@ struct EditStuntGroupView: View {
                         // when Core Data model changes or when the group is deleted
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID as NSManagedObjectID?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .flyer))
                         }
@@ -278,7 +285,7 @@ struct EditStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID as NSManagedObjectID?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .spotter))
                         }
@@ -296,7 +303,7 @@ struct EditStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID as NSManagedObjectID?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .mainBase))
                         }
@@ -314,7 +321,7 @@ struct EditStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID as NSManagedObjectID?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .sideBase))
                         }
@@ -332,7 +339,7 @@ struct EditStuntGroupView: View {
                         // Explicit type annotation prevents future refactoring issues
                         Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
                         ForEach(athletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? NSLocalizedString("Unknown", comment: "Unknown athlete name"))
+                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
                                 .tag(athlete.objectID as NSManagedObjectID?)
                                 .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .frontSpot))
                         }
