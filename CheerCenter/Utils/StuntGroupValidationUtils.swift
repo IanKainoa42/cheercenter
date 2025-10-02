@@ -6,12 +6,13 @@
 //
 
 import Foundation
+import CoreData
 
 /// Utility functions for validating stunt group assignments
 struct StuntGroupValidationUtils {
     
     /// Validates that all required fields are filled and no duplicates exist
-    static func isFormValid(selectedFlyerId: NSManagedObjectID?) -> Bool {
+    static func isFormValid(selectedFlyerId: String?) -> Bool {
         return selectedFlyerId != nil && !hasDuplicateAssignments(
             selectedFlyerId: selectedFlyerId,
             selectedSpotterId: nil,
@@ -23,11 +24,11 @@ struct StuntGroupValidationUtils {
     
     /// Validates that all required fields are filled and no duplicates exist
     static func isFormValid(
-        selectedFlyerId: NSManagedObjectID?,
-        selectedSpotterId: NSManagedObjectID?,
-        selectedMainBaseId: NSManagedObjectID?,
-        selectedSideBaseId: NSManagedObjectID?,
-        selectedFrontSpotId: NSManagedObjectID?
+        selectedFlyerId: String?,
+        selectedSpotterId: String?,
+        selectedMainBaseId: String?,
+        selectedSideBaseId: String?,
+        selectedFrontSpotId: String?
     ) -> Bool {
         return selectedFlyerId != nil && !hasDuplicateAssignments(
             selectedFlyerId: selectedFlyerId,
@@ -40,11 +41,11 @@ struct StuntGroupValidationUtils {
     
     /// Checks for duplicate assignments in stunt group positions
     static func hasDuplicateAssignments(
-        selectedFlyerId: NSManagedObjectID?,
-        selectedSpotterId: NSManagedObjectID?,
-        selectedMainBaseId: NSManagedObjectID?,
-        selectedSideBaseId: NSManagedObjectID?,
-        selectedFrontSpotId: NSManagedObjectID?
+        selectedFlyerId: String?,
+        selectedSpotterId: String?,
+        selectedMainBaseId: String?,
+        selectedSideBaseId: String?,
+        selectedFrontSpotId: String?
     ) -> Bool {
         let assignedIDs = [
             selectedFlyerId,
@@ -59,12 +60,12 @@ struct StuntGroupValidationUtils {
     
     /// Gets a list of duplicate assignments for user feedback
     static func duplicateAssignmentsMessage(
-        selectedFlyerId: NSManagedObjectID?,
-        selectedSpotterId: NSManagedObjectID?,
-        selectedMainBaseId: NSManagedObjectID?,
-        selectedSideBaseId: NSManagedObjectID?,
-        selectedFrontSpotId: NSManagedObjectID?,
-        athleteLookup: (NSManagedObjectID) -> Athlete?
+        selectedFlyerId: String?,
+        selectedSpotterId: String?,
+        selectedMainBaseId: String?,
+        selectedSideBaseId: String?,
+        selectedFrontSpotId: String?,
+        athleteLookup: (String) -> Athlete?
     ) -> String {
         let assignedIDs = [
             selectedFlyerId,

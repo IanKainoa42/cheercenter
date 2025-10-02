@@ -30,7 +30,6 @@ public class OfficialSkillsData {
 
     private init() {
         // Don't load skills on init - use lazy loading instead
-        print("📚 OfficialSkillsData initialized - skills will load on demand")
     }
 
     // MARK: - Markdown Parsing Helpers
@@ -118,7 +117,18 @@ public class OfficialSkillsData {
                 results.append(OfficialSkill(name: name, difficulty: difficulty, isSequence: false, sequenceSkills: nil, category: category, level: level))
             }
         }
-        return results
+        
+        // Deduplicate skills by ID to prevent SwiftUI ForEach warnings
+        var seen: Set<String> = []
+        var deduplicatedResults: [OfficialSkill] = []
+        for skill in results {
+            if !seen.contains(skill.id) {
+                seen.insert(skill.id)
+                deduplicatedResults.append(skill)
+            }
+        }
+        
+        return deduplicatedResults
     }
 
     private func mergeUnique(_ a: [OfficialSkill], _ b: [OfficialSkill]) -> [OfficialSkill] {
@@ -136,16 +146,12 @@ public class OfficialSkillsData {
     private func loadAllSkillsAsync() {
         guard !isLoading else { return }
         isLoading = true
-        print("📚 Starting lazy load of all skills...")
 
         // Use lower priority to avoid blocking UI interactions
         DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self = self else { return }
 
-            let startTime = Date()
             let allSkills = self.loadAllSkills()
-            let loadTime = Date().timeIntervalSince(startTime)
-            print("📚 Loaded \(allSkills.count) skills in \(String(format: "%.3f", loadTime))s")
 
             DispatchQueue.main.async {
                 self.allCachedSkills = allSkills
@@ -156,7 +162,6 @@ public class OfficialSkillsData {
                     handler(true)
                 }
                 self.loadingCompletionHandlers.removeAll()
-                print("📚 All skills loaded and cached")
             }
         }
     }
@@ -209,7 +214,6 @@ public class OfficialSkillsData {
         } else {
             // Start lazy loading and return empty array for now
             // The caller should use the async version for better performance
-            print("📚 getAllSkillsSync() called - starting lazy load, returning empty array")
             loadAllSkillsAsync()
             return []
         }
@@ -250,7 +254,6 @@ public class OfficialSkillsData {
         }
         
         // Load only this level's skills lazily
-        print("📚 Lazy loading skills for level \(level)")
         let levelSkills = loadSkillsForLevel(level)
         levelCache[level] = levelSkills
         return levelSkills
@@ -274,7 +277,6 @@ public class OfficialSkillsData {
         // Load only this level's skills lazily on background thread
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
-            print("📚 Lazy loading skills for level \(level) on background thread")
             let levelSkills = self.loadSkillsForLevel(level)
             
             DispatchQueue.main.async {
@@ -444,7 +446,21 @@ public class OfficialSkillsData {
             OfficialSkill(name: "FWO - CARTWHEEL / ROUND OFF", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "FWO + Cartwheel/Round Off", category: "Running Tumbling", level: 1),
             OfficialSkill(name: "FWO - CW - BWO/BWO SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "FWO + Cartwheel + BWO/BWO Series", category: "Running Tumbling", level: 1),
             OfficialSkill(name: "FWO - CW - BWO SWITCH LEG", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "FWO + Cartwheel + BWO Switch Leg", category: "Running Tumbling", level: 1),
-            OfficialSkill(name: "HANDSTAND - FORWARD ROLL - CARTWHEEL BWO/BWO SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Handstand + Forward Roll + Cartwheel + BWO/BWO Series", category: "Running Tumbling", level: 1)
+            OfficialSkill(name: "HANDSTAND - FORWARD ROLL - CARTWHEEL BWO/BWO SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Handstand + Forward Roll + Cartwheel + BWO/BWO Series", category: "Running Tumbling", level: 1),
+            
+            // JUMPS (Common cheer jumps not in official skills)
+            OfficialSkill(name: "TOE TOUCH", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 1),
+            OfficialSkill(name: "PIKE JUMP", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 1),
+            OfficialSkill(name: "HURDLER", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 1),
+            OfficialSkill(name: "DOUBLE TOE TOUCH", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 1),
+            OfficialSkill(name: "TRIPLE TOE TOUCH", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 1),
+            
+            // PYRAMIDS (Common pyramid skills)
+            OfficialSkill(name: "LIBERTY", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 1),
+            OfficialSkill(name: "HEEL STRETCH", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 1),
+            OfficialSkill(name: "SCORPION", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 1),
+            OfficialSkill(name: "CUPIE", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 1),
+            OfficialSkill(name: "REWIND", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 1)
         ]
     }
     
@@ -524,7 +540,21 @@ public class OfficialSkillsData {
             OfficialSkill(name: "CW - BHS SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Cartwheel + BHS Series", category: "Running Tumbling", level: 2),
             OfficialSkill(name: "RO - BHS SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Round Off + BHS Series", category: "Running Tumbling", level: 2),
             OfficialSkill(name: "FWO - RO - BHS / BHS SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "FWO + Round Off + BHS/BHS Series", category: "Running Tumbling", level: 2),
-            OfficialSkill(name: "CW - BHS STEP OUT - BWO - BHS / BHS SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Cartwheel + BHS Step Out + BWO + BHS/BHS Series", category: "Running Tumbling", level: 2)
+            OfficialSkill(name: "CW - BHS STEP OUT - BWO - BHS / BHS SERIES", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Cartwheel + BHS Step Out + BWO + BHS/BHS Series", category: "Running Tumbling", level: 2),
+            
+            // JUMPS (Common cheer jumps not in official skills)
+            OfficialSkill(name: "TOE TOUCH", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 2),
+            OfficialSkill(name: "PIKE JUMP", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 2),
+            OfficialSkill(name: "HURDLER", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 2),
+            OfficialSkill(name: "DOUBLE TOE TOUCH", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 2),
+            OfficialSkill(name: "TRIPLE TOE TOUCH", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 2),
+            
+            // PYRAMIDS (Common pyramid skills)
+            OfficialSkill(name: "LIBERTY", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 2),
+            OfficialSkill(name: "HEEL STRETCH", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 2),
+            OfficialSkill(name: "SCORPION", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 2),
+            OfficialSkill(name: "CUPIE", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 2),
+            OfficialSkill(name: "REWIND", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 2)
         ]
     }
     
@@ -532,19 +562,107 @@ public class OfficialSkillsData {
     private func getLevel3Skills() -> [OfficialSkill] {
         let parsed = loadSkillsFromMarkdown(file: "Level3Skills", level: 3)
         if !parsed.isEmpty { return parsed }
-        return [OfficialSkill(name: "Release to prep level or below", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 3)]
+        
+        return [
+            // STUNTS - INVERSION STYLE
+            OfficialSkill(name: "Inversion from ground level to prep level 1 leg stunt", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 3),
+            OfficialSkill(name: "Inversion from ground level to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 3),
+            
+            // STUNTS - RELEASE STYLE
+            OfficialSkill(name: "Release to prep level or below", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 3),
+            OfficialSkill(name: "Tic toc at prep level (lib to lib)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 3),
+            
+            // STUNTS - TWISTING
+            OfficialSkill(name: "1/2 twisting transition to below prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 3),
+            OfficialSkill(name: "1/2 twisting transition to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 3),
+            
+            // STANDING TUMBLING
+            OfficialSkill(name: "BACK HANDSPRING (BHS)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Standing Tumbling", level: 3),
+            OfficialSkill(name: "BHS STEP OUT", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Standing Tumbling", level: 3),
+            
+            // RUNNING TUMBLING
+            OfficialSkill(name: "CARTWHEEL (CW) - BHS", difficulty: "Level Appropriate", isSequence: true, sequenceSkills: "Cartwheel + BHS", category: "Running Tumbling", level: 3),
+            OfficialSkill(name: "ROUND OFF (RO) - BHS", difficulty: "Level Appropriate", isSequence: true, sequenceSkills: "Round Off + BHS", category: "Running Tumbling", level: 3)
+        ]
     }
     
     private func getLevel4Skills() -> [OfficialSkill] {
         let parsed = loadSkillsFromMarkdown(file: "Level4Skills", level: 4)
         if !parsed.isEmpty { return parsed }
-        return [OfficialSkill(name: "Release from prep level to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 4)]
+        
+        return [
+            // STUNTS - INVERSION STYLE
+            OfficialSkill(name: "Inversion from ground level to prep level 1 leg stunt", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 4),
+            OfficialSkill(name: "Inversion from ground level to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 4),
+            
+            // STUNTS - RELEASE STYLE
+            OfficialSkill(name: "Release from prep level to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 4),
+            OfficialSkill(name: "Tic toc at prep level (lib to lib)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 4)
+        ]
     }
     
     private func getLevel5Skills() -> [OfficialSkill] {
         let parsed = loadSkillsFromMarkdown(file: "Level5Skills", level: 5)
         if !parsed.isEmpty { return parsed }
-        return [OfficialSkill(name: "Tic toc lib to lib (high to high)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5)]
+        return [
+            // STUNTS - INVERSION STYLE
+            OfficialSkill(name: "Inversion from ground level to prep level 1 leg stunt", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 5),
+            OfficialSkill(name: "Inversion from ground level to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 5),
+            OfficialSkill(name: "Inversion from prep level to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Inversion Style", level: 5),
+            
+            // STUNTS - RELEASE STYLE
+            OfficialSkill(name: "Release from prep level to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            OfficialSkill(name: "Release from prep level to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            OfficialSkill(name: "Release from extension to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            OfficialSkill(name: "Release from extension to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            OfficialSkill(name: "Tic toc at prep level (lib to lib)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            OfficialSkill(name: "Tic toc at extension (lib to lib)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            OfficialSkill(name: "Tic toc lib to lib (high to high)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Release Style", level: 5),
+            
+            // STUNTS - TWISTING
+            OfficialSkill(name: "1/2 twisting transition to below prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 5),
+            OfficialSkill(name: "1/2 twisting transition to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 5),
+            OfficialSkill(name: "1/2 twisting transition to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 5),
+            OfficialSkill(name: "1 twisting transition to below prep level", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 5),
+            OfficialSkill(name: "1 twisting transition to prep level", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Stunts - Twisting", level: 5),
+            
+            // STANDING TUMBLING
+            OfficialSkill(name: "BACK HANDSPRING (BHS)", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Standing Tumbling", level: 5),
+            OfficialSkill(name: "BHS STEP OUT", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Standing Tumbling", level: 5),
+            OfficialSkill(name: "BHS - BHS", difficulty: "Level Appropriate", isSequence: true, sequenceSkills: "BHS + BHS", category: "Standing Tumbling", level: 5),
+            OfficialSkill(name: "BHS - BACK TUCK", difficulty: "Advanced Level Appropriate", isSequence: true, sequenceSkills: "BHS + Back Tuck", category: "Standing Tumbling", level: 5),
+            OfficialSkill(name: "BHS - BACK LAYOUT", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "BHS + Back Layout", category: "Standing Tumbling", level: 5),
+            
+            // RUNNING TUMBLING
+            OfficialSkill(name: "CARTWHEEL (CW) - BHS", difficulty: "Level Appropriate", isSequence: true, sequenceSkills: "Cartwheel + BHS", category: "Running Tumbling", level: 5),
+            OfficialSkill(name: "ROUND OFF (RO) - BHS", difficulty: "Level Appropriate", isSequence: true, sequenceSkills: "Round Off + BHS", category: "Running Tumbling", level: 5),
+            OfficialSkill(name: "RO - BACK TUCK", difficulty: "Advanced Level Appropriate", isSequence: true, sequenceSkills: "Round Off + Back Tuck", category: "Running Tumbling", level: 5),
+            OfficialSkill(name: "RO - BACK LAYOUT", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Round Off + Back Layout", category: "Running Tumbling", level: 5),
+            OfficialSkill(name: "RO - BHS - BACK TUCK", difficulty: "Elite Level Appropriate", isSequence: true, sequenceSkills: "Round Off + BHS + Back Tuck", category: "Running Tumbling", level: 5),
+            
+            // TOSSES
+            OfficialSkill(name: "Toss to prep level", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            OfficialSkill(name: "Toss to extension", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            OfficialSkill(name: "Toss to stretch", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            OfficialSkill(name: "Toss lib", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            OfficialSkill(name: "Toss heel stretch", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            OfficialSkill(name: "Toss scorpion", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            OfficialSkill(name: "Toss cupie", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Tosses", level: 5),
+            
+            // JUMPS (Common cheer jumps not in official skills)
+            OfficialSkill(name: "TOE TOUCH", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 5),
+            OfficialSkill(name: "PIKE JUMP", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 5),
+            OfficialSkill(name: "HURDLER", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 5),
+            OfficialSkill(name: "DOUBLE TOE TOUCH", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 5),
+            OfficialSkill(name: "TRIPLE TOE TOUCH", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Jumps", level: 5),
+            
+            // PYRAMIDS (Common pyramid skills)
+            OfficialSkill(name: "LIBERTY", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 5),
+            OfficialSkill(name: "HEEL STRETCH", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 5),
+            OfficialSkill(name: "SCORPION", difficulty: "Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 5),
+            OfficialSkill(name: "CUPIE", difficulty: "Advanced Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 5),
+            OfficialSkill(name: "REWIND", difficulty: "Elite Level Appropriate", isSequence: false, sequenceSkills: nil, category: "Pyramids", level: 5)
+        ]
     }
     
     private func getLevel6Skills() -> [OfficialSkill] {
@@ -565,11 +683,8 @@ public class OfficialSkillsData {
     
     /// Preloads skills in background to improve app responsiveness
     func preloadSkills() async {
-        let startTime = CFAbsoluteTimeGetCurrent()
         await withCheckedContinuation { continuation in
             self.getAllSkills { _ in
-                let loadTime = CFAbsoluteTimeGetCurrent() - startTime
-                print("📚 Preloaded skills in \(String(format: "%.3f", loadTime))s")
                 continuation.resume()
             }
         }

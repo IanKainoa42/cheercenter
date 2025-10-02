@@ -13,7 +13,7 @@ class SkillViewModel: BaseViewModelImpl {
         super.init(coreDataService: coreDataService)
     }
     
-    // Temporary placeholder for CategoryService methods until the service is added to Xcode project
+    // CategoryService integration for skill categorization
     private func getCategory(by name: String) -> NSManagedObject? {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.predicate = NSPredicate(format: "name == %@", name)

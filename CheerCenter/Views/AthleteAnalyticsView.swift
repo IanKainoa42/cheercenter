@@ -18,7 +18,7 @@ struct AthleteAnalyticsView: View {
                     errorView
                 }
             }
-            .navigationTitle("\(athlete.name ?? "Athlete") Analytics")
+            .navigationTitle("\(AthleteNameFormatter.shortName(for: athlete)) Analytics")
             .navigationBarTitleDisplayMode(.large)
             .task {
                 await loadAnalytics()
@@ -88,7 +88,7 @@ struct AthleteAnalyticsView: View {
             // Athlete Info Row
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(athlete.name ?? "Unknown Athlete")
+                    Text(AthleteNameFormatter.shortName(for: athlete))
                         .font(.title)
                         .fontWeight(.bold)
                     

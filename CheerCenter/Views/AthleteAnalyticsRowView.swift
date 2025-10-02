@@ -9,7 +9,7 @@ struct AthleteAnalyticsRowView: View {
     @State private var showingFullAnalytics = false
     
     private var athleteName: String {
-        athlete.name ?? "Unnamed Athlete"
+        AthleteNameFormatter.shortName(for: athlete)
     }
     
     // Real analytics data using AthleteViewModel methods
