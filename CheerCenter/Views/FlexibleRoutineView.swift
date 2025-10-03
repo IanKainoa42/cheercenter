@@ -5,7 +5,7 @@ import Foundation
 /// New flexible routine view that groups skills by section metadata instead of using Section entities
 struct FlexibleRoutineView: View {
     let routine: Routine
-    @StateObject private var skillViewModel = SkillViewModel()
+    @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false

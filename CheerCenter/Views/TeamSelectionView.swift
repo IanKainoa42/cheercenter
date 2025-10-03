@@ -1,12 +1,19 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct TeamSelectionView: View {
+    @EnvironmentObject var appState: AppStateManager
     @StateObject private var teamDataService = TeamDataService()
-    @StateObject private var selectionService = TeamManager.shared
-    @State private var showingAddTeam = false
-    @State private var showingEditTeam = false
-    @State private var editingTeam: Team?
+    @State private var showingSheet = false
+    @State private var sheetType: SheetType = .addTeam
+    @State private var teamToDelete: Team?
+    @State private var showingDeleteConfirmation = false
+    
+    private enum SheetType {
+        case addTeam
+        case editTeam(Team)
+    }
     
     @FetchRequest private var teams: FetchedResults<Team>
     
@@ -33,28 +40,27 @@ struct TeamSelectionView: View {
                     message: "Create your first cheer team to get started",
                     actionTitle: "Create First Team"
                 ) {
-                    showingAddTeam = true
+                    sheetType = .addTeam
+                    showingSheet = true
                 }
             } else {
                 List {
-                    ForEach(Array(teams.enumerated()), id: \.offset) { index, team in
+                    ForEach(teams, id: \.id) { team in
                         TeamSelectionRow(team: team) {
-                            selectionService.setTeam(team)
+                            appState.selectTeam(team)
                         }
                         .listRowSeparator(.hidden)
                         .contextMenu {
                             Button("Edit Team") {
-                                editingTeam = team
-                                showingEditTeam = true
+                                sheetType = .editTeam(team)
+                                showingSheet = true
                             }
                             Button("Delete Team", role: .destructive) {
-                                Task {
-                                    await teamDataService.deleteTeam(team)
-                                }
+                                teamToDelete = team
+                                showingDeleteConfirmation = true
                             }
                         }
                     }
-                    .onDelete(perform: deleteTeams)
                 }
                 .listStyle(.insetGrouped)
             }
@@ -64,32 +70,37 @@ struct TeamSelectionView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Add Team") {
-                    showingAddTeam = true
-                }
-            }
-            #if DEBUG
-            #endif
-        }
-        .sheet(isPresented: $showingAddTeam) {
-            AddTeamView.addTeam {
-                showingAddTeam = false
-            }
-        }
-        .sheet(isPresented: $showingEditTeam) {
-            if let editingTeam = editingTeam {
-                AddTeamView.editTeam(team: editingTeam) {
-                    showingEditTeam = false
-                    self.editingTeam = nil
+                    sheetType = .addTeam
+                    showingSheet = true
                 }
             }
         }
-    }
-    
-    private func deleteTeams(offsets: IndexSet) {
-        Task {
-            for index in offsets {
-                await teamDataService.deleteTeam(teams[index])
+        .sheet(isPresented: $showingSheet) {
+            switch sheetType {
+            case .addTeam:
+                AddTeamView.addTeam {
+                    showingSheet = false
+                }
+            case .editTeam(let team):
+                AddTeamView.editTeam(team: team) {
+                    showingSheet = false
+                }
             }
+        }
+        .confirmationDialog(
+            "Delete Team",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Team", role: .destructive) {
+                if let team = teamToDelete {
+                    Task {
+                        await teamDataService.deleteTeam(team)
+                    }
+                }
+            }
+        } message: {
+            Text("Are you sure you want to delete this team? This action cannot be undone.")
         }
     }
 }
@@ -111,11 +122,11 @@ private struct TeamSelectionRow: View {
                     .clipShape(Circle())
                 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(safeTeamName)
+                    Text(team.name ?? "Unnamed Team")
                         .font(.headline)
                         .foregroundColor(.primary)
                     
-                    Text("Tap to focus")
+                    Text("Tap to select team")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -133,14 +144,9 @@ private struct TeamSelectionRow: View {
             )
         }
         .buttonStyle(.plain)
-    }
-    
-    /// Safely gets the team name, handling potential Core Data issues
-    private var safeTeamName: String {
-        // Use CoreDataSafetyUtils to safely access the team name
-        return CoreDataSafetyUtils.safeAccessRelationship {
-            team.name ?? "Unnamed Team"
-        } ?? "Unnamed Team"
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Team: \(team.name ?? "Unnamed Team")")
+        .accessibilityHint("Double tap to select this team for focused analysis")
     }
 }
 

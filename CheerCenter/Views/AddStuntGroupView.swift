@@ -120,162 +120,16 @@ struct AddStuntGroupView: View {
     }
     
     var body: some View {
-        VStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Group Name: \(groupName)")
-                        .font(.headline)
-                        .foregroundColor(.blue)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        UnifiedStuntPositionView(
+            athletes: athletes,
+            onSave: { assignment in
+                Task {
+                    await saveStuntGroup(assignment: assignment)
                 }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(10)
-                
-                // Duplicate assignment warning
-                if hasDuplicateAssignments {
-                    HStack {
-                        Image(systemName: "person.2.fill")
-                            .foregroundColor(.orange)
-                        Text(duplicateAssignmentsMessage)
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                        Spacer()
-                    }
-                    .padding()
-                    .background(Color.orange.opacity(0.1))
-                    .cornerRadius(8)
-                }
-                
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker(NSLocalizedString("Flyer", comment: "Stunt position picker label"), selection: $selectedFlyerId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        // when Core Data model changes or when the group is deleted
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .flyer))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .onChange(of: selectedFlyerId) { _, newId in
-                        if let flyer = athlete(for: newId) {
-                            groupName = flyer.name ?? NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
-                        } else {
-                            groupName = NSLocalizedString("Select a Flyer", comment: "Default group name when no flyer selected")
-                        }
-                    }
-                    
-                    // Show warning if athlete is already assigned to another stunt group
-                    PositionWarningView(
-                        athlete: athlete(for: selectedFlyerId),
-                        role: .flyer,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Spotter", comment: "Stunt position picker label"), selection: $selectedSpotterId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .spotter))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if spotter is already assigned
-                    PositionWarningView(
-                        athlete: athlete(for: selectedSpotterId),
-                        role: .spotter,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Main Base", comment: "Stunt position picker label"), selection: $selectedMainBaseId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .mainBase))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if main base is already assigned
-                    PositionWarningView(
-                        athlete: athlete(for: selectedMainBaseId),
-                        role: .mainBase,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Side Base", comment: "Stunt position picker label"), selection: $selectedSideBaseId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .sideBase))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if side base is already assigned
-                    PositionWarningView(
-                        athlete: athlete(for: selectedSideBaseId),
-                        role: .sideBase,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Front Spot", comment: "Stunt position picker label"), selection: $selectedFrontSpotId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as String?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID.uriRepresentation().absoluteString as String?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID.uriRepresentation().absoluteString, excluding: .frontSpot))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if front spot is already assigned
-                    PositionWarningView(
-                        athlete: athlete(for: selectedFrontSpotId),
-                        role: .frontSpot,
-                        groups: nil
-                    )
-                }
-                .padding()
-                
-                Spacer()
-            }
-            .padding()
-            .navigationTitle(NSLocalizedString("Add Stunt Group", comment: "Navigation title for adding stunt group"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                #if os(iOS)
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) { dismiss() }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(isSaving ? NSLocalizedString("Saving...", comment: "Save button when saving") : NSLocalizedString("Save", comment: "Save button")) { saveStuntGroup() }
-                        .disabled(!isFormValid || isSaving)
-                }
-                #else
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isSaving ? NSLocalizedString("Saving...", comment: "Save button when saving") : NSLocalizedString("Save", comment: "Save button")) { saveStuntGroup() }
-                        .disabled(!isFormValid || isSaving)
-                }
-                #endif
-        }
-        .onAppear {
-            // Athletes are automatically updated via @FetchRequest
-        }
+            },
+            onCancel: { dismiss() }
+        )
+        .environmentObject(stuntGroupViewModel)
         .alert(NSLocalizedString("Save Error", comment: "Alert title for save errors"), isPresented: $showSaveError) {
             Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
                 showSaveError = false
@@ -286,34 +140,32 @@ struct AddStuntGroupView: View {
         }
     }
     
-    private func saveStuntGroup() {
+    private func saveStuntGroup(assignment: StuntGroupAssignment) async {
         guard !isSaving else { return }
         
         isSaving = true
         saveError = nil
         
         stuntGroupViewModel.setTeam(team)
-        stuntGroupViewModel.selectedFlyer = athlete(for: selectedFlyerId)
-        stuntGroupViewModel.selectedSpotter = athlete(for: selectedSpotterId)
-        stuntGroupViewModel.selectedMainBase = athlete(for: selectedMainBaseId)
-        stuntGroupViewModel.selectedSideBase = athlete(for: selectedSideBaseId)
-        stuntGroupViewModel.selectedFrontSpot = athlete(for: selectedFrontSpotId)
-        stuntGroupViewModel.newStuntGroupName = groupName
+        stuntGroupViewModel.selectedFlyer = assignment.flyer
+        stuntGroupViewModel.selectedSpotter = assignment.spotter
+        stuntGroupViewModel.selectedMainBase = assignment.mainBase
+        stuntGroupViewModel.selectedSideBase = assignment.sideBase
+        stuntGroupViewModel.selectedFrontSpot = assignment.frontSpot
+        stuntGroupViewModel.newStuntGroupName = assignment.flyer?.name ?? NSLocalizedString("New Stunt Group", comment: "Default stunt group name")
         
-        Task {
-            do {
-                try await stuntGroupViewModel.addStuntGroup()
-                
-                await MainActor.run {
-                    isSaving = false
-                    dismiss()
-                }
-            } catch {
-                await MainActor.run {
-                    isSaving = false
-                    saveError = error.localizedDescription
-                    showSaveError = true
-                }
+        do {
+            try await stuntGroupViewModel.addStuntGroup()
+            
+            await MainActor.run {
+                isSaving = false
+                dismiss()
+            }
+        } catch {
+            await MainActor.run {
+                isSaving = false
+                saveError = error.localizedDescription
+                showSaveError = true
             }
         }
     }

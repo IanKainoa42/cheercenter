@@ -6,14 +6,7 @@ struct EditStuntGroupView: View {
     let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
-    @State private var groupName: String
-    // Core Data object IDs - can be nil when athletes are deleted
-    // Explicit NSManagedObjectID? type ensures SwiftUI picker type safety
-    @State private var selectedFlyerId: NSManagedObjectID?
-    @State private var selectedSpotterId: NSManagedObjectID?
-    @State private var selectedMainBaseId: NSManagedObjectID?
-    @State private var selectedSideBaseId: NSManagedObjectID?
-    @State private var selectedFrontSpotId: NSManagedObjectID?
+    @StateObject private var stuntGroupState: StuntGroupState
     
     // Safety net for deleted records
     @State private var hasInvalidData = false
@@ -33,17 +26,14 @@ struct EditStuntGroupView: View {
     @State private var saveError: String?
     @State private var showSaveError = false
     
+    // Cached data for performance
+    @State private var cachedValidAthleteIDs: Set<NSManagedObjectID> = []
+    @State private var cachedCurrentAssignment: StuntGroupValidationUtils.StuntGroupAssignment?
+    
     init(stuntGroup: StuntGroup, team: Team) {
         self.stuntGroup = stuntGroup
         self.team = team
-        self._groupName = State(initialValue: stuntGroup.name ?? "")
-        
-        // Safely extract object IDs with validation to prevent crashes
-        self._selectedFlyerId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.flyer))
-        self._selectedSpotterId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.spotter))
-        self._selectedMainBaseId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.mainBase))
-        self._selectedSideBaseId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.sideBase))
-        self._selectedFrontSpotId = State(initialValue: CoreDataSafetyUtils.safeGetObjectID(stuntGroup.frontSpot))
+        self._stuntGroupState = StateObject(wrappedValue: StuntGroupState(from: stuntGroup))
         
         // Initialize @FetchRequest for athletes filtered by team
         self._athletesFetch = FetchRequest<Athlete>(
@@ -52,56 +42,59 @@ struct EditStuntGroupView: View {
         )
     }
     
-    private func athlete(for id: NSManagedObjectID?) -> Athlete? {
-        guard let id else { return nil }
-        return athletes.first { $0.objectID == id }
-    }
     
-    // MARK: - Data Loading Methods
-    // Note: Athletes are now automatically updated via @FetchRequest
     
     // MARK: - Validation Methods
     
+    /// Current assignment data for validation (cached for performance)
+    private var currentAssignment: StuntGroupValidationUtils.StuntGroupAssignment {
+        if let cached = cachedCurrentAssignment {
+            return cached
+        }
+        
+        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
+            selectedFlyerId: stuntGroupState.selectedFlyerId?.uriRepresentation().absoluteString,
+            selectedSpotterId: stuntGroupState.selectedSpotterId?.uriRepresentation().absoluteString,
+            selectedMainBaseId: stuntGroupState.selectedMainBaseId?.uriRepresentation().absoluteString,
+            selectedSideBaseId: stuntGroupState.selectedSideBaseId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: stuntGroupState.selectedFrontSpotId?.uriRepresentation().absoluteString
+        )
+        cachedCurrentAssignment = assignment
+        return assignment
+    }
+    
     /// Validates that no athlete is assigned to multiple positions
     private var hasDuplicateAssignments: Bool {
-        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
-            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
-            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
-            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
-            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
-            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
-        )
-        return StuntGroupValidationUtils.hasDuplicateAssignments(assignment)
+        StuntGroupValidationUtils.hasDuplicateAssignments(currentAssignment)
     }
     
     /// Validates that all required fields are filled and no duplicates exist
     private var isFormValid: Bool {
-        return StuntGroupValidationUtils.isFormValid(
-            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
-            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
-            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
-            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
-            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
+        StuntGroupValidationUtils.isFormValid(
+            selectedFlyerId: currentAssignment.selectedFlyerId,
+            selectedSpotterId: currentAssignment.selectedSpotterId,
+            selectedMainBaseId: currentAssignment.selectedMainBaseId,
+            selectedSideBaseId: currentAssignment.selectedSideBaseId,
+            selectedFrontSpotId: currentAssignment.selectedFrontSpotId
         )
     }
     
     /// Gets a list of duplicate assignments for user feedback
     private var duplicateAssignmentsMessage: String {
-        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
-            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
-            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
-            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
-            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
-            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
-        )
-        return StuntGroupValidationUtils.duplicateAssignmentsMessage(
-            assignment,
+        StuntGroupValidationUtils.duplicateAssignmentsMessage(
+            currentAssignment,
             athleteLookup: { id in
-                // Convert string back to NSManagedObjectID for lookup
-                guard let url = URL(string: id),
-                      let objectID = PersistenceController.shared.container.persistentStoreCoordinator.managedObjectID(forURIRepresentation: url) else {
+                // Convert string back to NSManagedObjectID for lookup with error handling
+                guard let url = URL(string: id) else {
+                    print("Warning: Invalid URL string for athlete ID: \(id)")
                     return nil
                 }
+                
+                guard let objectID = PersistenceController.shared.container.persistentStoreCoordinator.managedObjectID(forURIRepresentation: url) else {
+                    print("Warning: Could not create ObjectID from URL: \(url)")
+                    return nil
+                }
+                
                 return safeAthlete(for: objectID)
             }
         )
@@ -114,43 +107,30 @@ struct EditStuntGroupView: View {
     private func validateStoredObjectIDs() {
         var invalidIDs: [String] = []
         
-        // Check each stored ID against current athletes using safe object ID access
-        let allStoredIDs = [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
-        let validIDs = Set(athletes.compactMap { CoreDataSafetyUtils.safeGetObjectID($0) })
+        // Update cached valid IDs
+        updateCachedValidIDs()
+        
+        // Check each stored ID against current athletes using cached valid IDs
+        let allStoredIDs = [
+            stuntGroupState.selectedFlyerId,
+            stuntGroupState.selectedSpotterId,
+            stuntGroupState.selectedMainBaseId,
+            stuntGroupState.selectedSideBaseId,
+            stuntGroupState.selectedFrontSpotId
+        ]
         
         for (index, id) in allStoredIDs.enumerated() {
-            if let id = id, !validIDs.contains(id) {
-                let positionNames = [
-                    NSLocalizedString("Flyer", comment: "Stunt position name"),
-                    NSLocalizedString("Spotter", comment: "Stunt position name"),
-                    NSLocalizedString("Main Base", comment: "Stunt position name"),
-                    NSLocalizedString("Side Base", comment: "Stunt position name"),
-                    NSLocalizedString("Front Spot", comment: "Stunt position name")
-                ]
-                invalidIDs.append(positionNames[index])
+            if let id = id, !cachedValidAthleteIDs.contains(id) {
+                invalidIDs.append(AppConstants.StuntPositions.names[index])
             }
         }
         
         if !invalidIDs.isEmpty {
             hasInvalidData = true
-            invalidDataMessage = "Some athletes have been deleted: \(invalidIDs.joined(separator: ", ")). Please reselect them."
+            invalidDataMessage = NSLocalizedString("Some athletes have been deleted: \(invalidIDs.joined(separator: ", ")). Please reselect them.", comment: "Message when athletes are deleted")
             
             // Reset invalid IDs to nil
-            if selectedFlyerId != nil && !validIDs.contains(selectedFlyerId!) {
-                selectedFlyerId = nil
-            }
-            if selectedSpotterId != nil && !validIDs.contains(selectedSpotterId!) {
-                selectedSpotterId = nil
-            }
-            if selectedMainBaseId != nil && !validIDs.contains(selectedMainBaseId!) {
-                selectedMainBaseId = nil
-            }
-            if selectedSideBaseId != nil && !validIDs.contains(selectedSideBaseId!) {
-                selectedSideBaseId = nil
-            }
-            if selectedFrontSpotId != nil && !validIDs.contains(selectedFrontSpotId!) {
-                selectedFrontSpotId = nil
-            }
+            resetInvalidIDs(cachedValidAthleteIDs)
         } else {
             hasInvalidData = false
             invalidDataMessage = ""
@@ -161,54 +141,46 @@ struct EditStuntGroupView: View {
     private func safeAthlete(for id: NSManagedObjectID?) -> Athlete? {
         guard let id = id else { return nil }
         
-        // First check if the ID is still valid using safe object ID access
-        let validIDs = Set(athletes.compactMap { CoreDataSafetyUtils.safeGetObjectID($0) })
-        guard validIDs.contains(id) else {
-            // ID is no longer valid, reset it
-            DispatchQueue.main.async {
-                if selectedFlyerId == id { selectedFlyerId = nil }
-                if selectedSpotterId == id { selectedSpotterId = nil }
-                if selectedMainBaseId == id { selectedMainBaseId = nil }
-                if selectedSideBaseId == id { selectedSideBaseId = nil }
-                if selectedFrontSpotId == id { selectedFrontSpotId = nil }
-            }
+        // Use cached valid IDs for performance
+        guard cachedValidAthleteIDs.contains(id) else {
+            // ID is no longer valid, reset it synchronously
+            resetSpecificID(id)
             return nil
         }
         
         return athletes.first { CoreDataSafetyUtils.safeGetObjectID($0) == id }
     }
     
-    /// Checks if an athlete is already selected in any other position within this stunt group
-    private func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, excluding: StuntRole) -> Bool {
-        guard let athleteId else { return false }
+    
+    // MARK: - Helper Methods
+    
+    /// Updates cached valid athlete IDs
+    private func updateCachedValidIDs() {
+        cachedValidAthleteIDs = Set(athletes.compactMap { CoreDataSafetyUtils.safeGetObjectID($0) })
+    }
+    
+    /// Resets invalid IDs to nil
+    private func resetInvalidIDs(_ validIDs: Set<NSManagedObjectID>) {
+        if let id = stuntGroupState.selectedFlyerId, !validIDs.contains(id) { stuntGroupState.selectedFlyerId = nil }
+        if let id = stuntGroupState.selectedSpotterId, !validIDs.contains(id) { stuntGroupState.selectedSpotterId = nil }
+        if let id = stuntGroupState.selectedMainBaseId, !validIDs.contains(id) { stuntGroupState.selectedMainBaseId = nil }
+        if let id = stuntGroupState.selectedSideBaseId, !validIDs.contains(id) { stuntGroupState.selectedSideBaseId = nil }
+        if let id = stuntGroupState.selectedFrontSpotId, !validIDs.contains(id) { stuntGroupState.selectedFrontSpotId = nil }
         
-        switch excluding {
-        case .flyer:
-            return selectedSpotterId == athleteId || 
-                   selectedMainBaseId == athleteId || 
-                   selectedSideBaseId == athleteId || 
-                   selectedFrontSpotId == athleteId
-        case .spotter:
-            return selectedFlyerId == athleteId || 
-                   selectedMainBaseId == athleteId || 
-                   selectedSideBaseId == athleteId || 
-                   selectedFrontSpotId == athleteId
-        case .mainBase:
-            return selectedFlyerId == athleteId || 
-                   selectedSpotterId == athleteId || 
-                   selectedSideBaseId == athleteId || 
-                   selectedFrontSpotId == athleteId
-        case .sideBase:
-            return selectedFlyerId == athleteId || 
-                   selectedSpotterId == athleteId || 
-                   selectedMainBaseId == athleteId || 
-                   selectedFrontSpotId == athleteId
-        case .frontSpot:
-            return selectedFlyerId == athleteId || 
-                   selectedSpotterId == athleteId || 
-                   selectedMainBaseId == athleteId || 
-                   selectedSideBaseId == athleteId
-        }
+        // Clear cached assignment when IDs change
+        cachedCurrentAssignment = nil
+    }
+    
+    /// Resets a specific ID to nil
+    private func resetSpecificID(_ id: NSManagedObjectID) {
+        if stuntGroupState.selectedFlyerId == id { stuntGroupState.selectedFlyerId = nil }
+        if stuntGroupState.selectedSpotterId == id { stuntGroupState.selectedSpotterId = nil }
+        if stuntGroupState.selectedMainBaseId == id { stuntGroupState.selectedMainBaseId = nil }
+        if stuntGroupState.selectedSideBaseId == id { stuntGroupState.selectedSideBaseId = nil }
+        if stuntGroupState.selectedFrontSpotId == id { stuntGroupState.selectedFrontSpotId = nil }
+        
+        // Clear cached assignment when IDs change
+        cachedCurrentAssignment = nil
     }
     
     var body: some View {
@@ -249,7 +221,7 @@ struct EditStuntGroupView: View {
                 }
                 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Group Name: \(groupName)")
+                    Text(NSLocalizedString("Group Name: \(stuntGroupState.groupName)", comment: "Group name display"))
                         .font(.headline)
                         .foregroundColor(.blue)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -258,105 +230,17 @@ struct EditStuntGroupView: View {
                 .background(Color.gray.opacity(0.1))
                 .cornerRadius(10)
                 
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker(NSLocalizedString("Flyer", comment: "Stunt position picker label"), selection: $selectedFlyerId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        // when Core Data model changes or when the group is deleted
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID as NSManagedObjectID?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .flyer))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .onChange(of: selectedFlyerId) { _, newId in
-                        if let flyer = safeAthlete(for: newId) {
-                            groupName = flyer.name ?? NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
-                        } else {
-                            groupName = NSLocalizedString("Select a Flyer", comment: "Default group name when no flyer selected")
-                        }
-                    }
-                    
-                    // Show warning if athlete is already assigned to another stunt group
-                    PositionWarningView(
-                        athlete: safeAthlete(for: selectedFlyerId),
-                        role: .flyer,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Spotter", comment: "Stunt position picker label"), selection: $selectedSpotterId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID as NSManagedObjectID?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .spotter))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if spotter is already assigned to another stunt group
-                    PositionWarningView(
-                        athlete: safeAthlete(for: selectedSpotterId),
-                        role: .spotter,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Main Base", comment: "Stunt position picker label"), selection: $selectedMainBaseId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID as NSManagedObjectID?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .mainBase))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if main base is already assigned to another stunt group
-                    PositionWarningView(
-                        athlete: safeAthlete(for: selectedMainBaseId),
-                        role: .mainBase,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Side Base", comment: "Stunt position picker label"), selection: $selectedSideBaseId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID as NSManagedObjectID?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .sideBase))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if side base is already assigned to another stunt group
-                    PositionWarningView(
-                        athlete: safeAthlete(for: selectedSideBaseId),
-                        role: .sideBase,
-                        groups: nil
-                    )
-                    
-                    Picker(NSLocalizedString("Front Spot", comment: "Stunt position picker label"), selection: $selectedFrontSpotId) {
-                        // Explicit type annotation prevents future refactoring issues
-                        Text(NSLocalizedString("None", comment: "No selection option")).tag(nil as NSManagedObjectID?)
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.displayName(for: athlete, among: athletes))
-                                .tag(athlete.objectID as NSManagedObjectID?)
-                                .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: .frontSpot))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    
-                    // Show warning if front spot is already assigned to another stunt group
-                    PositionWarningView(
-                        athlete: safeAthlete(for: selectedFrontSpotId),
-                        role: .frontSpot,
-                        groups: nil
-                    )
-                }
+                StuntPositionPickersView(
+                    athletes: athletes,
+                    selectedFlyerId: $stuntGroupState.selectedFlyerId,
+                    selectedSpotterId: $stuntGroupState.selectedSpotterId,
+                    selectedMainBaseId: $stuntGroupState.selectedMainBaseId,
+                    selectedSideBaseId: $stuntGroupState.selectedSideBaseId,
+                    selectedFrontSpotId: $stuntGroupState.selectedFrontSpotId,
+                    groupName: $stuntGroupState.groupName,
+                    safeAthlete: safeAthlete(for:),
+                    isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:)
+                )
                 .padding()
                 
                 Spacer()
@@ -369,6 +253,9 @@ struct EditStuntGroupView: View {
         }
         .onChange(of: athletes) { _, _ in
             validateStoredObjectIDs()
+            // Clear cached data when athletes change
+            cachedValidAthleteIDs = []
+            cachedCurrentAssignment = nil
         }
         .alert(NSLocalizedString("Save Error", comment: "Alert title for save errors"), isPresented: $showSaveError) {
             Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
@@ -392,7 +279,6 @@ struct EditStuntGroupView: View {
                 .disabled(!isFormValid || isSaving)
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
     }
     
     private func saveStuntGroup() {
@@ -405,12 +291,12 @@ struct EditStuntGroupView: View {
             do {
                 try await stuntGroupViewModel.updateStuntGroup(
                     stuntGroup,
-                    name: groupName,
-                    flyer: safeAthlete(for: selectedFlyerId),
-                    spotter: safeAthlete(for: selectedSpotterId),
-                    mainBase: safeAthlete(for: selectedMainBaseId),
-                    sideBase: safeAthlete(for: selectedSideBaseId),
-                    frontSpot: safeAthlete(for: selectedFrontSpotId)
+                    name: stuntGroupState.groupName,
+                    flyer: safeAthlete(for: stuntGroupState.selectedFlyerId),
+                    spotter: safeAthlete(for: stuntGroupState.selectedSpotterId),
+                    mainBase: safeAthlete(for: stuntGroupState.selectedMainBaseId),
+                    sideBase: safeAthlete(for: stuntGroupState.selectedSideBaseId),
+                    frontSpot: safeAthlete(for: stuntGroupState.selectedFrontSpotId)
                 )
                 
                 await MainActor.run {

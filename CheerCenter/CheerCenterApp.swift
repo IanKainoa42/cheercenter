@@ -42,15 +42,17 @@ struct CheerCenterApp: App {
                         ContentView()
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
                             .onAppear {
-                                print("🚀 App UI appeared at: \(Date())")
+#if DEBUG
+                                print("App UI appeared at: \(Date())")
+#endif
                             }
                     } else {
                         LoadingView(progress: $loadingProgress, message: $loadingMessage)
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
+                            .onAppear {
+                                startInitialization()
+                            }
                     }
-                }
-                .onAppear {
-                    startInitialization()
                 }
             }
         }
@@ -78,11 +80,15 @@ struct CheerCenterApp: App {
     ///   - message: Current loading message to display
     @MainActor
     private func updateLoading(_ progress: Double, _ message: String) async {
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.easeInOut(duration: Self.loadingAnimationDuration)) {
             loadingProgress = progress
             loadingMessage = message
         }
     }
+    
+    // MARK: - Constants
+    
+    private static let loadingAnimationDuration: Double = 0.3
 }
 
 // MARK: - Loading View Components
@@ -103,6 +109,8 @@ struct LoadingView: View {
                 LoadingIndicator(isAnimating: $isAnimating)
             }
             .padding(40)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("App loading screen")
         }
         .onAppear {
             isAnimating = true
@@ -114,7 +122,7 @@ struct LoadingView: View {
 private struct LoadingBackgroundGradient: View {
     var body: some View {
         LinearGradient(
-            colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)],
+            colors: [AppColors.info.opacity(0.1), AppColors.accent.opacity(0.1)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -128,20 +136,22 @@ private struct LoadingAppIconSection: View {
     
     // MARK: - Constants
     private static let iconSize: CGFloat = 80
-    private static let iconAnimation = Animation.easeInOut(duration: 1.5).repeatForever(autoreverses: true)
+    private static let iconAnimationDuration: Double = 1.5
+    private static let iconAnimation = Animation.easeInOut(duration: iconAnimationDuration).repeatForever(autoreverses: true)
     
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "person.3.fill")
                 .font(.system(size: Self.iconSize))
-                .foregroundColor(.blue)
+                .foregroundColor(AppColors.info)
                 .scaleEffect(isAnimating ? 1.1 : 1.0)
                 .animation(Self.iconAnimation, value: isAnimating)
+                .accessibilityLabel("CheerCenter app icon")
             
             Text("CheerCenter")
                 .font(.largeTitle)
                 .fontWeight(.bold)
-                .foregroundColor(.primary)
+                .foregroundColor(AppColors.text)
         }
     }
 }
@@ -162,27 +172,31 @@ private struct LoadingProgressSection: View {
                 HStack {
                     Text("Loading...")
                         .font(.headline)
-                        .foregroundColor(.primary)
+                        .foregroundColor(AppColors.text)
                     
                     Spacer()
                     
                     Text("\(Int(progress * 100))%")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppColors.secondaryText)
                 }
                 
                 ProgressView(value: progress)
-                    .progressViewStyle(LinearProgressViewStyle(tint: .blue))
+                    .progressViewStyle(LinearProgressViewStyle(tint: AppColors.info))
                     .scaleEffect(x: 1, y: Self.progressBarScale, anchor: .center)
+                    .accessibilityLabel("Loading progress")
+                    .accessibilityValue("\(Int(progress * 100)) percent complete")
             }
             .padding(.horizontal, Self.horizontalPadding)
             
             // Current message
             Text(message)
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .opacity(0.8)
+                .accessibilityLabel("Loading status")
+                .accessibilityValue(message)
         }
     }
 }
@@ -200,9 +214,9 @@ private struct LoadingIndicator: View {
     
     var body: some View {
         HStack(spacing: Self.dotSpacing) {
-            ForEach(0..<3) { index in
+            ForEach(0..<Self.dotCount) { index in
                 Circle()
-                    .fill(Color.blue)
+                    .fill(AppColors.info)
                     .frame(width: Self.dotSize, height: Self.dotSize)
                     .scaleEffect(isAnimating ? 1.0 : 0.5)
                     .animation(
@@ -213,5 +227,7 @@ private struct LoadingIndicator: View {
                     )
             }
         }
+        .accessibilityLabel("Loading indicator")
+        .accessibilityHidden(true) // Hide from accessibility since it's decorative
     }
 }

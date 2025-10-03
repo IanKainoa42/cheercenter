@@ -15,76 +15,92 @@ struct SkillReplacementConfirmationView: View {
     @State private var errorMessage: String?
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 20) {
-                Text("Replace Skill")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Current Skill:")
+        VStack(spacing: 20) {
+            Text("Replace Skill")
+                .font(.title2)
+                .fontWeight(.semibold)
+            
+            // Warning message
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(.orange)
+                    Text("Warning")
                         .font(.headline)
-                        .foregroundColor(.secondary)
-                    
-                    Text(currentSkill.name ?? "Unknown")
-                        .font(.body)
-                        .padding(.bottom, 8)
-                    
-                    Text("New Skill:")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                    
-                    Text(skill.name)
-                        .font(.body)
-                        .fontWeight(.medium)
-                    
-                    Text("Difficulty: \(skill.difficulty)")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                    
-                    Text("Category: \(skill.category)")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                    
-                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        Text("Sequence: \(sequenceSkills)")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(AppConstants.UI.cornerRadius)
-                
-                // Error Message
-                if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                        .font(.caption)
-                        .foregroundColor(.red)
-                        .padding()
-                        .background(Color.red.opacity(0.1))
-                        .cornerRadius(AppConstants.UI.smallCornerRadius)
+                        .foregroundColor(.orange)
                 }
                 
-                Button("Replace Skill") {
-                    replaceSkill()
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(isReplacing)
-                
-                Spacer()
+                Text("This will replace the current skill and may affect existing athlete assignments.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
             }
             .padding()
-            .navigationTitle("Confirm")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(content: {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+            .background(Color.orange.opacity(0.1))
+            .cornerRadius(AppConstants.UI.smallCornerRadius)
+            
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Current Skill:")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                
+                Text(currentSkill.name ?? "Unknown")
+                    .font(.body)
+                    .padding(.bottom, 8)
+                
+                Text("New Skill:")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                
+                Text(skill.name)
+                    .font(.body)
+                    .fontWeight(.medium)
+                
+                Text("Difficulty: \(skill.difficulty)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                
+                Text("Category: \(skill.category)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                
+                if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                    Text("Sequence: \(sequenceSkills)")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
                 }
-            })
+            }
+            .padding()
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(AppConstants.UI.cornerRadius)
+            
+            // Error Message
+            if let errorMessage = errorMessage {
+                Text(errorMessage)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .padding()
+                    .background(Color.red.opacity(0.1))
+                    .cornerRadius(AppConstants.UI.smallCornerRadius)
+            }
+            
+            Button("Replace Skill") {
+                replaceSkill()
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(isReplacing)
+            
+            Spacer()
         }
+        .padding()
+        .navigationTitle("Confirm")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(content: {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        })
     }
     
     private func replaceSkill() {

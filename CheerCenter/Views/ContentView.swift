@@ -1,21 +1,26 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct ContentView: View {
-    @StateObject private var selectionService = TeamManager.shared
-    @StateObject private var performanceOptimizer = PerformanceOptimizer.shared
+    @StateObject private var appState = AppStateManager.shared
     
     var body: some View {
         Group {
-            if let selectedTeam = selectionService.selectedTeam {
+            if let selectedTeam = appState.selectedTeam {
                 TeamWorkspaceView(team: selectedTeam)
             } else {
                 TeamSelectionView()
             }
         }
-        .keyboardAware()
+        .alert("Error", isPresented: $appState.showingError) {
+            Button("OK") {
+                appState.dismissError()
+            }
+        } message: {
+            Text(appState.errorMessage ?? "An unknown error occurred")
+        }
         .onAppear {
-            // App is ready, no need for heavy initialization here
             print("🚀 ContentView appeared - App is ready")
         }
     }

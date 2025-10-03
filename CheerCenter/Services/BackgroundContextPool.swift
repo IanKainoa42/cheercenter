@@ -1,6 +1,10 @@
 import CoreData
+import UIKit
 import Foundation
-import SwiftUI
+
+extension Notification.Name {
+    static let athleteDataChanged = Notification.Name("athleteDataChanged")
+}
 
 /// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
 class BackgroundContextPool: ObservableObject {
@@ -14,8 +18,11 @@ class BackgroundContextPool: ObservableObject {
     
     
     private init() {
-        // Get the coordinator from the main context
-        self.coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator!
+        // Get the coordinator from the main context with proper error handling
+        guard let coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator else {
+            fatalError("Failed to get persistent store coordinator")
+        }
+        self.coordinator = coordinator
         
         // Proactively release pooled contexts on memory warnings
         #if canImport(UIKit)
@@ -45,29 +52,30 @@ class BackgroundContextPool: ObservableObject {
             
             // Create a new context if pool is not full
             if availableContexts.count + inUseContexts.count < maxPoolSize {
-                let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-                context.persistentStoreCoordinator = coordinator
-                context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-                // Enable automatic merging to ensure data consistency
-                context.automaticallyMergesChangesFromParent = true
+                let context = createConfiguredContext()
                 inUseContexts.insert(ObjectIdentifier(context))
                 return context
             }
             
             // If pool is full, create a temporary context (fallback)
-            let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-            context.persistentStoreCoordinator = coordinator
-            context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-            // Enable automatic merging to ensure data consistency
-            context.automaticallyMergesChangesFromParent = true
-            return context
+            // This context will not be returned to the pool
+            return createConfiguredContext()
         }
+    }
+    
+    /// Create a properly configured context
+    private func createConfiguredContext() -> NSManagedObjectContext {
+        let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
+        context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        // Enable automatic merging to ensure data consistency
+        context.automaticallyMergesChangesFromParent = true
+        return context
     }
     
     /// Return a context to the pool for reuse
     func returnContext(_ context: NSManagedObjectContext) {
-        queue.async(flags: .barrier) { [weak self] in
-            guard let self = self else { return }
+        queue.async(flags: .barrier) {
             // Only return contexts that were created by this pool
             if self.inUseContexts.contains(ObjectIdentifier(context)) {
                 // Reset the context to clean state on its own queue
@@ -89,7 +97,12 @@ class BackgroundContextPool: ObservableObject {
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
         let context = getBackgroundContext()
-        let isPooledContext = inUseContexts.contains(ObjectIdentifier(context))
+        let contextID = ObjectIdentifier(context)
+        
+        // Check if this is a pooled context safely
+        let isPooledContext = queue.sync {
+            inUseContexts.contains(contextID)
+        }
         
         defer {
             // Only return pooled contexts to the pool
@@ -124,7 +137,12 @@ class BackgroundContextPool: ObservableObject {
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
         let context = getBackgroundContext()
-        let isPooledContext = inUseContexts.contains(ObjectIdentifier(context))
+        let contextID = ObjectIdentifier(context)
+        
+        // Check if this is a pooled context safely
+        let isPooledContext = queue.sync {
+            inUseContexts.contains(contextID)
+        }
         
         defer {
             // Only return pooled contexts to the pool
@@ -159,7 +177,7 @@ class BackgroundContextPool: ObservableObject {
     
     /// Clear all contexts from the pool (useful for testing or memory management)
     func clearPool() {
-        queue.async(flags: .barrier) {
+        queue.sync(flags: .barrier) {
             // Reset contexts to drop cached objects and release memory
             for context in self.availableContexts {
                 context.performAndWait {
@@ -174,9 +192,9 @@ class BackgroundContextPool: ObservableObject {
     
     /// Refresh all pooled contexts to ensure they see the latest data
     func refreshAllContexts() {
-        queue.async(flags: .barrier) {
+        queue.sync(flags: .barrier) {
             for context in self.availableContexts {
-                context.perform {
+                context.performAndWait {
                     context.refreshAllObjects()
                 }
             }
@@ -192,17 +210,6 @@ class BackgroundContextPool: ObservableObject {
         }
     }
     
-    /// Get current context count for testing
-    var currentContextCount: Int {
-        return queue.sync {
-            availableContexts.count + inUseContexts.count
-        }
-    }
-    
-    /// Get a context (alias for getBackgroundContext for testing compatibility)
-    func getContext() -> NSManagedObjectContext {
-        return getBackgroundContext()
-    }
     
 }
 

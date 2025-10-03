@@ -12,6 +12,12 @@ struct AppConstants {
         static let maxQuantity = 10
     }
     
+    // MARK: - Default Team Level
+    
+    struct DefaultTeamLevel {
+        static let level1 = 1
+    }
+    
     // MARK: - Default Categories
     
     struct DefaultCategories {
@@ -27,6 +33,14 @@ struct AppConstants {
             "Running Tumbling",
             "Tosses"
         ]
+        
+        /// Mapping from section names to category names for skill editing
+        static let categoryMapping: [String: String] = [
+            "running tumbling": "Running Tumbling",
+            "standing tumbling": "Standing Tumbling",
+            "stunt": "Stunts - Combination/Other",
+            "toss": "Tosses"
+        ]
     }
     
     // MARK: - Animation Durations
@@ -35,6 +49,18 @@ struct AppConstants {
         static let short = 0.1
         static let medium = 0.3
         static let long = 0.5
+    }
+    
+    // MARK: - Stunt Positions
+    
+    struct StuntPositions {
+        static let names = [
+            NSLocalizedString("Flyer", comment: "Stunt position name"),
+            NSLocalizedString("Spotter", comment: "Stunt position name"),
+            NSLocalizedString("Main Base", comment: "Stunt position name"),
+            NSLocalizedString("Side Base", comment: "Stunt position name"),
+            NSLocalizedString("Front Spot", comment: "Stunt position name")
+        ]
     }
     
     // MARK: - UI Constants
@@ -46,5 +72,6 @@ struct AppConstants {
         static let smallPadding = 8.0
         static let mediumPadding = 16.0
         static let largePadding = 24.0
+        static let progressViewScale = 1.2
     }
 }

@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreData
-import Foundation
 
 // MARK: - Skill Quantity Editor View
 
@@ -9,7 +8,6 @@ struct SkillQuantityEditorView: View {
     let skillType: SkillQuantityType
     let currentQuantity: Int
     @Binding var attemptCount: Int
-    let onDismiss: () -> Void
     
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
@@ -19,54 +17,115 @@ struct SkillQuantityEditorView: View {
     @State private var errorMessage: String?
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 24) {
-                // Header
-                QuantityEditorHeaderView(skill: skill)
+        VStack(spacing: 24) {
+            // Header
+            VStack(spacing: 8) {
+                Text("Edit Skill Quantity")
+                    .font(.title2)
+                    .fontWeight(.semibold)
                 
-                // Current Quantity Display
-                CurrentQuantityDisplayView(
-                    currentQuantity: currentQuantity,
-                    quantityUnit: skillType.quantityUnit
-                )
+                Text(skill.name ?? "Unknown Skill")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+            }
+            
+            // Current Quantity Display
+            CurrentQuantityDisplayView(
+                currentQuantity: currentQuantity,
+                quantityUnit: skillType.quantityUnit
+            )
+            
+            // Quantity Editor
+            VStack(spacing: 16) {
+                Text("New Quantity")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
                 
-                // Quantity Editor
-                QuantityEditorContentView(
-                    skillType: skillType,
-                    newQuantity: $newQuantity,
-                    quantityUnit: skillType.quantityUnit,
-                    onConvertToMultiAttempt: convertToMultiAttempt
-                )
-                
-                // Error Message
-                if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                        .font(.caption)
-                        .foregroundColor(.red)
-                        .padding()
-                        .background(Color.red.opacity(0.1))
-                        .cornerRadius(8)
+                if skillType == .multiAttempt {
+                    VStack(spacing: 8) {
+                        HStack {
+                            Button("-") {
+                                if newQuantity > AppConstants.QuantityLimits.minQuantity {
+                                    newQuantity -= 1
+                                }
+                            }
+                            .buttonStyle(QuantityButtonStyle())
+                            
+                            Text("\(newQuantity)")
+                                .font(.title)
+                                .fontWeight(.bold)
+                                .frame(minWidth: 60)
+                            
+                            Button("+") {
+                                if newQuantity < AppConstants.QuantityLimits.maxQuantity {
+                                    newQuantity += 1
+                                }
+                            }
+                            .buttonStyle(QuantityButtonStyle())
+                        }
+                        
+                        Text("Range: \(AppConstants.QuantityLimits.minQuantity)-\(AppConstants.QuantityLimits.maxQuantity) attempts")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                } else {
+                    VStack(spacing: 12) {
+                        Text("This skill uses \(skillType.quantityUnit) for quantity management")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                        
+                        Button("Convert to Multi-Attempt") {
+                            convertToMultiAttempt()
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        
+                        Text("Multi-attempt skills allow you to set exact quantities (\(AppConstants.QuantityLimits.minQuantity)-\(AppConstants.QuantityLimits.maxQuantity))")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding()
+                    .background(Color.orange.opacity(0.1))
+                    .cornerRadius(AppConstants.UI.smallCornerRadius)
+                }
+            }
+            
+            // Error Message
+            if let errorMessage = errorMessage {
+                Text(errorMessage)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .padding()
+                    .background(Color.red.opacity(0.1))
+                    .cornerRadius(8)
+            }
+            
+            Spacer()
+            
+            // Action Buttons
+            VStack(spacing: 12) {
+                if skillType == .multiAttempt || newQuantity > 1 {
+                    Button("Update Quantity") {
+                        updateAttemptCount()
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(isLoading)
                 }
                 
-                Spacer()
-                
-                // Action Buttons
-                QuantityEditorActionButtons(
-                    skillType: skillType,
-                    newQuantity: newQuantity,
-                    isLoading: isLoading,
-                    onUpdateQuantity: updateAttemptCount,
-                    onClose: onDismiss
-                )
+                Button("Close") {
+                    dismiss()
+                }
+                .buttonStyle(SecondaryButtonStyle())
             }
-            .padding()
-            .navigationTitle("Edit Quantity")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+        }
+        .padding()
+        .navigationTitle("Edit Quantity")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Cancel") {
+                    dismiss()
                 }
             }
         }
@@ -114,7 +173,7 @@ struct SkillQuantityEditorView: View {
                 
                 await MainActor.run {
                     isLoading = false
-                    onDismiss()
+                    dismiss()
                 }
             } catch {
                 await MainActor.run {
@@ -127,22 +186,6 @@ struct SkillQuantityEditorView: View {
 }
 
 // MARK: - Quantity Editor Supporting Views
-
-struct QuantityEditorHeaderView: View {
-    let skill: Skill
-    
-    var body: some View {
-        VStack(spacing: 8) {
-            Text("Edit Skill Quantity")
-                .font(.title2)
-                .fontWeight(.semibold)
-            
-            Text(skill.name ?? "Unknown Skill")
-                .font(.headline)
-                .foregroundColor(.secondary)
-        }
-    }
-}
 
 struct CurrentQuantityDisplayView: View {
     let currentQuantity: Int
@@ -168,111 +211,3 @@ struct CurrentQuantityDisplayView: View {
     }
 }
 
-struct QuantityEditorContentView: View {
-    let skillType: SkillQuantityType
-    @Binding var newQuantity: Int
-    let quantityUnit: String
-    let onConvertToMultiAttempt: () -> Void
-    
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("New Quantity")
-                .font(.headline)
-                .foregroundColor(.secondary)
-            
-            if skillType == .multiAttempt {
-                MultiAttemptQuantityEditor(newQuantity: $newQuantity)
-            } else {
-                IndividualGroupQuantityEditor(
-                    quantityUnit: quantityUnit,
-                    onConvertToMultiAttempt: onConvertToMultiAttempt
-                )
-            }
-        }
-    }
-}
-
-struct MultiAttemptQuantityEditor: View {
-    @Binding var newQuantity: Int
-    
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Button("-") {
-                    if newQuantity > AppConstants.QuantityLimits.minQuantity {
-                        newQuantity -= 1
-                    }
-                }
-                .buttonStyle(QuantityButtonStyle())
-                
-                Text("\(newQuantity)")
-                    .font(.title)
-                    .fontWeight(.bold)
-                    .frame(minWidth: 60)
-                
-                Button("+") {
-                    if newQuantity < AppConstants.QuantityLimits.maxQuantity {
-                        newQuantity += 1
-                    }
-                }
-                .buttonStyle(QuantityButtonStyle())
-            }
-            
-            Text("Range: \(AppConstants.QuantityLimits.minQuantity)-\(AppConstants.QuantityLimits.maxQuantity) attempts")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
-    }
-}
-
-struct IndividualGroupQuantityEditor: View {
-    let quantityUnit: String
-    let onConvertToMultiAttempt: () -> Void
-    
-    var body: some View {
-        VStack(spacing: 12) {
-            Text("This skill uses \(quantityUnit) for quantity management")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-            
-            Button("Convert to Multi-Attempt") {
-                onConvertToMultiAttempt()
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            
-            Text("Multi-attempt skills allow you to set exact quantities (\(AppConstants.QuantityLimits.minQuantity)-\(AppConstants.QuantityLimits.maxQuantity))")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding()
-        .background(Color.orange.opacity(0.1))
-        .cornerRadius(AppConstants.UI.smallCornerRadius)
-    }
-}
-
-struct QuantityEditorActionButtons: View {
-    let skillType: SkillQuantityType
-    let newQuantity: Int
-    let isLoading: Bool
-    let onUpdateQuantity: () -> Void
-    let onClose: () -> Void
-    
-    var body: some View {
-        VStack(spacing: 12) {
-            if skillType == .multiAttempt || newQuantity > 1 {
-                Button("Update Quantity") {
-                    onUpdateQuantity()
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(isLoading)
-            }
-            
-            Button("Close") {
-                onClose()
-            }
-            .buttonStyle(SecondaryButtonStyle())
-        }
-    }
-}

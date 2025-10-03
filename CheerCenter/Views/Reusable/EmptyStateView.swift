@@ -27,8 +27,8 @@ struct EmptyStateView: View {
                     .padding(.horizontal, 32)
             }
 
-            if let actionTitle {
-                Button(action: { action?() }) {
+            if let actionTitle = actionTitle, let action = action {
+                Button(action: action) {
                     Label(actionTitle, systemImage: "plus")
                         .font(.headline)
                         .padding(.horizontal, 24)

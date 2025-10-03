@@ -1,9 +1,6 @@
 import SwiftUI
 import CoreData
-
-extension Notification.Name {
-    static let athleteDataChanged = Notification.Name("athleteDataChanged")
-}
+import Foundation
 
 private enum TeamTab: Hashable {
     case overview
@@ -15,12 +12,8 @@ private enum TeamTab: Hashable {
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var selectionService = TeamManager.shared
+    @EnvironmentObject var appState: AppStateManager
     @StateObject private var teamDataService = TeamDataService()
-    @StateObject private var athleteViewModel = AthleteViewModel()
-    @StateObject private var skillViewModel = SkillViewModel()
-    @StateObject private var routineViewModel = RoutineViewModel()
-    @StateObject private var performanceOptimizer = PerformanceOptimizer.shared
     @State private var selectedTab: TeamTab = .overview
     @State private var loadedTabs: Set<TeamTab> = [.overview]
     @State private var isInitialLoad = true
@@ -30,14 +23,11 @@ struct TeamWorkspaceView: View {
     }
 
     private func handleSwitchTeam() {
-        selectionService.clearSelection()
+        appState.clearSelection()
         dismiss()
     }
 
     private var loadingMessage: String? {
-        if selectionService.isLoading {
-            return "Loading team…"
-        }
         if teamDataService.isLoading {
             return "Syncing team data…"
         }
@@ -61,7 +51,7 @@ struct TeamWorkspaceView: View {
 
                 LazyTab(isLoaded: loadedTabs.contains(.athletes)) {
                     TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam)
-                        .environmentObject(athleteViewModel)
+                        .environmentObject(appState.athleteViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Athletes")
                 }
@@ -75,10 +65,9 @@ struct TeamWorkspaceView: View {
                     RoutineTab(
                         team: team,
                         routine: team.routine,
-                        routineViewModel: routineViewModel,
-                        skillViewModel: skillViewModel,
                         onSwitchTeam: handleSwitchTeam
                     )
+                    .environmentObject(appState)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Routine")
                 }
@@ -117,16 +106,18 @@ struct TeamWorkspaceView: View {
             selectedTab = .overview
             loadedTabs = [.overview]
             
-            // Defer heavy operations to avoid blocking initial UI
+            // Initialize data immediately
             if isInitialLoad {
                 isInitialLoad = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    athleteViewModel.setTeam(team)
-                    teamDataService.loadDataForTeam(team)
+                appState.athleteViewModel.setTeam(team)
+                Task {
+                    await teamDataService.loadDataForTeam(team)
                 }
             } else {
                 // Refresh cache if stale when returning to view
-                _ = teamDataService.refreshIfStale()
+                Task {
+                    _ = await teamDataService.refreshIfStale()
+                }
             }
         }
         .onChange(of: selectedTab) {
@@ -138,15 +129,14 @@ struct TeamWorkspaceView: View {
 private struct RoutineTab: View {
     let team: Team
     let routine: Routine?
-    @ObservedObject var routineViewModel: RoutineViewModel
-    @ObservedObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var appState: AppStateManager
     let onSwitchTeam: () -> Void
 
     var body: some View {
         NavigationStack {
             if let routine = routine {
                 FlexibleRoutineView(routine: routine)
-                    .environmentObject(skillViewModel)
+                    .environmentObject(appState.skillViewModel)
             } else {
                 noRoutineView
             }
@@ -163,39 +153,16 @@ private struct RoutineTab: View {
     }
 
     private var noRoutineView: some View {
-        VStack(spacing: 24) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 64))
-                .foregroundColor(.secondary.opacity(0.7))
-
-            VStack(spacing: 8) {
-                Text("No Routine Yet")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.primary)
-
-                Text("Create a routine to start building your team's performance")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+        EmptyStateView(
+            systemImage: "list.bullet.rectangle",
+            title: "No Routine Yet",
+            message: "Create a routine to start building your team's performance",
+            actionTitle: "Create Routine"
+        ) {
+            Task {
+                await appState.routineViewModel.addRoutine(to: team)
             }
-
-            Button(action: {
-                Task {
-                    await routineViewModel.addRoutine(to: team)
-                }
-            }) {
-                Label("Create Routine", systemImage: "plus")
-                    .font(.headline)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
-        .padding(.vertical, 48)
-        .padding(.horizontal)
     }
 }
 
@@ -241,10 +208,10 @@ private struct TeamOverviewTab: View {
                         }
                     }
                     .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(Color.gray.opacity(0.1))
-                            )
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color.gray.opacity(0.1))
+                    )
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Quick Actions")
                             .font(.headline)
@@ -317,11 +284,7 @@ private struct TeamOverviewTab: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        onSwitchTeam()
-                    } label: {
-                        Label("Switch Team", systemImage: "arrow.uturn.backward")
-                    }
+                    SwitchTeamButton(action: onSwitchTeam)
                 }
             }
             .onAppear {
@@ -334,18 +297,14 @@ private struct TeamOverviewTab: View {
     }
     
     private func loadSkillCounts() {
-        // Load skill counts on the main thread
-        DispatchQueue.main.async {
-            self.skillCounts = self.skillCountingService.getSkillCountsForTeam(self.team as NSManagedObject)
-        }
+        skillCounts = skillCountingService.getSkillCountsForTeam(team as NSManagedObject)
     }
 }
 
 private struct TeamAthletesTab: View {
     let team: Team
     let onSwitchTeam: () -> Void
-    @EnvironmentObject var athleteViewModel: AthleteViewModel
-    @State private var refreshTrigger = false
+    @EnvironmentObject var appState: AppStateManager
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
@@ -354,11 +313,6 @@ private struct TeamAthletesTab: View {
         self.onSwitchTeam = onSwitchTeam
         // Optimize fetch request to avoid loading unnecessary relationships
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
-    }
-    
-    /// Refreshes the view when athlete data changes
-    private func refreshView() {
-        refreshTrigger.toggle()
     }
 
     var body: some View {
@@ -371,8 +325,8 @@ private struct TeamAthletesTab: View {
                         message: "Add athletes to build your roster",
                         actionTitle: "Add Athlete"
                     ) {
-                        athleteViewModel.prepareForAddAthlete()
-                        athleteViewModel.showingAddAthlete = true
+                        appState.athleteViewModel.prepareForAddAthlete()
+                        appState.athleteViewModel.showingAddAthlete = true
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -380,11 +334,10 @@ private struct TeamAthletesTab: View {
                     ForEach(athletes, id: \.objectID) { athlete in
                         EnhancedAthleteRowView(
                             athlete: athlete,
-                            athleteViewModel: athleteViewModel
+                            athleteViewModel: appState.athleteViewModel
                         )
                     }
                     .onDelete(perform: deleteAthletes)
-                    .id(refreshTrigger) // Force refresh when trigger changes
                 }
             }
             .listStyle(.insetGrouped)
@@ -392,31 +345,21 @@ private struct TeamAthletesTab: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        onSwitchTeam()
-                    } label: {
-                        Label("Switch Team", systemImage: "arrow.uturn.backward")
-                    }
+                    SwitchTeamButton(action: onSwitchTeam)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Athlete") {
-                        athleteViewModel.prepareForAddAthlete()
-                        athleteViewModel.showingAddAthlete = true
+                        appState.athleteViewModel.prepareForAddAthlete()
+                        appState.athleteViewModel.showingAddAthlete = true
                     }
                 }
             }
-            .sheet(isPresented: $athleteViewModel.showingAddAthlete) {
+            .sheet(isPresented: $appState.athleteViewModel.showingAddAthlete) {
                 AddAthleteView(team: team)
-                    .environmentObject(athleteViewModel)
-                    .onDisappear {
-                        refreshView()
-                    }
+                    .environmentObject(appState.athleteViewModel)
             }
             .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
-                refreshView()
-            }
-            .onAppear {
-                refreshView()
+                // No action needed - FetchRequest will automatically update
             }
         }
     }
@@ -424,7 +367,7 @@ private struct TeamAthletesTab: View {
     private func deleteAthletes(offsets: IndexSet) {
         Task {
             for index in offsets {
-                await athleteViewModel.deleteAthlete(athletes[index])
+                await appState.athleteViewModel.deleteAthlete(athletes[index])
             }
         }
     }
@@ -491,10 +434,6 @@ private struct EnhancedAthleteRowView: View {
     // Cache expensive computations to avoid recalculation
     @State private var cachedSkillStats: AthleteSkillStats?
     @State private var cachedSkillAssignments: [SkillAssignment] = []
-    @State private var isComputingStats = false
-    
-    // Task cancellation for async operations
-    @State private var dataLoadingTask: Task<Void, Never>?
     
     private var athleteName: String {
         AthleteNameFormatter.shortName(for: athlete)
@@ -620,14 +559,10 @@ private struct EnhancedAthleteRowView: View {
             }
         }
         .onAppear {
-            loadAthleteDataAsync()
+            loadAthleteData()
         }
-        .onDisappear {
-            dataLoadingTask?.cancel()
-            dataLoadingTask = nil
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
-            loadAthleteDataAsync()
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("athleteDataChanged"))) { _ in
+            loadAthleteData()
         }
     }
     
@@ -642,45 +577,29 @@ private struct EnhancedAthleteRowView: View {
         return AppConfiguration.Difficulty.color(for: difficulty)
     }
     
-    private func loadAthleteDataAsync() {
-        guard !isComputingStats else { return }
-        isComputingStats = true
-        
-        // Cancel any existing task
-        dataLoadingTask?.cancel()
-        
-        dataLoadingTask = Task {
-            do {
-                let result = try await PerformanceOptimizer.shared.performHeavyOperation {
-                    let stats = athleteViewModel.getSkillAssignmentStats(for: athlete)
-                    let assignments = athleteViewModel.getSkillAssignments(for: athlete)
-                    return (stats, assignments)
-                }
-                
-                // Check if task was cancelled before updating UI
-                guard !Task.isCancelled else { return }
-                
-                await MainActor.run {
-                    cachedSkillStats = result.0
-                    cachedSkillAssignments = result.1
-                    isComputingStats = false
-                }
-            } catch {
-                // Check if task was cancelled before updating UI
-                guard !Task.isCancelled else { return }
-                
-                await MainActor.run {
-                    isComputingStats = false
-                }
-                print("Error loading athlete data: \(error)")
-            }
-        }
+    private func loadAthleteData() {
+        cachedSkillStats = athleteViewModel.getSkillAssignmentStats(for: athlete)
+        cachedSkillAssignments = athleteViewModel.getSkillAssignments(for: athlete)
     }
 }
 
 private struct SkillSection {
     let sectionName: String
     let skills: [SkillAssignment]
+}
+
+// MARK: - Shared Components
+
+private struct SwitchTeamButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        Button {
+            action()
+        } label: {
+            Label("Switch Team", systemImage: "arrow.uturn.backward")
+        }
+    }
 }
 
 private struct LoadingOverlayView: View {
@@ -749,21 +668,9 @@ private struct LazyTab<Content: View, Placeholder: View>: View {
     }
 }
 
-private struct AthleteRowView: View {
-    let name: String
 
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "person.circle.fill")
-                .font(.title2)
-                .foregroundColor(.blue)
-            Text(name)
-                .font(.body)
-            Spacer()
-        }
-        .padding(.vertical, 4)
-    }
-}
+// MARK: - Preview
+
 
 private struct TeamWorkspacePreview: View {
     let context: NSManagedObjectContext

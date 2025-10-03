@@ -1,11 +1,12 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct PracticeTrackerView: View {
     let team: Team
     let onSwitchTeam: (() -> Void)?
     @Environment(\.managedObjectContext) private var viewContext
-    @StateObject private var viewModel = PracticeSessionViewModel()
+    @EnvironmentObject var appState: AppStateManager
     @FetchRequest private var sessions: FetchedResults<PracticeSession>
 
     @State private var selectedSession: PracticeSession?
@@ -83,7 +84,7 @@ struct PracticeTrackerView: View {
                             message: "Track run-throughs to spot weak skills early.",
                             actionTitle: "Add Run-thru"
                         ) {
-                            viewModel.prepareForNewSession()
+                            appState.practiceSessionViewModel.prepareForNewSession()
                         }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -123,15 +124,15 @@ struct PracticeTrackerView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
-                        viewModel.prepareForNewSession()
+                        appState.practiceSessionViewModel.prepareForNewSession()
                     } label: {
                         Label("Add Run-thru", systemImage: "plus")
                     }
                 }
             }
-            .fullScreenCover(isPresented: $viewModel.showingAddSession) {
+            .fullScreenCover(isPresented: $appState.practiceSessionViewModel.showingAddSession) {
                 AddPracticeSessionView(team: team)
-                    .environmentObject(viewModel)
+                    .environmentObject(appState.practiceSessionViewModel)
             }
             .sheet(isPresented: $showingSessionDetail) {
                 if let session = selectedSession {
@@ -145,7 +146,7 @@ struct PracticeTrackerView: View {
                 Button("Delete", role: .destructive) {
                     if let pending = sessionPendingDeletion {
                         Task {
-                            await viewModel.deleteSession(pending, context: viewContext)
+                            await appState.practiceSessionViewModel.deleteSession(pending, context: viewContext)
                         }
                         sessionPendingDeletion = nil
                     }
@@ -154,7 +155,7 @@ struct PracticeTrackerView: View {
                     sessionPendingDeletion = nil
                 }
             }
-            .onChange(of: viewModel.lastCreatedSessionID) { oldValue, newValue in
+            .onChange(of: appState.practiceSessionViewModel.lastCreatedSessionID) { oldValue, newValue in
                 guard let objectID = newValue else { return }
                 do {
                     if let session = try viewContext.existingObject(with: objectID) as? PracticeSession {

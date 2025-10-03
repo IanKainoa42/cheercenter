@@ -6,9 +6,6 @@ struct PositionWarningView: View {
     let role: StuntRole
     let groups: Set<StuntGroup>?
     
-    // Disabled caching to avoid Core Data relationship issues
-    // @State private var cachedExistingGroups: Set<StuntGroup>?
-    // @State private var lastAthleteID: NSManagedObjectID?
     
     init(athlete: Athlete?, role: StuntRole, groups: Set<StuntGroup>?) {
         self.athlete = athlete
@@ -27,13 +24,6 @@ struct PositionWarningView: View {
                 }
             }
         }
-        // Disabled caching to avoid Core Data relationship issues
-        // .onAppear {
-        //     updateCachedGroupsIfNeeded()
-        // }
-        // .onChange(of: athlete?.objectID) { _, _ in
-        //     updateCachedGroupsIfNeeded()
-        // }
     }
     
     /// Main conflict detection with fallback
@@ -49,20 +39,6 @@ struct PositionWarningView: View {
         return CoreDataSafetyUtils.isValidObject(athlete)
     }
     
-    // Disabled caching to avoid Core Data relationship issues
-    // private func updateCachedGroupsIfNeeded() {
-    //     guard let athlete = athlete, isValidAthlete(athlete) else {
-    //         cachedExistingGroups = nil
-    //         lastAthleteID = nil
-    //         return
-    //     }
-    //     
-    //     let currentAthleteID = athlete.objectID
-    //     if lastAthleteID != currentAthleteID {
-    //         lastAthleteID = currentAthleteID
-    //         cachedExistingGroups = computeExistingGroups(for: athlete, in: role)
-    //     }
-    // }
     
     /// Checks if athlete has conflicts in the given role
     private func hasConflict(for athlete: Athlete, in role: StuntRole) -> (hasConflict: Bool, conflictCount: Int) {

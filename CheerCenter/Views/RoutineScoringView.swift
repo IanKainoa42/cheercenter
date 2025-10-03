@@ -1,16 +1,16 @@
 import SwiftUI
 import CoreData
-// import UIKit not required for SwiftUI-only view
+import Foundation
 
 struct RoutineScoringView: View {
     let team: Team
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
-    @StateObject private var selectionService = TeamManager.shared
+    @EnvironmentObject var appState: AppStateManager
     @State private var currentTeamID: NSManagedObjectID?
     
     private var teamSize: Int {
-        return selectionService.selectedTeam?.athletes?.count ?? team.athletes?.count ?? 12
+        return appState.selectedTeam?.athletes?.count ?? team.athletes?.count ?? 12
     }
     
     var body: some View {
@@ -42,7 +42,7 @@ struct RoutineScoringView: View {
                 // Recompute when the injected team changes
                 refreshScoringForCurrentTeam()
             }
-            .task(id: selectionService.selectedTeam?.objectID) {
+            .task(id: appState.selectedTeam?.objectID) {
                 // Recompute when the selected team changes
                 refreshScoringForCurrentTeam()
             }
@@ -64,8 +64,8 @@ struct RoutineScoringView: View {
     }
     
     private func refreshScoringForCurrentTeam() {
-        // Use the currently selected team from the selection service to ensure consistency
-        guard let currentTeam = selectionService.selectedTeam else {
+        // Use the currently selected team from the app state to ensure consistency
+        guard let currentTeam = appState.selectedTeam else {
             return
         }
         
