@@ -3,23 +3,44 @@ import CoreData
 
 // MARK: - Skill Type Service
 
-/// Service responsible for determining skill types and managing skill quantity logic
+/// Service responsible for determining skill types and managing skill quantity logic.
+/// 
+/// This service analyzes skills to determine their appropriate quantity type (individual, group, or multi-attempt)
+/// and provides methods to calculate current quantities based on those types. It integrates with the
+/// OfficialSkillsData service to classify skills according to official cheerleading skill categories.
+///
+/// Usage:
+/// ```swift
+/// let skillType = SkillTypeService.shared.determineSkillType(for: skill)
+/// let quantity = SkillTypeService.shared.calculateCurrentQuantity(for: skill)
+/// let label = skillType.quantityLabel // Uses extension from SharedTypes
+/// ```
 class SkillTypeService {
     static let shared = SkillTypeService()
     
+    // MARK: - Constants
+    
+    /// Minimum attempt count to be considered a multi-attempt skill
+    private static let MIN_MULTI_ATTEMPT_COUNT: Int16 = 2
+    
+    // MARK: - Initialization
+    
     private init() {}
+    
+    // MARK: - Skill Type Determination
     
     /// Determines the skill quantity type for a given skill
     /// - Parameter skill: The skill to analyze
     /// - Returns: The appropriate SkillQuantityType
     func determineSkillType(for skill: Skill) -> SkillQuantityType {
-        // First check if this is a multi-attempt skill
-        if skill.attemptCount > 1 {
-            return .multiAttempt
+        // First validate skill name before checking attempt count
+        guard let skillName = skill.name, !skillName.isEmpty else {
+            return .individual
         }
         
-        guard let skillName = skill.name else {
-            return .individual
+        // Check if this is a multi-attempt skill
+        if skill.attemptCount >= Self.MIN_MULTI_ATTEMPT_COUNT {
+            return .multiAttempt
         }
         
         // Use official skill classification methods
@@ -34,10 +55,12 @@ class SkillTypeService {
         }
     }
     
-    /// Gets the current quantity for a skill based on its type
+    // MARK: - Quantity Calculation
+    
+    /// Calculates the current quantity for a skill based on its type
     /// - Parameter skill: The skill to analyze
     /// - Returns: The current quantity count
-    func getCurrentQuantity(for skill: Skill) -> Int {
+    func calculateCurrentQuantity(for skill: Skill) -> Int {
         let skillType = determineSkillType(for: skill)
         
         switch skillType {
@@ -47,20 +70,6 @@ class SkillTypeService {
             return skill.stuntGroups?.count ?? 0
         case .multiAttempt:
             return Int(skill.attemptCount)
-        }
-    }
-    
-    /// Gets the appropriate label for quantity management
-    /// - Parameter skillType: The skill quantity type
-    /// - Returns: The label string
-    func getQuantityLabel(for skillType: SkillQuantityType) -> String {
-        switch skillType {
-        case .individual:
-            return "Athletes Assigned"
-        case .group:
-            return "Stunt Groups"
-        case .multiAttempt:
-            return "Attempts"
         }
     }
 }

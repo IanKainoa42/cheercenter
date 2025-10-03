@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Utility for handling keyboard notifications safely
 @MainActor
@@ -55,7 +57,8 @@ class KeyboardHandler: ObservableObject {
         // Only process if keyboard is actually becoming visible
         guard !isKeyboardVisible else { return }
         
-        if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
+        if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+           keyboardFrame.height > 0 {
             isKeyboardVisible = true
             keyboardHeight = keyboardFrame.height
         }

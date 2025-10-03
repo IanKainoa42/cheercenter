@@ -24,7 +24,10 @@ class TeamManager: ObservableObject {
     private var coreDataObserver: NSObjectProtocol?
     
     private init() {
-        setupCoreDataObserver()
+        // Delay Core Data observer setup to prevent crashes during initialization
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            self.setupCoreDataObserver()
+        }
     }
     
     deinit {
@@ -136,33 +139,47 @@ class TeamManager: ObservableObject {
         
         // Check if any changes affect the current team or its athletes
         let shouldRefresh = allChangedObjects.contains { object in
-            // Direct team changes
-            if let team = object as? Team, team == selectedTeam {
-                return true
+            // Use safe Core Data access to prevent crashes during initialization
+            do {
+                // Direct team changes
+                if let team = object as? Team, team == selectedTeam {
+                    return true
+                }
+                
+                // Athlete changes that belong to current team
+                if let athlete = object as? Athlete {
+                    // Safely access the team relationship
+                    let athleteTeam = athlete.value(forKey: "team") as? Team
+                    if athleteTeam == selectedTeam {
+                        return true
+                    }
+                }
+                
+                // Routine changes that belong to current team
+                if let routine = object as? Routine {
+                    // Safely access the team relationship
+                    let routineTeam = routine.value(forKey: "team") as? Team
+                    if routineTeam == selectedTeam {
+                        return true
+                    }
+                }
+                
+                // Practice session changes that belong to current team
+                if let practiceSession = object as? PracticeSession {
+                    // Safely access the team relationship
+                    let practiceTeam = practiceSession.value(forKey: "team") as? Team
+                    if practiceTeam == selectedTeam {
+                        return true
+                    }
+                }
+                
+                return false
+            } catch {
+                // If there's any error accessing relationships, don't refresh
+                // This prevents crashes during Core Data initialization
+                print("⚠️ TeamManager: Error accessing Core Data relationships: \(error)")
+                return false
             }
-            
-            // Athlete changes that belong to current team
-            if let athlete = object as? Athlete,
-               let athleteTeam = athlete.team,
-               athleteTeam == selectedTeam {
-                return true
-            }
-            
-            // Routine changes that belong to current team
-            if let routine = object as? Routine,
-               let routineTeam = routine.team,
-               routineTeam == selectedTeam {
-                return true
-            }
-            
-            // Practice session changes that belong to current team
-            if let practiceSession = object as? PracticeSession,
-               let practiceTeam = practiceSession.team,
-               practiceTeam == selectedTeam {
-                return true
-            }
-            
-            return false
         }
         
         if shouldRefresh {

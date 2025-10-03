@@ -72,18 +72,6 @@ struct PersistenceController {
             storeDescription.shouldInferMappingModelAutomatically = true
         }
         
-        // Try loading the persistent store, and if migration fails, reset the database
-        self.loadPersistentStoreWithErrorHandling()
-        
-        // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
-        // Core Data loaded, checking for preset data
-        
-        // Delay the preset data creation to avoid blocking startup
-        // Reduced delay for faster app responsiveness
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.0) { [container] in
-            Self.createPresetDataIfNeeded(in: container)
-        }
-        
         // Configure main context for automatic merging
         container.viewContext.automaticallyMergesChangesFromParent = true
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
@@ -105,6 +93,40 @@ struct PersistenceController {
             } else {
                 // Background context saved - merge changes into main context
                 container.viewContext.mergeChanges(fromContextDidSave: notification)
+            }
+        }
+        
+        // Load Core Data store with timeout to prevent hanging
+        self.loadPersistentStoreWithTimeout()
+    }
+    
+    private func loadPersistentStoreWithTimeout() {
+        // Use a timeout to prevent Core Data from hanging indefinitely
+        let timeout: TimeInterval = 5.0 // 5 second timeout
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            let semaphore = DispatchSemaphore(value: 0)
+            var completed = false
+            
+            DispatchQueue.global(qos: .userInitiated).async {
+                self.loadPersistentStoreWithErrorHandling()
+                completed = true
+                semaphore.signal()
+            }
+            
+            // Wait for completion or timeout
+            let result = semaphore.wait(timeout: .now() + timeout)
+            
+            if result == .timedOut && !completed {
+                print("⚠️ Core Data loading timed out, using fallback")
+                DispatchQueue.main.async {
+                    self.fallbackToInMemoryStore()
+                }
+            }
+            
+            // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.0) {
+                Self.createPresetDataIfNeeded(in: self.container)
             }
         }
     }

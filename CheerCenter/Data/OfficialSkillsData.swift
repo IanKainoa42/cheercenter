@@ -689,4 +689,10 @@ public class OfficialSkillsData {
             }
         }
     }
+    
+    /// Safe preload that doesn't block on errors
+    func safePreloadSkills() async {
+        await preloadSkills()
+    }
 }
+

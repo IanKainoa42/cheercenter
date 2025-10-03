@@ -9,12 +9,21 @@ struct EditSkillView: View {
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
     @State private var availableSkills: [OfficialSkill] = []
-    @State private var filteredSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = false
     @State private var showingQuantityEditor = false
     @State private var attemptCount: Int = 1
-    @State private var loadingError: String?
-    @State private var showingError = false
+    @FocusState private var isSearchFieldFocused: Bool
+    
+    // MARK: - Constants
+    
+    private static let categoryMapping: [String: String] = [
+        "running tumbling": "Running Tumbling",
+        "standing tumbling": "Standing Tumbling",
+        "stunt": "Stunts - Combination/Other",
+        "toss": "Tosses"
+    ]
+    
+    // MARK: - Computed Properties
     
     private var categories: [String] {
         if availableSkills.isEmpty {
@@ -24,10 +33,24 @@ struct EditSkillView: View {
         return [AppConstants.DefaultCategories.all] + allCategories.sorted()
     }
     
-    private var teamLevel: Int {
+    private var currentTeamLevel: Int {
         // Get team level from the skill's routine's team
         guard let team = skill.routine?.team else { return 1 } // Default to level 1
         return Int(team.level)
+    }
+    
+    private var filteredSkills: [OfficialSkill] {
+        var filtered = availableSkills
+        
+        if selectedCategory != AppConstants.DefaultCategories.all {
+            filtered = filtered.filter { $0.category == selectedCategory }
+        }
+        
+        if !searchText.isEmpty {
+            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        }
+        
+        return filtered
     }
     
     private var skillType: SkillQuantityType {
@@ -35,7 +58,7 @@ struct EditSkillView: View {
     }
     
     private var currentQuantity: Int {
-        SkillTypeService.shared.getCurrentQuantity(for: skill)
+        SkillTypeService.shared.calculateCurrentQuantity(for: skill)
     }
     
     private var quantityLabel: String {
@@ -49,38 +72,13 @@ struct EditSkillView: View {
     private static func getDefaultCategory(for sectionName: String?) -> String {
         guard let sectionName = sectionName?.lowercased() else { return AppConstants.DefaultCategories.all }
         
-        switch true {
-        case sectionName.contains("running tumbling"):
-            return "Running Tumbling"
-        case sectionName.contains("standing tumbling"):
-            return "Standing Tumbling"
-        case sectionName.contains("stunt"):
-            return "Stunts - Combination/Other"
-        case sectionName.contains("toss"):
-            return "Tosses"
-        default:
-            return AppConstants.DefaultCategories.all
-        }
-    }
-    
-    private func updateFilteredSkills() {
-        // Handle case where skills are still loading
-        guard !availableSkills.isEmpty else {
-            filteredSkills = []
-            return
+        for (key, value) in categoryMapping {
+            if sectionName.contains(key) {
+                return value
+            }
         }
         
-        var filtered = availableSkills
-        
-        if selectedCategory != AppConstants.DefaultCategories.all {
-            filtered = filtered.filter { $0.category == selectedCategory }
-        }
-        
-        if !searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-        }
-        
-        filteredSkills = filtered
+        return AppConstants.DefaultCategories.all
     }
     
     init(skill: Skill) {
@@ -91,13 +89,11 @@ struct EditSkillView: View {
     private func loadSkills() {
         guard !isLoadingSkills else { return }
         isLoadingSkills = true
-        loadingError = nil
         
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+        OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { skills in
             DispatchQueue.main.async {
                 self.isLoadingSkills = false
                 self.availableSkills = skills
-                self.updateFilteredSkills()
             }
         }
     }
@@ -114,7 +110,7 @@ struct EditSkillView: View {
                         
                         Spacer()
                         
-                        Text("Level \(teamLevel) Team")
+                        Text("Level \(currentTeamLevel) Team")
                             .font(.caption)
                             .foregroundColor(.blue)
                             .padding(.horizontal, 8)
@@ -203,7 +199,7 @@ struct EditSkillView: View {
                 
                 // Skill Selection
                 VStack(spacing: 16) {
-                    Text("Select New Level \(teamLevel) Skill")
+                    Text("Select New Level \(currentTeamLevel) Skill")
                         .font(.title2)
                         .fontWeight(.semibold)
                     
@@ -222,6 +218,12 @@ struct EditSkillView: View {
                         Image(systemName: "magnifyingglass")
                             .foregroundColor(.secondary)
                         TextField("Search skills...", text: $searchText)
+                            .focused($isSearchFieldFocused)
+                            .submitLabel(.search)
+                            .onSubmit {
+                                // Dismiss keyboard when search is submitted
+                                isSearchFieldFocused = false
+                            }
                     }
                     .padding()
                     .background(Color.gray.opacity(0.1))
@@ -239,30 +241,9 @@ struct EditSkillView: View {
                         ProgressView()
                             .scaleEffect(1.2)
                         
-                        Text("Loading Level \(teamLevel) skills...")
+                        Text("Loading Level \(currentTeamLevel) skills...")
                             .font(.headline)
                             .foregroundColor(.secondary)
-                    }
-                    .padding()
-                } else if let error = loadingError {
-                    VStack(spacing: 20) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.system(size: 60))
-                            .foregroundColor(.red)
-                        
-                        Text("Failed to load skills")
-                            .font(.title2)
-                            .foregroundColor(.secondary)
-                        
-                        Text(error)
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                        
-                        Button("Retry") {
-                            loadSkills()
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
                     }
                     .padding()
                 } else if filteredSkills.isEmpty {
@@ -271,7 +252,7 @@ struct EditSkillView: View {
                             .font(.system(size: 60))
                             .foregroundColor(.secondary)
                         
-                        Text("No Level \(teamLevel) skills available")
+                        Text("No Level \(currentTeamLevel) skills available")
                             .font(.title2)
                             .foregroundColor(.secondary)
                         
@@ -319,17 +300,6 @@ struct EditSkillView: View {
         }
         .onAppear {
             loadSkills()
-        }
-        .onChange(of: selectedCategory) {
-            updateFilteredSkills()
-        }
-        .onChange(of: searchText) {
-            updateFilteredSkills()
-        }
-        .alert("Error", isPresented: $showingError) {
-            Button("OK") { }
-        } message: {
-            Text(loadingError ?? "An unknown error occurred")
         }
     }
 }
