@@ -135,7 +135,7 @@ private struct RoutineTab: View {
     var body: some View {
         NavigationStack {
             if let routine = routine {
-                FlexibleRoutineView(routine: routine)
+                UnifiedRoutineEditorView(routine: routine)
                     .environmentObject(appState.skillViewModel)
             } else {
                 noRoutineView

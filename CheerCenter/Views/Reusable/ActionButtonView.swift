@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Action Button View
 
@@ -56,7 +59,7 @@ struct ActionButtonView: View {
         case .primary:
             return .blue
         case .secondary:
-            return Color(.systemGray5)
+            return Color.gray.opacity(0.2)
         case .destructive:
             return .red
         }
@@ -75,21 +78,8 @@ struct ActionButtonView: View {
 // MARK: - Button Style Extensions
 
 extension View {
-    func primaryButtonStyle() -> some View {
-        self.buttonStyle(PrimaryButtonStyle())
-    }
-    
-    func secondaryButtonStyle() -> some View {
-        self.buttonStyle(SecondaryButtonStyle())
-    }
-    
     func destructiveButtonStyle() -> some View {
         self.buttonStyle(DestructiveButtonStyle())
-    }
-    
-    func loading(_ isLoading: Bool) -> some View {
-        self.disabled(isLoading)
-            .opacity(isLoading ? 0.6 : 1.0)
     }
 }
 
@@ -112,7 +102,7 @@ struct SecondaryButtonStyle: ButtonStyle {
         configuration.label
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color(.systemGray5))
+            .background(Color.gray.opacity(0.2))
             .foregroundColor(.primary)
             .cornerRadius(12)
             .fontWeight(.medium)

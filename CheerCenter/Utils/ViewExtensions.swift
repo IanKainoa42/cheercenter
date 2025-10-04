@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
 // MARK: - Shared View Extensions
 
@@ -25,39 +27,18 @@ extension View {
         self.buttonStyle(.bordered)
     }
     
+#if canImport(UIKit)
     /// Adds keyboard awareness to any view
     func keyboardAware() -> some View {
         self.modifier(KeyboardAwareModifier())
     }
+#endif
     
-    /// Adds consistent error handling to any view
-    func withErrorHandling(
-        errorMessage: String? = nil,
-        isLoading: Bool = false,
-        onRetry: (() -> Void)? = nil
-    ) -> some View {
-        ErrorHandlingView(
-            errorMessage: errorMessage,
-            isLoading: isLoading,
-            onRetry: onRetry
-        ) {
-            self
-        }
-    }
-    
-    /// Adds app state management to any view
-    func withAppState() -> some View {
-        self.environmentObject(AppStateManager.shared)
-    }
-    
-    /// Adds navigation coordination to any view
-    func withNavigationCoordinator() -> some View {
-        self.environmentObject(NavigationCoordinator())
-    }
 }
 
 // MARK: - Keyboard Aware Modifier
 
+#if canImport(UIKit)
 struct KeyboardAwareModifier: ViewModifier {
     @State private var keyboardHeight: CGFloat = 0
     
@@ -74,3 +55,4 @@ struct KeyboardAwareModifier: ViewModifier {
             }
     }
 }
+#endif

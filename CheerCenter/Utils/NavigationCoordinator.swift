@@ -3,7 +3,6 @@ import Combine
 
 // MARK: - Navigation Coordinator
 
-@MainActor
 class NavigationCoordinator: ObservableObject {
     @Published var navigationPath = NavigationPath()
     @Published var presentedSheet: SheetType?

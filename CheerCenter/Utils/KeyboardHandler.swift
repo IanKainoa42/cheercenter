@@ -73,19 +73,3 @@ class KeyboardHandler: ObservableObject {
     }
 }
 
-/// SwiftUI modifier for safe keyboard handling
-struct KeyboardAwareModifier: ViewModifier {
-    @StateObject private var keyboardHandler = KeyboardHandler()
-    
-    func body(content: Content) -> some View {
-        content
-            .environmentObject(keyboardHandler)
-    }
-}
-
-extension View {
-    /// Adds safe keyboard handling to a view
-    func keyboardAware() -> some View {
-        modifier(KeyboardAwareModifier())
-    }
-}

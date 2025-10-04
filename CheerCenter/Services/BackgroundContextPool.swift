@@ -2,10 +2,6 @@ import CoreData
 import UIKit
 import Foundation
 
-extension Notification.Name {
-    static let athleteDataChanged = Notification.Name("athleteDataChanged")
-}
-
 /// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
 class BackgroundContextPool: ObservableObject {
     static let shared = BackgroundContextPool()

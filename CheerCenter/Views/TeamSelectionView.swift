@@ -47,7 +47,7 @@ struct TeamSelectionView: View {
                 List {
                     ForEach(teams, id: \.id) { team in
                         TeamSelectionRow(team: team) {
-                            appState.selectTeam(team)
+                            appState.switchTeam(team)
                         }
                         .listRowSeparator(.hidden)
                         .contextMenu {

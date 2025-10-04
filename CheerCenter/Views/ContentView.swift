@@ -13,6 +13,7 @@ struct ContentView: View {
                 TeamSelectionView()
             }
         }
+        .environmentObject(appState)
         .alert("Error", isPresented: $appState.showingError) {
             Button("OK") {
                 appState.dismissError()

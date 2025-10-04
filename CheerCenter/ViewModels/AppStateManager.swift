@@ -72,7 +72,7 @@ class AppStateManager: ObservableObject {
     // MARK: - Actions
     
     func switchTeam(_ team: Team) {
-        teamManager.selectTeam(team)
+        teamManager.setTeam(team)
         currentView = .teamWorkspace
     }
     
@@ -88,10 +88,10 @@ class AppStateManager: ObservableObject {
     
     func refreshAll() {
         Task {
-            await teamManager.refreshTeams()
-            await athleteViewModel.refreshData()
-            await skillViewModel.refreshData()
-            await routineViewModel.refreshData()
+            // Refresh team context validation
+            teamManager.refreshTeamContextValidation()
+            // Refresh stunt group data if available
+            await stuntGroupViewModel.refreshData()
         }
     }
 }
@@ -109,7 +109,7 @@ enum AppView: String, CaseIterable {
 // MARK: - Environment Key
 
 struct AppStateManagerKey: EnvironmentKey {
-    static let defaultValue = AppStateManager.shared
+    nonisolated static let defaultValue = AppStateManager.shared
 }
 
 extension EnvironmentValues {
