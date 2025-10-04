@@ -1,3 +1,10 @@
+//
+//  RoutineViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
 import Foundation
 import SwiftUI
@@ -112,17 +119,11 @@ class RoutineViewModel: BaseViewModelImpl {
     
     // MARK: - Helper Methods
     
-    func getRoutineTeam(_ routine: Routine) -> Team? {
-        return routine.team
-    }
+    func getRoutineTeam(_ routine: Routine) -> Team? { routine.team }
     
-    func getRoutineSections(_ routine: Routine) -> [String] {
-        return skillService.getSectionNames(for: routine)
-    }
+    func getRoutineSections(_ routine: Routine) -> [String] { skillService.getSectionNames(for: routine) }
     
-    func getSkills(for sectionName: String, in routine: Routine) -> [Skill] {
-        return skillService.getSkills(for: sectionName, in: routine)
-    }
+    func getSkills(for sectionName: String, in routine: Routine) -> [Skill] { skillService.getSkills(for: sectionName, in: routine) }
     
     // MARK: - Form Management
     

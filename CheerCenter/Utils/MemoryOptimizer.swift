@@ -1,5 +1,12 @@
-import Foundation
+//
+//  MemoryOptimizer.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Memory optimization utilities for handling large datasets efficiently
@@ -128,9 +135,8 @@ enum AppMemoryPressureLevel {
 
 extension Array {
     func chunked(into size: Int) -> [[Element]] {
-        return stride(from: 0, to: count, by: size).map {
-            Array(self[$0..<Swift.min($0 + size, count)])
-        }
+        stride(from: 0, to: count, by: size)
+            .map { Array(self[$0..<Swift.min($0 + size, count)]) }
     }
 }
 
@@ -150,10 +156,13 @@ struct LazyLoaded<T> {
     
     var wrappedValue: T {
         mutating get {
-            if _value == nil {
-                _value = computation()
+            if let value = _value {
+                return value
+            } else {
+                let value = computation()
+                _value = value
+                return value
             }
-            return _value!
         }
     }
     

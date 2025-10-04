@@ -1,10 +1,16 @@
-import SwiftUI
+//
+//  AppConfiguration.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import Foundation
+import SwiftUI
 
 /// Centralized configuration for app-wide settings, colors, and thresholds
 /// This allows designers and developers to adjust values without code changes
 struct AppConfiguration {
-    
     // MARK: - Routine Status Configuration
     
     /// Configuration for routine status colors and thresholds
@@ -69,21 +75,21 @@ struct AppConfiguration {
         /// - Parameter deduction: Total deduction value
         /// - Returns: Color representing the deduction level
         static func color(forDeduction deduction: Double) -> Color {
-            return deduction > 0 ? deductionColor : perfectColor
+            deduction > 0 ? deductionColor : perfectColor
         }
         
         /// Get color for major faults count
         /// - Parameter majorFaults: Number of major faults
         /// - Returns: Color representing the fault level
         static func color(forMajorFaults majorFaults: Int) -> Color {
-            return majorFaults > 0 ? majorFaultColor : perfectColor
+            majorFaults > 0 ? majorFaultColor : perfectColor
         }
         
         /// Get color for hit rate
         /// - Parameter hitRate: Hit rate as a decimal (0.0 to 1.0)
         /// - Returns: Color representing the hit rate level
         static func color(forHitRate hitRate: Double) -> Color {
-            return hitRate < 1.0 ? issueColor : perfectColor
+            hitRate < 1.0 ? issueColor : perfectColor
         }
     }
     

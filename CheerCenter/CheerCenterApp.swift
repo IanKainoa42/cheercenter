@@ -5,8 +5,8 @@
 //  Created by Ian Richardson on 9/5/25.
 //
 
-import SwiftUI
 import CoreData
+import SwiftUI
 
 // MARK: - Test-Aware App Entry Point
 
@@ -31,7 +31,7 @@ struct CheerCenterApp: App {
             // Test isolation: Don't initialize UI during XCTest runs
             // This prevents Core Data fetch requests and SwiftUI view initialization
             // that could cause test failures or crashes
-            if isRunningTests {
+            if kIsRunningTests {
                 EmptyView()
                     .onAppear {
                         logTestModeStatus()
@@ -137,7 +137,9 @@ private struct LoadingAppIconSection: View {
     // MARK: - Constants
     private static let iconSize: CGFloat = 80
     private static let iconAnimationDuration: Double = 1.5
-    private static let iconAnimation = Animation.easeInOut(duration: iconAnimationDuration).repeatForever(autoreverses: true)
+    private static let iconAnimation = Animation
+        .easeInOut(duration: iconAnimationDuration)
+        .repeatForever(autoreverses: true)
     
     var body: some View {
         VStack(spacing: 20) {

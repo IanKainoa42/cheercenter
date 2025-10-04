@@ -1,3 +1,10 @@
+//
+//  SkillViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
 import Foundation
 import SwiftUI
@@ -8,7 +15,6 @@ extension Notification.Name {
 
 @MainActor
 class SkillViewModel: BaseViewModelImpl {
-    
     override init(coreDataService: BaseCoreDataService? = nil) {
         super.init(coreDataService: coreDataService)
     }
@@ -37,7 +43,13 @@ class SkillViewModel: BaseViewModelImpl {
     
     // MARK: - Skill Management
     
-    func addSkill(to section: NSManagedObject, name: String, difficulty: String, categoryName: String? = nil, context: NSManagedObjectContext) {
+    func addSkill(
+        to section: NSManagedObject,
+        name: String,
+        difficulty: String,
+        context: NSManagedObjectContext,
+        categoryName: String? = nil
+    ) {
         // Basic validation
         if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
             setError(validationError)
@@ -59,6 +71,8 @@ class SkillViewModel: BaseViewModelImpl {
                         skill.id = UUID()
                         skill.name = name
                         skill.difficulty = difficulty
+                        skill.isSequence = false
+                        skill.isSpecialized = false
                         skill.section = sectionInContext as? Section
                         
                         // Assign category if provided
@@ -77,7 +91,14 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
-    func addSkillSequence(to section: NSManagedObject, name: String, difficulty: String, sequenceSkills: String, categoryName: String? = nil, context: NSManagedObjectContext) {
+    func addSkillSequence(
+        to section: NSManagedObject,
+        name: String,
+        difficulty: String,
+        sequenceSkills: String,
+        context: NSManagedObjectContext,
+        categoryName: String? = nil
+    ) {
         // Basic validation
         if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
             setError(validationError)
@@ -105,6 +126,7 @@ class SkillViewModel: BaseViewModelImpl {
                         skill.name = name
                         skill.difficulty = difficulty
                         skill.isSequence = true
+                        skill.isSpecialized = false
                         skill.sequenceSkills = sequenceSkills
                         skill.section = sectionInContext as? Section
                         
@@ -330,59 +352,6 @@ class SkillViewModel: BaseViewModelImpl {
         return skill.stuntGroups?.contains(stuntGroup) ?? false
     }
 
-    // MARK: - Team Performance Analytics
-
-    func teamPerformanceSummary(for skill: Skill) -> TeamSkillPerformanceSummary {
-        guard let team = skill.section?.routine?.team else {
-            return .empty
-        }
-
-        guard let rawPerformances = skill.performances as? Set<SkillPerformance>, !rawPerformances.isEmpty else {
-            return .empty
-        }
-
-        let teamPerformances = rawPerformances.filter { performance in
-            guard let sessionTeam = performance.session?.team else { return false }
-            return CoreDataSafetyUtils.safeObjectComparison(sessionTeam, team) && performance.athlete == nil
-        }
-
-        guard !teamPerformances.isEmpty else {
-            return .empty
-        }
-
-        let sortedPerformances = teamPerformances.sorted { lhs, rhs in
-            let lhsDate = lhs.session?.date ?? .distantPast
-            let rhsDate = rhs.session?.date ?? .distantPast
-            return lhsDate > rhsDate
-        }
-
-        let records = sortedPerformances.map { $0.toRecord() }
-        let totals = PracticeAnalytics.totals(for: records)
-        let hitCount = records.reduce(into: 0) { partialResult, record in
-            if record.status.isHit {
-                partialResult += 1
-            }
-        }
-
-        let history = sortedPerformances.map { performance in
-            TeamSkillPerformanceHistoryEntry(
-                id: performance.objectID,
-                date: performance.session?.date,
-                sessionFocus: performance.session?.focus,
-                status: performance.statusValue,
-                deduction: performance.deductionValue,
-                notes: performance.notes
-            )
-        }
-
-        return TeamSkillPerformanceSummary(
-            totals: totals,
-            history: history,
-            hitCount: hitCount,
-            lastUpdated: sortedPerformances.first?.session?.date
-        )
-    }
-
     // MARK: - Bulk Assignment
 
     func bulkAssignStuntGroups(_ stuntGroups: [NSManagedObject], to skills: [NSManagedObject], context: NSManagedObjectContext) {
@@ -449,127 +418,17 @@ class SkillViewModel: BaseViewModelImpl {
     
     // MARK: - Official Skills
     
-    func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
-        Task {
-            await withLoading(
-                operation: { [weak self] in
-                    guard let self = self else { throw NSError(domain: "SkillViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
-                    
-                    // Get skills asynchronously to avoid blocking the UI
-                    let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
-                    let sectionID = section.objectID
-                    
-                    let addedCount = try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
-                        let sectionInContext = backgroundContext.object(with: sectionID)
-                        
-                        guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
-                            throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
-                        }
-                        
-                        let skills = sectionInContext.mutableSetValue(forKey: "skills")
-                        var addedCount = 0
-                        
-                        for officialSkill in officialSkills {
-                            // Check if skill already exists to avoid duplicates
-                            let existingSkills = skills.allObjects.compactMap { $0 as? Skill }
-                            let skillExists = existingSkills.contains { skill in
-                                skill.name == officialSkill.name && skill.difficulty == officialSkill.difficulty
-                            }
-                            
-                            if !skillExists {
-                                let skill = Skill(entity: skillEntity, insertInto: backgroundContext)
-                                // Use typed property access for better type safety
-                                skill.id = UUID()
-                                skill.name = officialSkill.name
-                                skill.difficulty = officialSkill.difficulty
-                                skill.isSequence = officialSkill.isSequence
-                                skill.sequenceSkills = officialSkill.sequenceSkills
-                                skill.section = sectionInContext as? Section
-                                
-                                skills.add(skill)
-                                addedCount += 1
-                            }
-                        }
-                        
-                        return addedCount
-                    }
-                    
-                    return addedCount
-                },
-                errorMessage: { _ in "Failed to add official skills" },
-                onSuccess: { addedCount in
-                    if addedCount == 0 {
-                        self.errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
-                    } else {
-                        self.errorMessage = nil // Clear any previous error
-                    }
-                }
-            )
-        }
-    }
-    
-    func addAllOfficialSkills(to section: NSManagedObject, context: NSManagedObjectContext) {
-        Task {
-            await withLoading(
-                operation: { [weak self] in
-                    guard let self = self else { throw NSError(domain: "SkillViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
-                    
-                    // Get all skills asynchronously to avoid blocking the UI
-                    let allOfficialSkills = await OfficialSkillsData.shared.getAllSkills()
-                    let sectionID = section.objectID
-                    
-                    let addedCount = try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
-                        let sectionInContext = backgroundContext.object(with: sectionID)
-                        
-                        guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
-                            throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
-                        }
-                        
-                        let skills = sectionInContext.mutableSetValue(forKey: "skills")
-                        var addedCount = 0
-                        
-                        for officialSkill in allOfficialSkills {
-                            // Check if skill already exists to avoid duplicates
-                            let existingSkills = skills.allObjects.compactMap { $0 as? Skill }
-                            let skillExists = existingSkills.contains { skill in
-                                skill.name == officialSkill.name && skill.difficulty == officialSkill.difficulty
-                            }
-                            
-                            if !skillExists {
-                                let skill = Skill(entity: skillEntity, insertInto: backgroundContext)
-                                // Use typed property access for better type safety
-                                skill.id = UUID()
-                                skill.name = officialSkill.name
-                                skill.difficulty = officialSkill.difficulty
-                                skill.isSequence = officialSkill.isSequence
-                                skill.sequenceSkills = officialSkill.sequenceSkills
-                                skill.section = sectionInContext as? Section
-                                
-                                skills.add(skill)
-                                addedCount += 1
-                            }
-                        }
-                        
-                        return addedCount
-                    }
-                    
-                    return addedCount
-                },
-                errorMessage: { _ in "Failed to add all official skills" },
-                onSuccess: { addedCount in
-                    if addedCount == 0 {
-                        self.errorMessage = "No new skills added - all official skills already exist in this section"
-                    } else {
-                        self.errorMessage = nil // Clear any previous error
-                    }
-                }
-            )
-        }
-    }
+    // Official skills methods moved to SkillViewModel+Official.swift
     
     // MARK: - Skill Updates
     
-    func updateSkill(_ skill: NSManagedObject, name: String, difficulty: String, isNameCustomized: Bool = false, context: NSManagedObjectContext) {
+    func updateSkill(
+        _ skill: NSManagedObject,
+        name: String,
+        difficulty: String,
+        context: NSManagedObjectContext,
+        isNameCustomized: Bool = false
+    ) {
         // Basic validation
         if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
             setError(validationError)
@@ -627,16 +486,14 @@ class SkillViewModel: BaseViewModelImpl {
     
     /// Get the total number of skill instances (athletes assigned to skills)
     func getTotalSkillInstances(for skills: [Skill]) -> Int {
-        // Simplified calculation to avoid expensive cache lookups
-        return skills.reduce(0) { total, skill in
-            return total + (skill.athletes?.count ?? 0)
+        skills.reduce(0) { total, skill in
+            total + (skill.athletes?.count ?? 0)
         }
     }
     
     /// Get the number of skill instances for a single skill
     func getSkillInstances(for skill: Skill) -> Int {
-        // Simplified calculation to avoid expensive cache lookups
-        return skill.athletes?.count ?? 0
+        skill.athletes?.count ?? 0
     }
     
     private func parseSequenceSkills(_ sequenceSkills: String) -> [String: Int] {
@@ -667,34 +524,10 @@ class SkillViewModel: BaseViewModelImpl {
             return "Custom Skill"
         }
     }
-    
     // MARK: - Official Skills Helpers
-    
-    func getOfficialSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        return OfficialSkillsData.shared.getSkillsForLevel(level)
-    }
-    
-    func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
-        OfficialSkillsData.shared.getAllSkills(completion: completion)
-    }
-    
-    func findOfficialSkill(name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void) {
-        OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty, completion: completion)
-    }
-    
-    func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
-        OfficialSkillsData.shared.getSkillLevel(name: name, difficulty: difficulty, completion: completion)
-    }
-    
-    func getOfficialSkillsByCategory(_ category: String, completion: @escaping ([OfficialSkill]) -> Void) {
-        OfficialSkillsData.shared.getAllSkills { allSkills in
-            let filteredSkills = allSkills.filter { $0.category == category }
-            completion(filteredSkills)
-        }
-    }
+    // Helper accessors moved to SkillViewModel+Official.swift
     
     // MARK: - Category Management
-    
     
     /// Get skills for a specific category
     func getSkillsForCategory(_ category: NSManagedObject) -> [NSManagedObject] {
@@ -739,12 +572,11 @@ class SkillViewModel: BaseViewModelImpl {
         // CategoryService.shared.addCategoryToSection(category, section: section)
     }
     
-    func getOfficialSkillsByDifficulty(_ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void) {
-        OfficialSkillsData.shared.getAllSkills { allSkills in
-            let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
-            completion(filteredSkills)
-        }
-    }
+    // Moved to SkillViewModel+Official.swift
+
+    // MARK: - Private Helpers (Background Work)
+
+    // Background helper moved to SkillViewModel+Official.swift
     
     // MARK: - Data Validation and Integrity
     
@@ -791,120 +623,59 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
-    // MARK: - Multi-Attempt Management
-    
-    func updateSkillAttemptCount(_ skill: Skill, newCount: Int, context: NSManagedObjectContext) async {
-        await performCoreDataOperationAndSave(
-            operation: { context in
-                let skillInContext = context.object(with: skill.objectID) as! Skill
-                skillInContext.attemptCount = Int16(newCount)
-                
-                // Get existing attempts from the current context
-                let existingAttempts = (skillInContext.attempts as? Set<SkillAttempt>) ?? []
-                
-                if newCount > existingAttempts.count {
-                    // Add new attempts
-                    for i in (existingAttempts.count + 1)...newCount {
-                        let attempt = SkillAttempt(context: context)
-                        attempt.id = UUID()
-                        attempt.attemptNumber = Int16(i)
-                        attempt.isAssigned = false
-                        attempt.skill = skillInContext
-                    }
-                } else if newCount < existingAttempts.count {
-                    // Remove excess attempts - get objects in current context first
-                    let attemptsToRemove = existingAttempts.sorted { $0.attemptNumber < $1.attemptNumber }.dropFirst(newCount)
-                    for attempt in attemptsToRemove {
-                        // Get the object in the current context before deleting
-                        let attemptInContext = context.object(with: attempt.objectID) as! SkillAttempt
-                        context.delete(attemptInContext)
-                    }
-                }
-                
-                return true
+    func applyAttemptCountUpdate(in context: NSManagedObjectContext, skill: Skill, newCount: Int) -> Bool {
+        skill.attemptCount = Int16(newCount)
+        let existingAttempts = (skill.attempts as? Set<SkillAttempt>) ?? []
+        if newCount > existingAttempts.count {
+            for attemptIndex in (existingAttempts.count + 1)...newCount {
+                let attempt = SkillAttempt(context: context)
+                attempt.id = UUID()
+                attempt.attemptNumber = Int16(attemptIndex)
+                attempt.isAssigned = false
+                attempt.skill = skill
             }
-        )
-    }
-    
-    func assignStuntGroupToAttempt(_ skill: Skill, attemptNumber: Int, stuntGroup: StuntGroup?, context: NSManagedObjectContext) async {
-        await performCoreDataOperationAndSave(
-            operation: { context in
-                let skillInContext = context.object(with: skill.objectID) as! Skill
-                
-                // Find or create the attempt
-                let attempts = (skillInContext.attempts as? Set<SkillAttempt>) ?? []
-                let attempt = attempts.first { $0.attemptNumber == attemptNumber } ?? {
-                    let newAttempt = SkillAttempt(context: context)
-                    newAttempt.id = UUID()
-                    newAttempt.attemptNumber = Int16(attemptNumber)
-                    newAttempt.skill = skillInContext
-                    return newAttempt
-                }()
-                
-                // Assign the stunt group
-                if let stuntGroup = stuntGroup {
-                    attempt.stuntGroup = context.object(with: stuntGroup.objectID) as? StuntGroup
-                    attempt.isAssigned = true
-                } else {
-                    attempt.stuntGroup = nil
-                    attempt.isAssigned = false
+        } else if newCount < existingAttempts.count {
+            let attemptsToRemove = existingAttempts
+                .sorted { $0.attemptNumber < $1.attemptNumber }
+                .dropFirst(newCount)
+            for attempt in attemptsToRemove {
+                if let attemptInContext = context.object(with: attempt.objectID) as? SkillAttempt {
+                    context.delete(attemptInContext)
                 }
-                
-                return true
             }
-        )
+        }
+        return true
+    }
+
+    func applyStuntGroupAssignment(
+        in context: NSManagedObjectContext,
+        skill: Skill,
+        attemptNumber: Int,
+        stuntGroup: StuntGroup?
+    ) -> Bool {
+        let attempts = (skill.attempts as? Set<SkillAttempt>) ?? []
+        let attempt = attempts.first { $0.attemptNumber == attemptNumber } ?? {
+            let newAttempt = SkillAttempt(context: context)
+            newAttempt.id = UUID()
+            newAttempt.attemptNumber = Int16(attemptNumber)
+            newAttempt.skill = skill
+            return newAttempt
+        }()
+
+        if let stuntGroup = stuntGroup {
+            attempt.stuntGroup = context.object(with: stuntGroup.objectID) as? StuntGroup
+            attempt.isAssigned = true
+        } else {
+            attempt.stuntGroup = nil
+            attempt.isAssigned = false
+        }
+        return true
     }
     
-    func getSkillAttempts(_ skill: Skill) -> [SkillAttempt] {
-        guard let attempts = skill.attempts as? Set<SkillAttempt> else { return [] }
-        return attempts.sorted { $0.attemptNumber < $1.attemptNumber }
-    }
-    
-    func getAssignedAttemptsCount(_ skill: Skill) -> Int {
-        guard let attempts = skill.attempts as? Set<SkillAttempt> else { return 0 }
-        return attempts.filter { $0.isAssigned }.count
-    }
+    // public attempt accessors moved to SkillViewModel+Attempts.swift
     
 // MARK: - Error Handling
 // Error handling is now provided by BaseViewModelImpl
 }
 
-struct TeamSkillPerformanceSummary {
-    let totals: PracticeAnalytics.Totals
-    let history: [TeamSkillPerformanceHistoryEntry]
-    let hitCount: Int
-    let lastUpdated: Date?
-
-    var missCount: Int { max(totals.attempts - hitCount, 0) }
-    var hitRate: Double { totals.hitRate }
-    var hasData: Bool { totals.attempts > 0 }
-    var latestStatus: PerformanceStatus? { history.first?.status }
-
-    static let empty = TeamSkillPerformanceSummary(
-        totals: PracticeAnalytics.totals(for: []),
-        history: [],
-        hitCount: 0,
-        lastUpdated: nil
-    )
-}
-
-struct TeamSkillPerformanceHistoryEntry: Identifiable {
-    let id: NSManagedObjectID
-    let date: Date?
-    let sessionFocus: String?
-    let status: PerformanceStatus
-    let deduction: Double
-    let notes: String?
-
-    var displayFocus: String {
-        guard let sessionFocus, !sessionFocus.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return "Practice Session"
-        }
-        return sessionFocus
-    }
-
-    var hasNotes: Bool {
-        guard let notes else { return false }
-        return !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-}
+// moved to SkillViewModel+Performance.swift

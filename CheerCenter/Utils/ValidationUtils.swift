@@ -1,10 +1,16 @@
-import Foundation
+//
+//  ValidationUtils.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 /// Pure validation utilities that don't depend on SwiftUI
 /// This module can be imported by non-UI code without bringing in SwiftUI dependencies
 struct ValidationUtils {
-    
     // MARK: - Team Filtering Validation
     
     /// Validates that athletes belong to the expected team
@@ -31,7 +37,7 @@ struct ValidationUtils {
     ///   - expectedTeam: The expected team
     /// - Returns: True if all athletes belong to the expected team
     static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
-        return validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
+        validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
     }
     
     // MARK: - Data Validation
@@ -40,22 +46,22 @@ struct ValidationUtils {
     /// - Parameter skill: The skill to validate
     /// - Returns: True if skill has required properties
     static func validateSkill(_ skill: Skill) -> Bool {
-        return !(skill.name?.isEmpty ?? true) && 
-               !(skill.difficulty?.isEmpty ?? true)
+        !(skill.name?.isEmpty ?? true) &&
+        !(skill.difficulty?.isEmpty ?? true)
     }
     
     /// Validates that an athlete has required properties
     /// - Parameter athlete: The athlete to validate
     /// - Returns: True if athlete has required properties
     static func validateAthlete(_ athlete: Athlete) -> Bool {
-        return !(athlete.name?.isEmpty ?? true)
+        !(athlete.name?.isEmpty ?? true)
     }
     
     /// Validates that a team has required properties
     /// - Parameter team: The team to validate
     /// - Returns: True if team has required properties
     static func validateTeam(_ team: Team) -> Bool {
-        return !(team.name?.isEmpty ?? true)
+        !(team.name?.isEmpty ?? true)
     }
     
     // MARK: - Relationship Validation
@@ -65,13 +71,13 @@ struct ValidationUtils {
     /// - Returns: True if stunt group has valid assignments
     static func validateStuntGroupAssignments(_ stuntGroup: StuntGroup) -> Bool {
         // At minimum, a stunt group should have a flyer
-        return stuntGroup.flyer != nil
+        stuntGroup.flyer != nil
     }
     
     /// Validates that a routine has valid structure
     /// - Parameter routine: The routine to validate
     /// - Returns: True if routine has valid structure
     static func validateRoutine(_ routine: Routine) -> Bool {
-        return routine.team != nil && routine.id != nil
+        routine.team != nil && routine.id != nil
     }
 }

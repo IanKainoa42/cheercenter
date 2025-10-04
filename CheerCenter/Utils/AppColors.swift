@@ -13,7 +13,6 @@ import UIKit
 /// Centralized color utilities for consistent theming across the app
 /// Provides semantic color names and brand colors for easy maintenance
 struct AppColors {
-    
     // MARK: - Brand Colors
     
     /// Primary brand color - used for main actions and highlights
@@ -88,6 +87,5 @@ struct AppColors {
         } else {
             return fallback
         }
-    }
-    
+}
 }

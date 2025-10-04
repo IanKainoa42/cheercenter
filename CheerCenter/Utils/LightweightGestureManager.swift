@@ -1,13 +1,20 @@
+//
+//  LightweightGestureManager.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
+import CoreData
 import Foundation
 import SwiftUI
-import CoreData
 
 /// Lightweight gesture manager for high-performance gesture handling
 @MainActor
 class LightweightGestureManager: ObservableObject {
     @Published var isProcessing = false
     private var lastGestureTime: Date = Date.distantPast
-    private let minimumInterval: TimeInterval = 0.1 // 100ms minimum between gestures
+    private let minimumInterval = 0.1 // 100ms minimum between gestures
     
     /// Execute a gesture operation with lightweight processing
     /// - Parameters:
@@ -43,7 +50,7 @@ class LightweightGestureManager: ObservableObject {
     ///   - operation: The Core Data operation to execute
     ///   - context: The managed object context
     func executeCoreDataOperation<T>(_ operation: (NSManagedObjectContext) -> T, context: NSManagedObjectContext) -> T {
-        return executeGesture({
+        executeGesture({
             do {
                 let result = operation(context)
                 try context.save()

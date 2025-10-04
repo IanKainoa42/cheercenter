@@ -85,6 +85,7 @@
         <relationship name="session" optional="NO" maxCount="1" deletionRule="Nullify" destinationEntity="PracticeSession" inverseName="performances" inverseEntity="PracticeSession"/>
         <relationship name="skill" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Skill" inverseName="performances" inverseEntity="Skill"/>
         <relationship name="athlete" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="performances" inverseEntity="Athlete"/>
+        <relationship name="stuntGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="performances" inverseEntity="StuntGroup"/>
     </entity>
     <entity name="SkillAttempt" representedClassName="SkillAttempt" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
@@ -100,6 +101,7 @@
         <relationship name="team" optional="NO" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="stuntGroups" inverseEntity="Team"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="stuntGroups" inverseEntity="Skill"/>
         <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillAttempt" inverseName="stuntGroup" inverseEntity="SkillAttempt"/>
+        <relationship name="performances" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SkillPerformance" inverseName="stuntGroup" inverseEntity="SkillPerformance"/>
         <relationship name="flyer" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsFlyer" inverseEntity="Athlete"/>
         <relationship name="spotter" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsSpotter" inverseEntity="Athlete"/>
         <relationship name="mainBase" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsMainBase" inverseEntity="Athlete"/>

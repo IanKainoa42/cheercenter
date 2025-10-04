@@ -1,3 +1,10 @@
+//
+//  CacheRefreshModifier.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import SwiftUI
 
 /// A view modifier that automatically refreshes caches when the view appears
@@ -62,4 +69,3 @@ extension View {
 }
 
 // MARK: - Cache Configuration (Moved to separate file to avoid conflicts)
-

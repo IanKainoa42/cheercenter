@@ -1,3 +1,10 @@
+//
+//  SkillTypeInfo.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import Foundation
 
 // MARK: - Skill Type Info

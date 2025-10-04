@@ -1,3 +1,10 @@
+//
+//  Debouncer.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import Foundation
 import SwiftUI
 
@@ -62,9 +69,7 @@ class Debouncer: ObservableObject {
     }
     
     /// Check if there are pending operations
-    var hasPendingOperation: Bool {
-        return workItem != nil || timer != nil
-    }
+    var hasPendingOperation: Bool { workItem != nil || timer != nil }
     
     deinit {
         workItem?.cancel()

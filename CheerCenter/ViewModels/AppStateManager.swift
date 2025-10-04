@@ -1,6 +1,13 @@
-import SwiftUI
-import CoreData
+//
+//  AppStateManager.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import Combine
+import CoreData
+import SwiftUI
 
 // MARK: - App State Manager
 
@@ -11,7 +18,7 @@ class AppStateManager: ObservableObject {
     
     // MARK: - Core Services
     @Published var teamManager = TeamManager.shared
-    @Published var performanceOptimizer = PerformanceOptimizer.shared
+    @Published var backgroundTaskRunner = BackgroundTaskRunner.shared
     
     // MARK: - ViewModels
     @Published var athleteViewModel = AthleteViewModel()

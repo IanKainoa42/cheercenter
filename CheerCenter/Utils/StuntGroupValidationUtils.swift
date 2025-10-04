@@ -2,11 +2,11 @@
 //  StuntGroupValidationUtils.swift
 //  CheerCenter
 //
-//  Created by Assistant on 2025-01-27.
+//  Created by Ian Richardson on 10/4/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 // MARK: - Error Types
 
@@ -43,7 +43,6 @@ enum StuntGroupValidationError: LocalizedError, Equatable {
 
 /// Utility functions for validating stunt group assignments
 struct StuntGroupValidationUtils {
-    
     // MARK: - Data Structures
     
     /// Represents a stunt group assignment with all position IDs
@@ -56,14 +55,14 @@ struct StuntGroupValidationUtils {
         
         /// All assigned IDs as an array, excluding nil and empty values
         var assignedIDs: [String] {
-            return [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
+            [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
                 .compactMap { $0 }
                 .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         }
         
         /// Validates that all IDs are properly formatted
         var isValid: Bool {
-            return assignedIDs.allSatisfy { isValidIdFormat($0) }
+            assignedIDs.allSatisfy { isValidIdFormat($0) }
         }
     }
     
@@ -161,14 +160,10 @@ struct StuntGroupValidationUtils {
         _ assignment: StuntGroupAssignment,
         athleteLookup: (String) -> Athlete?
     ) -> String {
-        guard hasDuplicateAssignments(assignment) else {
-            return ""
-        }
+        guard hasDuplicateAssignments(assignment) else { return "" }
         
         let duplicates = findDuplicateIds(assignment)
-        guard let duplicateId = duplicates.first else {
-            return "An athlete is assigned to multiple positions"
-        }
+        guard let duplicateId = duplicates.first else { return "An athlete is assigned to multiple positions" }
         
         // Try to get athlete name for better user feedback
         if let athlete = athleteLookup(duplicateId),
@@ -195,7 +190,7 @@ struct StuntGroupValidationUtils {
             return true // Core Data URI format
         } else if UUID(uuidString: trimmed) != nil {
             return true // UUID format
-        } else if trimmed.count > 0 {
+        } else if !trimmed.isEmpty {
             return true // Any non-empty string is acceptable
         }
         
@@ -208,7 +203,7 @@ struct StuntGroupValidationUtils {
     private static func findDuplicateIds(_ assignment: StuntGroupAssignment) -> [String] {
         let ids = assignment.assignedIDs
         let frequencyCount = Dictionary(grouping: ids, by: { $0 })
-        return frequencyCount.compactMap { (id, occurrences) in
+        return frequencyCount.compactMap { id, occurrences in
             occurrences.count > 1 ? id : nil
         }
     }

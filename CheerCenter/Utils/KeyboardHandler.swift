@@ -1,3 +1,10 @@
+//
+//  KeyboardHandler.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -23,7 +30,7 @@ class KeyboardHandler: ObservableObject {
     
     private func setupKeyboardObservers() {
         // Only add observers if we're not in a test environment
-        guard !isRunningTests else { return }
+        guard !kIsRunningTests else { return }
         
         let willShowObserver = NotificationCenter.default.addObserver(
             forName: UIResponder.keyboardWillShowNotification,
@@ -72,4 +79,3 @@ class KeyboardHandler: ObservableObject {
         keyboardHeight = 0
     }
 }
-

@@ -1,11 +1,18 @@
+//
+//  SwiftUIOptimizer.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import SwiftUI
 
 /// Performance optimization utilities for SwiftUI views
 /// Provides caching, debouncing, and throttling capabilities to improve UI responsiveness
 /// and reduce unnecessary re-renders in complex views.
 @MainActor
-class ViewPerformanceOptimizer: ObservableObject {
-    static let shared = ViewPerformanceOptimizer()
+class SwiftUIOptimizer: ObservableObject {
+    static let shared = SwiftUIOptimizer()
     
     // MARK: - Constants
     enum Defaults {
@@ -173,7 +180,7 @@ struct DebouncedState<T>: DynamicProperty {
         }
     }
     
-    init(wrappedValue: T, delay: TimeInterval = ViewPerformanceOptimizer.Defaults.debounceDelay) {
+    init(wrappedValue: T, delay: TimeInterval = SwiftUIOptimizer.Defaults.debounceDelay) {
         self.value = wrappedValue
         self.delay = delay
     }
@@ -184,7 +191,7 @@ struct DebouncedState<T>: DynamicProperty {
 @propertyWrapper
 struct ThrottledState<T>: DynamicProperty {
     @State private var value: T
-    @State private var lastUpdate: Date = Date()
+    @State private var lastUpdate = Date()
     
     private let interval: TimeInterval
     
@@ -199,7 +206,7 @@ struct ThrottledState<T>: DynamicProperty {
         }
     }
     
-    init(wrappedValue: T, interval: TimeInterval = ViewPerformanceOptimizer.Defaults.throttleInterval) {
+    init(wrappedValue: T, interval: TimeInterval = SwiftUIOptimizer.Defaults.throttleInterval) {
         self.value = wrappedValue
         self.interval = interval
     }
@@ -216,11 +223,11 @@ extension View {
     /// - Returns: View with caching applied
     func withCaching<T>(
         cacheKey: String,
-        ttl: TimeInterval = ViewPerformanceOptimizer.Defaults.ttl,
+        ttl: TimeInterval = SwiftUIOptimizer.Defaults.ttl,
         computation: @escaping () -> T
     ) -> some View {
         self.onAppear {
-            let optimizer = ViewPerformanceOptimizer.shared
+            let optimizer = SwiftUIOptimizer.shared
             if optimizer.getCached(key: cacheKey, as: T.self) == nil {
                 let result = computation()
                 optimizer.cache(key: cacheKey, value: result, ttl: ttl)

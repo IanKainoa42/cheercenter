@@ -1,10 +1,16 @@
-import Foundation
+//
+//  AnalyticsService.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 /// Concrete implementation of AnalyticsServiceProtocol
 /// Provides analytics and performance analysis functionality by delegating to AthleteAnalyticsService
 final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
-    
     // MARK: - Constants
     
     private enum Constants {
@@ -32,11 +38,11 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     }
     
     func performInBackground<T>(_ operation: @escaping () throws -> T) async throws -> T {
-        return try await performInBackground(operation: { _ in try operation() })
+        try await performInBackground(operation: { _ in try operation() })
     }
     
     func performWithBackgroundContext<T>(_ operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T {
-        return try await performInBackground(operation: operation)
+        try await performInBackground(operation: operation)
     }
     
     // MARK: - AnalyticsServiceProtocol Implementation
@@ -48,10 +54,10 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     }
     
     func calculateTeamRankings(for team: Team) async throws -> [AthleteRanking] {
-        return try await performWithBackgroundContext { backgroundContext in
+        try await performWithBackgroundContext { backgroundContext in
             // Resolve team in background context
         guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
-            throw DataServiceError.fetchFailed(NSError(domain: Constants.errorDomain, code: 1002, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"]))
+            throw DataServiceError.fetchFailed(NSError(domain: Constants.errorDomain, code: 1_002, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"]))
         }
         
         // Fetch athletes for the team synchronously
@@ -102,9 +108,9 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     }
     
     func generatePracticeAnalytics(for session: PracticeSession) async throws -> PracticeAnalytics.Totals {
-        return try await performWithBackgroundContext { backgroundContext in
+        try await performWithBackgroundContext { backgroundContext in
             guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
-                throw DataServiceError.fetchFailed(NSError(domain: Constants.errorDomain, code: 1003, userInfo: [NSLocalizedDescriptionKey: "Practice session not found in context"]))
+                throw DataServiceError.fetchFailed(NSError(domain: Constants.errorDomain, code: 1_003, userInfo: [NSLocalizedDescriptionKey: "Practice session not found in context"]))
             }
             
             // Fetch all performances for the session synchronously

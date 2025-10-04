@@ -1,6 +1,12 @@
-import SwiftUI
+//
+//  StuntGroupState.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
 import CoreData
 import Foundation
+import SwiftUI
 
 // MARK: - Shared Stunt Group State Management
 
@@ -63,7 +69,6 @@ class StuntGroupState: ObservableObject {
             return false
         }
     }
-    
     
     func updateGroupName(from flyer: Athlete?) {
         if let flyer = flyer {

@@ -181,10 +181,21 @@ TabView
 
 ### Routine Management Views
 
-#### **FlexibleRoutineView**
-- **Purpose**: Main routine editing interface
-- **Features**: Drag-and-drop skill organization, section management
-- **Data Flow**: Routine data → SkillViewModel → Core Data
+#### **UnifiedRoutineEditorView**
+- **Purpose**: Single routine editing interface (replaces `FlexibleRoutineView`)
+- **Features**: Drag-and-drop skill organization, section management, inline quantity editing, consolidated assignment flows
+- **Data Flow**: Routine data → SkillViewModel/SkillManagementService → Core Data
+
+#### **SectionsSidebarView**
+- **Purpose**: Manage routine sections in a left sidebar
+- **Features**: Add, delete (with confirmation), drag-to-reorder, automatic renumbering, selection state
+- **Indicators**: Total skills, assigned skills, instance counts (stunt/toss groups or individual assignments)
+- **Data Flow**: Routine/Skill collections → @Environment(\.managedObjectContext) save on reorder/delete
+
+#### **InlineQuantityEditor**
+- **Purpose**: Adjust multi-attempt quantities inline within the editor
+- **Features**: Enforces `AppConstants.QuantityLimits`, consults `SkillTypeService`, minimal navigation
+- **Data Flow**: Skill → SkillTypeService for type/quantity → Core Data updates
 
 #### **AddSkillView**
 - **Purpose**: Add skills to routine

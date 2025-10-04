@@ -420,3 +420,9 @@ protocol ScoringServiceProtocol: DataServiceProtocol {
     /// - Throws: `DataServiceError.fetchFailed` if validation fails
     func validateRoutineCompliance(for team: Team) throws -> [ComplianceIssue]
 }
+//
+//  DataServiceProtocol.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//

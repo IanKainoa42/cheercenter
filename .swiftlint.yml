@@ -124,9 +124,6 @@ nesting:
   type_level:
     warning: 3
     error: 6
-  statement_level:
-    warning: 5
-    error: 10
 
 # Identifier Name
 identifier_name:
@@ -150,19 +147,20 @@ type_name:
   max_length:
     warning: 40
     error: 60
+  excluded:
+    - UI
 
 
 # Force Unwrapping
 force_unwrapping:
-  severity: warning
+  severity: error
 
 # Force Cast
 force_cast:
   severity: warning
 
-# Implicitly Unwrapped Optional
-implicitly_unwrapped_optional:
-  severity: warning
+# (Removed) implicitly_unwrapped_optional had a config without being enabled.
+# If needed later, add to opt_in_rules or restore this block.
 
 # Trailing Newline
 trailing_newline:
@@ -235,41 +233,18 @@ custom_rules:
   # Enforce @MainActor only on UI-related classes
   main_actor_usage:
     name: "MainActor Usage"
-    regex: '@MainActor\s+class\s+(?!.*ViewModel|.*View|.*App|.*Manager|.*Service.*ObservableObject)'
+    regex: '^\s*@MainActor[ \t]+class[ \t]+(?!.*(ViewModel|View|App|Manager|Service)\b)(?!.*:\\s*ObservableObject)'
     message: "Consider removing @MainActor from non-UI classes. Only use @MainActor for classes with @Published properties or UI state."
     severity: warning
 
-  # Enforce consistent naming for ViewModels
-  viewmodel_naming:
-    name: "ViewModel Naming"
-    regex: 'class\s+(\w+ViewModel)\s*:'
-    message: "ViewModel classes should end with 'ViewModel'"
-    severity: warning
+  # (Removed) naming rules produced too many false positives across layers.
 
-  # Enforce consistent naming for Services
-  service_naming:
-    name: "Service Naming"
-    regex: 'class\s+(\w+Service)\s*:'
-    message: "Service classes should end with 'Service'"
-    severity: warning
-
-  # Enforce consistent naming for Views
-  view_naming:
-    name: "View Naming"
-    regex: 'struct\s+(\w+View)\s*:'
-    message: "View structs should end with 'View'"
-    severity: warning
-
-  # Enforce @Published properties are in @MainActor classes
-  published_mainactor:
-    name: "Published MainActor"
-    regex: '@Published\s+var\s+\w+.*\n(?!.*@MainActor)'
-    message: "Classes with @Published properties should be marked with @MainActor"
-    severity: error
+  # (Removed) published_mainactor rule was producing false positives across files.
 
 # MARK: - Excluded Paths
 excluded:
   - CheerCenterTests
+  - CheerCenter/Documentation
   - build
   - .build
   - DerivedData

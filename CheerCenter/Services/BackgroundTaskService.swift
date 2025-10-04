@@ -1,5 +1,12 @@
-import Foundation
+//
+//  BackgroundTaskService.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 /// Concrete implementation of AsyncDataServiceProtocol
 /// Provides safe background task execution with proper context management
@@ -8,8 +15,10 @@ final class BackgroundTaskService: AsyncDataServiceProtocol {
     let context: NSManagedObjectContext
     private let backgroundContextPool: BackgroundContextPool
     
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
-         backgroundContextPool: BackgroundContextPool = BackgroundContextPool.shared) {
+    init(
+        context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
+        backgroundContextPool: BackgroundContextPool = BackgroundContextPool.shared
+    ) {
         self.context = context
         self.backgroundContextPool = backgroundContextPool
     }
@@ -31,13 +40,11 @@ final class BackgroundTaskService: AsyncDataServiceProtocol {
     // MARK: - AsyncDataServiceProtocol Implementation
     
     func performInBackground<T>(_ operation: @escaping () throws -> T) async throws -> T {
-        return try await Task.detached {
-            try operation()
-        }.value
+        try await Task.detached { try operation() }.value
     }
     
     func performWithBackgroundContext<T>(_ operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T {
-        return try await backgroundContextPool.performWithBackgroundContext { context in
+        try await backgroundContextPool.performWithBackgroundContext { context in
             try operation(context)
         }
     }

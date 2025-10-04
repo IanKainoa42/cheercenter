@@ -1,5 +1,12 @@
-import Foundation
+//
+//  TeamService.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 /// Concrete implementation of TeamServiceProtocol
 /// Provides team management functionality with proper error handling and Core Data integration

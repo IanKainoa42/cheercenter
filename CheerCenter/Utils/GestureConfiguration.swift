@@ -1,5 +1,12 @@
-import SwiftUI
+//
+//  GestureConfiguration.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import Foundation
+import SwiftUI
 
 /// Configuration for high-performance gesture handling
 struct GestureConfiguration {
@@ -96,7 +103,7 @@ extension View {
         delay: TimeInterval = GestureConfiguration.uiUpdateDebounceDelay,
         _ action: @escaping () -> Void
     ) -> some View {
-        return self
+        self
             .onTapGesture {
                 // Use unified debouncer
                 Debouncer.shared.debounce(action)

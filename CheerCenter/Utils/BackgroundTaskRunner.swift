@@ -1,11 +1,18 @@
-import Foundation
+//
+//  BackgroundTaskRunner.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Performance optimization utilities to prevent UI freezing
 @MainActor
-class PerformanceOptimizer: ObservableObject {
-    static let shared = PerformanceOptimizer()
+class BackgroundTaskRunner: ObservableObject {
+    static let shared = BackgroundTaskRunner()
     
     // Only expose UI-relevant state
     @Published private(set) var isBusy = false
@@ -50,10 +57,9 @@ class PerformanceOptimizer: ObservableObject {
     
     /// Measure operation time and forward to PerformanceMonitor
     func measure<T>(label: String, operation: () throws -> T) throws -> T {
-        return try PerformanceMonitor.measureTime(operation, label: label)
+        try PerformanceMonitor.measureTime(operation, label: label)
     }
 }
-
 /// Performance monitoring for debugging
 struct PerformanceMonitor {
     static func measureTime<T>(_ operation: () throws -> T, label: String) throws -> T {
@@ -72,5 +78,3 @@ struct PerformanceMonitor {
         print("🚨 Main thread blocking operation: \(operation)")
     }
 }
-
-

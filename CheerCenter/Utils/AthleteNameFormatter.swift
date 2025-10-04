@@ -1,10 +1,16 @@
-import Foundation
+//
+//  AthleteNameFormatter.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 // MARK: - Athlete Name Formatter
 
 struct AthleteNameFormatter {
-    
     /// Returns a short name for the athlete (first name only)
     static func shortName(for athlete: Athlete) -> String {
         guard let name = athlete.name, !name.isEmpty else {
@@ -32,7 +38,7 @@ struct AthleteNameFormatter {
     
     /// Returns the full name of the athlete
     static func fullName(for athlete: Athlete) -> String {
-        return athlete.name ?? "Unknown Athlete"
+        athlete.name ?? "Unknown Athlete"
     }
     
     /// Returns initials for the athlete

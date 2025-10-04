@@ -1,25 +1,27 @@
 # Current App State Summary
 
-*Last Updated: 2025-01-27*
+*Last Updated: 2025-10-04*
 
 ## Recent Major Changes
 
-### Code Cleanup and Refactoring (2025-01-27)
+### Routine Editor Unification (2025-10-04)
 
-#### **Dead Code Removal**
-- **Removed duplicate validation logic** in `AddStuntGroupView.swift` and `EditStuntGroupView.swift`
-- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
-- **Eliminated redundant documentation files**:
-  - `ADD_FILES_TO_XCODE.md` (outdated setup instructions)
-  - `ADD_SKILL_COUNTING_FILES.md` (completed integration)
-  - `ADD_TESTCONFIG_TO_XCODE.md` (completed setup)
-- **Verified all imports are necessary** - no unused Foundation, CoreData, or SwiftUI imports found
+#### **UnifiedRoutineEditorView**
+- Replaces `FlexibleRoutineView` as the single place to assign, edit, and rearrange skills/sections
+- Integrates section management, inline quantity editing, and assignment workflows
 
-#### **Code Quality Improvements**
-- **Reduced code duplication** by ~50 lines across stunt group views
-- **Improved maintainability** with centralized validation logic
-- **Enhanced consistency** in validation behavior between add/edit views
-- **Better separation of concerns** with utility functions
+#### **SectionsSidebarView**
+- Displays sections with add/delete and drag-to-reorder
+- Safe deletion with confirmation and automatic renumbering
+- Clear indicators for total skills, assigned skills, and instances
+
+#### **InlineQuantityEditor**
+- Simplifies changing attempt quantities for multi-attempt skills
+- Enforces `AppConstants.QuantityLimits` and uses `SkillTypeService`
+
+#### **Services and Constants**
+- `SkillTypeService` centralizes skill type detection and derived quantities
+- `AppConstants` provides UI constants and domain defaults (limits, categories, levels)
 
 ### Tab Structure Consolidation (2025-09-29)
 
@@ -141,6 +143,7 @@ The app has been significantly consolidated to eliminate confusion and improve u
 - Background Core Data operations
 - Intelligent caching
 - Memory management
+ - Inline editing to reduce navigation and recomputation
 
 ### Error Handling
 - Centralized error management
@@ -155,6 +158,7 @@ The app has been significantly consolidated to eliminate confusion and improve u
 - ✅ Stunt group management fixes
 - ✅ Overview tab dashboard conversion
 - ✅ Routine tab centralization
+ - ✅ Routine editor unification with sidebar and inline editor
 
 ### Current State
 - All major consolidation work completed

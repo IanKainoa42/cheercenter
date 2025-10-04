@@ -1,6 +1,13 @@
-import SwiftUI
+//
+//  TeamSelectionView.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
 import Foundation
+import SwiftUI
 
 struct TeamSelectionView: View {
     @EnvironmentObject var appState: AppStateManager
@@ -19,7 +26,7 @@ struct TeamSelectionView: View {
     
     init() {
         // Guard against FetchRequest initialization during tests
-        guard !isRunningTests else {
+        guard !kIsRunningTests else {
             // Create an empty fetch request that will never execute
             self._teams = FetchRequest(
                 sortDescriptors: [],
@@ -32,39 +39,7 @@ struct TeamSelectionView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            if teams.isEmpty {
-                EmptyStateView(
-                    systemImage: "person.3.fill",
-                    title: "No teams yet",
-                    message: "Create your first cheer team to get started",
-                    actionTitle: "Create First Team"
-                ) {
-                    sheetType = .addTeam
-                    showingSheet = true
-                }
-            } else {
-                List {
-                    ForEach(teams, id: \.id) { team in
-                        TeamSelectionRow(team: team) {
-                            appState.switchTeam(team)
-                        }
-                        .listRowSeparator(.hidden)
-                        .contextMenu {
-                            Button("Edit Team") {
-                                sheetType = .editTeam(team)
-                                showingSheet = true
-                            }
-                            Button("Delete Team", role: .destructive) {
-                                teamToDelete = team
-                                showingDeleteConfirmation = true
-                            }
-                        }
-                    }
-                }
-                .listStyle(.insetGrouped)
-            }
-        }
+        NavigationStack { selectionContent }
         .navigationTitle("Select Team")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -103,10 +78,44 @@ struct TeamSelectionView: View {
             Text("Are you sure you want to delete this team? This action cannot be undone.")
         }
     }
+
+    @ViewBuilder private var selectionContent: some View {
+        if teams.isEmpty {
+            EmptyStateView(
+                systemImage: "person.3.fill",
+                title: "No teams yet",
+                message: "Create your first cheer team to get started",
+                actionTitle: "Create First Team"
+            ) {
+                sheetType = .addTeam
+                showingSheet = true
+            }
+        } else {
+            List {
+                ForEach(teams, id: \.id) { team in
+                    TeamSelectionRowView(team: team) {
+                        appState.switchTeam(team)
+                    }
+                    .listRowSeparator(.hidden)
+                    .contextMenu {
+                        Button("Edit Team") {
+                            sheetType = .editTeam(team)
+                            showingSheet = true
+                        }
+                        Button("Delete Team", role: .destructive) {
+                            teamToDelete = team
+                            showingDeleteConfirmation = true
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+        }
+    }
 }
 
 /// Lightweight team row for selection
-private struct TeamSelectionRow: View {
+private struct TeamSelectionRowView: View {
     let team: Team
     let onSelect: () -> Void
     

@@ -1,20 +1,26 @@
-import Foundation
+//
+//  AsyncCoreData.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 // MARK: - Error Constants
 private enum AsyncCoreDataError {
     static let domain = "AsyncCoreDataService"
     
     enum Code: Int {
-        case entityNotFound = 1001
-        case relationshipNotFound = 1002
-        case invalidParameter = 1003
+        case entityNotFound = 1_001
+        case relationshipNotFound = 1_002
+        case invalidParameter = 1_003
     }
 }
 
 // MARK: - Async Core Data Operations
 extension NSManagedObjectContext {
-    
     /// Perform a Core Data operation asynchronously
     func performAsync<T>(_ operation: @escaping () throws -> T) async throws -> T {
         return try await withCheckedThrowingContinuation { continuation in
@@ -58,8 +64,6 @@ extension NSManagedObjectContext {
     }
 }
 
-
-
 // MARK: - Async Core Data Service Protocol
 
 /// Protocol defining async Core Data operations for service classes.
@@ -83,7 +87,6 @@ protocol AsyncCoreDataServiceProtocol: AnyObject {
 
 // MARK: - Async CRUD Operations
 extension AsyncCoreDataServiceProtocol {
-    
     /// Save changes to the context asynchronously
     func saveAsync() async throws {
         try await context.saveAsync()

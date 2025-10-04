@@ -18,34 +18,35 @@ struct PersistenceController {
         let viewContext = result.container.viewContext
         
         // Create sample teams and athletes for preview
-        let team1 = NSEntityDescription.entity(forEntityName: "Team", in: viewContext)!
-        let team1Object = NSManagedObject(entity: team1, insertInto: viewContext)
+        guard let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: viewContext) else {
+            fatalError("Failed to find Team entity description.")
+        }
+        let team1Object = NSManagedObject(entity: teamEntity, insertInto: viewContext)
         team1Object.setValue(UUID(), forKey: "id")
         team1Object.setValue("Sample Team 1", forKey: "name")
         team1Object.setValue(Date(), forKey: "createdDate")
         team1Object.setValue(1, forKey: "level")
         
-        let team2 = NSEntityDescription.entity(forEntityName: "Team", in: viewContext)!
-        let team2Object = NSManagedObject(entity: team2, insertInto: viewContext)
+        let team2Object = NSManagedObject(entity: teamEntity, insertInto: viewContext)
         team2Object.setValue(UUID(), forKey: "id")
         team2Object.setValue("Sample Team 2", forKey: "name")
         team2Object.setValue(Date(), forKey: "createdDate")
         team2Object.setValue(2, forKey: "level")
         
-        let athlete1 = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext)!
-        let athlete1Object = NSManagedObject(entity: athlete1, insertInto: viewContext)
+        guard let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext) else {
+            fatalError("Failed to find Athlete entity description.")
+        }
+        let athlete1Object = NSManagedObject(entity: athleteEntity, insertInto: viewContext)
         athlete1Object.setValue(UUID(), forKey: "id")
         athlete1Object.setValue("John Doe", forKey: "name")
         athlete1Object.setValue(team1Object, forKey: "team")
         
-        let athlete2 = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext)!
-        let athlete2Object = NSManagedObject(entity: athlete2, insertInto: viewContext)
+        let athlete2Object = NSManagedObject(entity: athleteEntity, insertInto: viewContext)
         athlete2Object.setValue(UUID(), forKey: "id")
         athlete2Object.setValue("Jane Smith", forKey: "name")
         athlete2Object.setValue(team1Object, forKey: "team")
         
-        let athlete3 = NSEntityDescription.entity(forEntityName: "Athlete", in: viewContext)!
-        let athlete3Object = NSManagedObject(entity: athlete3, insertInto: viewContext)
+        let athlete3Object = NSManagedObject(entity: athleteEntity, insertInto: viewContext)
         athlete3Object.setValue(UUID(), forKey: "id")
         athlete3Object.setValue("Mike Johnson", forKey: "name")
         athlete3Object.setValue(team2Object, forKey: "team")
@@ -67,7 +68,9 @@ struct PersistenceController {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
         } else {
             // Enable automatic lightweight migration
-            let storeDescription = container.persistentStoreDescriptions.first!
+            guard let storeDescription = container.persistentStoreDescriptions.first else {
+                fatalError("NSPersistentContainer is missing a store description.")
+            }
             storeDescription.shouldMigrateStoreAutomatically = true
             storeDescription.shouldInferMappingModelAutomatically = true
         }
@@ -341,7 +344,9 @@ struct PersistenceController {
         ]
         
             for (teamName, athleteNames) in presetTeams {
-                let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: backgroundContext)!
+                guard let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: backgroundContext) else {
+                    fatalError("Failed to find Team entity description in background context.")
+                }
                 let team = NSManagedObject(entity: teamEntity, insertInto: backgroundContext)
                 team.setValue(UUID(), forKey: "id")
                 team.setValue(teamName, forKey: "name")
@@ -349,7 +354,9 @@ struct PersistenceController {
                 team.setValue(1, forKey: "level")
                 
                 for athleteName in athleteNames {
-                    let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: backgroundContext)!
+                    guard let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: backgroundContext) else {
+                        fatalError("Failed to find Athlete entity description in background context.")
+                    }
                     let athlete = NSManagedObject(entity: athleteEntity, insertInto: backgroundContext)
                     athlete.setValue(UUID(), forKey: "id")
                     athlete.setValue(athleteName, forKey: "name")

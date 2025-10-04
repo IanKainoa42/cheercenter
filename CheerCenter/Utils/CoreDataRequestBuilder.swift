@@ -1,5 +1,12 @@
-import Foundation
+//
+//  CoreDataRequestBuilder.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Generic Core Data fetch request builder that consolidates all fetch request creation patterns
@@ -48,10 +55,8 @@ struct CoreDataRequestBuilder {
         let sortDescriptors = sortByName ? 
             [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)] : []
         
-        return FetchRequest<Athlete>(
-            sortDescriptors: sortDescriptors,
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : NSPredicate(value: false)
-        )
+        let predicate: NSPredicate = team.map { NSPredicate(format: "team == %@", $0) } ?? NSPredicate(value: false)
+        return FetchRequest<Athlete>(sortDescriptors: sortDescriptors, predicate: predicate)
     }
     
     /// Creates a SwiftUI FetchRequest for Athletes from a skill's team
@@ -105,10 +110,8 @@ struct CoreDataRequestBuilder {
         let sortDescriptors = sortByName ? 
             [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)] : []
         
-        return FetchRequest<StuntGroup>(
-            sortDescriptors: sortDescriptors,
-            predicate: team != nil ? NSPredicate(format: "team == %@", team!) : nil
-        )
+        let predicate: NSPredicate? = team.map { NSPredicate(format: "team == %@", $0) }
+        return FetchRequest<StuntGroup>(sortDescriptors: sortDescriptors, predicate: predicate)
     }
     
     /// Creates a SwiftUI FetchRequest for StuntGroups from a skill's team

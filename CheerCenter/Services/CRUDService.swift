@@ -1,5 +1,12 @@
-import Foundation
+//
+//  CRUDService.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 /// Generic CRUD service implementation for Core Data entities
 /// Provides standard Create, Read, Update, Delete operations for any managed object type
@@ -30,7 +37,7 @@ final class CRUDService<EntityType: NSManagedObject>: CRUDServiceProtocol {
     func create() throws -> EntityType {
         let entityName = String(describing: EntityType.self)
         guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
-            throw NSError(domain: "CRUDService", code: 1001, userInfo: [NSLocalizedDescriptionKey: "Entity \(entityName) not found"])
+            throw NSError(domain: "CRUDService", code: 1_001, userInfo: [NSLocalizedDescriptionKey: "Entity \(entityName) not found"])
         }
         
         let object = EntityType(entity: entity, insertInto: context)

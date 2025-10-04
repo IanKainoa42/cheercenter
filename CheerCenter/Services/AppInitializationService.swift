@@ -5,8 +5,8 @@
 //  Created by Ian Richardson on 9/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 // MARK: - Initialization Errors
@@ -107,7 +107,6 @@ final class AppInitializationService: ObservableObject {
             // Step 4: Complete
             await onProgress(Self.completionProgress, Self.completionStep)
             await onComplete()
-            
         } catch {
             // Handle initialization errors gracefully
             self.hasError = true

@@ -1,12 +1,20 @@
-import SwiftUI
+//
+//  InlineQuantityEditor.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
 import Foundation
+import SwiftUI
 
 /// Simple inline quantity editor that can be embedded directly in skill inspector panels
 struct InlineQuantityEditor: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.managedObjectContext)
+    private var viewContext
     
     @State private var currentQuantity: Int
     @State private var isEditing = false
@@ -183,14 +191,28 @@ private struct QuantityStepperButtonStyle: ButtonStyle {
 }
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let skill = Skill(context: context)
-    skill.id = UUID()
-    skill.name = "Back Handspring"
-    skill.difficulty = "Level Appropriate"
-    skill.attemptCount = 2
-    
-    InlineQuantityEditor(skill: skill)
-        .environmentObject(SkillViewModel())
-        .padding()
+    InlineQuantityEditorPreview()
+}
+
+private struct InlineQuantityEditorPreview: View {
+    let context: NSManagedObjectContext
+    let skill: Skill
+
+    init() {
+        let context = PersistenceController.shared.container.viewContext
+        self.context = context
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = "Back Handspring"
+        skill.difficulty = "Level Appropriate"
+        skill.attemptCount = 2
+        self.skill = skill
+    }
+
+    var body: some View {
+        InlineQuantityEditor(skill: skill)
+            .environment(\.managedObjectContext, context)
+            .environmentObject(SkillViewModel())
+            .padding()
+    }
 }

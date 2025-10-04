@@ -1,6 +1,12 @@
+//
+//  BaseViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+import CoreData
 import Foundation
 import SwiftUI
-import CoreData
 
 /// Base protocol for ViewModels with common loading and error handling patterns
 @MainActor
@@ -183,12 +189,12 @@ extension BaseViewModelImpl {
     
     /// Validate that a value is not nil
     func validateNotNil<T>(_ value: T?, fieldName: String) -> String? {
-        return value == nil ? "\(fieldName) is required" : nil
+        value == nil ? "\(fieldName) is required" : nil
     }
     
     /// Validate that a team is selected
     func validateTeamSelected(_ team: Team?) -> String? {
-        return validateNotNil(team, fieldName: "Team")
+        validateNotNil(team, fieldName: "Team")
     }
 }
 

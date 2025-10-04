@@ -1,9 +1,15 @@
-import Foundation
+//
+//  CoreDataSafetyUtils.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
+import Foundation
 
 /// Utility functions for safe Core Data object access and relationship handling
 struct CoreDataSafetyUtils {
-    
     /// Validates that a Core Data object is safe to use
     static func isValidObject<T: NSManagedObject>(_ object: T?) -> Bool {
         guard let object = object else { return false }

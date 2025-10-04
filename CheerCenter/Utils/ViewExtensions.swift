@@ -1,3 +1,10 @@
+//
+//  ViewExtensions.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -33,7 +40,6 @@ extension View {
         self.modifier(KeyboardAwareModifier())
     }
 #endif
-    
 }
 
 // MARK: - Keyboard Aware Modifier

@@ -173,7 +173,9 @@ struct AddStuntGroupView: View {
 
 private func makeSampleTeam() -> NSManagedObject {
     let context = PersistenceController.shared.container.viewContext
-    let entity = NSEntityDescription.entity(forEntityName: "Team", in: context)!
+    guard let entity = NSEntityDescription.entity(forEntityName: "Team", in: context) else {
+        fatalError("Failed to find Team entity description in makeSampleTeam.")
+    }
     let t = NSManagedObject(entity: entity, insertInto: context)
     t.setValue(UUID(), forKey: "id")
     t.setValue(NSLocalizedString("Sample Team", comment: "Sample team name for preview"), forKey: "name")
