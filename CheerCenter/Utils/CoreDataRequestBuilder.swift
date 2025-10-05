@@ -12,7 +12,6 @@ import SwiftUI
 /// Generic Core Data fetch request builder that consolidates all fetch request creation patterns
 /// Provides consistent, optimized fetch requests across the entire app
 struct CoreDataRequestBuilder {
-    
     // MARK: - Generic Builder
     
     /// Creates an optimized NSFetchRequest with consistent defaults
@@ -78,10 +77,7 @@ struct CoreDataRequestBuilder {
         let sortDescriptors = sortByName ? 
             [NSSortDescriptor(keyPath: \Team.name, ascending: true)] : []
         
-        return FetchRequest<Team>(
-            sortDescriptors: sortDescriptors,
-            animation: animation
-        )
+        return FetchRequest<Team>(sortDescriptors: sortDescriptors, animation: animation)
     }
     
     /// Creates a SwiftUI FetchRequest for Skills with custom sorting
@@ -95,10 +91,7 @@ struct CoreDataRequestBuilder {
             NSSortDescriptor(keyPath: \Skill.name, ascending: true)
         ] : []
         
-        return FetchRequest<Skill>(
-            sortDescriptors: sortDescriptors,
-            predicate: NSPredicate(format: "routine == %@", routine)
-        )
+        return FetchRequest<Skill>(sortDescriptors: sortDescriptors, predicate: NSPredicate(format: "routine == %@", routine))
     }
     
     /// Creates a SwiftUI FetchRequest for StuntGroups
@@ -217,7 +210,7 @@ struct CoreDataRequestBuilder {
     ///   - expectedTeam: The expected team
     /// - Returns: True if all athletes belong to the expected team
     static func validateAthletesBelongToTeam(athletes: [Athlete], expectedTeam: Team?) -> Bool {
-        return ValidationUtils.validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
+        ValidationUtils.validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
     }
     
     #if DEBUG
@@ -227,7 +220,7 @@ struct CoreDataRequestBuilder {
     ///   - expectedTeam: The expected team
     /// - Returns: True if all athletes belong to the expected team
     static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
-        return ValidationUtils.validateTeamFiltering(athletes: athletes, expectedTeam: expectedTeam)
+        ValidationUtils.validateTeamFiltering(athletes: athletes, expectedTeam: expectedTeam)
     }
     #endif
     
@@ -235,8 +228,8 @@ struct CoreDataRequestBuilder {
     /// - Parameter skill: The skill to extract team from
     /// - Returns: The team if found, nil otherwise
     static func getTeamFromSkill(_ skill: Skill) -> Team? {
-        return skill.routine?.team ?? skill.section?.routine?.team
-    }
+        skill.routine?.team ?? skill.section?.routine?.team
+}
 }
 
 // MARK: - View Extension for Team Filtering Validation
@@ -246,7 +239,7 @@ extension View {
     /// This is a development-only check that can be removed in production
     func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> some View {
         #if DEBUG
-        let _ = CoreDataRequestBuilder.validateTeamFiltering(athletes: athletes, expectedTeam: expectedTeam)
+        _ = CoreDataRequestBuilder.validateTeamFiltering(athletes: athletes, expectedTeam: expectedTeam)
         #endif
         return self
     }

@@ -23,7 +23,7 @@ private enum AsyncCoreDataError {
 extension NSManagedObjectContext {
     /// Perform a Core Data operation asynchronously
     func performAsync<T>(_ operation: @escaping () throws -> T) async throws -> T {
-        return try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { continuation in
             perform {
                 do {
                     let result = try operation()
@@ -36,31 +36,21 @@ extension NSManagedObjectContext {
     }
     
     /// Save changes asynchronously
-    func saveAsync() async throws {
-        try await performAsync {
-            try self.save()
-        }
-    }
+    func saveAsync() async throws { try await performAsync { try self.save() } }
     
     /// Fetch objects asynchronously
     func fetchAsync<T: NSManagedObject>(_ request: NSFetchRequest<T>) async throws -> [T] {
-        return try await performAsync {
-            try self.fetch(request)
-        }
+        try await performAsync { try self.fetch(request) }
     }
     
     /// Fetch first object asynchronously
     func fetchFirstAsync<T: NSManagedObject>(_ request: NSFetchRequest<T>) async throws -> T? {
-        return try await performAsync {
-            try self.fetch(request).first
-        }
+        try await performAsync { try self.fetch(request).first }
     }
     
     /// Count objects asynchronously
     func countAsync<T: NSManagedObject>(for request: NSFetchRequest<T>) async throws -> Int {
-        return try await performAsync {
-            try self.count(for: request)
-        }
+        try await performAsync { try self.count(for: request) }
     }
 }
 
@@ -88,9 +78,7 @@ protocol AsyncCoreDataServiceProtocol: AnyObject {
 // MARK: - Async CRUD Operations
 extension AsyncCoreDataServiceProtocol {
     /// Save changes to the context asynchronously
-    func saveAsync() async throws {
-        try await context.saveAsync()
-    }
+    func saveAsync() async throws { try await context.saveAsync() }
     
     /// Rollback changes in the context asynchronously
     func rollbackAsync() async {
@@ -117,9 +105,7 @@ extension AsyncCoreDataServiceProtocol {
     /// - Returns: The newly created managed object
     /// - Throws: Core Data creation errors
     func createAsync<T: NSManagedObject>(_ type: T.Type) async throws -> T {
-        return try await context.performAsync {
-            T(context: self.context)
-        }
+        try await context.performAsync { T(context: self.context) }
     }
     
     /// Fetch managed objects asynchronously
@@ -280,9 +266,9 @@ extension AsyncCoreDataServiceProtocol {
             // Create objects individually for simplicity and reliability
             // NSBatchInsertRequest requires complex dictionary conversion
             // which is error-prone and not suitable for all entity types
-            for i in 0..<count {
+            for index in 0..<count {
                 let object = T(context: self.context)
-                configuration(object, i)
+                configuration(object, index)
             }
         }
     }

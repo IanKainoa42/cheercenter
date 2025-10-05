@@ -126,66 +126,101 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         await performCoreDataOperationAndSave(
             operation: { backgroundContext in
                 guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else { return }
-                guard let team = sessionInContext.team, let routine = sessionInContext.routine ?? team.routine, let rawSkills = routine.skills as? Set<Skill> else { return }
-
-                let existingPerformances = sessionInContext.performances as? Set<SkillPerformance> ?? []
-
-                var lookup = Set(existingPerformances.map { performance in
-                    PerformanceKey(skillID: performance.skill?.objectID, athleteID: performance.athlete?.objectID, stuntGroupID: performance.stuntGroup?.objectID)
-                })
-
-                // Update snapshots for existing performances
-                for performance in existingPerformances {
-                    if let skillName = performance.skill?.name, performance.skillNameSnapshot != skillName {
-                        performance.skillNameSnapshot = skillName
-                    }
-                    if let athleteName = performance.athlete?.name, performance.athleteNameSnapshot != athleteName {
-                        performance.athleteNameSnapshot = athleteName
-                    }
-                }
-
-                // For each skill in the routine, create hit performances for all assigned athletes
-                for skill in rawSkills {
-                    let isStuntOrTossSkill = OfficialSkillsData.shared.isStuntSkill(skill.name ?? "") || OfficialSkillsData.shared.isTossSkill(skill.name ?? "")
-                    
-                    if isStuntOrTossSkill {
-                        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                            for stuntGroup in stuntGroups {
-                                let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: stuntGroup.objectID)
-                                if !lookup.contains(key) {
-                                    self.createHitPerformance(skill: skill, athlete: nil, stuntGroup: stuntGroup, session: sessionInContext, context: backgroundContext)
-                                    lookup.insert(key)
-                                }
-                            }
-                        } else {
-                            let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
-                            if !lookup.contains(key) {
-                                self.createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: sessionInContext, context: backgroundContext)
-                                lookup.insert(key)
-                            }
-                        }
-                    } else {
-                        let assignedAthletes = (skill.athletes as? Set<Athlete>) ?? []
-                        
-                        if assignedAthletes.isEmpty {
-                            let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
-                            if !lookup.contains(key) {
-                                self.createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: sessionInContext, context: backgroundContext)
-                                lookup.insert(key)
-                            }
-                        } else {
-                            for athlete in assignedAthletes {
-                                let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID, stuntGroupID: nil)
-                                if !lookup.contains(key) {
-                                    self.createHitPerformance(skill: skill, athlete: athlete, stuntGroup: nil, session: sessionInContext, context: backgroundContext)
-                                    lookup.insert(key)
-                                }
-                            }
-                        }
-                    }
-                }
+                self.seedPerformancesForSession(sessionInContext, in: backgroundContext)
             }
         )
+    }
+
+    // MARK: - Seeding Helpers
+    private func seedPerformancesForSession(_ session: PracticeSession, in context: NSManagedObjectContext) {
+        guard let team = session.team,
+              let routine = session.routine ?? team.routine,
+              let rawSkills = routine.skills as? Set<Skill> else { return }
+
+        let existingPerformances = (session.performances as? Set<SkillPerformance>) ?? []
+        updatePerformanceSnapshots(existingPerformances)
+        var lookup = buildExistingPerformanceLookup(existingPerformances)
+
+        for skill in rawSkills {
+            if isStuntOrToss(skill) {
+                seedStuntOrToss(skill: skill, session: session, lookup: &lookup, context: context)
+            } else {
+                seedIndividual(skill: skill, session: session, lookup: &lookup, context: context)
+            }
+        }
+    }
+
+    private func updatePerformanceSnapshots(_ performances: Set<SkillPerformance>) {
+        for performance in performances {
+            if let name = performance.skill?.name, performance.skillNameSnapshot != name {
+                performance.skillNameSnapshot = name
+            }
+            if let athleteName = performance.athlete?.name, performance.athleteNameSnapshot != athleteName {
+                performance.athleteNameSnapshot = athleteName
+            }
+        }
+    }
+
+    private func buildExistingPerformanceLookup(_ performances: Set<SkillPerformance>) -> Set<PerformanceKey> {
+        Set(performances.map { performance in
+            PerformanceKey(
+                skillID: performance.skill?.objectID,
+                athleteID: performance.athlete?.objectID,
+                stuntGroupID: performance.stuntGroup?.objectID
+            )
+        })
+    }
+
+    private func isStuntOrToss(_ skill: Skill) -> Bool {
+        let name = skill.name ?? ""
+        return OfficialSkillsData.shared.isStuntSkill(name) || OfficialSkillsData.shared.isTossSkill(name)
+    }
+
+    private func seedStuntOrToss(
+        skill: Skill,
+        session: PracticeSession,
+        lookup: inout Set<PerformanceKey>,
+        context: NSManagedObjectContext
+    ) {
+        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
+            for stuntGroup in stuntGroups {
+                let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: stuntGroup.objectID)
+                if !lookup.contains(key) {
+                    createHitPerformance(skill: skill, athlete: nil, stuntGroup: stuntGroup, session: session, context: context)
+                    lookup.insert(key)
+                }
+            }
+        } else {
+            let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
+            if !lookup.contains(key) {
+                createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
+                lookup.insert(key)
+            }
+        }
+    }
+
+    private func seedIndividual(
+        skill: Skill,
+        session: PracticeSession,
+        lookup: inout Set<PerformanceKey>,
+        context: NSManagedObjectContext
+    ) {
+        let assignedAthletes = (skill.athletes as? Set<Athlete>) ?? []
+        if assignedAthletes.isEmpty {
+            let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
+            if !lookup.contains(key) {
+                createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
+                lookup.insert(key)
+            }
+        } else {
+            for athlete in assignedAthletes {
+                let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID, stuntGroupID: nil)
+                if !lookup.contains(key) {
+                    createHitPerformance(skill: skill, athlete: athlete, stuntGroup: nil, session: session, context: context)
+                    lookup.insert(key)
+                }
+            }
+        }
     }
 
     private func createHitPerformance(skill: Skill, athlete: Athlete?, stuntGroup: StuntGroup?, session: PracticeSession, context: NSManagedObjectContext) {

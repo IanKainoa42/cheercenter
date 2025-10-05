@@ -1,3 +1,10 @@
+//
+//  StuntGroupViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
 import Foundation
 import SwiftUI
@@ -126,7 +133,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
     
     /// Check if cache is currently stale
     var isCacheStale: Bool {
-        return shouldRefreshCache()
+        shouldRefreshCache()
     }
     
     /// Get time remaining until cache expires
@@ -183,7 +190,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async {
         await performCoreDataOperationAndSave(
             operation: { context in
-                let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
+                guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else { return () }
                 context.delete(stuntGroupInContext)
                 return ()
             },
@@ -193,17 +200,20 @@ class StuntGroupViewModel: BaseViewModelImpl {
         )
     }
     
+    // swiftlint:disable:next function_parameter_count
     func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws {
         _ = try await coreDataService.performInBackgroundAndSave { context in
-            let stuntGroupInContext = context.object(with: stuntGroup.objectID) as! StuntGroup
+            guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
+                throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 100, userInfo: [NSLocalizedDescriptionKey: "Failed to find stunt group in context"]))
+            }
             stuntGroupInContext.name = name
             
             // Convert athletes to background context
-            stuntGroupInContext.flyer = flyer != nil ? context.object(with: flyer!.objectID) as? Athlete : nil
-            stuntGroupInContext.spotter = spotter != nil ? context.object(with: spotter!.objectID) as? Athlete : nil
-            stuntGroupInContext.mainBase = mainBase != nil ? context.object(with: mainBase!.objectID) as? Athlete : nil
-            stuntGroupInContext.sideBase = sideBase != nil ? context.object(with: sideBase!.objectID) as? Athlete : nil
-            stuntGroupInContext.frontSpot = frontSpot != nil ? context.object(with: frontSpot!.objectID) as? Athlete : nil
+            if let flyer { stuntGroupInContext.flyer = context.object(with: flyer.objectID) as? Athlete } else { stuntGroupInContext.flyer = nil }
+            if let spotter { stuntGroupInContext.spotter = context.object(with: spotter.objectID) as? Athlete } else { stuntGroupInContext.spotter = nil }
+            if let mainBase { stuntGroupInContext.mainBase = context.object(with: mainBase.objectID) as? Athlete } else { stuntGroupInContext.mainBase = nil }
+            if let sideBase { stuntGroupInContext.sideBase = context.object(with: sideBase.objectID) as? Athlete } else { stuntGroupInContext.sideBase = nil }
+            if let frontSpot { stuntGroupInContext.frontSpot = context.object(with: frontSpot.objectID) as? Athlete } else { stuntGroupInContext.frontSpot = nil }
 
             return stuntGroupInContext
         }
@@ -257,36 +267,27 @@ class StuntGroupViewModel: BaseViewModelImpl {
     
     // MARK: - Helper Methods
     
-    func getStuntGroupName(_ stuntGroup: StuntGroup) -> String {
-        return stuntGroup.name ?? "Unknown Stunt Group"
+    private func setPositions(
+        _ stuntGroup: StuntGroup,
+        flyer: Athlete?,
+        spotter: Athlete?,
+        mainBase: Athlete?,
+        sideBase: Athlete?,
+        frontSpot: Athlete?,
+        in context: NSManagedObjectContext
+    ) {
+        if let flyer { stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete } else { stuntGroup.flyer = nil }
+        if let spotter { stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete } else { stuntGroup.spotter = nil }
+        if let mainBase { stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete } else { stuntGroup.mainBase = nil }
+        if let sideBase { stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete } else { stuntGroup.sideBase = nil }
+        if let frontSpot { stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete } else { stuntGroup.frontSpot = nil }
     }
     
-    func getStuntGroupTeam(_ stuntGroup: StuntGroup) -> Team? {
-        return stuntGroup.team
-    }
-    
-    func getStuntGroupFlyer(_ stuntGroup: StuntGroup) -> Athlete? {
-        return stuntGroup.flyer
-    }
-    
-    func getStuntGroupSpotter(_ stuntGroup: StuntGroup) -> Athlete? {
-        return stuntGroup.spotter
-    }
-    
-    func getStuntGroupMainBase(_ stuntGroup: StuntGroup) -> Athlete? {
-        return stuntGroup.mainBase
-    }
-    
-    func getStuntGroupSideBase(_ stuntGroup: StuntGroup) -> Athlete? {
-        return stuntGroup.sideBase
-    }
-    
-    func getStuntGroupFrontSpot(_ stuntGroup: StuntGroup) -> Athlete? {
-        return stuntGroup.frontSpot
-    }
+    // Accessors moved to extension
     
     // MARK: - Dynamic Stunt Group Creation
     
+    // swiftlint:disable:next function_parameter_count
     func createDynamicStuntGroup(
         for skill: Skill,
         team: Team,
@@ -299,8 +300,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
     ) async {
         await performCoreDataOperationAndSave(
             operation: { backgroundContext in
-                let skillInContext = backgroundContext.object(with: skill.objectID) as! Skill
-                let teamInContext = backgroundContext.object(with: team.objectID) as! Team
+                guard let skillInContext = backgroundContext.object(with: skill.objectID) as? Skill else {
+                    throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 200, userInfo: [NSLocalizedDescriptionKey: "Failed to find skill in context"]))
+                }
+                guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
+                    throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 201, userInfo: [NSLocalizedDescriptionKey: "Failed to find team in context"]))
+                }
                 
                 // Create new stunt group with generated name
                 let stuntGroup = StuntGroup(context: backgroundContext)
@@ -313,15 +318,19 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 skillInContext.addToStuntGroups(stuntGroup)
                 
                 // Assign athletes to positions
-                stuntGroup.flyer = flyer != nil ? backgroundContext.object(with: flyer!.objectID) as? Athlete : nil
-                stuntGroup.spotter = spotter != nil ? backgroundContext.object(with: spotter!.objectID) as? Athlete : nil
-                stuntGroup.mainBase = mainBase != nil ? backgroundContext.object(with: mainBase!.objectID) as? Athlete : nil
-                stuntGroup.sideBase = sideBase != nil ? backgroundContext.object(with: sideBase!.objectID) as? Athlete : nil
-                stuntGroup.frontSpot = frontSpot != nil ? backgroundContext.object(with: frontSpot!.objectID) as? Athlete : nil
+                self.setPositions(
+                    stuntGroup,
+                    flyer: flyer,
+                    spotter: spotter,
+                    mainBase: mainBase,
+                    sideBase: sideBase,
+                    frontSpot: frontSpot,
+                    in: backgroundContext
+                )
                 
                 return stuntGroup
             },
-            onSuccess: { _ in
+            onSuccess: { (_: StuntGroup) in
                 self.refreshData()
             }
         )
@@ -333,6 +342,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
         return "\(cleanSkillName)Group"
     }
     
+    // swiftlint:disable:next function_parameter_count
     func createDynamicStuntGroupForAttempt(
         skill: Skill,
         attemptNumber: Int,
@@ -346,8 +356,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
     ) async {
         await performCoreDataOperationAndSave(
             operation: { backgroundContext in
-                let skillInContext = backgroundContext.object(with: skill.objectID) as! Skill
-                let teamInContext = backgroundContext.object(with: team.objectID) as! Team
+                guard let skillInContext = backgroundContext.object(with: skill.objectID) as? Skill else {
+                    throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 300, userInfo: [NSLocalizedDescriptionKey: "Failed to find skill in context"]))
+                }
+                guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
+                    throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 301, userInfo: [NSLocalizedDescriptionKey: "Failed to find team in context"]))
+                }
                 
                 // Find or create the specific attempt
                 var attempt: SkillAttempt
@@ -381,11 +395,15 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 }
                 
                 // Assign athletes to positions
-                stuntGroup.flyer = flyer != nil ? backgroundContext.object(with: flyer!.objectID) as? Athlete : nil
-                stuntGroup.spotter = spotter != nil ? backgroundContext.object(with: spotter!.objectID) as? Athlete : nil
-                stuntGroup.mainBase = mainBase != nil ? backgroundContext.object(with: mainBase!.objectID) as? Athlete : nil
-                stuntGroup.sideBase = sideBase != nil ? backgroundContext.object(with: sideBase!.objectID) as? Athlete : nil
-                stuntGroup.frontSpot = frontSpot != nil ? backgroundContext.object(with: frontSpot!.objectID) as? Athlete : nil
+                self.setPositions(
+                    stuntGroup,
+                    flyer: flyer,
+                    spotter: spotter,
+                    mainBase: mainBase,
+                    sideBase: sideBase,
+                    frontSpot: frontSpot,
+                    in: backgroundContext
+                )
                 
                 return stuntGroup
             },
@@ -403,43 +421,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
     
     // MARK: - Category Management
     
-    /// Get skills for a stunt group by category
-    func getSkillsForCategory(_ category: NSManagedObject, for stuntGroup: StuntGroup) -> [Skill] {
-        guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
-        return skills.filter { skill in
-            skill.category?.objectID == category.objectID
-        }
-    }
-    
-    /// Get all categories that a stunt group has skills in
-    func getCategoriesForStuntGroup(_ stuntGroup: StuntGroup) -> [NSManagedObject] {
-        guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
-        let categories = skills.compactMap { $0.category }
-        let uniqueCategories = Array(Set(categories.map { $0.objectID }))
-            .compactMap { objectID in
-                categories.first { $0.objectID == objectID }
-            }
-        return uniqueCategories
-    }
-    
-    /// Get skill count by category for a stunt group
-    func getSkillCountByCategory(for stuntGroup: StuntGroup) -> [String: Int] {
-        guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [:] }
-        
-        var categoryCounts: [String: Int] = [:]
-        for skill in skills {
-            if let category = skill.category,
-               let categoryName = category.value(forKey: "name") as? String {
-                categoryCounts[categoryName, default: 0] += 1
-            }
-        }
-        return categoryCounts
-    }
-    
-    /// Get all available categories
-    func getAllCategories() -> [NSManagedObject] {
-        return CategoryService.shared.getAllCategories()
-    }
+    // Category helpers moved to extension
     
     // MARK: - Form Management
 }

@@ -1,5 +1,12 @@
-import Foundation
+//
+//  AdvancedCache.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import Combine
+import Foundation
 
 // MARK: - Cache Entry
 struct CacheEntry<T: Codable>: Codable {
@@ -39,7 +46,7 @@ struct AdvancedCacheConfiguration {
     
     static let `default` = AdvancedCacheConfiguration(
         maxMemoryItems: 100,
-        maxDiskSize: 50 * 1024 * 1024, // 50MB
+        maxDiskSize: 50 * 1_024 * 1_024, // 50MB
         defaultExpirationInterval: 300, // 5 minutes
         cleanupInterval: 60, // 1 minute
         policy: .memoryAndDisk
@@ -112,11 +119,7 @@ class AdvancedCache<Key: Hashable & Codable, Value: Codable>: AdvancedCacheProto
         }
     }
     
-    func get(forKey key: Key) -> Value? {
-        return queue.sync {
-            return getValue(forKey: key)
-        }
-    }
+    func get(forKey key: Key) -> Value? { queue.sync { getValue(forKey: key) } }
     
     func remove(forKey key: Key) {
         queue.async { [weak self] in
@@ -138,11 +141,7 @@ class AdvancedCache<Key: Hashable & Codable, Value: Codable>: AdvancedCacheProto
         }
     }
     
-    func getStats() -> CacheStats {
-        return queue.sync {
-            return stats
-        }
-    }
+    func getStats() -> CacheStats { queue.sync { stats } }
     
     // MARK: - Private Implementation
     
@@ -258,7 +257,9 @@ class DiskCache<Key: Codable, Value: Codable> {
         self.maxSize = maxSize
         
         // Create cache directory
-        let cachesDirectory = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!
+        let cachesDirectory = fileManager
+            .urls(for: .cachesDirectory, in: .userDomainMask)
+            .first ?? fileManager.temporaryDirectory
         self.cacheDirectory = cachesDirectory.appendingPathComponent("CheerCenterCache")
         
         try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
@@ -320,13 +321,9 @@ class DiskCache<Key: Codable, Value: Codable> {
         calculateCurrentSize()
     }
     
-    func getSize() -> Int {
-        return currentSize
-    }
+    func getSize() -> Int { currentSize }
     
-    func getCount() -> Int {
-        return (try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: nil).count) ?? 0
-    }
+    func getCount() -> Int { (try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: nil).count) ?? 0 }
     
     private func fileURL(for key: Key) -> URL {
         let keyData = try? JSONEncoder().encode(key)
@@ -337,9 +334,11 @@ class DiskCache<Key: Codable, Value: Codable> {
     private func calculateCurrentSize() {
         guard let files = try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: [.fileSizeKey]) else { return }
         
-        currentSize = files.compactMap { fileURL in
-            try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize
-        }.reduce(0, +)
+        currentSize = files
+            .compactMap { fileURL in
+                try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize
+            }
+            .reduce(0, +)
     }
     
     private func enforceSizeLimit() {
@@ -348,9 +347,9 @@ class DiskCache<Key: Codable, Value: Codable> {
             guard let files = try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: [.creationDateKey, .fileSizeKey]) else { break }
             
             let sortedFiles = files.sorted { file1, file2 in
-                let date1 = try? file1.resourceValues(forKeys: [.creationDateKey]).creationDate ?? Date.distantPast
-                let date2 = try? file2.resourceValues(forKeys: [.creationDateKey]).creationDate ?? Date.distantPast
-                return date1! < date2!
+                let date1 = (try? file1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date.distantPast
+                let date2 = (try? file2.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date.distantPast
+                return date1 < date2
             }
             
             if let oldestFile = sortedFiles.first {
@@ -377,7 +376,7 @@ class CacheManager: ObservableObject {
         forType type: String,
         configuration: AdvancedCacheConfiguration = .default
     ) -> AdvancedCache<Key, Value> {
-        return queue.sync {
+        queue.sync {
             if let cache = caches[type] as? AdvancedCache<Key, Value> {
                 return cache
             }
@@ -399,7 +398,7 @@ class CacheManager: ObservableObject {
     }
     
     func getGlobalStats() -> [String: CacheStats] {
-        return queue.sync {
+        queue.sync {
             var stats: [String: CacheStats] = [:]
             for (type, cache) in caches {
                 if let advancedCache = cache as? any AdvancedCacheProtocol {
