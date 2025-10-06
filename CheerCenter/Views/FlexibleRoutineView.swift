@@ -114,7 +114,12 @@ struct FlexibleRoutineView: View {
         )
         .environmentObject(skillViewModel)
         .contextMenu {
-            SectionMoveMenu(skill: skill, availableSections: sectionOrder, onMove: moveSkillToSection)
+            SectionMoveMenu(skill: skill, availableSections: sectionOrder, onMove: { skill, section in
+                // Delay the action to avoid context menu interaction warnings
+                DispatchQueue.main.async {
+                    moveSkillToSection(skill, to: section)
+                }
+            })
         }
     }
     
@@ -165,7 +170,9 @@ struct FlexibleRoutineView: View {
         }
         .sheet(isPresented: $showingEditSkill) {
             if let skill = skillToEdit {
-                EditSkillView(skill: skill)
+                EditSkillView(skill: skill, onDismiss: {
+                    showingEditSkill = false
+                })
                     .environmentObject(skillViewModel)
             } else {
                 VStack {

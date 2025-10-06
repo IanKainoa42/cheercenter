@@ -16,6 +16,15 @@ struct SkillQuantityEditorView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     
+    private var maxQuantity: Int {
+        // Get team size from skill -> routine -> team -> athletes
+        if let team = skill.routine?.team,
+           let athletes = team.athletes as? Set<Athlete> {
+            return max(athletes.count, AppConstants.QuantityLimits.minQuantity)
+        }
+        return AppConstants.QuantityLimits.maxQuantity
+    }
+    
     var body: some View {
         VStack(spacing: 24) {
             // Header
@@ -57,14 +66,14 @@ struct SkillQuantityEditorView: View {
                                 .frame(minWidth: 60)
                             
                             Button("+") {
-                                if newQuantity < AppConstants.QuantityLimits.maxQuantity {
+                                if newQuantity < maxQuantity {
                                     newQuantity += 1
                                 }
                             }
                             .buttonStyle(QuantityButtonStyle())
                         }
                         
-                        Text("Range: \(AppConstants.QuantityLimits.minQuantity)-\(AppConstants.QuantityLimits.maxQuantity) attempts")
+                        Text("Range: \(AppConstants.QuantityLimits.minQuantity)-\(maxQuantity) attempts")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -80,7 +89,7 @@ struct SkillQuantityEditorView: View {
                         }
                         .buttonStyle(PrimaryButtonStyle())
                         
-                        Text("Multi-attempt skills allow you to set exact quantities (\(AppConstants.QuantityLimits.minQuantity)-\(AppConstants.QuantityLimits.maxQuantity))")
+                        Text("Multi-attempt skills allow you to set exact quantities (\(AppConstants.QuantityLimits.minQuantity)-\(maxQuantity))")
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)

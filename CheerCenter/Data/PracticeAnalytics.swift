@@ -158,11 +158,14 @@ struct SkillPerformanceRecord {
 
 struct PracticeAnalytics {
     struct Totals {
+        // Attempted excludes .notAttempted entries
         let attempts: Int
         let totalDeduction: Double
         let majorFaults: Int
         let hitRate: Double
         let averageDeduction: Double
+        // Count of records explicitly marked Not Attempted
+        let notAttempted: Int
     }
 
     struct SkillSummary: Identifiable {
@@ -186,7 +189,7 @@ struct PracticeAnalytics {
 
     static func totals(for records: [SkillPerformanceRecord]) -> Totals {
         guard !records.isEmpty else {
-            return Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
+            return Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
         }
 
         // Single pass through records to calculate all metrics at once
@@ -194,18 +197,21 @@ struct PracticeAnalytics {
         var totalDeduction: Double = 0
         var majorFaults: Int = 0
         var hitCount: Int = 0
+        var attemptedCount: Int = 0
+        var notAttemptedCount: Int = 0
         
         for record in records {
+            if record.status == .notAttempted {
+                notAttemptedCount += 1
+                continue
+            }
+            attemptedCount += 1
             totalDeduction += max(record.deduction, 0)
-            if record.status.isMajorFault {
-                majorFaults += 1
-            }
-            if record.status.isHit {
-                hitCount += 1
-            }
+            if record.status.isMajorFault { majorFaults += 1 }
+            if record.status.isHit { hitCount += 1 }
         }
 
-        let attempts = records.count
+        let attempts = attemptedCount
         let hitRate = attempts > 0 ? Double(hitCount) / Double(attempts) : 0
         let averageDeduction = attempts > 0 ? totalDeduction / Double(attempts) : 0
 
@@ -214,7 +220,8 @@ struct PracticeAnalytics {
             totalDeduction: totalDeduction,
             majorFaults: majorFaults,
             hitRate: hitRate,
-            averageDeduction: averageDeduction
+            averageDeduction: averageDeduction,
+            notAttempted: notAttemptedCount
         )
     }
 

@@ -3,167 +3,238 @@ import CoreData
 
 struct EditSkillView: View {
     let skill: Skill
+    let onDismiss: (() -> Void)?
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var selectedCategory: String
-    @State private var searchText = ""
-    @State private var selectedSkill: OfficialSkill?
-    @State private var availableSkills: [OfficialSkill] = []
-    @State private var isLoadingSkills = false
-    @State private var showingQuantityEditor = false
-    @State private var attemptCount: Int = 1
-    @FocusState private var isSearchFieldFocused: Bool
+    @Environment(\.dismiss) private var environmentDismiss
+    @Environment(\.managedObjectContext) private var viewContext
     
-    @State private var skillLoadingError: String?
-    
-    // MARK: - Computed Properties
-    
-    private var categories: [String] {
-        if availableSkills.isEmpty {
-            return AppConstants.DefaultCategories.categories
-        }
-        let allCategories = Set(availableSkills.map { $0.category })
-        return [AppConstants.DefaultCategories.all] + allCategories.sorted()
-    }
-    
-    private var currentTeamLevel: Int {
-        // Get team level from the skill's routine's team
-        guard let team = skill.routine?.team else { 
-            return AppConstants.DefaultTeamLevel.level1 
-        }
-        return Int(team.level)
-    }
-    
-    private var filteredSkills: [OfficialSkill] {
-        availableSkills.filter { skill in
-            let categoryMatch = selectedCategory == AppConstants.DefaultCategories.all || 
-                               skill.category == selectedCategory
-            let searchMatch = searchText.isEmpty || 
-                             skill.name.localizedCaseInsensitiveContains(searchText)
-            return categoryMatch && searchMatch
-        }
-    }
-    
-    private var skillTypeInfo: SkillTypeInfo {
-        let skillType = SkillTypeService.shared.determineSkillType(for: skill)
-        let currentQuantity = SkillTypeService.shared.calculateCurrentQuantity(for: skill)
-        return SkillTypeInfo(
-            type: skillType,
-            currentQuantity: currentQuantity,
-            quantityLabel: skillType.quantityLabel,
-            quantityUnit: skillType.quantityUnit
-        )
-    }
-    
-    private static func getDefaultCategory(for sectionName: String?) -> String {
-        guard let sectionName = sectionName?.lowercased() else { 
-            return AppConstants.DefaultCategories.all 
-        }
-        
-        return AppConstants.DefaultCategories.categoryMapping
-            .first { sectionName.contains($0.key) }?.value 
-            ?? AppConstants.DefaultCategories.all
-    }
-    
-    init(skill: Skill) {
-        self.skill = skill
-        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: skill.sectionName))
-    }
-    
-    private func loadSkills() {
-        guard !isLoadingSkills else { return }
-        isLoadingSkills = true
-        skillLoadingError = nil
-        
-        OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { skills in
-            DispatchQueue.main.async {
-                self.isLoadingSkills = false
-                self.availableSkills = skills
-                self.skillLoadingError = nil
-            }
-        }
-    }
+    @State private var showingDeleteConfirmation = false
+    @State private var showingSkillSelection = false
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                CurrentSkillInfoView(skill: skill, currentTeamLevel: currentTeamLevel)
+        ScrollView {
+            VStack(spacing: 20) {
+                // Skill info header
+                skillInfoHeader(skill: skill)
+                
+                // Inline quantity editor
+                InlineQuantityEditor(skill: skill)
                     .environmentObject(skillViewModel)
                 
-                SkillQuantitySectionView(
-                    skill: skill,
-                    skillType: skillTypeInfo.type,
-                    currentQuantity: skillTypeInfo.currentQuantity,
-                    attemptCount: $attemptCount,
-                    showingQuantityEditor: $showingQuantityEditor
-                )
+                // Basic skill info (read-only)
+                skillDetailsSection(skill: skill)
                 
-                SkillSelectionView(
-                    currentTeamLevel: currentTeamLevel,
-                    categories: categories,
-                    selectedCategory: $selectedCategory,
-                    searchText: $searchText,
-                    isSearchFieldFocused: _isSearchFieldFocused
-                )
+                // Action buttons
+                actionButtonsSection(skill: skill)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: $showingSkillSelection) {
+            SkillReplacementView(skill: skill)
+                .environmentObject(skillViewModel)
+        }
+        .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                deleteSkill()
+            }
+        } message: {
+            Text("Are you sure you want to delete this skill? This action cannot be undone.")
+        }
+    }
+    
+    private func skillInfoHeader(skill: Skill) -> some View {
+        VStack(spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(skill.name ?? "Unknown Skill")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                    
+                    Text(skill.difficulty ?? "Unknown Difficulty")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
                 
-                if let error = skillLoadingError {
-                    VStack(spacing: 16) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 50))
-                            .foregroundColor(.red)
-                        
-                        Text(NSLocalizedString("Failed to Load Skills", comment: "Error title for skill loading failure"))
-                            .font(.headline)
-                            .foregroundColor(.red)
-                        
-                        Text(error)
-                            .font(.body)
+                Spacer()
+                
+                assignmentStatusIndicator(skill: skill)
+            }
+            
+            if skill.isSequence {
+                HStack {
+                    Image(systemName: "list.number")
+                        .foregroundColor(.blue)
+                    Text("Sequence Skill")
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                    Spacer()
+                }
+            }
+        }
+        .padding()
+        .background(Color.gray.opacity(0.05))
+        .cornerRadius(12)
+    }
+    
+    private func skillDetailsSection(skill: Skill) -> some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("Skill Details")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Name:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text(skill.name ?? "Unknown")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                
+                HStack {
+                    Text("Difficulty:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text(skill.difficulty ?? "Unknown")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                
+                HStack {
+                    Text("Section:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text("Section \(skill.sectionOrder)")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                
+                if skill.isSequence {
+                    HStack {
+                        Text("Type:")
+                            .font(.subheadline)
                             .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                        
-                        Button(NSLocalizedString("Retry", comment: "Button to retry loading skills")) {
-                            skillLoadingError = nil
-                            loadSkills()
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
+                        Spacer()
+                        Text("Sequence")
+                            .font(.subheadline)
+                            .fontWeight(.medium)
                     }
+                }
+            }
+        }
+        .padding()
+        .background(Color.gray.opacity(0.05))
+        .cornerRadius(12)
+    }
+    
+    private func actionButtonsSection(skill: Skill) -> some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("Quick Actions")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            
+            VStack(spacing: 12) {
+                // Assignment button
+                Button(action: {
+                    // Handle assignment
+                }) {
+                    HStack {
+                        Image(systemName: skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") ? "person.3.fill" : "person.fill")
+                        Text(skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") ? "Assign Stunt Groups" : "Assign Athletes")
+                    }
+                    .frame(maxWidth: .infinity)
                     .padding()
-                } else {
-                    SkillsListView(
-                        currentTeamLevel: currentTeamLevel,
-                        filteredSkills: filteredSkills,
-                        isLoadingSkills: isLoadingSkills,
-                        selectedSkill: $selectedSkill
-                    )
+                    .background(Color.accentColor)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
                 }
-            }
-            .navigationTitle(NSLocalizedString("Edit Skill", comment: "Navigation title for editing skill"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
-                        dismiss()
+                
+                // Done button
+                Button(action: {
+                    if let onDismiss = onDismiss {
+                        onDismiss()
+                    } else {
+                        environmentDismiss()
+                    }
+                }) {
+                    HStack {
+                        Image(systemName: "checkmark")
+                        Text("Done")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.green)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                }
+                
+                // Additional action buttons
+                HStack(spacing: 12) {
+                    Button(action: {
+                        // Move to different section
+                    }) {
+                        HStack {
+                            Image(systemName: "arrow.right.square")
+                            Text("Move")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.orange)
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
+                    }
+                    
+                    Button(action: {
+                        // Duplicate skill
+                    }) {
+                        HStack {
+                            Image(systemName: "doc.on.doc")
+                            Text("Duplicate")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
                     }
                 }
             }
         }
-        .sheet(item: $selectedSkill) { officialSkill in
-            SkillReplacementConfirmationView(skill: officialSkill, currentSkill: skill) {
-                dismiss()
-            }
-            .environmentObject(skillViewModel)
+        .padding()
+    }
+    
+    private func assignmentStatusIndicator(skill: Skill) -> some View {
+        let isAssigned = !(skill.athletes?.allObjects.isEmpty ?? true) || !(skill.stuntGroups?.allObjects.isEmpty ?? true)
+        
+        return HStack(spacing: 4) {
+            Image(systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle")
+                .foregroundColor(isAssigned ? .green : .orange)
+            
+            Text(isAssigned ? "Assigned" : "Unassigned")
+                .font(.caption)
+                .foregroundColor(isAssigned ? .green : .orange)
         }
-        .sheet(isPresented: $showingQuantityEditor) {
-            SkillQuantityEditorView(
-                skill: skill,
-                skillType: skillTypeInfo.type,
-                currentQuantity: skillTypeInfo.currentQuantity,
-                attemptCount: $attemptCount
-            )
-            .environmentObject(skillViewModel)
-        }
-        .onAppear {
-            loadSkills()
+    }
+    
+    private func deleteSkill() {
+        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService.context)
+        if let onDismiss = onDismiss {
+            onDismiss()
+        } else {
+            environmentDismiss()
         }
     }
 }
@@ -174,7 +245,8 @@ struct EditSkillView: View {
     skill.id = UUID()
     skill.name = "Back Handspring"
     skill.difficulty = "Level Appropriate"
+    skill.sectionOrder = 1
     
-    return EditSkillView(skill: skill)
+    return EditSkillView(skill: skill, onDismiss: nil)
         .environmentObject(SkillViewModel())
 }

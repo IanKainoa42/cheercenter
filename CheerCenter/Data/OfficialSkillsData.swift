@@ -696,7 +696,9 @@ public class OfficialSkillsData {
     
     /// Safe preload that doesn't block on errors
     func safePreloadSkills() async {
-        await preloadSkills()
+        // Skip preloading during app startup - let it happen on-demand
+        // This prevents blocking the initial loading screen
+        print("🚀 OfficialSkillsData: Skipping preload for faster startup")
     }
 }
 

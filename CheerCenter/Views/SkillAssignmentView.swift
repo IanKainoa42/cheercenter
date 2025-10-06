@@ -11,6 +11,7 @@ struct SkillAssignmentView: View {
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isAssigning = false
     @State private var showingStuntGroupAssignment = false
+    @State private var showingAthleteSelection = false
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
@@ -82,6 +83,14 @@ struct SkillAssignmentView: View {
             DynamicStuntPositionView(skill: skill)
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
+        }
+        .sheet(isPresented: $showingAthleteSelection) {
+            AthleteSelectionSheet(
+                skill: skill,
+                selectedAthletes: $selectedAthletes,
+                athletes: Array(athletes)
+            )
+            .environmentObject(skillViewModel)
         }
     }
     
@@ -228,12 +237,11 @@ struct SkillAssignmentView: View {
                 }
             } else {
                 Button(action: {
-                    // For individual skills, we could show a multi-select athlete picker
-                    // For now, we'll show a simple message
+                    showingAthleteSelection = true
                 }) {
                     HStack {
                         Image(systemName: "person.fill")
-                        Text("Assign Athletes")
+                        Text(hasAssignments ? "Modify Athletes" : "Assign Athletes")
                     }
                     .frame(maxWidth: .infinity)
                     .padding()

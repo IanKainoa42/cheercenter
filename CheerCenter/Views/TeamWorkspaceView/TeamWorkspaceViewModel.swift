@@ -27,7 +27,8 @@ class TeamWorkspaceViewModel: ObservableObject {
     }
     
     func loadDataForTeam(_ team: Team) async {
-        await teamDataService.loadDataForTeam(team)
+        // Since we're using direct loading, this is now synchronous
+        teamDataService.loadDataForTeam(team)
     }
     
     func refreshIfStale() async -> Bool {
@@ -54,6 +55,15 @@ class TeamWorkspaceViewModel: ObservableObject {
             // Refresh cache if stale when returning to view
             Task {
                 _ = await teamDataService.refreshIfStale()
+            }
+        }
+        
+        // Safety mechanism: Clear loading state after 2 seconds if still loading (reduced since we use direct loading)
+        Task {
+            try? await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+            if teamDataService.isLoading {
+                print("⚠️ Team data loading exceeded 2 seconds, forcing clear")
+                teamDataService.forceClearLoading()
             }
         }
     }

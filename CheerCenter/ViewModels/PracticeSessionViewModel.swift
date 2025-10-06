@@ -65,6 +65,11 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                     } else {
                         skillPerformance.athlete = nil
                     }
+                    if let stuntGroup = performanceData.stuntGroup {
+                        skillPerformance.stuntGroup = backgroundContext.object(with: stuntGroup.objectID) as? StuntGroup
+                    } else {
+                        skillPerformance.stuntGroup = nil
+                    }
                     skillPerformance.skillNameSnapshot = performanceData.skill.name
                     skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
                     skillPerformance.session = session

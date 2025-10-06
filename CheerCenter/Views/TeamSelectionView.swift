@@ -99,12 +99,18 @@ struct TeamSelectionView: View {
                     .listRowSeparator(.hidden)
                     .contextMenu {
                         Button("Edit Team") {
-                            sheetType = .editTeam(team)
-                            showingSheet = true
+                            // Delay the action to avoid context menu interaction warnings
+                            DispatchQueue.main.async {
+                                sheetType = .editTeam(team)
+                                showingSheet = true
+                            }
                         }
                         Button("Delete Team", role: .destructive) {
-                            teamToDelete = team
-                            showingDeleteConfirmation = true
+                            // Delay the action to avoid context menu interaction warnings
+                            DispatchQueue.main.async {
+                                teamToDelete = team
+                                showingDeleteConfirmation = true
+                            }
                         }
                     }
                 }

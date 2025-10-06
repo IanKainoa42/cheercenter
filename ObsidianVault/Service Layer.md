@@ -10,15 +10,16 @@ CheerCenter uses a layered service architecture that provides data access, busin
 Service Layer
 ├── BaseCoreDataService (Foundation)
 ├── TeamDataService (Team-specific data)
-├── TeamSelectionService (Global state)
+├── AppStateManager (Centralized state)
 ├── SkillManagementService (Skill management)
 ├── CategoryService (Category management)
-├── AthleteAnalyticsService (Performance analytics)
 ├── SkillCountingService (Skill counting)
-├── CacheConfigurationService (Cache management)
-├── AppInitializationManager (App startup)
+├── ScoringService (Scoring calculations)
+├── PracticeSessionService (Practice tracking)
+├── AnalyticsService (Performance analytics)
+├── AppInitializationService (App startup)
 ├── BackgroundContextPool (Context management)
-└── RoutineScoringEngine (Scoring calculations)
+└── BackgroundTaskService (Background tasks)
 ```
 
 ## Core Services
@@ -71,32 +72,36 @@ private func shouldRefreshCache() -> Bool
 3. Background fetch → Update published properties
 4. UI automatically updates
 
-### 3. **TeamSelectionService**
-**Purpose**: Global team selection state management
-**Pattern**: Singleton service
+### 3. **AppStateManager**
+**Purpose**: Centralized state management for the entire app
+**Pattern**: Singleton with @MainActor
 **Key Properties**:
 - `@Published var selectedTeam: Team?`
 - `@Published var isLoading: Bool`
 - `@Published var errorMessage: String?`
+- `@Published var athleteViewModel: AthleteViewModel!`
+- `@Published var skillViewModel: SkillViewModel!`
+- `@Published var routineViewModel: RoutineViewModel!`
 
 **Key Methods**:
 ```swift
-func selectTeam(_ team: Team)
+func switchTeam(_ team: Team)
 func clearSelection()
-var currentTeamData: TeamData?
+func refreshAll()
+func dismissError()
 ```
 
 **State Management**:
-- Single source of truth for team selection
-- Cached team data for quick switching
-- Published properties for UI binding
-- Clean separation of concerns
+- Centralized ViewModel management
+- Unified error handling and loading states
+- Team selection and navigation state
+- Reactive bindings across all ViewModels
 
 **Data Flow**:
 1. User selects team → Update selectedTeam
-2. Load team data if needed → Cache data
+2. Initialize ViewModels for team → Load team data
 3. UI observes changes → Update display
-4. Team switching → Use cached data
+4. Centralized error handling → User feedback
 
 ### 4. **SkillManagementService**
 **Purpose**: Skill and routine management
@@ -147,24 +152,7 @@ func getSkillsForCategory(_ category: NSManagedObject) -> [NSManagedObject]
 - Relationship management with routines and sections
 - Skill classification support
 
-### 6. **AthleteAnalyticsService** (NEW)
-**Purpose**: Comprehensive athlete performance analytics
-**Key Features**:
-- Performance profiling and workload analysis
-- Skill progression tracking
-- Competitive metrics calculation
-- Trend analysis and insights
-- MVP probability calculations
-
-**Key Methods**:
-```swift
-func generatePerformanceProfile(for athlete: Athlete) async -> AthletePerformanceProfile?
-func calculateWorkload(for athlete: Athlete) -> AthleteWorkload
-func calculatePerformanceStats(for athlete: Athlete) -> AthletePerformanceStats
-func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown
-```
-
-### 7. **SkillCountingService**
+### 6. **SkillCountingService**
 **Purpose**: Real-time skill counting and categorization
 **Key Features**:
 - Count skills by category and difficulty
@@ -172,18 +160,19 @@ func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown
 - Category-based organization
 - Performance optimization
 
-### 8. **RoutineScoringEngine**
+**Key Methods**:
+```swift
+func getSkillCountsForTeam(_ team: NSManagedObject) -> [CategorySkillCount]
+func updateSkillCounts(for team: Team)
+```
+
+### 7. **ScoringService**
 **Purpose**: Official USASF routine scoring calculations
 **Key Features**:
 - Real-time scoring calculations
 - Category-specific scoring (tumbling, stunts, etc.)
 - Coaching guidance generation
 - Performance optimization
-
-**Key Properties**:
-- `@Published var currentScore: RoutineScore?`
-- `@Published var scoringGuidance: [ScoringGuidance]`
-- `@Published var isInitialized: Bool`
 
 **Scoring Categories**:
 - Standing Tumbling
@@ -193,11 +182,21 @@ func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown
 - Jumps
 - Pyramid
 
-**Data Flow**:
-1. Routine data → Skill analysis
-2. Category classification → Score calculation
-3. Guidance generation → UI update
-4. Background processing → Performance
+### 8. **PracticeSessionService**
+**Purpose**: Practice session management and analytics
+**Key Features**:
+- Practice session creation and management
+- Performance tracking with USASF deductions
+- Analytics and reporting
+- Team progress monitoring
+
+### 9. **AnalyticsService**
+**Purpose**: Performance analytics and insights
+**Key Features**:
+- Team performance analysis
+- Skill progression tracking
+- Practice session analytics
+- Performance trend analysis
 
 ## Service Communication Patterns
 
@@ -219,10 +218,11 @@ class TeamViewModel: BaseViewModelImpl {
 
 ### 2. **Singleton Services**
 **Pattern**: Shared services for global state
-**Example**: TeamSelectionService
+**Example**: AppStateManager
 ```swift
-class TeamSelectionService: ObservableObject {
-    static let shared = TeamSelectionService()
+@MainActor
+class AppStateManager: ObservableObject {
+    static let shared = AppStateManager()
     private init() {}
 }
 ```

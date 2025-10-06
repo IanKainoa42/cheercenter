@@ -10,6 +10,7 @@ struct AddPracticeSessionViewMistakeReporting: View {
     @State private var selectedSkill: Skill?
     @State private var selectedMistakeType: PerformanceStatus?
     @State private var selectedAthlete: Athlete?
+    @State private var selectedStuntGroup: StuntGroup?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -38,12 +39,20 @@ struct AddPracticeSessionViewMistakeReporting: View {
                     }
                 }
 
-                if selectedSkill != nil {
-                    AthleteSelector(
-                        attendanceStatuses: $attendanceStatuses,
-                        selectedSkill: $selectedSkill,
-                        selectedAthlete: $selectedAthlete
-                    )
+                if let skill = selectedSkill {
+                    if isBuildingSkill(skill) {
+                        StuntGroupSelector(
+                            attendanceStatuses: $attendanceStatuses,
+                            selectedSkill: $selectedSkill,
+                            selectedStuntGroup: $selectedStuntGroup
+                        )
+                    } else {
+                        AthleteSelector(
+                            attendanceStatuses: $attendanceStatuses,
+                            selectedSkill: $selectedSkill,
+                            selectedAthlete: $selectedAthlete
+                        )
+                    }
                 }
 
                 if selectedSkill != nil && selectedMistakeType != nil {
@@ -71,15 +80,24 @@ struct AddPracticeSessionViewMistakeReporting: View {
     private func resetSelections() {
         selectedSkill = nil
         selectedAthlete = nil
+        selectedStuntGroup = nil
     }
 
     private func addMistake() {
         guard let skill = selectedSkill, let mistakeType = selectedMistakeType else { return }
-        let report = MistakeReport(skill: skill, mistakeType: mistakeType, athlete: selectedAthlete)
+        let report = MistakeReport(skill: skill, mistakeType: mistakeType, athlete: selectedAthlete, stuntGroup: selectedStuntGroup)
         onAdd(report)
         resetSelections()
         selectedMistakeType = nil
     }
+}
+
+private func isBuildingSkill(_ skill: Skill) -> Bool {
+    let name = skill.name ?? ""
+    let section = skill.sectionName ?? ""
+    return OfficialSkillsData.shared.isStuntSkill(name) ||
+           OfficialSkillsData.shared.isTossSkill(name) ||
+           section.lowercased().contains("pyramid")
 }
 
 #Preview("Mistake Reporting") {

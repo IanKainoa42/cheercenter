@@ -8,13 +8,15 @@ struct SkillPerformanceData: Identifiable {
     let id = UUID()
     let skill: Skill
     var athlete: Athlete?
+    var stuntGroup: StuntGroup?
     var status: PerformanceStatus
     var notes: String
     var deduction: Double
     
-    init(skill: Skill, athlete: Athlete? = nil, status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = "") {
+    init(skill: Skill, athlete: Athlete? = nil, stuntGroup: StuntGroup? = nil, status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = "") {
         self.skill = skill
         self.athlete = athlete
+        self.stuntGroup = stuntGroup
         self.status = status
         self.deduction = deduction
         self.notes = notes
@@ -56,16 +58,29 @@ struct MistakeReport: Identifiable {
     let skill: Skill
     let mistakeType: PerformanceStatus
     let athlete: Athlete?
+    let stuntGroup: StuntGroup?
     let deduction: Double
     let timestamp: Date
     
-    init(skill: Skill, mistakeType: PerformanceStatus, athlete: Athlete?) {
+    init(skill: Skill, mistakeType: PerformanceStatus, athlete: Athlete?, stuntGroup: StuntGroup? = nil) {
         self.skill = skill
         self.mistakeType = mistakeType
         self.athlete = athlete
+        self.stuntGroup = stuntGroup
         self.deduction = mistakeType.recommendedDeduction
         self.timestamp = Date()
     }
+}
+
+// MARK: - Run‑thru Type
+
+enum RunThruType: String, CaseIterable, Identifiable {
+    case fullOut = "Full Out"
+    case tumblingOnly = "All Tumbling Passes"
+    case stuntsOnly = "All Stunts/Tosses/Pyramids"
+    case sectionsSelect = "Sections Select"
+
+    var id: String { rawValue }
 }
 
 // MARK: - Preview
@@ -73,4 +88,3 @@ struct MistakeReport: Identifiable {
 #Preview("Models Compile Check") {
     Text("Models OK")
 }
-

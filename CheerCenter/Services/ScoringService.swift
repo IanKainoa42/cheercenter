@@ -202,10 +202,8 @@ class ScoringService: ScoringServiceProtocol {
             let difficulty = skill.difficulty
             let sectionName = skill.sectionName
             var stuntGroupHasMembers = false
-            var stuntGroupCount = 0
             
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                stuntGroupCount = stuntGroups.count
                 stuntGroupHasMembers = stuntGroups.contains { group in
                     group.flyer != nil || group.spotter != nil || group.mainBase != nil || 
                     group.sideBase != nil || group.frontSpot != nil
@@ -303,3 +301,4 @@ enum ScoringServiceError: LocalizedError {
         }
     }
 }
+

@@ -20,6 +20,10 @@ struct AddPracticeSessionViewMistakeRow: View {
                     Text(AthleteNameFormatter.shortName(for: athlete))
                         .font(.caption2)
                         .foregroundColor(.secondary)
+                } else if let group = mistake.stuntGroup {
+                    Text(group.name ?? "Group")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
             
@@ -56,4 +60,3 @@ struct AddPracticeSessionViewMistakeRow: View {
         .environment(\.managedObjectContext, context)
         .padding()
 }
-

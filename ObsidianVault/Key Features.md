@@ -25,7 +25,7 @@ Team Selection View
 
 **Technical Implementation**:
 - `TeamViewModel` manages team operations (inherits from `BaseViewModelImpl`)
-- `TeamSelectionService` handles team selection state
+- `AppStateManager` handles team selection state
 - Core Data persistence with proper relationships
 - Form validation and error handling
 - Async/await pattern for Core Data operations
@@ -98,7 +98,7 @@ Athletes Tab
 
 **User Flow**:
 ```
-Routine Tab (Central Hub)
+Routine Tab (UnifiedRoutineEditorView)
 ├── No Routine → Create Routine
 ├── Routine Exists → Edit Routine
 │   ├── Section Management → Add/Edit Sections
@@ -114,9 +114,9 @@ Routine Tab (Central Hub)
 **Technical Implementation**:
 - `RoutineViewModel` manages routine operations (inherits from `BaseViewModelImpl`)
 - `SkillManagementService` handles skill management
-- `FlexibleRoutineView` provides the main routine editing interface
+- `UnifiedRoutineEditorView` provides the main routine editing interface
 - Section-based organization with drag-and-drop ordering
-- Real-time scoring integration via `RoutineScoringEngine`
+- Real-time scoring integration via `ScoringService`
 
 ### 5. **Official USASF Scoring**
 **Purpose**: Calculate official competitive routine scores
@@ -145,7 +145,7 @@ Routine Scoring
 ```
 
 **Technical Implementation**:
-- `RoutineScoringEngine` performs calculations with official USASF rules
+- `ScoringService` performs calculations with official USASF rules
 - Background processing for performance using async/await
 - `OfficialSkillsData` service provides skill database integration
 - Real-time UI updates via `@Published` properties
@@ -162,7 +162,7 @@ Routine Scoring
 
 **User Flow**:
 ```
-Practice Tab
+Run-thrus Tab (PracticeTrackerView)
 ├── Session List → View All Sessions
 ├── Add Session → Create New Session
 ├── Session Details → View/Edit Session
@@ -200,7 +200,7 @@ Stunt Group Management
 - `StuntGroupViewModel` manages groups (inherits from `BaseViewModelImpl`)
 - Role-based athlete assignment (flyer, spotter, mainBase, sideBase, frontSpot)
 - Skill group assignment for group-based skills
-- Routine scoring integration via `RoutineScoringEngine`
+- Routine scoring integration via `ScoringService`
 
 ## Advanced Features
 
@@ -254,7 +254,7 @@ Stunt Group Management
 ### 1. **Intuitive Navigation**
 **Purpose**: Easy app navigation
 **Key Capabilities**:
-- **Tab-based Interface**: Clear section organization
+- **Tab-based Interface**: Clear section organization with lazy loading
 - **Modal Forms**: Focused input experiences
 - **Context Menus**: Quick actions
 - **Breadcrumb Navigation**: Clear location awareness
@@ -330,11 +330,11 @@ Stunt Group Management
 ## Future Features
 
 ### 1. **Planned Enhancements**
-- **Multi-team Management**: Manage multiple teams simultaneously
 - **Advanced Analytics**: More detailed performance analysis
 - **Cloud Synchronization**: Sync data across devices
 - **Team Collaboration**: Share data between coaches
 - **Video Integration**: Attach videos to skills and routines
+- **Multi-attempt Skills**: Enhanced support for skills with multiple attempts
 
 ### 2. **Potential Integrations**
 - **Competition Management**: Integration with competition systems

@@ -13,7 +13,6 @@ struct SkillInspectorPanel: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAssignment = false
-    @State private var showingFullEdit = false
     
     var body: some View {
         NavigationStack {
@@ -23,7 +22,10 @@ struct SkillInspectorPanel: View {
                     emptyStateView
                 case .edit:
                     if let skill = selectedSkill {
-                        singleSkillEditView(skill: skill)
+                        EditSkillView(skill: skill, onDismiss: {
+                            dismiss()
+                        })
+                            .environmentObject(skillViewModel)
                     } else {
                         emptyStateView
                     }
@@ -39,12 +41,6 @@ struct SkillInspectorPanel: View {
                         dismiss()
                     }
                 }
-            }
-        }
-        .sheet(isPresented: $showingFullEdit) {
-            if let skill = selectedSkill {
-                EditSkillView(skill: skill)
-                    .environmentObject(skillViewModel)
             }
         }
     }
@@ -79,22 +75,6 @@ struct SkillInspectorPanel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
-    private func singleSkillEditView(skill: Skill) -> some View {
-        VStack(spacing: 0) {
-            // Skill info header
-            skillInfoHeader(skill: skill)
-            
-            Divider()
-            
-            // Action buttons
-            actionButtonsView(skill: skill)
-            
-            Divider()
-            
-            // Simplified skill editor with inline quantity editing
-            simplifiedSkillEditView(skill: skill)
-        }
-    }
     
     private var bulkSkillsView: some View {
         VStack(spacing: 16) {
@@ -247,20 +227,6 @@ struct SkillInspectorPanel: View {
             
             // Additional actions could go here
             HStack(spacing: 12) {
-                Button(action: {
-                    showingFullEdit = true
-                }) {
-                    HStack {
-                        Image(systemName: "pencil.circle")
-                        Text("Full Edit")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.green)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-                
                 Button(action: {
                     // Move to different section
                 }) {

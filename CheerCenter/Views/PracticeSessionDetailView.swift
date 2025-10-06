@@ -180,8 +180,11 @@ struct PracticeSessionDetailView: View {
                 }
             }
             .onAppear {
-                Task {
-                    await practiceSessionViewModel.seedPerformances(for: session, context: viewContext)
+                // Only seed if there are no performances yet (fresh session)
+                if (session.performances as? Set<SkillPerformance>)?.isEmpty ?? true {
+                    Task {
+                        await practiceSessionViewModel.seedPerformances(for: session, context: viewContext)
+                    }
                 }
                 groupedSkills = buildGroupedSkills()
                 loadAnalyticsAsync()
@@ -246,4 +249,3 @@ private func isStuntSkill(_ skillName: String) -> Bool {
 private func isTossSkill(_ skillName: String) -> Bool {
     OfficialSkillsData.shared.isTossSkill(skillName)
 }
-

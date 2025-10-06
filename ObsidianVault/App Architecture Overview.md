@@ -16,26 +16,27 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 │  │   └── TeamWorkspaceView (Team selected)                 │
 │  │       ├── TeamOverviewTab                               │
 │  │       ├── TeamAthletesTab                               │
-│  │       ├── RoutineTab (FlexibleRoutineView)              │
-│  │       └── PracticeTrackerView                           │
+│  │       ├── RoutineTab (UnifiedRoutineEditorView)         │
+│  │       └── PracticeTrackerView (Run-thrus)               │
 │  └── PersistenceController (Core Data setup)               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ## Recent Improvements (2025-01-27)
 
-### **Code Quality Enhancements**
-- **Eliminated duplicate validation logic** across stunt group views
-- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
-- **Improved maintainability** with centralized validation logic
-- **Enhanced consistency** in validation behavior between add/edit views
-- **Removed outdated documentation files** that were no longer relevant
+### **Architecture Modernization**
+- **AppStateManager** - Centralized state management replacing individual service singletons
+- **UnifiedRoutineEditorView** - Single unified interface for routine management
+- **LazyTab Loading** - Performance optimization with lazy tab loading
+- **Background Task Management** - Improved background processing with BackgroundTaskRunner
 
-### **New Services Added**
-- **AthleteAnalyticsService** - Comprehensive athlete performance analytics
+### **Current Services**
+- **TeamDataService** - Team-specific data loading and caching
 - **SkillCountingService** - Real-time skill counting and categorization
-- **CacheConfigurationService** - Cache management and optimization
-- **AppInitializationManager** - Improved app startup performance
+- **CategoryService** - Skill classification management
+- **SkillManagementService** - Skill and routine management
+- **PracticeSessionService** - Practice session tracking
+- **ScoringService** - Official USASF scoring calculations
 
 ## Core Components
 
@@ -50,12 +51,12 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 - **Purpose**: Main navigation controller
 - **Responsibilities**:
   - Decide between team selection and team workspace
-  - Listen to `TeamSelectionService` for current team state
+  - Listen to `AppStateManager` for current team state
   - Route users to appropriate main view
 
 ### 3. **Team Selection Flow**
 - **TeamSelectionView**: List all teams, create new teams
-- **TeamSelectionService**: Singleton service managing current team selection
+- **AppStateManager**: Centralized state management for team selection
 - **TeamViewModel**: Handles team creation, editing, deletion
 
 ### 4. **Team Workspace** (`TeamWorkspaceView.swift`)
@@ -63,10 +64,10 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 - **Structure**: Tab-based interface with 4 main sections:
   - **Overview**: Team dashboard with statistics and quick navigation (TeamOverviewTab)
   - **Athletes**: Manage team members and athlete assignments (TeamAthletesTab)
-  - **Routine**: Complete routine management with skill and stunt group assignments (RoutineTab with FlexibleRoutineView)
-  - **Practice**: Track practice sessions and analytics (PracticeTrackerView)
+  - **Routine**: Complete routine management with unified editor (RoutineTab with UnifiedRoutineEditorView)
+  - **Run-thrus**: Track practice sessions and analytics (PracticeTrackerView)
 
-## Current Tab Structure (Updated 2025-09-29)
+## Current Tab Structure (Updated 2025-01-27)
 
 ### **Overview Tab** - Team Dashboard
 - **Purpose**: Pure dashboard for team insights and quick navigation
@@ -86,19 +87,20 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 ### **Routine Tab** - Complete Routine Management
 - **Purpose**: Central hub for all routine-related work
 - **Features**:
+  - **UnifiedRoutineEditorView** - Single interface for all routine management
   - Skill management (add, edit, delete, organize)
-  - **Individual assignment**: "Groups" button for stunt/toss skills
-  - **Bulk assignment**: "Bulk Assign Athletes" for individual skills
-  - Stunt group management via "Manage Groups" button
-  - Section management and organization
-  - Routine scoring and analytics
+  - Section management with drag-and-drop reordering
+  - Multi-attempt skill support
+  - Real-time scoring integration
+  - Stunt group management
 
-### **Practice Tab** - Practice Tracking
+### **Run-thrus Tab** - Practice Session Tracking
 - **Purpose**: Practice session management and analytics
 - **Features**:
   - Create and manage practice sessions
   - Track skill performance and deductions
   - Analytics and progress tracking
+  - Performance status tracking with official USASF deductions
 
 ## Architecture Patterns
 
@@ -110,13 +112,16 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 ### Service Layer Pattern
 - **BaseCoreDataService**: Common Core Data operations
 - **TeamDataService**: Team-specific data loading and caching
-- **TeamSelectionService**: Global team selection state
+- **AppStateManager**: Centralized state management
 - **SkillManagementService**: Skill and routine management
+- **CategoryService**: Skill classification management
+- **ScoringService**: Official USASF scoring calculations
 
 ### Dependency Injection
-- ViewModels receive services through initializers
-- Services are shared as singletons where appropriate
-- Core Data context is passed through environment
+- ViewModels managed through AppStateManager
+- Services injected through environment objects
+- Core Data context passed through environment
+- Centralized error handling and loading states
 
 ## Key Design Decisions
 

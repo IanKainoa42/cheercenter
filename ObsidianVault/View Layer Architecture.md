@@ -14,8 +14,8 @@ ContentView (Root)
 └── TeamWorkspaceView (Team selected)
     ├── TeamOverviewTab
     ├── TeamAthletesTab
-    ├── RoutineTab
-    └── PracticeTrackerView
+    ├── RoutineTab (UnifiedRoutineEditorView)
+    └── PracticeTrackerView (Run-thrus)
 ```
 
 ## Main View Components
@@ -34,44 +34,41 @@ ContentView (Root)
 
 ## Recent Improvements (2025-01-27)
 
-### **Validation Logic Consolidation**
-- **Eliminated duplicate validation code** between `AddStuntGroupView` and `EditStuntGroupView`
-- **Created shared utility** `StuntGroupValidationUtils.swift` for common validation functions
-- **Improved consistency** in validation behavior across stunt group forms
-- **Enhanced maintainability** with centralized validation logic
+### **Unified Routine Editor**
+- **UnifiedRoutineEditorView** - Single interface replacing FlexibleRoutineView
+- **SectionsSidebarView** - Dedicated section management with drag-and-drop
+- **InlineQuantityEditor** - Streamlined multi-attempt skill editing
+- **LazyTab Loading** - Performance optimization with lazy tab loading
 
-### **Code Quality Standards**
-- **Zero tolerance for code duplication** - Use shared utilities when possible
-- **Comprehensive import analysis** - All imports must be necessary and used
-- **Consistent validation patterns** - Use shared validation utilities
-- **Clean project structure** - Remove outdated files and documentation
+### **Architecture Modernization**
+- **AppStateManager** - Centralized state management
+- **LazyTab Component** - Performance-optimized tab loading
+- **Background Task Management** - Improved background processing
+- **Enhanced Error Handling** - Centralized error management
 
-## View Consolidation (Updated 2025-09-29)
+## View Consolidation (Updated 2025-01-27)
 
-### **Consolidated Assignment Methods**
+### **Unified Routine Editor Architecture**
 
-#### **Current Assignment Architecture**
-- **Individual Skills (Tumbling, Jumps)**: Bulk assignment via "Bulk Assign Athletes" toolbar button
-- **Stunt/Toss Skills**: Individual assignment via "Groups" button on each skill row
-- **Mixed Skills**: Bulk assignment handles both types appropriately
+#### **UnifiedRoutineEditorView**
+- **Single Interface**: Replaces FlexibleRoutineView with unified editing experience
+- **iPad Support**: 3-column NavigationSplitView (Sections | Skills | Inspector)
+- **iPhone Support**: Single-column with sheets/side panels
+- **Performance**: Lazy loading and optimized rendering
 
-#### **Assignment View Routing**
-- **`SkillAssignmentView`** - Smart router that directs to appropriate assignment method:
-  - **Stunt/Toss Skills** → `MultiAttemptStuntGroupView` or `DynamicStuntPositionView`
-  - **Individual Skills** → Athlete assignment interface
-- **`MultiSkillAssignmentView`** - Handles bulk assignment for multiple skills
-- **`StuntGroupManagementView`** - Manages existing stunt groups
-
-#### **Removed Redundant Views**
-- **`StuntGroupAssignmentView`** - DELETED (was unused dead code)
-- Individual assignment buttons removed from non-stunt skills (consolidated to bulk assignment)
+#### **Key Components**
+- **SectionsSidebarView**: Section management with drag-and-drop reordering
+- **InlineQuantityEditor**: Multi-attempt skill quantity editing
+- **Skill Management**: Add, edit, delete, and organize skills
+- **Real-time Scoring**: Integrated scoring engine updates
 
 #### **Navigation Flow Improvements**
-- **Before**: 2 different assignment methods causing confusion
-- **After**: Clear separation:
-  1. **Individual assignment**: Only for stunt/toss skills via "Groups" button
-  2. **Bulk assignment**: For individual skills via toolbar
-  3. **Stunt group management**: Via "Manage Groups" button in routine tab
+- **Before**: Multiple separate views for routine management
+- **After**: Single unified interface:
+  1. **Section Management**: Dedicated sidebar with drag-and-drop
+  2. **Skill Editing**: Inline editing with quantity controls
+  3. **Assignment Management**: Integrated assignment workflows
+  4. **Scoring Integration**: Real-time scoring updates
 
 ### 2. **TeamSelectionView** - Team Management
 **Purpose**: List and manage teams
@@ -93,22 +90,22 @@ ContentView (Root)
 
 ### 3. **TeamWorkspaceView** - Main Working Area
 **Purpose**: Central hub when team is selected
-**Structure**: Tab-based interface with 4 main sections
+**Structure**: Tab-based interface with lazy loading
 
 **Tab Structure**:
 ```
-TabView
-├── TeamOverviewTab (House icon)
-├── TeamAthletesTab (Person.3 icon)
-├── RoutineTab (List.bullet.rectangle icon)
-└── PracticeTrackerView (Chart.bar.doc.horizontal icon)
+TabView (with LazyTab loading)
+├── TeamOverviewTab (House icon) - Always loaded
+├── TeamAthletesTab (Person.3 icon) - Lazy loaded
+├── RoutineTab (List.bullet.rectangle icon) - Lazy loaded
+└── PracticeTrackerView (Chart.bar.doc.horizontal icon) - Lazy loaded
 ```
 
 **Key Features**:
-- Tab-based navigation
-- Team-specific data loading
-- Shared ViewModels across tabs
-- Consistent toolbar and navigation
+- Lazy tab loading for performance
+- Team-specific data loading via TeamDataService
+- AppStateManager integration
+- Centralized error handling and loading states
 
 ## Reusable Components
 

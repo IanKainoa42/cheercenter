@@ -24,7 +24,8 @@ Skill (0..1) ──→ (1) Section
   │
   ├── (0..1) Category
   ├── (0..*) Athletes (for individual skills)
-  ├── (0..1) StuntGroup (for group skills)
+  ├── (0..*) StuntGroups (for group skills)
+  ├── (0..*) SkillAttempts (for multi-attempt skills)
   └── (0..*) Performances
 
 Category (1) ──→ (0..*) Skills
@@ -38,13 +39,20 @@ StuntGroup (1) ──→ (1) Team
   ├── (0..1) Spotter
   ├── (0..1) MainBase
   ├── (0..1) SideBase
-  └── (0..1) FrontSpot
+  ├── (0..1) FrontSpot
+  ├── (0..*) Skills
+  ├── (0..*) SkillAttempts
+  └── (0..*) Performances
 
 Athlete (1) ──→ (1) Team
   │
   ├── (0..*) Skills (as individual performer)
   ├── (0..*) Performances (skill performance tracking)
-  └── (0..*) StuntGroupRoles (flyer, spotter, base, etc.)
+  ├── (0..*) StuntGroupsAsFlyer
+  ├── (0..*) StuntGroupsAsSpotter
+  ├── (0..*) StuntGroupsAsMainBase
+  ├── (0..*) StuntGroupsAsSideBase
+  └── (0..*) StuntGroupsAsFrontSpot
 
 PracticeSession (1) ──→ (1) Team
   │
@@ -54,7 +62,12 @@ PracticeSession (1) ──→ (1) Team
 SkillPerformance (1) ──→ (1) PracticeSession
   │
   ├── (0..1) Skill
-  └── (0..1) Athlete
+  ├── (0..1) Athlete
+  └── (0..1) StuntGroup
+
+SkillAttempt (1) ──→ (1) Skill
+  │
+  └── (0..1) StuntGroup
 ```
 
 ## Entity Details
@@ -64,6 +77,11 @@ SkillPerformance (1) ──→ (1) PracticeSession
 - `id`: UUID (primary identifier)
 - `name`: String (team name)
 - `level`: Int16 (USASF level 1-7)
+- `division`: String (optional)
+- `ageCategory`: String (optional)
+- `tier`: String (optional)
+- `ageDivision`: String (optional)
+- `sizeClass`: String (optional)
 - `createdDate`: Date (when team was created)
 
 **Relationships**:
@@ -74,16 +92,22 @@ SkillPerformance (1) ──→ (1) PracticeSession
 
 ### Athlete Entity
 **Purpose**: Individual team members
+- `id`: UUID (primary identifier)
 - `name`: String (athlete name)
 
 **Relationships**:
 - `team`: Many-to-one with Team
 - `skills`: Many-to-many with Skill (for individual skills)
 - `performances`: One-to-many with SkillPerformance
-- `stuntGroupRoles`: Multiple one-to-many with StuntGroup (different roles)
+- `stuntGroupsAsFlyer`: One-to-many with StuntGroup (as flyer)
+- `stuntGroupsAsSpotter`: One-to-many with StuntGroup (as spotter)
+- `stuntGroupsAsMainBase`: One-to-many with StuntGroup (as main base)
+- `stuntGroupsAsSideBase`: One-to-many with StuntGroup (as side base)
+- `stuntGroupsAsFrontSpot`: One-to-many with StuntGroup (as front spot)
 
 ### Routine Entity
 **Purpose**: Competitive routine for a team
+- `id`: UUID (primary identifier)
 - `createdDate`: Date (when routine was created)
 
 **Relationships**:
@@ -123,6 +147,7 @@ SkillPerformance (1) ──→ (1) PracticeSession
 - `category`: Many-to-one with Category
 - `athletes`: Many-to-many with Athlete (for individual skills)
 - `stuntGroups`: Many-to-many with StuntGroup (for group skills)
+- `attempts`: One-to-many with SkillAttempt (for multi-attempt skills)
 - `performances`: One-to-many with SkillPerformance
 
 **Skill Counting Logic**:
@@ -151,6 +176,8 @@ SkillPerformance (1) ──→ (1) PracticeSession
 **Relationships**:
 - `team`: Many-to-one with Team
 - `skills`: One-to-many with Skill
+- `attempts`: One-to-many with SkillAttempt
+- `performances`: One-to-many with SkillPerformance
 - `flyer`: Many-to-one with Athlete
 - `spotter`: Many-to-one with Athlete
 - `mainBase`: Many-to-one with Athlete
@@ -170,6 +197,17 @@ SkillPerformance (1) ──→ (1) PracticeSession
 - `session`: Many-to-one with PracticeSession
 - `skill`: Many-to-one with Skill
 - `athlete`: Many-to-one with Athlete
+- `stuntGroup`: Many-to-one with StuntGroup
+
+### SkillAttempt Entity
+**Purpose**: Tracks individual attempts for multi-attempt skills
+- `id`: UUID (primary identifier)
+- `attemptNumber`: Int16 (which attempt this is)
+- `isAssigned`: Boolean (whether this attempt is assigned to a stunt group)
+
+**Relationships**:
+- `skill`: Many-to-one with Skill
+- `stuntGroup`: Many-to-one with StuntGroup
 
 ## Data Persistence Strategy
 
@@ -188,7 +226,7 @@ SkillPerformance (1) ──→ (1) PracticeSession
 
 #### 2. **Caching Strategy**
 - `TeamDataService` caches team-specific data
-- `TeamSelectionService` caches selected team data
+- `AppStateManager` caches selected team data
 - 30-second cache validity for performance
 
 #### 3. **Background Operations**
@@ -241,7 +279,7 @@ SkillPerformance (1) ──→ (1) PracticeSession
 5. UI automatically updates with new team
 
 ### Loading Team Data
-1. Team selected in `TeamSelectionService`
+1. Team selected in `AppStateManager`
 2. `TeamDataService.loadDataForTeam()` called
 3. Background fetch of athletes, skills, sessions
 4. Published properties update UI
@@ -252,7 +290,7 @@ SkillPerformance (1) ──→ (1) PracticeSession
 2. `SkillViewModel.addSkill()` called
 3. Skill entity created with proper relationships
 4. Section created if needed
-5. Routine scoring engine recalculates
+5. Scoring service recalculates
 
 ## Related Topics
 - [[View Layer Architecture]] - How data is displayed

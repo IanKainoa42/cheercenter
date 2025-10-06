@@ -9,7 +9,7 @@ struct AppConstants {
     
     struct QuantityLimits {
         static let minQuantity = 1
-        static let maxQuantity = 10
+        static let maxQuantity = 50
     }
     
     // MARK: - Default Team Level

@@ -26,7 +26,12 @@ struct InlineQuantityEditor: View {
     }
     
     private var maxQuantity: Int {
-        AppConstants.QuantityLimits.maxQuantity
+        // Get team size from skill -> routine -> team -> athletes
+        if let team = skill.routine?.team,
+           let athletes = team.athletes as? Set<Athlete> {
+            return max(athletes.count, AppConstants.QuantityLimits.minQuantity)
+        }
+        return AppConstants.QuantityLimits.maxQuantity
     }
     
     private var minQuantity: Int {

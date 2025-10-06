@@ -16,6 +16,8 @@ struct SkillsListPanel: View {
     
     @State private var showingMoveMenu = false
     @State private var targetSectionForMove: Int16?
+    @State private var showingAddSkill = false
+    @State private var showingBulkAdd = false
     
     private var sectionOrder: [Int16] {
         // Get all section orders from the routine
@@ -43,10 +45,10 @@ struct SkillsListPanel: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button("Add Skill") {
-                        // This would trigger add skill sheet
+                        showingAddSkill = true
                     }
                     Button("Bulk Add Skills") {
-                        // This would trigger bulk add sheet
+                        showingBulkAdd = true
                     }
                     Divider()
                     Button(isMultiSelectMode ? "Exit Multi-Select" : "Multi-Select") {
@@ -93,6 +95,18 @@ struct SkillsListPanel: View {
                             .fontWeight(.semibold)
                     }
                 }
+            }
+        }
+        .sheet(isPresented: $showingAddSkill) {
+            if let section = selectedSection {
+                AddSkillView(routine: routine, sectionName: "Section \(section)")
+                    .environmentObject(skillViewModel)
+            }
+        }
+        .sheet(isPresented: $showingBulkAdd) {
+            if let section = selectedSection {
+                BulkAddSkillsView(routine: routine, sectionName: "Section \(section)")
+                    .environmentObject(skillViewModel)
             }
         }
     }

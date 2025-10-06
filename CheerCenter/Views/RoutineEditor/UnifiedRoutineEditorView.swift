@@ -357,6 +357,7 @@ private extension UnifiedRoutineEditorView {
                     selectedSkill = skill
                     selectedSkills = [skill.objectID]
                     inspectorMode = .edit
+                    showingInspector = true
                 }
             },
             onBulkAction: { action in handleBulkAction(action) }

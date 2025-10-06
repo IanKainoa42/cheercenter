@@ -1,62 +1,69 @@
 # Current App State Summary
 
-*Last Updated: 2025-10-04*
+*Last Updated: 2025-01-27*
 
 ## Recent Major Changes
 
-### Routine Editor Unification (2025-10-04)
+### Architecture Modernization (2025-01-27)
+
+#### **AppStateManager**
+- Centralized state management replacing individual service singletons
+- Unified ViewModel management and lifecycle
+- Centralized error handling and loading states
+- Reactive bindings across all ViewModels
 
 #### **UnifiedRoutineEditorView**
-- Replaces `FlexibleRoutineView` as the single place to assign, edit, and rearrange skills/sections
-- Integrates section management, inline quantity editing, and assignment workflows
+- Single interface for all routine management replacing FlexibleRoutineView
+- iPad: 3-column NavigationSplitView (Sections | Skills | Inspector)
+- iPhone: Single-column with sheets/side panels
+- Performance optimization with lazy loading
 
-#### **SectionsSidebarView**
-- Displays sections with add/delete and drag-to-reorder
-- Safe deletion with confirmation and automatic renumbering
-- Clear indicators for total skills, assigned skills, and instances
+#### **LazyTab Loading**
+- Performance optimization with lazy tab loading
+- Only Overview tab loads immediately
+- Other tabs load on demand for better performance
+- Reduced memory usage and faster startup
 
-#### **InlineQuantityEditor**
-- Simplifies changing attempt quantities for multi-attempt skills
-- Enforces `AppConstants.QuantityLimits` and uses `SkillTypeService`
+### Tab Structure (Current 2025-01-27)
 
-#### **Services and Constants**
-- `SkillTypeService` centralizes skill type detection and derived quantities
-- `AppConstants` provides UI constants and domain defaults (limits, categories, levels)
+The app uses a clean 4-tab structure with lazy loading for performance:
 
-### Tab Structure Consolidation (2025-09-29)
-
-The app has been significantly consolidated to eliminate confusion and improve user experience:
-
-#### **Overview Tab** - Pure Dashboard
-- **Purpose**: Team insights and quick navigation only
+#### **Overview Tab** - Team Dashboard
+- **Purpose**: Team insights and quick navigation
 - **Features**:
   - Team statistics (athlete count, practice sessions, routine status)
   - Quick action cards for navigation
   - Skill counters (when routine exists)
-- **Removed**: All routine management functionality (moved to Routine tab)
+  - Team header with level badge and stats
+- **Loading**: Always loaded for immediate access
 
-#### **Routine Tab** - Complete Routine Management Hub
+#### **Athletes Tab** - Athlete Management
+- **Purpose**: Complete athlete management
+- **Features**:
+  - Add, edit, delete athletes
+  - Athlete assignment to individual skills
+  - Athlete analytics and performance tracking
+- **Loading**: Lazy loaded for performance
+
+#### **Routine Tab** - Unified Routine Management
 - **Purpose**: Central hub for all routine-related work
 - **Features**:
+  - **UnifiedRoutineEditorView** - Single interface for all routine management
   - Skill management (add, edit, delete, organize)
-  - **Smart Assignment System**:
-    - **Individual Skills** (Tumbling, Jumps): Bulk assignment via "Bulk Assign Athletes" toolbar button
-    - **Stunt/Toss Skills**: Individual assignment via "Groups" button on each skill row
-  - Stunt group management via "Manage Groups" button
-  - Section management and organization
-  - Routine scoring and analytics
+  - Section management with drag-and-drop reordering
+  - Multi-attempt skill support
+  - Real-time scoring integration
+  - Stunt group management
+- **Loading**: Lazy loaded for performance
 
-### Assignment Method Consolidation
-
-#### **Before**: Confusing dual assignment methods
-- Individual assignment buttons on all skills
-- Bulk assignment for multiple skills
-- Overlap between Overview and Routine tabs
-
-#### **After**: Clear separation by skill type
-1. **Individual Skills**: Bulk assignment only (via toolbar)
-2. **Stunt/Toss Skills**: Individual assignment only (via "Groups" button)
-3. **Stunt Group Management**: Centralized via "Manage Groups" button
+#### **Run-thrus Tab** - Practice Session Tracking
+- **Purpose**: Practice session management and analytics
+- **Features**:
+  - Create and manage practice sessions
+  - Track skill performance with USASF deductions
+  - Analytics and progress tracking
+  - Performance status tracking
+- **Loading**: Lazy loaded for performance
 
 ## Current App Architecture
 
@@ -64,20 +71,22 @@ The app has been significantly consolidated to eliminate confusion and improve u
 - **App Entry**: `CheerCenterApp.swift`
 - **Root Navigation**: `ContentView.swift`
 - **Team Selection**: `TeamSelectionView.swift`
-- **Team Workspace**: `TeamWorkspaceView.swift` (4 tabs)
+- **Team Workspace**: `TeamWorkspaceView.swift` (4 tabs with lazy loading)
 
 ### Tab Structure
-1. **Overview** - Team dashboard and statistics
-2. **Athletes** - Athlete management and assignments
-3. **Routine** - Complete routine management (centralized)
-4. **Practice** - Practice session tracking and analytics
+1. **Overview** - Team dashboard and statistics (always loaded)
+2. **Athletes** - Athlete management and assignments (lazy loaded)
+3. **Routine** - UnifiedRoutineEditorView (lazy loaded)
+4. **Run-thrus** - Practice session tracking and analytics (lazy loaded)
 
 ### Key Services
-- `TeamSelectionService` - Global team selection state
+- `AppStateManager` - Centralized state management and ViewModel coordination
 - `TeamDataService` - Team data management and caching
 - `SkillManagementService` - Skill and routine management
-- `RoutineScoringEngine` - Official USASF scoring calculations
+- `ScoringService` - Official USASF scoring calculations
 - `SkillCountingService` - Real-time skill counting
+- `CategoryService` - Skill classification management
+- `PracticeSessionService` - Practice session tracking
 
 ## Data Model
 
@@ -153,19 +162,21 @@ The app has been significantly consolidated to eliminate confusion and improve u
 ## Development Status
 
 ### Completed
+- ✅ AppStateManager centralized state management
+- ✅ UnifiedRoutineEditorView implementation
+- ✅ LazyTab loading performance optimization
 - ✅ Tab structure consolidation
-- ✅ Assignment method consolidation
-- ✅ Stunt group management fixes
 - ✅ Overview tab dashboard conversion
 - ✅ Routine tab centralization
- - ✅ Routine editor unification with sidebar and inline editor
+- ✅ Background task management improvements
 
 ### Current State
-- All major consolidation work completed
+- Modern architecture with centralized state management
+- Performance-optimized with lazy loading
 - App builds successfully
 - No linting errors
 - Clear separation of concerns
-- Improved user experience
+- Improved user experience and performance
 
 ## Next Steps
 

@@ -14,7 +14,7 @@ App Launch
     ├── Overview Tab
     ├── Athletes Tab
     ├── Routine Tab
-    └── Practice Tab
+    └── Run-thrus Tab
 ```
 
 ## Navigation Consolidation (Updated 2025-09-29)
@@ -82,14 +82,14 @@ TeamSelectionView
 
 ### 3. **Team Workspace Flow**
 **Purpose**: Main working area for selected team
-**Pattern**: Tab-based navigation
+**Pattern**: Tab-based navigation with lazy loading
 **Flow**:
 ```
 TeamWorkspaceView (TabView)
 ├── Overview Tab → Team statistics and quick info
 ├── Athletes Tab → Athlete management
-├── Routine Tab → Routine creation and editing
-└── Practice Tab → Practice tracking and analytics
+├── Routine Tab → UnifiedRoutineEditorView
+└── Run-thrus Tab → Practice tracking and analytics
 ```
 
 ## Detailed Navigation Flows
@@ -159,14 +159,14 @@ User taps Routine tab
 └── Routine actions (Edit/Delete/Score)
 ```
 
-#### **4. Practice Tab Flow**
+#### **4. Run-thrus Tab Flow**
 ```
-User taps Practice tab
+User taps Run-thrus tab
 ├── Practice session list
 ├── "Add Practice" button → AddPracticeSessionView (Modal)
 ├── Practice session → Practice details
 ├── Analytics and reporting
-└── Performance tracking
+└── Performance tracking with USASF deductions
 ```
 
 ## Modal Navigation Patterns
@@ -207,7 +207,7 @@ User taps Practice tab
 ## Navigation State Management
 
 ### **1. Team Selection State**
-**Service**: `TeamSelectionService`
+**Service**: `AppStateManager`
 **State**: `@Published var selectedTeam: Team?`
 **Flow**:
 ```

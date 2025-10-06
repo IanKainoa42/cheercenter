@@ -40,7 +40,7 @@ final class AppInitializationService: ObservableObject {
     // MARK: - Constants
     
     /// Delay before showing completion to provide visual feedback
-    private static let loadingCompletionDelay: UInt64 = 30_000_000 // 0.03 seconds
+    private static let loadingCompletionDelay: UInt64 = 10_000_000 // 0.01 seconds
     
     /// Progress milestones for initialization
     private static let initializationProgress: Double = 0.2
@@ -124,15 +124,22 @@ final class AppInitializationService: ObservableObject {
         // This step ensures any additional setup is complete
         let context = PersistenceController.shared.container.viewContext
         
-        // Verify Core Data is working by performing a simple operation
-        // Use a safer approach that doesn't require saving or fetching
-        do {
-            // Just verify the context is ready by checking if we can access it
-            // Don't try to save or fetch during initialization as it can cause crashes
-            _ = context.persistentStoreCoordinator
-        } catch {
-            print("⚠️ Core Data verification failed: \(error)")
-            // Throw the error to be handled by the caller
+        // Verify Core Data is working by performing simple, non-throwing checks
+        // Ensure the persistent store coordinator exists and has at least one store
+        guard let coordinator = context.persistentStoreCoordinator else {
+            let error = NSError(
+                domain: "AppInitializationService",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Persistent store coordinator is not set on viewContext."]
+            )
+            throw InitializationError.coreDataVerificationFailed(error)
+        }
+        if coordinator.persistentStores.isEmpty {
+            let error = NSError(
+                domain: "AppInitializationService",
+                code: 2,
+                userInfo: [NSLocalizedDescriptionKey: "No persistent stores are loaded in the persistent store coordinator."]
+            )
             throw InitializationError.coreDataVerificationFailed(error)
         }
     }
@@ -140,13 +147,12 @@ final class AppInitializationService: ObservableObject {
     /// Preloads essential data in the background
     /// Includes comprehensive error handling to prevent blocking app startup
     private func preloadEssentialData() async {
-        // Warm official skills (parses Markdown and fills caches)
-        await OfficialSkillsData.shared.safePreloadSkills()
+        // Skip heavy preloading during app startup - let it happen lazily
+        // This prevents the initial loading screen from taking forever
+        print("🚀 AppInitializationService: Skipping heavy preloading for faster startup")
         
-        // Populate per-level caches to speed first access
-        for level in Self.skillLevelRange { 
-            _ = OfficialSkillsData.shared.getSkillsForLevel(level) 
-        }
+        // Only do minimal preloading that's truly essential
+        // The skills will be loaded on-demand when needed
     }
     
     /// Resets initialization state (useful for testing)
@@ -158,3 +164,4 @@ final class AppInitializationService: ObservableObject {
         errorMessage = nil
     }
 }
+

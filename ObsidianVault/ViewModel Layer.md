@@ -1,19 +1,51 @@
 # ViewModel Layer
 
+*Last Updated: 2025-01-27*
+
 ## ViewModel Architecture Pattern
 
-CheerCenter uses a consistent ViewModel pattern that follows the **MVVM architecture** with a base class providing common functionality:
+CheerCenter uses a centralized ViewModel management pattern with **AppStateManager** coordinating all ViewModels:
 
 ```
+AppStateManager (Central Coordinator)
+├── AthleteViewModel
+├── SkillViewModel
+├── RoutineViewModel
+├── StuntGroupViewModel
+└── PracticeSessionViewModel
+
 BaseViewModel (Protocol)
 ├── BaseViewModelImpl (Base Class)
-│   ├── TeamViewModel
-│   ├── AthleteViewModel
-│   ├── SkillViewModel
-│   ├── RoutineViewModel
-│   ├── StuntGroupViewModel
-│   └── PracticeSessionViewModel
+│   ├── All ViewModels inherit from this
+│   └── Common functionality and patterns
 ```
+
+## AppStateManager - Central ViewModel Coordinator
+
+### **AppStateManager**
+**Purpose**: Centralized state management and ViewModel coordination
+**Pattern**: Singleton with @MainActor
+**Key Properties**:
+- `@Published var selectedTeam: Team?` - Current team selection
+- `@Published var isLoading: Bool` - Global loading state
+- `@Published var errorMessage: String?` - Global error state
+- `@Published var athleteViewModel: AthleteViewModel!` - Athlete management
+- `@Published var skillViewModel: SkillViewModel!` - Skill management
+- `@Published var routineViewModel: RoutineViewModel!` - Routine management
+- `@Published var stuntGroupViewModel: StuntGroupViewModel!` - Stunt group management
+- `@Published var practiceSessionViewModel: PracticeSessionViewModel!` - Practice tracking
+
+**Key Methods**:
+- `switchTeam(_ team: Team)` - Switch to different team
+- `clearSelection()` - Clear team selection
+- `refreshAll()` - Refresh all ViewModels
+- `dismissError()` - Clear error state
+
+**State Management**:
+- Centralized ViewModel lifecycle management
+- Unified error handling across all ViewModels
+- Team selection and navigation state
+- Reactive bindings for UI updates
 
 ## Base ViewModel Infrastructure
 
@@ -196,9 +228,9 @@ func getAthletes(for team: Team) -> [Athlete] // Cached data access
 - **Implementation**: Service injection in initializer
 
 ### 3. **Cross-ViewModel Communication**
-- **Pattern**: Shared services for cross-cutting concerns
-- **Example**: TeamSelectionService for team selection state
-- **Implementation**: Singleton services with @Published properties
+- **Pattern**: AppStateManager for centralized state
+- **Example**: AppStateManager for team selection and error states
+- **Implementation**: Centralized state management with @Published properties
 
 ### 4. **UI Communication**
 - **Pattern**: @Published properties for UI binding
