@@ -303,7 +303,7 @@ final class CoreDataServiceTests: XCTestCase {
         // When
         let count = try await service.countForTeam(
             entityName: "Athlete",
-            teamID: team1.objectID
+            team: team1
         )
         
         // Then
@@ -338,7 +338,7 @@ final class CoreDataServiceTests: XCTestCase {
         // When
         let count = try await service.countForRoutine(
             entityName: "Skill",
-            routineID: routine1.objectID
+            routine: routine1
         )
         
         // Then

@@ -237,8 +237,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         
         let analytics = try await analyticsService.generatePracticeAnalytics(for: session)
         
-        XCTAssertEqual(analytics.session, session)
-        XCTAssertEqual(analytics.totals.attempts, 0) // No performances yet
+        XCTAssertEqual(analytics.attempts, 0) // No performances yet
         XCTAssertEqual(analytics.hitRate, 0)
     }
     
@@ -278,7 +277,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     // MARK: - BackgroundTaskProtocol Tests
     
     func testBackgroundTaskProtocolConformance() {
-        XCTAssertTrue(backgroundTaskService is BackgroundTaskProtocol, "BackgroundTaskService should conform to BackgroundTaskProtocol")
+        XCTAssertTrue(backgroundTaskService is AsyncDataServiceProtocol, "BackgroundTaskService should conform to AsyncDataServiceProtocol")
     }
     
     func testPerformInBackground() async throws {

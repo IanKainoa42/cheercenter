@@ -13,87 +13,95 @@ class RoutineScoringEngine: ObservableObject {
     @Published var pyramidSkills: [String] = []
     @Published var isInitialized = false
     
-    private let context: NSManagedObjectContext
     private var skillClassifier: SkillClassifier?
+    private var pendingScoringRequests: [Team] = []
+    private let jumpSkillKeywords: [String] = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "FRONT", "SIDE", "SWITCH", "DOUBLE", "TRIPLE"]
     
-    // Cached skill sets for performance
-    private var standingTumblingSkillNames: Set<String> = []
-    private var runningTumblingSkillNames: Set<String> = []
-    private var stuntSkillNames: Set<String> = []
-    private var tossSkillNames: Set<String> = []
-    private var jumpSkillKeywords: [String] = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "FRONT", "SIDE", "SWITCH", "DOUBLE", "TRIPLE"]
-    
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
-        self.context = context
-        
+    init() {
         // Load skills asynchronously to avoid blocking app startup
         loadSkillsAsync()
     }
     
     private func loadSkillsAsync() {
-        OfficialSkillsData.shared.getAllSkills { [weak self] (allSkills: [OfficialSkill]) in
+        Task { [weak self] in
             guard let self = self else { return }
             
-            // Process skill categorization on background queue to avoid blocking main thread
-            DispatchQueue.global(qos: .utility).async {
-                let standingTumblingNames = Set(allSkills
-                    .filter { $0.category == "Standing Tumbling" }
-                    .map { $0.name.uppercased() })
+            do {
+                let allSkills = try await OfficialSkillsData.shared.getAllSkills()
                 
-                let runningTumblingNames = Set(allSkills
-                    .filter { $0.category == "Running Tumbling" }
-                    .map { $0.name.uppercased() })
-                
-                let stuntCategories = [
-                    "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
-                    "Stunts - Combination/Other", "Stunts - Dismount"
-                ]
-                let stuntNames = Set(allSkills
-                    .filter { stuntCategories.contains($0.category) }
-                    .map { $0.name.uppercased() })
-                
-                let tossNames = Set(allSkills
-                    .filter { $0.category == "Tosses" }
-                    .map { $0.name.uppercased() })
-                
-                DispatchQueue.main.async {
-                    self.standingTumblingSkillNames = standingTumblingNames
-                    self.runningTumblingSkillNames = runningTumblingNames
-                    self.stuntSkillNames = stuntNames
-                    self.tossSkillNames = tossNames
-                    self.isInitialized = true
+                // Process skill categorization on background queue to avoid blocking main thread
+                let categorizedSkills = await Task.detached(priority: .utility) {
+                    let standingTumblingNames = Set(allSkills
+                        .filter { $0.category == "Standing Tumbling" }
+                        .map { $0.name.uppercased() })
                     
-                    // Create skill classifier
+                    let runningTumblingNames = Set(allSkills
+                        .filter { $0.category == "Running Tumbling" }
+                        .map { $0.name.uppercased() })
+                    
+                    let stuntCategories = [
+                        "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
+                        "Stunts - Combination/Other", "Stunts - Dismount"
+                    ]
+                    let stuntNames = Set(allSkills
+                        .filter { stuntCategories.contains($0.category) }
+                        .map { $0.name.uppercased() })
+                    
+                    let tossNames = Set(allSkills
+                        .filter { $0.category == "Tosses" }
+                        .map { $0.name.uppercased() })
+                    
+                    return (standingTumblingNames, runningTumblingNames, stuntNames, tossNames)
+                }.value
+                
+                await MainActor.run {
+                    // Create skill classifier directly
                     self.skillClassifier = SkillClassifier(
-                        standingTumbling: standingTumblingNames,
-                        runningTumbling: runningTumblingNames,
-                        stunts: stuntNames,
-                        tosses: tossNames,
+                        standingTumbling: categorizedSkills.0,
+                        runningTumbling: categorizedSkills.1,
+                        stunts: categorizedSkills.2,
+                        tosses: categorizedSkills.3,
                         jumpKeywords: self.jumpSkillKeywords
                     )
+                    self.isInitialized = true
+                    
+                    // Process any pending scoring requests
+                    self.processPendingScoringRequests()
+                }
+            } catch {
+                await MainActor.run {
+                    print("Failed to load skills: \(error.localizedDescription)")
+                    self.isInitialized = true
                 }
             }
+        }
+    }
+    
+    private func processPendingScoringRequests() {
+        let requests = pendingScoringRequests
+        pendingScoringRequests.removeAll()
+        
+        for team in requests {
+            scoreRoutine(for: team)
         }
     }
     
     /// Score a complete routine - orchestrator that handles Core Data ↔ value-type conversion and UI publishing
     func scoreRoutine(for team: Team) {
         guard isInitialized, let classifier = skillClassifier else {
-            // If not initialized yet, wait for initialization and then score
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-                self?.scoreRoutine(for: team)
-            }
+            // Queue the scoring request for when initialization completes
+            pendingScoringRequests.append(team)
             return
         }
         
         guard team.routine != nil else {
             currentScore = nil
-            scoringGuidance = [ScoringGuidance(category: "General", message: "No routine found for this team", priority: .high)]
+            scoringGuidance = [CheerCenter.ScoringGuidance(category: "General", message: "No routine found for this team", priority: .high)]
             return
         }
         
         Task { [weak self] in
-            guard let self else { return }
+            guard let self = self else { return }
             
             // Snapshot inputs on the main actor to avoid capturing non-Sendable Core Data objects across concurrency domains
             let teamSize = team.athletes?.count ?? 0
@@ -103,84 +111,82 @@ class RoutineScoringEngine: ObservableObject {
             guard !routineSkills.isEmpty else {
                 await MainActor.run {
                     self.currentScore = nil
-                    self.scoringGuidance = [ScoringGuidance(category: "General", message: "No skills found in routine", priority: .high)]
+                    self.scoringGuidance = [CheerCenter.ScoringGuidance(category: "General", message: "No skills found in routine", priority: .high)]
                 }
                 return
             }
 
             // Transform Core Data objects into Sendable value representations before leaving the main actor
             let snapshots: [SkillSnapshot] = routineSkills.compactMap { skill in
-                // Safely access Core Data properties with nil checks
-                guard let name = skill.name, !name.isEmpty else { return nil }
-                let difficulty = skill.difficulty ?? ""
-                let sectionName = skill.sectionName ?? ""
-                var stuntGroupInstanceCount = 0
-                var stuntGroupHasMembers = false
-                
-                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                    // Count stunt group instances (1 group = 1 skill instance)
-                    stuntGroupInstanceCount = stuntGroups.count
-                    // Check if any stunt groups have members
-                    stuntGroupHasMembers = stuntGroups.contains { group in
-                        group.flyer != nil || group.spotter != nil || group.mainBase != nil || group.sideBase != nil || group.frontSpot != nil
-                    }
-                }
-                let athleteCount = skill.athletes?.count ?? 0
-                return SkillSnapshot(
-                    name: name,
-                    difficulty: difficulty,
-                    sectionName: sectionName,
-                    stuntGroupHasMembers: stuntGroupHasMembers,
-                    stuntGroupCount: stuntGroupInstanceCount,
-                    athleteCount: athleteCount
-                )
+                self.createSkillSnapshot(from: skill)
             }
 
             // Create team snapshot
             let teamSnapshot = TeamSnapshot(size: teamSize, skills: snapshots)
 
             // Compute off the main actor using a detached task with Sendable inputs
-            let (routineScore, guidance, pyramidSkillNames): (RoutineScore, [ScoringGuidance], [String]) = await Task.detached(priority: .userInitiated) { [teamSnapshot, classifier] in
+            let scoringResult: (RoutineScore, [ScoringGuidance], [String]) = await Task.detached(priority: .userInitiated) { [teamSnapshot, classifier] in
                 // Use pure calculation functions
-                let score = calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
-                let guidance = generateScoringGuidance(
+                let score = CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+                let guidance = CheerCenter.generateScoringGuidance(
                     standingScore: score.standingTumbling,
                     runningScore: score.runningTumbling,
                     stuntsScore: score.stunts,
                     teamSize: teamSnapshot.size
                 )
-                let pyramidSkills = extractPyramidSkills(teamSnapshot: teamSnapshot, classifier: classifier)
+                let pyramidSkills = CheerCenter.extractPyramidSkills(teamSnapshot: teamSnapshot, classifier: classifier)
                 
                 return (score, guidance, pyramidSkills)
             }.value
 
             // Update UI on the main actor
-            self.currentScore = routineScore
-            self.scoringGuidance = guidance
-            self.pyramidSkills = pyramidSkillNames
+            self.currentScore = scoringResult.0
+            self.scoringGuidance = scoringResult.1
+            self.pyramidSkills = scoringResult.2
         }
     }
-}
-
-// MARK: - Coaching Guidance
-
-struct ScoringGuidance: Identifiable {
-    let id = UUID()
-    let category: String
-    let message: String
-    let priority: Priority
     
-    enum Priority: String, CaseIterable {
-        case high = "High"
-        case medium = "Medium"
-        case low = "Low"
-        
-        var color: String {
-            switch self {
-            case .high: return "red"
-            case .medium: return "orange"
-            case .low: return "green"
-            }
+    // MARK: - Helper Methods
+    
+    /// Create a SkillSnapshot from a Core Data Skill object with proper error handling
+    private func createSkillSnapshot(from skill: Skill) -> SkillSnapshot? {
+        // Safely access Core Data properties with nil checks
+        guard let name = skill.name, !name.isEmpty else { 
+            print("Warning: Skill with empty name found")
+            return nil 
         }
+        
+        let difficulty = skill.difficulty ?? ""
+        let sectionName = skill.sectionName ?? ""
+        let athleteCount = skill.athletes?.count ?? 0
+        
+        // Process stunt groups with error handling
+        let (_, stuntGroupHasMembers) = processStuntGroups(skill.stuntGroups)
+        
+        return SkillSnapshot(
+            name: name,
+            difficulty: difficulty,
+            sectionName: sectionName,
+            stuntGroupHasMembers: stuntGroupHasMembers,
+            athleteCount: athleteCount
+        )
+    }
+    
+    /// Process stunt groups and extract count and member information
+    private func processStuntGroups(_ stuntGroups: NSSet?) -> (count: Int, hasMembers: Bool) {
+        guard let stuntGroups = stuntGroups as? Set<StuntGroup> else {
+            return (0, false)
+        }
+        
+        // Count stunt group instances (1 group = 1 skill instance)
+        let count = stuntGroups.count
+        
+        // Check if any stunt groups have members
+        let hasMembers = stuntGroups.contains { group in
+            group.flyer != nil || group.spotter != nil || group.mainBase != nil || 
+            group.sideBase != nil || group.frontSpot != nil
+        }
+        
+        return (count, hasMembers)
     }
 }

@@ -36,7 +36,7 @@ struct PositionWarningView: View {
     
     /// Validates that an athlete object is safe to use
     private func isValidAthlete(_ athlete: Athlete) -> Bool {
-        return CoreDataSafetyUtils.isValidObject(athlete)
+        return ValidationUtils.isValidAthlete(athlete)
     }
     
     

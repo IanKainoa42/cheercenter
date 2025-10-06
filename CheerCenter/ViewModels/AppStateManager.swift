@@ -21,11 +21,11 @@ class AppStateManager: ObservableObject {
     @Published var backgroundTaskRunner = BackgroundTaskRunner.shared
     
     // MARK: - ViewModels
-    @Published var athleteViewModel = AthleteViewModel()
-    @Published var skillViewModel = SkillViewModel()
-    @Published var routineViewModel = RoutineViewModel()
-    @Published var stuntGroupViewModel = StuntGroupViewModel()
-    @Published var practiceSessionViewModel = PracticeSessionViewModel()
+    @Published private(set) var athleteViewModel: AthleteViewModel!
+    @Published private(set) var skillViewModel: SkillViewModel!
+    @Published private(set) var routineViewModel: RoutineViewModel!
+    @Published private(set) var stuntGroupViewModel: StuntGroupViewModel!
+    @Published private(set) var practiceSessionViewModel: PracticeSessionViewModel!
     
     // MARK: - UI State
     @Published var isLoading = false
@@ -39,7 +39,18 @@ class AppStateManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     
     private init() {
+        // Initialize ViewModels
+        athleteViewModel = AthleteViewModel()
+        skillViewModel = SkillViewModel()
+        routineViewModel = RoutineViewModel()
+        stuntGroupViewModel = StuntGroupViewModel()
+        practiceSessionViewModel = PracticeSessionViewModel()
+        
         setupBindings()
+    }
+    
+    deinit {
+        cancellables.removeAll()
     }
     
     // MARK: - Setup

@@ -1,5 +1,6 @@
 import Foundation
 import CoreData
+import XCTest
 @testable import CheerCenter
 
 // MARK: - Mock Data Factory
@@ -244,7 +245,7 @@ class MockDataFactory {
         name: String = "Test Category",
         displayOrder: Int16 = 0,
         isMainCategory: Bool = true
-    ) -> Category {
+    ) -> CheerCenter.Category {
         let category = Category(context: context)
         category.id = UUID()
         category.name = name

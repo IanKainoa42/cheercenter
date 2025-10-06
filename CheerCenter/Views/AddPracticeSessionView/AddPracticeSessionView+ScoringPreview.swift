@@ -69,7 +69,7 @@ struct AddPracticeSessionViewScoringPreview: View {
         pyramid: .init(difficulty: 2.0, degreeOfDifficulty: 0.3, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
     )
     let guide = [ScoringGuidance(category: "Standing Tumbling", message: "Increase level passes to MOST", priority: .high)]
-    return AddPracticeSessionViewScoringPreview(score: sample, guidance: guide)
+    AddPracticeSessionViewScoringPreview(score: sample, guidance: guide)
         .padding()
 }
 

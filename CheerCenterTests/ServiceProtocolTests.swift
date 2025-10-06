@@ -53,7 +53,7 @@ final class ServiceProtocolTests: XCTestCase {
         
         // After rollback, the team should no longer exist
         let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", teamId as CVarArg)
+        request.predicate = NSPredicate(format: "id == %@", teamId as! CVarArg)
         let results = try context.fetch(request)
         XCTAssertTrue(results.isEmpty, "Team should not exist after rollback")
     }

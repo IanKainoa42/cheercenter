@@ -219,7 +219,6 @@ class ScoringService: ScoringServiceProtocol {
                 difficulty: difficulty,
                 sectionName: sectionName,
                 stuntGroupHasMembers: stuntGroupHasMembers,
-                stuntGroupCount: stuntGroupCount,
                 athleteCount: athleteCount
             )
         }

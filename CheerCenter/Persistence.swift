@@ -107,72 +107,91 @@ struct PersistenceController {
         // Use a timeout to prevent Core Data from hanging indefinitely
         let timeout: TimeInterval = 5.0 // 5 second timeout
         
-        DispatchQueue.global(qos: .userInitiated).async {
-            let semaphore = DispatchSemaphore(value: 0)
-            var completed = false
-            
-            DispatchQueue.global(qos: .userInitiated).async {
-                self.loadPersistentStoreWithErrorHandling()
-                completed = true
-                semaphore.signal()
-            }
-            
-            // Wait for completion or timeout
-            let result = semaphore.wait(timeout: .now() + timeout)
-            
-            if result == .timedOut && !completed {
+        Task {
+            do {
+                // Use Task.withTimeout for cleaner async timeout handling
+                try await withThrowingTaskGroup(of: Void.self) { group in
+                    group.addTask {
+                        self.loadPersistentStoreWithErrorHandling()
+                    }
+                    
+                    group.addTask {
+                        try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                        throw TimeoutError()
+                    }
+                    
+                    // Wait for either completion or timeout
+                    try await group.next()
+                    group.cancelAll()
+                }
+            } catch is TimeoutError {
                 print("⚠️ Core Data loading timed out, using fallback")
-                DispatchQueue.main.async {
+                await MainActor.run {
+                    self.fallbackToInMemoryStore()
+                }
+            } catch {
+                print("⚠️ Core Data loading failed: \(error.localizedDescription)")
+                await MainActor.run {
                     self.fallbackToInMemoryStore()
                 }
             }
             
             // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.0) {
+            try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second delay
+            await Task.detached(priority: .utility) {
                 Self.createPresetDataIfNeeded(in: self.container)
-            }
+            }.value
         }
     }
     
-    private func loadPersistentStoreWithErrorHandling() {
-        container.loadPersistentStores { (storeDescription, error) in
-            if let error = error as NSError? {
-                // Core Data error: \(error), \(error.userInfo)
-                
-                // Check if this is a migration error
-                if error.code == 134110 { // Migration error
-                    // Migration error detected! Attempting to recover by resetting database
-                    // Delete the database files and try again
-                    if self.resetDatabaseFiles(storeDescription: storeDescription) {
-                        // Database files reset successfully. Reloading
-                        // Try loading again after reset
-                        self.container.loadPersistentStores { (newStoreDescription, newError) in
-                            if let newError = newError {
-                                // Failed to recreate database after reset: \(newError)
-                                NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
-                                    "reason": "migration_recovery_failed",
-                                    "error": newError.localizedDescription
-                                ])
-                                self.fallbackToInMemoryStore()
-                            } else {
-                                print("✅ Successfully recreated Core Data database!")
+    private struct TimeoutError: Error {}
+    
+    private func loadPersistentStoreWithErrorHandling() async {
+        await withCheckedContinuation { continuation in
+            container.loadPersistentStores { (storeDescription, error) in
+                if let error = error as NSError? {
+                    // Core Data error: \(error), \(error.userInfo)
+                    
+                    // Check if this is a migration error
+                    if error.code == 134110 { // Migration error
+                        // Migration error detected! Attempting to recover by resetting database
+                        // Delete the database files and try again
+                        if self.resetDatabaseFiles(storeDescription: storeDescription) {
+                            // Database files reset successfully. Reloading
+                            // Try loading again after reset
+                            self.container.loadPersistentStores { (newStoreDescription, newError) in
+                                if let newError = newError {
+                                    // Failed to recreate database after reset: \(newError)
+                                    NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
+                                        "reason": "migration_recovery_failed",
+                                        "error": newError.localizedDescription
+                                    ])
+                                    self.fallbackToInMemoryStore()
+                                } else {
+                                    print("✅ Successfully recreated Core Data database!")
+                                }
+                                continuation.resume()
                             }
+                        } else {
+                            NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
+                                "reason": "reset_failed",
+                                "error": "Could not reset database files for migration recovery"
+                            ])
+                            self.fallbackToInMemoryStore()
+                            continuation.resume()
                         }
                     } else {
+                        // For other errors, still fatal error in development
+                        // Fatal Core Data error: \(error)
                         NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
-                            "reason": "reset_failed",
-                            "error": "Could not reset database files for migration recovery"
+                            "reason": "load_failed",
+                            "error": error.localizedDescription
                         ])
                         self.fallbackToInMemoryStore()
+                        continuation.resume()
                     }
                 } else {
-                    // For other errors, still fatal error in development
-                    // Fatal Core Data error: \(error)
-                    NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
-                        "reason": "load_failed",
-                        "error": error.localizedDescription
-                    ])
-                    self.fallbackToInMemoryStore()
+                    continuation.resume()
                 }
             }
         }

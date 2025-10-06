@@ -6,8 +6,8 @@ import CoreData
 final class TeamWorkflowIntegrationTests: XCTestCase {
     var context: NSManagedObjectContext!
     var mockFactory: MockDataFactory!
-    var teamDataService: TeamDataService!
-    var skillManagementService: SkillManagementService!
+    var teamService: TeamService!
+    var skillService: SkillService!
     var athleteAnalyticsService: AthleteAnalyticsService!
     
     override func setUpWithError() throws {
@@ -27,8 +27,8 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         context = container.viewContext
         mockFactory = MockDataFactory(context: context)
-        teamDataService = TeamDataService(context: context)
-        skillManagementService = SkillManagementService(context: context)
+        teamService = TeamService(context: context)
+        skillService = SkillService(context: context)
         athleteAnalyticsService = AthleteAnalyticsService(context: context)
     }
     
@@ -36,8 +36,8 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         mockFactory.cleanupAllData()
         context = nil
         mockFactory = nil
-        teamDataService = nil
-        skillManagementService = nil
+        teamService = nil
+        skillService = nil
         athleteAnalyticsService = nil
         try super.tearDownWithError()
     }
@@ -51,7 +51,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         let athleteNames = ["Sarah", "Emma", "Jessica", "Maya", "Olivia"]
         
         // When: Creating a complete team
-        let team = try await teamDataService.createTeam(
+        let team = try teamService.createTeam(
             name: teamName,
             level: teamLevel,
             division: "Senior"
@@ -59,20 +59,20 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Add athletes
         for athleteName in athleteNames {
-            _ = try await teamDataService.addAthlete(to: team, name: athleteName)
+            _ = try teamService.addAthlete(to: team, name: athleteName)
         }
         
         // Create routine
-        let routine = try await skillManagementService.createRoutine(for: team)
+        let routine = mockFactory.createRoutine(team: team)
         
         // Add sections
-        let stuntSection = try await skillManagementService.createSection(
+        let stuntSection = mockFactory.createSection(
             name: "Stunts",
             order: 0,
             routine: routine
         )
         
-        let tumblingSection = try await skillManagementService.createSection(
+        let tumblingSection = mockFactory.createSection(
             name: "Tumbling",
             order: 1,
             routine: routine
@@ -83,20 +83,18 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         let tumblingSkills = ["Back Handspring", "Round Off", "Cartwheel"]
         
         for skillName in stuntSkills {
-            _ = try await skillManagementService.createSkill(
+            _ = try skillService.createSkill(
                 name: skillName,
                 difficulty: "Level Appropriate",
-                sectionName: "Stunts",
-                routine: routine
+                sectionName: "Stunts"
             )
         }
         
         for skillName in tumblingSkills {
-            _ = try await skillManagementService.createSkill(
+            _ = try skillService.createSkill(
                 name: skillName,
                 difficulty: "Level Appropriate",
-                sectionName: "Tumbling",
-                routine: routine
+                sectionName: "Tumbling"
             )
         }
         
@@ -218,7 +216,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         let team = mockFactory.createCompleteTeam(name: "Analytics Test Team")
         
         // Add multiple practice sessions with varied performance data
-        let sessions = mockFactory.createPerformanceData(
+        _ = mockFactory.createPerformanceData(
             for: team,
             sessionCount: 5,
             performancesPerSession: 8
@@ -325,7 +323,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         )
         
         // Add many practice sessions
-        let sessions = mockFactory.createPerformanceData(
+        _ = mockFactory.createPerformanceData(
             for: team,
             sessionCount: 20,
             performancesPerSession: 50
@@ -367,7 +365,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Test creating team with invalid data
         do {
-            _ = try await teamDataService.createTeam(name: "", level: -1)
+            _ = try teamService.createTeam(name: "", level: -1, division: nil)
             XCTFail("Should have thrown error for invalid team data")
         } catch {
             // Expected error
@@ -380,7 +378,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             team.id = UUID()
             team.name = "Test Team"
             
-            _ = try await teamDataService.addAthlete(to: team, name: "")
+            _ = try teamService.addAthlete(to: team, name: "")
             XCTFail("Should have thrown error for invalid athlete data")
         } catch {
             // Expected error
@@ -389,11 +387,10 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Test creating skill without routine
         do {
-            _ = try await skillManagementService.createSkill(
+            _ = try skillService.createSkill(
                 name: "",
                 difficulty: "Invalid",
-                sectionName: nil,
-                routine: nil
+                sectionName: nil
             )
             XCTFail("Should have thrown error for invalid skill data")
         } catch {
