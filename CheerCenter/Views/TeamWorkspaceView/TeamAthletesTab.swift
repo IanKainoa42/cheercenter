@@ -55,7 +55,10 @@ struct TeamAthletesTab: View {
                     }
                 }
             }
-            .sheet(isPresented: $appState.athleteViewModel.showingAddAthlete) {
+            .sheet(isPresented: Binding(
+                get: { appState.athleteViewModel.showingAddAthlete },
+                set: { appState.athleteViewModel.showingAddAthlete = $0 }
+            )) {
                 AddAthleteView(team: team)
                     .environmentObject(appState.athleteViewModel)
             }

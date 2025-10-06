@@ -112,7 +112,7 @@ struct PersistenceController {
                 // Use Task.withTimeout for cleaner async timeout handling
                 try await withThrowingTaskGroup(of: Void.self) { group in
                     group.addTask {
-                        self.loadPersistentStoreWithErrorHandling()
+                        await self.loadPersistentStoreWithErrorHandling()
                     }
                     
                     group.addTask {

@@ -82,7 +82,11 @@ public class OfficialSkillsData {
         }
         // Fallback: search all markdown resources in bundle
         if contents == nil, let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) {
-            if let match = urls.first(where: { $0.lastPathComponent.lowercased() == "\(name.lowercased()).md" }) {
+            let lowercaseName = name.lowercased()
+            if let match = urls.first(where: { (url: URL) in
+                let component = url.lastPathComponent.lowercased()
+                return component == "\(lowercaseName).md"
+            }) {
                 contents = try? String(contentsOf: match, encoding: .utf8)
             }
         }

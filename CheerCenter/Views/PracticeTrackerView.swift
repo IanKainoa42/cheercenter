@@ -130,7 +130,10 @@ struct PracticeTrackerView: View {
                     }
                 }
             }
-            .fullScreenCover(isPresented: $appState.practiceSessionViewModel.showingAddSession) {
+            .fullScreenCover(isPresented: Binding(
+                get: { appState.practiceSessionViewModel.showingAddSession },
+                set: { appState.practiceSessionViewModel.showingAddSession = $0 }
+            )) {
                 AddPracticeSessionView(team: team)
                     .environmentObject(appState.practiceSessionViewModel)
             }
