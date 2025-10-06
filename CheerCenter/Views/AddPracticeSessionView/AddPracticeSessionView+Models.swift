@@ -1,0 +1,76 @@
+import SwiftUI
+import CoreData
+
+// MARK: - Supporting Models
+
+/// Represents the performance data for a skill during a practice session
+struct SkillPerformanceData: Identifiable {
+    let id = UUID()
+    let skill: Skill
+    var athlete: Athlete?
+    var status: PerformanceStatus
+    var notes: String
+    var deduction: Double
+    
+    init(skill: Skill, athlete: Athlete? = nil, status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = "") {
+        self.skill = skill
+        self.athlete = athlete
+        self.status = status
+        self.deduction = deduction
+        self.notes = notes
+    }
+}
+
+/// Represents the attendance status of an athlete for a practice session
+enum AttendanceStatus: String, CaseIterable, Identifiable {
+    case present = "Present"
+    case missing = "Missing"
+    case injured = "Injured"
+
+    var id: String { rawValue }
+
+    var isAvailableForAttempt: Bool {
+        switch self {
+        case .present:
+            return true
+        case .missing, .injured:
+            return false
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .present:
+            return .green
+        case .missing:
+            return .orange
+        case .injured:
+            return .red
+        }
+    }
+}
+
+/// Represents a mistake reported during a practice session
+struct MistakeReport: Identifiable {
+    let id = UUID()
+    let skill: Skill
+    let mistakeType: PerformanceStatus
+    let athlete: Athlete?
+    let deduction: Double
+    let timestamp: Date
+    
+    init(skill: Skill, mistakeType: PerformanceStatus, athlete: Athlete?) {
+        self.skill = skill
+        self.mistakeType = mistakeType
+        self.athlete = athlete
+        self.deduction = mistakeType.recommendedDeduction
+        self.timestamp = Date()
+    }
+}
+
+// MARK: - Preview
+
+#Preview("Models Compile Check") {
+    Text("Models OK")
+}
+

@@ -13,6 +13,7 @@ struct SkillInspectorPanel: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAssignment = false
+    @State private var showingFullEdit = false
     
     var body: some View {
         NavigationStack {
@@ -38,6 +39,12 @@ struct SkillInspectorPanel: View {
                         dismiss()
                     }
                 }
+            }
+        }
+        .sheet(isPresented: $showingFullEdit) {
+            if let skill = selectedSkill {
+                EditSkillView(skill: skill)
+                    .environmentObject(skillViewModel)
             }
         }
     }
@@ -240,6 +247,20 @@ struct SkillInspectorPanel: View {
             
             // Additional actions could go here
             HStack(spacing: 12) {
+                Button(action: {
+                    showingFullEdit = true
+                }) {
+                    HStack {
+                        Image(systemName: "pencil.circle")
+                        Text("Full Edit")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.green)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                }
+                
                 Button(action: {
                     // Move to different section
                 }) {

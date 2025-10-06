@@ -38,6 +38,9 @@ struct AppColors {
     /// Info color - used for informational messages
     static let info = Color.blue
     
+    /// Gold color - used for premium highlights (e.g., MVP)
+    static let gold = Color(red: 1.0, green: 0.84, blue: 0.0)
+    
     // MARK: - Background Colors
     
     /// Primary background color
@@ -87,5 +90,5 @@ struct AppColors {
         } else {
             return fallback
         }
-}
+    }
 }

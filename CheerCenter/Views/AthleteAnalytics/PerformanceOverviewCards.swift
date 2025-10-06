@@ -1,3 +1,10 @@
+//
+//  PerformanceOverviewCards.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import SwiftUI
 
 struct PerformanceOverviewCards: View {
@@ -5,10 +12,30 @@ struct PerformanceOverviewCards: View {
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 16) {
-            PerformanceCard(title: "Total Skills", value: "\(profile.workload.totalSkills)", subtitle: "Skills assigned in routine", color: .blue)
-            PerformanceCard(title: "Points Contributed", value: String(format: "%.1f", profile.performanceStats.pointsContributed), subtitle: "Estimated team points", color: .green)
-            PerformanceCard(title: "Major Faults", value: "\(profile.performanceStats.majorFaults)", subtitle: "Critical errors to address", color: .red)
-            PerformanceCard(title: "Recent Form", value: profile.trendsData.recentForm.rawValue, subtitle: "Current performance level", color: profile.trendsData.recentForm.color)
+            PerformanceCard(
+                title: "Total Skills",
+                value: "\(profile.workload.totalSkills)",
+                subtitle: "Skills assigned in routine",
+                color: .blue
+            )
+            PerformanceCard(
+                title: "Points Contributed",
+                value: String(format: "%.1f", profile.performanceStats.pointsContributed),
+                subtitle: "Estimated team points",
+                color: .green
+            )
+            PerformanceCard(
+                title: "Major Faults",
+                value: "\(profile.performanceStats.majorFaults)",
+                subtitle: "Critical errors to address",
+                color: .red
+            )
+            PerformanceCard(
+                title: "Recent Form",
+                value: profile.trendsData.recentForm.rawValue,
+                subtitle: "Current performance level",
+                color: profile.trendsData.recentForm.color
+            )
         }
     }
 }

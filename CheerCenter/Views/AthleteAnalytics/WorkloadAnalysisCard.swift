@@ -1,3 +1,10 @@
+//
+//  WorkloadAnalysisCard.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import SwiftUI
 
 struct WorkloadAnalysisCard: View {
@@ -66,10 +73,14 @@ struct WorkloadAnalysisCard: View {
 
     private func intensityColor(_ intensity: Double) -> Color {
         switch intensity {
-        case 0.8...: return .red
-        case 0.6..<0.8: return .orange
-        case 0.4..<0.6: return .yellow
-        default: return .green
+        case 0.8...:
+            return .red
+        case 0.6..<0.8:
+            return .orange
+        case 0.4..<0.6:
+            return .yellow
+        default:
+            return .green
         }
     }
 }

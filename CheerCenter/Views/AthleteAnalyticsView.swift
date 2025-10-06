@@ -1,5 +1,12 @@
-import SwiftUI
+//
+//  AthleteAnalyticsView.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import CoreData
+import SwiftUI
 
 struct AthleteAnalyticsView: View {
     let athlete: Athlete
@@ -88,49 +95,6 @@ struct AthleteAnalyticsView: View {
         performanceProfile = await analyticsEngine.generatePerformanceProfile(for: athlete)
         isLoading = false
     }
-    
-    private func ratingColor(_ rating: Double) -> Color {
-        switch rating {
-        case 80...: return .green
-        case 60..<80: return .blue
-        case 40..<60: return .orange
-        default: return .red
-        }
-    }
-    
-    private func gradeColor(_ grade: String) -> Color {
-        switch grade.prefix(1) {
-        case "A": return .green
-        case "B": return .blue
-        case "C": return .orange
-        case "D": return .red
-        default: return .purple
-        }
-    }
-    
-    private func intensityColor(_ intensity: Double) -> Color {
-        switch intensity {
-        case 0.8...: return .red
-        case 0.6..<0.8: return .orange
-        case 0.4..<0.6: return .yellow
-        default: return .green
-        }
-    }
-    
-    private func hitRateColor(_ hitRate: Double) -> Color {
-        switch hitRate {
-        case 0.8...: return .green
-        case 0.6..<0.8: return .blue
-        case 0.4..<0.6: return .orange
-        default: return .red
-        }
-    }
-}
-
-// MARK: - Extensions
-
-extension Color {
-    static let gold = Color(red: 1.0, green: 0.84, blue: 0.0)
 }
 
 // MARK: - Preview

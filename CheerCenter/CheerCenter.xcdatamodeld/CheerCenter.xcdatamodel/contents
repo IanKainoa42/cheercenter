@@ -54,7 +54,7 @@
         <attribute name="isSequence" optional="NO" attributeType="Boolean" defaultValue="NO" usesScalarValueType="YES"/>
         <attribute name="sequenceSkills" optional="YES" attributeType="String"/>
         <attribute name="sectionName" optional="YES" attributeType="String"/>
-        <attribute name="sectionOrder" optional="NO" attributeType="Integer 16" defaultValue="0" usesScalarValueType="YES"/>
+        <attribute name="sectionOrder" optional="NO" attributeType="Integer 16" defaultValue="1" usesScalarValueType="YES"/>
         <attribute name="sectionType" optional="YES" attributeType="String"/>
         <attribute name="isSpecialized" optional="NO" attributeType="Boolean" defaultValue="NO" usesScalarValueType="YES"/>
         <attribute name="attemptCount" optional="NO" attributeType="Integer 16" defaultValueString="1" usesScalarValueType="YES"/>

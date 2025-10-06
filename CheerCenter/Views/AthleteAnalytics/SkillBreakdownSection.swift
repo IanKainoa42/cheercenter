@@ -1,3 +1,10 @@
+//
+//  SkillBreakdownSection.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import SwiftUI
 
 struct SkillBreakdownSection: View {

@@ -517,7 +517,7 @@ class SkillViewModel: BaseViewModelImpl {
     // MARK: - Data Validation and Integrity
     
     /// Posts a notification when skill assignments change
-    private func notifyAssignmentChange() {
+    func notifyAssignmentChange() {
         NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
     }
     

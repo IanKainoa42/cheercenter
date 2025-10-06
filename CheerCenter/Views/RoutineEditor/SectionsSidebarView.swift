@@ -16,27 +16,13 @@ struct SectionsSidebarView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Header
-            HStack {
-                Text("Sections")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                
-                Spacer()
-                
-                Button(action: addNewSection) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(.accentColor)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding()
+            SectionsSidebarHeader(onAdd: addNewSection)
             
             Divider()
             
             // Sections list
             if sectionOrder.isEmpty {
-                emptyStateView
+                SectionsSidebarEmptyState(onAddFirstSection: addNewSection)
             } else {
                 List {
                     ForEach(sectionOrder, id: \.self) { sectionNumber in
@@ -81,39 +67,16 @@ struct SectionsSidebarView: View {
         }
     }
     
-    private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "rectangle.stack")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary.opacity(0.7))
-            
-            Text("No Sections")
-                .font(.headline)
-                .foregroundColor(.secondary)
-            
-            Text("Add sections to organize your routine")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-            
-            Button("Add First Section") {
-                addNewSection()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-        }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    
     private func addNewSection() {
-        let newSectionNumber = Int16((sectionOrder.max() ?? -1) + 1)
+        let newSectionNumber = Int16((sectionOrder.max() ?? 0) + 1)
         
         // Create a placeholder skill to establish the section
         let placeholderSkill = Skill(context: viewContext)
         placeholderSkill.id = UUID()
         placeholderSkill.name = "New Skill"
         placeholderSkill.difficulty = "Level Appropriate"
+        placeholderSkill.isSequence = false
+        placeholderSkill.isSpecialized = false
         placeholderSkill.sectionOrder = newSectionNumber
         placeholderSkill.routine = routine
         
@@ -134,7 +97,7 @@ struct SectionsSidebarView: View {
         for (index, sectionNumber) in updatedSections.enumerated() {
             let skills = groupedSkills[sectionNumber] ?? []
             for skill in skills {
-                skill.sectionOrder = Int16(index)
+                skill.sectionOrder = Int16(index + 1)
             }
         }
         
@@ -158,11 +121,11 @@ struct SectionsSidebarView: View {
         // Get sorted section numbers
         let sortedSections = currentGroupedSkills.keys.sorted()
         
-        // Renumber sections sequentially starting from 0
+        // Renumber sections sequentially starting from 1
         for (newIndex, oldSectionNumber) in sortedSections.enumerated() {
             let skills = currentGroupedSkills[oldSectionNumber] ?? []
             for skill in skills {
-                skill.sectionOrder = Int16(newIndex)
+                skill.sectionOrder = Int16(newIndex + 1)
             }
         }
         
@@ -179,7 +142,7 @@ struct SectionsSidebarView: View {
         
         // Move skills to first section if there are other sections
         if sectionOrder.count > 1 {
-            let firstSection = sectionOrder.first { $0 != sectionNumber } ?? 0
+            let firstSection = sectionOrder.first { $0 != sectionNumber } ?? 1
             for skill in skills {
                 skill.sectionOrder = firstSection
             }
@@ -193,8 +156,8 @@ struct SectionsSidebarView: View {
         do {
             try viewContext.save()
             
-            // Renumber all sections to be sequential (0, 1, 2, 3...)
-            renumberAllSections()
+        // Renumber all sections to be sequential (1, 2, 3...)
+        renumberAllSections()
             
             // Clear selection if we deleted the selected section
             if selectedSection == sectionNumber {
@@ -208,104 +171,4 @@ struct SectionsSidebarView: View {
     }
 }
 
-// MARK: - Section Row View
-
-private struct SectionRowView: View {
-    let sectionNumber: Int16
-    let skills: [Skill]
-    let isSelected: Bool
-    let onTap: () -> Void
-    let onDelete: () -> Void
-    
-    private var assignedSkillsCount: Int {
-        skills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count
-    }
-    
-    private var skillInstancesCount: Int {
-        // Calculate total skill instances across all skills in this section
-        skills.reduce(0) { total, skill in
-            if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-                // For stunt/toss skills: count stunt groups
-                if skill.attemptCount > 1 {
-                    return total + skillViewModel.getAssignedAttemptsCount(skill)
-                } else {
-                    return total + (skill.stuntGroups?.count ?? 0)
-                }
-            } else {
-                // For individual skills: count athletes
-                return total + (skill.athletes?.count ?? 0)
-            }
-        }
-    }
-    
-    @EnvironmentObject private var skillViewModel: SkillViewModel
-    
-    var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 12) {
-                // Section number indicator
-                VStack {
-                    Text("\(sectionNumber)")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundColor(isSelected ? .white : .accentColor)
-                }
-                .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(isSelected ? Color.accentColor : Color.accentColor.opacity(0.1))
-                )
-                
-                // Section info
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Section \(sectionNumber)")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                        .foregroundColor(isSelected ? .white : .primary)
-                    
-                    HStack(spacing: 8) {
-                        Label("\(skills.count)", systemImage: "star.fill")
-                            .font(.caption)
-                            .foregroundColor(isSelected ? .white.opacity(0.8) : .secondary)
-                        
-                        Label("\(assignedSkillsCount)", systemImage: "person.fill")
-                            .font(.caption)
-                            .foregroundColor(
-                                assignedSkillsCount == skills.count && skills.count > 0 
-                                    ? (isSelected ? .green : .green) 
-                                    : (isSelected ? .orange : .orange)
-                            )
-                        
-                        if skillInstancesCount > 0 {
-                            Label("\(skillInstancesCount)", systemImage: "person.2.fill")
-                                .font(.caption)
-                                .foregroundColor(isSelected ? .white.opacity(0.8) : .blue)
-                        }
-                    }
-                }
-                
-                Spacer()
-                
-                // Delete button
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundColor(.red)
-                }
-                .buttonStyle(.plain)
-                .opacity(isSelected ? 0.7 : 1.0)
-            }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? Color.accentColor : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.2), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-}
+// MARK: - Subviews moved to separate files under Views/RoutineEditor/SectionsSidebarView/

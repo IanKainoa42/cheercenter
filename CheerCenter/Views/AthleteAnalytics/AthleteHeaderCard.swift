@@ -1,3 +1,10 @@
+//
+//  AthleteHeaderCard.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import SwiftUI
 
 struct AthleteHeaderCard: View {
@@ -50,10 +57,26 @@ struct AthleteHeaderCard: View {
             
             // Key Stats Row
             HStack(spacing: 20) {
-                StatItem(title: "Hit Rate", value: "\(Int(profile.performanceStats.overallHitRate * 100))%", color: .green)
-                StatItem(title: "Attempts", value: "\(profile.performanceStats.totalAttempts)", color: .blue)
-                StatItem(title: "Grade", value: profile.performanceStats.performanceGrade, color: gradeColor(profile.performanceStats.performanceGrade))
-                StatItem(title: "Consistency", value: "\(Int(profile.performanceStats.consistency * 100))%", color: .orange)
+                StatItem(
+                    title: "Hit Rate",
+                    value: "\(Int(profile.performanceStats.overallHitRate * 100))%",
+                    color: .green
+                )
+                StatItem(
+                    title: "Attempts",
+                    value: "\(profile.performanceStats.totalAttempts)",
+                    color: .blue
+                )
+                StatItem(
+                    title: "Grade",
+                    value: profile.performanceStats.performanceGrade,
+                    color: gradeColor(profile.performanceStats.performanceGrade)
+                )
+                StatItem(
+                    title: "Consistency",
+                    value: "\(Int(profile.performanceStats.consistency * 100))%",
+                    color: .orange
+                )
             }
         }
         .padding()
@@ -66,20 +89,29 @@ struct AthleteHeaderCard: View {
 
     private func ratingColor(_ rating: Double) -> Color {
         switch rating {
-        case 80...: return .green
-        case 60..<80: return .blue
-        case 40..<60: return .orange
-        default: return .red
+        case 80...:
+            return .green
+        case 60..<80:
+            return .blue
+        case 40..<60:
+            return .orange
+        default:
+            return .red
         }
     }
     
     private func gradeColor(_ grade: String) -> Color {
         switch grade.prefix(1) {
-        case "A": return .green
-        case "B": return .blue
-        case "C": return .orange
-        case "D": return .red
-        default: return .purple
+        case "A":
+            return .green
+        case "B":
+            return .blue
+        case "C":
+            return .orange
+        case "D":
+            return .red
+        default:
+            return .purple
         }
     }
 }

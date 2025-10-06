@@ -1,3 +1,10 @@
+//
+//  CompetitiveMetricsCard.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import SwiftUI
 
 struct CompetitiveMetricsCard: View {
@@ -10,10 +17,30 @@ struct CompetitiveMetricsCard: View {
                 .fontWeight(.bold)
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 16) {
-                CompetitiveStatCard(title: "VALOR Rating", value: String(format: "%.0f", profile.competitiveMetrics.valorRating), subtitle: "Overall performance score", color: .purple)
-                CompetitiveStatCard(title: "MVP Probability", value: "\(Int(profile.competitiveMetrics.mvpProbability * 100))%", subtitle: "Likelihood of team MVP", color: .gold)
-                CompetitiveStatCard(title: "Hit Streak", value: "\(profile.competitiveMetrics.longestHitStreak)", subtitle: "Longest consecutive hits", color: .green)
-                CompetitiveStatCard(title: "Clutch Rating", value: String(format: "%.0f", profile.competitiveMetrics.clutchRating), subtitle: "High-pressure performance", color: .red)
+                CompetitiveStatCard(
+                    title: "VALOR Rating",
+                    value: String(format: "%.0f", profile.competitiveMetrics.valorRating),
+                    subtitle: "Overall performance score",
+                    color: .purple
+                )
+                CompetitiveStatCard(
+                    title: "MVP Probability",
+                    value: "\(Int(profile.competitiveMetrics.mvpProbability * 100))%",
+                    subtitle: "Likelihood of team MVP",
+                    color: AppColors.gold
+                )
+                CompetitiveStatCard(
+                    title: "Hit Streak",
+                    value: "\(profile.competitiveMetrics.longestHitStreak)",
+                    subtitle: "Longest consecutive hits",
+                    color: .green
+                )
+                CompetitiveStatCard(
+                    title: "Clutch Rating",
+                    value: String(format: "%.0f", profile.competitiveMetrics.clutchRating),
+                    subtitle: "High-pressure performance",
+                    color: .red
+                )
             }
             
             // Season Totals

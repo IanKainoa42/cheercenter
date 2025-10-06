@@ -264,7 +264,7 @@ private extension UnifiedRoutineEditorView {
 
         for (newIndex, oldSectionNumber) in sortedSections.enumerated() {
             let skills = currentGroupedSkills[oldSectionNumber] ?? []
-            for skill in skills { skill.sectionOrder = Int16(newIndex) }
+            for skill in skills { skill.sectionOrder = Int16(newIndex + 1) }
         }
 
         do { try viewContext.save() } catch { print("Error renumbering sections: \(error)") }
@@ -308,7 +308,7 @@ private extension UnifiedRoutineEditorView {
         VStack(spacing: 12) {
             Button(
                 action: {
-                    selectedSection = 0
+                    selectedSection = 1
                     showingAddSkill = true
                 },
                 label: {
@@ -323,7 +323,7 @@ private extension UnifiedRoutineEditorView {
 
             Button(
                 action: {
-                    selectedSection = 0
+                    selectedSection = 1
                     showingBulkAdd = true
                 },
                 label: {

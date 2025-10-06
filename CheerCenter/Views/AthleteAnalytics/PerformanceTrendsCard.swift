@@ -1,3 +1,10 @@
+//
+//  PerformanceTrendsCard.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
 import SwiftUI
 
 struct PerformanceTrendsCard: View {
@@ -81,10 +88,14 @@ private struct SessionDataPoint: View {
 
     private func hitRateColor(_ hitRate: Double) -> Color {
         switch hitRate {
-        case 0.8...: return .green
-        case 0.6..<0.8: return .blue
-        case 0.4..<0.6: return .orange
-        default: return .red
+        case 0.8...:
+            return .green
+        case 0.6..<0.8:
+            return .blue
+        case 0.4..<0.6:
+            return .orange
+        default:
+            return .red
         }
     }
 }

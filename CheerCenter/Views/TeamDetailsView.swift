@@ -22,7 +22,7 @@ struct TeamDetailsView: View {
     let availableAgeCategories = ["Mini", "Youth", "Junior", "Senior", "International", "Open", "Other"]
     let availableTiers = ["Elite", "Premier", "Worlds", "Open", "Other"]
     let availableAgeDivisions = ["Tiny", "Mini", "Youth", "Youth Flex", "Junior", "Junior Flex", "Senior", "Senior Open", "Senior Open Coed", "U16", "U16 Coed", "U18", "U18 Coed", "International Open", "EA Novice", "EA Intermediate", "EA Elite", "Senior Coed", "U18 NT", "U18 Coed NT"]
-    let availableSizeClasses = ["Small (5–22)", "Medium (23–30)", "Large (31–38)", "XSmall (5–16)", "Small (17–22)", "Medium (23–30)", "Large (31–38)", "Small (16–24)", "Medium (25–30)"]
+    let availableSizeClasses = ["XSmall (5–16)", "Small (17–22)", "Medium (23–30)", "Large (31–38)"]
     
     var canSubmit: Bool {
         !teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading

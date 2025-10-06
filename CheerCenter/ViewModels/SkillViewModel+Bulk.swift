@@ -27,7 +27,7 @@ extension SkillViewModel {
                     }
                     return true
                 },
-                onSuccess: { _ in
+                onSuccess: { (_: Bool) in
                     Task { @MainActor in
                         context.refreshAllObjects()
                         self.notifyAssignmentChange()
@@ -55,7 +55,7 @@ extension SkillViewModel {
                     }
                     return true
                 },
-                onSuccess: { _ in self.notifyAssignmentChange() }
+                onSuccess: { (_: Bool) in self.notifyAssignmentChange() }
             )
         }
     }

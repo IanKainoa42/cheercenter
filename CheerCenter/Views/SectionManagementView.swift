@@ -172,7 +172,7 @@ struct SectionManagementView: View {
         for (index, sectionNumber) in updatedSections.enumerated() {
             let skills = groupedSkills[sectionNumber] ?? []
             for skill in skills {
-                skill.sectionOrder = Int16(index)
+                skill.sectionOrder = Int16(index + 1)
             }
         }
         
@@ -185,13 +185,15 @@ struct SectionManagementView: View {
     }
     
     private func addNewSection() {
-        let newSectionNumber = Int16((sectionOrder.max() ?? -1) + 1)
+        let newSectionNumber = Int16((sectionOrder.max() ?? 0) + 1)
         
         // Create a placeholder skill to establish the section
         let placeholderSkill = Skill(context: viewContext)
         placeholderSkill.id = UUID()
         placeholderSkill.name = "New Skill"
         placeholderSkill.difficulty = "Level Appropriate"
+        placeholderSkill.isSequence = false
+        placeholderSkill.isSpecialized = false
         placeholderSkill.sectionOrder = newSectionNumber
         placeholderSkill.routine = routine
         
@@ -227,7 +229,7 @@ struct SectionManagementView: View {
                 skill.sectionOrder += 1
             }
             for skill in selectedSkills {
-                skill.sectionOrder = 0
+                skill.sectionOrder = 1
             }
             
         case .end:
@@ -258,7 +260,7 @@ struct SectionManagementView: View {
         
         // Move skills to first section if there are other sections
         if sectionOrder.count > 1 {
-            let firstSection = sectionOrder.first { $0 != sectionNumber } ?? 0
+            let firstSection = sectionOrder.first { $0 != sectionNumber } ?? 1
             for skill in skills {
                 skill.sectionOrder = firstSection
             }
