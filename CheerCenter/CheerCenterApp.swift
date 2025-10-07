@@ -216,7 +216,7 @@ private struct LoadingIndicator: View {
     
     var body: some View {
         HStack(spacing: Self.dotSpacing) {
-            ForEach(0..<Self.dotCount) { index in
+            ForEach(0..<3) { index in
                 Circle()
                     .fill(AppColors.info)
                     .frame(width: Self.dotSize, height: Self.dotSize)

@@ -43,19 +43,5 @@ struct AddPracticeSessionViewAttendance: View {
     }
 }
 
-#Preview("Attendance") {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.name = "Sample"
-    team.level = 1
-    let athlete = Athlete(context: context)
-    athlete.name = "Taylor Swift"
-    team.addToAthletes(athlete)
-
-    @State var statuses: [NSManagedObjectID: AttendanceStatus] = [:]
-    let athletes = Array(team.athletes as? Set<Athlete> ?? [])
-    return AddPracticeSessionViewAttendance(athletes: athletes, attendanceStatuses: $statuses)
-        .environment(\.managedObjectContext, context)
-        .padding()
-}
+// Preview removed due to iOS version compatibility
 

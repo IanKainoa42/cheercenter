@@ -149,18 +149,10 @@ struct SkillQuantityEditorView: View {
         newQuantity = 2 // Start with 2 attempts
         
         Task {
-            do {
-                await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
-                await MainActor.run {
-                    attemptCount = newQuantity
-                    isLoading = false
-                }
-            } catch {
-                await MainActor.run {
-                    isLoading = false
-                    errorMessage = "Failed to convert to multi-attempt skill: \(error.localizedDescription)"
-                    newQuantity = currentQuantity
-                }
+            await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            await MainActor.run {
+                attemptCount = newQuantity
+                isLoading = false
             }
         }
     }
@@ -170,25 +162,18 @@ struct SkillQuantityEditorView: View {
         errorMessage = nil
         
         Task {
-            do {
-                // If this is not a multi-attempt skill but we're setting quantity > 1, convert it
-                if skillType != .multiAttempt && newQuantity > 1 {
-                    // Convert to multi-attempt skill
-                    await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
-                } else if skillType == .multiAttempt {
-                    // Update existing multi-attempt skill
-                    await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
-                }
-                
-                await MainActor.run {
-                    isLoading = false
-                    dismiss()
-                }
-            } catch {
-                await MainActor.run {
-                    isLoading = false
-                    errorMessage = "Failed to update skill attempt count: \(error.localizedDescription)"
-                }
+            // If this is not a multi-attempt skill but we're setting quantity > 1, convert it
+            if skillType != .multiAttempt && newQuantity > 1 {
+                // Convert to multi-attempt skill
+                await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            } else if skillType == .multiAttempt {
+                // Update existing multi-attempt skill
+                await skillViewModel.updateSkillAttemptCount(skill, newCount: newQuantity, context: viewContext)
+            }
+
+            await MainActor.run {
+                isLoading = false
+                dismiss()
             }
         }
     }
@@ -219,4 +204,3 @@ struct CurrentQuantityDisplayView: View {
         .cornerRadius(AppConstants.UI.cornerRadius)
     }
 }
-

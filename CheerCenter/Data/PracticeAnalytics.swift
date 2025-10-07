@@ -233,6 +233,8 @@ struct PracticeAnalytics {
         storage.reserveCapacity(min(records.count / 4, 50)) // Estimate capacity
 
         for record in records {
+            // Skip non-attempts for analytics rollups
+            if record.status == .notAttempted { continue }
             let key = normalizedSkillName(record.skillName)
             var entry = storage[key] ?? (0, 0, 0, 0, 0)
             entry.attempts += 1
@@ -287,6 +289,8 @@ struct PracticeAnalytics {
         storage.reserveCapacity(min(records.count / 8, 20)) // Estimate capacity
 
         for record in records {
+            // Skip non-attempts
+            if record.status == .notAttempted { continue }
             let key = normalizedAthleteName(record.athleteName)
             var entry = storage[key] ?? (0, 0, 0)
             entry.attempts += 1

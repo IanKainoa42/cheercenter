@@ -22,9 +22,5 @@ struct AddPracticeSessionViewSessionDetails: View {
     }
 }
 
-#Preview("Session Details") {
-    @State var date = Date()
-    return AddPracticeSessionViewSessionDetails(sessionDate: $date)
-        .padding()
-}
+// Preview removed due to iOS version compatibility
 

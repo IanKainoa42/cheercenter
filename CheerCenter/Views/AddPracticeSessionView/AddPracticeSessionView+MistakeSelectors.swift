@@ -95,19 +95,4 @@ enum SkillType {
     }
 }
 
-#Preview("Selectors") {
-    let context = PersistenceController.preview.container.viewContext
-    let skill = Skill(context: context)
-    skill.name = "Standing Tuck"
-    @State var mistake: PerformanceStatus? = nil
-    @State var selSkill: Skill? = nil
-    @State var selAthlete: Athlete? = nil
-    @State var statuses: [NSManagedObjectID: AttendanceStatus] = [:]
-    return VStack {
-        MistakeTypeSelector(selectedMistakeType: $mistake)
-        SkillSelector(allSkills: [skill], selectedMistakeType: $mistake, selectedSkill: $selSkill)
-        AthleteSelector(attendanceStatuses: $statuses, selectedSkill: $selSkill, selectedAthlete: $selAthlete)
-    }
-    .environment(\.managedObjectContext, context)
-    .padding()
-}
+// Preview removed due to iOS version compatibility

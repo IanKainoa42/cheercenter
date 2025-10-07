@@ -56,14 +56,5 @@ struct AddPracticeSessionViewRunThruType: View {
     }
 }
 
-#Preview("Run-thru Type Selector") {
-    @State var rtt: RunThruType = .fullOut
-    @State var selections: Set<String> = []
-    return AddPracticeSessionViewRunThruType(
-        runThruType: $rtt,
-        availableSections: ["Standing Tumbling", "Running Tumbling", "Stunts", "Pyramid"],
-        selectedSections: $selections
-    )
-    .padding()
-}
+// Preview removed due to iOS version compatibility
 

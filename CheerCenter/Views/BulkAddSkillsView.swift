@@ -11,6 +11,7 @@ import SwiftUI
 struct BulkAddSkillsView: View {
     let routine: Routine
     let sectionName: String
+    let sectionNumber: Int16
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss)
     private var dismiss
@@ -23,9 +24,10 @@ struct BulkAddSkillsView: View {
     @State private var isLoadingSkills = true
     @State private var availableCategories: [NSManagedObject] = []
 
-    init(routine: Routine, sectionName: String) {
+    init(routine: Routine, sectionName: String, sectionNumber: Int16) {
         self.routine = routine
         self.sectionName = sectionName
+        self.sectionNumber = sectionNumber
         self._selectedCategory = State(initialValue: nil)
     }
 
@@ -183,19 +185,44 @@ struct BulkAddSkillsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding()
         } else {
-            List(filteredSkills, id: \.id) { skill in
-                SelectableSkillRow(
-                    skill: skill,
-                    isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
-                    onToggle: { toggleSelection(for: skill) }
-                )
-                .listRowBackground(
-                    selectedSkillKeys.contains(Self.skillKey(for: skill))
-                    ? Color.blue.opacity(0.08)
-                    : Color.clear
-                )
+            VStack(spacing: 0) {
+                // Select All / Clear All buttons
+                HStack {
+                    Button("Select All") {
+                        let allKeys = Set(filteredSkills.map { Self.skillKey(for: $0) })
+                        selectedSkillKeys.formUnion(allKeys)
+                    }
+                    .foregroundColor(.blue)
+                    .font(.caption)
+                    
+                    Spacer()
+                    
+                    if !selectedSkillKeys.isEmpty {
+                        Button("Clear All") {
+                            selectedSkillKeys.removeAll()
+                        }
+                        .foregroundColor(.red)
+                        .font(.caption)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Color.gray.opacity(0.1))
+                
+                List(filteredSkills, id: \.id) { skill in
+                    SelectableSkillRow(
+                        skill: skill,
+                        isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
+                        onToggle: { toggleSelection(for: skill) }
+                    )
+                    .listRowBackground(
+                        selectedSkillKeys.contains(Self.skillKey(for: skill))
+                        ? Color.blue.opacity(0.08)
+                        : Color.clear
+                    )
+                }
+                .listStyle(PlainListStyle())
             }
-            .listStyle(PlainListStyle())
         }
     }
 
@@ -239,9 +266,22 @@ struct BulkAddSkillsView: View {
         ToolbarItem(placement: .navigationBarLeading) {
             Button("Cancel", action: { dismiss() })
         }
+        
         ToolbarItem(placement: .navigationBarTrailing) {
-            Button("Add Skills", action: { addSelectedSkills() })
-                .disabled(selectedOfficialSkills.isEmpty)
+            HStack(spacing: 12) {
+                if !selectedOfficialSkills.isEmpty {
+                    Button("Clear All", action: { 
+                        selectedSkillKeys.removeAll()
+                    })
+                    .foregroundColor(.red)
+                    .font(.caption)
+                }
+                
+                Button("Add Skills (\(selectedOfficialSkills.count))", action: { addSelectedSkills() })
+                    .disabled(selectedOfficialSkills.isEmpty)
+                    .foregroundColor(selectedOfficialSkills.isEmpty ? .gray : .blue)
+                    .fontWeight(selectedOfficialSkills.isEmpty ? .regular : .semibold)
+            }
         }
     }
 
@@ -267,6 +307,7 @@ struct BulkAddSkillsView: View {
                     name: skill.name,
                     difficulty: skill.difficulty,
                     sectionName: sectionName,
+                    sectionNumber: sectionNumber,
                     isSequence: true,
                     sequenceSkills: sequenceSkills,
                     attemptCount: 1,
@@ -278,6 +319,7 @@ struct BulkAddSkillsView: View {
                     name: skill.name,
                     difficulty: skill.difficulty,
                     sectionName: sectionName,
+                    sectionNumber: sectionNumber,
                     attemptCount: 1,
                     categoryName: categoryName
                 )
@@ -347,12 +389,20 @@ private struct SelectableSkillRow: View {
     var body: some View {
         Button(action: onToggle) {
             HStack(alignment: .top, spacing: 12) {
+                // Selection indicator
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .blue : .gray)
+                    .imageScale(.large)
+                    .frame(width: 24, height: 24)
+                
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(skill.name)
                             .font(.headline)
-                            .foregroundColor(.primary)
+                            .foregroundColor(isSelected ? .blue : .primary)
+                        
                         Spacer()
+                        
                         Text(skill.difficulty)
                             .font(.caption)
                             .padding(.horizontal, 8)
@@ -365,19 +415,27 @@ private struct SelectableSkillRow: View {
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                         Text("Sequence: \(sequenceSkills)")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.orange)
+                            .italic()
                     }
 
                     Text(skill.category)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
-
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(isSelected ? .blue : .gray)
-                    .imageScale(.large)
+                
+                Spacer()
             }
             .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(isSelected ? Color.blue : Color.gray.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                    )
+            )
         }
         .buttonStyle(PlainButtonStyle())
     }

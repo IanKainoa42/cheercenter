@@ -108,27 +108,20 @@ struct SkillReplacementConfirmationView: View {
         errorMessage = nil
         
         Task {
-            do {
-                var payload: [String: Any] = [
-                    "name": skill.name,
-                    "difficulty": skill.difficulty,
-                    "isSequence": skill.isSequence
-                ]
-                if let seq = skill.sequenceSkills {
-                    payload["sequenceSkills"] = seq
-                }
-                
-                await skillViewModel.replaceSkill(currentSkill, with: payload, context: viewContext)
-                
-                await MainActor.run {
-                    isReplacing = false
-                    onDismiss()
-                }
-            } catch {
-                await MainActor.run {
-                    isReplacing = false
-                    errorMessage = "Failed to replace skill: \(error.localizedDescription)"
-                }
+            var payload: [String: Any] = [
+                "name": skill.name,
+                "difficulty": skill.difficulty,
+                "isSequence": skill.isSequence
+            ]
+            if let seq = skill.sequenceSkills {
+                payload["sequenceSkills"] = seq
+            }
+            
+            skillViewModel.replaceSkill(currentSkill, with: payload, context: viewContext)
+            
+            await MainActor.run {
+                isReplacing = false
+                onDismiss()
             }
         }
     }

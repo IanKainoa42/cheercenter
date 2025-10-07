@@ -181,7 +181,7 @@ struct MultiAttemptStuntGroupView: View {
                         .environmentObject(stuntGroupViewModel)
                 }
             }
-        .onChange(of: attemptCount) { _, newValue in
+        .onChange(of: attemptCount) { newValue in
             updateAttemptsCount(newValue)
         }
         .onAppear {
@@ -491,7 +491,7 @@ struct AttemptRowView: View {
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
         }
-        .onChange(of: showingAssignmentSheet) { _, isShowing in
+        .onChange(of: showingAssignmentSheet) { isShowing in
             if !isShowing {
                 // Refresh the view context when the assignment sheet is dismissed
                 viewContext.refreshAllObjects()

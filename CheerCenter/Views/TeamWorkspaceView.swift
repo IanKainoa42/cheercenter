@@ -96,7 +96,7 @@ struct TeamWorkspaceView: View {
         .onAppear {
             viewModel.onViewAppear(team: team, appState: appState)
         }
-        .onChange(of: viewModel.selectedTab) {
+        .onChange(of: viewModel.selectedTab) { _ in
             viewModel.onTabSelected(viewModel.selectedTab)
         }
     }

@@ -174,11 +174,6 @@ class TeamManager: ObservableObject {
                 }
                 
                 return false
-            } catch {
-                // If there's any error accessing relationships, don't refresh
-                // This prevents crashes during Core Data initialization
-                print("⚠️ TeamManager: Error accessing Core Data relationships: \(error)")
-                return false
             }
         }
         

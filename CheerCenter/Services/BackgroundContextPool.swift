@@ -170,7 +170,10 @@ class BackgroundContextPool: ObservableObject {
                     // Check if there are changes to save
                     if context.hasChanges {
                         try context.save()
+                        print("🔍 Background context saved successfully")
                         // No manual notification needed; Core Data posts didSave notifications automatically.
+                    } else {
+                        print("🔍 No changes to save in background context")
                     }
                     
                     continuation.resume(returning: result)

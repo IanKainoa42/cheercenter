@@ -23,7 +23,7 @@ struct StuntPositionPicker: View {
                 }
             }
             .pickerStyle(.menu)
-            .onChange(of: selectedId) { _, newId in
+            .onChange(of: selectedId) { newId in
                 onSelectionChange(newId)
             }
             

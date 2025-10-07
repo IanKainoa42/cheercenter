@@ -146,15 +146,6 @@ class TeamDataService: BaseCoreDataService {
                         // Clear any previous error since fallback succeeded
                         self.clearError()
                     }
-                } catch {
-                    await MainActor.run {
-                        // Provide more specific error messages
-                        if error is TimeoutError {
-                            self.setError("Team data loading timed out. Please try again.")
-                        } else {
-                            self.setError("Failed to load team data: \(error.localizedDescription)")
-                        }
-                    }
                 }
             }
         }

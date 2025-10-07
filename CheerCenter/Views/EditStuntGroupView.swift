@@ -251,7 +251,7 @@ struct EditStuntGroupView: View {
         .onAppear {
             validateStoredObjectIDs()
         }
-        .onChange(of: athletes) { _, _ in
+        .onChange(of: athletes) { _ in
             validateStoredObjectIDs()
             // Clear cached data when athletes change
             cachedValidAthleteIDs = []

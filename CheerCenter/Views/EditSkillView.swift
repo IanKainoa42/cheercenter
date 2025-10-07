@@ -10,6 +10,9 @@ struct EditSkillView: View {
     
     @State private var showingDeleteConfirmation = false
     @State private var showingSkillSelection = false
+    @State private var showingAssignment = false
+    @State private var showingMoveMenu = false
+    @State private var showingDuplicateConfirmation = false
     
     var body: some View {
         ScrollView {
@@ -42,6 +45,39 @@ struct EditSkillView: View {
             }
         } message: {
             Text("Are you sure you want to delete this skill? This action cannot be undone.")
+        }
+        .sheet(isPresented: $showingAssignment) {
+            if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+                // Show stunt group assignment
+                MultiAttemptStuntGroupView(skill: skill)
+                    .environmentObject(skillViewModel)
+                    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+            } else {
+                // Show individual athlete assignment
+                SkillAssignmentView(skill: skill)
+                    .environmentObject(skillViewModel)
+                    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+            }
+        }
+        .confirmationDialog("Move Skill", isPresented: $showingMoveMenu) {
+            ForEach(1...10, id: \.self) { sectionNumber in
+                if Int16(sectionNumber) != skill.sectionOrder {
+                    Button("Section \(sectionNumber)") {
+                        moveSkillToSection(Int16(sectionNumber))
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Select a section to move this skill to")
+        }
+        .alert("Duplicate Skill", isPresented: $showingDuplicateConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Duplicate") {
+                duplicateSkill()
+            }
+        } message: {
+            Text("This will create a copy of '\(skill.name ?? "this skill")' in the same section.")
         }
     }
     
@@ -147,9 +183,24 @@ struct EditSkillView: View {
             }
             
             VStack(spacing: 12) {
+                // Change Skill button
+                Button(action: {
+                    showingSkillSelection = true
+                }) {
+                    HStack {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                        Text("Change Skill")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.purple)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                }
+                
                 // Assignment button
                 Button(action: {
-                    // Handle assignment
+                    showingAssignment = true
                 }) {
                     HStack {
                         Image(systemName: skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") ? "person.3.fill" : "person.fill")
@@ -184,7 +235,7 @@ struct EditSkillView: View {
                 // Additional action buttons
                 HStack(spacing: 12) {
                     Button(action: {
-                        // Move to different section
+                        showingMoveMenu = true
                     }) {
                         HStack {
                             Image(systemName: "arrow.right.square")
@@ -198,7 +249,7 @@ struct EditSkillView: View {
                     }
                     
                     Button(action: {
-                        // Duplicate skill
+                        showingDuplicateConfirmation = true
                     }) {
                         HStack {
                             Image(systemName: "doc.on.doc")
@@ -235,6 +286,57 @@ struct EditSkillView: View {
             onDismiss()
         } else {
             environmentDismiss()
+        }
+    }
+    
+    private func moveSkillToSection(_ sectionNumber: Int16) {
+        let skillService = SkillManagementService(context: viewContext)
+        skillService.moveSkill(skill, toSectionNumber: sectionNumber)
+        
+        // Update the skill's section name to match the new section number
+        skill.sectionName = "Section \(sectionNumber)"
+        
+        do {
+            try viewContext.save()
+        } catch {
+            print("Error moving skill: \(error)")
+        }
+    }
+    
+    private func duplicateSkill() {
+        let skillService = SkillManagementService(context: viewContext)
+        
+        // Create a duplicate with a modified name
+        let duplicateName = "\(skill.name ?? "Skill") (Copy)"
+        
+        if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+            _ = skillService.addSkill(
+                to: skill.routine!,
+                name: duplicateName,
+                difficulty: skill.difficulty ?? "Level Appropriate",
+                sectionName: skill.sectionName ?? "Section 1",
+                sectionNumber: skill.sectionOrder,
+                isSequence: true,
+                sequenceSkills: sequenceSkills,
+                attemptCount: Int(skill.attemptCount),
+                categoryName: nil
+            )
+        } else {
+            _ = skillService.addSkill(
+                to: skill.routine!,
+                name: duplicateName,
+                difficulty: skill.difficulty ?? "Level Appropriate",
+                sectionName: skill.sectionName ?? "Section 1",
+                sectionNumber: skill.sectionOrder,
+                attemptCount: Int(skill.attemptCount),
+                categoryName: nil
+            )
+        }
+        
+        do {
+            try viewContext.save()
+        } catch {
+            print("Error duplicating skill: \(error)")
         }
     }
 }

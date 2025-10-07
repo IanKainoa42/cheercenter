@@ -41,15 +41,5 @@ struct StuntGroupSelector: View {
     }
 }
 
-#Preview("Group Selector") {
-    let context = PersistenceController.preview.container.viewContext
-    let group = StuntGroup(context: context)
-    group.name = "Main Stunt"
-    @State var statuses: [NSManagedObjectID: AttendanceStatus] = [:]
-    @State var selSkill: Skill? = nil
-    @State var selGroup: StuntGroup? = nil
-    return StuntGroupSelector(attendanceStatuses: $statuses, selectedSkill: $selSkill, selectedStuntGroup: $selGroup)
-        .environment(\.managedObjectContext, context)
-        .padding()
-}
+// Preview removed due to iOS version compatibility
 

@@ -26,53 +26,46 @@ class RoutineScoringEngine: ObservableObject {
         Task { [weak self] in
             guard let self = self else { return }
             
-            do {
-                let allSkills = try await OfficialSkillsData.shared.getAllSkills()
+            let allSkills = await OfficialSkillsData.shared.getAllSkills()
+            
+            // Process skill categorization on background queue to avoid blocking main thread
+            let categorizedSkills = await Task.detached(priority: .utility) {
+                let standingTumblingNames = Set(allSkills
+                    .filter { $0.category == "Standing Tumbling" }
+                    .map { $0.name.uppercased() })
                 
-                // Process skill categorization on background queue to avoid blocking main thread
-                let categorizedSkills = await Task.detached(priority: .utility) {
-                    let standingTumblingNames = Set(allSkills
-                        .filter { $0.category == "Standing Tumbling" }
-                        .map { $0.name.uppercased() })
-                    
-                    let runningTumblingNames = Set(allSkills
-                        .filter { $0.category == "Running Tumbling" }
-                        .map { $0.name.uppercased() })
-                    
-                    let stuntCategories = [
-                        "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
-                        "Stunts - Combination/Other", "Stunts - Dismount"
-                    ]
-                    let stuntNames = Set(allSkills
-                        .filter { stuntCategories.contains($0.category) }
-                        .map { $0.name.uppercased() })
-                    
-                    let tossNames = Set(allSkills
-                        .filter { $0.category == "Tosses" }
-                        .map { $0.name.uppercased() })
-                    
-                    return (standingTumblingNames, runningTumblingNames, stuntNames, tossNames)
-                }.value
+                let runningTumblingNames = Set(allSkills
+                    .filter { $0.category == "Running Tumbling" }
+                    .map { $0.name.uppercased() })
                 
-                await MainActor.run {
-                    // Create skill classifier directly
-                    self.skillClassifier = SkillClassifier(
-                        standingTumbling: categorizedSkills.0,
-                        runningTumbling: categorizedSkills.1,
-                        stunts: categorizedSkills.2,
-                        tosses: categorizedSkills.3,
-                        jumpKeywords: self.jumpSkillKeywords
-                    )
-                    self.isInitialized = true
-                    
-                    // Process any pending scoring requests
-                    self.processPendingScoringRequests()
-                }
-            } catch {
-                await MainActor.run {
-                    print("Failed to load skills: \(error.localizedDescription)")
-                    self.isInitialized = true
-                }
+                let stuntCategories = [
+                    "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
+                    "Stunts - Combination/Other", "Stunts - Dismount"
+                ]
+                let stuntNames = Set(allSkills
+                    .filter { stuntCategories.contains($0.category) }
+                    .map { $0.name.uppercased() })
+                
+                let tossNames = Set(allSkills
+                    .filter { $0.category == "Tosses" }
+                    .map { $0.name.uppercased() })
+                
+                return (standingTumblingNames, runningTumblingNames, stuntNames, tossNames)
+            }.value
+            
+            await MainActor.run {
+                // Create skill classifier directly
+                self.skillClassifier = SkillClassifier(
+                    standingTumbling: categorizedSkills.0,
+                    runningTumbling: categorizedSkills.1,
+                    stunts: categorizedSkills.2,
+                    tosses: categorizedSkills.3,
+                    jumpKeywords: self.jumpSkillKeywords
+                )
+                self.isInitialized = true
+                
+                // Process any pending scoring requests
+                self.processPendingScoringRequests()
             }
         }
     }

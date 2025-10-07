@@ -32,7 +32,8 @@ class TeamWorkspaceViewModel: ObservableObject {
     }
     
     func refreshIfStale() async -> Bool {
-        return await teamDataService.refreshIfStale()
+        // Underlying service call is synchronous; don't use await
+        return teamDataService.refreshIfStale()
     }
     
     func onTabSelected(_ tab: TeamTab) {
@@ -48,13 +49,14 @@ class TeamWorkspaceViewModel: ObservableObject {
         if isInitialLoad {
             isInitialLoad = false
             appState.athleteViewModel.setTeam(team)
-            Task {
-                await teamDataService.loadDataForTeam(team)
+            Task { [weak self] in
+                // Use the async wrapper to keep call sites consistent
+                await self?.loadDataForTeam(team)
             }
         } else {
             // Refresh cache if stale when returning to view
-            Task {
-                _ = await teamDataService.refreshIfStale()
+            Task { [weak self] in
+                _ = await self?.refreshIfStale()
             }
         }
         

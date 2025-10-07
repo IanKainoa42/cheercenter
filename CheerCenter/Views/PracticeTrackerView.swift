@@ -37,7 +37,7 @@ struct PracticeTrackerView: View {
             return cached
         }
         // Return empty totals while calculating
-        return PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
+        return PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
     }
 
     private var topSkillIssues: [PracticeAnalytics.SkillSummary] {
@@ -52,63 +52,9 @@ struct PracticeTrackerView: View {
         NavigationStack {
             List {
                 if !sessions.isEmpty {
-                    SwiftUI.Section {
-                        if isCalculating {
-                            HStack {
-                                ProgressView()
-                                    .scaleEffect(0.8)
-                                Text("Calculating analytics...")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .listRowSeparator(.hidden)
-                        } else {
-                            PracticeOverviewCard(
-                                totals: totals,
-                                sessionCount: sessions.count,
-                                topSkillIssues: topSkillIssues,
-                                athleteLoads: athleteLoads
-                            )
-                            .listRowSeparator(.hidden)
-                        }
-                    }
+                    overviewSection
                 }
-
-                SwiftUI.Section(header: Text("Run-thru History")) {
-                    if sessions.isEmpty {
-                        EmptyStateView(
-                            systemImage: "chart.line.uptrend.xyaxis",
-                            title: "No run-thrus logged",
-                            message: "Track run-throughs to spot weak skills early.",
-                            actionTitle: "Add Run-thru"
-                        ) {
-                            appState.practiceSessionViewModel.prepareForNewSession()
-                        }
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    } else {
-                        ForEach(sessions, id: \.objectID) { session in
-                            Button {
-                                selectedSession = session
-                                showingSessionDetail = true
-                            } label: {
-                                PracticeSessionRow(session: session)
-                            }
-                            .buttonStyle(.plain)
-                            .listRowSeparator(.visible)
-                            .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) {
-                                    sessionPendingDeletion = session
-                                    showingDeleteAlert = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                        }
-                    }
-                }
+                sessionsSection
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Run-thrus")
@@ -158,7 +104,7 @@ struct PracticeTrackerView: View {
                     sessionPendingDeletion = nil
                 }
             }
-            .onChange(of: appState.practiceSessionViewModel.lastCreatedSessionID) { oldValue, newValue in
+            .onChange(of: appState.practiceSessionViewModel.lastCreatedSessionID) { newValue in
                 guard let objectID = newValue else { return }
                 do {
                     if let session = try viewContext.existingObject(with: objectID) as? PracticeSession {
@@ -169,7 +115,7 @@ struct PracticeTrackerView: View {
                     // Failed to fetch new session: \(error)
                 }
             }
-            .onChange(of: sessions.count) {
+            .onChange(of: sessions.count) { _ in
                 updateCacheIfNeeded()
             }
             .onAppear {
@@ -178,6 +124,69 @@ struct PracticeTrackerView: View {
             .onDisappear {
                 analyticsTask?.cancel()
                 analyticsTask = nil
+            }
+        }
+    }
+    
+    // MARK: - Computed Properties for Complex Views
+    
+    private var overviewSection: some View {
+        SwiftUI.Section {
+            if isCalculating {
+                HStack {
+                    ProgressView()
+                        .scaleEffect(0.8)
+                    Text("Calculating analytics...")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .listRowSeparator(.hidden)
+            } else {
+                PracticeOverviewCard(
+                    totals: totals,
+                    sessionCount: sessions.count,
+                    topSkillIssues: topSkillIssues,
+                    athleteLoads: athleteLoads
+                )
+                .listRowSeparator(.hidden)
+            }
+        }
+    }
+    
+    private var sessionsSection: some View {
+        SwiftUI.Section(header: Text("Run-thru History")) {
+            if sessions.isEmpty {
+                EmptyStateView(
+                    systemImage: "chart.line.uptrend.xyaxis",
+                    title: "No run-thrus logged",
+                    message: "Track run-throughs to spot weak skills early.",
+                    actionTitle: "Add Run-thru"
+                ) {
+                    appState.practiceSessionViewModel.prepareForNewSession()
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } else {
+                ForEach(sessions, id: \.objectID) { session in
+                    Button {
+                        selectedSession = session
+                        showingSessionDetail = true
+                    } label: {
+                        PracticeSessionRow(session: session)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowSeparator(.visible)
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            sessionPendingDeletion = session
+                            showingDeleteAlert = true
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
+                }
             }
         }
     }
@@ -317,9 +326,9 @@ private struct PracticeOverviewCard: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                             Spacer()
-                            Text("\(totals.attempts - Int(totals.hitRate * Double(totals.attempts)))")
+                            Text("\(totals.notAttempted)")
                                 .font(.caption)
-                                .foregroundColor(totals.attempts - Int(totals.hitRate * Double(totals.attempts)) > 0 ? .orange : .green)
+                                .foregroundColor(totals.notAttempted > 0 ? .orange : .green)
                         }
                         HStack {
                             Text("Major faults:")
@@ -390,7 +399,7 @@ private struct PracticeSessionRow: View {
     }
 
     private var totals: PracticeAnalytics.Totals {
-        cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
+        cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
     }
 
     private var worstSkill: PracticeAnalytics.SkillSummary? {
@@ -469,7 +478,7 @@ private struct PracticeSessionRow: View {
                     .foregroundColor(.secondary)
                 
                 // No throws (skills not attempted)
-                let noThrows = totals.attempts - Int(totals.hitRate * Double(totals.attempts))
+                let noThrows = totals.notAttempted
                 if noThrows > 0 {
                     Label("\(noThrows) no-throw", systemImage: "xmark.circle")
                         .font(.caption)

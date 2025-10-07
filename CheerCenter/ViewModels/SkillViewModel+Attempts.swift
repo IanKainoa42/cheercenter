@@ -11,10 +11,28 @@ import Foundation
 extension SkillViewModel {
     // MARK: - Multi-Attempt Management
     func updateSkillAttemptCount(_ skill: Skill, newCount: Int, context: NSManagedObjectContext) async {
+        print("🔍 updateSkillAttemptCount called for skill: \(skill.name ?? "Unknown") (ID: \(skill.objectID)) with newCount: \(newCount)")
+        print("🔍 Current attemptCount before update: \(skill.attemptCount)")
+        
         await performCoreDataOperationAndSave(
             operation: { context in
-                guard let skillInContext = context.object(with: skill.objectID) as? Skill else { return true }
+                guard let skillInContext = context.object(with: skill.objectID) as? Skill else { 
+                    print("❌ Failed to get skill in context")
+                    return true 
+                }
+                print("🔍 Skill in context: \(skillInContext.name ?? "Unknown") (ID: \(skillInContext.objectID))")
+                print("🔍 Skill in context attemptCount before update: \(skillInContext.attemptCount)")
                 return self.applyAttemptCountUpdate(in: context, skill: skillInContext, newCount: newCount)
+            },
+            onSuccess: { _ in
+                // Force refresh of the main context to ensure @FetchRequest sees the changes
+                print("🔍 Forcing main context refresh after background save")
+                DispatchQueue.main.async {
+                    // Refresh the main context to pick up changes from background context
+                    let mainContext = PersistenceController.shared.container.viewContext
+                    mainContext.refreshAllObjects()
+                    print("🔍 Main context refreshed - all objects updated")
+                }
             }
         )
     }

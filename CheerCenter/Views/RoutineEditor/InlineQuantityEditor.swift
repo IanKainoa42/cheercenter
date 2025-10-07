@@ -70,6 +70,7 @@ struct InlineQuantityEditor: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(isLoading)
+                .accessibilityLabel(isEditing ? "Save Changes" : "Edit Quantity")
             }
             
             // Quantity display/editor
@@ -85,6 +86,13 @@ struct InlineQuantityEditor: View {
                     .font(.caption)
                     .foregroundColor(.red)
                     .padding(.horizontal)
+            }
+            
+            // Help text
+            if !isEditing {
+                Text("Tap Edit to change quantity")
+                    .font(.caption2)
+                    .foregroundColor(.secondary.opacity(0.7))
             }
         }
         .padding()
@@ -160,20 +168,11 @@ struct InlineQuantityEditor: View {
         errorMessage = nil
         
         Task {
-            do {
-                await skillViewModel.updateSkillAttemptCount(skill, newCount: currentQuantity, context: viewContext)
-                
-                await MainActor.run {
-                    isLoading = false
-                    isEditing = false
-                }
-            } catch {
-                await MainActor.run {
-                    isLoading = false
-                    errorMessage = "Failed to update quantity: \(error.localizedDescription)"
-                    // Reset to original value on error
-                    currentQuantity = Int(skill.attemptCount)
-                }
+            await skillViewModel.updateSkillAttemptCount(skill, newCount: currentQuantity, context: viewContext)
+            
+            await MainActor.run {
+                isLoading = false
+                isEditing = false
             }
         }
     }

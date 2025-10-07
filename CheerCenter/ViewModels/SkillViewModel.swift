@@ -560,7 +560,13 @@ class SkillViewModel: BaseViewModelImpl {
     }
     
     func applyAttemptCountUpdate(in context: NSManagedObjectContext, skill: Skill, newCount: Int) -> Bool {
+        print("🔍 applyAttemptCountUpdate called for skill: \(skill.name ?? "Unknown") (ID: \(skill.objectID)) with newCount: \(newCount)")
+        print("🔍 Skill attemptCount before update: \(skill.attemptCount)")
+        
         skill.attemptCount = Int16(newCount)
+        
+        print("🔍 Skill attemptCount after update: \(skill.attemptCount)")
+        
         let existingAttempts = (skill.attempts as? Set<SkillAttempt>) ?? []
         if newCount > existingAttempts.count {
             for attemptIndex in (existingAttempts.count + 1)...newCount {

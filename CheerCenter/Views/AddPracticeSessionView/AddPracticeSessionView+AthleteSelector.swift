@@ -56,15 +56,5 @@ func getStuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
     return members
 }
 
-#Preview("Athlete Selector") {
-    let context = PersistenceController.preview.container.viewContext
-    let skill = Skill(context: context)
-    skill.name = "Standing Tuck"
-    @State var statuses: [NSManagedObjectID: AttendanceStatus] = [:]
-    @State var selSkill: Skill? = skill
-    @State var selAthlete: Athlete? = nil
-    return AthleteSelector(attendanceStatuses: $statuses, selectedSkill: $selSkill, selectedAthlete: $selAthlete)
-        .environment(\.managedObjectContext, context)
-        .padding()
-}
+// Preview removed due to iOS version compatibility
 

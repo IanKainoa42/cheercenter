@@ -4,38 +4,65 @@ import CoreData
 struct SkillRowView: View {
     let skill: OfficialSkill
     let onTap: () -> Void
+    let isSelected: Bool
+    
+    init(skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false) {
+        self.skill = skill
+        self.onTap = onTap
+        self.isSelected = isSelected
+    }
     
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(skill.name)
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                        .multilineTextAlignment(.leading)
-                    
-                    Spacer()
-                    
-                    Text(skill.difficulty)
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(difficultyColor)
-                        .foregroundColor(.white)
-                        .cornerRadius(8)
-                }
+            HStack(alignment: .top, spacing: 12) {
+                // Selection indicator
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .blue : .gray)
+                    .imageScale(.large)
+                    .frame(width: 24, height: 24)
                 
-                if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                    Text("Sequence: \(sequenceSkills)")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(skill.name)
+                            .font(.headline)
+                            .foregroundColor(isSelected ? .blue : .primary)
+                            .multilineTextAlignment(.leading)
+                        
+                        Spacer()
+                        
+                        Text(skill.difficulty)
+                            .font(.caption)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(difficultyColor)
+                            .foregroundColor(.white)
+                            .cornerRadius(8)
+                    }
+                    
+                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                        Text("Sequence: \(sequenceSkills)")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                            .italic()
+                    }
+                    
+                    Text(skill.category)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
                 
-                Text(skill.category)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                Spacer()
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(isSelected ? Color.blue : Color.gray.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                    )
+            )
         }
         .buttonStyle(PlainButtonStyle())
     }

@@ -150,11 +150,11 @@ struct FlexibleRoutineView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar { routineToolbar }
         .sheet(isPresented: $showingAddSkill) {
-            AddSkillView(routine: routine, sectionName: "Section \(selectedSectionNumber)")
+            AddSkillView(routine: routine, sectionName: "Section \(selectedSectionNumber)", sectionNumber: selectedSectionNumber)
                 .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingBulkAdd) {
-            BulkAddSkillsView(routine: routine, sectionName: "Section \(selectedSectionNumber)")
+            BulkAddSkillsView(routine: routine, sectionName: "Section \(selectedSectionNumber)", sectionNumber: selectedSectionNumber)
                 .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingBulkAssignment) {
@@ -188,13 +188,13 @@ struct FlexibleRoutineView: View {
         .sheet(isPresented: $showingSectionManagement) {
             SectionManagementView(routine: routine)
         }
-        .onChange(of: showingEditSkill) { _, newValue in
+        .onChange(of: showingEditSkill) { newValue in
             if !newValue {
                 // Clean up when edit sheet closes
                 skillToEdit = nil
             }
         }
-        .onChange(of: showingAthleteAssignment) { _, newValue in
+        .onChange(of: showingAthleteAssignment) { newValue in
             if !newValue {
                 // Clean up when athlete assignment sheet closes
                 skillToAssign = nil

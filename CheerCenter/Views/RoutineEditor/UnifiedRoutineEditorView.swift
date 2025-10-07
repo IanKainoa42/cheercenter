@@ -31,6 +31,7 @@ struct UnifiedRoutineEditorView: View {
     // Sheet states
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
+    @State private var showingRoutineScoring = false
     
     // Performance optimization
     private let uiDebouncer = Debouncer.shared
@@ -64,13 +65,19 @@ struct UnifiedRoutineEditorView: View {
         }
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
-                AddSkillView(routine: routine, sectionName: "Section \(section)")
+                AddSkillView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
                     .environmentObject(skillViewModel)
             }
         }
         .sheet(isPresented: $showingBulkAdd) {
             if let section = selectedSection {
-                BulkAddSkillsView(routine: routine, sectionName: "Section \(section)")
+                BulkAddSkillsView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
+                    .environmentObject(skillViewModel)
+            }
+        }
+        .sheet(isPresented: $showingRoutineScoring) {
+            if let team = routine.team {
+                RoutineScoringView(team: team)
                     .environmentObject(skillViewModel)
             }
         }
@@ -88,23 +95,37 @@ struct UnifiedRoutineEditorView: View {
 private extension UnifiedRoutineEditorView {
     @ToolbarContentBuilder
     func editorToolbar() -> some ToolbarContent {
+        // Primary actions - always visible
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu(
                 content: {
                     Button("Add Skill", action: {
-                        selectedSection = sectionOrder.first
+                        selectedSection = sectionOrder.first ?? 1
                         showingAddSkill = true
                     })
                     Button("Bulk Add Skills", action: {
-                        selectedSection = sectionOrder.first
+                        selectedSection = sectionOrder.first ?? 1
                         showingBulkAdd = true
                     })
-                    Button("Manage Sections", action: {})
+                    Divider()
+                    Button("Routine Scoring", action: {
+                        // Navigate to scoring view
+                        if routine.team != nil {
+                            showingRoutineScoring = true
+                        }
+                    })
+                    Button("Manage Sections", action: {
+                        // This would show section management
+                    })
                 },
-                label: { Image(systemName: "ellipsis.circle") }
+                label: { 
+                    Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel("Routine Actions")
+                }
             )
         }
 
+        // Multi-select mode controls
         if isMultiSelectMode {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Cancel", action: {
@@ -112,13 +133,26 @@ private extension UnifiedRoutineEditorView {
                     selectedSkills.removeAll()
                     inspectorMode = .none
                 })
+                .accessibilityLabel("Exit Multi-Select Mode")
+            }
+            
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Select All") {
+                    let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
+                    selectedSkills = Set(allSkills.map { $0.objectID })
+                }
+                .accessibilityLabel("Select All Skills")
             }
         }
 
+        // Bulk actions for selected skills
         if !selectedSkills.isEmpty {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Actions (\(selectedSkills.count))", action: { showingInspector = true })
-                    .buttonStyle(.borderedProminent)
+                Button("Actions (\(selectedSkills.count))", action: { 
+                    showingInspector = true 
+                })
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
             }
         }
     }
@@ -142,15 +176,36 @@ private extension UnifiedRoutineEditorView {
             iPadContentColumn
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
         } detail: {
-            SkillInspectorPanel(
-                mode: inspectorMode,
-                selectedSkill: selectedSkill,
-                selectedSkills: selectedSkillsArray,
-                skillViewModel: skillViewModel,
-                onModeChanged: { newMode in inspectorMode = newMode },
-                onSkillUpdated: {}
-            )
-            .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
+            if inspectorMode != .none {
+                SkillInspectorPanel(
+                    mode: inspectorMode,
+                    selectedSkill: selectedSkill,
+                    selectedSkills: selectedSkillsArray,
+                    skillViewModel: skillViewModel,
+                    onModeChanged: { newMode in inspectorMode = newMode },
+                    onSkillUpdated: {},
+                    onDismiss: {
+                        // Clear selection state to dismiss inspector and allow skill list to expand
+                        selectedSkill = nil
+                        selectedSkills.removeAll()
+                        inspectorMode = .none
+                    }
+                )
+                .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
+            } else {
+                // Empty state when no inspector is shown - this allows the content column to expand
+                VStack {
+                    Image(systemName: "sidebar.right")
+                        .font(.system(size: 48))
+                        .foregroundColor(.secondary.opacity(0.3))
+                    
+                    Text("Select a skill to edit")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.systemBackground))
+            }
         }
     }
 
@@ -170,7 +225,14 @@ private extension UnifiedRoutineEditorView {
                 selectedSkills: selectedSkillsArray,
                 skillViewModel: skillViewModel,
                 onModeChanged: { newMode in inspectorMode = newMode },
-                onSkillUpdated: { showingInspector = false }
+                onSkillUpdated: { showingInspector = false },
+                onDismiss: {
+                    // Clear selection state and dismiss inspector
+                    selectedSkill = nil
+                    selectedSkills.removeAll()
+                    inspectorMode = .none
+                    showingInspector = false
+                }
             )
         }
     }
@@ -214,20 +276,28 @@ private extension UnifiedRoutineEditorView {
     }
 
     func toggleSkillSelection(_ skill: Skill) {
+        print("🔍 toggleSkillSelection called for skill: \(skill.name ?? "Unknown")")
         uiDebouncer.debounce {
             if selectedSkills.contains(skill.objectID) {
                 selectedSkills.remove(skill.objectID)
+                print("🔍 Removed skill from selection")
             } else {
                 selectedSkills.insert(skill.objectID)
+                print("🔍 Added skill to selection")
             }
 
             if selectedSkills.isEmpty {
                 inspectorMode = .none
+                selectedSkill = nil
+                print("🔍 Selection cleared, inspectorMode: none")
             } else if selectedSkills.count == 1 {
                 inspectorMode = .edit
                 selectedSkill = skill
+                print("🔍 Single skill selected, inspectorMode: edit, selectedSkill: \(skill.name ?? "Unknown")")
             } else {
                 inspectorMode = .bulk
+                selectedSkill = nil
+                print("🔍 Multiple skills selected, inspectorMode: bulk")
             }
         }
     }
@@ -351,6 +421,7 @@ private extension UnifiedRoutineEditorView {
             selectedSkills: $selectedSkills,
             isMultiSelectMode: $isMultiSelectMode,
             onSkillSelected: { skill in
+                print("🔍 Skill tapped: \(skill.name ?? "Unknown")")
                 if isMultiSelectMode {
                     toggleSkillSelection(skill)
                 } else {
@@ -358,6 +429,7 @@ private extension UnifiedRoutineEditorView {
                     selectedSkills = [skill.objectID]
                     inspectorMode = .edit
                     showingInspector = true
+                    print("🔍 selectedSkill set to: \(skill.name ?? "Unknown")")
                 }
             },
             onBulkAction: { action in handleBulkAction(action) }
@@ -372,6 +444,7 @@ private extension UnifiedRoutineEditorView {
             selectedSkills: $selectedSkills,
             isMultiSelectMode: $isMultiSelectMode,
             onSkillSelected: { skill in
+                print("🔍 Skill tapped: \(skill.name ?? "Unknown")")
                 if isMultiSelectMode {
                     toggleSkillSelection(skill)
                 } else {
@@ -379,6 +452,7 @@ private extension UnifiedRoutineEditorView {
                     selectedSkills = [skill.objectID]
                     inspectorMode = .edit
                     showingInspector = true
+                    print("🔍 selectedSkill set to: \(skill.name ?? "Unknown")")
                 }
             },
             onBulkAction: { action in handleBulkAction(action) }
@@ -410,14 +484,22 @@ private struct SectionSelectorButton: View {
     
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 Text("Section \(sectionNumber)")
                     .font(.headline)
                     .fontWeight(.semibold)
                 
-                Text("\(skillCount) skills")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack(spacing: 8) {
+                    Label("\(skillCount)", systemImage: "star.fill")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    
+                    if skillCount > 0 {
+                        Text("skills")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -426,7 +508,13 @@ private struct SectionSelectorButton: View {
                     .fill(isSelected ? Color.accentColor : Color.secondary.opacity(0.1))
             )
             .foregroundColor(isSelected ? .white : .primary)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 2)
+            )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Section \(sectionNumber) with \(skillCount) skills")
+        .accessibilityHint(isSelected ? "Currently selected section" : "Tap to select this section")
     }
 }

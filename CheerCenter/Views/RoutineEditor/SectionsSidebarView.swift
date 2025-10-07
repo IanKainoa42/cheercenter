@@ -68,22 +68,14 @@ struct SectionsSidebarView: View {
     }
     
     private func addNewSection() {
-        let newSectionNumber = Int16((sectionOrder.max() ?? 0) + 1)
-        
-        // Create a placeholder skill to establish the section
-        let placeholderSkill = Skill(context: viewContext)
-        placeholderSkill.id = UUID()
-        placeholderSkill.name = "New Skill"
-        placeholderSkill.difficulty = "Level Appropriate"
-        placeholderSkill.isSequence = false
-        placeholderSkill.isSpecialized = false
-        placeholderSkill.sectionOrder = newSectionNumber
-        placeholderSkill.routine = routine
+        // Create an empty section without a placeholder skill
+        // The section will be empty until the user adds skills to it
+        // This prevents the automatic "New Skill" from appearing
         
         do {
             try viewContext.save()
             // Select the new section
-            onSectionSelected(newSectionNumber)
+            onSectionSelected(Int16((sectionOrder.max() ?? 0) + 1))
         } catch {
             print("Error adding new section: \(error)")
         }

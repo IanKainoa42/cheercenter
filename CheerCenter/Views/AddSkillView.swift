@@ -6,6 +6,7 @@ import Foundation
 struct AddSkillView: View {
     let routine: Routine
     let sectionName: String
+    let sectionNumber: Int16
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
@@ -17,10 +18,21 @@ struct AddSkillView: View {
     @State private var isLoadingSkills = true
     @State private var isScoringOverlayVisible = false
     @State private var availableCategories: [NSManagedObject] = []
+    @State private var buttonRefreshID = UUID()
+    
+    // Computed property to ensure button state is always current
+    private var isButtonEnabled: Bool {
+        selectedSkill != nil
+    }
+    
+    private var buttonBackgroundColor: Color {
+        selectedSkill == nil ? Color.gray.opacity(0.6) : Color.blue
+    }
 
-    init(routine: Routine, sectionName: String) {
+    init(routine: Routine, sectionName: String, sectionNumber: Int16) {
         self.routine = routine
         self.sectionName = sectionName
+        self.sectionNumber = sectionNumber
         self._selectedCategory = State(initialValue: nil)
     }
     
@@ -194,12 +206,19 @@ struct AddSkillView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List(filteredSkills, id: \.name) { skill in
-                        SkillRowView(skill: skill) {
-                            print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
-                            
-                            selectedSkill = skill
-                            print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
-                        }
+                        SkillRowView(
+                            skill: skill,
+                            onTap: {
+                                print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
+                                Task { @MainActor in
+                                    selectedSkill = skill
+                                    buttonRefreshID = UUID()
+                                    print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
+                                    print("🔍 Button state - isButtonEnabled: \(isButtonEnabled), buttonBackgroundColor: \(buttonBackgroundColor)")
+                                }
+                            },
+                            isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
+                        )
                         .listRowBackground(
                             (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
                             ? Color.blue.opacity(0.1)
@@ -217,27 +236,39 @@ struct AddSkillView: View {
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .bottomBar) {
-                    Button(action: {
-                        print("🔍 Confirm Selection button tapped, selectedSkill: \(selectedSkill?.name ?? "nil")")
-                        isShowingConfirmation = true
-                    }) {
-                        HStack {
-                            Image(systemName: "checkmark.circle.fill")
-                            Text("Confirm Selection")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(selectedSkill == nil ? Color.gray : Color.blue)
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Force Exit") {
+                        print("🔍 Force Exit button tapped")
+                        dismiss()
                     }
-                    .disabled(selectedSkill == nil)
-                    .onAppear {
-                        print("🔍 Confirm Selection button appeared, selectedSkill: \(selectedSkill?.name ?? "nil")")
-                    }
+                    .foregroundColor(.red)
                 }
             })
+            .safeAreaInset(edge: .bottom) {
+                // Move the button inside the sheet content as a safe area inset
+                Button(action: {
+                    print("🔍 Confirm Selection button tapped, selectedSkill: \(selectedSkill?.name ?? "nil")")
+                    isShowingConfirmation = true
+                }) {
+                    HStack {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("Confirm Selection")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(buttonBackgroundColor)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                }
+                .disabled(!isButtonEnabled)
+                .id(buttonRefreshID)
+                .onAppear {
+                    print("🔍 Confirm Selection button appeared, selectedSkill: \(selectedSkill?.name ?? "nil"), isButtonEnabled: \(isButtonEnabled)")
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .background(Color(.systemBackground))
+            }
             .onAppear {
                 isScoringOverlayVisible = false
                 loadCategories()
@@ -245,7 +276,7 @@ struct AddSkillView: View {
             }
             .sheet(isPresented: $isShowingConfirmation) {
                 if let skill = selectedSkill {
-                    SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, selectedCategory: selectedCategory, onSkillAdded: {
+                    SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, sectionNumber: sectionNumber, selectedCategory: selectedCategory, onSkillAdded: {
                         // Close confirmation and the AddSkillView after saving
                         isShowingConfirmation = false
                         dismiss()
@@ -254,7 +285,7 @@ struct AddSkillView: View {
                 }
             }
             // Prevent accidental or programmatic swipe-to-dismiss while working in this sheet
-            .interactiveDismissDisabled(true)
+            .interactiveDismissDisabled(selectedSkill != nil)
             .onDisappear { }
         }
     }
@@ -263,19 +294,21 @@ struct SkillConfirmationView: View {
     let skill: OfficialSkill
     let routine: Routine
     let sectionName: String
+    let sectionNumber: Int16
     let selectedCategory: NSManagedObject?
     let onSkillAdded: () -> Void
-
+    
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
     @State private var attemptCount: Int = 1
 
-    init(skill: OfficialSkill, routine: Routine, sectionName: String, selectedCategory: NSManagedObject?, onSkillAdded: @escaping () -> Void) {
+    init(skill: OfficialSkill, routine: Routine, sectionName: String, sectionNumber: Int16, selectedCategory: NSManagedObject?, onSkillAdded: @escaping () -> Void) {
         self.skill = skill
         self.routine = routine
         self.sectionName = sectionName
+        self.sectionNumber = sectionNumber
         self.selectedCategory = selectedCategory
         self.onSkillAdded = onSkillAdded
     }
@@ -346,9 +379,9 @@ struct SkillConfirmationView: View {
                     let skillService = SkillManagementService(context: viewContext)
                     let categoryName = selectedCategory?.value(forKey: "name") as? String
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount, categoryName: categoryName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount, categoryName: categoryName)
                     } else {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, attemptCount: attemptCount, categoryName: categoryName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, attemptCount: attemptCount, categoryName: categoryName)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()
@@ -388,7 +421,7 @@ struct SkillConfirmationView: View {
     routine.id = UUID()
     routine.createdDate = Date()
 
-    return AddSkillView(routine: routine, sectionName: "Opening")
+    return AddSkillView(routine: routine, sectionName: "Opening", sectionNumber: 1)
         .environment(\.managedObjectContext, context)
         .environmentObject(SkillViewModel())
 }

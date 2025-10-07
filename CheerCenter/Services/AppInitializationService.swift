@@ -97,8 +97,9 @@ final class AppInitializationService: ObservableObject {
             
             // Step 2: Background preloading (non-blocking)
             await onProgress(Self.interfaceProgress, Self.interfaceStep)
-            Task.detached {
-                await self.preloadEssentialData()
+            // Use a structured task; avoid capturing @MainActor self in a detached task
+            Task(priority: .utility) {
+                await preloadEssentialData()
             }
             
             // Step 3: Brief pause for visual feedback
@@ -164,4 +165,3 @@ final class AppInitializationService: ObservableObject {
         errorMessage = nil
     }
 }
-

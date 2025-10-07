@@ -33,7 +33,7 @@ struct PracticeSessionDetailView: View {
     }
 
     private var totals: PracticeAnalytics.Totals {
-        cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0)
+        cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
     }
 
     private var skillSummaries: [PracticeAnalytics.SkillSummary] {
@@ -193,7 +193,7 @@ struct PracticeSessionDetailView: View {
                 analyticsTask?.cancel()
                 analyticsTask = nil
             }
-            .onChange(of: showingAssignmentSheet) { _, newValue in
+            .onChange(of: showingAssignmentSheet) { newValue in
                 if !newValue {
                     Task {
                         await practiceSessionViewModel.seedPerformances(for: session, context: viewContext)

@@ -24,7 +24,7 @@ struct AddPracticeSessionViewMistakeReporting: View {
             
             VStack(spacing: 16) {
                 MistakeTypeSelector(selectedMistakeType: $selectedMistakeType)
-                    .onChange(of: selectedMistakeType) { _, _ in
+                    .onChange(of: selectedMistakeType) { _ in
                         resetSelections()
                     }
 
@@ -34,7 +34,7 @@ struct AddPracticeSessionViewMistakeReporting: View {
                         selectedMistakeType: $selectedMistakeType,
                         selectedSkill: $selectedSkill
                     )
-                    .onChange(of: selectedSkill) { _, _ in
+                    .onChange(of: selectedSkill) { _ in
                         selectedAthlete = nil
                     }
                 }
@@ -100,18 +100,4 @@ private func isBuildingSkill(_ skill: Skill) -> Bool {
            section.lowercased().contains("pyramid")
 }
 
-#Preview("Mistake Reporting") {
-    let context = PersistenceController.preview.container.viewContext
-    let skill = Skill(context: context)
-    skill.name = "Standing Tuck"
-    let routine = Routine(context: context)
-    routine.addToSkills(skill)
-    @State var statuses: [NSManagedObjectID: AttendanceStatus] = [:]
-    return AddPracticeSessionViewMistakeReporting(
-        allSkills: [skill],
-        attendanceStatuses: $statuses,
-        onAdd: { _ in }
-    )
-    .environment(\.managedObjectContext, context)
-    .padding()
-}
+// Preview removed due to iOS version compatibility

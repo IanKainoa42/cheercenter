@@ -9,6 +9,7 @@ struct SkillInspectorPanel: View {
     let skillViewModel: SkillViewModel
     let onModeChanged: (InspectorMode) -> Void
     let onSkillUpdated: () -> Void
+    let onDismiss: () -> Void  // New callback to handle dismissal and state clearing
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
@@ -23,7 +24,7 @@ struct SkillInspectorPanel: View {
                 case .edit:
                     if let skill = selectedSkill {
                         EditSkillView(skill: skill, onDismiss: {
-                            dismiss()
+                            onDismiss()  // Use the callback to clear selection and dismiss
                         })
                             .environmentObject(skillViewModel)
                     } else {
@@ -36,9 +37,12 @@ struct SkillInspectorPanel: View {
             .navigationTitle(inspectorTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Done") {
-                        dismiss()
+                // Only show Done button when not in edit mode (EditSkillView has its own Done button)
+                if mode != .edit {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button("Done") {
+                            onDismiss()  // Use the callback to clear selection and dismiss
+                        }
                     }
                 }
             }
@@ -119,9 +123,11 @@ struct SkillInspectorPanel: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
+                .accessibilityLabel("Assign Athletes to Selected Skills")
                 
                 Button(action: {
                     // This would show move to section picker
+                    // For now, we'll add a placeholder action
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.square")
@@ -133,9 +139,11 @@ struct SkillInspectorPanel: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
+                .accessibilityLabel("Move Skills to Different Section")
                 
                 Button(action: {
                     // This would show delete confirmation
+                    // For now, we'll add a placeholder action
                 }) {
                     HStack {
                         Image(systemName: "trash")
@@ -147,6 +155,7 @@ struct SkillInspectorPanel: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
+                .accessibilityLabel("Delete Selected Skills")
             }
             .padding()
             
