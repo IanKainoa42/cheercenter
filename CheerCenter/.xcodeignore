@@ -1,0 +1,11 @@
+# Xcode ignore file to exclude files from being treated as bundle resources
+# This prevents conflicts with files that should be processed by the build system
+
+# Exclude Info.plist from bundle resources (it should only be processed, not copied)
+Info.plist
+
+# Exclude any other files that might cause similar conflicts
+*.xcdatamodeld
+*.xcdatamodel
+*.mom
+*.momd

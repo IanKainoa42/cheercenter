@@ -1,0 +1,136 @@
+//
+//  AthleteHeaderCard.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
+import SwiftUI
+
+struct AthleteHeaderCard: View {
+    let athlete: Athlete
+    let profile: AthletePerformanceProfile
+
+    var body: some View {
+        VStack(spacing: 16) {
+            // Athlete Info Row
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(AthleteNameFormatter.shortName(for: athlete))
+                        .font(.title)
+                        .fontWeight(.bold)
+                    
+                    Text(profile.workload.primaryRole.rawValue)
+                        .font(.headline)
+                        .foregroundColor(.blue)
+                    
+                    Text("Team: \(athlete.team?.name ?? "Unknown")")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                VStack(spacing: 8) {
+                    // Overall Rating
+                    ZStack {
+                        Circle()
+                            .stroke(Color.gray.opacity(0.3), lineWidth: 8)
+                            .frame(width: 80, height: 80)
+                        
+                        Circle()
+                            .trim(from: 0, to: profile.overallRating / 100)
+                            .stroke(ratingColor(profile.overallRating), lineWidth: 8)
+                            .frame(width: 80, height: 80)
+                            .rotationEffect(.degrees(-90))
+                        
+                        Text("\(Int(profile.overallRating))")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                    }
+                    
+                    Text("Overall Rating")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            // Key Stats Row
+            HStack(spacing: 20) {
+                StatItem(
+                    title: "Hit Rate",
+                    value: "\(Int(profile.performanceStats.overallHitRate * 100))%",
+                    color: .green
+                )
+                StatItem(
+                    title: "Attempts",
+                    value: "\(profile.performanceStats.totalAttempts)",
+                    color: .blue
+                )
+                StatItem(
+                    title: "Grade",
+                    value: profile.performanceStats.performanceGrade,
+                    color: gradeColor(profile.performanceStats.performanceGrade)
+                )
+                StatItem(
+                    title: "Consistency",
+                    value: "\(Int(profile.performanceStats.consistency * 100))%",
+                    color: .orange
+                )
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color(.systemBackground))
+                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+        )
+    }
+
+    private func ratingColor(_ rating: Double) -> Color {
+        switch rating {
+        case 80...:
+            return .green
+        case 60..<80:
+            return .blue
+        case 40..<60:
+            return .orange
+        default:
+            return .red
+        }
+    }
+    
+    private func gradeColor(_ grade: String) -> Color {
+        switch grade.prefix(1) {
+        case "A":
+            return .green
+        case "B":
+            return .blue
+        case "C":
+            return .orange
+        case "D":
+            return .red
+        default:
+            return .purple
+        }
+    }
+}
+
+private struct StatItem: View {
+    let title: String
+    let value: String
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.title3)
+                .fontWeight(.bold)
+                .foregroundColor(color)
+            
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+    }
+}

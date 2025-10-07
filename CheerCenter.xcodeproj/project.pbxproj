@@ -21,22 +21,9 @@
 		1F8800032E6BCF4800B116C1 /* CheerCenterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CheerCenterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		1FAD46D22E91DEE4008D589C /* Exceptions for "CheerCenter" folder in "CheerCenter" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 1F477C722E6BCF4700B116C1 /* CheerCenter */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1F477C752E6BCF4700B116C1 /* CheerCenter */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				1FAD46D22E91DEE4008D589C /* Exceptions for "CheerCenter" folder in "CheerCenter" target */,
-			);
 			path = CheerCenter;
 			sourceTree = "<group>";
 		};
@@ -339,7 +326,7 @@
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Info.plist;
+				INFOPLIST_FILE = CheerCenter/AppInfo.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -368,7 +355,7 @@
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Info.plist;
+				INFOPLIST_FILE = CheerCenter/AppInfo.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
