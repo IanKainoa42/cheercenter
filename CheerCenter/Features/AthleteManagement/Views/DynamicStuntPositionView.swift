@@ -32,7 +32,7 @@ struct DynamicStuntPositionView: View {
     }
     
     var body: some View {
-        UnifiedStuntPositionView(
+        SlottedStuntPositionView(
             skill: skill,
             attemptNumber: attemptNumber,
             athletes: Array(athletes),
@@ -102,6 +102,6 @@ struct DynamicStuntPositionView: View {
         skill.difficulty = "Intermediate"
         return skill
     }())
-    .environmentObject(SkillViewModel())
-    .environmentObject(StuntGroupViewModel())
+    .environmentObject(AppStateManager.shared.skillViewModel)
+    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
 }

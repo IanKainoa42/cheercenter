@@ -461,12 +461,7 @@ private extension UnifiedRoutineEditorView {
 }
 
 // MARK: - Supporting Types
-
-enum InspectorMode {
-    case none
-    case edit
-    case bulk
-}
+// InspectorMode enum moved to Shared/SharedTypes.swift
 
 enum BulkAction {
     case assign

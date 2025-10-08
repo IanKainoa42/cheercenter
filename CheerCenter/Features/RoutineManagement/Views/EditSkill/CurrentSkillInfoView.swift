@@ -58,5 +58,5 @@ struct CurrentSkillInfoView: View {
 
 #Preview {
     CurrentSkillInfoView(skill: Skill(), currentTeamLevel: 1)
-        .environmentObject(SkillViewModel())
+        .environmentObject(AppStateManager.shared.skillViewModel)
 }

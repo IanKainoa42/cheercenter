@@ -5,7 +5,7 @@ import Foundation
 /// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
 class BackgroundContextPool: ObservableObject {
     static let shared = BackgroundContextPool()
-    
+    private var memoryWarningObserver: NSObjectProtocol?
     private let coordinator: NSPersistentStoreCoordinator
     private var availableContexts: [NSManagedObjectContext] = []
     private var inUseContexts: Set<ObjectIdentifier> = []
@@ -22,12 +22,20 @@ class BackgroundContextPool: ObservableObject {
         
         // Proactively release pooled contexts on memory warnings
         #if canImport(UIKit)
-        NotificationCenter.default.addObserver(
+        memoryWarningObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             self?.clearPool()
+        }
+        #endif
+    }
+
+    deinit {
+        #if canImport(UIKit)
+        if let token = memoryWarningObserver {
+            NotificationCenter.default.removeObserver(token)
         }
         #endif
     }

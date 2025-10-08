@@ -89,7 +89,7 @@ class AdvancedCache<Key: Hashable & Codable, Value: Codable>: AdvancedCacheProto
     private var diskCache: DiskCache<Key, Value>
     private let configuration: AdvancedCacheConfiguration
     private let queue = DispatchQueue(label: "com.cheercenter.cache", qos: .utility)
-    private var cleanupTimer: Timer?
+    private var cleanupTimer: DispatchSourceTimer?
     
     private var stats = CacheStats(
         memoryHitCount: 0,
@@ -108,7 +108,9 @@ class AdvancedCache<Key: Hashable & Codable, Value: Codable>: AdvancedCacheProto
     }
     
     deinit {
-        cleanupTimer?.invalidate()
+        cleanupTimer?.setEventHandler(handler: nil)
+        cleanupTimer?.cancel()
+        cleanupTimer = nil
     }
     
     // MARK: - Public Interface
@@ -240,9 +242,15 @@ class AdvancedCache<Key: Hashable & Codable, Value: Codable>: AdvancedCacheProto
     }
     
     private func startCleanupTimer() {
-        cleanupTimer = Timer.scheduledTimer(withTimeInterval: configuration.cleanupInterval, repeats: true) { [weak self] _ in
+        // Use a GCD timer so it reliably fires on our utility queue
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + configuration.cleanupInterval,
+                       repeating: configuration.cleanupInterval)
+        timer.setEventHandler { [weak self] in
             self?.clearExpired()
         }
+        timer.resume()
+        cleanupTimer = timer
     }
 }
 

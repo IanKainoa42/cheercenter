@@ -10,8 +10,6 @@ struct SkillReplacementView: View {
     @State private var selectedSkill: OfficialSkill?
     @State private var availableSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = false
-    @State private var showingQuantityEditor = false
-    @State private var attemptCount: Int = 1
     @FocusState private var isSearchFieldFocused: Bool
     
     @State private var skillLoadingError: String?
@@ -96,14 +94,6 @@ struct SkillReplacementView: View {
                 CurrentSkillInfoView(skill: skill, currentTeamLevel: currentTeamLevel)
                     .environmentObject(skillViewModel)
                 
-                SkillQuantitySectionView(
-                    skill: skill,
-                    skillType: skillTypeInfo.type,
-                    currentQuantity: skillTypeInfo.currentQuantity,
-                    attemptCount: $attemptCount,
-                    showingQuantityEditor: $showingQuantityEditor
-                )
-                
                 SkillSelectionView(
                     currentTeamLevel: currentTeamLevel,
                     categories: categories,
@@ -174,15 +164,6 @@ struct SkillReplacementView: View {
             }
             .environmentObject(skillViewModel)
         }
-        .sheet(isPresented: $showingQuantityEditor) {
-            SkillQuantityEditorView(
-                skill: skill,
-                skillType: skillTypeInfo.type,
-                currentQuantity: skillTypeInfo.currentQuantity,
-                attemptCount: $attemptCount
-            )
-            .environmentObject(skillViewModel)
-        }
         .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
             Button("Cancel", role: .cancel) { }
             Button("Delete", role: .destructive) {
@@ -205,5 +186,5 @@ struct SkillReplacementView: View {
     skill.difficulty = "Level Appropriate"
     
     return SkillReplacementView(skill: skill)
-        .environmentObject(SkillViewModel())
+        .environmentObject(AppStateManager.shared.skillViewModel)
 }

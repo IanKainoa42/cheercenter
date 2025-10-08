@@ -358,6 +358,6 @@ struct PreviewWrapper: View {
     
     var body: some View {
         StuntGroupManagementView(team: team)
-            .environmentObject(StuntGroupViewModel())
+            .environmentObject(AppStateManager.shared.stuntGroupViewModel)
     }
 }

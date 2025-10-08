@@ -203,8 +203,8 @@ struct PracticeSessionDetailView: View {
             .sheet(isPresented: $showingAssignmentSheet) {
                 if let skill = selectedSkillForAssignment {
                     SkillAssignmentView(skill: skill)
-                        .environmentObject(SkillViewModel())
-                        .environmentObject(StuntGroupViewModel())
+                        .environmentObject(AppStateManager.shared.skillViewModel)
+                        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
                 } else {
                     Text("No skill selected")
                         .padding()

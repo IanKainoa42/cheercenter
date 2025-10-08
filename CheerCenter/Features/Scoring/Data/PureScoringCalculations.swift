@@ -30,7 +30,7 @@ private enum ScoringConstants {
 // MARK: - Core Scoring Models
 
 /// Represents the difficulty and degree of difficulty for a specific category
-public struct CategoryScore {
+public struct CategoryScore: Sendable {
     let difficulty: Double
     let degreeOfDifficulty: Double
     let maxDifficulty: Double
@@ -42,7 +42,7 @@ public struct CategoryScore {
 }
 
 /// Represents the complete scoring breakdown for a routine
-public struct RoutineScore {
+public struct RoutineScore: Sendable {
     let standingTumbling: CategoryScore
     let runningTumbling: CategoryScore
     let stunts: CategoryScore
@@ -135,13 +135,13 @@ struct JumpSkill {
 }
 
 /// Scoring guidance for coaching recommendations
-public struct ScoringGuidance: Identifiable {
+public struct ScoringGuidance: Identifiable, Sendable {
     public let id = UUID()
     public let category: String
     public let message: String
     public let priority: Priority
     
-    public enum Priority: String, CaseIterable {
+    public enum Priority: String, CaseIterable, Sendable {
         case high = "High"
         case medium = "Medium"
         case low = "Low"
@@ -159,7 +159,7 @@ public struct ScoringGuidance: Identifiable {
 // MARK: - Skill Classification
 
 /// Pure skill classification functions
-public struct SkillClassifier {
+public struct SkillClassifier: Sendable {
     let standingTumblingSkillNames: Set<String>
     let runningTumblingSkillNames: Set<String>
     let stuntSkillNames: Set<String>
@@ -866,4 +866,3 @@ func scorePyramid(teamSize: Int, pyramidSkills: [String], levelAppropriateCount:
         maxDegreeOfDifficulty: 0.0
     )
 }
-

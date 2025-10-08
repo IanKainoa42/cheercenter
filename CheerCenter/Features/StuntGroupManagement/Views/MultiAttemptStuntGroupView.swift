@@ -512,6 +512,6 @@ struct AttemptRowView: View {
         skill.attemptCount = 3
         return skill
     }())
-    .environmentObject(SkillViewModel())
-    .environmentObject(StuntGroupViewModel())
+    .environmentObject(AppStateManager.shared.skillViewModel)
+    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
 }

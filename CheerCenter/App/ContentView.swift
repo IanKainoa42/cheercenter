@@ -3,7 +3,7 @@ import CoreData
 import Foundation
 
 struct ContentView: View {
-    @StateObject private var appState = AppStateManager.shared
+    @EnvironmentObject private var appState: AppStateManager
     
     var body: some View {
         Group {
@@ -13,7 +13,6 @@ struct ContentView: View {
                 TeamSelectionView()
             }
         }
-        .environmentObject(appState)
         .alert("Error", isPresented: $appState.showingError) {
             Button("OK") {
                 appState.dismissError()
@@ -29,4 +28,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environmentObject(AppStateManager.shared)
 }

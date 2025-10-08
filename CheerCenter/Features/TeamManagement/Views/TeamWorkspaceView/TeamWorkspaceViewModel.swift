@@ -45,10 +45,13 @@ class TeamWorkspaceViewModel: ObservableObject {
         selectedTab = .overview
         loadedTabs = [.overview]
         
+        // Always ensure shared view models are scoped to the current team
+        appState.athleteViewModel.setTeam(team)
+        appState.stuntGroupViewModel.setTeam(team)
+        
         // Initialize data immediately
         if isInitialLoad {
             isInitialLoad = false
-            appState.athleteViewModel.setTeam(team)
             Task { [weak self] in
                 // Use the async wrapper to keep call sites consistent
                 await self?.loadDataForTeam(team)

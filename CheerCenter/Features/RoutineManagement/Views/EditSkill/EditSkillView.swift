@@ -20,10 +20,6 @@ struct EditSkillView: View {
                 // Skill info header
                 skillInfoHeader(skill: skill)
                 
-                // Inline quantity editor
-                InlineQuantityEditor(skill: skill)
-                    .environmentObject(skillViewModel)
-                
                 // Basic skill info (read-only)
                 skillDetailsSection(skill: skill)
                 
@@ -350,5 +346,5 @@ struct EditSkillView: View {
     skill.sectionOrder = 1
     
     return EditSkillView(skill: skill, onDismiss: nil)
-        .environmentObject(SkillViewModel())
+        .environmentObject(AppStateManager.shared.skillViewModel)
 }

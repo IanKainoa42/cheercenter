@@ -47,6 +47,21 @@ struct SkillInspectorPanel: View {
                 }
             }
         }
+        .sheet(isPresented: $showingAssignment) {
+            if let skill = selectedSkill {
+                if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+                    // Show stunt group assignment
+                    MultiAttemptStuntGroupView(skill: skill)
+                        .environmentObject(skillViewModel)
+                        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                } else {
+                    // Show individual athlete assignment
+                    SkillAssignmentView(skill: skill)
+                        .environmentObject(skillViewModel)
+                        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                }
+            }
+        }
     }
     
     private var inspectorTitle: String {
@@ -78,7 +93,6 @@ struct SkillInspectorPanel: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    
     
     private var bulkSkillsView: some View {
         VStack(spacing: 16) {
@@ -126,8 +140,8 @@ struct SkillInspectorPanel: View {
                 .accessibilityLabel("Assign Athletes to Selected Skills")
                 
                 Button(action: {
-                    // This would show move to section picker
-                    // For now, we'll add a placeholder action
+                    // TODO: Implement move to section functionality
+                    print("Move to section - not yet implemented")
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.square")
@@ -142,8 +156,8 @@ struct SkillInspectorPanel: View {
                 .accessibilityLabel("Move Skills to Different Section")
                 
                 Button(action: {
-                    // This would show delete confirmation
-                    // For now, we'll add a placeholder action
+                    // TODO: Implement delete skills functionality
+                    print("Delete skills - not yet implemented")
                 }) {
                     HStack {
                         Image(systemName: "trash")
@@ -163,47 +177,6 @@ struct SkillInspectorPanel: View {
         }
     }
     
-    private func skillInfoHeader(skill: Skill) -> some View {
-        VStack(spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(skill.name ?? "Unnamed Skill")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                    
-                    Text(skill.difficulty ?? "Unknown")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-                
-                // Assignment status indicator
-                assignmentStatusIndicator(skill: skill)
-            }
-            
-            // Skill details
-            HStack(spacing: 16) {
-                Label("Section \(skill.sectionOrder)", systemImage: "rectangle.stack")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                
-                if skill.attemptCount > 1 {
-                    Label("\(skill.attemptCount) attempts", systemImage: "repeat")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                if skill.isSequence {
-                    Label("Sequence", systemImage: "arrow.right.arrow.left")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-        }
-        .padding()
-    }
-    
     private func assignmentStatusIndicator(skill: Skill) -> some View {
         let isAssigned = !(skill.athletes?.allObjects.isEmpty ?? true) || !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         
@@ -214,181 +187,6 @@ struct SkillInspectorPanel: View {
             Text(isAssigned ? "Assigned" : "Unassigned")
                 .font(.caption)
                 .foregroundColor(isAssigned ? .green : .orange)
-        }
-    }
-    
-    private func actionButtonsView(skill: Skill) -> some View {
-        VStack(spacing: 12) {
-            // Assignment button
-            Button(action: {
-                showingAssignment = true
-            }) {
-                HStack {
-                    Image(systemName: skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") ? "person.3.fill" : "person.fill")
-                    Text(skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") ? "Assign Stunt Groups" : "Assign Athletes")
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.accentColor)
-                .foregroundColor(.white)
-                .cornerRadius(12)
-            }
-            
-            // Additional actions could go here
-            HStack(spacing: 12) {
-                Button(action: {
-                    // Move to different section
-                }) {
-                    HStack {
-                        Image(systemName: "arrow.right.square")
-                        Text("Move")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.orange)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-                
-                Button(action: {
-                    // Duplicate skill
-                }) {
-                    HStack {
-                        Image(systemName: "doc.on.doc")
-                        Text("Duplicate")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-            }
-        }
-        .padding()
-    }
-    
-    private func simplifiedSkillEditView(skill: Skill) -> some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                // Inline quantity editor
-                InlineQuantityEditor(skill: skill)
-                    .environmentObject(skillViewModel)
-                
-                // Basic skill info (read-only)
-                VStack(spacing: 12) {
-                    HStack {
-                        Text("Skill Details")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                    }
-                    
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Name:")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(skill.name ?? "Unknown")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        
-                        HStack {
-                            Text("Difficulty:")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(skill.difficulty ?? "Unknown")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        
-                        HStack {
-                            Text("Section:")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text("Section \(skill.sectionOrder)")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        
-                        if skill.isSequence {
-                            HStack {
-                                Text("Type:")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                Spacer()
-                                Text("Sequence")
-                                    .font(.subheadline)
-                                    .fontWeight(.medium)
-                            }
-                        }
-                    }
-                }
-                .padding()
-                .background(Color.gray.opacity(0.05))
-                .cornerRadius(12)
-                
-                // Quick actions
-                VStack(spacing: 12) {
-                    HStack {
-                        Text("Quick Actions")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                    }
-                    
-                    HStack(spacing: 12) {
-                        Button(action: {
-                            // Move to different section
-                        }) {
-                            HStack {
-                                Image(systemName: "arrow.right.square")
-                                Text("Move")
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.orange)
-                            .foregroundColor(.white)
-                            .cornerRadius(8)
-                        }
-                        
-                        Button(action: {
-                            // Duplicate skill
-                        }) {
-                            HStack {
-                                Image(systemName: "doc.on.doc")
-                                Text("Duplicate")
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.blue)
-                            .foregroundColor(.white)
-                            .cornerRadius(8)
-                        }
-                    }
-                }
-                .padding()
-                .background(Color.gray.opacity(0.05))
-                .cornerRadius(12)
-            }
-            .padding()
-        }
-    }
-    
-    private func assignmentView(for skill: Skill) -> some View {
-        // This would show the appropriate assignment view based on skill type
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-            return AnyView(SkillAssignmentView(skill: skill)
-                .environmentObject(skillViewModel)
-                .environmentObject(StuntGroupViewModel()))
-        } else {
-            return AnyView(SkillAssignmentView(skill: skill)
-                .environmentObject(skillViewModel)
-                .environmentObject(StuntGroupViewModel()))
         }
     }
 }

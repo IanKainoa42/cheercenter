@@ -204,5 +204,5 @@ struct AthleteSelectionRow: View {
         selectedAthletes: .constant(Set()),
         athletes: [athlete1, athlete2]
     )
-    .environmentObject(SkillViewModel())
+    .environmentObject(AppStateManager.shared.skillViewModel)
 }

@@ -41,6 +41,7 @@ struct CheerCenterApp: App {
                     if isAppReady {
                         ContentView()
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
+                            .environmentObject(AppStateManager.shared)
                             .onAppear {
 #if DEBUG
                                 print("App UI appeared at: \(Date())")

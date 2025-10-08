@@ -16,6 +16,13 @@ enum SkillQuantityType {
     case multiAttempt
 }
 
+/// Inspector mode for the skill inspector panel
+enum InspectorMode {
+    case none
+    case edit
+    case bulk
+}
+
 // MARK: - SkillQuantityType Extensions
 
 extension SkillQuantityType {

@@ -176,6 +176,12 @@ class SkillViewModel: BaseViewModelImpl {
                     let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
                     athleteSkills.add(skillInContext)
                     
+                    // Update attemptCount based on current athlete count
+                    if let skill = skillInContext as? Skill {
+                        let currentAthleteCount = skillAthletes.count
+                        skill.attemptCount = Int16(max(currentAthleteCount, 1))
+                    }
+                    
                     return true
                 },
                 onSuccess: { _ in
@@ -198,6 +204,12 @@ class SkillViewModel: BaseViewModelImpl {
             // Add skill to athlete's skills relationship (bidirectional)
             let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
             athleteSkills.add(skillInContext)
+            
+            // Update attemptCount based on current athlete count
+            if let skill = skillInContext as? Skill {
+                let currentAthleteCount = skillAthletes.count
+                skill.attemptCount = Int16(max(currentAthleteCount, 1))
+            }
             
             // Ensure relationship integrity
             ensureRelationshipIntegrity(athlete: athleteInContext, skill: skillInContext, context: context)
@@ -260,6 +272,12 @@ class SkillViewModel: BaseViewModelImpl {
                     let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
                     athleteSkills.remove(skillInContext)
                     
+                    // Update attemptCount based on current athlete count
+                    if let skill = skillInContext as? Skill {
+                        let currentAthleteCount = skillAthletes.count
+                        skill.attemptCount = Int16(max(currentAthleteCount, 1))
+                    }
+                    
                     return true
                 },
                 onSuccess: { _ in
@@ -282,6 +300,12 @@ class SkillViewModel: BaseViewModelImpl {
             // Remove skill from athlete's skills relationship (bidirectional)
             let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
             athleteSkills.remove(skillInContext)
+            
+            // Update attemptCount based on current athlete count
+            if let skill = skillInContext as? Skill {
+                let currentAthleteCount = skillAthletes.count
+                skill.attemptCount = Int16(max(currentAthleteCount, 1))
+            }
             
             try context.save()
             notifyAssignmentChange()

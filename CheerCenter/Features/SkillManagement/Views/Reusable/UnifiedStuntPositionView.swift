@@ -189,18 +189,7 @@ struct UnifiedStuntPositionView: View {
 }
 
 // MARK: - Supporting Types
-
-struct StuntGroupAssignment {
-    let flyer: Athlete?
-    let spotter: Athlete?
-    let mainBase: Athlete?
-    let sideBase: Athlete?
-    let frontSpot: Athlete?
-    
-    var hasAnyAssignments: Bool {
-        flyer != nil || spotter != nil || mainBase != nil || sideBase != nil || frontSpot != nil
-    }
-}
+// StuntGroupAssignment is now defined in Shared/StuntGroupAssignment.swift
 
 // MARK: - Preview
 

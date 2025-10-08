@@ -500,5 +500,5 @@ struct AddStuntGroupView: View {
     team.name = "Sample Team"
     team.createdDate = Date()
     return AddStuntGroupView(team: team)
-        .environmentObject(StuntGroupViewModel())
+        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
 }

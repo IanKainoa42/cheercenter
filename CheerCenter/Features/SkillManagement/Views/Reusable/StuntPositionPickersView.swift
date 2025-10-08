@@ -97,5 +97,5 @@ struct StuntPositionPickersView: View {
         safeAthlete: { _ in nil },
         isAthleteSelectedInOtherPosition: { _, _ in false }
     )
-    .environmentObject(StuntGroupViewModel())
+    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
 }

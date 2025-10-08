@@ -311,6 +311,6 @@ struct SkillAssignmentView: View {
     skill.sectionName = "Stunts"
     
     return SkillAssignmentView(skill: skill)
-        .environmentObject(SkillViewModel())
-        .environmentObject(StuntGroupViewModel())
+        .environmentObject(AppStateManager.shared.skillViewModel)
+        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
 }

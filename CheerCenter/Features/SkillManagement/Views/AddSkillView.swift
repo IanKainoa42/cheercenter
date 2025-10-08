@@ -19,6 +19,7 @@ struct AddSkillView: View {
     @State private var isScoringOverlayVisible = false
     @State private var availableCategories: [NSManagedObject] = []
     @State private var buttonRefreshID = UUID()
+    @State private var selectedTab: Int = 0
     
     // Computed property to ensure button state is always current
     private var isButtonEnabled: Bool {
@@ -58,6 +59,37 @@ struct AddSkillView: View {
     
     private var teamLevel: Int {
         Int(routine.team?.level ?? 1)
+    }
+    
+    private var mainCategories: [String] {
+        ["All", "Stunts", "Tosses", "Standing Tumbling", "Running Tumbling", "Jumps", "Pyramid"]
+    }
+    
+    private var skillsForSelectedTab: [OfficialSkill] {
+        let categoryName = mainCategories[selectedTab]
+        
+        if categoryName == "All" {
+            return filteredSkills
+        }
+        
+        return filteredSkills.filter { skill in
+            switch categoryName {
+            case "Stunts":
+                return skill.category.hasPrefix("Stunts")
+            case "Tosses":
+                return skill.category == "Tosses"
+            case "Standing Tumbling":
+                return skill.category == "Standing Tumbling"
+            case "Running Tumbling":
+                return skill.category == "Running Tumbling"
+            case "Jumps":
+                return skill.category == "Jumps"
+            case "Pyramid":
+                return skill.category == "Pyramid"
+            default:
+                return true
+            }
+        }
     }
     
     private var filteredSkills: [OfficialSkill] {
@@ -194,7 +226,7 @@ struct AddSkillView: View {
                 
                 Divider()
                 
-                // Skills List
+                // Skills List with Tabs
                 if isLoadingSkills {
                     VStack(spacing: 16) {
                         ProgressView()
@@ -205,27 +237,56 @@ struct AddSkillView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    List(filteredSkills, id: \.name) { skill in
-                        SkillRowView(
-                            skill: skill,
-                            onTap: {
-                                print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
-                                Task { @MainActor in
-                                    selectedSkill = skill
-                                    buttonRefreshID = UUID()
-                                    print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
-                                    print("🔍 Button state - isButtonEnabled: \(isButtonEnabled), buttonBackgroundColor: \(buttonBackgroundColor)")
+                    VStack(spacing: 0) {
+                        // Category Tabs
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 0) {
+                                ForEach(Array(mainCategories.enumerated()), id: \.offset) { index, category in
+                                    Button(action: {
+                                        selectedTab = index
+                                    }) {
+                                        Text(category)
+                                            .font(.subheadline)
+                                            .fontWeight(selectedTab == index ? .semibold : .regular)
+                                            .foregroundColor(selectedTab == index ? .white : .primary)
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 8)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 8)
+                                                    .fill(selectedTab == index ? Color.blue : Color.clear)
+                                            )
+                                    }
+                                    .padding(.horizontal, 2)
                                 }
-                            },
-                            isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
-                        )
-                        .listRowBackground(
-                            (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
-                            ? Color.blue.opacity(0.1)
-                            : Color.clear
-                        )
+                            }
+                            .padding(.horizontal)
+                        }
+                        .padding(.vertical, 8)
+                        .background(Color(.systemGray6))
+                        
+                        // Skills List for Selected Tab
+                        List(skillsForSelectedTab, id: \.name) { skill in
+                            SkillRowView(
+                                skill: skill,
+                                onTap: {
+                                    print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
+                                    Task { @MainActor in
+                                        selectedSkill = skill
+                                        buttonRefreshID = UUID()
+                                        print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
+                                        print("🔍 Button state - isButtonEnabled: \(isButtonEnabled), buttonBackgroundColor: \(buttonBackgroundColor)")
+                                    }
+                                },
+                                isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
+                            )
+                            .listRowBackground(
+                                (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
+                                ? Color.blue.opacity(0.1)
+                                : Color.clear
+                            )
+                        }
+                        .listStyle(PlainListStyle())
                     }
-                    .listStyle(PlainListStyle())
                 }
             }
             .navigationTitle("Add Skill")
@@ -302,8 +363,6 @@ struct SkillConfirmationView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
-    @State private var attemptCount: Int = 1
-
     init(skill: OfficialSkill, routine: Routine, sectionName: String, sectionNumber: Int16, selectedCategory: NSManagedObject?, onSkillAdded: @escaping () -> Void) {
         self.skill = skill
         self.routine = routine
@@ -341,47 +400,29 @@ struct SkillConfirmationView: View {
                 .background(Color(.systemGray6))
                 .cornerRadius(12)
                 
-                // Attempt count selector for stunt/toss skills
-                if skillViewModel.isStuntSkill(skill.name) || skillViewModel.isTossSkill(skill.name) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Number of Attempts")
-                            .font(.headline)
-                        
-                        HStack {
-                            Text("How many times will this skill be attempted?")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Stepper(value: $attemptCount, in: 1...10) {
-                                Text("\(attemptCount)")
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.blue)
-                            }
-                        }
-                        
-                        if attemptCount > 1 {
-                            Text("This will create \(attemptCount) attempt containers that you can assign stunt groups to later")
-                                .font(.caption)
-                                .foregroundColor(.blue)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color.blue.opacity(0.1))
-                                .cornerRadius(6)
-                        }
+                // Note about automatic quantity calculation
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: "info.circle")
+                            .foregroundColor(.blue)
+                        Text("Quantity will be determined by athlete/stunt group assignments")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
                     }
-                    .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(12)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.blue.opacity(0.1))
+                    .cornerRadius(6)
                 }
+                .padding(.horizontal)
 
                 Button(action: {
                     let skillService = SkillManagementService(context: viewContext)
                     let categoryName = selectedCategory?.value(forKey: "name") as? String
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: attemptCount, categoryName: categoryName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: 1, categoryName: categoryName)
                     } else {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, attemptCount: attemptCount, categoryName: categoryName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, attemptCount: 1, categoryName: categoryName)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()
@@ -423,5 +464,5 @@ struct SkillConfirmationView: View {
 
     return AddSkillView(routine: routine, sectionName: "Opening", sectionNumber: 1)
         .environment(\.managedObjectContext, context)
-        .environmentObject(SkillViewModel())
+        .environmentObject(AppStateManager.shared.skillViewModel)
 }

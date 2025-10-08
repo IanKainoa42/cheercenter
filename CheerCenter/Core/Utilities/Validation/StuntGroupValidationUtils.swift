@@ -46,6 +46,7 @@ struct StuntGroupValidationUtils {
     // MARK: - Data Structures
     
     /// Represents a stunt group assignment with all position IDs
+    /// Note: This is now replaced by StuntGroupStringAssignment in Shared/StuntGroupAssignment.swift
     struct StuntGroupAssignment {
         let selectedFlyerId: String?
         let selectedSpotterId: String?

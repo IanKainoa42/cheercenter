@@ -6,6 +6,7 @@ struct EnhancedAthleteRowView: View {
     let athlete: Athlete
     @ObservedObject var athleteViewModel: AthleteViewModel
     @State private var isExpanded = false
+    @State private var showingAddSkill = false
     
     // Cache expensive computations to avoid recalculation
     @State private var cachedSkillStats: AthleteSkillStats?
@@ -65,6 +66,16 @@ struct EnhancedAthleteRowView: View {
                 
                 Spacer()
                 
+                // Add Skill button
+                Button(action: {
+                    showingAddSkill = true
+                }) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                        .foregroundColor(.green)
+                }
+                .buttonStyle(PlainButtonStyle())
+                
                 if skillStats.hasSkills {
                     Button(action: { 
                         withAnimation(.easeInOut(duration: 0.3)) {
@@ -97,8 +108,12 @@ struct EnhancedAthleteRowView: View {
         .onAppear {
             loadAthleteData()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("athleteDataChanged"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
             loadAthleteData()
+        }
+        .sheet(isPresented: $showingAddSkill) {
+            AthleteSkillSelectionView(athlete: athlete)
+                .environmentObject(athleteViewModel)
         }
     }
     

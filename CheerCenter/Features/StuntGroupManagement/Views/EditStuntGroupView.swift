@@ -328,5 +328,5 @@ struct EditStuntGroupView: View {
     stuntGroup.team = team
     
     return EditStuntGroupView(stuntGroup: stuntGroup, team: team)
-        .environmentObject(StuntGroupViewModel())
+        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
 }

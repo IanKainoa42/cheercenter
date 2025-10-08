@@ -133,9 +133,8 @@ struct SectionRowView_Previews: PreviewProvider {
             onTap: {},
             onDelete: {}
         )
-        .environmentObject(SkillViewModel())
+        .environmentObject(AppStateManager.shared.skillViewModel)
         .previewLayout(.sizeThatFits)
         .padding()
     }
 }
-

@@ -123,6 +123,10 @@ public
 tmp/
 temp/
 
+# Trace artifacts
+cc1.trace/
+*.trace/
+
 # Editor directories and files
 .vscode/
 .idea/

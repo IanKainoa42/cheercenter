@@ -23,6 +23,8 @@ struct BulkAddSkillsView: View {
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
     @State private var availableCategories: [NSManagedObject] = []
+    @State private var selectedTab: Int = 0
+    @State private var showingSaveConfirmation = false
 
     init(routine: Routine, sectionName: String, sectionNumber: Int16) {
         self.routine = routine
@@ -33,6 +35,37 @@ struct BulkAddSkillsView: View {
 
     private var teamLevel: Int {
         Int(routine.team?.level ?? 1)
+    }
+    
+    private var mainCategories: [String] {
+        ["All", "Stunts", "Tosses", "Standing Tumbling", "Running Tumbling", "Jumps", "Pyramid"]
+    }
+    
+    private var skillsForSelectedTab: [OfficialSkill] {
+        let categoryName = mainCategories[selectedTab]
+        
+        if categoryName == "All" {
+            return filteredSkills
+        }
+        
+        return filteredSkills.filter { skill in
+            switch categoryName {
+            case "Stunts":
+                return skill.category.hasPrefix("Stunts")
+            case "Tosses":
+                return skill.category == "Tosses"
+            case "Standing Tumbling":
+                return skill.category == "Standing Tumbling"
+            case "Running Tumbling":
+                return skill.category == "Running Tumbling"
+            case "Jumps":
+                return skill.category == "Jumps"
+            case "Pyramid":
+                return skill.category == "Pyramid"
+            default:
+                return true
+            }
+        }
     }
 
     private var filteredSkills: [OfficialSkill] {
@@ -112,6 +145,14 @@ struct BulkAddSkillsView: View {
         .onAppear {
             loadCategories()
             loadSkills()
+        }
+        .alert("Confirm Skill Addition", isPresented: $showingSaveConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Add \(selectedOfficialSkills.count) Skills", role: .destructive) {
+                addSelectedSkills()
+            }
+        } message: {
+            Text("Are you sure you want to add \(selectedOfficialSkills.count) skills to \(sectionName)?")
         }
     }
 
@@ -209,19 +250,70 @@ struct BulkAddSkillsView: View {
                 .padding(.vertical, 8)
                 .background(Color.gray.opacity(0.1))
                 
-                List(filteredSkills, id: \.id) { skill in
-                    SelectableSkillRow(
-                        skill: skill,
-                        isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
-                        onToggle: { toggleSelection(for: skill) }
-                    )
-                    .listRowBackground(
-                        selectedSkillKeys.contains(Self.skillKey(for: skill))
-                        ? Color.blue.opacity(0.08)
-                        : Color.clear
-                    )
+                VStack(spacing: 0) {
+                    // Category Tabs
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 0) {
+                            ForEach(Array(mainCategories.enumerated()), id: \.offset) { index, category in
+                                Button(action: {
+                                    selectedTab = index
+                                }) {
+                                    Text(category)
+                                        .font(.subheadline)
+                                        .fontWeight(selectedTab == index ? .semibold : .regular)
+                                        .foregroundColor(selectedTab == index ? .white : .primary)
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 8)
+                                                .fill(selectedTab == index ? Color.blue : Color.clear)
+                                        )
+                                }
+                                .padding(.horizontal, 2)
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
+                    .padding(.vertical, 8)
+                    .background(Color(.systemGray6))
+                    
+                    // Skills List for Selected Tab
+                    List(skillsForSelectedTab, id: \.id) { skill in
+                        SelectableSkillRow(
+                            skill: skill,
+                            isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
+                            onToggle: { toggleSelection(for: skill) }
+                        )
+                        .listRowBackground(
+                            selectedSkillKeys.contains(Self.skillKey(for: skill))
+                            ? Color.blue.opacity(0.08)
+                            : Color.clear
+                        )
+                    }
+                    .listStyle(PlainListStyle())
                 }
-                .listStyle(PlainListStyle())
+            }
+            .safeAreaInset(edge: .bottom) {
+                // Prominent save button at bottom
+                Button(action: {
+                    showingSaveConfirmation = true
+                }) {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Add \(selectedOfficialSkills.count) Skills to Section")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(selectedOfficialSkills.isEmpty ? Color.gray : Color.green)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                }
+                .disabled(selectedOfficialSkills.isEmpty)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .background(Color(.systemBackground))
             }
         }
     }
@@ -277,10 +369,18 @@ struct BulkAddSkillsView: View {
                     .font(.caption)
                 }
                 
-                Button("Add Skills (\(selectedOfficialSkills.count))", action: { addSelectedSkills() })
+                Button("Add Skills (\(selectedOfficialSkills.count))", action: { 
+                    showingSaveConfirmation = true
+                })
                     .disabled(selectedOfficialSkills.isEmpty)
                     .foregroundColor(selectedOfficialSkills.isEmpty ? .gray : .blue)
                     .fontWeight(selectedOfficialSkills.isEmpty ? .regular : .semibold)
+                
+                Button("Force Exit") {
+                    dismiss()
+                }
+                .foregroundColor(.red)
+                .font(.caption)
             }
         }
     }
