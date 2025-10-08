@@ -39,6 +39,20 @@ public struct CategoryScore: Sendable {
     var total: Double { difficulty + degreeOfDifficulty }
     var maxTotal: Double { maxDifficulty + maxDegreeOfDifficulty }
     var percentage: Double { maxTotal > 0 ? (total / maxTotal) * 100 : 0 }
+    
+    // Performance analysis properties
+    var isMaximized: Bool { percentage >= 95.0 }
+    var needsImprovement: Bool { percentage < 70.0 }
+    
+    var status: String {
+        if isMaximized {
+            return "Maximized"
+        } else if needsImprovement {
+            return "Needs Improvement"
+        } else {
+            return "Good"
+        }
+    }
 }
 
 /// Represents the complete scoring breakdown for a routine

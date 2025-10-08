@@ -1,10 +1,26 @@
+//
+//  BackgroundContextPool.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
-import UIKit
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
 class BackgroundContextPool: ObservableObject {
-    static let shared = BackgroundContextPool()
+    static var _shared: BackgroundContextPool?
+    static var shared: BackgroundContextPool {
+        if let shared = _shared {
+            return shared
+        }
+        fatalError("BackgroundContextPool.shared must be initialized with a coordinator first. Use BackgroundContextPool.initialize(with:)")
+    }
+    
     private var memoryWarningObserver: NSObjectProtocol?
     private let coordinator: NSPersistentStoreCoordinator
     private var availableContexts: [NSManagedObjectContext] = []
@@ -12,12 +28,12 @@ class BackgroundContextPool: ObservableObject {
     private let maxPoolSize = 5
     private let queue = DispatchQueue(label: "BackgroundContextPool", attributes: .concurrent)
     
+    /// Initialize the shared instance with a coordinator
+    static func initialize(with coordinator: NSPersistentStoreCoordinator) {
+        _shared = BackgroundContextPool(coordinator: coordinator)
+    }
     
-    private init() {
-        // Get the coordinator from the main context with proper error handling
-        guard let coordinator = PersistenceController.shared.container.viewContext.persistentStoreCoordinator else {
-            fatalError("Failed to get persistent store coordinator")
-        }
+    private init(coordinator: NSPersistentStoreCoordinator) {
         self.coordinator = coordinator
         
         // Proactively release pooled contexts on memory warnings
@@ -40,16 +56,19 @@ class BackgroundContextPool: ObservableObject {
         #endif
     }
     
-    /// Initialize with a specific coordinator (for testing or custom setups)
-    init(coordinator: NSPersistentStoreCoordinator) {
-        self.coordinator = coordinator
-    }
     
     /// Get a background context from the pool
     func getBackgroundContext() -> NSManagedObjectContext {
-        return queue.sync {
+        return queue.sync(flags: .barrier) {
             // Try to reuse an available context
             if let context = availableContexts.popLast() {
+                // Validate context before adding to inUseContexts
+                guard context.persistentStoreCoordinator != nil else {
+                    // Context is invalid, create a new one
+                    let newContext = createConfiguredContext()
+                    inUseContexts.insert(ObjectIdentifier(newContext))
+                    return newContext
+                }
                 inUseContexts.insert(ObjectIdentifier(context))
                 return context
             }
@@ -80,8 +99,15 @@ class BackgroundContextPool: ObservableObject {
     /// Return a context to the pool for reuse
     func returnContext(_ context: NSManagedObjectContext) {
         queue.async(flags: .barrier) {
+            // Validate context before attempting to return it
+            guard context.persistentStoreCoordinator != nil else {
+                print("⚠️ BackgroundContextPool: Attempted to return invalid context (no coordinator)")
+                return
+            }
+            
             // Only return contexts that were created by this pool
-            if self.inUseContexts.contains(ObjectIdentifier(context)) {
+            let contextID = ObjectIdentifier(context)
+            if self.inUseContexts.contains(contextID) {
                 // Reset the context to clean state on its own queue
                 context.performAndWait {
                     // Safely reset the context
@@ -90,8 +116,10 @@ class BackgroundContextPool: ObservableObject {
                     }
                     context.reset()
                 }
-                self.inUseContexts.remove(ObjectIdentifier(context))
+                self.inUseContexts.remove(contextID)
                 self.availableContexts.append(context)
+            } else {
+                print("⚠️ BackgroundContextPool: Attempted to return context not managed by this pool")
             }
         }
     }
@@ -102,6 +130,13 @@ class BackgroundContextPool: ObservableObject {
     ) async throws -> T {
         print("🔄 BackgroundContextPool: Getting background context")
         let context = getBackgroundContext()
+        
+        // Validate context before proceeding
+        guard context.persistentStoreCoordinator != nil else {
+            print("❌ BackgroundContextPool: Context has no persistent store coordinator")
+            throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
+        }
+        
         let contextID = ObjectIdentifier(context)
         
         // Check if this is a pooled context safely
@@ -124,11 +159,15 @@ class BackgroundContextPool: ObservableObject {
             context.perform {
                 print("🔄 BackgroundContextPool: Inside context.perform block")
                 do {
-                    // Ensure context is valid before performing operation
+                    // Double-check context validity inside the perform block
                     guard context.persistentStoreCoordinator != nil else {
-                        print("❌ BackgroundContextPool: Context has no persistent store coordinator")
+                        print("❌ BackgroundContextPool: Context lost coordinator during operation")
                         throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
                     }
+                    
+                    // Refresh all objects to ensure we see the latest data from other contexts
+                    context.refreshAllObjects()
+                    
                     print("🔄 BackgroundContextPool: About to execute operation")
                     let result = try operation(context)
                     print("✅ BackgroundContextPool: Operation completed successfully")
@@ -151,6 +190,12 @@ class BackgroundContextPool: ObservableObject {
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
         let context = getBackgroundContext()
+        
+        // Validate context before proceeding
+        guard context.persistentStoreCoordinator != nil else {
+            throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
+        }
+        
         let contextID = ObjectIdentifier(context)
         
         // Check if this is a pooled context safely
@@ -168,10 +213,13 @@ class BackgroundContextPool: ObservableObject {
         return try await withCheckedThrowingContinuation { continuation in
             context.perform {
                 do {
-                    // Ensure context is valid before performing operation
+                    // Double-check context validity inside the perform block
                     guard context.persistentStoreCoordinator != nil else {
                         throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
                     }
+                    
+                    // Refresh all objects to ensure we see the latest data from other contexts
+                    context.refreshAllObjects()
                     
                     let result = try operation(context)
                     
@@ -204,6 +252,15 @@ class BackgroundContextPool: ObservableObject {
             }
             self.availableContexts.removeAll()
             self.inUseContexts.removeAll()
+        }
+    }
+    
+    /// Safely validate that an ObjectIdentifier corresponds to a valid context
+    private func isValidContextIdentifier(_ contextID: ObjectIdentifier) -> Bool {
+        // This is a safety check to prevent the member: selector error
+        // by ensuring we only work with valid ObjectIdentifiers
+        return queue.sync {
+            inUseContexts.contains(contextID)
         }
     }
     
@@ -244,7 +301,8 @@ extension BackgroundContextPool {
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
             request.fetchBatchSize = 50
-            request.returnsObjectsAsFaults = true
+            request.returnsObjectsAsFaults = false  // Load relationships properly
+            request.relationshipKeyPathsForPrefetching = ["team", "routine"]  // Prefetch relationships
             return try context.fetch(request)
         }
     }
@@ -276,7 +334,8 @@ extension BackgroundContextPool {
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
             request.fetchBatchSize = 50
-            request.returnsObjectsAsFaults = true
+            request.returnsObjectsAsFaults = false  // Load relationships properly
+            request.relationshipKeyPathsForPrefetching = ["team", "routine"]  // Prefetch relationships
             return try context.fetch(request)
         }
     }
@@ -295,7 +354,8 @@ extension BackgroundContextPool {
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
             request.fetchBatchSize = 50
-            request.returnsObjectsAsFaults = true
+            request.returnsObjectsAsFaults = false  // Load relationships properly
+            request.relationshipKeyPathsForPrefetching = ["team", "routine"]  // Prefetch relationships
             return try context.fetch(request)
         }
     }

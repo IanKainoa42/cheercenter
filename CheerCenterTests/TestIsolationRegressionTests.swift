@@ -99,22 +99,13 @@ final class TestIsolationRegressionTests: XCTestCase {
     // MARK: - Core Data Context Safety
     
     func testCoreDataContextsAreIsolatedInTests() {
-        // Given: We create a test container
-        let container = NSPersistentContainer(name: "CheerCenter")
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        container.persistentStoreDescriptions = [description]
+        // Given: We use the shared test container
+        let container = SharedTestCoreDataStack.shared.persistentContainer
         
-        // When: We load the store
-        let expectation = XCTestExpectation(description: "Store loaded")
-        container.loadPersistentStores { _, error in
-            XCTAssertNil(error, "Test store should load without errors")
-            expectation.fulfill()
-        }
-        wait(for: [expectation], timeout: 5.0)
+        // When: We access the context
+        let context = container.viewContext
         
         // Then: Context should be usable
-        let context = container.viewContext
         XCTAssertNotNil(context)
         XCTAssertEqual(context.concurrencyType, .mainQueueConcurrencyType)
     }

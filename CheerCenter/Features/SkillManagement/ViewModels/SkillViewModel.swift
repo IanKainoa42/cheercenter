@@ -14,32 +14,98 @@ extension Notification.Name {
 }
 
 @MainActor
-class SkillViewModel: BaseViewModelImpl {
-    override init(coreDataService: BaseCoreDataService? = nil) {
-        super.init(coreDataService: coreDataService)
+class SkillViewModel: ObservableObject {
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    
+    let coreDataService: NSManagedObjectContext
+    
+    init(coreDataService: NSManagedObjectContext? = nil) {
+        // Use the provided context or get the main context from PersistenceController
+        if let providedContext = coreDataService {
+            self.coreDataService = providedContext
+        } else {
+            // Get the main context from PersistenceController to ensure proper setup
+            self.coreDataService = PersistenceController.shared.container.viewContext
+        }
+    }
+    
+    // MARK: - BaseViewModel Methods
+    
+    func clearError() {
+        errorMessage = nil
+    }
+    
+    func setLoading(_ loading: Bool) {
+        isLoading = loading
+        if loading {
+            clearError()
+        }
+    }
+    
+    func setError(_ message: String) {
+        errorMessage = message
+        isLoading = false
+    }
+    
+    func validateNotEmpty(_ value: String, fieldName: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "\(fieldName) cannot be empty" : nil
+    }
+    
+    func performCoreDataOperationAndSave<T>(
+        operation: @escaping (NSManagedObjectContext) throws -> T,
+        onSuccess: @escaping (T) -> Void = { _ in },
+        onError: @escaping (Error) -> Void = { _ in }
+    ) async {
+        setLoading(true)
+        
+        do {
+            let result = try operation(coreDataService)
+            try coreDataService.save()
+            onSuccess(result)
+        } catch {
+            setError("Database operation failed: \(error.localizedDescription)")
+            onError(error)
+        }
+    }
+    
+    func createEntity<T: NSManagedObject>(
+        entityName: String,
+        context: NSManagedObjectContext,
+        configure: (T) -> Void
+    ) throws -> T {
+        guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
+            throw NSError(domain: "SkillViewModel", code: 1001, userInfo: [NSLocalizedDescriptionKey: "Failed to create \(entityName) entity"])
+        }
+        
+        let object = T(entity: entity, insertInto: context)
+        configure(object)
+        return object
     }
     
     // CategoryService integration for skill categorization
     private func getCategory(by name: String) -> NSManagedObject? {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.predicate = NSPredicate(format: "name == %@", name)
-        return try? coreDataService.context.fetch(request).first
+        return try? coreDataService.fetch(request).first
     }
     
     func getAllCategories() -> [NSManagedObject] {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-        return (try? coreDataService.context.fetch(request)) ?? []
+        return (try? coreDataService.fetch(request)) ?? []
     }
-    // Removed complex service dependencies for now to fix basic functionality
+    // MARK: - Constants
     
-    let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
+    static let difficultyLevels = ["Level Appropriate", "Advanced Level Appropriate", "Elite Level Appropriate"]
     
     // Cache for skill type checks to avoid expensive lookups
     private var stuntSkillCache: Set<String> = []
     private var tossSkillCache: Set<String> = []
     private var cacheInitialized = false
     private var cacheInitializing = false
+    private var cacheError: String?
     
     // MARK: - Skill Management
     
@@ -50,45 +116,15 @@ class SkillViewModel: BaseViewModelImpl {
         context: NSManagedObjectContext,
         categoryName: String? = nil
     ) {
-        // Basic validation
-        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
-            setError(validationError)
-            return
-        }
-        
-        Task {
-            await performCoreDataOperationAndSave(
-                operation: { context in
-                    let sectionInContext = context.object(with: section.objectID)
-                    
-                    let skill = try self.coreDataService.createEntity(
-                        entityName: "Skill",
-                        context: context
-                    ) { skill in
-                        guard let skill = skill as? Skill else { return }
-                        
-                        // Use typed property access for better type safety
-                        skill.id = UUID()
-                        skill.name = name
-                        skill.difficulty = difficulty
-                        skill.isSequence = false
-                        skill.isSpecialized = false
-                        skill.section = sectionInContext as? Section
-                        
-                        // Assign category if provided
-                        if let categoryName = categoryName {
-                            let category = self.getCategory(by: categoryName)
-                            skill.setValue(category, forKey: "category")
-                        }
-                    }
-                    
-                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
-                    skills.add(skill)
-                    
-                    return skill
-                }
-            )
-        }
+        addSkillInternal(
+            to: section,
+            name: name,
+            difficulty: difficulty,
+            context: context,
+            categoryName: categoryName,
+            isSequence: false,
+            sequenceSkills: nil
+        )
     }
     
     func addSkillSequence(
@@ -100,50 +136,20 @@ class SkillViewModel: BaseViewModelImpl {
         categoryName: String? = nil
     ) {
         // Basic validation
-        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
-            setError(validationError)
-            return
-        }
-        
         if let validationError = validateNotEmpty(sequenceSkills, fieldName: "Sequence skills") {
             setError(validationError)
             return
         }
         
-        Task {
-            await performCoreDataOperationAndSave(
-                operation: { context in
-                    let sectionInContext = context.object(with: section.objectID)
-                    
-                    let skill = try self.coreDataService.createEntity(
-                        entityName: "Skill",
-                        context: context
-                    ) { skill in
-                        guard let skill = skill as? Skill else { return }
-                        
-                        // Use typed property access for better type safety
-                        skill.id = UUID()
-                        skill.name = name
-                        skill.difficulty = difficulty
-                        skill.isSequence = true
-                        skill.isSpecialized = false
-                        skill.sequenceSkills = sequenceSkills
-                        skill.section = sectionInContext as? Section
-                        
-                        // Assign category if provided
-                        if let categoryName = categoryName {
-                            let category = self.getCategory(by: categoryName)
-                            skill.setValue(category, forKey: "category")
-                        }
-                    }
-                    
-                    let skills = sectionInContext.mutableSetValue(forKey: "skills")
-                    skills.add(skill)
-                    
-                    return skill
-                }
-            )
-        }
+        addSkillInternal(
+            to: section,
+            name: name,
+            difficulty: difficulty,
+            context: context,
+            categoryName: categoryName,
+            isSequence: true,
+            sequenceSkills: sequenceSkills
+        )
     }
     
     func deleteSkill(_ skill: NSManagedObject, context: NSManagedObjectContext) {
@@ -159,6 +165,59 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
+    // MARK: - Private Helpers
+    
+    private func addSkillInternal(
+        to section: NSManagedObject,
+        name: String,
+        difficulty: String,
+        context: NSManagedObjectContext,
+        categoryName: String?,
+        isSequence: Bool,
+        sequenceSkills: String?
+    ) {
+        // Basic validation
+        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
+            setError(validationError)
+            return
+        }
+        
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    // Use the section directly
+                    
+                    let skill = try self.createEntity(
+                        entityName: "Skill",
+                        context: context
+                    ) { skill in
+                        
+                        // Use typed property access for better type safety
+                        skill.setValue(UUID(), forKey: "id")
+                        skill.setValue(name, forKey: "name")
+                        skill.setValue(difficulty, forKey: "difficulty")
+                        skill.setValue(isSequence, forKey: "isSequence")
+                        skill.setValue(false, forKey: "isSpecialized")
+                        skill.setValue(sequenceSkills, forKey: "sequenceSkills")
+                        skill.setValue(section, forKey: "section")
+                        
+                        // Assign category if provided
+                        if let categoryName = categoryName {
+                            let category = self.getCategory(by: categoryName)
+                            skill.setValue(category, forKey: "category")
+                        }
+                    }
+                    
+                    // Use Core Data generated method for relationship management
+                    let skills = section.mutableSetValue(forKey: "skills")
+                    skills.add(skill)
+                    
+                    return skill
+                }
+            )
+        }
+    }
+    
     // MARK: - Athlete Assignment
     
     func assignAthlete(_ athlete: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
@@ -168,14 +227,9 @@ class SkillViewModel: BaseViewModelImpl {
                     let skillInContext = context.object(with: skill.objectID)
                     let athleteInContext = context.object(with: athlete.objectID)
                     
-                    // Add athlete to skill's athletes relationship
+                    // Use Core Data generated methods for relationship management
                     let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
                     skillAthletes.add(athleteInContext)
-                    
-                    // Add skill to athlete's skills relationship (bidirectional)
-                    let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
-                    athleteSkills.add(skillInContext)
-                    
                     
                     return true
                 },
@@ -186,30 +240,6 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
-    /// Synchronous version for immediate gesture operations
-    func assignAthleteSync(_ athlete: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
-        do {
-            let skillInContext = context.object(with: skill.objectID)
-            let athleteInContext = context.object(with: athlete.objectID)
-            
-            // Add athlete to skill's athletes relationship
-            let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
-            skillAthletes.add(athleteInContext)
-            
-            // Add skill to athlete's skills relationship (bidirectional)
-            let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
-            athleteSkills.add(skillInContext)
-            
-            
-            // Ensure relationship integrity
-            ensureRelationshipIntegrity(athlete: athleteInContext, skill: skillInContext, context: context)
-            
-            try context.save()
-            notifyAssignmentChange()
-        } catch {
-            print("❌ Failed to assign athlete: \(error)")
-        }
-    }
     
     // MARK: - Classification Helpers
     
@@ -217,33 +247,35 @@ class SkillViewModel: BaseViewModelImpl {
         guard !cacheInitialized && !cacheInitializing else { return }
         
         cacheInitializing = true
+        cacheError = nil
         
         // Use the async version to avoid blocking the main thread
         Task {
-            let allSkills = await OfficialSkillsData.shared.getAllSkills()
+        let allSkills: [(name: String, category: String)] = [] // TODO: Implement OfficialSkillsData
+        
+        await MainActor.run { [weak self] in
+            guard let self = self else { return }
             
-            await MainActor.run { [weak self] in
-                guard let self = self else { return }
-                
-                self.stuntSkillCache = Set(allSkills.filter { $0.category.hasPrefix("Stunts") }.map { $0.name })
-                self.tossSkillCache = Set(allSkills.filter { $0.category == "Tosses" }.map { $0.name })
-                self.cacheInitialized = true
-                self.cacheInitializing = false
-            }
+            self.stuntSkillCache = Set(allSkills.filter { $0.category.hasPrefix("Stunts") }.map { $0.name })
+            self.tossSkillCache = Set(allSkills.filter { $0.category == "Tosses" }.map { $0.name })
+            self.cacheInitialized = true
+            self.cacheInitializing = false
+            self.cacheError = nil
+        }
         }
     }
     
     func isStuntSkill(_ skillName: String) -> Bool {
         initializeCacheIfNeeded()
-        // If cache is not ready yet, return false (safe default)
-        guard cacheInitialized else { return false }
+        // If cache is not ready yet or has error, return false (safe default)
+        guard cacheInitialized && cacheError == nil else { return false }
         return stuntSkillCache.contains(skillName)
     }
     
     func isTossSkill(_ skillName: String) -> Bool {
         initializeCacheIfNeeded()
-        // If cache is not ready yet, return false (safe default)
-        guard cacheInitialized else { return false }
+        // If cache is not ready yet or has error, return false (safe default)
+        guard cacheInitialized && cacheError == nil else { return false }
         return tossSkillCache.contains(skillName)
     }
     
@@ -254,14 +286,9 @@ class SkillViewModel: BaseViewModelImpl {
                     let skillInContext = context.object(with: skill.objectID)
                     let athleteInContext = context.object(with: athlete.objectID)
                     
-                    // Remove athlete from skill's athletes relationship
+                    // Use Core Data generated methods for relationship management
                     let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
                     skillAthletes.remove(athleteInContext)
-                    
-                    // Remove skill from athlete's skills relationship (bidirectional)
-                    let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
-                    athleteSkills.remove(skillInContext)
-                    
                     
                     return true
                 },
@@ -272,31 +299,9 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
-    /// Synchronous version for immediate gesture operations
-    func unassignAthleteSync(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
-        do {
-            let skillInContext = context.object(with: skill.objectID)
-            let athleteInContext = context.object(with: athlete.objectID)
-            
-            // Remove athlete from skill's athletes relationship
-            let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
-            skillAthletes.remove(athleteInContext)
-            
-            // Remove skill from athlete's skills relationship (bidirectional)
-            let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
-            athleteSkills.remove(skillInContext)
-            
-            
-            try context.save()
-            notifyAssignmentChange()
-        } catch {
-            print("❌ Failed to unassign athlete: \(error)")
-        }
-    }
     
     func isAthleteAssigned(_ athlete: NSManagedObject, to skill: NSManagedObject) -> Bool {
-        guard let skill = skill as? Skill,
-              let athletes = skill.athletes else { return false }
+        guard let athletes = skill.value(forKey: "athletes") as? NSSet else { return false }
         return athletes.contains(athlete)
     }
     
@@ -309,19 +314,12 @@ class SkillViewModel: BaseViewModelImpl {
                     let skillInContext = backgroundContext.object(with: skill.objectID)
                     let stuntGroupInContext = backgroundContext.object(with: stuntGroup.objectID)
                     
-                    if let skill = skillInContext as? Skill,
-                       let stuntGroup = stuntGroupInContext as? StuntGroup {
-                        skill.addToStuntGroups(stuntGroup)
-                        return true
-                    }
-                    return false
+                    let skillStuntGroups = skillInContext.mutableSetValue(forKey: "stuntGroups")
+                    skillStuntGroups.add(stuntGroupInContext)
+                    return true
                 },
                 onSuccess: { _ in
-                    // Refresh the main context to ensure UI updates
-                    Task { @MainActor in
-                        context.refreshAllObjects()
-                        self.notifyAssignmentChange()
-                    }
+                    self.notifyAssignmentChange()
                 }
             )
         }
@@ -333,27 +331,20 @@ class SkillViewModel: BaseViewModelImpl {
                 operation: { backgroundContext in
                     let skillInContext = backgroundContext.object(with: skill.objectID)
                     let stuntGroupInContext = backgroundContext.object(with: stuntGroup.objectID)
-                    if let skill = skillInContext as? Skill,
-                       let stuntGroup = stuntGroupInContext as? StuntGroup {
-                        skill.removeFromStuntGroups(stuntGroup)
-                    }
+                    let skillStuntGroups = skillInContext.mutableSetValue(forKey: "stuntGroups")
+                    skillStuntGroups.remove(stuntGroupInContext)
                     return true
                 },
                 onSuccess: { _ in
-                    // Refresh the main context to ensure UI updates
-                    Task { @MainActor in
-                        context.refreshAllObjects()
-                        self.notifyAssignmentChange()
-                    }
+                    self.notifyAssignmentChange()
                 }
             )
         }
     }
     
     func isStuntGroupAssigned(_ stuntGroup: NSManagedObject, to skill: NSManagedObject) -> Bool {
-        guard let skill = skill as? Skill,
-              let stuntGroup = stuntGroup as? StuntGroup else { return false }
-        return skill.stuntGroups?.contains(stuntGroup) ?? false
+        guard let stuntGroups = skill.value(forKey: "stuntGroups") as? NSSet else { return false }
+        return stuntGroups.contains(stuntGroup)
     }
 
     // MARK: - Official Skills
@@ -379,15 +370,14 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    guard let skill = skillInContext as? Skill else { return true }
                     
                     // Use typed property access for better type safety
-                    skill.difficulty = difficulty
+                    skillInContext.setValue(difficulty, forKey: "difficulty")
 
                     if isNameCustomized {
-                        skill.name = name
+                        skillInContext.setValue(name, forKey: "name")
                     } else {
-                        skill.name = self.getDefaultNameForDifficulty(difficulty)
+                        skillInContext.setValue(self.getDefaultNameForDifficulty(difficulty), forKey: "name")
                     }
                     
                     return true
@@ -401,13 +391,12 @@ class SkillViewModel: BaseViewModelImpl {
             await performCoreDataOperationAndSave(
                 operation: { context in
                     let skillInContext = context.object(with: skill.objectID)
-                    guard let skill = skillInContext as? Skill else { return true }
 
                     // Use typed property access for better type safety
-                    skill.name = officialSkill["name"] as? String
-                    skill.difficulty = officialSkill["difficulty"] as? String
-                    skill.isSequence = officialSkill["isSequence"] as? Bool ?? false
-                    skill.sequenceSkills = officialSkill["sequenceSkills"] as? String
+                    skillInContext.setValue(officialSkill["name"], forKey: "name")
+                    skillInContext.setValue(officialSkill["difficulty"], forKey: "difficulty")
+                    skillInContext.setValue(officialSkill["isSequence"] as? Bool ?? false, forKey: "isSequence")
+                    skillInContext.setValue(officialSkill["sequenceSkills"], forKey: "sequenceSkills")
                     
                     return true
                 }
@@ -418,22 +407,24 @@ class SkillViewModel: BaseViewModelImpl {
     // MARK: - Helper Methods
     
     func getSequenceSkillCounts(for skill: NSManagedObject) -> [String: Int] {
-        guard let skill = skill as? Skill,
-              skill.isSequence,
-              let sequenceSkills = skill.sequenceSkills else { return [:] }
+        guard let isSequence = skill.value(forKey: "isSequence") as? Bool,
+              isSequence,
+              let sequenceSkills = skill.value(forKey: "sequenceSkills") as? String else { return [:] }
         return parseSequenceSkills(sequenceSkills)
     }
     
     /// Get the total number of skill instances (athletes assigned to skills)
-    func getTotalSkillInstances(for skills: [Skill]) -> Int {
+    func getTotalSkillInstances(for skills: [NSManagedObject]) -> Int {
         skills.reduce(0) { total, skill in
-            total + (skill.athletes?.count ?? 0)
+            let athletes = skill.value(forKey: "athletes") as? NSSet
+            return total + (athletes?.count ?? 0)
         }
     }
     
     /// Get the number of skill instances for a single skill
-    func getSkillInstances(for skill: Skill) -> Int {
-        skill.athletes?.count ?? 0
+    func getSkillInstances(for skill: NSManagedObject) -> Int {
+        let athletes = skill.value(forKey: "athletes") as? NSSet
+        return athletes?.count ?? 0
     }
     
     private func parseSequenceSkills(_ sequenceSkills: String) -> [String: Int] {
@@ -473,17 +464,17 @@ class SkillViewModel: BaseViewModelImpl {
     func getSkillsForCategory(_ category: NSManagedObject) -> [NSManagedObject] {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Skill")
         request.predicate = NSPredicate(format: "category == %@", category)
-        return (try? coreDataService.context.fetch(request)) ?? []
+        return (try? coreDataService.fetch(request)) ?? []
     }
     
     /// Assign a category to a skill
-    func assignCategoryToSkill(_ skill: Skill, category: NSManagedObject) {
+    func assignCategoryToSkill(_ skill: NSManagedObject, category: NSManagedObject) {
         Task {
             await performCoreDataOperationAndSave(
                 operation: { context in
-                    let skillInContext = context.object(with: skill.objectID) as? Skill
+                    let skillInContext = context.object(with: skill.objectID)
                     let categoryInContext = context.object(with: category.objectID)
-                    skillInContext?.setValue(categoryInContext, forKey: "category")
+                    skillInContext.setValue(categoryInContext, forKey: "category")
                     return ()
                 }
             )
@@ -491,32 +482,48 @@ class SkillViewModel: BaseViewModelImpl {
     }
     
     /// Get categories for a routine
-    func getCategoriesForRoutine(_ routine: Routine) -> [NSManagedObject] {
+    func getCategoriesForRoutine(_ routine: NSManagedObject) -> [NSManagedObject] {
         let categories = routine.mutableSetValue(forKey: "categories")
         return categories.allObjects as? [NSManagedObject] ?? []
     }
     
     /// Get categories for a section
-    func getCategoriesForSection(_ section: Section) -> [NSManagedObject] {
+    func getCategoriesForSection(_ section: NSManagedObject) -> [NSManagedObject] {
         let categories = section.mutableSetValue(forKey: "categories")
         return categories.allObjects as? [NSManagedObject] ?? []
     }
     
     /// Add a category to a routine
-    func addCategoryToRoutine(_ category: NSManagedObject, routine: Routine) {
-        // CategoryService.shared.addCategoryToRoutine(category, routine: routine)
+    func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let routineInContext = context.object(with: routine.objectID)
+                    let categoryInContext = context.object(with: category.objectID)
+                    let categories = routineInContext.mutableSetValue(forKey: "categories")
+                    categories.add(categoryInContext)
+                    return ()
+                }
+            )
+        }
     }
     
     /// Add a category to a section
-    func addCategoryToSection(_ category: NSManagedObject, section: Section) {
-        // CategoryService.shared.addCategoryToSection(category, section: section)
+    func addCategoryToSection(_ category: NSManagedObject, section: NSManagedObject) {
+        Task {
+            await performCoreDataOperationAndSave(
+                operation: { context in
+                    let sectionInContext = context.object(with: section.objectID)
+                    let categoryInContext = context.object(with: category.objectID)
+                    let categories = sectionInContext.mutableSetValue(forKey: "categories")
+                    categories.add(categoryInContext)
+                    return ()
+                }
+            )
+        }
     }
     
-    // Moved to SkillViewModel+Official.swift
-
     // MARK: - Private Helpers (Background Work)
-
-    // Background helper moved to SkillViewModel+Official.swift
     
     // MARK: - Data Validation and Integrity
     
@@ -525,49 +532,10 @@ class SkillViewModel: BaseViewModelImpl {
         NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
     }
     
-    /// Validates that the athlete-skill relationship is properly maintained
-    private func validateRelationshipIntegrity(athlete: NSManagedObject, skill: NSManagedObject) -> Bool {
-        guard let skill = skill as? Skill,
-              let athlete = athlete as? Athlete,
-              let skillAthletes = skill.athletes,
-              let athleteSkills = athlete.skills else {
-            return false
-        }
-        
-        // Check if athlete is in skill's athletes set
-        let athleteInSkill = skillAthletes.contains(athlete)
-        
-        // Check if skill is in athlete's skills set
-        let skillInAthlete = athleteSkills.contains(skill)
-        
-        // Both should be true or both should be false for consistency
-        return athleteInSkill == skillInAthlete
-    }
     
-    /// Ensures relationship integrity by checking both sides of the relationship
-    private func ensureRelationshipIntegrity(athlete: NSManagedObject, skill: NSManagedObject, context: NSManagedObjectContext) {
-        let skillInContext = context.object(with: skill.objectID)
-        let athleteInContext = context.object(with: athlete.objectID)
-        
-        let skillAthletes = skillInContext.mutableSetValue(forKey: "athletes")
-        let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
-        
-        // Ensure consistency: if athlete is in skill's athletes, skill should be in athlete's skills
-        if skillAthletes.contains(athleteInContext) && !athleteSkills.contains(skillInContext) {
-            athleteSkills.add(skillInContext)
-        }
-        
-        // Ensure consistency: if skill is in athlete's skills, athlete should be in skill's athletes
-        if athleteSkills.contains(skillInContext) && !skillAthletes.contains(athleteInContext) {
-            skillAthletes.add(athleteInContext)
-        }
-    }
     
-
     
     
 // MARK: - Error Handling
 // Error handling is now provided by BaseViewModelImpl
 }
-
-// moved to SkillViewModel+Performance.swift

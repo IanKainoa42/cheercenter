@@ -84,7 +84,7 @@ struct SkillReplacementView: View {
     }
     
     private func deleteSkill() {
-        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService.context)
+        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService)
         dismiss()
     }
     

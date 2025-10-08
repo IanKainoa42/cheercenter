@@ -293,7 +293,7 @@ struct EditSkillView: View {
     }
     
     private func deleteSkill() {
-        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService.context)
+        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService)
         if let onDismiss = onDismiss {
             onDismiss()
         } else {

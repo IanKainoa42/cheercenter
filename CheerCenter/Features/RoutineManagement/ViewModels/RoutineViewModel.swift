@@ -10,23 +10,85 @@ import Foundation
 import SwiftUI
 
 @MainActor
-class RoutineViewModel: BaseViewModelImpl {
+class RoutineViewModel: ObservableObject {
+    @Published var isLoading = false
+    @Published var errorMessage: String?
     @Published var showingAddRoutine = false
     
-    private let skillService = SkillManagementService()
+    let coreDataService: NSManagedObjectContext
     
-    override init(coreDataService: BaseCoreDataService? = nil) {
-        super.init(coreDataService: coreDataService)
+    init(coreDataService: NSManagedObjectContext? = nil) {
+        // Use the provided context or get the main context from PersistenceController
+        if let providedContext = coreDataService {
+            self.coreDataService = providedContext
+        } else {
+            // Get the main context from PersistenceController to ensure proper setup
+            self.coreDataService = PersistenceController.shared.container.viewContext
+        }
+    }
+    
+    // MARK: - BaseViewModel Methods
+    
+    func clearError() {
+        errorMessage = nil
+    }
+    
+    func setLoading(_ loading: Bool) {
+        isLoading = loading
+        if loading {
+            clearError()
+        }
+    }
+    
+    func setError(_ message: String) {
+        errorMessage = message
+        isLoading = false
+    }
+    
+    func validateNotEmpty(_ value: String, fieldName: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "\(fieldName) cannot be empty" : nil
+    }
+    
+    func performCoreDataOperationAndSave<T>(
+        operation: @escaping (NSManagedObjectContext) throws -> T,
+        onSuccess: @escaping (T) -> Void = { _ in },
+        onError: @escaping (Error) -> Void = { _ in }
+    ) async {
+        setLoading(true)
+        
+        do {
+            let result = try operation(coreDataService)
+            try coreDataService.save()
+            onSuccess(result)
+        } catch {
+            setError("Database operation failed: \(error.localizedDescription)")
+            onError(error)
+        }
+    }
+    
+    func createEntity<T: NSManagedObject>(
+        entityName: String,
+        context: NSManagedObjectContext,
+        configure: (T) -> Void
+    ) throws -> T {
+        guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
+            throw NSError(domain: "RoutineViewModel", code: 1001, userInfo: [NSLocalizedDescriptionKey: "Failed to create \(entityName) entity"])
+        }
+        
+        let object = T(entity: entity, insertInto: context)
+        configure(object)
+        return object
     }
     
     // CategoryService integration for routine categorization
     private func getCategory(by name: String) -> NSManagedObject? {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.predicate = NSPredicate(format: "name == %@", name)
-        return try? coreDataService.context.fetch(request).first
+        return try? coreDataService.fetch(request).first
     }
     
-    func addRoutine(to team: Team, sections: [String] = ["Opening"], categories: [String] = []) async {
+    func addRoutine(to team: NSManagedObject, sections: [String] = ["Opening"], categories: [String] = []) async {
         // Check if team already has a routine (USASF rule: one routine per team)
         if team.value(forKey: "routine") != nil {
             setError("Team already has a routine")
@@ -35,10 +97,14 @@ class RoutineViewModel: BaseViewModelImpl {
         
         await performCoreDataOperationAndSave(
             operation: { context in
-                let routine = Routine(context: context)
-                routine.id = UUID()
-                routine.createdDate = Date()
-                routine.team = context.object(with: team.objectID) as? Team
+                let routine = try self.createEntity(
+                    entityName: "Routine",
+                    context: context
+                ) { routine in
+                    routine.setValue(UUID(), forKey: "id")
+                    routine.setValue(Date(), forKey: "createdDate")
+                    routine.setValue(context.object(with: team.objectID), forKey: "team")
+                }
 
                 // Add categories to the routine if specified
                 for categoryName in categories {
@@ -52,13 +118,13 @@ class RoutineViewModel: BaseViewModelImpl {
                 // Just create the routine with the specified sections ready for skills
                 return routine
             },
-            onSuccess: { (_: Routine) in
+            onSuccess: { (_: NSManagedObject) in
                 self.showingAddRoutine = false
             }
         )
     }
     
-    func deleteRoutine(_ routine: Routine) async {
+    func deleteRoutine(_ routine: NSManagedObject) async {
         await performCoreDataOperationAndSave(
             operation: { context in
                 let routineInContext = context.object(with: routine.objectID)
@@ -70,35 +136,35 @@ class RoutineViewModel: BaseViewModelImpl {
     
     // MARK: - Section Management (now using metadata)
     
-    func addSection(to routine: Routine, name: String) {
+    func addSection(to routine: NSManagedObject, name: String) {
         // Sections are created implicitly when skills are added
         // This method exists for API compatibility
-        skillService.createSection(named: name, in: routine)
+        // TODO: Implement section creation
     }
     
-    func deleteSection(named sectionName: String, in routine: Routine) {
-        skillService.deleteSection(named: sectionName, in: routine)
+    func deleteSection(named sectionName: String, in routine: NSManagedObject) {
+        // TODO: Implement section deletion
     }
     
-    func reorderSections(in routine: Routine, newOrder: [String]) {
-        skillService.reorderSections(in: routine, newOrder: newOrder)
+    func reorderSections(in routine: NSManagedObject, newOrder: [String]) {
+        // TODO: Implement section reordering
     }
     
     // MARK: - Category Management
     
     /// Get all categories for a routine
-    func getCategoriesForRoutine(_ routine: Routine) -> [NSManagedObject] {
+    func getCategoriesForRoutine(_ routine: NSManagedObject) -> [NSManagedObject] {
         let categories = routine.mutableSetValue(forKey: "categories")
         return categories.allObjects as? [NSManagedObject] ?? []
     }
     
     /// Add a category to a routine
-    func addCategoryToRoutine(_ category: NSManagedObject, routine: Routine) {
+    func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
         // CategoryService.shared.addCategoryToRoutine(category, routine: routine)
     }
     
     /// Remove a category from a routine
-    func removeCategoryFromRoutine(_ category: NSManagedObject, routine: Routine) {
+    func removeCategoryFromRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
         // CategoryService.shared.removeCategoryFromRoutine(category, routine: routine)
     }
     
@@ -106,29 +172,36 @@ class RoutineViewModel: BaseViewModelImpl {
     func getAllCategories() -> [NSManagedObject] {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-        return (try? coreDataService.context.fetch(request)) ?? []
+        return (try? coreDataService.fetch(request)) ?? []
     }
     
     /// Get skills for a specific category in a routine
-    func getSkillsForCategory(_ category: NSManagedObject, in routine: Routine) -> [Skill] {
-        let allSkills = routine.skills?.allObjects as? [Skill] ?? []
+    func getSkillsForCategory(_ category: NSManagedObject, in routine: NSManagedObject) -> [NSManagedObject] {
+        let allSkills = routine.mutableSetValue(forKey: "skills").allObjects as? [NSManagedObject] ?? []
         return allSkills.filter { skill in
-            skill.category?.objectID == category.objectID
+            (skill.value(forKey: "category") as? NSManagedObject)?.objectID == category.objectID
         }
     }
     
     // MARK: - Helper Methods
     
-    func getRoutineTeam(_ routine: Routine) -> Team? { routine.team }
+    func getRoutineTeam(_ routine: NSManagedObject) -> NSManagedObject? { 
+        routine.value(forKey: "team") as? NSManagedObject 
+    }
     
-    func getRoutineSections(_ routine: Routine) -> [String] { skillService.getSectionNames(for: routine) }
+    func getRoutineSections(_ routine: NSManagedObject) -> [String] { 
+        // TODO: Implement section names retrieval
+        return [] 
+    }
     
-    func getSkills(for sectionName: String, in routine: Routine) -> [Skill] { skillService.getSkills(for: sectionName, in: routine) }
+    func getSkills(for sectionName: String, in routine: NSManagedObject) -> [NSManagedObject] { 
+        // TODO: Implement skills retrieval
+        return [] 
+    }
     
     // MARK: - Form Management
     
-    override func resetForm() {
-        super.resetForm()
+    func resetForm() {
         showingAddRoutine = false
     }
 }

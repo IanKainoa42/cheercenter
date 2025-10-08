@@ -13,7 +13,6 @@ struct SlottedStuntPositionView: View {
     
     @StateObject private var stuntGroupState = StuntGroupState()
     @State private var isAssigning = false
-    @State private var groupName: String = "Select a Flyer"
     
     init(
         skill: Skill? = nil,
@@ -30,7 +29,7 @@ struct SlottedStuntPositionView: View {
     }
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 0) {
                 // Header
                 if let skill = skill {
@@ -51,83 +50,72 @@ struct SlottedStuntPositionView: View {
                                 .font(.headline)
                                 .foregroundColor(.secondary)
                             
-                            TextField("Enter group name", text: $groupName)
+                            TextField("Enter group name", text: $stuntGroupState.groupName)
                                 .textFieldStyle(RoundedBorderTextFieldStyle())
                                 .onChange(of: stuntGroupState.selectedFlyerId) { newId in
-                                    if let flyer = safeAthlete(newId) {
-                                        groupName = flyer.name ?? "Unknown Flyer"
-                                    } else {
-                                        groupName = "Select a Flyer"
-                                    }
+                                    stuntGroupState.updateGroupName(from: safeAthlete(newId))
                                 }
                         }
                         .padding(.horizontal)
                         
                         // Slotted Position Columns
-                        LazyVGrid(columns: [
-                            GridItem(.flexible(), spacing: 8),
-                            GridItem(.flexible(), spacing: 8),
-                            GridItem(.flexible(), spacing: 8)
-                        ], spacing: 16) {
-                            // Flyer (top center)
-                            StuntPositionSlotView(
-                                role: .flyer,
-                                athletes: athletes,
-                                selectedId: $stuntGroupState.selectedFlyerId,
-                                safeAthlete: safeAthlete,
-                                isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
-                                onSelectionChange: { newId in
-                                    if let flyer = safeAthlete(newId) {
-                                        groupName = flyer.name ?? "Unknown Flyer"
-                                    } else {
-                                        groupName = "Select a Flyer"
+                        Grid(alignment: .top, horizontalSpacing: 8, verticalSpacing: 16) {
+                            GridRow {
+                                // Flyer (top, spans two columns for visual centering)
+                                StuntPositionSlotView(
+                                    role: .flyer,
+                                    athletes: athletes,
+                                    selectedId: $stuntGroupState.selectedFlyerId,
+                                    safeAthlete: safeAthlete,
+                                    isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
+                                    onSelectionChange: { newId in
+                                        stuntGroupState.updateGroupName(from: safeAthlete(newId))
                                     }
-                                }
-                            )
+                                )
+                                .gridCellColumns(2)
+                                
+                                // Spotter (top right)
+                                StuntPositionSlotView(
+                                    role: .spotter,
+                                    athletes: athletes,
+                                    selectedId: $stuntGroupState.selectedSpotterId,
+                                    safeAthlete: safeAthlete,
+                                    isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
+                                    onSelectionChange: { _ in }
+                                )
+                            }
                             
-                            // Empty space for visual layout
-                            Color.clear
-                                .frame(height: 60)
-                            
-                            // Spotter (top right)
-                            StuntPositionSlotView(
-                                role: .spotter,
-                                athletes: athletes,
-                                selectedId: $stuntGroupState.selectedSpotterId,
-                                safeAthlete: safeAthlete,
-                                isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
-                                onSelectionChange: { _ in }
-                            )
-                            
-                            // Main Base (bottom left)
-                            StuntPositionSlotView(
-                                role: .mainBase,
-                                athletes: athletes,
-                                selectedId: $stuntGroupState.selectedMainBaseId,
-                                safeAthlete: safeAthlete,
-                                isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
-                                onSelectionChange: { _ in }
-                            )
-                            
-                            // Side Base (bottom center)
-                            StuntPositionSlotView(
-                                role: .sideBase,
-                                athletes: athletes,
-                                selectedId: $stuntGroupState.selectedSideBaseId,
-                                safeAthlete: safeAthlete,
-                                isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
-                                onSelectionChange: { _ in }
-                            )
-                            
-                            // Front Spot (bottom right)
-                            StuntPositionSlotView(
-                                role: .frontSpot,
-                                athletes: athletes,
-                                selectedId: $stuntGroupState.selectedFrontSpotId,
-                                safeAthlete: safeAthlete,
-                                isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
-                                onSelectionChange: { _ in }
-                            )
+                            GridRow {
+                                // Main Base (bottom left)
+                                StuntPositionSlotView(
+                                    role: .mainBase,
+                                    athletes: athletes,
+                                    selectedId: $stuntGroupState.selectedMainBaseId,
+                                    safeAthlete: safeAthlete,
+                                    isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
+                                    onSelectionChange: { _ in }
+                                )
+                                
+                                // Side Base (bottom center)
+                                StuntPositionSlotView(
+                                    role: .sideBase,
+                                    athletes: athletes,
+                                    selectedId: $stuntGroupState.selectedSideBaseId,
+                                    safeAthlete: safeAthlete,
+                                    isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
+                                    onSelectionChange: { _ in }
+                                )
+                                
+                                // Front Spot (bottom right)
+                                StuntPositionSlotView(
+                                    role: .frontSpot,
+                                    athletes: athletes,
+                                    selectedId: $stuntGroupState.selectedFrontSpotId,
+                                    safeAthlete: safeAthlete,
+                                    isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:),
+                                    onSelectionChange: { _ in }
+                                )
+                            }
                         }
                         .padding(.horizontal)
                         
@@ -165,21 +153,35 @@ struct SlottedStuntPositionView: View {
     
     private func safeAthlete(_ id: NSManagedObjectID?) -> Athlete? {
         guard let id = id else { return nil }
+        
+        // Validate the object ID first
+        guard !id.isTemporaryID else { return nil }
+        
         return athletes.first { athlete in
-            CoreDataSafetyUtils.isValidObject(athlete) && 
-            CoreDataSafetyUtils.safeGetObjectID(athlete) == id
+            guard CoreDataSafetyUtils.isValidObject(athlete) else { return false }
+            
+            // Use safe object ID comparison
+            guard let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete) else { return false }
+            
+            return athleteId == id
         }
     }
     
     private func saveAssignment() {
         isAssigning = true
         
+        let sanitizedGroupName = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedGroupName = sanitizedGroupName.isEmpty || sanitizedGroupName == StuntGroupState.defaultGroupName
+            ? nil
+            : sanitizedGroupName
+        
         let assignment = StuntGroupAssignment(
             flyer: safeAthlete(stuntGroupState.selectedFlyerId),
             spotter: safeAthlete(stuntGroupState.selectedSpotterId),
             mainBase: safeAthlete(stuntGroupState.selectedMainBaseId),
             sideBase: safeAthlete(stuntGroupState.selectedSideBaseId),
-            frontSpot: safeAthlete(stuntGroupState.selectedFrontSpotId)
+            frontSpot: safeAthlete(stuntGroupState.selectedFrontSpotId),
+            groupName: resolvedGroupName
         )
         
         onSave(assignment)
@@ -190,11 +192,17 @@ struct SlottedStuntPositionView: View {
     
     private func skillHeaderView(_ skill: Skill) -> some View {
         VStack(spacing: 8) {
-            Text(skill.name ?? "Unknown Skill")
-                .font(.title2)
-                .fontWeight(.semibold)
+            if let attemptNumber = attemptNumber {
+                Text("\(skill.name ?? "Unknown Skill") • Attempt \(attemptNumber)")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+            } else {
+                Text(skill.name ?? "Unknown Skill")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+            }
             
-            Text("Difficulty: \(skill.difficulty ?? "Unknown")")
+            Text("Difficulty: \(skill.difficulty?.isEmpty == false ? skill.difficulty! : "Unknown")")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
         }
@@ -211,19 +219,19 @@ struct SlottedStuntPositionView: View {
                 .foregroundColor(.secondary)
             
             VStack(alignment: .leading, spacing: 4) {
-                if let flyer = safeAthlete(stuntGroupState.selectedFlyerId) {
+                if let flyer = stuntGroupState.athlete(for: stuntGroupState.selectedFlyerId, from: athletes) {
                     Text("Flyer: \(AthleteNameFormatter.displayName(for: flyer, among: athletes))")
                 }
-                if let spotter = safeAthlete(stuntGroupState.selectedSpotterId) {
+                if let spotter = stuntGroupState.athlete(for: stuntGroupState.selectedSpotterId, from: athletes) {
                     Text("Spotter: \(AthleteNameFormatter.displayName(for: spotter, among: athletes))")
                 }
-                if let mainBase = safeAthlete(stuntGroupState.selectedMainBaseId) {
+                if let mainBase = stuntGroupState.athlete(for: stuntGroupState.selectedMainBaseId, from: athletes) {
                     Text("Main Base: \(AthleteNameFormatter.displayName(for: mainBase, among: athletes))")
                 }
-                if let sideBase = safeAthlete(stuntGroupState.selectedSideBaseId) {
+                if let sideBase = stuntGroupState.athlete(for: stuntGroupState.selectedSideBaseId, from: athletes) {
                     Text("Side Base: \(AthleteNameFormatter.displayName(for: sideBase, among: athletes))")
                 }
-                if let frontSpot = safeAthlete(stuntGroupState.selectedFrontSpotId) {
+                if let frontSpot = stuntGroupState.athlete(for: stuntGroupState.selectedFrontSpotId, from: athletes) {
                     Text("Front Spot: \(AthleteNameFormatter.displayName(for: frontSpot, among: athletes))")
                 }
             }
@@ -331,7 +339,7 @@ struct AthletePickerView: View {
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             List {
                 // None option
                 Button(action: {
@@ -353,11 +361,12 @@ struct AthletePickerView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 
-                // Athletes
-                ForEach(athletes, id: \.objectID) { athlete in
+                // Athletes - filter out invalid objects and use safe ID
+                ForEach(athletes.filter { CoreDataSafetyUtils.isValidObject($0) }, id: \.id) { athlete in
                     Button(action: {
-                        selectedId = athlete.objectID
-                        onSelectionChange(athlete.objectID)
+                        guard let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete) else { return }
+                        selectedId = athleteId
+                        onSelectionChange(athleteId)
                         dismiss()
                     }) {
                         HStack {
@@ -370,7 +379,8 @@ struct AthletePickerView: View {
                                     .fontWeight(.medium)
                                     .foregroundColor(.primary)
                                 
-                                if isAthleteSelectedInOtherPosition(athlete.objectID, role) {
+                                if let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete),
+                                   isAthleteSelectedInOtherPosition(athleteId, role) {
                                     Text("Already assigned to another position")
                                         .font(.caption)
                                         .foregroundColor(.orange)
@@ -379,15 +389,22 @@ struct AthletePickerView: View {
                             
                             Spacer()
                             
-                            if selectedId == athlete.objectID {
+                            if let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete),
+                               selectedId == athleteId {
                                 Image(systemName: "checkmark")
                                     .foregroundColor(.blue)
                             }
                         }
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, role))
-                    .opacity(isAthleteSelectedInOtherPosition(athlete.objectID, role) ? 0.6 : 1.0)
+                    .disabled({
+                        guard let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete) else { return true }
+                        return isAthleteSelectedInOtherPosition(athleteId, role)
+                    }())
+                    .opacity({
+                        guard let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete) else { return 0.6 }
+                        return isAthleteSelectedInOtherPosition(athleteId, role) ? 0.6 : 1.0
+                    }())
                 }
             }
             .navigationTitle("Select \(role.rawValue)")

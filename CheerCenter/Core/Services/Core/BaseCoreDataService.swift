@@ -1,3 +1,10 @@
+//
+//  BaseCoreDataService.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import CoreData
 import Foundation
 
@@ -18,16 +25,26 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     }
     
     private enum ErrorCode: Int {
-        case entityNotFound = 1001
-        case entityCreationFailed = 1003
-        case entityUpdateFailed = 1004
-        case entityNotFoundInContext = 1005
-        case contextSaveFailed = 1006
+        case entityNotFound = 1_001
+        case entityCreationFailed = 1_003
+        case entityUpdateFailed = 1_004
+        case entityNotFoundInContext = 1_005
+        case contextSaveFailed = 1_006
     }
     
     init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext, backgroundContextPool: BackgroundContextPool? = nil) {
         self.context = context
-        self.backgroundContextPool = backgroundContextPool ?? BackgroundContextPool.shared
+        
+        // Initialize BackgroundContextPool if not provided and not already initialized
+        if let pool = backgroundContextPool {
+            self.backgroundContextPool = pool
+        } else {
+            // Ensure the shared pool is initialized
+            if BackgroundContextPool._shared == nil {
+                BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
+            }
+            self.backgroundContextPool = BackgroundContextPool.shared
+        }
     }
     
     // MARK: - Common Fetch Patterns
@@ -75,7 +92,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await backgroundContextPool.fetchInBackground(
+        try await backgroundContextPool.fetchInBackground(
             entityName: entityName,
             predicate: predicate,
             sortDescriptors: sortDescriptors
@@ -85,13 +102,10 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     /// Save context with error handling and proper concurrency support
     func saveContext(_ context: NSManagedObjectContext? = nil) throws {
         let saveContext = context ?? self.context
-        
-        // Check if there are changes to save
         guard saveContext.hasChanges else {
             clearError()
             return
         }
-        
         do {
             try saveContext.save()
             clearError()
@@ -298,14 +312,14 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     func performInBackground<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await backgroundContextPool.perform(operation: operation)
+        try await backgroundContextPool.perform(operation: operation)
     }
     
     /// Perform operation in background context and save using context pool
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await backgroundContextPool.performWithBackgroundContextAndSave(operation: operation)
+        try await backgroundContextPool.performWithBackgroundContextAndSave(operation: operation)
     }
 }
 

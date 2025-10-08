@@ -12,12 +12,15 @@ import SwiftUI
 
 @MainActor
 class StuntGroupState: ObservableObject {
+    static let defaultGroupName = NSLocalizedString("Select a Flyer", comment: "Default group name when no flyer selected")
+    private static let unknownFlyerName = NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
+    
     @Published var selectedFlyerId: NSManagedObjectID?
     @Published var selectedSpotterId: NSManagedObjectID?
     @Published var selectedMainBaseId: NSManagedObjectID?
     @Published var selectedSideBaseId: NSManagedObjectID?
     @Published var selectedFrontSpotId: NSManagedObjectID?
-    @Published var groupName: String = ""
+    @Published var groupName: String = StuntGroupState.defaultGroupName
     
     // MARK: - Computed Properties
     
@@ -47,34 +50,36 @@ class StuntGroupState: ObservableObject {
         selectedMainBaseId = nil
         selectedSideBaseId = nil
         selectedFrontSpotId = nil
+        groupName = StuntGroupState.defaultGroupName
     }
     
     func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, excluding role: StuntRole) -> Bool {
-        guard let athleteId = athleteId else { return false }
+        guard let athleteId = athleteId, !athleteId.isTemporaryID else { return false }
         
-        let excludingIndex = StuntRole.allCases.firstIndex(of: role) ?? 0
-        
-        switch excludingIndex {
-        case 0: // flyer
-            return selectedSpotterId == athleteId || selectedMainBaseId == athleteId || selectedSideBaseId == athleteId || selectedFrontSpotId == athleteId
-        case 1: // spotter
-            return selectedFlyerId == athleteId || selectedMainBaseId == athleteId || selectedSideBaseId == athleteId || selectedFrontSpotId == athleteId
-        case 2: // mainBase
-            return selectedFlyerId == athleteId || selectedSpotterId == athleteId || selectedSideBaseId == athleteId || selectedFrontSpotId == athleteId
-        case 3: // sideBase
-            return selectedFlyerId == athleteId || selectedSpotterId == athleteId || selectedMainBaseId == athleteId || selectedFrontSpotId == athleteId
-        case 4: // frontSpot
-            return selectedFlyerId == athleteId || selectedSpotterId == athleteId || selectedMainBaseId == athleteId || selectedSideBaseId == athleteId
-        default:
-            return false
+        switch role {
+        case .flyer:
+            return [selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].contains { $0 == athleteId }
+        case .spotter:
+            return [selectedFlyerId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].contains { $0 == athleteId }
+        case .mainBase:
+            return [selectedFlyerId, selectedSpotterId, selectedSideBaseId, selectedFrontSpotId].contains { $0 == athleteId }
+        case .sideBase:
+            return [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedFrontSpotId].contains { $0 == athleteId }
+        case .frontSpot:
+            return [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId].contains { $0 == athleteId }
         }
     }
     
     func updateGroupName(from flyer: Athlete?) {
         if let flyer = flyer {
-            groupName = flyer.name ?? NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
+            if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !name.isEmpty {
+                groupName = name
+            } else {
+                groupName = StuntGroupState.unknownFlyerName
+            }
         } else {
-            groupName = NSLocalizedString("Select a Flyer", comment: "Default group name when no flyer selected")
+            groupName = StuntGroupState.defaultGroupName
         }
     }
     
@@ -96,6 +101,10 @@ class StuntGroupState: ObservableObject {
         self.selectedMainBaseId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.mainBase)
         self.selectedSideBaseId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.sideBase)
         self.selectedFrontSpotId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.frontSpot)
-        self.groupName = stuntGroup.name ?? ""
+        if let name = stuntGroup.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            self.groupName = name
+        } else {
+            self.groupName = StuntGroupState.defaultGroupName
+        }
     }
 }

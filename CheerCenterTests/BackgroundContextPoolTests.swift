@@ -3,72 +3,42 @@ import CoreData
 @testable import CheerCenter
 
 final class BackgroundContextPoolTests: XCTestCase {
-    var container: NSPersistentContainer!
     var context: NSManagedObjectContext!
     var pool: BackgroundContextPool!
     
     override func setUpWithError() throws {
-        // Create a fresh in-memory container for each test to avoid conflicts
-        container = NSPersistentContainer(name: "CheerCenter")
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        container.persistentStoreDescriptions = [description]
+        // Use shared Core Data stack to prevent model conflicts
+        context = SharedTestCoreDataStack.shared.managedObjectContext
         
-        container.loadPersistentStores { _, error in
-            if let error = error {
-                fatalError("Failed to load test store: \(error)")
-            }
-        }
+        // Initialize BackgroundContextPool with the coordinator
+        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
+        pool = BackgroundContextPool.shared
         
-        context = container.viewContext
-        pool = BackgroundContextPool(coordinator: context.persistentStoreCoordinator!)
+        // Clear any existing test data
+        try SharedTestCoreDataStack.shared.clearAllData()
     }
     
     override func tearDownWithError() throws {
         pool = nil
-        container = nil
         context = nil
     }
     
     // MARK: - Test Data Setup
     
     private func createTestTeam(name: String = "Test Team", level: Int16 = 1) -> Team {
-        let team = NSEntityDescription.insertNewObject(forEntityName: "Team", into: context) as! Team
-        team.id = UUID()
-        team.name = name
-        team.level = level
-        team.createdDate = Date()
-        return team
+        return SharedTestCoreDataStack.shared.createTestTeam(name: name, level: level)
     }
     
     private func createTestRoutine(team: Team) -> Routine {
-        let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: context) as! Routine
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-        team.routine = routine
-        return routine
+        return SharedTestCoreDataStack.shared.createTestRoutine(team: team)
     }
     
     private func createTestAthlete(name: String = "Test Athlete", team: Team) -> Athlete {
-        let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: context) as! Athlete
-        athlete.id = UUID()
-        athlete.name = name
-        athlete.team = team
-        return athlete
+        return SharedTestCoreDataStack.shared.createTestAthlete(name: name, team: team)
     }
     
     private func createTestSkill(name: String = "Test Skill", routine: Routine) -> Skill {
-        let skill = NSEntityDescription.insertNewObject(forEntityName: "Skill", into: context) as! Skill
-        skill.id = UUID()
-        skill.name = name
-        skill.routine = routine
-        skill.difficulty = "Easy"
-        skill.sectionName = "Test Section"
-        skill.sectionOrder = 1
-        skill.isSequence = false
-        skill.isSpecialized = false
-        return skill
+        return SharedTestCoreDataStack.shared.createTestSkill(name: name, routine: routine)
     }
     
     // MARK: - Basic Pool Tests
@@ -164,7 +134,7 @@ final class BackgroundContextPoolTests: XCTestCase {
     
     func testPerformWithBackgroundContext() async throws {
         // Given
-        let team = createTestTeam(name: "Test Team")
+        _ = createTestTeam(name: "Test Team")
         try context.save()
         
         // When
@@ -211,7 +181,7 @@ final class BackgroundContextPoolTests: XCTestCase {
     
     func testPerformMethod() async throws {
         // Given
-        let team = createTestTeam(name: "Test Team")
+        _ = createTestTeam(name: "Test Team")
         try context.save()
         
         // When
@@ -230,8 +200,8 @@ final class BackgroundContextPoolTests: XCTestCase {
     func testFetchInBackground() async throws {
         // Given
         let team = createTestTeam(name: "Test Team")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team)
+        _ = createTestAthlete(name: "Athlete 1", team: team)
+        _ = createTestAthlete(name: "Athlete 2", team: team)
         try context.save()
         
         // When - Use performWithBackgroundContext to access data within the context
@@ -254,8 +224,8 @@ final class BackgroundContextPoolTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team1)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team2)
+        _ = createTestAthlete(name: "Athlete 1", team: team1)
+        _ = createTestAthlete(name: "Athlete 2", team: team2)
         try context.save()
         
         // When - Access data within the context
@@ -274,9 +244,9 @@ final class BackgroundContextPoolTests: XCTestCase {
     func testFetchInBackgroundWithSortDescriptors() async throws {
         // Given
         let team = createTestTeam(name: "Test Team")
-        let athlete1 = createTestAthlete(name: "Charlie", team: team)
-        let athlete2 = createTestAthlete(name: "Alice", team: team)
-        let athlete3 = createTestAthlete(name: "Bob", team: team)
+        _ = createTestAthlete(name: "Charlie", team: team)
+        _ = createTestAthlete(name: "Alice", team: team)
+        _ = createTestAthlete(name: "Bob", team: team)
         try context.save()
         
         // When - Access data within the context
@@ -298,8 +268,8 @@ final class BackgroundContextPoolTests: XCTestCase {
     func testFetchInBackgroundWithAllParameters() async throws {
         // Given
         let team = createTestTeam(name: "Test Team")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team)
+        _ = createTestAthlete(name: "Athlete 1", team: team)
+        _ = createTestAthlete(name: "Athlete 2", team: team)
         try context.save()
         
         // When - Access data within the context
@@ -324,9 +294,9 @@ final class BackgroundContextPoolTests: XCTestCase {
     func testCountInBackground() async throws {
         // Given
         let team = createTestTeam(name: "Test Team")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team)
-        let athlete3 = createTestAthlete(name: "Athlete 3", team: team)
+        _ = createTestAthlete(name: "Athlete 1", team: team)
+        _ = createTestAthlete(name: "Athlete 2", team: team)
+        _ = createTestAthlete(name: "Athlete 3", team: team)
         try context.save()
         
         // When
@@ -340,8 +310,8 @@ final class BackgroundContextPoolTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team1)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team2)
+        _ = createTestAthlete(name: "Athlete 1", team: team1)
+        _ = createTestAthlete(name: "Athlete 2", team: team2)
         try context.save()
         
         // When
@@ -361,9 +331,9 @@ final class BackgroundContextPoolTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team1)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team2)
-        let athlete3 = createTestAthlete(name: "Athlete 3", team: team1)
+        _ = createTestAthlete(name: "Athlete 1", team: team1)
+        _ = createTestAthlete(name: "Athlete 2", team: team2)
+        _ = createTestAthlete(name: "Athlete 3", team: team1)
         try context.save()
         
         // When - Access data within the context
@@ -386,9 +356,9 @@ final class BackgroundContextPoolTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team1)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team2)
-        let athlete3 = createTestAthlete(name: "Athlete 3", team: team1)
+        _ = createTestAthlete(name: "Athlete 1", team: team1)
+        _ = createTestAthlete(name: "Athlete 2", team: team2)
+        _ = createTestAthlete(name: "Athlete 3", team: team1)
         try context.save()
         
         // When
@@ -407,8 +377,8 @@ final class BackgroundContextPoolTests: XCTestCase {
         // Given
         let team = createTestTeam(name: "Test Team")
         let routine = createTestRoutine(team: team)
-        let skill1 = createTestSkill(name: "Skill 1", routine: routine)
-        let skill2 = createTestSkill(name: "Skill 2", routine: routine)
+        _ = createTestSkill(name: "Skill 1", routine: routine)
+        _ = createTestSkill(name: "Skill 2", routine: routine)
         try context.save()
         
         // When - Access data within the context
@@ -431,8 +401,8 @@ final class BackgroundContextPoolTests: XCTestCase {
         // Given
         let team = createTestTeam(name: "Test Team")
         let routine = createTestRoutine(team: team)
-        let skill1 = createTestSkill(name: "Skill 1", routine: routine)
-        let skill2 = createTestSkill(name: "Skill 2", routine: routine)
+        _ = createTestSkill(name: "Skill 1", routine: routine)
+        _ = createTestSkill(name: "Skill 2", routine: routine)
         try context.save()
         
         // When
@@ -473,7 +443,7 @@ final class BackgroundContextPoolTests: XCTestCase {
     
     func testContextMergePolicy() async throws {
         // Given
-        let team = createTestTeam(name: "Test Team")
+        _ = createTestTeam(name: "Test Team")
         try context.save()
         
         // When - Perform work on background context
@@ -495,7 +465,7 @@ final class BackgroundContextPoolTests: XCTestCase {
     
     func testConcurrentOperations() async throws {
         // Given
-        let team = createTestTeam(name: "Test Team")
+        _ = createTestTeam(name: "Test Team")
         try context.save()
         
         // When - Perform multiple concurrent operations using TaskGroup for safer concurrency
@@ -524,8 +494,8 @@ final class BackgroundContextPoolTests: XCTestCase {
     func testConcurrentFetchOperations() async throws {
         // Given
         let team = createTestTeam(name: "Test Team")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team)
+        _ = createTestAthlete(name: "Athlete 1", team: team)
+        _ = createTestAthlete(name: "Athlete 2", team: team)
         try context.save()
         
         // When - Perform multiple concurrent fetch operations using TaskGroup
@@ -559,7 +529,7 @@ final class BackgroundContextPoolTests: XCTestCase {
     
     func testFetchWithInvalidPredicate() async throws {
         // Given
-        let team = createTestTeam(name: "Test Team")
+        _ = createTestTeam(name: "Test Team")
         try context.save()
         
         // When/Then - Use a predicate that will return no results instead of crashing
@@ -577,7 +547,7 @@ final class BackgroundContextPoolTests: XCTestCase {
     
     func testPoolPerformance() async throws {
         // Given
-        let team = createTestTeam(name: "Test Team")
+        _ = createTestTeam(name: "Test Team")
         try context.save()
         
         // When - Test pool reuse efficiency with simpler operations

@@ -17,6 +17,7 @@ struct StuntGroupAssignment {
     let mainBase: Athlete?
     let sideBase: Athlete?
     let frontSpot: Athlete?
+    let groupName: String?
     
     // MARK: - Computed Properties
     
@@ -43,12 +44,20 @@ struct StuntGroupAssignment {
     
     // MARK: - Initialization
     
-    init(flyer: Athlete? = nil, spotter: Athlete? = nil, mainBase: Athlete? = nil, sideBase: Athlete? = nil, frontSpot: Athlete? = nil) {
+    init(
+        flyer: Athlete? = nil,
+        spotter: Athlete? = nil,
+        mainBase: Athlete? = nil,
+        sideBase: Athlete? = nil,
+        frontSpot: Athlete? = nil,
+        groupName: String? = nil
+    ) {
         self.flyer = flyer
         self.spotter = spotter
         self.mainBase = mainBase
         self.sideBase = sideBase
         self.frontSpot = frontSpot
+        self.groupName = groupName
     }
 }
 

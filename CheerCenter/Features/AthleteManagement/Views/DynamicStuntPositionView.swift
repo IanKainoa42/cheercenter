@@ -46,6 +46,7 @@ struct DynamicStuntPositionView: View {
             mainBase: assignment.mainBase,
             sideBase: assignment.sideBase,
             frontSpot: assignment.frontSpot,
+            groupName: assignment.groupName,
             context: viewContext
         )
         

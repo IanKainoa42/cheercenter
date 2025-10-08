@@ -296,6 +296,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
         mainBase: Athlete?,
         sideBase: Athlete?,
         frontSpot: Athlete?,
+        groupName: String? = nil,
         context: NSManagedObjectContext
     ) async {
         await performCoreDataOperationAndSave(
@@ -310,7 +311,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 // Create new stunt group with generated name
                 let stuntGroup = StuntGroup(context: backgroundContext)
                 stuntGroup.id = UUID()
-                stuntGroup.name = self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
+                stuntGroup.name = groupName ?? self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
                 stuntGroup.createdDate = Date()
                 stuntGroup.team = teamInContext
                 
@@ -352,6 +353,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
         mainBase: Athlete?,
         sideBase: Athlete?,
         frontSpot: Athlete?,
+        groupName: String? = nil,
         context: NSManagedObjectContext
     ) async {
         // Since we no longer have multi-attempt skills, just create a regular stunt group
@@ -363,6 +365,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
             mainBase: mainBase,
             sideBase: sideBase,
             frontSpot: frontSpot,
+            groupName: groupName,
             context: context
         )
     }

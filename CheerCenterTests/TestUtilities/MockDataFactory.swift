@@ -351,13 +351,14 @@ extension MockDataFactory {
         ]
         
         for entityName in entityNames {
-            let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-            let deleteRequest = NSBatchDeleteRequest(fetchRequest: request)
-            
+            let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
             do {
-                try context.execute(deleteRequest)
+                let objects = try context.fetch(request)
+                for object in objects {
+                    context.delete(object)
+                }
             } catch {
-                print("Failed to delete \(entityName): \(error)")
+                print("Failed to fetch \(entityName): \(error)")
             }
         }
         

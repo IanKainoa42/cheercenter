@@ -396,8 +396,8 @@ struct AthleteSkillSelectionView: View {
         do {
             let skills = try viewContext.fetch(request)
             if let skill = skills.first {
-                // Use the proper assignment method that syncs attemptCount
-                appState.skillViewModel.assignAthleteSync(athlete, to: skill, context: viewContext)
+                // Use the async assignment method
+                appState.skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
                 
                 // Notify that athlete data changed
                 NotificationCenter.default.post(name: .athleteDataChanged, object: nil)

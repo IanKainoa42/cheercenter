@@ -175,12 +175,18 @@ struct UnifiedStuntPositionView: View {
         
         isAssigning = true
         
+        let sanitizedGroupName = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedGroupName = sanitizedGroupName.isEmpty || sanitizedGroupName == StuntGroupState.defaultGroupName
+            ? nil
+            : sanitizedGroupName
+        
         let assignment = StuntGroupAssignment(
             flyer: stuntGroupState.athlete(for: stuntGroupState.selectedFlyerId, from: athletes),
             spotter: stuntGroupState.athlete(for: stuntGroupState.selectedSpotterId, from: athletes),
             mainBase: stuntGroupState.athlete(for: stuntGroupState.selectedMainBaseId, from: athletes),
             sideBase: stuntGroupState.athlete(for: stuntGroupState.selectedSideBaseId, from: athletes),
-            frontSpot: stuntGroupState.athlete(for: stuntGroupState.selectedFrontSpotId, from: athletes)
+            frontSpot: stuntGroupState.athlete(for: stuntGroupState.selectedFrontSpotId, from: athletes),
+            groupName: resolvedGroupName
         )
         
         onSave(assignment)

@@ -13,23 +13,15 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         
-        // Create in-memory Core Data stack for testing
-        let container = NSPersistentContainer(name: "CheerCenter")
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        container.persistentStoreDescriptions = [description]
-        
-        container.loadPersistentStores { _, error in
-            if let error = error {
-                fatalError("Failed to load test store: \(error)")
-            }
-        }
-        
-        context = container.viewContext
+        // Use shared Core Data stack to prevent model conflicts
+        context = SharedTestCoreDataStack.shared.managedObjectContext
         mockFactory = MockDataFactory(context: context)
         teamService = TeamService(context: context)
         skillService = SkillService(context: context)
         athleteAnalyticsService = AthleteAnalyticsService(context: context)
+        
+        // Clear any existing test data
+        try SharedTestCoreDataStack.shared.clearAllData()
     }
     
     override func tearDownWithError() throws {
@@ -66,13 +58,13 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         let routine = mockFactory.createRoutine(team: team)
         
         // Add sections
-        let stuntSection = mockFactory.createSection(
+        _ = mockFactory.createSection(
             name: "Stunts",
             order: 0,
             routine: routine
         )
         
-        let tumblingSection = mockFactory.createSection(
+        _ = mockFactory.createSection(
             name: "Tumbling",
             order: 1,
             routine: routine
@@ -369,7 +361,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             XCTFail("Should have thrown error for invalid team data")
         } catch {
             // Expected error
-            XCTAssertTrue(error is NSError)
+            XCTAssertNotNil(error)
         }
         
         // Test adding athlete to non-existent team
@@ -382,7 +374,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             XCTFail("Should have thrown error for invalid athlete data")
         } catch {
             // Expected error
-            XCTAssertTrue(error is NSError)
+            XCTAssertNotNil(error)
         }
         
         // Test creating skill without routine
@@ -395,7 +387,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             XCTFail("Should have thrown error for invalid skill data")
         } catch {
             // Expected error
-            XCTAssertTrue(error is NSError)
+            XCTAssertNotNil(error)
         }
     }
 }

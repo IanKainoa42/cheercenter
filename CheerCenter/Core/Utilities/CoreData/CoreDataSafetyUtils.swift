@@ -20,9 +20,16 @@ struct CoreDataSafetyUtils {
         guard object.managedObjectContext != nil else { return false }
         
         // Additional validation: ensure the object can be accessed safely
-        // Accessing objectID and entity.name are safe operations that don't throw
-        _ = object.objectID
-        _ = object.entity.name
+        // Check if the object is still valid by testing basic properties
+        guard object.objectID.isTemporaryID == false else { return false }
+        
+        // Try to access entity name safely
+        guard object.entity.name != nil else { return false }
+        
+        // Additional safety check: ensure the object ID is valid
+        // Note: uriRepresentation() doesn't throw, but we'll keep this for future safety
+        _ = object.objectID.uriRepresentation()
+        
         return true
     }
     
@@ -98,8 +105,15 @@ struct CoreDataSafetyUtils {
         // Validate the object first
         guard isValidObject(object) else { return nil }
         
-        // Safely access the objectID
-        return object.objectID
+        // Additional validation: ensure the object ID is valid
+        let objectID = object.objectID
+        guard !objectID.isTemporaryID else { return nil }
+        
+        // Test if the object ID can be safely used
+        // Note: uriRepresentation() doesn't throw, but we'll keep this for future safety
+        _ = objectID.uriRepresentation()
+        
+        return objectID
     }
     
     /// Safely compares two Core Data objects using their objectID
@@ -110,8 +124,11 @@ struct CoreDataSafetyUtils {
         // Validate both objects before comparison
         guard isValidObject(obj1) && isValidObject(obj2) else { return false }
         
-        // Compare using objectID to avoid Core Data crashes
-        return obj1.objectID == obj2.objectID
+        // Get safe object IDs
+        guard let id1 = safeGetObjectID(obj1), let id2 = safeGetObjectID(obj2) else { return false }
+        
+        // Compare using safe object IDs
+        return id1 == id2
     }
     
     /// Safely checks if a Core Data object is contained in a set
@@ -122,10 +139,15 @@ struct CoreDataSafetyUtils {
         // Validate the object before checking membership
         guard isValidObject(object) else { return false }
         
-        // Check membership using objectID comparison
+        // Get safe object ID
+        guard let objectId = safeGetObjectID(object) else { return false }
+        
+        // Check membership using safe objectID comparison
         return set.contains { element in
             guard let managedObject = element as? NSManagedObject else { return false }
-            return managedObject.objectID == object.objectID
+            guard isValidObject(managedObject) else { return false }
+            guard let elementId = safeGetObjectID(managedObject) else { return false }
+            return elementId == objectId
         }
     }
     

@@ -4,27 +4,17 @@ import SwiftUI
 @testable import CheerCenter
 
 final class CoreDataRequestBuilderTests: XCTestCase {
-    var container: NSPersistentContainer!
     var context: NSManagedObjectContext!
     
     override func setUpWithError() throws {
-        // Create a fresh in-memory container for each test to avoid conflicts
-        container = NSPersistentContainer(name: "CheerCenter")
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        container.persistentStoreDescriptions = [description]
+        // Use shared Core Data stack to prevent model conflicts
+        context = SharedTestCoreDataStack.shared.managedObjectContext
         
-        container.loadPersistentStores { _, error in
-            if let error = error {
-                fatalError("Failed to load test store: \(error)")
-            }
-        }
-        
-        context = container.viewContext
+        // Clear any existing test data
+        try SharedTestCoreDataStack.shared.clearAllData()
     }
     
     override func tearDownWithError() throws {
-        container = nil
         context = nil
     }
     
@@ -94,7 +84,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         let sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         
         // When
-        let request = CoreDataRequestBuilder.create<Athlete>(
+        let request = CoreDataRequestBuilder.create(
             entityName: "Athlete",
             predicate: predicate,
             sortDescriptors: sortDescriptors,
@@ -114,7 +104,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     
     func testCreateGenericFetchRequestWithDefaults() throws {
         // When
-        let request = CoreDataRequestBuilder.create<Athlete>(entityName: "Athlete")
+        let request = CoreDataRequestBuilder.create(entityName: "Athlete")
         
         // Then
         XCTAssertEqual(request.entityName, "Athlete")
@@ -144,7 +134,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     
     func testCreateAthleteFetchRequestForNilTeam() throws {
         // When
-        let fetchRequest = CoreDataRequestBuilder.create<Athlete>(
+        let fetchRequest = CoreDataRequestBuilder.create(
             entityName: "Athlete",
             predicate: NSPredicate(value: false),
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
@@ -160,11 +150,11 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         // Given
         let team = createTestTeam(name: "Test Team")
         let routine = createTestRoutine(team: team)
-        let skill = createTestSkill(name: "Test Skill", routine: routine)
+        _ = createTestSkill(name: "Test Skill", routine: routine)
         try context.save()
         
         // When
-        let fetchRequest = CoreDataRequestBuilder.create<Athlete>(
+        let fetchRequest = CoreDataRequestBuilder.create(
             entityName: "Athlete",
             predicate: NSPredicate(format: "team == %@", team),
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
@@ -178,7 +168,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     
     func testCreateTeamFetchRequest() throws {
         // When
-        let fetchRequest = CoreDataRequestBuilder.create<Team>(
+        let fetchRequest = CoreDataRequestBuilder.create(
             entityName: "Team",
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
         )
@@ -227,11 +217,11 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         // Given
         let team = createTestTeam(name: "Test Team")
         let routine = createTestRoutine(team: team)
-        let skill = createTestSkill(name: "Test Skill", routine: routine)
+        _ = createTestSkill(name: "Test Skill", routine: routine)
         try context.save()
         
         // When
-        let fetchRequest = CoreDataRequestBuilder.create<StuntGroup>(
+        let fetchRequest = CoreDataRequestBuilder.create(
             entityName: "StuntGroup",
             predicate: NSPredicate(format: "team == %@", team),
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
@@ -251,7 +241,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         try context.save()
         
         // When
-        let fetchRequest = CoreDataRequestBuilder.create<SkillAttempt>(
+        let fetchRequest = CoreDataRequestBuilder.create(
             entityName: "SkillAttempt",
             predicate: NSPredicate(format: "skill == %@", skill),
             sortDescriptors: [NSSortDescriptor(key: "attemptNumber", ascending: true)]
@@ -354,8 +344,8 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let athlete1 = createTestAthlete(name: "Athlete 1", team: team1)
-        let athlete2 = createTestAthlete(name: "Athlete 2", team: team2)
+        _ = createTestAthlete(name: "Athlete 1", team: team1)
+        _ = createTestAthlete(name: "Athlete 2", team: team2)
         try context.save()
         
         // When
@@ -374,8 +364,8 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         let team2 = createTestTeam(name: "Team 2")
         let routine1 = createTestRoutine(team: team1)
         let routine2 = createTestRoutine(team: team2)
-        let skill1 = createTestSkill(name: "Skill 1", routine: routine1)
-        let skill2 = createTestSkill(name: "Skill 2", routine: routine2)
+        _ = createTestSkill(name: "Skill 1", routine: routine1)
+        _ = createTestSkill(name: "Skill 2", routine: routine2)
         try context.save()
         
         // When
@@ -392,8 +382,8 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let stuntGroup1 = createTestStuntGroup(name: "Stunt Group 1", team: team1)
-        let stuntGroup2 = createTestStuntGroup(name: "Stunt Group 2", team: team2)
+        _ = createTestStuntGroup(name: "Stunt Group 1", team: team1)
+        _ = createTestStuntGroup(name: "Stunt Group 2", team: team2)
         try context.save()
         
         // When
@@ -410,8 +400,8 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        let session1 = createTestPracticeSession(team: team1)
-        let session2 = createTestPracticeSession(team: team2)
+        _ = createTestPracticeSession(team: team1)
+        _ = createTestPracticeSession(team: team2)
         try context.save()
         
         // When
@@ -428,9 +418,9 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     func testAthleteSortOrder() throws {
         // Given
         let team = createTestTeam(name: "Test Team")
-        let athlete1 = createTestAthlete(name: "Charlie", team: team)
-        let athlete2 = createTestAthlete(name: "Alice", team: team)
-        let athlete3 = createTestAthlete(name: "Bob", team: team)
+        _ = createTestAthlete(name: "Charlie", team: team)
+        _ = createTestAthlete(name: "Alice", team: team)
+        _ = createTestAthlete(name: "Bob", team: team)
         try context.save()
         
         // When
