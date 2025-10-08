@@ -13,6 +13,7 @@ struct AthleteSkillSelectionView: View {
     @State private var selectedSection: String = ""
     @State private var availableSections: [String] = []
     @State private var allSkills: [OfficialSkill] = []
+    @State private var routineSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
     @State private var searchText = ""
     @State private var selectedCategory: NSManagedObject?
@@ -55,7 +56,13 @@ struct AthleteSkillSelectionView: View {
             filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
         }
         
-        return filtered
+        // Separate routine skills from other skills
+        let routineSkillNames = Set(routineSkills.map { $0.name })
+        let routineSkillsInFiltered = filtered.filter { routineSkillNames.contains($0.name) }
+        let otherSkillsInFiltered = filtered.filter { !routineSkillNames.contains($0.name) }
+        
+        // Return routine skills first, then other skills
+        return routineSkillsInFiltered + otherSkillsInFiltered
     }
     
     private var canAssignSkill: Bool {
@@ -195,7 +202,8 @@ struct AthleteSkillSelectionView: View {
                                 onTap: {
                                     selectedSkill = skill
                                 },
-                                isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
+                                isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty,
+                                isInRoutine: routineSkills.contains { $0.name == skill.name }
                             )
                             .listRowBackground(
                                 (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
@@ -237,6 +245,7 @@ struct AthleteSkillSelectionView: View {
             }
             .onAppear {
                 loadSkills()
+                loadRoutineSkills()
                 loadCategories()
                 loadSections()
             }
@@ -278,6 +287,39 @@ struct AthleteSkillSelectionView: View {
                 self.allSkills = skills
                 self.isLoadingSkills = false
             }
+        }
+    }
+    
+    private func loadRoutineSkills() {
+        guard let team = athlete.team,
+              let routine = team.routine else {
+            routineSkills = []
+            return
+        }
+        
+        let skillService = SkillManagementService(context: viewContext)
+        
+        // Get all skills from the routine
+        let request: NSFetchRequest<Skill> = NSFetchRequest(entityName: "Skill")
+        request.predicate = NSPredicate(format: "routine == %@", routine)
+        
+        do {
+            let skills = try viewContext.fetch(request)
+            
+            // Convert Core Data skills to OfficialSkill objects for consistency
+            let routineSkillNames = Set(skills.compactMap { $0.name })
+            
+            // Get the official skills that match the routine skills
+            OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { officialSkills in
+                DispatchQueue.main.async {
+                    self.routineSkills = officialSkills.filter { skill in
+                        routineSkillNames.contains(skill.name)
+                    }
+                }
+            }
+        } catch {
+            print("Error loading routine skills: \(error)")
+            routineSkills = []
         }
     }
     

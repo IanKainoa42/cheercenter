@@ -5,11 +5,13 @@ struct SkillRowView: View {
     let skill: OfficialSkill
     let onTap: () -> Void
     let isSelected: Bool
+    let isInRoutine: Bool
     
-    init(skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false) {
+    init(skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false, isInRoutine: Bool = false) {
         self.skill = skill
         self.onTap = onTap
         self.isSelected = isSelected
+        self.isInRoutine = isInRoutine
     }
     
     var body: some View {
@@ -23,10 +25,23 @@ struct SkillRowView: View {
                 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(skill.name)
-                            .font(.headline)
-                            .foregroundColor(isSelected ? .blue : .primary)
-                            .multilineTextAlignment(.leading)
+                        HStack(spacing: 8) {
+                            Text(skill.name)
+                                .font(.headline)
+                                .foregroundColor(isSelected ? .blue : .primary)
+                                .multilineTextAlignment(.leading)
+                            
+                            if isInRoutine {
+                                Text("IN ROUTINE")
+                                    .font(.caption2)
+                                    .fontWeight(.bold)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.green)
+                                    .foregroundColor(.white)
+                                    .cornerRadius(4)
+                            }
+                        }
                         
                         Spacer()
                         
