@@ -171,7 +171,7 @@ struct SkillAssignmentView: View {
     
     private var stuntGroupAssignmentsView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+            if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
                 ForEach(Array(stuntGroups), id: \.objectID) { stuntGroup in
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
@@ -199,7 +199,7 @@ struct SkillAssignmentView: View {
     
     private var athleteAssignmentsView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let athletes = skill.athletes as? Set<Athlete> {
+            if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) {
                 ForEach(Array(athletes), id: \.objectID) { athlete in
                     HStack {
                         Text(athlete.name ?? "Unknown Athlete")
@@ -271,7 +271,7 @@ struct SkillAssignmentView: View {
     
     private func loadExistingAssignments() {
         if isIndividualSkill {
-            if let athletes = skill.athletes as? Set<Athlete> {
+            if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) {
                 selectedAthletes = Set(athletes.map { $0.objectID })
             }
         }
@@ -287,13 +287,13 @@ struct SkillAssignmentView: View {
     
     private func clearAllAssignments() {
         if isStuntSkill {
-            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+            if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
                 for stuntGroup in stuntGroups {
                     skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
                 }
             }
         } else {
-            if let athletes = skill.athletes as? Set<Athlete> {
+            if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) {
                 for athlete in athletes {
                     skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
                 }

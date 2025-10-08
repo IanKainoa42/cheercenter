@@ -102,7 +102,6 @@ class MockDataFactory {
         sectionOrder: Int16 = 0,
         sectionType: String? = "Stunts",
         isSpecialized: Bool = false,
-        attemptCount: Int16 = 1,
         section: Section? = nil,
         routine: Routine? = nil
     ) -> Skill {
@@ -116,7 +115,6 @@ class MockDataFactory {
         skill.sectionOrder = sectionOrder
         skill.sectionType = sectionType
         skill.isSpecialized = isSpecialized
-        skill.attemptCount = attemptCount
         
         if let section = section {
             skill.section = section

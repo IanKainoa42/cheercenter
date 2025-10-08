@@ -13,7 +13,6 @@ import Foundation
 enum SkillQuantityType {
     case individual
     case group
-    case multiAttempt
 }
 
 /// Inspector mode for the skill inspector panel
@@ -33,8 +32,6 @@ extension SkillQuantityType {
             return "athletes"
         case .group:
             return "stunt groups"
-        case .multiAttempt:
-            return "attempts"
         }
     }
     
@@ -45,8 +42,6 @@ extension SkillQuantityType {
             return "Athletes Assigned"
         case .group:
             return "Stunt Groups"
-        case .multiAttempt:
-            return "Attempts"
         }
     }
 }

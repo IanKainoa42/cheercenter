@@ -45,7 +45,7 @@ struct EditSkillView: View {
         .sheet(isPresented: $showingAssignment) {
             if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
                 // Show stunt group assignment
-                MultiAttemptStuntGroupView(skill: skill)
+                DynamicStuntPositionView(skill: skill)
                     .environmentObject(skillViewModel)
                     .environmentObject(AppStateManager.shared.stuntGroupViewModel)
             } else {
@@ -258,6 +258,22 @@ struct EditSkillView: View {
                         .cornerRadius(8)
                     }
                 }
+                
+                // Delete button (full width)
+                Button(action: {
+                    showingDeleteConfirmation = true
+                }) {
+                    HStack {
+                        Image(systemName: "trash")
+                        Text("Delete Skill")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.red)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                }
+                .accessibilityLabel("Delete this skill")
             }
         }
         .padding()
@@ -314,7 +330,6 @@ struct EditSkillView: View {
                 sectionNumber: skill.sectionOrder,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
-                attemptCount: Int(skill.attemptCount),
                 categoryName: nil
             )
         } else {
@@ -324,7 +339,6 @@ struct EditSkillView: View {
                 difficulty: skill.difficulty ?? "Level Appropriate",
                 sectionName: skill.sectionName ?? "Section 1",
                 sectionNumber: skill.sectionOrder,
-                attemptCount: Int(skill.attemptCount),
                 categoryName: nil
             )
         }

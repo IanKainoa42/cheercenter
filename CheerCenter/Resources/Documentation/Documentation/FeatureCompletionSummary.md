@@ -35,11 +35,7 @@ This document summarizes the completion of all planned features and improvements
 - **Async Patterns**: Implemented advanced async Core Data patterns in `AsyncCoreData.swift`
 
 ### 3. Performance Optimization ✅
-- **Advanced Caching**: Created sophisticated caching system in `AdvancedCache.swift`:
-  - Memory and disk caching with configurable policies
-  - Automatic cleanup and size management
-  - Cache statistics and monitoring
-  - Thread-safe operations
+- **TeamDataService Caching**: Implemented lightweight, team-scoped in-memory caching (30s TTL) inside `TeamDataService` for quick refreshes without a global cache service.
 - **Memory Management**: Implemented comprehensive memory management in `MemoryManager.swift`:
   - Real-time memory monitoring
   - Pressure level detection

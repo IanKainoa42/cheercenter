@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Athlete Management and Skill Assignment.md",
+                "file": "Skill Counting Logic.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Athlete Management and Skill Assignment"
+              "title": "Skill Counting Logic"
             }
           }
         ],
@@ -200,26 +200,27 @@
   },
   "active": "8e21ace4e712220a",
   "lastOpenFiles": [
+    "View Layer Architecture.md",
+    "Skill Counting Logic.md",
+    "Complete Entity Overview.md",
+    "Key Features.md",
+    "Service Layer.md",
+    "Scoring Engine.md",
+    "ViewModel Layer.md",
+    "Entity Relationships - Visual Overview.md",
+    "Athlete Management and Skill Assignment.md",
     "App Interaction Diagram.md",
     "App Architecture Overview.md",
-    "Service Layer.md",
     "Navigation Flow.md",
     "README.md",
-    "Scoring Engine.md",
     "10-4 app state.md",
     "Entity Relationship Diagram.md",
     "Current App State Summary.md",
-    "Complete Entity Overview.md",
     "Category System.md",
-    "Athlete Management and Skill Assignment.md",
     "Data Flow Patterns.md",
-    "Entity Relationships - Visual Overview.md",
-    "Skill Counting Logic.md",
     "Development Workflow.md",
-    "ViewModel Layer.md",
     "Data Models and Core Data.md",
     "Deductions.md",
-    "Deductions.pdf",
-    "View Layer Architecture.md"
+    "Deductions.pdf"
   ]
 }

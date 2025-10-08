@@ -19,12 +19,7 @@ struct EnhancedSkillRowView: View {
     private var isAssigned: Bool {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-            // For multi-attempt skills, check if all attempts are assigned
-            if skill.attemptCount > 1 {
-                return skillViewModel.getAssignedAttemptsCount(skill) == skill.attemptCount
-            } else {
-                return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
-            }
+            return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
             return !(skill.athletes?.allObjects.isEmpty ?? true)
@@ -34,21 +29,11 @@ struct EnhancedSkillRowView: View {
     private var skillInstanceCount: Int {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-            // For multi-attempt skills, count stunt group instances across all attempts
-            if skill.attemptCount > 1 {
-                let attempts = skillViewModel.getSkillAttempts(skill)
-                return attempts
-                    .compactMap { attempt in
-                        attempt.stuntGroup != nil ? 1 : 0
-                    }
-                    .reduce(0, +)
-            } else {
-                // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
-                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                    return stuntGroups.count
-                }
-                return 0
+            // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                return stuntGroups.count
             }
+            return 0
         } else {
             // For individual skills (tumbling, jumps): 1 athlete = 1 skill instance
             return skill.athletes?.count ?? 0
@@ -154,39 +139,27 @@ struct EnhancedSkillRowView: View {
     private var assignmentText: String {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-            // For multi-attempt skills, show attempt assignment status
-            if skill.attemptCount > 1 {
-                let assignedAttempts = skillViewModel.getAssignedAttemptsCount(skill)
-                if assignedAttempts == 0 {
-                    return "\(skill.attemptCount) attempts - none assigned"
-                } else if assignedAttempts == skill.attemptCount {
-                    return "\(skill.attemptCount) attempts - all assigned"
+            // Single attempt stunt skill
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
+                let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
+                let totalMembers = stuntGroups.reduce(0) { total, group in
+                    var memberCount = 0
+                    if group.flyer != nil { memberCount += 1 }
+                    if group.spotter != nil { memberCount += 1 }
+                    if group.mainBase != nil { memberCount += 1 }
+                    if group.sideBase != nil { memberCount += 1 }
+                    if group.frontSpot != nil { memberCount += 1 }
+                    return total + memberCount
+                }
+                if totalMembers == 0 {
+                    return "\(groupNames) (no members)"
+                } else if totalMembers == 1 {
+                    return "\(groupNames) (1 member)"
                 } else {
-                    return "\(skill.attemptCount) attempts - \(assignedAttempts) assigned"
+                    return "\(groupNames) (\(totalMembers) members)"
                 }
             } else {
-                // Single attempt stunt skill
-                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
-                    let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
-                    let totalMembers = stuntGroups.reduce(0) { total, group in
-                        var memberCount = 0
-                        if group.flyer != nil { memberCount += 1 }
-                        if group.spotter != nil { memberCount += 1 }
-                        if group.mainBase != nil { memberCount += 1 }
-                        if group.sideBase != nil { memberCount += 1 }
-                        if group.frontSpot != nil { memberCount += 1 }
-                        return total + memberCount
-                    }
-                    if totalMembers == 0 {
-                        return "\(groupNames) (no members)"
-                    } else if totalMembers == 1 {
-                        return "\(groupNames) (1 member)"
-                    } else {
-                        return "\(groupNames) (\(totalMembers) members)"
-                    }
-                } else {
-                    return "No stunt groups assigned"
-                }
+                return "No stunt groups assigned"
             }
         } else {
             // For individual skills (tumbling, jumps)

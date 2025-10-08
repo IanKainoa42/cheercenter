@@ -354,68 +354,16 @@ class StuntGroupViewModel: BaseViewModelImpl {
         frontSpot: Athlete?,
         context: NSManagedObjectContext
     ) async {
-        await performCoreDataOperationAndSave(
-            operation: { backgroundContext in
-                guard let skillInContext = backgroundContext.object(with: skill.objectID) as? Skill else {
-                    throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 300, userInfo: [NSLocalizedDescriptionKey: "Failed to find skill in context"]))
-                }
-                guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
-                    throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 301, userInfo: [NSLocalizedDescriptionKey: "Failed to find team in context"]))
-                }
-                
-                // Find or create the specific attempt
-                var attempt: SkillAttempt
-                if let existingAttempt = skillInContext.attempts?.first(where: { attempt in
-                    (attempt as? SkillAttempt)?.attemptNumber == Int16(attemptNumber)
-                }) as? SkillAttempt {
-                    attempt = existingAttempt
-                } else {
-                    attempt = SkillAttempt(context: backgroundContext)
-                    attempt.attemptNumber = Int16(attemptNumber)
-                    attempt.skill = skillInContext
-                }
-                
-                var stuntGroup: StuntGroup
-                
-                // Check if attempt already has a stunt group
-                if let existingStuntGroup = attempt.stuntGroup {
-                    // Update existing stunt group
-                    stuntGroup = existingStuntGroup
-                } else {
-                    // Create new stunt group with generated name
-                    stuntGroup = StuntGroup(context: backgroundContext)
-                    stuntGroup.id = UUID()
-                    stuntGroup.name = self.generateStuntGroupName(for: "\(skillInContext.name ?? "Stunt")_Attempt\(attemptNumber)")
-                    stuntGroup.createdDate = Date()
-                    stuntGroup.team = teamInContext
-                    
-                    // Assign stunt group to attempt
-                    attempt.stuntGroup = stuntGroup
-                    attempt.isAssigned = true
-                }
-                
-                // Assign athletes to positions
-                self.setPositions(
-                    stuntGroup,
-                    flyer: flyer,
-                    spotter: spotter,
-                    mainBase: mainBase,
-                    sideBase: sideBase,
-                    frontSpot: frontSpot,
-                    in: backgroundContext
-                )
-                
-                return stuntGroup
-            },
-            onSuccess: { (_: StuntGroup) in
-                self.refreshData() // Refresh cached data
-                // Also refresh the main view context to ensure UI updates
-                Task {
-                    await MainActor.run {
-                        self.coreDataService.context.refreshAllObjects()
-                    }
-                }
-            }
+        // Since we no longer have multi-attempt skills, just create a regular stunt group
+        await createDynamicStuntGroup(
+            for: skill,
+            team: team,
+            flyer: flyer,
+            spotter: spotter,
+            mainBase: mainBase,
+            sideBase: sideBase,
+            frontSpot: frontSpot,
+            context: context
         )
     }
     

@@ -5,7 +5,7 @@ import CoreData
 
 /// Service responsible for determining skill types and managing skill quantity logic.
 /// 
-/// This service analyzes skills to determine their appropriate quantity type (individual, group, or multi-attempt)
+/// This service analyzes skills to determine their appropriate quantity type (individual or group)
 /// and provides methods to calculate current quantities based on those types. It integrates with the
 /// OfficialSkillsData service to classify skills according to official cheerleading skill categories.
 ///
@@ -20,9 +20,6 @@ class SkillTypeService {
     
     // MARK: - Constants
     
-    /// Minimum attempt count to be considered a multi-attempt skill
-    private static let MIN_MULTI_ATTEMPT_COUNT: Int16 = 2
-    
     // MARK: - Initialization
     
     private init() {}
@@ -33,14 +30,9 @@ class SkillTypeService {
     /// - Parameter skill: The skill to analyze
     /// - Returns: The appropriate SkillQuantityType
     func determineSkillType(for skill: Skill) -> SkillQuantityType {
-        // First validate skill name before checking attempt count
+        // First validate skill name
         guard let skillName = skill.name, !skillName.isEmpty else {
             return .individual
-        }
-        
-        // Check if this is a multi-attempt skill
-        if skill.attemptCount >= Self.MIN_MULTI_ATTEMPT_COUNT {
-            return .multiAttempt
         }
         
         // Use official skill classification methods
@@ -68,8 +60,6 @@ class SkillTypeService {
             return skill.athletes?.count ?? 0
         case .group:
             return skill.stuntGroups?.count ?? 0
-        case .multiAttempt:
-            return Int(skill.attemptCount)
         }
     }
 }

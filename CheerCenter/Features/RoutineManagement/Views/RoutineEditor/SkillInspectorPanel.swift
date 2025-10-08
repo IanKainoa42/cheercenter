@@ -14,6 +14,7 @@ struct SkillInspectorPanel: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingAssignment = false
+    @State private var showingDeleteConfirmation = false
     
     var body: some View {
         NavigationStack {
@@ -51,7 +52,7 @@ struct SkillInspectorPanel: View {
             if let skill = selectedSkill {
                 if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
                     // Show stunt group assignment
-                    MultiAttemptStuntGroupView(skill: skill)
+                    DynamicStuntPositionView(skill: skill)
                         .environmentObject(skillViewModel)
                         .environmentObject(AppStateManager.shared.stuntGroupViewModel)
                 } else {
@@ -60,6 +61,18 @@ struct SkillInspectorPanel: View {
                         .environmentObject(skillViewModel)
                         .environmentObject(AppStateManager.shared.stuntGroupViewModel)
                 }
+            }
+        }
+        .alert("Delete Skills", isPresented: $showingDeleteConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                deleteSelectedSkills()
+            }
+        } message: {
+            if selectedSkills.count == 1 {
+                Text("Are you sure you want to delete '\(selectedSkills.first?.name ?? "this skill")'? This action cannot be undone.")
+            } else {
+                Text("Are you sure you want to delete \(selectedSkills.count) skills? This action cannot be undone.")
             }
         }
     }
@@ -156,8 +169,7 @@ struct SkillInspectorPanel: View {
                 .accessibilityLabel("Move Skills to Different Section")
                 
                 Button(action: {
-                    // TODO: Implement delete skills functionality
-                    print("Delete skills - not yet implemented")
+                    showingDeleteConfirmation = true
                 }) {
                     HStack {
                         Image(systemName: "trash")
@@ -187,6 +199,22 @@ struct SkillInspectorPanel: View {
             Text(isAssigned ? "Assigned" : "Unassigned")
                 .font(.caption)
                 .foregroundColor(isAssigned ? .green : .orange)
+        }
+    }
+    
+    private func deleteSelectedSkills() {
+        // Delete all selected skills
+        for skill in selectedSkills {
+            skillViewModel.deleteSkill(skill, context: viewContext)
+        }
+        
+        // Save the context
+        do {
+            try viewContext.save()
+            onSkillUpdated() // Notify parent that skills were updated
+            onDismiss() // Close the inspector
+        } catch {
+            print("Error deleting skills: \(error)")
         }
     }
 }

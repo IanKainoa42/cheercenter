@@ -207,6 +207,11 @@ struct AddSkillView: View {
                         Image(systemName: "magnifyingglass")
                             .foregroundColor(.secondary)
                         TextField("Search skills...", text: $searchText)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .onTapGestureWithHaptic(.light) {
+                                // Search bar tapped - haptic feedback provided
+                            }
                     }
                     .padding()
                     #if os(iOS)
@@ -420,9 +425,9 @@ struct SkillConfirmationView: View {
                     let skillService = SkillManagementService(context: viewContext)
                     let categoryName = selectedCategory?.value(forKey: "name") as? String
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, attemptCount: 1, categoryName: categoryName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, categoryName: categoryName)
                     } else {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, attemptCount: 1, categoryName: categoryName)
+                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, categoryName: categoryName)
                     }
                     // Notify parent that skill was added
                     onSkillAdded()

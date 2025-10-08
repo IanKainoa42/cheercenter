@@ -10,7 +10,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     var practiceSessionService: PracticeSessionService!
     var analyticsService: AnalyticsService!
     var scoringService: ScoringService!
-    var backgroundTaskService: BackgroundTaskService!
     var crudService: CRUDService<Team>!
     
     override func setUp() {
@@ -34,7 +33,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         practiceSessionService = PracticeSessionService(context: context)
         analyticsService = AnalyticsService(context: context)
         scoringService = ScoringService(context: context)
-        backgroundTaskService = BackgroundTaskService()
         crudService = CRUDService<Team>(context: context)
     }
     
@@ -45,7 +43,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         practiceSessionService = nil
         analyticsService = nil
         scoringService = nil
-        backgroundTaskService = nil
         crudService = nil
         super.tearDown()
     }
@@ -272,30 +269,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         
         XCTAssertFalse(issues.isEmpty, "Should find compliance issues for team with no routine")
         XCTAssertTrue(issues.contains { $0.issue.contains("No routine found") })
-    }
-    
-    // MARK: - BackgroundTaskProtocol Tests
-    
-    func testBackgroundTaskProtocolConformance() {
-        XCTAssertTrue(backgroundTaskService is AsyncDataServiceProtocol, "BackgroundTaskService should conform to AsyncDataServiceProtocol")
-    }
-    
-    func testPerformInBackground() async throws {
-        let result = try await backgroundTaskService.performInBackground {
-            return "Background Task Result"
-        }
-        
-        XCTAssertEqual(result, "Background Task Result")
-    }
-    
-    func testPerformWithBackgroundContext() async throws {
-        let result = try await backgroundTaskService.performWithBackgroundContext { context in
-            let team = Team(context: context)
-            team.name = "Background Team"
-            return team.name
-        }
-        
-        XCTAssertEqual(result, "Background Team")
     }
     
     // MARK: - Error Handling Tests

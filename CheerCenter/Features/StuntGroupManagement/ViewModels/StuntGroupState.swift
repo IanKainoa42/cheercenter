@@ -80,7 +80,10 @@ class StuntGroupState: ObservableObject {
     
     func athlete(for id: NSManagedObjectID?, from athletes: [Athlete]) -> Athlete? {
         guard let id = id else { return nil }
-        return athletes.first { $0.objectID == id }
+        return athletes.first { athlete in
+            CoreDataSafetyUtils.isValidObject(athlete) && 
+            CoreDataSafetyUtils.safeGetObjectID(athlete) == id
+        }
     }
     
     // MARK: - Initialization

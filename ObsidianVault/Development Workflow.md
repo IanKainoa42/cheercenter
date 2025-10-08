@@ -73,10 +73,9 @@ CheerCenter/
 ├── Models/                       # Data models
 │   └── SkillCountingModels.swift
 ├── Services/                     # Service layer
-│   ├── AppInitializationManager.swift
+│   ├── AppInitializationService.swift
 │   ├── BackgroundContextPool.swift
 │   ├── BaseCoreDataService.swift
-│   ├── CacheConfigurationService.swift
 │   ├── CategoryService.swift
 │   ├── SkillCountingService.swift
 │   ├── SkillManagementService.swift
@@ -129,7 +128,6 @@ CheerCenter/
 ├── Utils/                        # Utility classes
 │   ├── AppColors.swift
 │   ├── AppConfiguration.swift
-│   ├── CacheRefreshModifier.swift
 │   ├── CoreDataRequestBuilder.swift
 │   ├── CoreDataSafetyUtils.swift
 │   ├── Debouncer.swift

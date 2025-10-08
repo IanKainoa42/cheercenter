@@ -176,11 +176,6 @@ class SkillViewModel: BaseViewModelImpl {
                     let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
                     athleteSkills.add(skillInContext)
                     
-                    // Update attemptCount based on current athlete count
-                    if let skill = skillInContext as? Skill {
-                        let currentAthleteCount = skillAthletes.count
-                        skill.attemptCount = Int16(max(currentAthleteCount, 1))
-                    }
                     
                     return true
                 },
@@ -205,11 +200,6 @@ class SkillViewModel: BaseViewModelImpl {
             let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
             athleteSkills.add(skillInContext)
             
-            // Update attemptCount based on current athlete count
-            if let skill = skillInContext as? Skill {
-                let currentAthleteCount = skillAthletes.count
-                skill.attemptCount = Int16(max(currentAthleteCount, 1))
-            }
             
             // Ensure relationship integrity
             ensureRelationshipIntegrity(athlete: athleteInContext, skill: skillInContext, context: context)
@@ -272,11 +262,6 @@ class SkillViewModel: BaseViewModelImpl {
                     let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
                     athleteSkills.remove(skillInContext)
                     
-                    // Update attemptCount based on current athlete count
-                    if let skill = skillInContext as? Skill {
-                        let currentAthleteCount = skillAthletes.count
-                        skill.attemptCount = Int16(max(currentAthleteCount, 1))
-                    }
                     
                     return true
                 },
@@ -301,11 +286,6 @@ class SkillViewModel: BaseViewModelImpl {
             let athleteSkills = athleteInContext.mutableSetValue(forKey: "skills")
             athleteSkills.remove(skillInContext)
             
-            // Update attemptCount based on current athlete count
-            if let skill = skillInContext as? Skill {
-                let currentAthleteCount = skillAthletes.count
-                skill.attemptCount = Int16(max(currentAthleteCount, 1))
-            }
             
             try context.save()
             notifyAssignmentChange()
@@ -583,62 +563,8 @@ class SkillViewModel: BaseViewModelImpl {
         }
     }
     
-    func applyAttemptCountUpdate(in context: NSManagedObjectContext, skill: Skill, newCount: Int) -> Bool {
-        print("🔍 applyAttemptCountUpdate called for skill: \(skill.name ?? "Unknown") (ID: \(skill.objectID)) with newCount: \(newCount)")
-        print("🔍 Skill attemptCount before update: \(skill.attemptCount)")
-        
-        skill.attemptCount = Int16(newCount)
-        
-        print("🔍 Skill attemptCount after update: \(skill.attemptCount)")
-        
-        let existingAttempts = (skill.attempts as? Set<SkillAttempt>) ?? []
-        if newCount > existingAttempts.count {
-            for attemptIndex in (existingAttempts.count + 1)...newCount {
-                let attempt = SkillAttempt(context: context)
-                attempt.id = UUID()
-                attempt.attemptNumber = Int16(attemptIndex)
-                attempt.isAssigned = false
-                attempt.skill = skill
-            }
-        } else if newCount < existingAttempts.count {
-            let attemptsToRemove = existingAttempts
-                .sorted { $0.attemptNumber < $1.attemptNumber }
-                .dropFirst(newCount)
-            for attempt in attemptsToRemove {
-                if let attemptInContext = context.object(with: attempt.objectID) as? SkillAttempt {
-                    context.delete(attemptInContext)
-                }
-            }
-        }
-        return true
-    }
 
-    func applyStuntGroupAssignment(
-        in context: NSManagedObjectContext,
-        skill: Skill,
-        attemptNumber: Int,
-        stuntGroup: StuntGroup?
-    ) -> Bool {
-        let attempts = (skill.attempts as? Set<SkillAttempt>) ?? []
-        let attempt = attempts.first { $0.attemptNumber == attemptNumber } ?? {
-            let newAttempt = SkillAttempt(context: context)
-            newAttempt.id = UUID()
-            newAttempt.attemptNumber = Int16(attemptNumber)
-            newAttempt.skill = skill
-            return newAttempt
-        }()
-
-        if let stuntGroup = stuntGroup {
-            attempt.stuntGroup = context.object(with: stuntGroup.objectID) as? StuntGroup
-            attempt.isAssigned = true
-        } else {
-            attempt.stuntGroup = nil
-            attempt.isAssigned = false
-        }
-        return true
-    }
     
-    // public attempt accessors moved to SkillViewModel+Attempts.swift
     
 // MARK: - Error Handling
 // Error handling is now provided by BaseViewModelImpl

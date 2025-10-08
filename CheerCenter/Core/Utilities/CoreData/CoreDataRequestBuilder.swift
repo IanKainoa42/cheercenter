@@ -117,20 +117,6 @@ struct CoreDataRequestBuilder {
         return createStuntGroupFetchRequest(for: team, sortByName: sortByName)
     }
     
-    /// Creates a SwiftUI FetchRequest for SkillAttempts
-    /// - Parameters:
-    ///   - skill: The skill to filter by
-    ///   - sortByAttemptNumber: Whether to sort by attempt number (default: true)
-    /// - Returns: Configured SwiftUI FetchRequest
-    static func createSkillAttemptFetchRequest(for skill: Skill, sortByAttemptNumber: Bool = true) -> FetchRequest<SkillAttempt> {
-        let sortDescriptors = sortByAttemptNumber ? 
-            [NSSortDescriptor(keyPath: \SkillAttempt.attemptNumber, ascending: true)] : []
-        
-        return FetchRequest<SkillAttempt>(
-            sortDescriptors: sortDescriptors,
-            predicate: NSPredicate(format: "skill == %@", skill)
-        )
-    }
     
     /// Creates a SwiftUI FetchRequest for PracticeSessions
     /// - Parameters:

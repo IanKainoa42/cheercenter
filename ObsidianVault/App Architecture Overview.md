@@ -28,7 +28,7 @@ CheerCenter follows a **Model-View-ViewModel (MVVM)** architecture with **Core D
 - **AppStateManager** - Centralized state management replacing individual service singletons
 - **UnifiedRoutineEditorView** - Single unified interface for routine management
 - **LazyTab Loading** - Performance optimization with lazy tab loading
-- **Background Task Management** - Improved background processing with BackgroundTaskRunner
+- **Core Data Concurrency** - Background work handled via `BaseCoreDataService` and `BackgroundContextPool`
 
 ### **Current Services**
 - **TeamDataService** - Team-specific data loading and caching

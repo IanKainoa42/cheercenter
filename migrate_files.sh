@@ -61,10 +61,6 @@ mv CheerCenter/Utils/MemoryOptimizer.swift CheerCenter/Core/Utilities/Performanc
 mv CheerCenter/Utils/PerformanceTracker.swift CheerCenter/Core/Utilities/Performance/
 mv CheerCenter/Utils/SwiftUIOptimizer.swift CheerCenter/Core/Utilities/Performance/
 
-# Caching utilities
-mv CheerCenter/Utils/AdvancedCache.swift CheerCenter/Core/Utilities/Caching/
-mv CheerCenter/Utils/CacheConfiguration.swift CheerCenter/Core/Utilities/Caching/
-mv CheerCenter/Utils/CacheRefreshModifier.swift CheerCenter/Core/Utilities/Caching/
 
 # Validation utilities
 mv CheerCenter/Utils/ValidationUtils.swift CheerCenter/Core/Utilities/Validation/
@@ -76,8 +72,6 @@ mv CheerCenter/Utils/GestureConfiguration.swift CheerCenter/Core/Utilities/UI/
 mv CheerCenter/Utils/LightweightGestureManager.swift CheerCenter/Core/Utilities/UI/
 mv CheerCenter/Utils/NavigationCoordinator.swift CheerCenter/Core/Utilities/UI/
 
-# Background utilities
-mv CheerCenter/Utils/BackgroundTaskRunner.swift CheerCenter/Core/Utilities/Background/
 
 # Extensions
 mv CheerCenter/Utils/AthleteNameFormatter.swift CheerCenter/Core/Utilities/Extensions/
@@ -118,8 +112,6 @@ mv CheerCenter/Services/ScoringService.swift CheerCenter/Core/Services/Scoring/
 
 # App services
 mv CheerCenter/Services/AppInitializationService.swift CheerCenter/Core/Services/App/
-mv CheerCenter/Services/BackgroundTaskService.swift CheerCenter/Core/Services/App/
-mv CheerCenter/Services/CacheConfigurationService.swift CheerCenter/Core/Services/App/
 
 # Protocols
 mv CheerCenter/Services/Protocols/DataServiceProtocol.swift CheerCenter/Core/Services/Protocols/

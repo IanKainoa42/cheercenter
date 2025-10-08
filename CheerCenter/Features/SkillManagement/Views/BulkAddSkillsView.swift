@@ -189,6 +189,10 @@ struct BulkAddSkillsView: View {
                 Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                 TextField("Search skills...", text: $searchText)
                     .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .onTapGestureWithHaptic(.light) {
+                        // Search bar tapped - haptic feedback provided
+                    }
             }
             .padding()
             #if os(iOS)
@@ -410,7 +414,6 @@ struct BulkAddSkillsView: View {
                     sectionNumber: sectionNumber,
                     isSequence: true,
                     sequenceSkills: sequenceSkills,
-                    attemptCount: 1,
                     categoryName: categoryName
                 )
             } else {
@@ -420,7 +423,6 @@ struct BulkAddSkillsView: View {
                     difficulty: skill.difficulty,
                     sectionName: sectionName,
                     sectionNumber: sectionNumber,
-                    attemptCount: 1,
                     categoryName: categoryName
                 )
             }

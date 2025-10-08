@@ -18,10 +18,6 @@ CheerCenter implements a sophisticated skill counting system that accurately rep
 - **Performance Tracking**: One performance record per stunt group
 - **Scoring Impact**: Each stunt group counts as one unit toward building thresholds
 
-### **3. Multi-Attempt Skills**
-- **Rule**: Each attempt counts as a separate skill instance
-- **Tracking**: Separate performance records for each attempt
-- **Scoring**: Each attempt contributes to skill counting
 
 ## Implementation Details
 
@@ -30,12 +26,10 @@ CheerCenter implements a sophisticated skill counting system that accurately rep
 #### **Skill Entity**
 - `athletes`: Many-to-many relationship for individual skills
 - `stuntGroups`: Many-to-many relationship for group skills
-- `attemptCount`: Number of attempts for multi-attempt skills
 
 #### **Performance Tracking**
 - **Individual Skills**: One `SkillPerformance` per athlete per skill
 - **Group Skills**: One `SkillPerformance` per stunt group per skill
-- **Multi-Attempt**: One `SkillPerformance` per attempt
 
 ### **Scoring Engine Integration**
 
@@ -51,14 +45,12 @@ let participants = s.stuntGroupHasMembers ? 1 : s.athleteCount
 #### **Participation Thresholds**
 - **Tumbling/Jumps**: Based on athlete count
 - **Stunts/Tosses**: Based on stunt group count
-- **Multi-Attempt**: Each attempt counts separately
 
 ### **Analytics Integration**
 
 #### **Athlete Workload**
 - **Individual Skills**: Counts actual skill instances assigned to athlete
 - **Group Skills**: Counts stunt group instances where athlete participates
-- **Multi-Attempt**: Counts each attempt as separate instance
 
 #### **Performance Analytics**
 - **Hit Rate Calculation**: Based on skill instances, not participant count
@@ -85,14 +77,6 @@ Result: 4 skill instances
 Scoring: Counts toward "most" building (4+ required)
 ```
 
-### **Multi-Attempt Example**
-```
-Team: 20 athletes
-Skill: Toss to Hands
-Assignment: 2 stunt groups, 3 attempts each
-Result: 6 skill instances (2 groups × 3 attempts)
-Scoring: Each attempt counts toward building thresholds
-```
 
 ## Benefits
 
@@ -115,42 +99,61 @@ Scoring: Each attempt counts toward building thresholds
 
 ### **Key Methods**
 
-#### **RoutineScoringEngine**
-- `getSkillParticipants()`: Returns skill instances, not participant count
-- `createSkillSnapshots()`: Counts stunt group instances correctly
-- `calculateCategoryScores()`: Uses proper counting for each category
+#### **SkillCountingService**
+- `countSkillInstances()`: Counts skill instances based on type
+- `isGroupSkill()`: Determines if skill is individual or group
+- `processSkills()`: Groups skills by category and difficulty
 
-#### **FlexibleRoutineView**
-- `skillInstanceCount`: Calculates actual skill instances
-- `athleteCount`: Shows participant count for individual skills
-- `stuntGroupCount`: Shows stunt group count for group skills
+#### **SkillTypeService**
+- `determineSkillType()`: Analyzes skill to determine quantity type
+- `calculateCurrentQuantity()`: Calculates quantity based on skill type
 
-#### **AthleteAnalyticsService**
-- `calculateWorkload()`: Counts skill instances per athlete
-- `categorizeSkills()`: Groups skills with proper counting
-- `trackPerformance()`: Records performance per skill instance
-
-### **Database Relationships**
+#### **Core Data Relationships**
 - **Individual Skills**: `Skill` ↔ `Athlete` (many-to-many)
 - **Group Skills**: `Skill` ↔ `StuntGroup` (many-to-many)
 - **Performance**: `SkillPerformance` links to either `Athlete` or `StuntGroup`
 
-## Migration Notes
+## Current Implementation Status
 
-### **From Participant Counting**
-- **Before**: Counted total athletes in stunt groups
-- **After**: Counts stunt group instances
-- **Impact**: More accurate scoring and analytics
+### **Implemented Features**
+- **Individual Skills**: Full implementation with athlete counting
+- **Group Skills**: Full implementation with stunt group counting
+- **Skill Type Detection**: Automatic classification of skill types
+- **Category-based Counting**: Skills grouped by category and difficulty
+- **Practice Session Tracking**: Performance tracking through `SkillPerformance` records
 
-### **Performance Records**
-- **Before**: One record per athlete in stunt group
-- **After**: One record per stunt group
-- **Impact**: Cleaner data model and accurate counting
+## How Attempts Are Currently Counted
 
-### **UI Updates**
-- **Before**: Showed participant counts
-- **After**: Shows skill instance counts
-- **Impact**: Clearer representation of skill complexity
+### **Practice Session Attempts**
+In the current system, "attempts" refer to **practice session performances**, not skill assignment attempts:
+
+#### **Individual Skills**
+- **Assignment**: 1 athlete = 1 skill instance (for counting purposes)
+- **Practice Attempts**: Each practice session creates 1 `SkillPerformance` record per assigned athlete
+- **Example**: 3 athletes assigned to "Back Handspring" = 3 skill instances, but each practice session creates 3 performance records
+
+#### **Group Skills** 
+- **Assignment**: 1 stunt group = 1 skill instance (for counting purposes)
+- **Practice Attempts**: Each practice session creates 1 `SkillPerformance` record per stunt group
+- **Example**: 2 stunt groups assigned to "Liberty Stunt" = 2 skill instances, but each practice session creates 2 performance records
+
+### **Performance Analytics**
+The `PracticeAnalytics` system counts attempts based on `SkillPerformance` records:
+
+```swift
+struct Totals {
+    let attempts: Int           // Number of SkillPerformance records (excluding .notAttempted)
+    let totalDeduction: Double
+    let majorFaults: Int
+    let hitRate: Double
+    let averageDeduction: Double
+    let notAttempted: Int       // Records marked as .notAttempted
+}
+```
+
+### **Key Distinction**
+- **Skill Counting**: Based on assignments (athletes/stunt groups assigned to skills)
+- **Attempt Counting**: Based on practice session performances (SkillPerformance records)
 
 ## Future Enhancements
 
@@ -167,4 +170,74 @@ Scoring: Each attempt counts toward building thresholds
 ### **Performance Insights**
 - Skill success rate by group size
 - Individual vs group skill correlation
-- Multi-attempt success patterns
+- Advanced performance analytics
+
+## Current Implementation Details
+
+### **SkillCountingService Class**
+The main service responsible for counting skill instances:
+
+```swift
+class SkillCountingService: ObservableObject {
+    // Singleton pattern
+    static let shared = SkillCountingService()
+    
+    // Core methods
+    func getSkillCountsForTeam(_ team: NSManagedObject) -> [CategorySkillCount]
+    func getSkillCountsForRoutine(_ routine: NSManagedObject) -> [CategorySkillCount]
+    func getTotalSkillCount(for categoryName: String, in routine: NSManagedObject) -> Int
+    
+    // Private counting logic
+    private func countSkillInstances(_ skill: NSManagedObject) -> Int
+    private func isGroupSkill(skillName: String, sectionName: String) -> Bool
+}
+```
+
+### **Counting Logic Implementation**
+```swift
+private func countSkillInstances(_ skill: NSManagedObject) -> Int {
+    if isGroupSkill(skillName: skillName, sectionName: sectionName) {
+        // Group skills: count stunt groups (1 group = 1 skill instance)
+        if let stuntGroups = skill.value(forKey: "stuntGroups") as? Set<NSManagedObject> {
+            return stuntGroups.count
+        }
+    } else {
+        // Individual skills: count athletes (1 athlete = 1 skill instance)
+        if let athletes = skill.value(forKey: "athletes") as? Set<NSManagedObject> {
+            return athletes.count
+        }
+    }
+    return 0
+}
+```
+
+### **Skill Type Detection**
+```swift
+private func isGroupSkill(skillName: String, sectionName: String) -> Bool {
+    // Stunt skills are group skills
+    if isStuntSkill(skillName) { return true }
+    
+    // Toss skills are group skills
+    if isTossSkill(skillName) { return true }
+    
+    // Pyramid skills are group skills
+    if sectionName.contains("pyramid") { return true }
+    
+    // Tumbling and jump skills are individual skills
+    return false
+}
+```
+
+### **Data Models**
+```swift
+struct CategorySkillCount: Identifiable {
+    let categoryName: String
+    var levelAppropriate: Int
+    var advanced: Int
+    var elite: Int
+    
+    var total: Int {
+        return levelAppropriate + advanced + elite
+    }
+}
+```

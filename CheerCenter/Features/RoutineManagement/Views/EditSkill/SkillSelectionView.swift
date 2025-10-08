@@ -31,6 +31,11 @@ struct SkillSelectionView: View {
                 TextField(NSLocalizedString("Search skills...", comment: "Search field placeholder"), text: $searchText)
                     .focused($isSearchFieldFocused)
                     .submitLabel(.search)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .onTapGestureWithHaptic(.light) {
+                        // Search bar tapped - haptic feedback provided
+                    }
                     .onSubmit {
                         // Dismiss keyboard when search is submitted
                         isSearchFieldFocused = false

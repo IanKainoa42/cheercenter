@@ -18,9 +18,10 @@ Service Layer
 ├── PracticeSessionService (Practice tracking)
 ├── AnalyticsService (Performance analytics)
 ├── AppInitializationService (App startup)
-├── BackgroundContextPool (Context management)
-└── BackgroundTaskService (Background tasks)
+└── BackgroundContextPool (Context management)
 ```
+
+> **Note:** Background execution is handled directly through `BaseCoreDataService` and `BackgroundContextPool`. There is no standalone background task service—the shared utilities cover both synchronous and async Core Data work.
 
 ## Core Services
 

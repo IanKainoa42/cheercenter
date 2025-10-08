@@ -28,7 +28,7 @@ class SkillManagementService: BaseCoreDataService {
     }
     
     /// Add a skill to a routine with section metadata
-    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil, attemptCount: Int = 1, categoryName: String? = nil) -> Skill? {
+    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil, categoryName: String? = nil) -> Skill? {
         do {
             let skill = try createEntity(entityName: "Skill") { skill in
                 guard let skill = skill as? Skill else { return }
@@ -43,7 +43,6 @@ class SkillManagementService: BaseCoreDataService {
                 skill.isSpecialized = sectionName.lowercased().contains("jump")
                 skill.routine = routine
                 skill.sectionOrder = sectionNumber  // Use the provided section number
-                skill.attemptCount = Int16(attemptCount)
                 
                 if let sequenceSkills = sequenceSkills {
                     skill.sequenceSkills = sequenceSkills

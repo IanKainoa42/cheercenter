@@ -13,6 +13,11 @@ import Foundation
 struct AthleteNameFormatter {
     /// Returns a short name for the athlete (first name only)
     static func shortName(for athlete: Athlete) -> String {
+        // Validate the athlete first
+        guard CoreDataSafetyUtils.isValidObject(athlete) else {
+            return "Unknown Athlete"
+        }
+        
         guard let name = athlete.name, !name.isEmpty else {
             return "Unknown Athlete"
         }
@@ -23,10 +28,16 @@ struct AthleteNameFormatter {
     
     /// Returns a display name for the athlete among a list of athletes
     static func displayName(for athlete: Athlete, among athletes: [Athlete]) -> String {
+        // Validate the athlete first
+        guard CoreDataSafetyUtils.isValidObject(athlete) else {
+            return "Unknown Athlete"
+        }
+        
         let shortName = self.shortName(for: athlete)
         
-        // Check if we need to disambiguate
-        let sameShortName = athletes.filter { self.shortName(for: $0) == shortName }
+        // Check if we need to disambiguate - filter out invalid athletes
+        let validAthletes = athletes.filter { CoreDataSafetyUtils.isValidObject($0) }
+        let sameShortName = validAthletes.filter { self.shortName(for: $0) == shortName }
         
         if sameShortName.count > 1 {
             // Need to disambiguate - use full name

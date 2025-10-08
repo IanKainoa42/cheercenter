@@ -24,11 +24,7 @@ struct SectionRowView: View {
         skills.reduce(0) { total, skill in
             if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
                 // For stunt/toss skills: count stunt groups
-                if skill.attemptCount > 1 {
-                    return total + skillViewModel.getAssignedAttemptsCount(skill)
-                } else {
-                    return total + (skill.stuntGroups?.count ?? 0)
-                }
+                return total + (skill.stuntGroups?.count ?? 0)
             } else {
                 // For individual skills: count athletes
                 return total + (skill.athletes?.count ?? 0)

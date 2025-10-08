@@ -35,7 +35,6 @@ final class SkillService: SkillServiceProtocol {
         skill.sectionName = sectionName
         skill.isSequence = false
         skill.isSpecialized = false
-        skill.attemptCount = 1
         
         try save()
         return skill

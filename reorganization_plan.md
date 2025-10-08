@@ -34,10 +34,6 @@ CheerCenter/
 │   │   │   ├── MemoryOptimizer.swift
 │   │   │   ├── PerformanceTracker.swift
 │   │   │   └── SwiftUIOptimizer.swift
-│   │   ├── Caching/
-│   │   │   ├── AdvancedCache.swift
-│   │   │   ├── CacheConfiguration.swift
-│   │   │   └── CacheRefreshModifier.swift
 │   │   ├── Validation/
 │   │   │   ├── ValidationUtils.swift
 │   │   │   └── StuntGroupValidationUtils.swift
@@ -46,8 +42,6 @@ CheerCenter/
 │   │   │   ├── GestureConfiguration.swift
 │   │   │   ├── LightweightGestureManager.swift
 │   │   │   └── NavigationCoordinator.swift
-│   │   ├── Background/
-│   │   │   └── BackgroundTaskRunner.swift
 │   │   ├── Extensions/
 │   │   │   ├── AthleteNameFormatter.swift
 │   │   │   └── NotificationExtensions.swift
@@ -77,9 +71,7 @@ CheerCenter/
 │       ├── Scoring/
 │       │   └── ScoringService.swift
 │       ├── App/
-│       │   ├── AppInitializationService.swift
-│       │   ├── BackgroundTaskService.swift
-│       │   └── CacheConfigurationService.swift
+│       │   └── AppInitializationService.swift
 │       └── Protocols/
 │           └── DataServiceProtocol.swift
 ├── Features/

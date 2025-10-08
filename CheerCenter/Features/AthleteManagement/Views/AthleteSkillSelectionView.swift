@@ -134,6 +134,11 @@ struct AthleteSkillSelectionView: View {
                         Image(systemName: "magnifyingglass")
                             .foregroundColor(.secondary)
                         TextField("Search skills...", text: $searchText)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .onTapGestureWithHaptic(.light) {
+                                // Search bar tapped - haptic feedback provided
+                            }
                     }
                     .padding()
                     .background(Color(.systemGray6))
@@ -320,7 +325,6 @@ struct AthleteSkillSelectionView: View {
                 sectionNumber: sectionOrder,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
-                attemptCount: 1,
                 categoryName: categoryName
             )
         } else {
@@ -330,7 +334,6 @@ struct AthleteSkillSelectionView: View {
                 difficulty: skill.difficulty,
                 sectionName: selectedSection,
                 sectionNumber: sectionOrder,
-                attemptCount: 1,
                 categoryName: categoryName
             )
         }
@@ -364,7 +367,6 @@ struct AthleteSkillSelectionView: View {
                 sectionNumber: sectionOrder,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
-                attemptCount: 1,
                 categoryName: categoryName
             )
         } else {
@@ -374,7 +376,6 @@ struct AthleteSkillSelectionView: View {
                 difficulty: skill.difficulty,
                 sectionName: selectedSection,
                 sectionNumber: sectionOrder,
-                attemptCount: 1,
                 categoryName: categoryName
             )
         }

@@ -18,7 +18,6 @@ class AppStateManager: ObservableObject {
     
     // MARK: - Core Services
     @Published var teamManager = TeamManager.shared
-    @Published var backgroundTaskRunner = BackgroundTaskRunner.shared
     
     // MARK: - ViewModels
     @Published private(set) var athleteViewModel: AthleteViewModel!

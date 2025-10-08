@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 // MARK: - Slotted Stunt Position Assignment View
 
@@ -164,7 +165,10 @@ struct SlottedStuntPositionView: View {
     
     private func safeAthlete(_ id: NSManagedObjectID?) -> Athlete? {
         guard let id = id else { return nil }
-        return athletes.first { $0.objectID == id }
+        return athletes.first { athlete in
+            CoreDataSafetyUtils.isValidObject(athlete) && 
+            CoreDataSafetyUtils.safeGetObjectID(athlete) == id
+        }
     }
     
     private func saveAssignment() {

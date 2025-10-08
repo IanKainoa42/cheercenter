@@ -57,12 +57,10 @@
         <attribute name="sectionOrder" optional="NO" attributeType="Integer 16" defaultValue="1" usesScalarValueType="YES"/>
         <attribute name="sectionType" optional="YES" attributeType="String"/>
         <attribute name="isSpecialized" optional="NO" attributeType="Boolean" defaultValue="NO" usesScalarValueType="YES"/>
-        <attribute name="attemptCount" optional="NO" attributeType="Integer 16" defaultValueString="1" usesScalarValueType="YES"/>
         <relationship name="section" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Section" inverseName="skills" inverseEntity="Section"/>
         <relationship name="routine" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Routine" inverseName="skills" inverseEntity="Routine"/>
         <relationship name="athletes" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Athlete" inverseName="skills" inverseEntity="Athlete"/>
         <relationship name="stuntGroups" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="skills" inverseEntity="StuntGroup"/>
-        <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SkillAttempt" inverseName="skill" inverseEntity="SkillAttempt"/>
         <relationship name="performances" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillPerformance" inverseName="skill" inverseEntity="SkillPerformance"/>
         <relationship name="category" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Category" inverseName="skills" inverseEntity="Category"/>
     </entity>
@@ -87,20 +85,12 @@
         <relationship name="athlete" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="performances" inverseEntity="Athlete"/>
         <relationship name="stuntGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="performances" inverseEntity="StuntGroup"/>
     </entity>
-    <entity name="SkillAttempt" representedClassName="SkillAttempt" syncable="YES" codeGenerationType="class">
-        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
-        <attribute name="attemptNumber" optional="NO" attributeType="Integer 16" defaultValueString="1" usesScalarValueType="YES"/>
-        <attribute name="isAssigned" optional="NO" attributeType="Boolean" defaultValue="NO" usesScalarValueType="YES"/>
-        <relationship name="skill" optional="NO" maxCount="1" deletionRule="Nullify" destinationEntity="Skill" inverseName="attempts" inverseEntity="Skill"/>
-        <relationship name="stuntGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="attempts" inverseEntity="StuntGroup"/>
-    </entity>
     <entity name="StuntGroup" representedClassName="StuntGroup" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="name" optional="NO" attributeType="String"/>
         <attribute name="createdDate" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
         <relationship name="team" optional="NO" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="stuntGroups" inverseEntity="Team"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="stuntGroups" inverseEntity="Skill"/>
-        <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillAttempt" inverseName="stuntGroup" inverseEntity="SkillAttempt"/>
         <relationship name="performances" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="SkillPerformance" inverseName="stuntGroup" inverseEntity="SkillPerformance"/>
         <relationship name="flyer" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsFlyer" inverseEntity="Athlete"/>
         <relationship name="spotter" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsSpotter" inverseEntity="Athlete"/>

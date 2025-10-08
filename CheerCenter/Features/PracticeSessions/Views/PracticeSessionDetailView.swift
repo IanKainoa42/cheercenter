@@ -43,7 +43,7 @@ struct PracticeSessionDetailView: View {
     @State private var groupedSkills: [(name: String, skills: [Skill])] = []
 
     private var archivedPerformances: [SkillPerformance] {
-        (session.performances as? Set<SkillPerformance> ?? [])
+        (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self) ?? [])
             .filter { $0.skill == nil }
             .sorted { $0.displaySkillName < $1.displaySkillName }
     }
@@ -92,7 +92,7 @@ struct PracticeSessionDetailView: View {
 
     private func buildGroupedSkills() -> [(name: String, skills: [Skill])] {
         guard let routine = session.routine ?? session.team?.routine,
-              let rawSkills = routine.skills as? Set<Skill> else { 
+              let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self) else { 
             return [] 
         }
         
@@ -181,7 +181,7 @@ struct PracticeSessionDetailView: View {
             }
             .onAppear {
                 // Only seed if there are no performances yet (fresh session)
-                if (session.performances as? Set<SkillPerformance>)?.isEmpty ?? true {
+                if (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self))?.isEmpty ?? true {
                     Task {
                         await practiceSessionViewModel.seedPerformances(for: session, context: viewContext)
                     }
@@ -222,7 +222,7 @@ struct PracticeSessionDetailView: View {
     }
 
     private func performances(for skill: Skill) -> [SkillPerformance] {
-        guard let rawPerformances = session.performances as? Set<SkillPerformance> else { return [] }
+        guard let rawPerformances = CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self) else { return [] }
         return rawPerformances
             .filter { $0.skill?.objectID == skill.objectID }
             .sorted { lhs, rhs in

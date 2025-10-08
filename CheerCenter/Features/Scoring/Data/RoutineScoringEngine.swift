@@ -98,7 +98,7 @@ class RoutineScoringEngine: ObservableObject {
             
             // Snapshot inputs on the main actor to avoid capturing non-Sendable Core Data objects across concurrency domains
             let teamSize = team.athletes?.count ?? 0
-            let routineSkills: [Skill] = (team.routine?.skills as? Set<Skill>).map(Array.init) ?? []
+            let routineSkills: [Skill] = CoreDataSafetyUtils.safeGetObjects(team.routine?.skills, as: Skill.self).map(Array.init) ?? []
             
             // Early return if no skills to process
             guard !routineSkills.isEmpty else {
@@ -167,7 +167,8 @@ class RoutineScoringEngine: ObservableObject {
     
     /// Process stunt groups and extract count and member information
     private func processStuntGroups(_ stuntGroups: NSSet?) -> (count: Int, hasMembers: Bool) {
-        guard let stuntGroups = stuntGroups as? Set<StuntGroup> else {
+        // Use safe extraction to handle corrupted NSSet containing NSNumber objects
+        guard let stuntGroups = CoreDataSafetyUtils.safeGetObjects(stuntGroups, as: StuntGroup.self) else {
             return (0, false)
         }
         
