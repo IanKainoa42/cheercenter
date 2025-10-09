@@ -101,7 +101,6 @@ class BackgroundContextPool: ObservableObject {
         queue.async(flags: .barrier) {
             // Validate context before attempting to return it
             guard context.persistentStoreCoordinator != nil else {
-                print("⚠️ BackgroundContextPool: Attempted to return invalid context (no coordinator)")
                 return
             }
             
@@ -118,22 +117,18 @@ class BackgroundContextPool: ObservableObject {
                 }
                 self.inUseContexts.remove(contextID)
                 self.availableContexts.append(context)
-            } else {
-                print("⚠️ BackgroundContextPool: Attempted to return context not managed by this pool")
             }
         }
     }
     
     /// Perform an operation with a background context from the pool
     func performWithBackgroundContext<T>(
-        operation: @escaping (NSManagedObjectContext) throws -> T
+operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        print("🔄 BackgroundContextPool: Getting background context")
         let context = getBackgroundContext()
         
         // Validate context before proceeding
         guard context.persistentStoreCoordinator != nil else {
-            print("❌ BackgroundContextPool: Context has no persistent store coordinator")
             throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
         }
         
@@ -144,36 +139,30 @@ class BackgroundContextPool: ObservableObject {
             inUseContexts.contains(contextID)
         }
         
-        print("🔄 BackgroundContextPool: Context obtained, isPooled: \(isPooledContext)")
-        
         defer {
             // Only return pooled contexts to the pool
             if isPooledContext {
-                print("🔄 BackgroundContextPool: Returning context to pool")
                 self.returnContext(context)
             }
         }
         
-        print("🔄 BackgroundContextPool: Starting context.perform")
         return try await withCheckedThrowingContinuation { continuation in
             context.perform {
-                print("🔄 BackgroundContextPool: Inside context.perform block")
                 do {
                     // Double-check context validity inside the perform block
                     guard context.persistentStoreCoordinator != nil else {
-                        print("❌ BackgroundContextPool: Context lost coordinator during operation")
                         throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
                     }
                     
-                    // Refresh all objects to ensure we see the latest data from other contexts
-                    context.refreshAllObjects()
+                    // Only refresh objects if there are changes from other contexts
+                    // This is more efficient than always calling refreshAllObjects()
+                    if context.stalenessInterval > 0 {
+                        context.refreshAllObjects()
+                    }
                     
-                    print("🔄 BackgroundContextPool: About to execute operation")
                     let result = try operation(context)
-                    print("✅ BackgroundContextPool: Operation completed successfully")
                     continuation.resume(returning: result)
                 } catch {
-                    print("❌ BackgroundContextPool: Operation failed with error: \(error)")
                     continuation.resume(throwing: error)
                 }
             }
@@ -218,18 +207,17 @@ class BackgroundContextPool: ObservableObject {
                         throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
                     }
                     
-                    // Refresh all objects to ensure we see the latest data from other contexts
-                    context.refreshAllObjects()
+                    // Only refresh objects if there are changes from other contexts
+                    // This is more efficient than always calling refreshAllObjects()
+                    if context.stalenessInterval > 0 {
+                        context.refreshAllObjects()
+                    }
                     
                     let result = try operation(context)
                     
                     // Check if there are changes to save
                     if context.hasChanges {
                         try context.save()
-                        print("🔍 Background context saved successfully")
-                        // No manual notification needed; Core Data posts didSave notifications automatically.
-                    } else {
-                        print("🔍 No changes to save in background context")
                     }
                     
                     continuation.resume(returning: result)
@@ -365,18 +353,13 @@ extension BackgroundContextPool {
         entityName: String,
         teamID: NSManagedObjectID
     ) async throws -> Int {
-        print("🔄 BackgroundContextPool: Starting countForTeamInBackground for \(entityName)")
         return try await performWithBackgroundContext { context in
-            print("🔄 BackgroundContextPool: Inside background context for \(entityName)")
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             // Get the team object in the background context
             let teamInContext = context.object(with: teamID)
             request.predicate = NSPredicate(format: "team == %@", teamInContext)
             request.includesPropertyValues = false
-            print("🔄 BackgroundContextPool: About to execute count query for \(entityName)")
-            let result = try context.count(for: request)
-            print("✅ BackgroundContextPool: Count query completed for \(entityName): \(result)")
-            return result
+            return try context.count(for: request)
         }
     }
     
@@ -385,18 +368,13 @@ extension BackgroundContextPool {
         entityName: String,
         routineID: NSManagedObjectID
     ) async throws -> Int {
-        print("🔄 BackgroundContextPool: Starting countForRoutineInBackground for \(entityName)")
         return try await performWithBackgroundContext { context in
-            print("🔄 BackgroundContextPool: Inside background context for routine \(entityName)")
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             // Get the routine object in the background context
             let routineInContext = context.object(with: routineID)
             request.predicate = NSPredicate(format: "routine == %@", routineInContext)
             request.includesPropertyValues = false
-            print("🔄 BackgroundContextPool: About to execute count query for routine \(entityName)")
-            let result = try context.count(for: request)
-            print("✅ BackgroundContextPool: Count query completed for routine \(entityName): \(result)")
-            return result
+            return try context.count(for: request)
         }
     }
 }

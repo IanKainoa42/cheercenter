@@ -1,0 +1,68 @@
+//
+//  AthleteSkillSelectionView+Alerts.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
+import SwiftUI
+
+struct AthleteSkillSelectionAlerts: ViewModifier {
+    @Binding var showingSaveConfirmation: Bool
+    @Binding var showingStuntGroupAssignment: Bool
+    let selectedSkill: OfficialSkill?
+    let athlete: Athlete
+    let createdSkill: Skill?
+    let onConfirmAssignment: () -> Void
+    let onDismiss: () -> Void
+    
+    func body(content: Content) -> some View {
+        content
+            // Confirmation Alert
+            .alert("Confirm Skill Assignment", isPresented: $showingSaveConfirmation) {
+                Button("Cancel", role: .cancel) { }
+                Button(isStuntOrTossSkill ? "Assign Stunt Group" : "Assign Skill", role: .destructive) {
+                    onConfirmAssignment()
+                }
+            } message: {
+                if let skill = selectedSkill {
+                    Text("Are you sure you want to assign '\(skill.name)' to \(athlete.name ?? "this athlete")?")
+                } else {
+                    Text("Please select a skill first.")
+                }
+            }
+            
+            // Stunt Group Assignment Sheet
+            .sheet(isPresented: $showingStuntGroupAssignment) {
+                if let skill = createdSkill {
+                    DynamicStuntPositionView(skill: skill)
+                        .onDisappear {
+                            NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+                            onDismiss()
+                        }
+                }
+            }
+    }
+    
+    private var isStuntOrTossSkill: Bool {
+        guard let skill = selectedSkill else { return false }
+        return OfficialSkillsData.shared.isStuntSkill(skill.name) || OfficialSkillsData.shared.isTossSkill(skill.name)
+    }
+}
+
+#Preview {
+    let context = PersistenceController.preview.container.viewContext
+    let athlete = Athlete(context: context)
+    athlete.name = "John Doe"
+    
+    return Text("Preview")
+        .modifier(AthleteSkillSelectionAlerts(
+            showingSaveConfirmation: .constant(false),
+            showingStuntGroupAssignment: .constant(false),
+            selectedSkill: nil,
+            athlete: athlete,
+            createdSkill: nil,
+            onConfirmAssignment: {},
+            onDismiss: {}
+        ))
+}

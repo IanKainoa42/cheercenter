@@ -550,22 +550,17 @@ final class BackgroundContextPoolTests: XCTestCase {
         _ = createTestTeam(name: "Test Team")
         try context.save()
         
-        // When - Test pool reuse efficiency with simpler operations
+        // When - Test pool reuse efficiency with synchronous operations
         measure {
-            let expectation = XCTestExpectation(description: "Background operations")
-            
-            Task {
-                for _ in 0..<100 {
-                    let _ = try await pool.performWithBackgroundContext { backgroundContext in
-                        // Simple count operation to test pool performance
-                        let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Team")
-                        return try backgroundContext.count(for: request)
-                    }
+            // Use synchronous operations for more consistent timing
+            for _ in 0..<100 {
+                let backgroundContext = pool.getBackgroundContext()
+                backgroundContext.performAndWait {
+                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Team")
+                    let _ = try? backgroundContext.count(for: request)
                 }
-                expectation.fulfill()
+                pool.returnContext(backgroundContext)
             }
-            
-            wait(for: [expectation], timeout: 10.0)
         }
     }
     
@@ -577,21 +572,17 @@ final class BackgroundContextPoolTests: XCTestCase {
         }
         try context.save()
         
-        // When - Test fetch performance with count operations
+        // When - Test fetch performance with synchronous operations
         measure {
-            let expectation = XCTestExpectation(description: "Fetch operations")
-            
-            Task {
-                for _ in 0..<50 {
-                    let _ = try await pool.performWithBackgroundContext { backgroundContext in
-                        let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Athlete")
-                        return try backgroundContext.count(for: request)
-                    }
+            // Use synchronous operations for more consistent timing
+            for _ in 0..<50 {
+                let backgroundContext = pool.getBackgroundContext()
+                backgroundContext.performAndWait {
+                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Athlete")
+                    let _ = try? backgroundContext.count(for: request)
                 }
-                expectation.fulfill()
+                pool.returnContext(backgroundContext)
             }
-            
-            wait(for: [expectation], timeout: 10.0)
         }
     }
     

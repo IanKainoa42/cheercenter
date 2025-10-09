@@ -129,15 +129,6 @@ class AthleteSkillAssignmentService: ObservableObject {
 
 // MARK: - Supporting Data Structures
 
-struct SkillAssignment: Identifiable, Hashable {
-    let id = UUID()
-    let skillId: UUID
-    let skillName: String
-    let sectionName: String
-    let sectionOrder: Int16
-    let difficulty: String
-    let isSequence: Bool
-}
 
 struct AthleteSkillStats {
     let totalSkills: Int

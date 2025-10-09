@@ -54,6 +54,11 @@ struct AthleteNameFormatter {
     
     /// Returns initials for the athlete
     static func initials(for athlete: Athlete) -> String {
+        // Validate the athlete first
+        guard CoreDataSafetyUtils.isValidObject(athlete) else {
+            return "??"
+        }
+        
         guard let name = athlete.name, !name.isEmpty else {
             return "??"
         }

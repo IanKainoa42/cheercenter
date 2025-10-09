@@ -6,9 +6,9 @@ import SwiftUI
 @MainActor
 class AthleteViewModel: BaseViewModelImpl {
     // Service dependencies
-    @Published private var crudService = AthleteCRUDService()
-    @Published private var skillAssignmentService = AthleteSkillAssignmentService()
-    @Published private var analyticsService = AthleteManagementAnalyticsService()
+    private let crudService = AthleteCRUDService()
+    private let skillAssignmentService = AthleteSkillAssignmentService()
+    private let analyticsService = AthleteManagementAnalyticsService()
     
     // MARK: - Published Properties (delegated to services)
     
@@ -23,7 +23,8 @@ class AthleteViewModel: BaseViewModelImpl {
     }
     
     var athleteSkillAssignments: [UUID: [SkillAssignment]] {
-        skillAssignmentService.athleteSkillAssignments
+        get { skillAssignmentService.athleteSkillAssignments }
+        set { skillAssignmentService.athleteSkillAssignments = newValue }
     }
     
     var showingAnalytics: Bool {

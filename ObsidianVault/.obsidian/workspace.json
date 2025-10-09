@@ -4,53 +4,20 @@
     "type": "split",
     "children": [
       {
-        "id": "9a3444b7c9622c52",
+        "id": "415a9c782ec0bc74",
         "type": "tabs",
         "children": [
           {
-            "id": "d25ad3564f4f3f41",
+            "id": "5b5fd6362362b2fc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "App Interaction Diagram.md",
-                "mode": "preview",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "App Interaction Diagram"
-            }
-          },
-          {
-            "id": "e8a8e5951815d9c9",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Entity Relationship Diagram.md",
-                "mode": "preview",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Entity Relationship Diagram"
-            }
-          },
-          {
-            "id": "8e21ace4e712220a",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Skill Counting Logic.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Skill Counting Logic"
+              "title": "New tab"
             }
           }
-        ],
-        "currentTab": 2
+        ]
       }
     ],
     "direction": "vertical"
@@ -198,10 +165,10 @@
       "bases:Create new base": false
     }
   },
-  "active": "8e21ace4e712220a",
+  "active": "a8419393026061d6",
   "lastOpenFiles": [
-    "View Layer Architecture.md",
     "Skill Counting Logic.md",
+    "View Layer Architecture.md",
     "Complete Entity Overview.md",
     "Key Features.md",
     "Service Layer.md",

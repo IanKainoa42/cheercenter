@@ -20,8 +20,7 @@ struct AthleteMultiSelectionRow: View {
             Spacer()
         }
         .contentShape(Rectangle())
-        .performantGesture(policy: .highPriority) {
-            // Lightweight gesture handler - just toggle selection
+        .onTapGesture {
             onToggle()
         }
     }

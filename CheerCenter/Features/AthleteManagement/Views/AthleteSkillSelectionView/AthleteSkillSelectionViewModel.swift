@@ -1,0 +1,128 @@
+//
+//  AthleteSkillSelectionViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
+import SwiftUI
+import CoreData
+import Foundation
+
+@MainActor
+class AthleteSkillSelectionViewModel: ObservableObject {
+    @Published var allSkills: [OfficialSkill] = []
+    @Published var routineSkills: [OfficialSkill] = []
+    @Published var isLoadingSkills = true
+    @Published var availableSections: [String] = []
+    
+    private let athlete: Athlete
+    private let viewContext: NSManagedObjectContext
+    private let appState: AppStateManager
+    
+    init(athlete: Athlete, viewContext: NSManagedObjectContext, appState: AppStateManager) {
+        self.athlete = athlete
+        self.viewContext = viewContext
+        self.appState = appState
+    }
+    
+    var teamLevel: Int {
+        Int(athlete.team?.level ?? 1)
+    }
+    
+    func loadData() {
+        loadSkills()
+        loadSections()
+    }
+    
+    private func loadSkills() {
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+            Task { @MainActor in
+                self.allSkills = skills
+                self.loadRoutineSkills(from: skills)
+                self.isLoadingSkills = false
+            }
+        }
+    }
+    
+    private func loadRoutineSkills(from allSkills: [OfficialSkill]) {
+        guard let team = athlete.team,
+              let routine = team.routine else {
+            routineSkills = []
+            return
+        }
+        
+        let request: NSFetchRequest<Skill> = NSFetchRequest(entityName: "Skill")
+        request.predicate = NSPredicate(format: "routine == %@", routine)
+        
+        do {
+            let skills = try viewContext.fetch(request)
+            let routineSkillNames = Set(skills.compactMap { $0.name })
+            routineSkills = allSkills.filter { routineSkillNames.contains($0.name) }
+        } catch {
+            print("Error loading routine skills: \(error)")
+            routineSkills = []
+        }
+    }
+    
+    private func loadSections() {
+        guard let team = athlete.team,
+              let routine = team.routine else {
+            availableSections = []
+            return
+        }
+        
+        let skillService = SkillManagementService(context: viewContext)
+        availableSections = skillService.getSectionNames(for: routine)
+        
+        if availableSections.isEmpty {
+            availableSections = ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"]
+        }
+    }
+    
+    func createSkill(selectedSkill: OfficialSkill, selectedSection: String) -> Skill? {
+        guard !selectedSection.isEmpty,
+              let team = athlete.team,
+              let routine = team.routine else { return nil }
+        
+        let skillService = SkillManagementService(context: viewContext)
+        let sectionOrder = skillService.getNextSectionOrder(for: routine)
+        
+        if selectedSkill.isSequence, let sequenceSkills = selectedSkill.sequenceSkills {
+            return skillService.addSkill(
+                to: routine,
+                name: selectedSkill.name,
+                difficulty: selectedSkill.difficulty,
+                sectionName: selectedSection,
+                sectionNumber: sectionOrder,
+                isSequence: true,
+                sequenceSkills: sequenceSkills,
+                categoryName: nil
+            )
+        } else {
+            return skillService.addSkill(
+                to: routine,
+                name: selectedSkill.name,
+                difficulty: selectedSkill.difficulty,
+                sectionName: selectedSection,
+                sectionNumber: sectionOrder,
+                categoryName: nil
+            )
+        }
+    }
+    
+    func assignAthleteToSkill(skillName: String, sectionName: String) async {
+        let request: NSFetchRequest<Skill> = NSFetchRequest(entityName: "Skill")
+        request.predicate = NSPredicate(format: "name == %@ AND sectionName == %@", skillName, sectionName)
+        
+        do {
+            let skills = try viewContext.fetch(request)
+            if let skill = skills.first {
+                appState.skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
+                NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+            }
+        } catch {
+            print("Error assigning athlete to skill: \(error)")
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct AthleteSelectionSection: View {
     let skills: [Skill]
