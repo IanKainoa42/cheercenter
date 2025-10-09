@@ -41,9 +41,17 @@ final class ServiceProtocolTests: XCTestCase {
     }
     
     func testRollbackOperation() throws {
-        let team = try teamService.createTeam(name: "Test Team", level: 2, division: "Senior")
+        // Create team but don't save it yet
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Test Team"
+        team.level = 2
+        team.division = "Senior"
+        team.createdDate = Date()
+        
         let teamId = team.id
         
+        // Rollback should remove the unsaved team
         teamService.rollback()
         
         // After rollback, the team should no longer exist
@@ -140,6 +148,8 @@ final class ServiceProtocolTests: XCTestCase {
         let fakeTeam = Team(context: context)
         fakeTeam.id = UUID()
         fakeTeam.name = "Fake Team"
+        fakeTeam.level = 1  // Set required field
+        fakeTeam.createdDate = Date()  // Set required field
         
         // This should not throw an error, but the team won't be saved
         XCTAssertNoThrow(try teamService.updateTeam(fakeTeam, name: "Updated", level: nil, division: nil))

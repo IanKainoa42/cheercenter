@@ -24,12 +24,19 @@ class BackgroundContextPool: ObservableObject {
     private var memoryWarningObserver: NSObjectProtocol?
     private let coordinator: NSPersistentStoreCoordinator
     private var availableContexts: [NSManagedObjectContext] = []
-    private var inUseContexts: Set<ObjectIdentifier> = []
+    private var inUseContexts: Set<NSManagedObjectContext> = []
     private let maxPoolSize = 5
     private let queue = DispatchQueue(label: "BackgroundContextPool", attributes: .concurrent)
     
     /// Initialize the shared instance with a coordinator
+    /// If already initialized with the same coordinator, returns the existing instance
+    /// If initialized with a different coordinator, creates a new instance (for test isolation)
     static func initialize(with coordinator: NSPersistentStoreCoordinator) {
+        // If already initialized with the same coordinator, keep existing instance
+        if let existingPool = _shared, existingPool.coordinator === coordinator {
+            return
+        }
+        // Create new instance for new coordinator (important for test isolation)
         _shared = BackgroundContextPool(coordinator: coordinator)
     }
     
@@ -66,17 +73,17 @@ class BackgroundContextPool: ObservableObject {
                 guard context.persistentStoreCoordinator != nil else {
                     // Context is invalid, create a new one
                     let newContext = createConfiguredContext()
-                    inUseContexts.insert(ObjectIdentifier(newContext))
+                    inUseContexts.insert(newContext)
                     return newContext
                 }
-                inUseContexts.insert(ObjectIdentifier(context))
+                inUseContexts.insert(context)
                 return context
             }
             
             // Create a new context if pool is not full
             if availableContexts.count + inUseContexts.count < maxPoolSize {
                 let context = createConfiguredContext()
-                inUseContexts.insert(ObjectIdentifier(context))
+                inUseContexts.insert(context)
                 return context
             }
             
@@ -93,6 +100,8 @@ class BackgroundContextPool: ObservableObject {
         context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
         // Enable automatic merging to ensure data consistency
         context.automaticallyMergesChangesFromParent = true
+        // Set staleness interval to 0 to always fetch fresh data
+        context.stalenessInterval = 0
         return context
     }
     
@@ -105,8 +114,7 @@ class BackgroundContextPool: ObservableObject {
             }
             
             // Only return contexts that were created by this pool
-            let contextID = ObjectIdentifier(context)
-            if self.inUseContexts.contains(contextID) {
+            if self.inUseContexts.contains(context) {
                 // Reset the context to clean state on its own queue
                 context.performAndWait {
                     // Safely reset the context
@@ -115,7 +123,7 @@ class BackgroundContextPool: ObservableObject {
                     }
                     context.reset()
                 }
-                self.inUseContexts.remove(contextID)
+                self.inUseContexts.remove(context)
                 self.availableContexts.append(context)
             }
         }
@@ -132,11 +140,9 @@ operation: @escaping (NSManagedObjectContext) throws -> T
             throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
         }
         
-        let contextID = ObjectIdentifier(context)
-        
         // Check if this is a pooled context safely
         let isPooledContext = queue.sync {
-            inUseContexts.contains(contextID)
+            inUseContexts.contains(context)
         }
         
         defer {
@@ -154,11 +160,10 @@ operation: @escaping (NSManagedObjectContext) throws -> T
                         throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
                     }
                     
-                    // Only refresh objects if there are changes from other contexts
-                    // This is more efficient than always calling refreshAllObjects()
-                    if context.stalenessInterval > 0 {
-                        context.refreshAllObjects()
-                    }
+                    // Force the context to see the latest data from the persistent store
+                    // This is critical for test environments where data is saved in main context
+                    context.stalenessInterval = 0
+                    context.refreshAllObjects()
                     
                     let result = try operation(context)
                     continuation.resume(returning: result)
@@ -185,11 +190,9 @@ operation: @escaping (NSManagedObjectContext) throws -> T
             throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
         }
         
-        let contextID = ObjectIdentifier(context)
-        
         // Check if this is a pooled context safely
         let isPooledContext = queue.sync {
-            inUseContexts.contains(contextID)
+            inUseContexts.contains(context)
         }
         
         defer {
@@ -207,11 +210,10 @@ operation: @escaping (NSManagedObjectContext) throws -> T
                         throw NSError(domain: "BackgroundContextPool", code: 1, userInfo: [NSLocalizedDescriptionKey: "Context has no persistent store coordinator"])
                     }
                     
-                    // Only refresh objects if there are changes from other contexts
-                    // This is more efficient than always calling refreshAllObjects()
-                    if context.stalenessInterval > 0 {
-                        context.refreshAllObjects()
-                    }
+                    // Force the context to see the latest data from the persistent store
+                    // This is critical for test environments where data is saved in main context
+                    context.stalenessInterval = 0
+                    context.refreshAllObjects()
                     
                     let result = try operation(context)
                     
@@ -240,15 +242,6 @@ operation: @escaping (NSManagedObjectContext) throws -> T
             }
             self.availableContexts.removeAll()
             self.inUseContexts.removeAll()
-        }
-    }
-    
-    /// Safely validate that an ObjectIdentifier corresponds to a valid context
-    private func isValidContextIdentifier(_ contextID: ObjectIdentifier) -> Bool {
-        // This is a safety check to prevent the member: selector error
-        // by ensuring we only work with valid ObjectIdentifiers
-        return queue.sync {
-            inUseContexts.contains(contextID)
         }
     }
     
@@ -290,7 +283,24 @@ extension BackgroundContextPool {
             request.sortDescriptors = sortDescriptors
             request.fetchBatchSize = 50
             request.returnsObjectsAsFaults = false  // Load relationships properly
-            request.relationshipKeyPathsForPrefetching = ["team", "routine"]  // Prefetch relationships
+            
+            // Prefetch relationships to ensure they're loaded properly
+            // This helps avoid cross-context relationship issues
+            if entityName == "Athlete" {
+                request.relationshipKeyPathsForPrefetching = ["team"]
+            } else if entityName == "Skill" {
+                request.relationshipKeyPathsForPrefetching = ["routine"]
+            }
+            
+            // Ensure relationships are loaded by setting additional properties
+            request.includesPendingChanges = false  // Don't include unsaved changes
+            request.shouldRefreshRefetchedObjects = true  // Refresh objects to ensure fresh data
+            
+            request.includesPropertyValues = true  // Ensure properties are loaded
+            request.includesSubentities = true    // Include subentities
+            
+            // Force immediate loading of all properties and relationships
+            request.resultType = .managedObjectResultType
             return try context.fetch(request)
         }
     }
@@ -324,6 +334,11 @@ extension BackgroundContextPool {
             request.fetchBatchSize = 50
             request.returnsObjectsAsFaults = false  // Load relationships properly
             request.relationshipKeyPathsForPrefetching = ["team", "routine"]  // Prefetch relationships
+            request.includesPropertyValues = true  // Ensure properties are loaded
+            request.includesSubentities = true    // Include subentities
+            
+            // Force immediate loading of all properties and relationships
+            request.resultType = .managedObjectResultType
             return try context.fetch(request)
         }
     }
@@ -344,6 +359,11 @@ extension BackgroundContextPool {
             request.fetchBatchSize = 50
             request.returnsObjectsAsFaults = false  // Load relationships properly
             request.relationshipKeyPathsForPrefetching = ["team", "routine"]  // Prefetch relationships
+            request.includesPropertyValues = true  // Ensure properties are loaded
+            request.includesSubentities = true    // Include subentities
+            
+            // Force immediate loading of all properties and relationships
+            request.resultType = .managedObjectResultType
             return try context.fetch(request)
         }
     }

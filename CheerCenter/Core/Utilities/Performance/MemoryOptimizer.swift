@@ -55,8 +55,8 @@ class MemoryOptimizer: ObservableObject {
         // BackgroundContextPool.shared.clearPool() // Commented out to avoid circular dependency
         
         // Reset memory pressure after a delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-            self.memoryPressureLevel = .normal
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
+            self?.memoryPressureLevel = .normal
         }
     }
     

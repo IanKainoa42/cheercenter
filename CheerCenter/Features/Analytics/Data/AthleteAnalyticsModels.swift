@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import CoreData
 
 // MARK: - Athlete Performance Profile
 
 /// Comprehensive performance analytics for an individual athlete
 struct AthletePerformanceProfile: Identifiable {
     let id = UUID()
-    let athlete: Athlete
+    let athleteID: NSManagedObjectID
+    let athleteName: String
     let workload: AthleteWorkload
     let performanceStats: AthletePerformanceStats
     let skillBreakdown: AthleteSkillBreakdown

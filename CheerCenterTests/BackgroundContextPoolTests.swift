@@ -19,6 +19,8 @@ final class BackgroundContextPoolTests: XCTestCase {
     }
     
     override func tearDownWithError() throws {
+        // Clear the pool to prevent cross-test contamination
+        pool?.clearPool()
         pool = nil
         context = nil
     }
@@ -578,7 +580,9 @@ final class BackgroundContextPoolTests: XCTestCase {
             for _ in 0..<50 {
                 let backgroundContext = pool.getBackgroundContext()
                 backgroundContext.performAndWait {
-                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Athlete")
+                    // Create a fresh fetch request to avoid cross-context issues
+                    let request = NSFetchRequest<Athlete>(entityName: "Athlete")
+                    request.resultType = .countResultType
                     let _ = try? backgroundContext.count(for: request)
                 }
                 pool.returnContext(backgroundContext)

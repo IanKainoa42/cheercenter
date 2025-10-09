@@ -9,7 +9,20 @@ import Foundation
 import CoreData
 
 struct PersistenceController {
-    static let shared = PersistenceController()
+    /// Lazy shared instance that only initializes when accessed
+    /// During tests, this should NOT be accessed to prevent Core Data conflicts
+    static let shared: PersistenceController = {
+        // CRITICAL: Do not initialize during tests to prevent Core Data model conflicts
+        // Tests should use SharedTestCoreDataStack instead
+        guard !kIsRunningTests else {
+            print("⚠️ WARNING: PersistenceController.shared accessed during tests!")
+            print("⚠️ This can cause Core Data model conflicts.")
+            print("⚠️ Tests should use SharedTestCoreDataStack instead.")
+            return PersistenceController(inMemory: true, skipInitialization: true)
+        }
+        return PersistenceController()
+    }()
+    
     static let storeFailureNotification = Notification.Name("CoreDataStoreFailed")
 
     @MainActor
@@ -62,10 +75,27 @@ struct PersistenceController {
 
     let container: NSPersistentContainer
 
-    init(inMemory: Bool = false) {
+    init(inMemory: Bool = false, skipInitialization: Bool = false) {
         container = NSPersistentContainer(name: "CheerCenter")
+        
+        // If skipInitialization is true (e.g., during tests), create a minimal container
+        // without loading stores to prevent conflicts
+        if skipInitialization {
+            print("🧪 PersistenceController: Skipping initialization (test mode)")
+            // Create an in-memory store description but don't load it
+            let description = NSPersistentStoreDescription()
+            description.type = NSInMemoryStoreType
+            description.url = URL(fileURLWithPath: "/dev/null")
+            container.persistentStoreDescriptions = [description]
+            // Do NOT call loadPersistentStores - this prevents conflicts
+            return
+        }
+        
         if inMemory {
-            container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
+            guard let storeDescription = container.persistentStoreDescriptions.first else {
+                fatalError("NSPersistentContainer is missing a store description.")
+            }
+            storeDescription.url = URL(fileURLWithPath: "/dev/null")
         } else {
             // Enable automatic lightweight migration
             guard let storeDescription = container.persistentStoreDescriptions.first else {
@@ -254,6 +284,12 @@ struct PersistenceController {
     }
     
     private static func createPresetDataIfNeeded(in container: NSPersistentContainer) {
+        // CRITICAL: Never create preset data during tests
+        guard !kIsRunningTests else {
+            print("🧪 Skipping preset data creation during tests")
+            return
+        }
+        
         // Use a background context to avoid blocking the main thread
         let backgroundContext = container.newBackgroundContext()
         

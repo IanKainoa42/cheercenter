@@ -19,7 +19,17 @@ import SwiftUI
 struct CheerCenterApp: App {
     // MARK: - Properties
     
-    let persistenceController = PersistenceController.shared
+    // Lazy initialization: Only create PersistenceController when NOT running tests
+    // This prevents Core Data model conflicts between app and test environments
+    private var persistenceController: PersistenceController {
+        if kIsRunningTests {
+            // Should never be called during tests, but provide a safe fallback
+            print("⚠️ WARNING: persistenceController accessed during tests!")
+            return PersistenceController(inMemory: true, skipInitialization: true)
+        }
+        return PersistenceController.shared
+    }
+    
     @State private var isAppReady = false
     @State private var loadingProgress: Double = 0.0
     @State private var loadingMessage = "Starting up..."

@@ -43,7 +43,8 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
             if BackgroundContextPool._shared == nil {
                 BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
             }
-            self.backgroundContextPool = BackgroundContextPool.shared
+            // Use the private _shared property to avoid the fatal error check
+            self.backgroundContextPool = BackgroundContextPool._shared!
         }
     }
     

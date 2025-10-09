@@ -2,20 +2,75 @@ import CoreData
 import XCTest
 @testable import CheerCenter
 
+/// Shared Core Data stack for tests that provides complete isolation from the main app
+///
+/// **Test Isolation Strategy:**
+/// 1. Uses a separate in-memory persistent store (never touches disk)
+/// 2. Loads the Core Data model independently from the main app
+/// 3. Main app's PersistenceController is prevented from initializing during tests
+/// 4. All tests use this shared stack to ensure consistent test data management
+///
+/// **Usage:**
+/// ```swift
+/// let context = SharedTestCoreDataStack.shared.managedObjectContext
+/// let team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
+/// ```
 class SharedTestCoreDataStack {
     static let shared = SharedTestCoreDataStack()
     
     lazy var persistentContainer: NSPersistentContainer = {
-        let container = NSPersistentContainer(name: "CheerCenter")
+        print("🧪 SharedTestCoreDataStack: Initializing test Core Data stack")
+        
+        // Verify we're running in test mode
+        assert(kIsRunningTests, "SharedTestCoreDataStack should only be used during tests!")
+        
+        // Create a completely isolated Core Data stack for tests
+        // Use the main bundle's Core Data model since test bundle doesn't include it
+        guard let modelURL = Bundle.main.url(forResource: "CheerCenter", withExtension: "momd") else {
+            fatalError("Could not find CheerCenter.xcdatamodeld in main bundle")
+        }
+        
+        guard let model = NSManagedObjectModel(contentsOf: modelURL) else {
+            fatalError("Could not load Core Data model from main bundle")
+        }
+        
+        // Use a unique name to ensure complete separation from main app
+        let container = NSPersistentContainer(name: "TestCheerCenter", managedObjectModel: model)
+        
+        // Configure in-memory store for fast, isolated testing
         let description = NSPersistentStoreDescription()
         description.type = NSInMemoryStoreType
+        description.url = URL(fileURLWithPath: "/dev/null")
+        description.shouldInferMappingModelAutomatically = true
+        description.shouldMigrateStoreAutomatically = true
         container.persistentStoreDescriptions = [description]
 
-        container.loadPersistentStores { _, error in
+        // Load the persistent store
+        var loadError: Error?
+        container.loadPersistentStores { storeDescription, error in
             if let error = error as NSError? {
-                fatalError("Unresolved error \(error), \(error.userInfo)")
+                print("❌ Failed to load test Core Data stack: \(error), \(error.userInfo)")
+                loadError = error
+            } else {
+                print("✅ Test Core Data stack loaded successfully")
+                print("   Store: \(storeDescription.type)")
+                print("   URL: \(storeDescription.url?.absoluteString ?? "N/A")")
             }
         }
+        
+        if let loadError = loadError {
+            fatalError("Unresolved error loading test Core Data stack: \(loadError)")
+        }
+        
+        // Ensure the view context is properly configured
+        container.viewContext.automaticallyMergesChangesFromParent = true
+        container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        // Set a unique name for debugging
+        container.viewContext.name = "TestViewContext"
+        
+        print("✅ Test Core Data context configured: \(container.viewContext.name ?? "unnamed")")
+        
         return container
     }()
     
@@ -26,20 +81,51 @@ class SharedTestCoreDataStack {
     private init() {}
     
     func clearAllData() throws {
-        // Delete objects in reverse dependency order to avoid constraint violations
-        // Delete in order: Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
+        // Rollback any pending changes from previous test (don't try to save them)
+        if managedObjectContext.hasChanges {
+            print("⚠️ Warning: Unsaved changes detected in clearAllData, rolling back")
+            managedObjectContext.rollback()
+        }
         
-        let entityNames = ["Skill", "Section", "Routine", "Athlete", "Team", "PracticeSession", "StuntGroup", "Category"]
+        // Delete objects in reverse dependency order to avoid constraint violations
+        // Order: SkillPerformance -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
+        let entityNames = ["SkillPerformance", "Skill", "Section", "Routine", "Athlete", "Team", "PracticeSession", "StuntGroup", "Category"]
         
         for entityName in entityNames {
             let fetchRequest = NSFetchRequest<NSManagedObject>(entityName: entityName)
-            let objects = try managedObjectContext.fetch(fetchRequest)
-            for object in objects {
-                managedObjectContext.delete(object)
+            fetchRequest.includesPropertyValues = false  // Only fetch object IDs for efficiency
+            fetchRequest.includesSubentities = false
+            
+            do {
+                // Fetch all objects first (convert to array to avoid mutation during enumeration)
+                let objects = try managedObjectContext.fetch(fetchRequest)
+                
+                // Delete each object
+                for object in objects {
+                    managedObjectContext.delete(object)
+                }
+            } catch {
+                print("⚠️ Failed to fetch \(entityName) for deletion: \(error)")
             }
         }
         
-        try managedObjectContext.save()
+        // Save deletions if there are any changes
+        if managedObjectContext.hasChanges {
+            do {
+                try managedObjectContext.save()
+            } catch {
+                print("⚠️ Failed to save deletions: \(error)")
+                // Reset to clear the failed save and recover
+                managedObjectContext.reset()
+                throw error
+            }
+        }
+        
+        // Process any pending notifications BEFORE reset
+        managedObjectContext.processPendingChanges()
+        
+        // Reset context AFTER processing notifications to release all cached objects
+        managedObjectContext.reset()
     }
     
     // MARK: - Test Data Creation Helpers

@@ -45,7 +45,8 @@ class MockDataFactory {
         athlete.id = UUID()
         athlete.name = name
         
-        if let team = team {
+        // Ensure context compatibility before setting relationships
+        if let team = team, team.managedObjectContext == context {
             athlete.team = team
         }
         
@@ -67,6 +68,7 @@ class MockDataFactory {
         
         if let team = team {
             routine.team = team
+            team.routine = routine  // Set the bidirectional relationship
         }
         
         return routine
@@ -116,11 +118,12 @@ class MockDataFactory {
         skill.sectionType = sectionType
         skill.isSpecialized = isSpecialized
         
-        if let section = section {
+        // Ensure context compatibility before setting relationships
+        if let section = section, section.managedObjectContext == context {
             skill.section = section
         }
         
-        if let routine = routine {
+        if let routine = routine, routine.managedObjectContext == context {
             skill.routine = routine
         }
         
@@ -179,15 +182,16 @@ class MockDataFactory {
         performance.skillNameSnapshot = skillNameSnapshot
         performance.athleteNameSnapshot = athleteNameSnapshot
         
-        if let session = session {
+        // Only set relationships if the objects are in the same context
+        if let session = session, session.managedObjectContext == context {
             performance.session = session
         }
         
-        if let skill = skill {
+        if let skill = skill, skill.managedObjectContext == context {
             performance.skill = skill
         }
         
-        if let athlete = athlete {
+        if let athlete = athlete, athlete.managedObjectContext == context {
             performance.athlete = athlete
         }
         
@@ -278,13 +282,19 @@ class MockDataFactory {
         
         // Assign skills to sections
         for skill in stuntSkills {
-            skill.section = stuntSection
-            skill.sectionName = "Stunts"
+            // Only assign if both skill and section are in the same context
+            if skill.managedObjectContext == context && stuntSection.managedObjectContext == context {
+                skill.section = stuntSection
+                skill.sectionName = "Stunts"
+            }
         }
         
         for skill in tumblingSkills {
-            skill.section = tumblingSection
-            skill.sectionName = "Tumbling"
+            // Only assign if both skill and section are in the same context
+            if skill.managedObjectContext == context && tumblingSection.managedObjectContext == context {
+                skill.section = tumblingSection
+                skill.sectionName = "Tumbling"
+            }
         }
         
         // Create practice sessions
@@ -318,20 +328,50 @@ class MockDataFactory {
     ) -> [PracticeSession] {
         var sessions: [PracticeSession] = []
         
+        // Get athletes and skills from the team to ensure proper relationships
+        let athletes = team.athletes?.allObjects as? [Athlete] ?? []
+        let skills = team.routine?.skills?.allObjects as? [Skill] ?? []
+        
+        // If no athletes or skills exist, create some basic ones
+        let testAthletes = athletes.isEmpty ? createAthletes(count: 3, team: team) : athletes
+        let testSkills = skills.isEmpty ? createSkills(count: 5, routine: team.routine) : skills
+        
+        // Ensure all objects are in the same context as this factory
+        let contextAthletes = testAthletes.filter { $0.managedObjectContext == context }
+        let contextSkills = testSkills.filter { $0.managedObjectContext == context }
+        
+        // If we don't have enough athletes or skills in the correct context, create new ones
+        let finalAthletes = contextAthletes.isEmpty ? createAthletes(count: 3, team: team) : contextAthletes
+        let finalSkills = contextSkills.isEmpty ? createSkills(count: 5, routine: team.routine) : contextSkills
+        
         for i in 1...sessionCount {
             let sessionDate = Calendar.current.date(byAdding: .day, value: -i, to: Date()) ?? Date()
             let session = createPracticeSession(date: sessionDate, team: team)
             
-            // Create performances
+            // Create performances with proper relationships
             for _ in 1...performancesPerSession {
                 let statuses = ["Hit", "Athlete Fall", "Building Bobble", "Building Fall"]
                 let status = statuses.randomElement() ?? "Hit"
                 let deduction = status == "Hit" ? 0.0 : Double.random(in: 0.1...1.0)
                 
+                // Randomly select athlete and skill from the team's context
+                let athlete = finalAthletes.randomElement()
+                let skill = finalSkills.randomElement()
+                
+                // Double-check that all objects are in the same context before creating performance
+                guard let athlete = athlete, athlete.managedObjectContext == context,
+                      let skill = skill, skill.managedObjectContext == context,
+                      session.managedObjectContext == context else {
+                    print("⚠️ Context mismatch detected, skipping performance creation")
+                    continue
+                }
+                
                 _ = createSkillPerformance(
                     status: status,
                     deductionValue: deduction,
-                    session: session
+                    session: session,
+                    skill: skill,
+                    athlete: athlete
                 )
             }
             
@@ -345,24 +385,53 @@ class MockDataFactory {
 // MARK: - Test Data Cleanup
 extension MockDataFactory {
     func cleanupAllData() {
+        // Rollback any pending changes from previous test (don't try to save them)
+        if context.hasChanges {
+            print("⚠️ Warning: Unsaved changes detected in cleanupAllData, rolling back")
+            context.rollback()
+        }
+        
+        // Delete objects in reverse dependency order to avoid constraint violations
+        // Order: SkillPerformance -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
         let entityNames = [
-            "Team", "Athlete", "Routine", "Section", "Skill",
-            "PracticeSession", "SkillPerformance", "StuntGroup", "Category"
+            "SkillPerformance", "Skill", "Section", "Routine", "Athlete",
+            "Team", "PracticeSession", "StuntGroup", "Category"
         ]
         
         for entityName in entityNames {
             let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
+            request.includesPropertyValues = false  // Only fetch object IDs for efficiency
+            request.includesSubentities = false
+            
             do {
+                // Fetch all objects first (convert to array to avoid mutation during enumeration)
                 let objects = try context.fetch(request)
+                
+                // Delete each object
                 for object in objects {
                     context.delete(object)
                 }
             } catch {
-                print("Failed to fetch \(entityName): \(error)")
+                print("⚠️ Failed to fetch \(entityName) for deletion: \(error)")
             }
         }
         
-        try? context.save()
+        // Save deletions if there are any changes
+        if context.hasChanges {
+            do {
+                try context.save()
+            } catch {
+                print("⚠️ Failed to save deletions: \(error)")
+                // Reset to clear the failed save and recover
+                context.reset()
+            }
+        }
+        
+        // Process any pending notifications BEFORE reset
+        context.processPendingChanges()
+        
+        // Reset context AFTER processing notifications to release all cached objects
+        context.reset()
     }
 }
 

@@ -33,6 +33,7 @@ final class SkillService: SkillServiceProtocol {
         skill.name = name
         skill.difficulty = difficulty
         skill.sectionName = sectionName
+        skill.sectionOrder = 1 // Set required field
         skill.isSequence = false
         skill.isSpecialized = false
         

@@ -789,7 +789,11 @@ func tossDifficulty(teamSize: Int, tossSkills: [TossSkill]) -> TossDifficultySco
     
     // If all level tosses are in the same section and that section has at least 2 participants
     if tossesBySection.count == 1 {
-        let sectionTosses = Array(tossesBySection.values)[0]
+        let sectionTossesArray = Array(tossesBySection.values)
+        guard !sectionTossesArray.isEmpty else {
+            return .anywhere  // Fallback if somehow empty
+        }
+        let sectionTosses = sectionTossesArray[0]
         let totalParticipants = sectionTosses.reduce(0) { max($0, $1.participants) }
         if totalParticipants >= 2 {
             return .sameSection  // 2.0 points

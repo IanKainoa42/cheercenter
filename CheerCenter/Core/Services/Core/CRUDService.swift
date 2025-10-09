@@ -41,7 +41,7 @@ final class CRUDService<EntityType: NSManagedObject>: CRUDServiceProtocol {
         }
         
         let object = EntityType(entity: entity, insertInto: context)
-        try save()
+        // Don't save immediately - let caller set required fields first
         return object
     }
     

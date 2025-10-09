@@ -674,6 +674,13 @@ class AthleteAnalyticsService: ObservableObject {
               let teamInContext = context.object(with: teamID) as? Team else {
             throw NSError(domain: "Analytics", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to resolve athlete context"])
         }
+        
+        // Force Core Data to load the athlete's properties by accessing them
+        // This ensures the athlete object is fully loaded and not a fault
+        _ = athleteInContext.id
+        _ = athleteInContext.name
+        // Don't access athleteInContext.team to avoid cross-context issues
+        
         let localService = AthleteAnalyticsService(context: context)
         let workload = localService.calculateWorkload(for: athleteInContext)
         let performanceStats = localService.calculatePerformanceStats(for: athleteInContext)
@@ -681,7 +688,8 @@ class AthleteAnalyticsService: ObservableObject {
         let trendsData = localService.calculateTrendsData(for: athleteInContext)
         let competitiveMetrics = localService.calculateCompetitiveMetrics(for: athleteInContext, team: teamInContext)
         return AthletePerformanceProfile(
-            athlete: athleteInContext,
+            athleteID: athleteID,
+            athleteName: athleteInContext.name ?? "Unknown Athlete",
             workload: workload,
             performanceStats: performanceStats,
             skillBreakdown: skillBreakdown,

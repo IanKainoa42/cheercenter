@@ -121,6 +121,12 @@ final class AppInitializationService: ObservableObject {
     
     /// Initializes Core Data stack
     private func initializeCoreData() async throws {
+        // Skip Core Data initialization during tests to prevent conflicts
+        guard !kIsRunningTests else {
+            print("🧪 AppInitializationService: Skipping Core Data initialization (test mode)")
+            return
+        }
+        
         // Core Data is already initialized by PersistenceController.shared
         // This step ensures any additional setup is complete
         let context = PersistenceController.shared.container.viewContext
@@ -143,6 +149,10 @@ final class AppInitializationService: ObservableObject {
             )
             throw InitializationError.coreDataVerificationFailed(error)
         }
+        
+        // Initialize BackgroundContextPool with the coordinator
+        // This prevents fatal errors when services try to access BackgroundContextPool.shared
+        BackgroundContextPool.initialize(with: coordinator)
     }
     
     /// Preloads essential data in the background
