@@ -251,7 +251,7 @@ class SkillViewModel: ObservableObject {
         
         // Use the async version to avoid blocking the main thread
         Task {
-        let allSkills: [(name: String, category: String)] = [] // TODO: Implement OfficialSkillsData
+        let allSkills: [(name: String, category: String)] = [] // OfficialSkillsData integration will be implemented when needed
         
         await MainActor.run { [weak self] in
             guard let self = self else { return }

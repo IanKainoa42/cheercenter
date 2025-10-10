@@ -1,0 +1,209 @@
+//
+//  CompetitiveCalculator.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
+import Foundation
+import CoreData
+
+// Import required models and utilities
+// Note: These imports will be resolved when the files are properly organized
+
+/// Calculator for competitive metrics and team rankings
+struct CompetitiveCalculator {
+    
+    /// Calculate comprehensive competitive metrics for an athlete
+    /// - Parameters:
+    ///   - athlete: The athlete to analyze
+    ///   - team: The team the athlete belongs to
+    /// - Returns: Detailed competitive metrics including rankings and ratings
+    static func calculate(for athlete: Athlete, team: Team) -> AthleteCompetitiveMetrics {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else {
+            return createEmptyCompetitiveMetrics()
+        }
+
+        let seasonAttempts = performances.count
+        let seasonHits = performances.filter { $0.statusValue.isHit }.count
+        let seasonDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+
+        let sessionPerformances = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        let bestSessionHitRate = sessionPerformances.values.map { sessionPerfs in
+            let hits = sessionPerfs.filter { $0.statusValue.isHit }.count
+            return !sessionPerfs.isEmpty ? Double(hits) / Double(sessionPerfs.count) : 0
+        }.max() ?? 0
+
+        let mostAttemptsInSession = sessionPerformances.values.map { $0.count }.max() ?? 0
+        let longestHitStreak = calculateLongestHitStreak(from: performances)
+
+        let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: .hitRate)
+        let teamRankConsistency = calculateTeamRanking(for: athlete, team: team, metric: .consistency)
+        let teamRankWorkload = calculateTeamRanking(for: athlete, team: team, metric: .workload)
+
+        let valorRating = calculateValorRating(performances: performances, attempts: seasonAttempts, hits: seasonHits)
+        let clutchRating = PerformanceCalculator.calculateClutchFactor(from: performances) * 100
+        let versatilityScore = calculateVersatilityScore(for: athlete)
+        let leadershipScore = calculateLeadershipScore(for: athlete, team: team)
+
+        return AthleteCompetitiveMetrics(
+            seasonAttempts: seasonAttempts,
+            seasonHits: seasonHits,
+            seasonDeductions: seasonDeductions,
+            seasonsPlayed: calculateSeasonsPlayed(for: athlete),
+            bestHitRateInSession: bestSessionHitRate,
+            mostAttemptsInSession: mostAttemptsInSession,
+            longestHitStreak: longestHitStreak,
+            bestPerformanceDate: sessionPerformances.keys.max(),
+            teamRankHitRate: teamRankHitRate,
+            teamRankConsistency: teamRankConsistency,
+            teamRankWorkload: teamRankWorkload,
+            valorRating: valorRating,
+            clutchRating: clutchRating,
+            versatilityScore: versatilityScore,
+            leadershipScore: leadershipScore
+        )
+    }
+
+    /// Create empty competitive metrics for athletes with no performance data
+    /// - Returns: Empty competitive metrics with default values
+    private static func createEmptyCompetitiveMetrics() -> AthleteCompetitiveMetrics {
+        return AthleteCompetitiveMetrics(
+            seasonAttempts: 0,
+            seasonHits: 0,
+            seasonDeductions: 0,
+            seasonsPlayed: 0,
+            bestHitRateInSession: 0,
+            mostAttemptsInSession: 0,
+            longestHitStreak: 0,
+            bestPerformanceDate: nil,
+            teamRankHitRate: 1,
+            teamRankConsistency: 1,
+            teamRankWorkload: 1,
+            valorRating: 0,
+            clutchRating: 0,
+            versatilityScore: 0,
+            leadershipScore: 0
+        )
+    }
+
+    /// Calculate the longest consecutive hit streak
+    /// - Parameter performances: Set of all performances to analyze
+    /// - Returns: Length of the longest hit streak
+    private static func calculateLongestHitStreak(from performances: Set<SkillPerformance>) -> Int {
+        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        var currentStreak = 0
+        var maxStreak = 0
+        for performance in sortedPerformances {
+            if performance.statusValue.isHit {
+                currentStreak += 1
+                maxStreak = max(maxStreak, currentStreak)
+            } else {
+                currentStreak = 0
+            }
+        }
+        return maxStreak
+    }
+
+    /// Calculate team ranking for a specific metric
+    /// - Parameters:
+    ///   - athlete: The athlete to rank
+    ///   - team: The team containing all athletes
+    ///   - metric: The metric to rank by
+    /// - Returns: Team ranking (1 = best)
+    private static func calculateTeamRanking(for athlete: Athlete, team: Team, metric: RankingMetric) -> Int {
+        guard let allAthletes = team.athletes as? Set<Athlete>, allAthletes.count > 1 else { return 1 }
+        let sortedAthletes = allAthletes.sorted { lhs, rhs in
+            getMetricValue(for: lhs, metric: metric) > getMetricValue(for: rhs, metric: metric)
+        }
+        return (sortedAthletes.firstIndex { $0.objectID == athlete.objectID } ?? 0) + 1
+    }
+
+    /// Get the metric value for ranking purposes
+    /// - Parameters:
+    ///   - athlete: The athlete to evaluate
+    ///   - metric: The metric to calculate
+    /// - Returns: The metric value as a Double
+    private static func getMetricValue(for athlete: Athlete, metric: RankingMetric) -> Double {
+        switch metric {
+        case .hitRate:
+            guard let performances = athlete.performances as? Set<SkillPerformance>, !performances.isEmpty else { return 0 }
+            let hits = performances.filter { $0.statusValue.isHit }.count
+            return Double(hits) / Double(performances.count)
+        case .consistency:
+            guard let performances = athlete.performances as? Set<SkillPerformance> else { return 0 }
+            return PerformanceCalculator.calculateConsistency(from: performances)
+        case .workload:
+            guard let skills = athlete.skills as? Set<Skill> else { return 0 }
+            return Double(skills.count)
+        }
+    }
+
+    /// Calculate seasons played based on performance history
+    /// - Parameter athlete: The athlete to analyze
+    /// - Returns: Number of seasons played
+    private static func calculateSeasonsPlayed(for athlete: Athlete) -> Int {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else { return 1 }
+        let sessionDates = Set(performances.compactMap { $0.session?.date })
+        let sortedDates = sessionDates.sorted()
+        guard let first = sortedDates.first, let last = sortedDates.last else { return 1 }
+        let timeSpan = last.timeIntervalSince(first)
+        let monthsSpan = timeSpan / (30 * 24 * 60 * 60)
+        return max(1, Int(monthsSpan / 6) + 1)
+    }
+
+    /// Calculate valor rating based on performance and attempt volume
+    /// - Parameters:
+    ///   - performances: Set of all performances
+    ///   - attempts: Total number of attempts
+    ///   - hits: Total number of hits
+    /// - Returns: Valor rating score
+    private static func calculateValorRating(performances: Set<SkillPerformance>, attempts: Int, hits: Int) -> Double {
+        guard attempts > 0 else { return 0 }
+        let hitRate = Double(hits) / Double(attempts)
+        let attemptMultiplier = min(Double(attempts) / 100.0, 2.0)
+        return (hitRate * 100) * attemptMultiplier
+    }
+
+    /// Calculate versatility score based on skill diversity
+    /// - Parameter athlete: The athlete to analyze
+    /// - Returns: Versatility score (0-100)
+    private static func calculateVersatilityScore(for athlete: Athlete) -> Double {
+        guard let skills = athlete.skills as? Set<Skill> else { return 0 }
+        let types = skills.compactMap { $0.name?.lowercased() }
+        var buckets: Set<String> = []
+        for name in types {
+            if AthleteAnalyticsService.isStuntSkill(name) { buckets.insert("stunt") }
+            else if AthleteAnalyticsService.isTumblingSkill(name) { buckets.insert("tumbling") }
+            else if AthleteAnalyticsService.isJumpSkill(name) { buckets.insert("jump") }
+            else if AthleteAnalyticsService.isTossSkill(name) { buckets.insert("toss") }
+            else { buckets.insert("other") }
+        }
+        return Double(buckets.count) * 20
+    }
+
+    /// Calculate leadership score based on consistency, tenure, and stunt positions
+    /// - Parameters:
+    ///   - athlete: The athlete to analyze
+    ///   - team: The team the athlete belongs to
+    /// - Returns: Leadership score (0-100)
+    private static func calculateLeadershipScore(for athlete: Athlete, team: Team) -> Double {
+        var score = 0.0
+        if let performances = athlete.performances as? Set<SkillPerformance>, !performances.isEmpty {
+            let consistency = PerformanceCalculator.calculateConsistency(from: performances)
+            score += consistency * 40
+        }
+        if let performances = athlete.performances as? Set<SkillPerformance> {
+            let performanceCount = performances.count
+            let tenureScore = min(Double(performanceCount) / 100.0, 1.0) * 30
+            score += tenureScore
+        }
+        if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(athlete.stuntGroupsAsFlyer, as: StuntGroup.self) {
+            score += min(Double(stuntGroups.count) * 10, 30)
+        }
+        if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(athlete.stuntGroupsAsMainBase, as: StuntGroup.self) {
+            score += min(Double(stuntGroups.count) * 8, 20)
+        }
+        return min(score, 100.0)
+    }
+}

@@ -49,7 +49,7 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     
     func generatePerformanceProfile(for athlete: Athlete) async throws -> AthletePerformanceProfile? {
         // AthleteAnalyticsService is @MainActor, so we delegate directly on main actor
-        let athleteAnalyticsService = AthleteAnalyticsService()
+        let athleteAnalyticsService = AthleteAnalyticsService(context: context)
         return await athleteAnalyticsService.generatePerformanceProfile(for: athlete)
     }
     

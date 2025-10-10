@@ -1,0 +1,221 @@
+//
+//  PerformanceCalculator.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/5/25.
+//
+
+import Foundation
+import CoreData
+
+// Import required models and utilities
+// Note: These imports will be resolved when the files are properly organized
+
+/// Calculator for comprehensive performance statistics and metrics
+struct PerformanceCalculator {
+    
+    // MARK: - Private Supporting Types
+    
+    private struct SkillCounts {
+        let stunt: Int
+        let tumbling: Int
+        let jump: Int
+        let pyramid: Int
+    }
+    
+    private struct CategorizedPerformances {
+        let stunt: Set<SkillPerformance>
+        let tumbling: Set<SkillPerformance>
+        let jump: Set<SkillPerformance>
+        let pyramid: Set<SkillPerformance>
+    }
+    
+    // MARK: - Main Calculation Method
+    
+    /// Calculate comprehensive performance statistics for an athlete
+    /// - Parameter athlete: The athlete to analyze
+    /// - Returns: Detailed performance statistics including hit rates, consistency, and improvement trends
+    static func calculate(for athlete: Athlete) -> AthletePerformanceStats {
+        guard let performances = athlete.performances as? Set<SkillPerformance> else {
+            return createEmptyPerformanceStats()
+        }
+
+        let totalAttempts = performances.count
+        let hits = performances.filter { $0.statusValue.isHit }.count
+        let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+        let majorFaults = performances.filter { $0.statusValue.isMajorFault }.count
+        let minorFaults = totalAttempts - hits - majorFaults
+
+        let skillCounts: SkillCounts = calculateSkillCounts(for: athlete)
+        let categorizedPerformances: CategorizedPerformances = categorizePerformances(performances)
+
+        let stuntStats = calculateCategoryStats(categorizedPerformances.stunt, skillCount: skillCounts.stunt)
+        let tumblingStats = calculateCategoryStats(categorizedPerformances.tumbling, skillCount: skillCounts.tumbling)
+        let jumpStats = calculateCategoryStats(categorizedPerformances.jump, skillCount: skillCounts.jump)
+        let pyramidStats = calculateCategoryStats(categorizedPerformances.pyramid, skillCount: skillCounts.pyramid)
+
+        let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
+        let avgDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
+
+        let consistency = calculateConsistency(from: performances)
+        let clutchFactor = calculateClutchFactor(from: performances)
+        let improvementRate = calculateImprovementRate(from: performances)
+
+        return AthletePerformanceStats(
+            totalAttempts: totalAttempts,
+            totalHits: hits,
+            totalDeductions: totalDeductions,
+            majorFaults: majorFaults,
+            minorFaults: minorFaults,
+            stuntStats: stuntStats,
+            tumblingStats: tumblingStats,
+            jumpStats: jumpStats,
+            pyramidStats: pyramidStats,
+            overallHitRate: hitRate,
+            averageDeduction: avgDeduction,
+            consistency: consistency,
+            clutchFactor: clutchFactor,
+            improvementRate: improvementRate
+        )
+    }
+    
+    // MARK: - Consistency Analysis
+    
+    /// Calculate performance consistency across sessions
+    /// - Parameter performances: Set of all performances to analyze
+    /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
+    static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
+        let sessionGroups = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        guard sessionGroups.count > 1 else { return 1.0 }
+
+        let sessionHitRates = sessionGroups.values.compactMap { sessionPerfs -> Double? in
+            guard !sessionPerfs.isEmpty else { return nil }
+            let hits = sessionPerfs.reduce(0) { count, perf in count + (perf.statusValue.isHit ? 1 : 0) }
+            return Double(hits) / Double(sessionPerfs.count)
+        }
+        guard sessionHitRates.count > 1 else { return 1.0 }
+
+        let mean = sessionHitRates.reduce(0, +) / Double(sessionHitRates.count)
+        let variance = sessionHitRates.reduce(0) { $0 + pow($1 - mean, 2) } / Double(sessionHitRates.count)
+        let standardDeviation = sqrt(variance)
+        return max(0, 1.0 - standardDeviation)
+    }
+    
+    // MARK: - Clutch Performance Analysis
+    
+    /// Calculate clutch factor - performance under pressure (late in sessions)
+    /// - Parameter performances: Set of all performances to analyze
+    /// - Returns: Clutch factor between 0 and 1, where higher values indicate better late performance
+    static func calculateClutchFactor(from performances: Set<SkillPerformance>) -> Double {
+        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        guard sortedPerformances.count >= 4 else { return 0.5 }
+        let splitPoint = max(1, sortedPerformances.count / 4)
+        let earlyPerformances = Array(sortedPerformances.prefix(splitPoint))
+        let latePerformances = Array(sortedPerformances.suffix(splitPoint))
+        let earlyHitRate = earlyPerformances.isEmpty ? 0 : Double(earlyPerformances.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
+        let lateHitRate = latePerformances.isEmpty ? 0 : Double(latePerformances.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
+        return max(0, min(1, lateHitRate - earlyHitRate + 0.5))
+    }
+    
+    // MARK: - Private Helper Methods
+    
+    private static func calculateSkillCounts(for athlete: Athlete) -> SkillCounts {
+        guard let skills = athlete.skills as? Set<Skill> else { return SkillCounts(stunt: 0, tumbling: 0, jump: 0, pyramid: 0) }
+        var stuntCount = 0, tumblingCount = 0, jumpCount = 0, pyramidCount = 0
+
+        for skill in skills {
+            guard CoreDataSafetyUtils.isValidObject(skill) else { continue }
+            let skillName = skill.name ?? ""
+            let sectionName = skill.sectionName ?? ""
+
+            if AthleteAnalyticsService.isStuntSkill(skillName) {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
+                    stuntCount += stuntGroups.count
+                }
+            } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+                tumblingCount += 1
+            } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+                jumpCount += 1
+            } else if AthleteAnalyticsService.isPyramidSkill(sectionName) {
+                pyramidCount += 1
+            }
+        }
+
+        return SkillCounts(stunt: stuntCount, tumbling: tumblingCount, jump: jumpCount, pyramid: pyramidCount)
+    }
+
+    private static func categorizePerformances(_ performances: Set<SkillPerformance>) -> CategorizedPerformances {
+        var stunt: Set<SkillPerformance> = []
+        var tumbling: Set<SkillPerformance> = []
+        var jump: Set<SkillPerformance> = []
+        var pyramid: Set<SkillPerformance> = []
+
+        for performance in performances {
+            let skillName = performance.displaySkillName
+            let sectionName = performance.skill?.sectionName ?? ""
+
+            if AthleteAnalyticsService.isStuntSkill(skillName) {
+                stunt.insert(performance)
+            } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+                tumbling.insert(performance)
+            } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+                jump.insert(performance)
+            } else if AthleteAnalyticsService.isPyramidSkill(sectionName) {
+                pyramid.insert(performance)
+            }
+        }
+
+        return CategorizedPerformances(stunt: stunt, tumbling: tumbling, jump: jump, pyramid: pyramid)
+    }
+
+    private static func calculateCategoryStats(_ performances: Set<SkillPerformance>, skillCount: Int) -> CategoryPerformanceStats {
+        let attempts = performances.count
+        let hits = performances.filter { $0.statusValue.isHit }.count
+        let deductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+        return CategoryPerformanceStats(attempts: attempts, hits: hits, deductions: deductions, skillsInCategory: skillCount)
+    }
+
+    /// Calculates improvement rate using linear regression analysis
+    /// Returns a value between 0 and 1, where higher values indicate better improvement trends
+    private static func calculateImprovementRate(from performances: Set<SkillPerformance>) -> Double {
+        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        guard sortedPerformances.count >= 3 else { return 0.0 }
+        let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date.distantPast }
+        let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
+            guard !perfs.isEmpty else { return nil }
+            let hitRate = Double(perfs.filter { $0.statusValue.isHit }.count) / Double(perfs.count)
+            guard let sessionIndex = sortedPerformances.firstIndex(where: { $0.session?.date == date }) else { return nil }
+            return (x: Double(sessionIndex), y: hitRate)
+        }.sorted { $0.x < $1.x }
+        guard sessionData.count >= 2 else { return 0.0 }
+        
+        // Linear regression calculation
+        let sampleCount = Double(sessionData.count)
+        let sumX = sessionData.reduce(0) { $0 + $1.x }
+        let sumY = sessionData.reduce(0) { $0 + $1.y }
+        let sumXY = sessionData.reduce(0) { $0 + $1.x * $1.y }
+        let sumX2 = sessionData.reduce(0) { $0 + $1.x * $1.x }
+        let slope = (sampleCount * sumXY - sumX * sumY) / (sampleCount * sumX2 - sumX * sumX)
+        return max(0, min(1, slope + 0.5))
+    }
+
+    private static func createEmptyPerformanceStats() -> AthletePerformanceStats {
+        let emptyCategory = CategoryPerformanceStats(attempts: 0, hits: 0, deductions: 0, skillsInCategory: 0)
+        return AthletePerformanceStats(
+            totalAttempts: 0,
+            totalHits: 0,
+            totalDeductions: 0,
+            majorFaults: 0,
+            minorFaults: 0,
+            stuntStats: emptyCategory,
+            tumblingStats: emptyCategory,
+            jumpStats: emptyCategory,
+            pyramidStats: emptyCategory,
+            overallHitRate: 0,
+            averageDeduction: 0,
+            consistency: 0,
+            clutchFactor: 0,
+            improvementRate: 0
+        )
+    }
+}

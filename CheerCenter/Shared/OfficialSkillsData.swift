@@ -152,12 +152,12 @@ public class OfficialSkillsData {
         isLoading = true
 
         // Use lower priority to avoid blocking UI interactions
-        DispatchQueue.global(qos: .utility).async { [weak self] in
+        Task.detached(priority: .utility) { [weak self] in
             guard let self = self else { return }
 
             let allSkills = self.loadAllSkills()
 
-            DispatchQueue.main.async {
+            await MainActor.run {
                 self.allCachedSkills = allSkills
                 self.isLoading = false
 
@@ -279,11 +279,11 @@ public class OfficialSkillsData {
         }
         
         // Load only this level's skills lazily on background thread
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        Task.detached(priority: .userInitiated) { [weak self] in
             guard let self = self else { return }
             let levelSkills = self.loadSkillsForLevel(level)
             
-            DispatchQueue.main.async {
+            await MainActor.run {
                 self.levelCache[level] = levelSkills
                 completion(levelSkills)
             }

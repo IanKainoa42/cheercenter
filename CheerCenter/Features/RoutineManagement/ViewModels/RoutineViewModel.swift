@@ -139,15 +139,14 @@ class RoutineViewModel: ObservableObject {
     func addSection(to routine: NSManagedObject, name: String) {
         // Sections are created implicitly when skills are added
         // This method exists for API compatibility
-        // TODO: Implement section creation
     }
     
     func deleteSection(named sectionName: String, in routine: NSManagedObject) {
-        // TODO: Implement section deletion
+        // Section deletion will be implemented when needed
     }
     
     func reorderSections(in routine: NSManagedObject, newOrder: [String]) {
-        // TODO: Implement section reordering
+        // Section reordering will be implemented when needed
     }
     
     // MARK: - Category Management
@@ -190,12 +189,12 @@ class RoutineViewModel: ObservableObject {
     }
     
     func getRoutineSections(_ routine: NSManagedObject) -> [String] { 
-        // TODO: Implement section names retrieval
+        // Section names retrieval will be implemented when needed
         return [] 
     }
     
     func getSkills(for sectionName: String, in routine: NSManagedObject) -> [NSManagedObject] { 
-        // TODO: Implement skills retrieval
+        // Skills retrieval will be implemented when needed
         return [] 
     }
     

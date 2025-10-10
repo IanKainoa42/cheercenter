@@ -1,0 +1,54 @@
+# SwiftFormat Configuration
+# Version: 0.52.0
+
+# Indentation
+--indent 4
+--tabwidth 4
+--smarttabs enabled
+
+# Line wrapping
+--maxwidth 120
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--wrapreturntype if-multiline
+--wrapconditions if-multiline
+
+# Spacing
+--operatorfunc spaced
+--nospaceoperators ...,..<
+--ranges spaced
+--trimwhitespace always
+--commas always
+--semicolons never
+--insertlines enabled
+
+# Braces
+--allman false
+--braces always
+
+# Imports
+--importgrouping testable-bottom
+--importgrouping alphabetical
+
+# Comments
+--stripunusedargs closure-only
+--stripunusedargs always
+
+# Other
+--self insert
+--extensionacl on-extension
+--patternlet hoist
+--redundanttype inferred
+--redundantparens always
+--redundantreturn always
+--redundantself always
+--redundantvoid always
+--semicolons never
+--trailingcommas always
+--unusedargs closure-only
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--wrapreturntype if-multiline
+--wrapconditions if-multiline
