@@ -19,7 +19,9 @@ class SharedTestCoreDataStack {
     static let shared = SharedTestCoreDataStack()
     
     lazy var persistentContainer: NSPersistentContainer = {
+        #if DEBUG
         print("🧪 SharedTestCoreDataStack: Initializing test Core Data stack")
+        #endif
         
         // Verify we're running in test mode
         assert(kIsRunningTests, "SharedTestCoreDataStack should only be used during tests!")
@@ -49,12 +51,16 @@ class SharedTestCoreDataStack {
         var loadError: Error?
         container.loadPersistentStores { storeDescription, error in
             if let error = error as NSError? {
+                #if DEBUG
                 print("❌ Failed to load test Core Data stack: \(error), \(error.userInfo)")
+                #endif
                 loadError = error
             } else {
+                #if DEBUG
                 print("✅ Test Core Data stack loaded successfully")
                 print("   Store: \(storeDescription.type)")
                 print("   URL: \(storeDescription.url?.absoluteString ?? "N/A")")
+                #endif
             }
         }
         
@@ -69,7 +75,9 @@ class SharedTestCoreDataStack {
         // Set a unique name for debugging
         container.viewContext.name = "TestViewContext"
         
+        #if DEBUG
         print("✅ Test Core Data context configured: \(container.viewContext.name ?? "unnamed")")
+        #endif
         
         return container
     }()

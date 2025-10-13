@@ -60,15 +60,18 @@ class SkillViewModel: ObservableObject {
     ) async {
         setLoading(true)
         
+        // Use background context for thread safety
         do {
-            let result = try operation(coreDataService)
-            try coreDataService.save()
+            let result = try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
             onSuccess(result)
+            setLoading(false)
         } catch {
             setError("Database operation failed: \(error.localizedDescription)")
             onError(error)
         }
     }
+    
+    // MARK: - Skill-Specific Methods
     
     func createEntity<T: NSManagedObject>(
         entityName: String,

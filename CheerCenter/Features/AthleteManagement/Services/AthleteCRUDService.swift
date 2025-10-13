@@ -69,10 +69,8 @@ class AthleteCRUDService: ObservableObject {
     private func performCoreDataOperationAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let context = PersistenceController.shared.container.viewContext
-        let result = try operation(context)
-        try context.save()
-        return result
+        // Use background context pool for thread safety
+        return try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
     }
 }
 

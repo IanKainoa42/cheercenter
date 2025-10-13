@@ -339,7 +339,7 @@ struct AthleteAnalyticsRowView: View {
     
     private var performanceGradient: LinearGradient {
         let colors: [Color]
-        switch quickStats.recentForm {
+        switch rowViewModel.quickStats.recentForm {
         case "Excellent": colors = [.green, .blue]
         case "Good": colors = [.blue, .cyan]
         case "Average": colors = [.orange, .yellow]
@@ -350,7 +350,7 @@ struct AthleteAnalyticsRowView: View {
     }
     
     private var performanceGrade: String {
-        let hitRate = quickStats.hitRate
+        let hitRate = rowViewModel.quickStats.hitRate
         switch hitRate {
         case 0.95...: return "A+"
         case 0.9..<0.95: return "A"

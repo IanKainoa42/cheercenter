@@ -13,6 +13,14 @@ import UIKit
 
 /// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
 class BackgroundContextPool: ObservableObject {
+    
+    // MARK: - Constants
+    
+    private enum Constants {
+        static let maxPoolSize = 5
+        static let queueLabel = "BackgroundContextPool"
+    }
+    
     static var _shared: BackgroundContextPool?
     static var shared: BackgroundContextPool {
         if let shared = _shared {
@@ -25,8 +33,8 @@ class BackgroundContextPool: ObservableObject {
     private let coordinator: NSPersistentStoreCoordinator
     private var availableContexts: [NSManagedObjectContext] = []
     private var inUseContexts: Set<NSManagedObjectContext> = []
-    private let maxPoolSize = 5
-    private let queue = DispatchQueue(label: "BackgroundContextPool", attributes: .concurrent)
+    private let maxPoolSize = Constants.maxPoolSize
+    private let queue = DispatchQueue(label: Constants.queueLabel, attributes: .concurrent)
     
     /// Initialize the shared instance with a coordinator
     /// If already initialized with the same coordinator, returns the existing instance

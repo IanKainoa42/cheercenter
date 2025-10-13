@@ -19,7 +19,7 @@ class AthleteSkillAssignmentService: ObservableObject {
         
         Task {
             do {
-                let assignments = try await performCoreDataOperation { context in
+                let assignments = try await BackgroundContextPool.shared.performWithBackgroundContext { context in
                     let teamInContext = context.object(with: team.objectID) as? Team
                     guard let athletes = teamInContext?.athletes?.allObjects as? [Athlete] else { return [:] }
                     
@@ -142,6 +142,12 @@ struct AthleteSkillStats {
     var sectionCount: Int {
         sections.count
     }
+    
+    static let empty = AthleteSkillStats(
+        totalSkills: 0,
+        sections: [],
+        sequenceSkills: 0
+    )
 }
 
 /// Quick stats summary for an athlete
@@ -158,6 +164,13 @@ struct AthleteQuickStats {
     var formattedDeduction: String {
         String(format: "%.2f", averageDeduction)
     }
+    
+    static let empty = AthleteQuickStats(
+        totalAttempts: 0,
+        hitRate: 0.0,
+        averageDeduction: 0.0,
+        recentForm: "No Data"
+    )
 }
 
 /// Top skill performance data

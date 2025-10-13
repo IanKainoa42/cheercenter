@@ -9,6 +9,13 @@ import Foundation
 import CoreData
 
 struct PersistenceController {
+    
+    // MARK: - Constants
+    
+    private enum Constants {
+        static let storeLoadTimeout: TimeInterval = 5.0 // 5 second timeout
+        static let presetDataDelay: UInt64 = 1_000_000_000 // 1 second delay in nanoseconds
+    }
     /// Lazy shared instance that only initializes when accessed
     /// During tests, this should NOT be accessed to prevent Core Data conflicts
     static let shared: PersistenceController = {
@@ -78,37 +85,52 @@ struct PersistenceController {
     init(inMemory: Bool = false, skipInitialization: Bool = false) {
         container = NSPersistentContainer(name: "CheerCenter")
         
-        // If skipInitialization is true (e.g., during tests), create a minimal container
-        // without loading stores to prevent conflicts
-        if skipInitialization {
-            print("🧪 PersistenceController: Skipping initialization (test mode)")
-            // Create an in-memory store description but don't load it
-            let description = NSPersistentStoreDescription()
-            description.type = NSInMemoryStoreType
-            description.url = URL(fileURLWithPath: "/dev/null")
-            container.persistentStoreDescriptions = [description]
-            // Do NOT call loadPersistentStores - this prevents conflicts
+        guard !skipInitialization else {
+            setupSkipInitializationMode()
             return
         }
         
+        setupStoreDescription(inMemory: inMemory)
+        setupViewContext()
+        setupNotificationObservers()
+        loadPersistentStoreWithTimeout()
+    }
+    
+    // MARK: - Setup Methods
+    
+    private func setupSkipInitializationMode() {
+        #if DEBUG
+        print("🧪 PersistenceController: Skipping initialization (test mode)")
+        #endif
+        // Create an in-memory store description but don't load it
+        let description = NSPersistentStoreDescription()
+        description.type = NSInMemoryStoreType
+        description.url = URL(fileURLWithPath: "/dev/null")
+        container.persistentStoreDescriptions = [description]
+        // Do NOT call loadPersistentStores - this prevents conflicts
+    }
+    
+    private func setupStoreDescription(inMemory: Bool) {
+        guard let storeDescription = container.persistentStoreDescriptions.first else {
+            fatalError("NSPersistentContainer is missing a store description.")
+        }
+        
         if inMemory {
-            guard let storeDescription = container.persistentStoreDescriptions.first else {
-                fatalError("NSPersistentContainer is missing a store description.")
-            }
             storeDescription.url = URL(fileURLWithPath: "/dev/null")
         } else {
             // Enable automatic lightweight migration
-            guard let storeDescription = container.persistentStoreDescriptions.first else {
-                fatalError("NSPersistentContainer is missing a store description.")
-            }
             storeDescription.shouldMigrateStoreAutomatically = true
             storeDescription.shouldInferMappingModelAutomatically = true
         }
-        
+    }
+    
+    private func setupViewContext() {
         // Configure main context for automatic merging
         container.viewContext.automaticallyMergesChangesFromParent = true
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-        
+    }
+    
+    private func setupNotificationObservers() {
         // Set up notification observer to merge changes from background contexts
         NotificationCenter.default.addObserver(
             forName: .NSManagedObjectContextDidSave,
@@ -128,14 +150,11 @@ struct PersistenceController {
                 container.viewContext.mergeChanges(fromContextDidSave: notification)
             }
         }
-        
-        // Load Core Data store with timeout to prevent hanging
-        self.loadPersistentStoreWithTimeout()
     }
     
     private func loadPersistentStoreWithTimeout() {
         // Use a timeout to prevent Core Data from hanging indefinitely
-        let timeout: TimeInterval = 5.0 // 5 second timeout
+        let timeout: TimeInterval = Constants.storeLoadTimeout
         
         Task {
             do {
@@ -167,7 +186,7 @@ struct PersistenceController {
             }
             
             // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
-            try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second delay
+            try? await Task.sleep(nanoseconds: Constants.presetDataDelay)
             await Task.detached(priority: .utility) {
                 Self.createPresetDataIfNeeded(in: self.container)
             }.value

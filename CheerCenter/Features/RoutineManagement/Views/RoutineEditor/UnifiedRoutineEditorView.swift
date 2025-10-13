@@ -38,30 +38,49 @@ struct UnifiedRoutineEditorView: View {
     
     @FetchRequest private var skills: FetchedResults<Skill>
     
+    // Cached computed properties for better performance
+    @State private var groupedSkills: [Int16: [Skill]] = [:]
+    @State private var sectionOrder: [Int16] = []
+    @State private var selectedSkillsArray: [Skill] = []
+    
     init(routine: Routine) {
         self.routine = routine
         self._skills = CoreDataRequestBuilder.createSkillFetchRequestWithCustomSort(for: routine)
     }
     
-    private var groupedSkills: [Int16: [Skill]] {
-        Dictionary(grouping: skills) { skill in
+    // MARK: - Performance Optimized Computed Properties
+    
+    private func updateCachedProperties() {
+        let newGroupedSkills = Dictionary(grouping: skills) { skill in
             skill.sectionOrder
         }
-    }
-    
-    private var sectionOrder: [Int16] {
-        groupedSkills.keys.sorted()
-    }
-    
-    private var selectedSkillsArray: [Skill] {
-        selectedSkills.compactMap { objectID in
+        
+        if groupedSkills != newGroupedSkills {
+            groupedSkills = newGroupedSkills
+            sectionOrder = newGroupedSkills.keys.sorted()
+        }
+        
+        let newSelectedSkillsArray = selectedSkills.compactMap { objectID in
             viewContext.object(with: objectID) as? Skill
+        }
+        
+        if selectedSkillsArray != newSelectedSkillsArray {
+            selectedSkillsArray = newSelectedSkillsArray
         }
     }
     
     var body: some View {
         Group {
             if UIDevice.current.userInterfaceIdiom == .pad { iPadSplitView } else { iPhoneStack }
+        }
+        .onAppear {
+            updateCachedProperties()
+        }
+        .onChange(of: skills.count) { _ in
+            updateCachedProperties()
+        }
+        .onChange(of: selectedSkills) { _ in
+            updateCachedProperties()
         }
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {

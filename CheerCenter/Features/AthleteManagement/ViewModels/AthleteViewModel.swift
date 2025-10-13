@@ -124,11 +124,11 @@ class AthleteViewModel: BaseViewModelImpl {
     }
     
     func getTopPerformingSkills(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
-        analyticsService.getTopPerformingSkills(for: athlete, limit: limit)
+        return analyticsService.getTopPerformingSkills(for: athlete, limit: limit)
     }
     
     func getSkillsNeedingImprovement(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
-        analyticsService.getSkillsNeedingImprovement(for: athlete, limit: limit)
+        return analyticsService.getSkillsNeedingImprovement(for: athlete, limit: limit)
     }
     
     func clearAnalyticsSelection() {

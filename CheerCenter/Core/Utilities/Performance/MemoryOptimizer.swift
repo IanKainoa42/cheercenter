@@ -20,7 +20,6 @@ class MemoryOptimizer: ObservableObject {
     
     // Cache management
     private var activeCaches: Set<String> = []
-    private let cacheQueue = DispatchQueue(label: "MemoryOptimizer.cache", attributes: .concurrent)
     
     private init() {
         setupMemoryWarningObserver()
@@ -55,8 +54,11 @@ class MemoryOptimizer: ObservableObject {
         // BackgroundContextPool.shared.clearPool() // Commented out to avoid circular dependency
         
         // Reset memory pressure after a delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
-            self?.memoryPressureLevel = .normal
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 5_000_000_000) // 5 seconds
+            await MainActor.run {
+                self?.memoryPressureLevel = .normal
+            }
         }
     }
     

@@ -39,31 +39,31 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
         
         calculationTask = Task {
             // Perform heavy computations in background
-            let calculatedQuickStats = await Task.detached {
+            let calculatedQuickStats = await Task.detached { @MainActor in
                 self.athleteViewModel.getPerformanceSummary(for: self.athlete)
             }.value
             
-            let calculatedPrimaryRole = await Task.detached {
+            let calculatedPrimaryRole = await Task.detached { @MainActor in
                 self.athleteViewModel.getPrimaryRole(for: self.athlete)
             }.value
             
-            let calculatedWorkloadIntensity = await Task.detached {
+            let calculatedWorkloadIntensity = await Task.detached { @MainActor in
                 self.athleteViewModel.getWorkloadIntensity(for: self.athlete)
             }.value
             
-            let calculatedTopSkills = await Task.detached {
+            let calculatedTopSkills = await Task.detached { @MainActor in
                 self.athleteViewModel.getTopPerformingSkills(for: self.athlete, limit: 3)
             }.value
             
-            let calculatedImprovementSkills = await Task.detached {
+            let calculatedImprovementSkills = await Task.detached { @MainActor in
                 self.athleteViewModel.getSkillsNeedingImprovement(for: self.athlete, limit: 2)
             }.value
             
-            let calculatedSkillStats = await Task.detached {
+            let calculatedSkillStats = await Task.detached { @MainActor in
                 self.athleteViewModel.getSkillAssignmentStats(for: self.athlete)
             }.value
             
-            let calculatedSkillAssignments = await Task.detached {
+            let calculatedSkillAssignments = await Task.detached { @MainActor in
                 self.athleteViewModel.getSkillAssignments(for: self.athlete)
             }.value
             
@@ -93,20 +93,4 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
 }
 
 // MARK: - Supporting Extensions
-
-extension AthleteQuickStats {
-    static let empty = AthleteQuickStats(
-        totalAttempts: 0,
-        hitRate: 0.0,
-        averageDeduction: 0.0,
-        recentForm: "N/A"
-    )
-}
-
-extension AthleteSkillStats {
-    static let empty = AthleteSkillStats(
-        totalSkills: 0,
-        sections: [],
-        sequenceSkills: 0
-    )
-}
+// (Empty definitions moved to AthleteSkillAssignmentService.swift to avoid duplication)
