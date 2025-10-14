@@ -136,6 +136,12 @@ private extension UnifiedRoutineEditorView {
                     Button("Manage Sections", action: {
                         // This would show section management
                     })
+                    Divider()
+                    Button("Assign Stunt Groups", action: {
+                        Task {
+                            await skillViewModel.assignStuntGroupsToRoutine(routine)
+                        }
+                    })
                 },
                 label: { 
                     Image(systemName: "ellipsis.circle")
