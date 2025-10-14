@@ -539,6 +539,21 @@ class SkillViewModel: ObservableObject {
     
     
     
+    // MARK: - Stunt Group Assignment
+    
+    /// Assign stunt groups to all stunt/toss skills in a routine
+    func assignStuntGroupsToRoutine(_ routine: NSManagedObject) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                guard let routineInContext = context.object(with: routine.objectID) as? Routine else { return () }
+                let skillService = SkillManagementService(context: context)
+                skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
+                skillService.ensureOneSkillPerGroup(in: routineInContext)
+                return ()
+            }
+        )
+    }
+
 // MARK: - Error Handling
 // Error handling is now provided by BaseViewModelImpl
 }

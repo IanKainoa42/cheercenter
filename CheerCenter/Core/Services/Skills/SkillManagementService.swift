@@ -58,6 +58,11 @@ class SkillManagementService: BaseCoreDataService {
                 }
             }
             
+            // Automatically assign stunt group for stunt/toss skills
+            if let skill = skill as? Skill, isStuntOrTossSkill(name) {
+                assignStuntGroupToSkill(skill, in: routine)
+            }
+            
             try saveContext()
             return skill as? Skill
         } catch {
@@ -282,4 +287,139 @@ class SkillManagementService: BaseCoreDataService {
         "Running Tumbling 1", "Running Tumbling 2", "Tosses", 
         "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance"
     ]
+    
+    // MARK: - Automatic Stunt Group Assignment
+    
+    /// Check if a skill is a stunt or toss skill that requires a stunt group
+    private func isStuntOrTossSkill(_ skillName: String) -> Bool {
+        let stuntKeywords = [
+            "stunt", "liberty", "arabesque", "scale", "bow", "scorpion", "needle", 
+            "heal stretch", "heel stretch", "cupie", "extended", "prep", "cradle", 
+            "dismount", "shoulder stand", "handstand", "invert", "back handspring", 
+            "front handspring", "round off", "cartwheel", "walkover", "back walkover", 
+            "front walkover", "handstand", "invert", "back handspring", "front handspring"
+        ]
+        let tossKeywords = [
+            "toss", "basket", "whip", "rewind", "full", "double", "triple", "quad",
+            "basket toss", "whip toss", "rewind toss", "full twist", "double twist",
+            "triple twist", "quad twist", "basket", "whip", "rewind"
+        ]
+        
+        let lowercasedName = skillName.lowercased()
+        return stuntKeywords.contains { lowercasedName.contains($0) } || 
+               tossKeywords.contains { lowercasedName.contains($0) }
+    }
+    
+    /// Automatically assign a stunt group to a stunt/toss skill
+    private func assignStuntGroupToSkill(_ skill: Skill, in routine: Routine) {
+        guard let team = routine.team else { 
+            print("🚫 No team found for routine")
+            return 
+        }
+        
+        // Check if skill already has a stunt group assigned
+        if let existingGroups = skill.stuntGroups, !existingGroups.isEmpty {
+            print("✅ Skill '\(skill.name ?? "Unknown")' already has stunt group assigned")
+            return // Already has a stunt group
+        }
+        
+        print("🎯 Assigning stunt group to skill: '\(skill.name ?? "Unknown")'")
+        
+        // Find or create an available stunt group for this skill
+        if let availableGroup = findAvailableStuntGroup(for: skill, in: team) {
+            // Assign existing group
+            skill.addToStuntGroups(availableGroup)
+            print("✅ Assigned existing stunt group '\(availableGroup.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'")
+        } else {
+            // Create new stunt group
+            createStuntGroupForSkill(skill, in: team)
+            print("✅ Created new stunt group for skill '\(skill.name ?? "Unknown")'")
+        }
+    }
+    
+    /// Find an available stunt group that can perform this skill
+    private func findAvailableStuntGroup(for skill: Skill, in team: Team) -> StuntGroup? {
+        guard let teamGroups = team.stuntGroups as? Set<StuntGroup> else { return nil }
+        
+        // Look for a group that doesn't have any skills assigned yet
+        for group in teamGroups {
+            if let groupSkills = group.skills, groupSkills.isEmpty {
+                return group
+            }
+        }
+        
+        return nil
+    }
+    
+    /// Create a new stunt group for a skill
+    private func createStuntGroupForSkill(_ skill: Skill, in team: Team) {
+        do {
+            let stuntGroup = try createEntity(entityName: "StuntGroup") { group in
+                guard let group = group as? StuntGroup else { return }
+                
+                group.id = UUID()
+                group.name = generateStuntGroupName(for: skill)
+                group.createdDate = Date()
+                group.team = team
+            }
+            
+            if let stuntGroup = stuntGroup as? StuntGroup {
+                // Assign the stunt group to the skill
+                skill.addToStuntGroups(stuntGroup)
+            }
+        } catch {
+            setError("Failed to create stunt group: \(error.localizedDescription)")
+        }
+    }
+    
+    /// Generate a name for a stunt group based on the skill
+    private func generateStuntGroupName(for skill: Skill) -> String {
+        let skillName = skill.name ?? "Stunt"
+        let cleanName = skillName.replacingOccurrences(of: " ", with: "")
+        return "\(cleanName)Group"
+    }
+    
+    /// Assign stunt groups to all existing stunt/toss skills in a routine that don't have them
+    func assignStuntGroupsToExistingSkills(in routine: Routine) {
+        guard let skills = routine.skills as? Set<Skill> else { 
+            print("🚫 No skills found in routine")
+            return 
+        }
+        
+        print("🔍 Checking \(skills.count) skills for stunt group assignment")
+        
+        let stuntSkills = skills.filter { isStuntOrTossSkill($0.name ?? "") }
+        print("🎯 Found \(stuntSkills.count) stunt/toss skills that need stunt groups")
+        
+        for skill in stuntSkills {
+            assignStuntGroupToSkill(skill, in: routine)
+        }
+    }
+    
+    /// Ensure each stunt group performs exactly one skill (remove duplicates if any)
+    func ensureOneSkillPerGroup(in routine: Routine) {
+        guard let skills = routine.skills as? Set<Skill> else { return }
+        
+        // Group skills by their stunt groups
+        var groupToSkills: [StuntGroup: [Skill]] = [:]
+        
+        for skill in skills {
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                for group in stuntGroups {
+                    groupToSkills[group, default: []].append(skill)
+                }
+            }
+        }
+        
+        // For groups with multiple skills, keep only the first one
+        for (group, assignedSkills) in groupToSkills {
+            if assignedSkills.count > 1 {
+                // Keep the first skill, remove others from this group
+                let skillsToRemove = Array(assignedSkills.dropFirst())
+                for skill in skillsToRemove {
+                    skill.removeFromStuntGroups(group)
+                }
+            }
+        }
+    }
 }
