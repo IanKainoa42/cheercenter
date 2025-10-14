@@ -60,6 +60,7 @@ class SkillManagementService: BaseCoreDataService {
             
             // Automatically assign stunt group for stunt/toss skills
             if let skill = skill as? Skill, isStuntOrTossSkill(name) {
+                print("🎯 Detected stunt/toss skill: '\(name)' - will assign stunt group")
                 assignStuntGroupToSkill(skill, in: routine)
             }
             
@@ -292,22 +293,9 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Check if a skill is a stunt or toss skill that requires a stunt group
     private func isStuntOrTossSkill(_ skillName: String) -> Bool {
-        let stuntKeywords = [
-            "stunt", "liberty", "arabesque", "scale", "bow", "scorpion", "needle", 
-            "heal stretch", "heel stretch", "cupie", "extended", "prep", "cradle", 
-            "dismount", "shoulder stand", "handstand", "invert", "back handspring", 
-            "front handspring", "round off", "cartwheel", "walkover", "back walkover", 
-            "front walkover", "handstand", "invert", "back handspring", "front handspring"
-        ]
-        let tossKeywords = [
-            "toss", "basket", "whip", "rewind", "full", "double", "triple", "quad",
-            "basket toss", "whip toss", "rewind toss", "full twist", "double twist",
-            "triple twist", "quad twist", "basket", "whip", "rewind"
-        ]
-        
-        let lowercasedName = skillName.lowercased()
-        return stuntKeywords.contains { lowercasedName.contains($0) } || 
-               tossKeywords.contains { lowercasedName.contains($0) }
+        // Use the official skills data service for accurate classification
+        return OfficialSkillsData.shared.isStuntSkill(skillName) || 
+               OfficialSkillsData.shared.isTossSkill(skillName)
     }
     
     /// Automatically assign a stunt group to a stunt/toss skill
@@ -318,7 +306,7 @@ class SkillManagementService: BaseCoreDataService {
         }
         
         // Check if skill already has a stunt group assigned
-        if let existingGroups = skill.stuntGroups, !existingGroups.isEmpty {
+        if let existingGroups = skill.stuntGroups, existingGroups.count > 0 {
             print("✅ Skill '\(skill.name ?? "Unknown")' already has stunt group assigned")
             return // Already has a stunt group
         }
@@ -343,7 +331,7 @@ class SkillManagementService: BaseCoreDataService {
         
         // Look for a group that doesn't have any skills assigned yet
         for group in teamGroups {
-            if let groupSkills = group.skills, groupSkills.isEmpty {
+            if let groupSkills = group.skills, groupSkills.count == 0 {
                 return group
             }
         }
@@ -374,9 +362,7 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Generate a name for a stunt group based on the skill
     private func generateStuntGroupName(for skill: Skill) -> String {
-        let skillName = skill.name ?? "Stunt"
-        let cleanName = skillName.replacingOccurrences(of: " ", with: "")
-        return "\(cleanName)Group"
+        return StuntGroupNamingUtils.generateName(for: skill)
     }
     
     /// Assign stunt groups to all existing stunt/toss skills in a routine that don't have them

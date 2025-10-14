@@ -48,6 +48,24 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Team Athletes")
                 .accessibilityHint("View and manage team athletes")
 
+                LazyTab(isLoaded: viewModel.loadedTabs.contains(.stunts)) {
+                    StuntsTab(
+                        team: team,
+                        routine: team.routine,
+                        onSwitchTeam: handleSwitchTeam
+                    )
+                    .environmentObject(appState)
+                } placeholder: {
+                    TabLoadingPlaceholder(title: "Stunts")
+                }
+                .tabItem {
+                    Image(systemName: "person.3.fill")
+                    Text("Stunts")
+                }
+                .tag(TeamTab.stunts)
+                .accessibilityLabel("Stunts & Groups")
+                .accessibilityHint("Manage stunt groups and stunt skills")
+
                 LazyTab(isLoaded: viewModel.loadedTabs.contains(.routine)) {
                     RoutineTab(
                         team: team,

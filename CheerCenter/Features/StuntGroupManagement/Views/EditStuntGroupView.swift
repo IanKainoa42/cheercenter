@@ -252,10 +252,14 @@ struct EditStuntGroupView: View {
             validateStoredObjectIDs()
         }
         .onChange(of: athletes) { _ in
-            validateStoredObjectIDs()
             // Clear cached data when athletes change
             cachedValidAthleteIDs = []
             cachedCurrentAssignment = nil
+            
+            // Defer validation to avoid modifying state during view update
+            Task { @MainActor in
+                validateStoredObjectIDs()
+            }
         }
         .alert(NSLocalizedString("Save Error", comment: "Alert title for save errors"), isPresented: $showSaveError) {
             Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {

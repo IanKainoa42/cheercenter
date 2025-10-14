@@ -282,6 +282,39 @@ class SkillViewModel: ObservableObject {
         return tossSkillCache.contains(skillName)
     }
     
+    // MARK: - Skill Classification by Core Data Category
+    
+    /// Check if a skill is a stunt skill based on its Core Data category
+    func isStuntSkillByCategory(_ skill: Skill) -> Bool {
+        guard let category = skill.category,
+              let categoryName = category.value(forKey: "name") as? String else {
+            return false
+        }
+        return categoryName == "Stunt" || categoryName == "Stunts"
+    }
+    
+    /// Check if a skill is a toss skill based on its Core Data category
+    func isTossSkillByCategory(_ skill: Skill) -> Bool {
+        guard let category = skill.category,
+              let categoryName = category.value(forKey: "name") as? String else {
+            return false
+        }
+        return categoryName == "Toss" || categoryName == "Tosses"
+    }
+    
+    /// Check if a skill is a stunt/toss skill using both cache and Core Data category
+    func isStuntOrTossSkill(_ skill: Skill) -> Bool {
+        // First try the cache-based method
+        if let skillName = skill.name {
+            if isStuntSkill(skillName) || isTossSkill(skillName) {
+                return true
+            }
+        }
+        
+        // Fallback to Core Data category check
+        return isStuntSkillByCategory(skill) || isTossSkillByCategory(skill)
+    }
+    
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
             await performCoreDataOperationAndSave(
@@ -535,9 +568,20 @@ class SkillViewModel: ObservableObject {
         NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
     }
     
+    // MARK: - Stunt Group Assignment
     
-    
-    
+    /// Assign stunt groups to all stunt/toss skills in a routine
+    func assignStuntGroupsToRoutine(_ routine: NSManagedObject) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                guard let routineInContext = context.object(with: routine.objectID) as? Routine else { return () }
+                let skillService = SkillManagementService(context: context)
+                skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
+                skillService.ensureOneSkillPerGroup(in: routineInContext)
+                return ()
+            }
+        )
+    }
     
     // MARK: - Stunt Group Assignment
     

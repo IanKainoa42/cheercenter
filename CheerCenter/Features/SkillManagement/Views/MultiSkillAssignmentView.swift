@@ -30,13 +30,13 @@ struct MultiSkillAssignmentView: View {
     
     private var hasStuntSkills: Bool {
         skills.contains { skill in
-            skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
+            skillViewModel.isStuntOrTossSkill(skill)
         }
     }
     
     private var hasIndividualSkills: Bool {
         skills.contains { skill in
-            !skillViewModel.isStuntSkill(skill.name ?? "") && !skillViewModel.isTossSkill(skill.name ?? "")
+            !skillViewModel.isStuntOrTossSkill(skill)
         }
     }
     

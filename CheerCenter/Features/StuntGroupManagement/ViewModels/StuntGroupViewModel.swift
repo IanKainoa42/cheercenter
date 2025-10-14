@@ -28,13 +28,7 @@ enum StuntGroupError: LocalizedError {
 
 @MainActor
 class StuntGroupViewModel: BaseViewModelImpl {
-    @Published var showingAddStuntGroup = false
     @Published var newStuntGroupName = ""
-    @Published var selectedFlyer: Athlete?
-    @Published var selectedSpotter: Athlete?
-    @Published var selectedMainBase: Athlete?
-    @Published var selectedSideBase: Athlete?
-    @Published var selectedFrontSpot: Athlete?
     
     // Cached data to avoid repeated fetches
     @Published var stuntGroups: [StuntGroup] = []
@@ -144,36 +138,44 @@ class StuntGroupViewModel: BaseViewModelImpl {
         return max(0, remaining)
     }
     
-    func addStuntGroup() async throws {
+    func addStuntGroup(
+        flyer: Athlete? = nil,
+        spotter: Athlete? = nil,
+        mainBase: Athlete? = nil,
+        sideBase: Athlete? = nil,
+        frontSpot: Athlete? = nil,
+        groupName: String? = nil
+    ) async throws {
         guard let team = team else {
             throw StuntGroupError.noTeamSelected
         }
         
-        if let validationError = validateNotEmpty(newStuntGroupName, fieldName: "Stunt group name") {
+        let finalGroupName = groupName ?? newStuntGroupName
+        if let validationError = validateNotEmpty(finalGroupName, fieldName: "Stunt group name") {
             throw StuntGroupError.validationFailed(validationError)
         }
         
         _ = try await coreDataService.performInBackgroundAndSave { context in
             let stuntGroup = StuntGroup(context: context)
             stuntGroup.id = UUID()
-            stuntGroup.name = self.newStuntGroupName
+            stuntGroup.name = finalGroupName
             stuntGroup.createdDate = Date()
             stuntGroup.team = context.object(with: team.objectID) as? Team
 
             // Convert athletes to background context
-            if let flyer = self.selectedFlyer {
+            if let flyer = flyer {
                 stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete
             }
-            if let spotter = self.selectedSpotter {
+            if let spotter = spotter {
                 stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete
             }
-            if let mainBase = self.selectedMainBase {
+            if let mainBase = mainBase {
                 stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete
             }
-            if let sideBase = self.selectedSideBase {
+            if let sideBase = sideBase {
                 stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete
             }
-            if let frontSpot = self.selectedFrontSpot {
+            if let frontSpot = frontSpot {
                 stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete
             }
 
@@ -227,12 +229,6 @@ class StuntGroupViewModel: BaseViewModelImpl {
     override func resetForm() {
         super.resetForm()
         newStuntGroupName = ""
-        selectedFlyer = nil
-        selectedSpotter = nil
-        selectedMainBase = nil
-        selectedSideBase = nil
-        selectedFrontSpot = nil
-        showingAddStuntGroup = false
     }
     
     // MARK: - Cached Data Access
@@ -338,36 +334,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
     }
     
     private func generateStuntGroupName(for skillName: String) -> String {
-        // Generate a concise name based on skill name
-        let cleanSkillName = skillName.replacingOccurrences(of: " ", with: "")
-        return "\(cleanSkillName)Group"
-    }
-    
-    // swiftlint:disable:next function_parameter_count
-    func createDynamicStuntGroupForAttempt(
-        skill: Skill,
-        attemptNumber: Int,
-        team: Team,
-        flyer: Athlete?,
-        spotter: Athlete?,
-        mainBase: Athlete?,
-        sideBase: Athlete?,
-        frontSpot: Athlete?,
-        groupName: String? = nil,
-        context: NSManagedObjectContext
-    ) async {
-        // Since we no longer have multi-attempt skills, just create a regular stunt group
-        await createDynamicStuntGroup(
-            for: skill,
-            team: team,
-            flyer: flyer,
-            spotter: spotter,
-            mainBase: mainBase,
-            sideBase: sideBase,
-            frontSpot: frontSpot,
-            groupName: groupName,
-            context: context
-        )
+        return StuntGroupNamingUtils.generateName(for: skillName)
     }
     
     // MARK: - Category Management

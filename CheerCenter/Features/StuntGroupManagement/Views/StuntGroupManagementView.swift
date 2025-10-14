@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import Foundation
 
 struct StuntGroupManagementView: View {
     let team: Team
@@ -91,6 +92,7 @@ struct StuntGroupManagementView: View {
 struct StuntGroupManagementRowView: View {
     let stuntGroup: StuntGroup
     let team: Team
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @State private var showingEditSheet = false
     
     // Define all possible positions with their display properties
@@ -155,6 +157,7 @@ struct StuntGroupManagementRowView: View {
         .cornerRadius(12)
         .sheet(isPresented: $showingEditSheet) {
             EditStuntGroupView(stuntGroup: stuntGroup, team: team)
+                .environmentObject(stuntGroupViewModel)
         }
     }
 }
@@ -199,7 +202,7 @@ struct PositionSlotView: View {
     var body: some View {
         VStack(spacing: 4) {
             HStack {
-                Image(systemName: isFilled ? iconName : "person.slash")
+                Image(systemName: isFilled ? iconName : "person.circle.slash")
                     .foregroundColor(isFilled ? color : .red)
                     .font(.system(size: 16, weight: .medium))
                 

@@ -3,6 +3,7 @@ import CoreData
 
 struct SkillAssignmentView: View {
     let skill: Skill
+    let forceStuntGroupAssignment: Bool
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
@@ -15,15 +16,15 @@ struct SkillAssignmentView: View {
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
-    init(skill: Skill) {
+    init(skill: Skill, forceStuntGroupAssignment: Bool = false) {
         self.skill = skill
+        self.forceStuntGroupAssignment = forceStuntGroupAssignment
         // Get athletes from the same team as this skill's routine
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(from: skill)
     }
     
     private var isStuntSkill: Bool {
-        guard let skillName = skill.name else { return false }
-        return skillViewModel.isStuntSkill(skillName) || skillViewModel.isTossSkill(skillName)
+        return forceStuntGroupAssignment || skillViewModel.isStuntOrTossSkill(skill)
     }
     
     private var isIndividualSkill: Bool {

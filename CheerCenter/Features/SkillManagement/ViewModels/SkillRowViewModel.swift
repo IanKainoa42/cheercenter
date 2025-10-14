@@ -14,7 +14,7 @@ class SkillRowViewModel: ObservableObject {
     /// Check if a skill is assigned to athletes or stunt groups
     func isAssigned(_ skill: Skill) -> Bool {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntOrTossSkill(skill) {
             return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
@@ -25,7 +25,7 @@ class SkillRowViewModel: ObservableObject {
     /// Get the count of skill instances (athletes or stunt groups)
     func getSkillInstanceCount(_ skill: Skill) -> Int {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntOrTossSkill(skill) {
             // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 return stuntGroups.count
@@ -40,7 +40,7 @@ class SkillRowViewModel: ObservableObject {
     /// Get assignment text for display
     func getAssignmentText(_ skill: Skill) -> String {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntOrTossSkill(skill) {
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
                 let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
                 let totalMembers = stuntGroups.reduce(0) { total, group in

@@ -469,15 +469,17 @@ struct AddStuntGroupView: View {
         saveError = nil
         
         stuntGroupViewModel.setTeam(team)
-        stuntGroupViewModel.selectedFlyer = athlete(for: selectedFlyerId)
-        stuntGroupViewModel.selectedSpotter = athlete(for: selectedSpotterId)
-        stuntGroupViewModel.selectedMainBase = athlete(for: selectedMainBaseId)
-        stuntGroupViewModel.selectedSideBase = athlete(for: selectedSideBaseId)
-        stuntGroupViewModel.selectedFrontSpot = athlete(for: selectedFrontSpotId)
-        stuntGroupViewModel.newStuntGroupName = athlete(for: selectedFlyerId)?.name ?? "New Stunt Group"
+        let groupName = athlete(for: selectedFlyerId)?.name ?? "New Stunt Group"
         
         do {
-            try await stuntGroupViewModel.addStuntGroup()
+            try await stuntGroupViewModel.addStuntGroup(
+                flyer: athlete(for: selectedFlyerId),
+                spotter: athlete(for: selectedSpotterId),
+                mainBase: athlete(for: selectedMainBaseId),
+                sideBase: athlete(for: selectedSideBaseId),
+                frontSpot: athlete(for: selectedFrontSpotId),
+                groupName: groupName
+            )
             
             await MainActor.run {
                 isSaving = false

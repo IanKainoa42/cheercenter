@@ -79,6 +79,7 @@ class TeamWorkspaceViewModel: ObservableObject {
 enum TeamTab: Hashable {
     case overview
     case athletes
+    case stunts
     case routine
     case practice
 }
