@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 /// View model for handling skill row presentation logic

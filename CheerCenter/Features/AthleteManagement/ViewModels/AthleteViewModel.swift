@@ -4,11 +4,11 @@ import SwiftUI
 
 /// Lightweight coordinator ViewModel that delegates to specialized services
 @MainActor
-class AthleteViewModel: BaseViewModelImpl {
-    // Service dependencies
-    private let crudService = AthleteCRUDService()
-    private let skillAssignmentService = AthleteSkillAssignmentService()
-    private let analyticsService = AthleteManagementAnalyticsService()
+final class AthleteViewModel: BaseViewModelImpl {
+    // Service dependencies - exposed publicly for direct access
+    let crudService = AthleteCRUDService()
+    let skillAssignmentService = AthleteSkillAssignmentService()
+    let analyticsService = AthleteManagementAnalyticsService()
     
     // MARK: - Published Properties (delegated to services)
     
@@ -57,7 +57,7 @@ class AthleteViewModel: BaseViewModelImpl {
     
     func addAthlete() async {
         do {
-            let _ = try await crudService.addAthlete()
+            _ = try await crudService.addAthlete()
             resetForm()
             notifyAthleteDataChanged()
         } catch {
@@ -74,65 +74,14 @@ class AthleteViewModel: BaseViewModelImpl {
         }
     }
     
-    // MARK: - Skill Assignment Management
+    // MARK: - Convenience Methods
+    // Note: For direct service access, use viewModel.skillAssignmentService.method()
+    // or viewModel.analyticsService.method()
     
-    func loadAthleteSkillAssignments() {
-        skillAssignmentService.loadAthleteSkillAssignments()
-    }
-    
-    func getSkillAssignments(for athlete: Athlete) -> [SkillAssignment] {
-        skillAssignmentService.getSkillAssignments(for: athlete)
-    }
-    
-    func getSkillAssignmentStats(for athlete: Athlete) -> AthleteSkillStats {
-        skillAssignmentService.getSkillAssignmentStats(for: athlete)
-    }
-    
-    func getSkillsForCategory(_ category: NSManagedObject, for athlete: Athlete) -> [Skill] {
-        skillAssignmentService.getSkillsForCategory(category, for: athlete)
-    }
-    
-    func getCategoriesForAthlete(_ athlete: Athlete) -> [NSManagedObject] {
-        skillAssignmentService.getCategoriesForAthlete(athlete)
-    }
-    
-    func getSkillCountByCategory(for athlete: Athlete) -> [String: Int] {
-        skillAssignmentService.getSkillCountByCategory(for: athlete)
-    }
-    
-    func getAllCategories() -> [NSManagedObject] {
-        skillAssignmentService.getAllCategories()
-    }
-    
-    func getWorkloadIntensity(for athlete: Athlete) -> Double {
-        skillAssignmentService.getWorkloadIntensity(for: athlete)
-    }
-    
-    // MARK: - Analytics Methods
-    
-    func showAnalytics(for athlete: Athlete) {
-        analyticsService.showAnalytics(for: athlete)
-    }
-    
-    func getPerformanceSummary(for athlete: Athlete) -> AthleteQuickStats {
-        analyticsService.getPerformanceSummary(for: athlete)
-    }
-    
+    /// Convenience method that combines skill assignment data with analytics
     func getPrimaryRole(for athlete: Athlete) -> String {
-        let assignments = getSkillAssignments(for: athlete)
+        let assignments = skillAssignmentService.getSkillAssignments(for: athlete)
         return analyticsService.getPrimaryRole(for: athlete, skillAssignments: assignments)
-    }
-    
-    func getTopPerformingSkills(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
-        return analyticsService.getTopPerformingSkills(for: athlete, limit: limit)
-    }
-    
-    func getSkillsNeedingImprovement(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
-        return analyticsService.getSkillsNeedingImprovement(for: athlete, limit: limit)
-    }
-    
-    func clearAnalyticsSelection() {
-        analyticsService.clearAnalyticsSelection()
     }
     
     // MARK: - Form Management

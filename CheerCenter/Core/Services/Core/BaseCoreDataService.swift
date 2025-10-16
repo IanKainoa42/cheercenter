@@ -263,7 +263,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     func performTransaction<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await backgroundContextPool.performWithBackgroundContextAndSave { context in
+        try await backgroundContextPool.performWithBackgroundContextAndSave { context in
             try operation(context)
         }
     }
@@ -272,7 +272,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     func performTransactionWithoutSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        return try await backgroundContextPool.perform { context in
+        try await backgroundContextPool.perform { context in
             try operation(context)
         }
     }
@@ -300,7 +300,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     
     /// Create standardized error with domain and code
     private func createError(code: ErrorCode, message: String) -> NSError {
-        return NSError(
+        NSError(
             domain: Constants.defaultErrorDomain,
             code: code.rawValue,
             userInfo: [NSLocalizedDescriptionKey: message]
@@ -326,7 +326,6 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
 
 // MARK: - Team-specific Operations
 extension BaseCoreDataService {
-    
     /// Fetch entities for a specific team
     func fetchForTeam<T: NSManagedObject>(
         entityName: String,
@@ -349,7 +348,7 @@ extension BaseCoreDataService {
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await backgroundContextPool.fetchForTeamInBackground(
+        try await backgroundContextPool.fetchForTeamInBackground(
             entityName: entityName,
             team: team,
             sortDescriptors: sortDescriptors
@@ -377,7 +376,7 @@ extension BaseCoreDataService {
         entityName: String,
         team: NSManagedObject
     ) async throws -> Int {
-        return try await backgroundContextPool.countForTeamInBackground(
+        try await backgroundContextPool.countForTeamInBackground(
             entityName: entityName,
             teamID: team.objectID
         )
@@ -388,7 +387,7 @@ extension BaseCoreDataService {
         entityName: String,
         routine: NSManagedObject
     ) async throws -> Int {
-        return try await backgroundContextPool.countForRoutineInBackground(
+        try await backgroundContextPool.countForRoutineInBackground(
             entityName: entityName,
             routineID: routine.objectID
         )

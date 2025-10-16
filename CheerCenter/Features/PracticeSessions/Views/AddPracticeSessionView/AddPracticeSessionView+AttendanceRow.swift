@@ -42,4 +42,3 @@ struct AddPracticeSessionViewAttendanceRow: View {
         .environment(\.managedObjectContext, context)
         .padding()
 }
-

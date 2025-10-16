@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 // MARK: - Skill Replacement Confirmation View
 

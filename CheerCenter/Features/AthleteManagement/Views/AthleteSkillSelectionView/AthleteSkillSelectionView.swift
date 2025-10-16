@@ -5,13 +5,12 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AthleteSkillSelectionView: View {
     let athlete: Athlete
     @EnvironmentObject var appState: AppStateManager
-    @EnvironmentObject var athleteViewModel: AthleteViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -23,13 +22,20 @@ struct AthleteSkillSelectionView: View {
     @State private var showingSaveConfirmation = false
     @State private var showingStuntGroupAssignment = false
     @State private var createdSkill: Skill?
+    @State private var isAssigning = false
+    @State private var errorMessage: String?
     
-    init(athlete: Athlete) {
+    init(athlete: Athlete, viewContext: NSManagedObjectContext? = nil, appState: AppStateManager? = nil) {
         self.athlete = athlete
+        // Use provided context/appState or fall back to singletons
+        // This allows for better testing while maintaining convenience
+        let context = viewContext ?? PersistenceController.shared.container.viewContext
+        let state = appState ?? AppStateManager()
+        
         self._viewModel = StateObject(wrappedValue: AthleteSkillSelectionViewModel(
             athlete: athlete,
-            viewContext: PersistenceController.shared.container.viewContext,
-            appState: AppStateManager.shared
+            viewContext: context,
+            appState: state
         ))
     }
     
@@ -132,13 +138,22 @@ struct AthleteSkillSelectionView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                AthleteSkillSelectionActionBar(
-                    canAssignSkill: canAssignSkill,
-                    isStuntOrTossSkill: isStuntOrTossSkill,
-                    onAssign: {
-                        showingSaveConfirmation = true
+                VStack(spacing: 8) {
+                    if let errorMessage = errorMessage {
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(.red)
+                            .padding(.horizontal)
                     }
-                )
+                    
+                    AthleteSkillSelectionActionBar(
+                        canAssignSkill: canAssignSkill && !isAssigning,
+                        isStuntOrTossSkill: isStuntOrTossSkill,
+                        onAssign: {
+                            showingSaveConfirmation = true
+                        }
+                    )
+                }
             }
             .onAppear {
                 viewModel.loadData()
@@ -169,19 +184,34 @@ struct AthleteSkillSelectionView: View {
         if let skill = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection) {
             createdSkill = skill
             showingStuntGroupAssignment = true
+            // Notification will be posted after stunt group assignment completes
+            NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
         }
     }
     
     private func assignSkillToAthlete() {
         guard let skill = selectedSkill else { return }
         
-        _ = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection)
-        
         Task {
+            isAssigning = true
+            errorMessage = nil
+            
+            defer { isAssigning = false }
+            
+            // Create the skill first
+            guard let _ = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection) else {
+                errorMessage = "Failed to create skill. Please try again."
+                return
+            }
+            
+            // Assign athlete to the skill
             await viewModel.assignAthleteToSkill(skillName: skill.name, sectionName: selectedSection)
+            
+            // Post notification after successful assignment
+            NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+            
+            dismiss()
         }
-        
-        dismiss()
     }
 }
 
@@ -196,7 +226,6 @@ struct AthleteSkillSelectionView: View {
     return NavigationStack {
         AthleteSkillSelectionView(athlete: athlete)
             .environment(\.managedObjectContext, context)
-            .environmentObject(AppStateManager.shared)
-            .environmentObject(AthleteViewModel())
+            .environmentObject(AppStateManager())
     }
 }

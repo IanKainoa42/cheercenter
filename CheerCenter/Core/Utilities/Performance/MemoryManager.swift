@@ -1,7 +1,7 @@
-import Foundation
 import Combine
-import UIKit
+import Foundation
 import SwiftUI
+import UIKit
 
 // MARK: - Memory Pressure Levels
 enum MemoryPressureLevel {
@@ -52,7 +52,7 @@ class AdvancedMemoryManager: MemoryManagerProtocol, ObservableObject {
     static let shared = AdvancedMemoryManager()
     
     // MARK: - Published Properties
-    @Published var currentMemoryUsage: MemoryUsageInfo = MemoryUsageInfo(
+    @Published var currentMemoryUsage = MemoryUsageInfo(
         usedMemory: 0,
         totalMemory: 0,
         availableMemory: 0,
@@ -68,7 +68,7 @@ class AdvancedMemoryManager: MemoryManagerProtocol, ObservableObject {
     // MARK: - Private Properties
     private var monitoringTimer: Timer?
     private var cleanupHandlers: [() -> Void] = []
-    private var lastCleanupTime: Date = Date.distantPast
+    private var lastCleanupTime = Date.distantPast
     private let minimumCleanupInterval: TimeInterval = 30 // 30 seconds
     private let monitoringInterval: TimeInterval = 5 // 5 seconds
     
@@ -138,7 +138,7 @@ class AdvancedMemoryManager: MemoryManagerProtocol, ObservableObject {
     
     private func getCurrentMemoryUsage() -> MemoryUsageInfo {
         var info = mach_task_basic_info()
-        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size)/4
+        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size) / 4
         
         let kerr: kern_return_t = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: integer_t.self, capacity: 1) {
@@ -244,7 +244,7 @@ class MemoryOptimizedArray<T> {
         case lfu  // Least Frequently Used
     }
     
-    init(maxCapacity: Int = 1000, evictionPolicy: EvictionPolicy = .lru) {
+    init(maxCapacity: Int = 1_000, evictionPolicy: EvictionPolicy = .lru) {
         self.maxCapacity = maxCapacity
         self.evictionPolicy = evictionPolicy
     }
@@ -261,11 +261,11 @@ class MemoryOptimizedArray<T> {
     }
     
     var count: Int {
-        return storage.count
+        storage.count
     }
     
     subscript(index: Int) -> T {
-        return storage[index]
+        storage[index]
     }
     
     private func evictElement() {
@@ -301,7 +301,7 @@ class MemoryEfficientStringStorage {
     }
     
     func retrieve(_ id: Int) -> String? {
-        return reverseLookup[id]
+        reverseLookup[id]
     }
     
     func remove(_ string: String) {
@@ -312,22 +312,22 @@ class MemoryEfficientStringStorage {
     }
     
     var count: Int {
-        return strings.count
+        strings.count
     }
 }
 
 // MARK: - Memory Usage Extensions
 extension MemoryUsageInfo {
     var formattedUsedMemory: String {
-        return ByteCountFormatter.string(fromByteCount: Int64(usedMemory), countStyle: .memory)
+        ByteCountFormatter.string(fromByteCount: Int64(usedMemory), countStyle: .memory)
     }
     
     var formattedTotalMemory: String {
-        return ByteCountFormatter.string(fromByteCount: Int64(totalMemory), countStyle: .memory)
+        ByteCountFormatter.string(fromByteCount: Int64(totalMemory), countStyle: .memory)
     }
     
     var formattedAvailableMemory: String {
-        return ByteCountFormatter.string(fromByteCount: Int64(availableMemory), countStyle: .memory)
+        ByteCountFormatter.string(fromByteCount: Int64(availableMemory), countStyle: .memory)
     }
 }
 

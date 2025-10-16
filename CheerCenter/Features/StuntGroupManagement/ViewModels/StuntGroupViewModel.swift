@@ -7,7 +7,6 @@
 
 import CoreData
 import Foundation
-import SwiftUI
 
 enum StuntGroupError: LocalizedError {
     case noTeamSelected
@@ -27,7 +26,7 @@ enum StuntGroupError: LocalizedError {
 }
 
 @MainActor
-class StuntGroupViewModel: BaseViewModelImpl {
+final class StuntGroupViewModel: BaseViewModelImpl {
     @Published var newStuntGroupName = ""
     
     // Cached data to avoid repeated fetches
@@ -64,9 +63,10 @@ class StuntGroupViewModel: BaseViewModelImpl {
     }
     
     private func loadDataForTeam(_ team: Team) {
-        guard !isLoading else { return }
-        
         Task {
+            // Check loading state inside Task to avoid race condition
+            guard !isLoading else { return }
+            
             await withLoading(
                 operation: { [weak self] in
                     guard let self = self else { throw NSError(domain: "StuntGroupViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
@@ -88,27 +88,30 @@ class StuntGroupViewModel: BaseViewModelImpl {
                     
                     return (fetchedStuntGroups, fetchedAthletes)
                 },
-                errorMessage: { _ in "Failed to load data" },
-                onSuccess: { (fetchedStuntGroups, fetchedAthletes) in
+                onSuccess: { fetchedStuntGroups, fetchedAthletes in
                     self.stuntGroups = fetchedStuntGroups
                     self.athletes = fetchedAthletes
                     self.isDataLoaded = true
                     self.lastTeamID = team.id
                     self.cacheTimestamp = Date()
+                },
+                onError: { error in
+                    self.setError("Failed to load data: \(error.localizedDescription)")
                 }
             )
         }
     }
     
-    func refreshData() {
+    /// Ensure data is loaded for the current team (uses cache if valid)
+    func ensureDataLoaded() {
         guard let team = team else { return }
         loadDataForTeam(team)
     }
     
-    /// Check if cache is stale and refresh if needed
+    /// Refresh data if cache is stale
     /// Returns true if data was refreshed, false if cache was still valid
     @discardableResult
-    func refreshIfStale() -> Bool {
+    func refreshIfNeeded() -> Bool {
         guard let team = team else { return false }
         
         if shouldRefreshCache() {
@@ -138,6 +141,15 @@ class StuntGroupViewModel: BaseViewModelImpl {
         return max(0, remaining)
     }
     
+    /// Add a new stunt group with the specified positions
+    /// - Parameters:
+    ///   - flyer: Optional flyer athlete
+    ///   - spotter: Optional spotter athlete
+    ///   - mainBase: Optional main base athlete
+    ///   - sideBase: Optional side base athlete
+    ///   - frontSpot: Optional front spot athlete
+    ///   - groupName: Optional custom name (uses newStuntGroupName if nil)
+    /// - Throws: StuntGroupError if validation fails or no team is selected
     func addStuntGroup(
         flyer: Athlete? = nil,
         spotter: Athlete? = nil,
@@ -162,22 +174,8 @@ class StuntGroupViewModel: BaseViewModelImpl {
             stuntGroup.createdDate = Date()
             stuntGroup.team = context.object(with: team.objectID) as? Team
 
-            // Convert athletes to background context
-            if let flyer = flyer {
-                stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete
-            }
-            if let spotter = spotter {
-                stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete
-            }
-            if let mainBase = mainBase {
-                stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete
-            }
-            if let sideBase = sideBase {
-                stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete
-            }
-            if let frontSpot = frontSpot {
-                stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete
-            }
+            // Assign athletes to positions
+            self.setPositions(stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
 
             return stuntGroup
         }
@@ -185,10 +183,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
         // Update UI on main thread
         await MainActor.run {
             self.resetForm()
-            self.refreshData() // Refresh cached data
+            self.forceRefresh() // Force refresh to show new group
         }
     }
     
+    /// Delete a stunt group
+    /// - Parameter stuntGroup: The stunt group to delete
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async {
         await performCoreDataOperationAndSave(
             operation: { context in
@@ -197,11 +197,21 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 return ()
             },
             onSuccess: { _ in
-                self.refreshData() // Refresh cached data
+                self.forceRefresh() // Force refresh to remove deleted group
             }
         )
     }
     
+    /// Update a stunt group's name and athlete positions
+    /// - Parameters:
+    ///   - stuntGroup: The stunt group to update
+    ///   - name: New name for the group
+    ///   - flyer: New flyer athlete (nil to clear)
+    ///   - spotter: New spotter athlete (nil to clear)
+    ///   - mainBase: New main base athlete (nil to clear)
+    ///   - sideBase: New side base athlete (nil to clear)
+    ///   - frontSpot: New front spot athlete (nil to clear)
+    /// - Throws: StuntGroupError if the stunt group cannot be found
     // swiftlint:disable:next function_parameter_count
     func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws {
         _ = try await coreDataService.performInBackgroundAndSave { context in
@@ -210,19 +220,15 @@ class StuntGroupViewModel: BaseViewModelImpl {
             }
             stuntGroupInContext.name = name
             
-            // Convert athletes to background context
-            if let flyer { stuntGroupInContext.flyer = context.object(with: flyer.objectID) as? Athlete } else { stuntGroupInContext.flyer = nil }
-            if let spotter { stuntGroupInContext.spotter = context.object(with: spotter.objectID) as? Athlete } else { stuntGroupInContext.spotter = nil }
-            if let mainBase { stuntGroupInContext.mainBase = context.object(with: mainBase.objectID) as? Athlete } else { stuntGroupInContext.mainBase = nil }
-            if let sideBase { stuntGroupInContext.sideBase = context.object(with: sideBase.objectID) as? Athlete } else { stuntGroupInContext.sideBase = nil }
-            if let frontSpot { stuntGroupInContext.frontSpot = context.object(with: frontSpot.objectID) as? Athlete } else { stuntGroupInContext.frontSpot = nil }
+            // Use helper method to set positions
+            self.setPositions(stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
 
             return stuntGroupInContext
         }
         
         // Update UI on main thread
         await MainActor.run {
-            self.refreshData() // Refresh cached data
+            self.forceRefresh() // Force refresh to show updates
         }
     }
     
@@ -233,7 +239,11 @@ class StuntGroupViewModel: BaseViewModelImpl {
     
     // MARK: - Cached Data Access
     
-    func getStuntGroups(for team: Team) -> [StuntGroup] {
+    /// Get cached stunt groups for a team (may trigger load if needed)
+    /// - Parameter team: The team to get stunt groups for
+    /// - Returns: Array of cached stunt groups (may be empty if loading)
+    /// - Note: This method has side effects - it may trigger data loading
+    func getCachedStuntGroups(for team: Team) -> [StuntGroup] {
         // Use cached data if available and for the same team
         if lastTeamID == team.id && isDataLoaded {
             return stuntGroups
@@ -247,7 +257,11 @@ class StuntGroupViewModel: BaseViewModelImpl {
         return stuntGroups
     }
     
-    func getAthletes(for team: Team) -> [Athlete] {
+    /// Get cached athletes for a team (may trigger load if needed)
+    /// - Parameter team: The team to get athletes for
+    /// - Returns: Array of cached athletes (may be empty if loading)
+    /// - Note: This method has side effects - it may trigger data loading
+    func getCachedAthletes(for team: Team) -> [Athlete] {
         // Use cached data if available and for the same team
         if lastTeamID == team.id && isDataLoaded {
             return athletes
@@ -263,6 +277,15 @@ class StuntGroupViewModel: BaseViewModelImpl {
     
     // MARK: - Helper Methods
     
+    /// Set all position assignments for a stunt group
+    /// - Parameters:
+    ///   - stuntGroup: The stunt group to update
+    ///   - flyer: Flyer athlete (nil to clear)
+    ///   - spotter: Spotter athlete (nil to clear)
+    ///   - mainBase: Main base athlete (nil to clear)
+    ///   - sideBase: Side base athlete (nil to clear)
+    ///   - frontSpot: Front spot athlete (nil to clear)
+    ///   - context: The managed object context to use
     private func setPositions(
         _ stuntGroup: StuntGroup,
         flyer: Athlete?,
@@ -272,17 +295,50 @@ class StuntGroupViewModel: BaseViewModelImpl {
         frontSpot: Athlete?,
         in context: NSManagedObjectContext
     ) {
-        if let flyer { stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete } else { stuntGroup.flyer = nil }
-        if let spotter { stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete } else { stuntGroup.spotter = nil }
-        if let mainBase { stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete } else { stuntGroup.mainBase = nil }
-        if let sideBase { stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete } else { stuntGroup.sideBase = nil }
-        if let frontSpot { stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete } else { stuntGroup.frontSpot = nil }
+        if let flyer {
+            stuntGroup.flyer = context.object(with: flyer.objectID) as? Athlete
+        } else {
+            stuntGroup.flyer = nil
+        }
+        
+        if let spotter {
+            stuntGroup.spotter = context.object(with: spotter.objectID) as? Athlete
+        } else {
+            stuntGroup.spotter = nil
+        }
+        
+        if let mainBase {
+            stuntGroup.mainBase = context.object(with: mainBase.objectID) as? Athlete
+        } else {
+            stuntGroup.mainBase = nil
+        }
+        
+        if let sideBase {
+            stuntGroup.sideBase = context.object(with: sideBase.objectID) as? Athlete
+        } else {
+            stuntGroup.sideBase = nil
+        }
+        
+        if let frontSpot {
+            stuntGroup.frontSpot = context.object(with: frontSpot.objectID) as? Athlete
+        } else {
+            stuntGroup.frontSpot = nil
+        }
     }
-    
-    // Accessors moved to extension
     
     // MARK: - Dynamic Stunt Group Creation
     
+    /// Create a stunt group dynamically for a skill with automatic name generation
+    /// - Parameters:
+    ///   - skill: The skill to create the group for
+    ///   - team: The team the group belongs to
+    ///   - flyer: Optional flyer athlete
+    ///   - spotter: Optional spotter athlete
+    ///   - mainBase: Optional main base athlete
+    ///   - sideBase: Optional side base athlete
+    ///   - frontSpot: Optional front spot athlete
+    ///   - groupName: Optional custom name (auto-generated if nil)
+    ///   - context: The managed object context (unused, kept for API compatibility)
     // swiftlint:disable:next function_parameter_count
     func createDynamicStuntGroup(
         for skill: Skill,
@@ -307,7 +363,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 // Create new stunt group with generated name
                 let stuntGroup = StuntGroup(context: backgroundContext)
                 stuntGroup.id = UUID()
-                stuntGroup.name = groupName ?? self.generateStuntGroupName(for: skillInContext.name ?? "Stunt")
+                stuntGroup.name = groupName ?? StuntGroupNamingUtils.generateName(for: skillInContext.name ?? "Stunt")
                 stuntGroup.createdDate = Date()
                 stuntGroup.team = teamInContext
                 
@@ -328,18 +384,8 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 return stuntGroup
             },
             onSuccess: { (_: StuntGroup) in
-                self.refreshData()
+                self.forceRefresh()
             }
         )
     }
-    
-    private func generateStuntGroupName(for skillName: String) -> String {
-        return StuntGroupNamingUtils.generateName(for: skillName)
-    }
-    
-    // MARK: - Category Management
-    
-    // Category helpers moved to extension
-    
-    // MARK: - Form Management
 }

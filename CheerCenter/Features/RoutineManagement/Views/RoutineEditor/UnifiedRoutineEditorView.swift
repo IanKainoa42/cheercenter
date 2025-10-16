@@ -138,7 +138,7 @@ private extension UnifiedRoutineEditorView {
                     })
                     Divider()
                     Button("Assign Stunt Groups", action: {
-                        Task {
+                        Task { @MainActor in
                             await skillViewModel.assignStuntGroupsToRoutine(routine)
                         }
                     })

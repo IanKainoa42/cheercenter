@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillRowView: View {
     let skill: OfficialSkill

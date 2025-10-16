@@ -51,7 +51,7 @@ class AthleteSkillAssignmentService: ObservableObject {
                 }
                 
                 await MainActor.run {
-                    self.athleteSkillAssignments = assignments as! [UUID : [SkillAssignment]]
+                    self.athleteSkillAssignments = assignments as! [UUID: [SkillAssignment]]
                 }
             } catch {
                 print("Error loading athlete skill assignments: \(error)")
@@ -108,7 +108,7 @@ class AthleteSkillAssignmentService: ObservableObject {
     }
     
     func getAllCategories() -> [NSManagedObject] {
-        return CategoryService.shared.getAllCategories()
+        CategoryService.shared.getAllCategories()
     }
     
     func getWorkloadIntensity(for athlete: Athlete) -> Double {
@@ -124,64 +124,5 @@ class AthleteSkillAssignmentService: ObservableObject {
     ) async throws -> T {
         let context = PersistenceController.shared.container.viewContext
         return try operation(context)
-    }
-}
-
-// MARK: - Supporting Data Structures
-
-
-struct AthleteSkillStats {
-    let totalSkills: Int
-    let sections: [String]
-    let sequenceSkills: Int
-    
-    var hasSkills: Bool {
-        totalSkills > 0
-    }
-    
-    var sectionCount: Int {
-        sections.count
-    }
-    
-    static let empty = AthleteSkillStats(
-        totalSkills: 0,
-        sections: [],
-        sequenceSkills: 0
-    )
-}
-
-/// Quick stats summary for an athlete
-struct AthleteQuickStats {
-    let totalAttempts: Int
-    let hitRate: Double
-    let averageDeduction: Double
-    let recentForm: String
-    
-    var hitRatePercentage: String {
-        "\(Int(hitRate * 100))%"
-    }
-    
-    var formattedDeduction: String {
-        String(format: "%.2f", averageDeduction)
-    }
-    
-    static let empty = AthleteQuickStats(
-        totalAttempts: 0,
-        hitRate: 0.0,
-        averageDeduction: 0.0,
-        recentForm: "No Data"
-    )
-}
-
-/// Top skill performance data
-struct TopSkillPerformance: Identifiable {
-    let id = UUID()
-    let skillName: String
-    let attempts: Int
-    let hits: Int
-    let hitRate: Double
-    
-    var hitRatePercentage: String {
-        "\(Int(hitRate * 100))%"
     }
 }

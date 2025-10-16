@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 
 // MARK: - App Error Types
 enum CheerCenterError: LocalizedError, Equatable {
@@ -245,7 +245,7 @@ extension Task where Failure == Error {
         priority: TaskPriority? = nil,
         operation: @escaping () async throws -> T
     ) -> Task<T, Error> {
-        return Task<T, Error>(priority: priority) {
+        Task<T, Error>(priority: priority) {
             do {
                 return try await operation()
             } catch {

@@ -1,13 +1,13 @@
 import Foundation
-import SwiftUI
 import os.log
+import SwiftUI
 
 /// Performance tracking utility to monitor app performance improvements
 @MainActor
 class PerformanceTracker: ObservableObject {
     static let shared = PerformanceTracker()
     
-    @Published private(set) var performanceMetrics: PerformanceMetrics = PerformanceMetrics()
+    @Published private(set) var performanceMetrics = PerformanceMetrics()
     
     private let logger = Logger(subsystem: "CheerCenter", category: "Performance")
     private var operationStartTimes: [String: Date] = [:]
@@ -75,7 +75,7 @@ class PerformanceTracker: ObservableObject {
 /// Performance metrics data structure
 struct PerformanceMetrics {
     private var metrics: [PerformanceMetric] = []
-    private let maxMetrics = 1000 // Keep only recent metrics
+    private let maxMetrics = 1_000 // Keep only recent metrics
     
     var totalOperations: Int {
         metrics.count

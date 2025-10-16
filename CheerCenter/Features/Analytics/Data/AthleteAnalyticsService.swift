@@ -29,9 +29,6 @@ class AthleteAnalyticsService: ObservableObject {
     // MARK: - Component Calculators
     // These calculators are now in separate files for better organization and maintainability
 
-
-
-    
     /// Generate comprehensive performance profile for an athlete
     func generatePerformanceProfile(for athlete: Athlete) async -> AthletePerformanceProfile? {
         guard let team = athlete.team else { return nil }
@@ -101,23 +98,23 @@ class AthleteAnalyticsService: ObservableObject {
     // MARK: - Private Calculation Methods
     
     nonisolated private func calculateWorkload(for athlete: Athlete) -> AthleteWorkload {
-        return WorkloadCalculator.calculate(for: athlete)
+        WorkloadCalculator.calculate(for: athlete)
     }
     
     nonisolated private func calculatePerformanceStats(for athlete: Athlete) -> AthletePerformanceStats {
-        return PerformanceCalculator.calculate(for: athlete)
+        PerformanceCalculator.calculate(for: athlete)
     }
     
     nonisolated private func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown {
-        return SkillBreakdownCalculator.calculate(for: athlete)
+        SkillBreakdownCalculator.calculate(for: athlete)
     }
     
     nonisolated private func calculateTrendsData(for athlete: Athlete) -> AthleteTrendsData {
-        return TrendsCalculator.calculate(for: athlete)
+        TrendsCalculator.calculate(for: athlete)
     }
     
     nonisolated private func calculateCompetitiveMetrics(for athlete: Athlete, team: Team) -> AthleteCompetitiveMetrics {
-        return CompetitiveCalculator.calculate(for: athlete, team: team)
+        CompetitiveCalculator.calculate(for: athlete, team: team)
     }
     
     // MARK: - Helper Methods
@@ -150,26 +147,26 @@ class AthleteAnalyticsService: ObservableObject {
     }
     
     nonisolated static func isStuntSkill(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isStuntSkill(skillName)
+        OfficialSkillsData.shared.isStuntSkill(skillName)
     }
     
     nonisolated static func isTumblingSkill(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isTumblingSkill(skillName)
+        OfficialSkillsData.shared.isTumblingSkill(skillName)
     }
     
     nonisolated static func isRunningTumbling(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isRunningTumblingSkill(skillName)
+        OfficialSkillsData.shared.isRunningTumblingSkill(skillName)
     }
     
     nonisolated static func isJumpSkill(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isJumpSkill(skillName)
+        OfficialSkillsData.shared.isJumpSkill(skillName)
     }
     
     nonisolated static func isTossSkill(_ skillName: String) -> Bool {
-        return OfficialSkillsData.shared.isTossSkill(skillName)
+        OfficialSkillsData.shared.isTossSkill(skillName)
     }
     
     nonisolated static func isPyramidSkill(_ sectionName: String) -> Bool {
-        return sectionName.lowercased().contains("pyramid")
+        sectionName.lowercased().contains("pyramid")
     }
 }

@@ -5,19 +5,19 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 /// ViewModel for AthleteAnalyticsRowView to handle heavy computations off the main thread
 @MainActor
 class AthleteAnalyticsRowViewModel: ObservableObject {
-    @Published var quickStats: AthleteQuickStats = AthleteQuickStats.empty
+    @Published var quickStats = AthleteQuickStats.empty
     @Published var primaryRole: String = "Unknown"
     @Published var workloadIntensity: Double = 0.0
     @Published var topSkills: [TopSkillPerformance] = []
     @Published var improvementSkills: [TopSkillPerformance] = []
-    @Published var skillStats: AthleteSkillStats = AthleteSkillStats.empty
+    @Published var skillStats = AthleteSkillStats.empty
     @Published var skillAssignments: [SkillAssignment] = []
     @Published var isLoading: Bool = false
     
@@ -39,45 +39,58 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
         
         calculationTask = Task {
             // Perform heavy computations in background
-            let calculatedQuickStats = await Task.detached { @MainActor in
-                self.athleteViewModel.getPerformanceSummary(for: self.athlete)
+            // Note: Since Athlete is not Sendable, we need to perform these operations on the main actor
+            // but we can still use async let for parallel execution
+            async let calculatedQuickStats = Task { @MainActor in
+                athleteViewModel.analyticsService.getPerformanceSummary(for: athlete)
             }.value
             
-            let calculatedPrimaryRole = await Task.detached { @MainActor in
-                self.athleteViewModel.getPrimaryRole(for: self.athlete)
+            async let calculatedPrimaryRole = Task { @MainActor in
+                athleteViewModel.getPrimaryRole(for: athlete)
             }.value
             
-            let calculatedWorkloadIntensity = await Task.detached { @MainActor in
-                self.athleteViewModel.getWorkloadIntensity(for: self.athlete)
+            async let calculatedWorkloadIntensity = Task { @MainActor in
+                athleteViewModel.skillAssignmentService.getWorkloadIntensity(for: athlete)
             }.value
             
-            let calculatedTopSkills = await Task.detached { @MainActor in
-                self.athleteViewModel.getTopPerformingSkills(for: self.athlete, limit: 3)
+            async let calculatedTopSkills = Task { @MainActor in
+                athleteViewModel.analyticsService.getTopPerformingSkills(for: athlete, limit: 3)
             }.value
             
-            let calculatedImprovementSkills = await Task.detached { @MainActor in
-                self.athleteViewModel.getSkillsNeedingImprovement(for: self.athlete, limit: 2)
+            async let calculatedImprovementSkills = Task { @MainActor in
+                athleteViewModel.analyticsService.getSkillsNeedingImprovement(for: athlete, limit: 2)
             }.value
             
-            let calculatedSkillStats = await Task.detached { @MainActor in
-                self.athleteViewModel.getSkillAssignmentStats(for: self.athlete)
+            async let calculatedSkillStats = Task { @MainActor in
+                athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
             }.value
             
-            let calculatedSkillAssignments = await Task.detached { @MainActor in
-                self.athleteViewModel.getSkillAssignments(for: self.athlete)
+            async let calculatedSkillAssignments = Task { @MainActor in
+                athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
             }.value
             
             // Check if task was cancelled before updating UI
             guard !Task.isCancelled else { return }
             
             // Update published properties on main actor
-            self.quickStats = calculatedQuickStats
-            self.primaryRole = calculatedPrimaryRole
-            self.workloadIntensity = calculatedWorkloadIntensity
-            self.topSkills = calculatedTopSkills
-            self.improvementSkills = calculatedImprovementSkills
-            self.skillStats = calculatedSkillStats
-            self.skillAssignments = calculatedSkillAssignments
+            (
+                self.quickStats,
+                self.primaryRole,
+                self.workloadIntensity,
+                self.topSkills,
+                self.improvementSkills,
+                self.skillStats,
+                self.skillAssignments
+            ) = await (
+                calculatedQuickStats,
+                calculatedPrimaryRole,
+                calculatedWorkloadIntensity,
+                calculatedTopSkills,
+                calculatedImprovementSkills,
+                calculatedSkillStats,
+                calculatedSkillAssignments
+            )
+            
             self.isLoading = false
         }
     }

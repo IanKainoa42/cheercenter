@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Unified service to manage team selection, context validation, and data loading
@@ -16,7 +16,7 @@ class TeamManager: ObservableObject {
     // MARK: - Computed Properties
     /// Derives team context validity from selectedTeam != nil
     var isTeamContextValid: Bool {
-        return selectedTeam != nil
+        selectedTeam != nil
     }
     
     // MARK: - Private Properties
@@ -66,14 +66,13 @@ class TeamManager: ObservableObject {
     
     /// Get the current team context (backward compatibility)
     var team: Team? {
-        return selectedTeam
+        selectedTeam
     }
     
     /// Get the current team (alias for selectedTeam)
     var currentTeam: Team? {
-        return selectedTeam
+        selectedTeam
     }
-    
     
     /// Ensure all data operations are scoped to the current team
     func ensureTeamScopedOperation<T>(_ operation: @escaping (Team) -> T) -> T? {
@@ -86,7 +85,7 @@ class TeamManager: ObservableObject {
     
     /// Get team-filtered athletes for the current team
     func getTeamAthletes() -> FetchRequest<Athlete> {
-        return CoreDataRequestBuilder.createAthleteFetchRequest(for: selectedTeam)
+        CoreDataRequestBuilder.createAthleteFetchRequest(for: selectedTeam)
     }
     
     /// Validate that athletes belong to the current team

@@ -1,10 +1,11 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct EditSkillView: View {
     let skill: Skill
     let onDismiss: (() -> Void)?
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var environmentDismiss
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -44,15 +45,15 @@ struct EditSkillView: View {
         }
         .sheet(isPresented: $showingAssignment) {
             if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-                // Show stunt group assignment
-                DynamicStuntPositionView(skill: skill)
-                    .environmentObject(skillViewModel)
-                    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: [], onSave: { _ in
+                    // handle save for new/edited group
+                }, onCancel: { environmentDismiss() })
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
             } else {
-                // Show individual athlete assignment
                 SkillAssignmentView(skill: skill)
-                    .environmentObject(skillViewModel)
-                    .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
             }
         }
         .confirmationDialog("Move Skill", isPresented: $showingMoveMenu) {
@@ -293,7 +294,7 @@ struct EditSkillView: View {
     }
     
     private func deleteSkill() {
-        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService)
+        skillViewModel.deleteSkill(skill, context: PersistenceController.shared.container.viewContext)
         if let onDismiss = onDismiss {
             onDismiss()
         } else {
@@ -322,8 +323,12 @@ struct EditSkillView: View {
         let duplicateName = "\(skill.name ?? "Skill") (Copy)"
         
         if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+            guard let routine = skill.routine else {
+                print("Error: Cannot duplicate skill - routine is nil")
+                return
+            }
             _ = skillService.addSkill(
-                to: skill.routine!,
+                to: routine,
                 name: duplicateName,
                 difficulty: skill.difficulty ?? "Level Appropriate",
                 sectionName: skill.sectionName ?? "Section 1",
@@ -333,8 +338,12 @@ struct EditSkillView: View {
                 categoryName: nil
             )
         } else {
+            guard let routine = skill.routine else {
+                print("Error: Cannot duplicate skill - routine is nil")
+                return
+            }
             _ = skillService.addSkill(
-                to: skill.routine!,
+                to: routine,
                 name: duplicateName,
                 difficulty: skill.difficulty ?? "Level Appropriate",
                 sectionName: skill.sectionName ?? "Section 1",
@@ -359,6 +368,10 @@ struct EditSkillView: View {
     skill.difficulty = "Level Appropriate"
     skill.sectionOrder = 1
     
+    let skillViewModel = SkillViewModel()
+    let stuntGroupViewModel = StuntGroupViewModel()
+    
     return EditSkillView(skill: skill, onDismiss: nil)
-        .environmentObject(AppStateManager.shared.skillViewModel)
+        .environmentObject(skillViewModel)
+        .environmentObject(stuntGroupViewModel)
 }

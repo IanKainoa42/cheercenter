@@ -27,6 +27,12 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
         <string>UIInterfaceOrientationPortraitUpsideDown</string>
     </array>
+    <key>NSCameraUsageDescription</key>
+    <string>This app requires access to your camera to record and analyze athlete skills. Your videos are processed on-device and are not shared without your consent.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>This app requires access to your photo library to import videos of routines for analysis. Your media is processed on-device and is not shared without your consent.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>This app requires access to your microphone to capture audio while recording skills. Audio is used for analysis and is not shared without your consent.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

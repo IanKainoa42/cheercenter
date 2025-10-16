@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AddPracticeSessionView: View {
     let team: Team
@@ -31,8 +31,8 @@ struct AddPracticeSessionView: View {
     private var teamAthletes: [Athlete] {
         let athletes = Array(team.athletes as? Set<Athlete> ?? [])
         return athletes.sorted { lhs, rhs in
-            let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name } ?? nil) ?? ""
-            let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name } ?? nil) ?? ""
+            let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name }) ?? ""
+            let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name }) ?? ""
             return lhsName < rhsName
         }
     }
@@ -141,7 +141,6 @@ struct AddPracticeSessionView: View {
     private func removeMistake(_ mistake: MistakeReport) {
         reportedMistakes.removeAll { $0.id == mistake.id }
     }
-    
     
     private func saveSession() {
         guard routine != nil else { return }
@@ -258,7 +257,6 @@ struct AddPracticeSessionView: View {
 
         return Array(merged.values)
     }
-    
 }
 
 #Preview {

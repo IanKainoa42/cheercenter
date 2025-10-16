@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillsListView: View {
     let currentTeamLevel: Int

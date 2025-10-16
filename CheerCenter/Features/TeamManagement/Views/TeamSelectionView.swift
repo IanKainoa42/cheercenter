@@ -10,12 +10,28 @@ import Foundation
 import SwiftUI
 
 struct TeamSelectionView: View {
-    @EnvironmentObject var appState: AppStateManager
+    let onTeamSelected: (Team) -> Void
     @StateObject private var teamDataService = TeamDataService()
     @State private var showingSheet = false
     @State private var sheetType: SheetType = .addTeam
     @State private var teamToDelete: Team?
     @State private var showingDeleteConfirmation = false
+    
+    init(onTeamSelected: @escaping (Team) -> Void) {
+        self.onTeamSelected = onTeamSelected
+        
+        // Guard against FetchRequest initialization during tests
+        guard !kIsRunningTests else {
+            // Create an empty fetch request that will never execute
+            self._teams = FetchRequest(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+            return
+        }
+        
+        self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
+    }
     
     private enum SheetType {
         case addTeam
@@ -32,10 +48,12 @@ struct TeamSelectionView: View {
                 sortDescriptors: [],
                 predicate: NSPredicate(value: false)
             )
+            self.onTeamSelected = { _ in }
             return
         }
         
         self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
+        self.onTeamSelected = { _ in }
     }
     
     var body: some View {
@@ -94,7 +112,7 @@ struct TeamSelectionView: View {
             List {
                 ForEach(teams, id: \.id) { team in
                     TeamSelectionRowView(team: team) {
-                        appState.switchTeam(team)
+                        onTeamSelected(team)
                     }
                     .listRowSeparator(.hidden)
                     .contextMenu {
@@ -166,6 +184,8 @@ private struct TeamSelectionRowView: View {
 }
 
 #Preview {
-    TeamSelectionView()
+    TeamSelectionView(onTeamSelected: { team in
+        print("Selected team: \(team.name ?? "Unknown")")
+    })
         .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }

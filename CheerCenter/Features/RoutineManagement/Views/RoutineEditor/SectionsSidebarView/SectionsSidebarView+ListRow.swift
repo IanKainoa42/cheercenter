@@ -5,8 +5,8 @@
 //  Extracted row view for SectionsSidebarView
 //
 
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SectionRowView: View {
     let sectionNumber: Int16
@@ -65,7 +65,7 @@ struct SectionRowView: View {
                         Label("\(assignedSkillsCount)", systemImage: "person.fill")
                             .font(.caption)
                             .foregroundColor(
-                                assignedSkillsCount == skills.count && skills.count > 0
+                                assignedSkillsCount == skills.count && !skills.isEmpty
                                     ? (isSelected ? .green : .green)
                                     : (isSelected ? .orange : .orange)
                             )
@@ -129,7 +129,6 @@ struct SectionRowView_Previews: PreviewProvider {
             onTap: {},
             onDelete: {}
         )
-        .environmentObject(AppStateManager.shared.skillViewModel)
         .previewLayout(.sizeThatFits)
         .padding()
     }

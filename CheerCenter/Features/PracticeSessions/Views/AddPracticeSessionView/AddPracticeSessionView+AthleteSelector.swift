@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AthleteSelector: View {
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
@@ -57,4 +57,3 @@ func getStuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
 }
 
 // Preview removed due to iOS version compatibility
-

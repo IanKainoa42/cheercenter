@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 /// Enhanced athlete row view with comprehensive analytics integration
 struct AthleteAnalyticsRowView: View {
@@ -398,7 +398,6 @@ struct AthleteAnalyticsRowView: View {
         default: return "star.fill"
         }
     }
-    
     
     private var groupedSkills: [SkillSection] {
         let grouped = Dictionary(grouping: rowViewModel.skillAssignments) { $0.sectionName }

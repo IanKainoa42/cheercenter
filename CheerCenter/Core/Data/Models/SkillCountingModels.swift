@@ -15,11 +15,11 @@ struct CategorySkillCount: Identifiable {
     
     /// Total skill instance count across all difficulty levels
     var total: Int {
-        return levelAppropriate + advanced + elite
+        levelAppropriate + advanced + elite
     }
     
     /// Check if category has any skill instances
     var hasSkills: Bool {
-        return total > 0
+        total > 0
     }
 }

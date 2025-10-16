@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillSelectionView: View {
     let currentTeamLevel: Int
@@ -50,4 +50,3 @@ struct SkillSelectionView: View {
         .background(Color.clear)
     }
 }
-

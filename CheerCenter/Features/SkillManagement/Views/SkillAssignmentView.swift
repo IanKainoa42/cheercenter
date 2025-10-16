@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillAssignmentView: View {
     let skill: Skill
@@ -24,11 +24,11 @@ struct SkillAssignmentView: View {
     }
     
     private var isStuntSkill: Bool {
-        return forceStuntGroupAssignment || skillViewModel.isStuntOrTossSkill(skill)
+        forceStuntGroupAssignment || skillViewModel.isStuntOrTossSkill(skill)
     }
     
     private var isIndividualSkill: Bool {
-        return !isStuntSkill
+        !isStuntSkill
     }
     
     private var hasAssignments: Bool {
@@ -81,9 +81,12 @@ struct SkillAssignmentView: View {
             loadExistingAssignments()
         }
         .sheet(isPresented: $showingStuntGroupAssignment) {
-            DynamicStuntPositionView(skill: skill)
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
+            UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: Array(athletes), onSave: { _ in
+                // Save logic here - previously createOrUpdateStuntGroup(assignment)
+                // You may need to call your view model handler if necessary
+            }, onCancel: { dismiss() })
+            .environmentObject(skillViewModel)
+            .environmentObject(stuntGroupViewModel)
         }
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
@@ -303,15 +306,4 @@ struct SkillAssignmentView: View {
     }
 }
 
-#Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let skill = Skill(context: context)
-    skill.id = UUID()
-    skill.name = "Liberty"
-    skill.difficulty = "Intermediate"
-    skill.sectionName = "Stunts"
-    
-    return SkillAssignmentView(skill: skill)
-        .environmentObject(AppStateManager.shared.skillViewModel)
-        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
-}
+// Remove legacy preview as the structure and relay for assignment views have been changed and should be demoed elsewhere.

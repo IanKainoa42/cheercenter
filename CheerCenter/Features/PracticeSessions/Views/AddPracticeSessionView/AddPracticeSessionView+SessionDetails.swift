@@ -23,4 +23,3 @@ struct AddPracticeSessionViewSessionDetails: View {
 }
 
 // Preview removed due to iOS version compatibility
-

@@ -54,21 +54,21 @@ struct ValidationUtils {
     /// - Parameter athlete: The athlete to validate
     /// - Returns: True if athlete is valid and safe to use
     static func isValidAthlete(_ athlete: Athlete) -> Bool {
-        return CoreDataSafetyUtils.isValidObject(athlete)
+        CoreDataSafetyUtils.isValidObject(athlete)
     }
     
     /// Validates that a skill object is safe to use
     /// - Parameter skill: The skill to validate
     /// - Returns: True if skill is valid and safe to use
     static func isValidSkill(_ skill: Skill) -> Bool {
-        return CoreDataSafetyUtils.isValidObject(skill)
+        CoreDataSafetyUtils.isValidObject(skill)
     }
     
     /// Validates that a stunt group object is safe to use
     /// - Parameter group: The stunt group to validate
     /// - Returns: True if group is valid and safe to use
     static func isValidStuntGroup(_ group: StuntGroup) -> Bool {
-        return CoreDataSafetyUtils.isValidObject(group)
+        CoreDataSafetyUtils.isValidObject(group)
     }
     
     /// Validates that an athlete has required properties

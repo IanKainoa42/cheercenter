@@ -5,15 +5,14 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
 
 /// Calculator for performance trends and historical analysis
 struct TrendsCalculator {
-    
     /// Calculate comprehensive trend analysis for an athlete
     /// - Parameter athlete: The athlete to analyze
     /// - Returns: Detailed trends data including performance over time and improvement patterns

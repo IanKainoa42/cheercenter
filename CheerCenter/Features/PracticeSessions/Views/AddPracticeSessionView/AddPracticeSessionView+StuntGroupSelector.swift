@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct StuntGroupSelector: View {
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
@@ -42,4 +42,3 @@ struct StuntGroupSelector: View {
 }
 
 // Preview removed due to iOS version compatibility
-

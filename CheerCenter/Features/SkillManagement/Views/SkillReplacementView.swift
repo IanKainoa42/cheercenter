@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillReplacementView: View {
     let skill: Skill
@@ -84,7 +84,7 @@ struct SkillReplacementView: View {
     }
     
     private func deleteSkill() {
-        skillViewModel.deleteSkill(skill, context: skillViewModel.coreDataService)
+        skillViewModel.deleteSkill(skill, context: PersistenceController.shared.container.viewContext)
         dismiss()
     }
     
@@ -178,13 +178,23 @@ struct SkillReplacementView: View {
     }
 }
 
-#Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let skill = Skill(context: context)
-    skill.id = UUID()
-    skill.name = "Back Handspring"
-    skill.difficulty = "Level Appropriate"
-    
-    return SkillReplacementView(skill: skill)
-        .environmentObject(AppStateManager.shared.skillViewModel)
-}
+// NOTE: Preview is commented out because required model types (Skill, OfficialSkill, AppStateManager, etc.) are not reliably available in isolation.
+// TODO: Re-enable preview after adding test fixture generation and test CoreData models for skill.
+/*
+#if DEBUG
+import CoreData
+import Foundation
+
+// Only run this SwiftUI preview if model types are available (uncomment and adapt the below if errors persist).
+// #Preview {
+//     let context = PersistenceController.shared.container.viewContext
+//     // Construct a viable Skill instance...
+//     let skill = Skill(context: context)
+//     skill.id = UUID()
+//     skill.name = "Back Handspring"
+//     skill.difficulty = "Level Appropriate"
+//     return SkillReplacementView(skill: skill)
+//         .environmentObject(SkillViewModel())
+// }
+#endif
+*/

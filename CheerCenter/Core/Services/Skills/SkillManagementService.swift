@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Statistics for a routine section
@@ -10,7 +10,7 @@ struct SectionStats {
     let sectionOrder: Int16
     
     var isComplete: Bool {
-        return assignedSkills == skillCount && skillCount > 0
+        assignedSkills == skillCount && skillCount > 0
     }
     
     var assignmentPercentage: Double {
@@ -104,8 +104,8 @@ class SkillManagementService: BaseCoreDataService {
         do {
             for (index, sectionName) in newOrder.enumerated() {
                 let sectionSkills = skills.filter { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
-        }
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == sectionName
+                }
                 for skill in sectionSkills {
                     try updateEntity(skill) { skill in
                         skill.sectionOrder = Int16(index)
@@ -122,14 +122,14 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return [] }
         
         let sectionNames = skills.compactMap { skill in
-            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil
+            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }
         }
         return Array(Set(sectionNames)).sorted { first, second in
             let order1 = skills.first { skill in
-                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == first
+                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == first
             }?.sectionOrder ?? 0
             let order2 = skills.first { skill in
-                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == second
+                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == second
             }?.sectionOrder ?? 0
             return order1 < order2
         }
@@ -141,11 +141,11 @@ class SkillManagementService: BaseCoreDataService {
         
         return skills
             .filter { skill in
-                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == sectionName
             }
             .sorted { lhs, rhs in
-                let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name } ?? nil) ?? ""
-                let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name } ?? nil) ?? ""
+                let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name }) ?? ""
+                let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name }) ?? ""
                 return (lhs.sectionOrder, lhsName) < (rhs.sectionOrder, rhsName)
             }
     }
@@ -162,7 +162,7 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return }
         
         let sectionSkills = skills.filter { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == oldName
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == oldName
         }
         
         do {
@@ -183,7 +183,7 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return [:] }
         
         let groupedSkills = Dictionary(grouping: skills) { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) ?? "Unassigned"
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) ?? "Unassigned"
         }
         
         var stats: [String: SectionStats] = [:]
@@ -208,7 +208,7 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return true }
         
         let existingNames = skills.compactMap { skill in
-            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil
+            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }
         }
         return !existingNames.contains(name)
     }
@@ -226,7 +226,7 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return }
         
         let sectionSkills = skills.filter { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == sectionName
         }
         
         do {
@@ -243,7 +243,7 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return 0 }
         
         let sectionSkills = skills.filter { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName } ?? nil) == sectionName
+            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == sectionName
         }
         let maxOrder = sectionSkills.map { $0.sectionOrder }.max() ?? -1
         return maxOrder + 1
@@ -294,7 +294,7 @@ class SkillManagementService: BaseCoreDataService {
     /// Check if a skill is a stunt or toss skill that requires a stunt group
     private func isStuntOrTossSkill(_ skillName: String) -> Bool {
         // Use the official skills data service for accurate classification
-        return OfficialSkillsData.shared.isStuntSkill(skillName) || 
+        OfficialSkillsData.shared.isStuntSkill(skillName) || 
                OfficialSkillsData.shared.isTossSkill(skillName)
     }
     
@@ -306,7 +306,7 @@ class SkillManagementService: BaseCoreDataService {
         }
         
         // Check if skill already has a stunt group assigned
-        if let existingGroups = skill.stuntGroups, existingGroups.count > 0 {
+        if let existingGroups = skill.stuntGroups, !existingGroups.isEmpty {
             print("✅ Skill '\(skill.name ?? "Unknown")' already has stunt group assigned")
             return // Already has a stunt group
         }
@@ -331,7 +331,7 @@ class SkillManagementService: BaseCoreDataService {
         
         // Look for a group that doesn't have any skills assigned yet
         for group in teamGroups {
-            if let groupSkills = group.skills, groupSkills.count == 0 {
+            if let groupSkills = group.skills, groupSkills.isEmpty {
                 return group
             }
         }
@@ -362,7 +362,7 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Generate a name for a stunt group based on the skill
     private func generateStuntGroupName(for skill: Skill) -> String {
-        return StuntGroupNamingUtils.generateName(for: skill)
+        StuntGroupNamingUtils.generateName(for: skill)
     }
     
     /// Assign stunt groups to all existing stunt/toss skills in a routine that don't have them

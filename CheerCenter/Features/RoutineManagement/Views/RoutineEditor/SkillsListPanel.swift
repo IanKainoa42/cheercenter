@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 /// Middle panel showing skills for selected section with multi-select and drag-to-move functionality
 struct SkillsListPanel: View {
@@ -50,7 +50,7 @@ struct SkillsListPanel: View {
                 skillsListView
             }
         }
-        .navigationTitle(selectedSection != nil ? "Section \(selectedSection!)" : "Skills")
+        .navigationTitle(selectedSection != nil ? "Section \(selectedSection ?? "")" : "Skills")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Primary actions - always visible
@@ -133,7 +133,7 @@ struct SkillsListPanel: View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(selectedSection != nil ? "Section \(selectedSection!)" : "All Skills")
+                    Text(selectedSection != nil ? "Section \(selectedSection ?? "")" : "All Skills")
                         .font(.headline)
                         .fontWeight(.semibold)
                     
@@ -265,4 +265,3 @@ struct SkillsListPanel: View {
         // This is a simplified implementation
     }
 }
-

@@ -13,7 +13,7 @@ import SwiftUI
 @MainActor
 class LightweightGestureManager: ObservableObject {
     @Published var isProcessing = false
-    private var lastGestureTime: Date = Date.distantPast
+    private var lastGestureTime = Date.distantPast
     private let minimumInterval = 0.1 // 100ms minimum between gestures
     
     /// Execute a gesture operation with lightweight processing

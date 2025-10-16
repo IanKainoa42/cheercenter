@@ -5,12 +5,11 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 /// Shared utilities for stunt group naming and generation
 struct StuntGroupNamingUtils {
-    
     /// Generate a name for a stunt group based on the skill
     static func generateName(for skill: Skill) -> String {
         let skillName = skill.name ?? "Stunt"

@@ -5,15 +5,14 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
 
 /// Calculator for comprehensive performance statistics and metrics
 struct PerformanceCalculator {
-    
     // MARK: - Private Supporting Types
     
     private struct SkillCounts {

@@ -5,15 +5,14 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
 
 /// Calculator for determining athlete workload across different skill categories
 struct WorkloadCalculator {
-    
     /// Calculate comprehensive workload analysis for an athlete
     /// - Parameter athlete: The athlete to analyze
     /// - Returns: Detailed workload breakdown including skill counts and assignments

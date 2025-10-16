@@ -1,65 +1,68 @@
-import Foundation
 import CoreData
+import Foundation
 
-// MARK: - Skill Type Service
-
-/// Service responsible for determining skill types and managing skill quantity logic.
-/// 
-/// This service analyzes skills to determine their appropriate quantity type (individual or group)
-/// and provides methods to calculate current quantities based on those types. It integrates with the
-/// OfficialSkillsData service to classify skills according to official cheerleading skill categories.
-///
-/// Usage:
-/// ```swift
-/// let skillType = SkillTypeService.shared.determineSkillType(for: skill)
-/// let quantity = SkillTypeService.shared.calculateCurrentQuantity(for: skill)
-/// let label = skillType.quantityLabel // Uses extension from SharedTypes
-/// ```
+/// Service for classifying skill types
 class SkillTypeService {
     static let shared = SkillTypeService()
     
-    // MARK: - Constants
-    
-    // MARK: - Initialization
-    
     private init() {}
     
-    // MARK: - Skill Type Determination
+    /// Check if a skill is a stunt skill
+    func isStunt(_ skillName: String) -> Bool {
+        let upperName = skillName.uppercased()
+        return upperName.contains("STUNT") || upperName.contains("LIB") || 
+               upperName.contains("EXTENSION") || upperName.contains("PREP")
+    }
     
-    /// Determines the skill quantity type for a given skill
-    /// - Parameter skill: The skill to analyze
-    /// - Returns: The appropriate SkillQuantityType
-    func determineSkillType(for skill: Skill) -> SkillQuantityType {
-        // First validate skill name
-        guard let skillName = skill.name, !skillName.isEmpty else {
-            return .individual
-        }
+    /// Check if a skill is a toss skill
+    func isToss(_ skillName: String) -> Bool {
+        let upperName = skillName.uppercased()
+        return upperName.contains("TOSS") || upperName.contains("BASKET")
+    }
+    
+    /// Check if a skill is a tumbling skill
+    func isTumbling(_ skillName: String) -> Bool {
+        let upperName = skillName.uppercased()
+        return upperName.contains("BHS") || upperName.contains("BACK") ||
+               upperName.contains("HANDSPRING") || upperName.contains("TUCK") ||
+               upperName.contains("LAYOUT") || upperName.contains("FULL") ||
+               upperName.contains("ROUND OFF") || upperName.contains("CARTWHEEL")
+    }
+    
+    /// Check if a skill is a jump skill
+    func isJump(_ skillName: String) -> Bool {
+        let upperName = skillName.uppercased()
+        return upperName.contains("JUMP") || upperName.contains("TOE TOUCH") ||
+               upperName.contains("PIKE") || upperName.contains("HURDLER")
+    }
+    
+    /// Determine the type of skill (stunt, toss, tumbling, jump, or other)
+    func determineSkillType(for skill: NSManagedObject) -> SkillQuantityType {
+        guard let skillName = skill.value(forKey: "name") as? String else { return .individual }
         
-        // Use official skill classification methods
-        if OfficialSkillsData.shared.isStuntSkill(skillName) || 
-           OfficialSkillsData.shared.isTossSkill(skillName) {
+        if isStunt(skillName) || isToss(skillName) {
             return .group
-        } else if OfficialSkillsData.shared.isTumblingSkill(skillName) || 
-                  OfficialSkillsData.shared.isJumpSkill(skillName) {
-            return .individual
         } else {
-            return .individual // Default to individual
+            return .individual
         }
     }
     
-    // MARK: - Quantity Calculation
-    
-    /// Calculates the current quantity for a skill based on its type
-    /// - Parameter skill: The skill to analyze
-    /// - Returns: The current quantity count
-    func calculateCurrentQuantity(for skill: Skill) -> Int {
-        let skillType = determineSkillType(for: skill)
+    /// Calculate the current quantity (number of athletes or stunt groups assigned) for a skill
+    func calculateCurrentQuantity(for skill: NSManagedObject) -> Int {
+        guard let skillName = skill.value(forKey: "name") as? String else { return 0 }
         
-        switch skillType {
-        case .individual:
-            return skill.athletes?.count ?? 0
-        case .group:
-            return skill.stuntGroups?.count ?? 0
+        if isStunt(skillName) || isToss(skillName) {
+            // For stunt/toss skills, count stunt groups
+            if let stuntGroups = skill.value(forKey: "stuntGroups") as? NSSet {
+                return stuntGroups.count
+            }
+        } else {
+            // For individual skills, count athletes
+            if let athletes = skill.value(forKey: "athletes") as? NSSet {
+                return athletes.count
+            }
         }
+        
+        return 0
     }
 }

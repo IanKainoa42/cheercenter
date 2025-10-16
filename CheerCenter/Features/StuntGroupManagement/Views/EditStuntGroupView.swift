@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct EditStuntGroupView: View {
     let stuntGroup: StuntGroup
@@ -41,8 +41,6 @@ struct EditStuntGroupView: View {
             predicate: NSPredicate(format: "team == %@", team)
         )
     }
-    
-    
     
     // MARK: - Validation Methods
     
@@ -100,7 +98,6 @@ struct EditStuntGroupView: View {
         )
     }
     
-    
     // MARK: - Safety Net Methods
     
     /// Validates that all stored NSManagedObjectIDs still reference valid objects
@@ -150,7 +147,6 @@ struct EditStuntGroupView: View {
         
         return athletes.first { CoreDataSafetyUtils.safeGetObjectID($0) == id }
     }
-    
     
     // MARK: - Helper Methods
     
@@ -244,7 +240,7 @@ struct EditStuntGroupView: View {
                 .padding()
                 
                 Spacer()
-            }
+        }
         .padding()
         .navigationTitle(NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group"))
         .navigationBarTitleDisplayMode(.inline)
@@ -332,5 +328,5 @@ struct EditStuntGroupView: View {
     stuntGroup.team = team
     
     return EditStuntGroupView(stuntGroup: stuntGroup, team: team)
-        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+        .environmentObject(StuntGroupViewModel())
 }

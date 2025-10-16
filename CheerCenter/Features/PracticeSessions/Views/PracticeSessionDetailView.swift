@@ -13,6 +13,8 @@ struct PracticeSessionDetailView: View {
     
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
@@ -96,7 +98,6 @@ struct PracticeSessionDetailView: View {
             return [] 
         }
         
-
         let sorted = rawSkills.sorted { lhs, rhs in
             if lhs.sectionOrder != rhs.sectionOrder {
                 return lhs.sectionOrder < rhs.sectionOrder
@@ -203,8 +204,8 @@ struct PracticeSessionDetailView: View {
             .sheet(isPresented: $showingAssignmentSheet) {
                 if let skill = selectedSkillForAssignment {
                     SkillAssignmentView(skill: skill)
-                        .environmentObject(AppStateManager.shared.skillViewModel)
-                        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                        .environmentObject(skillViewModel)
+                        .environmentObject(stuntGroupViewModel)
                 } else {
                     Text("No skill selected")
                         .padding()

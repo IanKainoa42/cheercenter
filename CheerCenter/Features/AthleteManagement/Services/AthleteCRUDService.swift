@@ -70,7 +70,7 @@ class AthleteCRUDService: ObservableObject {
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
         // Use background context pool for thread safety
-        return try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
+        try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
     }
 }
 

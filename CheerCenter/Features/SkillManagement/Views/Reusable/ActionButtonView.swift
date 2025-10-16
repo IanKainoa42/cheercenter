@@ -125,19 +125,4 @@ struct DestructiveButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: - Preview
-
-#Preview {
-    VStack(spacing: 16) {
-        ActionButtonView(title: "Primary Action", action: {})
-        
-        ActionButtonView(title: "Secondary Action", action: {}, style: .secondary)
-        
-        ActionButtonView(title: "Destructive Action", action: {}, style: .destructive)
-        
-        ActionButtonView(title: "Loading Action", action: {}, isLoading: true)
-        
-        ActionButtonView(title: "Disabled Action", action: {}, isDisabled: true)
-    }
-    .padding()
-}
+// Removed Preview section to avoid no-op actions and dead UI skeleton.

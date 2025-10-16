@@ -233,7 +233,6 @@ extension AsyncCoreDataServiceProtocol {
 
 // MARK: - Async Batch Operations
 extension AsyncCoreDataServiceProtocol {
-    
     /// Insert multiple managed objects asynchronously
     /// - Parameters:
     ///   - type: The type of managed objects to create
@@ -306,7 +305,6 @@ extension AsyncCoreDataServiceProtocol {
 
 // MARK: - Async Relationship Operations
 extension AsyncCoreDataServiceProtocol {
-    
     /// Add an object to a relationship asynchronously
     /// - Parameters:
     ///   - object: The source object

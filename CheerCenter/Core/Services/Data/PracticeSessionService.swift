@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 
 /// Concrete implementation of PracticeSessionServiceProtocol
 /// Provides practice session management functionality with proper error handling and Core Data integration
@@ -28,7 +28,7 @@ final class PracticeSessionService: PracticeSessionServiceProtocol {
     // MARK: - PracticeSessionServiceProtocol Implementation
     
     func createPracticeSession(for team: Team, date: Date) throws -> PracticeSession {
-        return try createPracticeSession(for: team, date: date, focus: nil, notes: nil)
+        try createPracticeSession(for: team, date: date, focus: nil, notes: nil)
     }
     
     func createPracticeSession(for team: Team, date: Date, focus: String?, notes: String?) throws -> PracticeSession {

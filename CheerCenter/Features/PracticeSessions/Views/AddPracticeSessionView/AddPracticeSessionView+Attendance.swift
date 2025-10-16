@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AddPracticeSessionViewAttendance: View {
     let athletes: [Athlete]
@@ -44,4 +44,3 @@ struct AddPracticeSessionViewAttendance: View {
 }
 
 // Preview removed due to iOS version compatibility
-

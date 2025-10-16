@@ -13,7 +13,6 @@ import UIKit
 
 /// A pool of reusable background NSManagedObjectContext instances to avoid creating new contexts for each operation
 class BackgroundContextPool: ObservableObject {
-    
     // MARK: - Constants
     
     private enum Constants {
@@ -71,10 +70,9 @@ class BackgroundContextPool: ObservableObject {
         #endif
     }
     
-    
     /// Get a background context from the pool
     func getBackgroundContext() -> NSManagedObjectContext {
-        return queue.sync(flags: .barrier) {
+        queue.sync(flags: .barrier) {
             // Try to reuse an available context
             if let context = availableContexts.popLast() {
                 // Validate context before adding to inUseContexts
@@ -184,7 +182,7 @@ operation: @escaping (NSManagedObjectContext) throws -> T
     
     /// Simple perform method that matches the requested API
     func perform<T>(operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T {
-        return try await performWithBackgroundContext(operation: operation)
+        try await performWithBackgroundContext(operation: operation)
     }
     
     /// Perform an operation with a background context and save
@@ -266,14 +264,12 @@ operation: @escaping (NSManagedObjectContext) throws -> T
     
     /// Get pool statistics for debugging
     func getPoolStats() -> (available: Int, inUse: Int, total: Int) {
-        return queue.sync {
+        queue.sync {
             (available: availableContexts.count, 
              inUse: inUseContexts.count, 
              total: availableContexts.count + inUseContexts.count)
         }
     }
-    
-    
 }
 
 // MARK: - Convenience Extensions
@@ -285,7 +281,7 @@ extension BackgroundContextPool {
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await performWithBackgroundContext { context in
+        try await performWithBackgroundContext { context in
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
             request.sortDescriptors = sortDescriptors
@@ -318,7 +314,7 @@ extension BackgroundContextPool {
         entityName: String,
         predicate: NSPredicate? = nil
     ) async throws -> Int {
-        return try await performWithBackgroundContext { context in
+        try await performWithBackgroundContext { context in
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             request.predicate = predicate
             request.includesPropertyValues = false
@@ -332,7 +328,7 @@ extension BackgroundContextPool {
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await performWithBackgroundContext { context in
+        try await performWithBackgroundContext { context in
             // Get the team object in the background context
             let teamInContext = context.object(with: team.objectID)
             let predicate = NSPredicate(format: "team == %@", teamInContext)
@@ -357,7 +353,7 @@ extension BackgroundContextPool {
         routine: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        return try await performWithBackgroundContext { context in
+        try await performWithBackgroundContext { context in
             // Get the routine object in the background context
             let routineInContext = context.object(with: routine.objectID)
             let predicate = NSPredicate(format: "routine == %@", routineInContext)
@@ -381,7 +377,7 @@ extension BackgroundContextPool {
         entityName: String,
         teamID: NSManagedObjectID
     ) async throws -> Int {
-        return try await performWithBackgroundContext { context in
+        try await performWithBackgroundContext { context in
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             // Get the team object in the background context
             let teamInContext = context.object(with: teamID)
@@ -396,7 +392,7 @@ extension BackgroundContextPool {
         entityName: String,
         routineID: NSManagedObjectID
     ) async throws -> Int {
-        return try await performWithBackgroundContext { context in
+        try await performWithBackgroundContext { context in
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             // Get the routine object in the background context
             let routineInContext = context.object(with: routineID)

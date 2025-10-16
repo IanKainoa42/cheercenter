@@ -15,7 +15,7 @@ class Debouncer: ObservableObject {
     private var workItem: DispatchWorkItem?
     private var timer: Timer?
     let delay: TimeInterval
-    private var lastExecutionTime: Date = Date.distantPast
+    private var lastExecutionTime = Date.distantPast
     private let minimumInterval: TimeInterval
     
     /// Initialize debouncer with specified delay and optional minimum interval
@@ -50,7 +50,6 @@ class Debouncer: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
         }
     }
-    
     
     /// Cancel any pending debounced operations
     func cancel() {

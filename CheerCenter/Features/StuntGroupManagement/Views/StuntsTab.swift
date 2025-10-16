@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 // MARK: - Constants
 
@@ -22,7 +22,8 @@ struct StuntsTab: View {
     let routine: Routine?
     let onSwitchTeam: () -> Void
     
-    @EnvironmentObject var appState: AppStateManager
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+    @EnvironmentObject var skillViewModel: SkillViewModel
     
     @State private var selectedView: StuntViewMode = .groups
     @State private var showingAddStuntGroup = false
@@ -104,7 +105,7 @@ struct StuntsTab: View {
             }
             .sheet(isPresented: $showingAddStuntGroup) {
                 AddStuntGroupView(team: team)
-                    .environmentObject(appState.stuntGroupViewModel)
+                    .environmentObject(stuntGroupViewModel)
             }
             .sheet(isPresented: $showingAddStuntSkill) {
                 Group {
@@ -114,7 +115,7 @@ struct StuntsTab: View {
                             sectionName: "Stunts",
                             sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
                         )
-                        .environmentObject(appState.skillViewModel)
+                        .environmentObject(skillViewModel)
                     } else {
                         EmptyView()
                     }
@@ -262,7 +263,7 @@ struct StuntsTab: View {
     
     private func assignAllStuntGroups() async {
         guard let routine = routine else { return }
-        await appState.skillViewModel.assignStuntGroupsToRoutine(routine)
+        await skillViewModel.assignStuntGroupsToRoutine(routine)
     }
     
     // MARK: - Environment Helpers
@@ -270,8 +271,8 @@ struct StuntsTab: View {
     /// Apply environment objects to a view
     private func applyEnvironment<T: View>(to view: T) -> some View {
         view
-            .environmentObject(appState.stuntGroupViewModel)
-            .environmentObject(appState.skillViewModel)
+            .environmentObject(stuntGroupViewModel)
+            .environmentObject(skillViewModel)
     }
 }
 
@@ -562,10 +563,12 @@ struct StuntSummaryCard: View {
     routine.createdDate = Date()
     routine.team = team
 
-    // Ensure AppStateManager is available
-    let appState = AppStateManager.shared
+    // Create view models for preview
+    let stuntGroupViewModel = StuntGroupViewModel()
+    let skillViewModel = SkillViewModel()
 
     return StuntsTab(team: team, routine: routine, onSwitchTeam: {})
         .environment(\.managedObjectContext, context)
-        .environmentObject(appState)
+        .environmentObject(stuntGroupViewModel)
+        .environmentObject(skillViewModel)
 }

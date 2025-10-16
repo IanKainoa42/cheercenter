@@ -1,12 +1,12 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct TeamFormFields: View {
     @Binding var name: String
     @Binding var selectedLevel: Int
     let availableLevels: [Int]
     let focusBinding: FocusState<Bool>.Binding
-    var onSubmit: (() -> Void)? = nil
+    var onSubmit: (() -> Void)?
 
     var body: some View {
         SwiftUI.Section {

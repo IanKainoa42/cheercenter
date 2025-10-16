@@ -20,7 +20,7 @@ struct AthleteSkillSelectionActionBar: View {
             }
             .frame(maxWidth: .infinity)
             .padding()
-            .background(canAssignSkill ? Color.green : Color.gray)
+            .background(canAssignSkill ? Color.blue : Color.gray)
             .foregroundColor(.white)
             .cornerRadius(12)
         }

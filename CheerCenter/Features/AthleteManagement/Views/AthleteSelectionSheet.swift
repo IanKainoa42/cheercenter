@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AthleteSelectionSheet: View {
     let skill: Skill
@@ -56,7 +56,9 @@ struct AthleteSelectionSheet: View {
                                 isSelected: selectedAthletes.contains(athlete.objectID),
                                 onToggle: {
                                     toggleAthleteSelection(athlete)
-                                }
+                                },
+                                selectionColor: .blue,
+                                showFullName: true
                             )
                         }
                     }
@@ -155,34 +157,6 @@ struct AthleteSelectionSheet: View {
     }
 }
 
-struct AthleteSelectionRow: View {
-    let athlete: Athlete
-    let isSelected: Bool
-    let onToggle: () -> Void
-    
-    var body: some View {
-        HStack {
-            Button(action: onToggle) {
-                HStack {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .blue : .gray)
-                        .font(.title2)
-                    
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(athlete.name ?? "Unknown Athlete")
-                            .font(.headline)
-                            .foregroundColor(.primary)
-                    }
-                    
-                    Spacer()
-                }
-            }
-            .buttonStyle(PlainButtonStyle())
-        }
-        .padding(.vertical, 4)
-    }
-}
-
 #Preview {
     let context = PersistenceController.shared.container.viewContext
     let skill = Skill(context: context)
@@ -204,5 +178,5 @@ struct AthleteSelectionRow: View {
         selectedAthletes: .constant(Set()),
         athletes: [athlete1, athlete2]
     )
-    .environmentObject(AppStateManager.shared.skillViewModel)
+    .environmentObject(SkillViewModel())
 }

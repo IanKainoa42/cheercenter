@@ -5,15 +5,14 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
 
 /// Calculator for detailed skill-by-skill performance breakdown
 struct SkillBreakdownCalculator {
-    
     /// Calculate detailed breakdown of individual skill performances
     /// - Parameter athlete: The athlete to analyze
     /// - Returns: Comprehensive skill breakdown organized by category
@@ -26,7 +25,7 @@ struct SkillBreakdownCalculator {
         let tumblingBreakdown = createSkillDetails(from: groupedPerformances, filter: { AthleteAnalyticsService.isTumblingSkill($0) })
         let jumpBreakdown = createSkillDetails(from: groupedPerformances, filter: { AthleteAnalyticsService.isJumpSkill($0) })
         let pyramidBreakdown = createSkillDetails(from: groupedPerformances, filter: { skillName in
-            return groupedPerformances[skillName]?.first?.skill?.sectionName?.lowercased().contains("pyramid") ?? false
+            groupedPerformances[skillName]?.first?.skill?.sectionName?.lowercased().contains("pyramid") ?? false
         })
         return AthleteSkillBreakdown(
             stuntBreakdown: stuntBreakdown,
@@ -42,7 +41,7 @@ struct SkillBreakdownCalculator {
     ///   - filter: Function to determine if a skill should be included
     /// - Returns: Array of detailed skill performance information
     private static func createSkillDetails(from groupedPerformances: [String: [SkillPerformance]], filter: (String) -> Bool) -> [SkillPerformanceDetail] {
-        return groupedPerformances.compactMap { skillName, performances in
+        groupedPerformances.compactMap { skillName, performances in
             guard filter(skillName) else { return nil }
             let attempts = performances.count
             let hits = performances.filter { $0.statusValue.isHit }.count

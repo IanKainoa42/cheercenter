@@ -72,4 +72,3 @@ struct AddPracticeSessionViewScoringPreview: View {
     AddPracticeSessionViewScoringPreview(score: sample, guidance: guide)
         .padding()
 }
-

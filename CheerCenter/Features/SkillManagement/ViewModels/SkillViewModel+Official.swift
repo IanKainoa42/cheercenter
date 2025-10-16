@@ -91,7 +91,7 @@ extension SkillViewModel {
     fileprivate func addOfficialSkillsInBackground(_ officialSkills: [OfficialSkill], toSectionID sectionID: NSManagedObjectID) async throws -> Int {
         guard !officialSkills.isEmpty else { return 0 }
 
-        let parentContext = coreDataService
+        let parentContext = PersistenceController.shared.container.viewContext
 
         return try await withCheckedThrowingContinuation { continuation in
             let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)

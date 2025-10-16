@@ -5,11 +5,10 @@
 //  Created by Ian Richardson on 9/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 struct PersistenceController {
-    
     // MARK: - Constants
     
     private enum Constants {
@@ -197,18 +196,18 @@ struct PersistenceController {
     
     private func loadPersistentStoreWithErrorHandling() async {
         await withCheckedContinuation { continuation in
-            container.loadPersistentStores { (storeDescription, error) in
+            container.loadPersistentStores { storeDescription, error in
                 if let error = error as NSError? {
                     // Core Data error: \(error), \(error.userInfo)
                     
                     // Check if this is a migration error
-                    if error.code == 134110 { // Migration error
+                    if error.code == 134_110 { // Migration error
                         // Migration error detected! Attempting to recover by resetting database
                         // Delete the database files and try again
                         if self.resetDatabaseFiles(storeDescription: storeDescription) {
                             // Database files reset successfully. Reloading
                             // Try loading again after reset
-                            self.container.loadPersistentStores { (newStoreDescription, newError) in
+                            self.container.loadPersistentStores { _, newError in
                                 if let newError = newError {
                                     // Failed to recreate database after reset: \(newError)
                                     NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
@@ -252,7 +251,7 @@ struct PersistenceController {
         let description = NSPersistentStoreDescription()
         description.type = NSInMemoryStoreType
         container.persistentStoreDescriptions = [description]
-        container.loadPersistentStores { (_, error) in
+        container.loadPersistentStores { _, error in
             if let error = error {
                 // Failed to load in-memory store: \(error)
                 NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
@@ -448,6 +447,4 @@ struct PersistenceController {
             }
         }
     }
-    
 }
-

@@ -28,4 +28,3 @@ struct AddPracticeSessionViewEmptyState: View {
     AddPracticeSessionViewEmptyState()
         .padding()
 }
-

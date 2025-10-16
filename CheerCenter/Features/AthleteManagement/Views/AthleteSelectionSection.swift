@@ -1,6 +1,6 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct AthleteSelectionSection: View {
     let skills: [Skill]
@@ -13,7 +13,7 @@ struct AthleteSelectionSection: View {
             HStack {
                 Text("Select Athletes")
                     .font(.headline)
-                    .foregroundColor(.green)
+                    .foregroundColor(.blue)
                 Spacer()
                 Button(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All") {
                     if selectedAthletes.count == athletes.count {
@@ -23,7 +23,7 @@ struct AthleteSelectionSection: View {
                     }
                 }
                 .font(.caption)
-                .foregroundColor(.green)
+                .foregroundColor(.blue)
             }
             .padding(.horizontal)
 
@@ -34,10 +34,12 @@ struct AthleteSelectionSection: View {
 
             List {
                 ForEach(athletes, id: \.objectID) { athlete in
-                    AthleteMultiSelectionRow(
+                    AthleteSelectionRow(
                         athlete: athlete,
                         isSelected: selectedAthletes.contains(athlete.objectID),
-                        onToggle: { toggleAthleteSelection(athlete) }
+                        onToggle: { toggleAthleteSelection(athlete) },
+                        selectionColor: .blue,
+                        showFullName: false
                     )
                 }
             }

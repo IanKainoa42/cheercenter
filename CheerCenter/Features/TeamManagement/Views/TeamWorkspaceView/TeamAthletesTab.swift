@@ -1,11 +1,11 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct TeamAthletesTab: View {
     let team: Team
     let onSwitchTeam: () -> Void
-    @EnvironmentObject var appState: AppStateManager
+    @EnvironmentObject var athleteViewModel: AthleteViewModel
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
@@ -26,8 +26,8 @@ struct TeamAthletesTab: View {
                         message: "Add athletes to build your roster",
                         actionTitle: "Add Athlete"
                     ) {
-                        appState.athleteViewModel.prepareForAddAthlete()
-                        appState.athleteViewModel.showingAddAthlete = true
+                        athleteViewModel.prepareForAddAthlete()
+                        athleteViewModel.showingAddAthlete = true
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -35,7 +35,7 @@ struct TeamAthletesTab: View {
                     ForEach(athletes, id: \.objectID) { athlete in
                         EnhancedAthleteRowView(
                             athlete: athlete,
-                            athleteViewModel: appState.athleteViewModel
+                            athleteViewModel: athleteViewModel
                         )
                     }
                     .onDelete(perform: deleteAthletes)
@@ -50,17 +50,17 @@ struct TeamAthletesTab: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Athlete") {
-                        appState.athleteViewModel.prepareForAddAthlete()
-                        appState.athleteViewModel.showingAddAthlete = true
+                        athleteViewModel.prepareForAddAthlete()
+                        athleteViewModel.showingAddAthlete = true
                     }
                 }
             }
             .sheet(isPresented: Binding(
-                get: { appState.athleteViewModel.showingAddAthlete },
-                set: { appState.athleteViewModel.showingAddAthlete = $0 }
+                get: { athleteViewModel.showingAddAthlete },
+                set: { athleteViewModel.showingAddAthlete = $0 }
             )) {
                 AddAthleteView(team: team)
-                    .environmentObject(appState.athleteViewModel)
+                    .environmentObject(athleteViewModel)
             }
             .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
                 // No action needed - FetchRequest will automatically update
@@ -71,7 +71,7 @@ struct TeamAthletesTab: View {
     private func deleteAthletes(offsets: IndexSet) {
         Task {
             for index in offsets {
-                await appState.athleteViewModel.deleteAthlete(athletes[index])
+                await athleteViewModel.deleteAthlete(athletes[index])
             }
         }
     }
@@ -89,5 +89,5 @@ struct TeamAthletesTab: View {
     
     return TeamAthletesTab(team: team, onSwitchTeam: {})
         .environment(\.managedObjectContext, context)
-        .environmentObject(AppStateManager.shared)
+        .environmentObject(AthleteViewModel())
 }

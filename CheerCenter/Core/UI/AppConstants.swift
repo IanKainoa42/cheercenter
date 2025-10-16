@@ -4,7 +4,6 @@ import Foundation
 
 /// Centralized constants for the CheerCenter application
 struct AppConstants {
-    
     // MARK: - Quantity Limits
     
     struct QuantityLimits {

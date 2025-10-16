@@ -54,4 +54,3 @@ struct AddPracticeSessionViewReportedMistakes: View {
         .environment(\.managedObjectContext, context)
         .padding()
 }
-

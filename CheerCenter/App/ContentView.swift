@@ -1,6 +1,6 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var appState: AppStateManager
@@ -8,9 +8,25 @@ struct ContentView: View {
     var body: some View {
         Group {
             if let selectedTeam = appState.selectedTeam {
-                TeamWorkspaceView(team: selectedTeam)
+                TeamWorkspaceView(
+                    team: selectedTeam,
+                    viewModel: TeamWorkspaceViewModel(
+                        athleteViewModel: appState.athleteViewModel,
+                        stuntGroupViewModel: appState.stuntGroupViewModel,
+                        onSwitchTeam: { appState.clearSelection() }
+                    )
+                )
+                .environmentObject(appState.athleteViewModel)
+                .environmentObject(appState.stuntGroupViewModel)
+                    .environmentObject(appState.routineViewModel)
+                    .environmentObject(appState.practiceSessionViewModel)
+                    .environmentObject(appState.skillViewModel)
+                    .fixNavigationBarConstraints()
             } else {
-                TeamSelectionView()
+                TeamSelectionView(onTeamSelected: { team in
+                    appState.switchTeam(team)
+                })
+                .fixNavigationBarConstraints()
             }
         }
         .alert("Error", isPresented: $appState.showingError) {
@@ -28,5 +44,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .environmentObject(AppStateManager.shared)
+        .environmentObject(AppStateManager())
 }

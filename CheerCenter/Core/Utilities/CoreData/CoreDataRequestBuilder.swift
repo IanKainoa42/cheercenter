@@ -117,7 +117,6 @@ struct CoreDataRequestBuilder {
         return createStuntGroupFetchRequest(for: team, sortByName: sortByName)
     }
     
-    
     /// Creates a SwiftUI FetchRequest for PracticeSessions
     /// - Parameters:
     ///   - team: The team to filter by
@@ -155,7 +154,7 @@ struct CoreDataRequestBuilder {
     /// - Parameter team: The team to filter by
     /// - Returns: Configured NSFetchRequest
     static func createPracticeSessionFetchRequest(for team: Team) -> NSFetchRequest<PracticeSession> {
-        return create(
+        create(
             entityName: "PracticeSession",
             predicate: NSPredicate(format: "team == %@", team),
             sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
@@ -167,7 +166,7 @@ struct CoreDataRequestBuilder {
     /// - Parameter routine: The routine to filter by
     /// - Returns: Configured NSFetchRequest
     static func createSkillFetchRequest(for routine: Routine) -> NSFetchRequest<Skill> {
-        return create(
+        create(
             entityName: "Skill",
             predicate: NSPredicate(format: "routine == %@", routine),
             sortDescriptors: [
@@ -181,7 +180,7 @@ struct CoreDataRequestBuilder {
     /// - Parameter team: The team to filter by
     /// - Returns: Configured NSFetchRequest
     static func createStuntGroupFetchRequest(for team: Team) -> NSFetchRequest<StuntGroup> {
-        return create(
+        create(
             entityName: "StuntGroup",
             predicate: NSPredicate(format: "team == %@", team),
             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]

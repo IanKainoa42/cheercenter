@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillsGroupsView: View {
     let groupedSkills: [(name: String, skills: [Skill])]

@@ -1,6 +1,6 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct TeamOverviewTab: View {
     let team: Team

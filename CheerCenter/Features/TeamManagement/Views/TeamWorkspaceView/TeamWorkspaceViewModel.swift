@@ -1,14 +1,28 @@
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 @MainActor
-class TeamWorkspaceViewModel: ObservableObject {
+final class TeamWorkspaceViewModel: ObservableObject {
     @Published var selectedTab: TeamTab = .overview
     @Published var loadedTabs: Set<TeamTab> = [.overview]
     @Published var isInitialLoad = true
     
+    private let athleteViewModel: AthleteViewModel
+    private let stuntGroupViewModel: StuntGroupViewModel
+    private let onSwitchTeam: () -> Void
+    
     let teamDataService = TeamDataService()
+
+    init(
+        athleteViewModel: AthleteViewModel,
+        stuntGroupViewModel: StuntGroupViewModel,
+        onSwitchTeam: @escaping () -> Void
+    ) {
+        self.athleteViewModel = athleteViewModel
+        self.stuntGroupViewModel = stuntGroupViewModel
+        self.onSwitchTeam = onSwitchTeam
+    }
     
     var isLoading: Bool {
         teamDataService.isLoading
@@ -21,8 +35,8 @@ class TeamWorkspaceViewModel: ObservableObject {
         return nil
     }
     
-    func handleSwitchTeam(appState: AppStateManager, dismiss: DismissAction) {
-        appState.clearSelection()
+    func handleSwitchTeam(dismiss: DismissAction) {
+        onSwitchTeam()
         dismiss()
     }
     
@@ -33,7 +47,7 @@ class TeamWorkspaceViewModel: ObservableObject {
     
     func refreshIfStale() async -> Bool {
         // Underlying service call is synchronous; don't use await
-        return teamDataService.refreshIfStale()
+        teamDataService.refreshIfStale()
     }
     
     func onTabSelected(_ tab: TeamTab) {
@@ -41,13 +55,13 @@ class TeamWorkspaceViewModel: ObservableObject {
         loadedTabs.insert(tab)
     }
     
-    func onViewAppear(team: Team, appState: AppStateManager) {
+    func onViewAppear(team: Team) {
         selectedTab = .overview
         loadedTabs = [.overview]
         
         // Always ensure shared view models are scoped to the current team
-        appState.athleteViewModel.setTeam(team)
-        appState.stuntGroupViewModel.setTeam(team)
+        athleteViewModel.setTeam(team)
+        stuntGroupViewModel.setTeam(team)
         
         // Initialize data immediately
         if isInitialLoad {

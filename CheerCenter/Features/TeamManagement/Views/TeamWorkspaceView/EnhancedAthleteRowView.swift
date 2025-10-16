@@ -1,6 +1,6 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct EnhancedAthleteRowView: View {
     let athlete: Athlete
@@ -25,7 +25,7 @@ struct EnhancedAthleteRowView: View {
     }
     
     private var skillAssignments: [SkillAssignment] {
-        return cachedSkillAssignments
+        cachedSkillAssignments
     }
     
     var body: some View {
@@ -125,12 +125,12 @@ struct EnhancedAthleteRowView: View {
     }
     
     private func difficultyColor(for difficulty: String) -> Color {
-        return AppConfiguration.Difficulty.color(for: difficulty)
+        AppConfiguration.Difficulty.color(for: difficulty)
     }
     
     private func loadAthleteData() {
-        cachedSkillStats = athleteViewModel.getSkillAssignmentStats(for: athlete)
-        cachedSkillAssignments = athleteViewModel.getSkillAssignments(for: athlete)
+        cachedSkillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
+        cachedSkillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
     }
 }
 
@@ -186,7 +186,7 @@ private struct SkillDetailsSection: View {
     }
     
     private func difficultyColor(for difficulty: String) -> Color {
-        return AppConfiguration.Difficulty.color(for: difficulty)
+        AppConfiguration.Difficulty.color(for: difficulty)
     }
 }
 

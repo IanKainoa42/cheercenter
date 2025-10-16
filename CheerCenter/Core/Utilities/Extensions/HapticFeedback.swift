@@ -9,7 +9,6 @@ import SwiftUI
 
 /// Simple haptic feedback utilities for SwiftUI
 struct HapticFeedback {
-    
     /// Provides light haptic feedback
     static func light() {
         #if os(iOS)

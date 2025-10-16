@@ -9,14 +9,8 @@ import CoreData
 import Foundation
 
 extension StuntGroupViewModel {
-    func getStuntGroupName(_ stuntGroup: StuntGroup) -> String { stuntGroup.name ?? "Unknown Stunt Group" }
-    func getStuntGroupTeam(_ stuntGroup: StuntGroup) -> Team? { stuntGroup.team }
-    func getStuntGroupFlyer(_ stuntGroup: StuntGroup) -> Athlete? { stuntGroup.flyer }
-    func getStuntGroupSpotter(_ stuntGroup: StuntGroup) -> Athlete? { stuntGroup.spotter }
-    func getStuntGroupMainBase(_ stuntGroup: StuntGroup) -> Athlete? { stuntGroup.mainBase }
-    func getStuntGroupSideBase(_ stuntGroup: StuntGroup) -> Athlete? { stuntGroup.sideBase }
-    func getStuntGroupFrontSpot(_ stuntGroup: StuntGroup) -> Athlete? { stuntGroup.frontSpot }
-
+    // MARK: - Category and Skill Queries
+    
     /// Get skills for a stunt group by category
     func getSkillsForCategory(_ category: NSManagedObject, for stuntGroup: StuntGroup) -> [Skill] {
         guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }

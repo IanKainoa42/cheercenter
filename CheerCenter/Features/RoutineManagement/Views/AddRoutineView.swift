@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AddRoutineView: View {
     let team: Team
@@ -98,7 +98,7 @@ struct AddRoutineView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Create") {
                         Task {
-                            await routineViewModel.addRoutine(to: team, sections: Array(selectedSections))
+                            await routineViewModel.addRoutine(to: team)
                             dismiss()
                         }
                     }

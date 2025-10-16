@@ -5,15 +5,14 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
-import Foundation
 import CoreData
+import Foundation
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
 
 /// Calculator for competitive metrics and team rankings
 struct CompetitiveCalculator {
-    
     /// Calculate comprehensive competitive metrics for an athlete
     /// - Parameters:
     ///   - athlete: The athlete to analyze
@@ -68,7 +67,7 @@ struct CompetitiveCalculator {
     /// Create empty competitive metrics for athletes with no performance data
     /// - Returns: Empty competitive metrics with default values
     private static func createEmptyCompetitiveMetrics() -> AthleteCompetitiveMetrics {
-        return AthleteCompetitiveMetrics(
+        AthleteCompetitiveMetrics(
             seasonAttempts: 0,
             seasonHits: 0,
             seasonDeductions: 0,
@@ -173,11 +172,7 @@ struct CompetitiveCalculator {
         let types = skills.compactMap { $0.name?.lowercased() }
         var buckets: Set<String> = []
         for name in types {
-            if AthleteAnalyticsService.isStuntSkill(name) { buckets.insert("stunt") }
-            else if AthleteAnalyticsService.isTumblingSkill(name) { buckets.insert("tumbling") }
-            else if AthleteAnalyticsService.isJumpSkill(name) { buckets.insert("jump") }
-            else if AthleteAnalyticsService.isTossSkill(name) { buckets.insert("toss") }
-            else { buckets.insert("other") }
+            if AthleteAnalyticsService.isStuntSkill(name) { buckets.insert("stunt") } else if AthleteAnalyticsService.isTumblingSkill(name) { buckets.insert("tumbling") } else if AthleteAnalyticsService.isJumpSkill(name) { buckets.insert("jump") } else if AthleteAnalyticsService.isTossSkill(name) { buckets.insert("toss") } else { buckets.insert("other") }
         }
         return Double(buckets.count) * 20
     }

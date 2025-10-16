@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 /// Left sidebar showing sections with add/delete/drag-to-reorder functionality
 struct SectionsSidebarView: View {

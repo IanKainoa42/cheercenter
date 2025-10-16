@@ -21,9 +21,9 @@ struct BuildingQuantity {
 /// Calculate standing tumbling participation thresholds based on team size
 func standingTumblingThresholds(teamSize n: Int) -> TumblingQuantity {
     switch n {
-    case 5...11:   return TumblingQuantity(majority: 5,  most: 6,  max: 10)
-    case 12...17:  return TumblingQuantity(majority: 6,  most: 7,  max: 12)
-    case 18...22:  return TumblingQuantity(majority: 9,  most: 10, max: 18)
+    case 5...11:   return TumblingQuantity(majority: 5, most: 6, max: 10)
+    case 12...17:  return TumblingQuantity(majority: 6, most: 7, max: 12)
+    case 18...22:  return TumblingQuantity(majority: 9, most: 10, max: 18)
     case 23...30:  return TumblingQuantity(majority: 11, most: 12, max: 22)
     case 31...38:  return TumblingQuantity(majority: 15, most: 16, max: 30)
     default:
@@ -94,7 +94,7 @@ enum SkillTier: String, CaseIterable {
     case elite = "Elite Level Appropriate"
     
     var isAdvancedOrElite: Bool {
-        return self == .advanced || self == .elite
+        self == .advanced || self == .elite
     }
     
     static func from(difficulty: String) -> SkillTier {

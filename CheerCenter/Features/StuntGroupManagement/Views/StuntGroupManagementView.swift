@@ -1,6 +1,6 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct StuntGroupManagementView: View {
     let team: Team
@@ -19,7 +19,7 @@ struct StuntGroupManagementView: View {
                         .foregroundColor(.secondary)
                 }
                 .padding(.vertical, 48)
-            } else if stuntGroupViewModel.getStuntGroups(for: team).isEmpty {
+            } else if stuntGroupViewModel.getCachedStuntGroups(for: team).isEmpty {
                 VStack(spacing: 20) {
                     Image(systemName: "person.3.fill")
                         .font(.system(size: 60))
@@ -46,7 +46,7 @@ struct StuntGroupManagementView: View {
                     StuntGroupSummaryView(team: team)
                     
                     List {
-                        ForEach(stuntGroupViewModel.getStuntGroups(for: team), id: \.objectID) { stuntGroup in
+                        ForEach(stuntGroupViewModel.getCachedStuntGroups(for: team), id: \.objectID) { stuntGroup in
                             StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
                         }
                         .onDelete(perform: deleteStuntGroups)
@@ -80,7 +80,7 @@ struct StuntGroupManagementView: View {
     }
     
     private func deleteStuntGroups(offsets: IndexSet) {
-        let stuntGroups = stuntGroupViewModel.getStuntGroups(for: team)
+        let stuntGroups = stuntGroupViewModel.getCachedStuntGroups(for: team)
         Task {
             for index in offsets {
                 await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
@@ -246,7 +246,7 @@ struct StuntGroupSummaryView: View {
     private let positions = ["flyer", "spotter", "mainBase", "sideBase", "frontSpot"]
     
     private var stuntGroups: [StuntGroup] {
-        stuntGroupViewModel.getStuntGroups(for: team)
+        stuntGroupViewModel.getCachedStuntGroups(for: team)
     }
     
     private var totalPositions: Int {
@@ -361,6 +361,6 @@ struct PreviewWrapper: View {
     
     var body: some View {
         StuntGroupManagementView(team: team)
-            .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+            .environmentObject(StuntGroupViewModel())
     }
 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SummaryPerformanceRow: View {
     @ObservedObject var representativePerformance: SkillPerformance

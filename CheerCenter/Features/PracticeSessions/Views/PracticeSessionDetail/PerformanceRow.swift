@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct PerformanceRow: View {
     @ObservedObject var performance: SkillPerformance
@@ -243,7 +243,6 @@ struct PerformanceRow: View {
         }
     }
 }
-
 
 private struct DeductionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

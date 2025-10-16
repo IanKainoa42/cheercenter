@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 // MARK: - Routine Scoring Engine (Refactored)

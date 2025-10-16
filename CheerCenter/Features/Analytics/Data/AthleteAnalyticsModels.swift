@@ -5,9 +5,9 @@
 //  Created by Ian Richardson on 10/5/25.
 //
 
+import CoreData
 import Foundation
 import SwiftUI
-import CoreData
 
 // MARK: - Athlete Performance Profile
 

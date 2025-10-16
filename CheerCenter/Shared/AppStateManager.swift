@@ -7,14 +7,18 @@
 
 import Combine
 import CoreData
+import Foundation
 import SwiftUI
 
-// MARK: - App State Manager
+// MARK: SPLIT CANDIDATE: Singleton & Dependency Handling
+// MARK: SPLIT CANDIDATE: ViewModel Ownership/Composition
+// MARK: SPLIT CANDIDATE: Navigation & App State
+// MARK: SPLIT CANDIDATE: Error Management & Subscriptions
 
 @MainActor
 class AppStateManager: ObservableObject {
-    // MARK: - Singleton
-    static let shared = AppStateManager()
+    // MARK: - Singleton (Removed)
+    // The singleton pattern has been removed to improve testability and modularity
     
     // MARK: - Core Services
     @Published var teamManager = TeamManager.shared
@@ -32,12 +36,15 @@ class AppStateManager: ObservableObject {
     @Published var showingError = false
     
     // MARK: - Navigation State
-    @Published var selectedTeam: Team?
-    @Published var currentView: AppView = .teamSelection
+    /// Delegates to TeamManager for single source of truth
+    var selectedTeam: Team? {
+        get { teamManager.selectedTeam }
+        set { teamManager.setTeam(newValue) }
+    }
     
     private var cancellables = Set<AnyCancellable>()
     
-    private init() {
+    init() {
         // Initialize ViewModels
         athleteViewModel = AthleteViewModel()
         skillViewModel = SkillViewModel()
@@ -55,9 +62,12 @@ class AppStateManager: ObservableObject {
     // MARK: - Setup
     
     private func setupBindings() {
-        // Bind team selection
-        teamManager.$selectedTeam
-            .assign(to: &$selectedTeam)
+        // Observe teamManager changes to trigger UI updates when selectedTeam changes
+        teamManager.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
         
         // Bind loading states
         Publishers.CombineLatest4(
@@ -90,43 +100,17 @@ class AppStateManager: ObservableObject {
     
     func switchTeam(_ team: Team) {
         teamManager.setTeam(team)
-        currentView = .teamWorkspace
     }
     
     func clearSelection() {
         teamManager.clearSelection()
-        currentView = .teamSelection
     }
     
     func dismissError() {
         errorMessage = nil
         showingError = false
     }
-    
-    func refreshAll() {
-        Task {
-            // Refresh team context validation
-            teamManager.refreshTeamContextValidation()
-            // Refresh stunt group data if available
-            stuntGroupViewModel.refreshData()
-        }
-    }
 }
 
-// MARK: - App View Enum
-
-enum AppView: String, CaseIterable {
-    case teamSelection = "team_selection"
-    case teamWorkspace = "team_workspace"
-    case athleteAnalytics = "athlete_analytics"
-    case practiceTracker = "practice_tracker"
-    case routineScoring = "routine_scoring"
-}
-
-// MARK: - View Extension
-
-extension View {
-    func withAppState() -> some View {
-        self.environmentObject(AppStateManager.shared)
-    }
-}
+// MARK: - View Extension (Removed)
+// The withAppState() extension has been removed as part of the singleton pattern elimination

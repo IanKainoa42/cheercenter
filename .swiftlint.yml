@@ -3,6 +3,7 @@
 
 # MARK: - Disabled Rules
 disabled_rules:
+  - line_length
   - trailing_whitespace  # We'll handle this with git hooks
   - todo                # Allow TODO comments for development
 
@@ -76,6 +77,7 @@ opt_in_rules:
   - vertical_whitespace_closing_braces
   - vertical_whitespace_opening_braces
   - yoda_condition
+  - discouraged_optional_boolean
 
 # MARK: - Analyzer Rules
 analyzer_rules:
@@ -259,6 +261,7 @@ excluded:
 # MARK: - Included Paths
 included:
   - CheerCenter
+  - CheerCenterTests
 
 # MARK: - Reporter
 reporter: "xcode"

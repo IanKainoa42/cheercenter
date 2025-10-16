@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 
 // MARK: - Protocol Overview
 // This file defines service protocols for Core Data operations.

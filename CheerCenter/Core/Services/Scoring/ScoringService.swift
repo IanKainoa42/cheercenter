@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Concrete implementation of ScoringServiceProtocol
@@ -225,7 +225,7 @@ class ScoringService: ScoringServiceProtocol {
     }
     
     private func createSkillClassifier() -> SkillClassifier {
-        return SkillClassifier(
+        SkillClassifier(
             standingTumbling: standingTumblingSkillNames,
             runningTumbling: runningTumblingSkillNames,
             stunts: stuntSkillNames,
@@ -301,4 +301,3 @@ enum ScoringServiceError: LocalizedError {
         }
     }
 }
-

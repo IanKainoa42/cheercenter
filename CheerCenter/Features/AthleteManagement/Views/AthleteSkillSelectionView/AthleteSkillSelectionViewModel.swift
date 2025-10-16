@@ -5,9 +5,9 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 @MainActor
 class AthleteSkillSelectionViewModel: ObservableObject {
@@ -119,7 +119,7 @@ class AthleteSkillSelectionViewModel: ObservableObject {
             let skills = try viewContext.fetch(request)
             if let skill = skills.first {
                 appState.skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
-                NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+                // Note: Notification will be posted by the parent ViewModel after successful assignment
             }
         } catch {
             print("Error assigning athlete to skill: \(error)")

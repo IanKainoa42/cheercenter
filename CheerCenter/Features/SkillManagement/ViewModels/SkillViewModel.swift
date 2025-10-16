@@ -14,61 +14,9 @@ extension Notification.Name {
 }
 
 @MainActor
-class SkillViewModel: ObservableObject {
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    
-    let coreDataService: NSManagedObjectContext
-    
-    init(coreDataService: NSManagedObjectContext? = nil) {
-        // Use the provided context or get the main context from PersistenceController
-        if let providedContext = coreDataService {
-            self.coreDataService = providedContext
-        } else {
-            // Get the main context from PersistenceController to ensure proper setup
-            self.coreDataService = PersistenceController.shared.container.viewContext
-        }
-    }
-    
-    // MARK: - BaseViewModel Methods
-    
-    func clearError() {
-        errorMessage = nil
-    }
-    
-    func setLoading(_ loading: Bool) {
-        isLoading = loading
-        if loading {
-            clearError()
-        }
-    }
-    
-    func setError(_ message: String) {
-        errorMessage = message
-        isLoading = false
-    }
-    
-    func validateNotEmpty(_ value: String, fieldName: String) -> String? {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "\(fieldName) cannot be empty" : nil
-    }
-    
-    func performCoreDataOperationAndSave<T>(
-        operation: @escaping (NSManagedObjectContext) throws -> T,
-        onSuccess: @escaping (T) -> Void = { _ in },
-        onError: @escaping (Error) -> Void = { _ in }
-    ) async {
-        setLoading(true)
-        
-        // Use background context for thread safety
-        do {
-            let result = try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
-            onSuccess(result)
-            setLoading(false)
-        } catch {
-            setError("Database operation failed: \(error.localizedDescription)")
-            onError(error)
-        }
+final class SkillViewModel: BaseViewModelImpl {
+    private var viewContext: NSManagedObjectContext {
+        PersistenceController.shared.container.viewContext
     }
     
     // MARK: - Skill-Specific Methods
@@ -79,7 +27,7 @@ class SkillViewModel: ObservableObject {
         configure: (T) -> Void
     ) throws -> T {
         guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
-            throw NSError(domain: "SkillViewModel", code: 1001, userInfo: [NSLocalizedDescriptionKey: "Failed to create \(entityName) entity"])
+            throw NSError(domain: "SkillViewModel", code: 1_001, userInfo: [NSLocalizedDescriptionKey: "Failed to create \(entityName) entity"])
         }
         
         let object = T(entity: entity, insertInto: context)
@@ -91,13 +39,13 @@ class SkillViewModel: ObservableObject {
     private func getCategory(by name: String) -> NSManagedObject? {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.predicate = NSPredicate(format: "name == %@", name)
-        return try? coreDataService.fetch(request).first
+        return try? viewContext.fetch(request).first
     }
     
     func getAllCategories() -> [NSManagedObject] {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
         request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-        return (try? coreDataService.fetch(request)) ?? []
+        return (try? viewContext.fetch(request)) ?? []
     }
     // MARK: - Constants
     
@@ -194,7 +142,6 @@ class SkillViewModel: ObservableObject {
                         entityName: "Skill",
                         context: context
                     ) { skill in
-                        
                         // Use typed property access for better type safety
                         skill.setValue(UUID(), forKey: "id")
                         skill.setValue(name, forKey: "name")
@@ -242,7 +189,6 @@ class SkillViewModel: ObservableObject {
             )
         }
     }
-    
     
     // MARK: - Classification Helpers
     
@@ -334,7 +280,6 @@ class SkillViewModel: ObservableObject {
             )
         }
     }
-    
     
     func isAthleteAssigned(_ athlete: NSManagedObject, to skill: NSManagedObject) -> Bool {
         guard let athletes = skill.value(forKey: "athletes") as? NSSet else { return false }
@@ -500,7 +445,7 @@ class SkillViewModel: ObservableObject {
     func getSkillsForCategory(_ category: NSManagedObject) -> [NSManagedObject] {
         let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Skill")
         request.predicate = NSPredicate(format: "category == %@", category)
-        return (try? coreDataService.fetch(request)) ?? []
+        return (try? viewContext.fetch(request)) ?? []
     }
     
     /// Assign a category to a skill
@@ -566,21 +511,6 @@ class SkillViewModel: ObservableObject {
     /// Posts a notification when skill assignments change
     func notifyAssignmentChange() {
         NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
-    }
-    
-    // MARK: - Stunt Group Assignment
-    
-    /// Assign stunt groups to all stunt/toss skills in a routine
-    func assignStuntGroupsToRoutine(_ routine: NSManagedObject) async {
-        await performCoreDataOperationAndSave(
-            operation: { context in
-                guard let routineInContext = context.object(with: routine.objectID) as? Routine else { return () }
-                let skillService = SkillManagementService(context: context)
-                skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
-                skillService.ensureOneSkillPerGroup(in: routineInContext)
-                return ()
-            }
-        )
     }
     
     // MARK: - Stunt Group Assignment

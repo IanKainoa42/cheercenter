@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct AddStuntGroupView: View {
     let team: Team
@@ -502,5 +502,5 @@ struct AddStuntGroupView: View {
     team.name = "Sample Team"
     team.createdDate = Date()
     return AddStuntGroupView(team: team)
-        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+        .environmentObject(StuntGroupViewModel())
 }

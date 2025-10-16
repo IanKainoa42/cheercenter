@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct SkillPerformanceEditor: View {
     let skill: Skill
@@ -12,7 +12,7 @@ struct SkillPerformanceEditor: View {
     private var summaryPerformances: [SkillPerformance] {
         // Group performances by athlete/stunt group and show summary
         let grouped = Dictionary(grouping: performances) { $0.displayAthleteName }
-        return grouped.compactMap { (_, group) in
+        return grouped.compactMap { _, group in
             // Return the first performance as representative, but show count
             group.first
         }.sorted { $0.displayAthleteName < $1.displayAthleteName }

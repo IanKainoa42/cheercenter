@@ -1,6 +1,5 @@
-import SwiftUI
 import CoreData
-
+import SwiftUI
 
 // MARK: - View
 struct AddTeamView: View {

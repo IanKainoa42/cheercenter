@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct CurrentSkillInfoView: View {
     let skill: Skill
@@ -58,5 +58,5 @@ struct CurrentSkillInfoView: View {
 
 #Preview {
     CurrentSkillInfoView(skill: Skill(), currentTeamLevel: 1)
-        .environmentObject(AppStateManager.shared.skillViewModel)
+        .environmentObject(SkillViewModel())
 }

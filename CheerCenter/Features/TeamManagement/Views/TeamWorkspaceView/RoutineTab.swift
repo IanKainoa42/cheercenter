@@ -1,18 +1,19 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct RoutineTab: View {
     let team: Team
     let routine: Routine?
-    @EnvironmentObject var appState: AppStateManager
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var routineViewModel: RoutineViewModel
     let onSwitchTeam: () -> Void
 
     var body: some View {
         NavigationStack {
             if let routine = routine {
                 UnifiedRoutineEditorView(routine: routine)
-                    .environmentObject(appState.skillViewModel)
+                    .environmentObject(skillViewModel)
             } else {
                 noRoutineView
             }
@@ -36,7 +37,7 @@ struct RoutineTab: View {
             actionTitle: "Create Routine"
         ) {
             Task {
-                await appState.routineViewModel.addRoutine(to: team)
+                await routineViewModel.addRoutine(to: team)
             }
         }
     }
@@ -52,11 +53,15 @@ struct RoutineTab: View {
     team.level = 1
     team.createdDate = Date()
     
+    let skillViewModel = SkillViewModel()
+    let routineViewModel = RoutineViewModel()
+    
     return RoutineTab(
         team: team,
         routine: nil,
         onSwitchTeam: {}
     )
     .environment(\.managedObjectContext, context)
-    .environmentObject(AppStateManager.shared)
+    .environmentObject(skillViewModel)
+    .environmentObject(routineViewModel)
 }

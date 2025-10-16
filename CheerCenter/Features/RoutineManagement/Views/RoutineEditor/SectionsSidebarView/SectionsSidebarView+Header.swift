@@ -39,4 +39,3 @@ struct SectionsSidebarHeader_Previews: PreviewProvider {
             .padding()
     }
 }
-

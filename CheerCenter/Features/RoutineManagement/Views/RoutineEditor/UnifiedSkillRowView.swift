@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 /// Individual skill row view with assignment status and selection handling
 struct UnifiedSkillRowView: View {

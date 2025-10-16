@@ -1,5 +1,5 @@
-import SwiftUI
 import Foundation
+import SwiftUI
 
 // CategorySkillCount is now defined in SkillCountingModels.swift
 

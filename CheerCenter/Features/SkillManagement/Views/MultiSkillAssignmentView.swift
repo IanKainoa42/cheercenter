@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct MultiSkillAssignmentView: View {
     let skills: [Skill]

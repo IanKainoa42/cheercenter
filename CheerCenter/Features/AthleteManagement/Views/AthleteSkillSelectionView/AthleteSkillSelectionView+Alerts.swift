@@ -35,9 +35,11 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
             // Stunt Group Assignment Sheet
             .sheet(isPresented: $showingStuntGroupAssignment) {
                 if let skill = createdSkill {
-                    DynamicStuntPositionView(skill: skill)
+                    UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: [], onSave: { _ in
+                        // Handle save
+                    }, onCancel: { onDismiss() })
                         .onDisappear {
-                            NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+                            // Note: Notification will be posted by the parent ViewModel
                             onDismiss()
                         }
                 }

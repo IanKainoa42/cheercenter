@@ -13,11 +13,10 @@ struct RoutineScoringView: View {
     let team: Team
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
-    @EnvironmentObject var appState: AppStateManager
     @State private var currentTeamID: NSManagedObjectID?
     
     private var teamSize: Int {
-        appState.selectedTeam?.athletes?.count ?? team.athletes?.count ?? 12
+        team.athletes?.count ?? 12
     }
     
     var body: some View {
@@ -44,10 +43,6 @@ struct RoutineScoringView: View {
                 // Recompute when the injected team changes
                 refreshScoringForCurrentTeam()
             }
-            .task(id: appState.selectedTeam?.objectID) {
-                // Recompute when the selected team changes
-                refreshScoringForCurrentTeam()
-            }
             .refreshable {
                 refreshScoringForCurrentTeam()
             }
@@ -66,10 +61,8 @@ struct RoutineScoringView: View {
     }
     
     private func refreshScoringForCurrentTeam() {
-        // Use the currently selected team from the app state to ensure consistency
-        guard let currentTeam = appState.selectedTeam else {
-            return
-        }
+        // Use the injected team directly
+        let currentTeam = team
         
         // Only refresh if the team has actually changed
         if currentTeamID != currentTeam.objectID {

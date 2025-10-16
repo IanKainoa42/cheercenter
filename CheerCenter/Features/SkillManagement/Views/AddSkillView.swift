@@ -1,7 +1,6 @@
-import SwiftUI
 import CoreData
 import Foundation
-
+import SwiftUI
 
 struct AddSkillView: View {
     let routine: Routine
@@ -293,7 +292,7 @@ struct AddSkillView: View {
                         .listStyle(PlainListStyle())
                     }
                 }
-            }
+        }
             .navigationTitle("Add Skill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(content: {
@@ -447,7 +446,7 @@ struct SkillConfirmationView: View {
                 .padding(.horizontal)
 
                 Spacer()
-            }
+        }
             .padding()
             .navigationTitle("Confirm")
             .navigationBarTitleDisplayMode(.inline)
@@ -469,5 +468,5 @@ struct SkillConfirmationView: View {
 
     return AddSkillView(routine: routine, sectionName: "Opening", sectionNumber: 1)
         .environment(\.managedObjectContext, context)
-        .environmentObject(AppStateManager.shared.skillViewModel)
+        .environmentObject(SkillViewModel())
 }

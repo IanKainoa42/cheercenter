@@ -46,4 +46,3 @@ struct SectionsSidebarEmptyState_Previews: PreviewProvider {
             .padding()
     }
 }
-

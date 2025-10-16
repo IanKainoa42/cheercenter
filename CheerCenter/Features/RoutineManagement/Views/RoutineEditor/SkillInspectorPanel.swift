@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 /// Right panel (iPad) or sheet (iPhone) showing skill editor and assignment functionality
 struct SkillInspectorPanel: View {
@@ -13,8 +13,11 @@ struct SkillInspectorPanel: View {
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @State private var showingAssignment = false
     @State private var showingDeleteConfirmation = false
+    @State private var showingMoveSection = false
+    @State private var sectionPickerSelection: String?
     
     var body: some View {
         NavigationStack {
@@ -52,14 +55,16 @@ struct SkillInspectorPanel: View {
             if let skill = selectedSkill {
                 if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
                     // Show stunt group assignment
-                    DynamicStuntPositionView(skill: skill)
+                    UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: [], onSave: { _ in
+                        // Handle save
+                    }, onCancel: { dismiss() })
                         .environmentObject(skillViewModel)
-                        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                        .environmentObject(stuntGroupViewModel)
                 } else {
                     // Show individual athlete assignment
                     SkillAssignmentView(skill: skill)
                         .environmentObject(skillViewModel)
-                        .environmentObject(AppStateManager.shared.stuntGroupViewModel)
+                        .environmentObject(stuntGroupViewModel)
                 }
             }
         }
@@ -153,8 +158,7 @@ struct SkillInspectorPanel: View {
                 .accessibilityLabel("Assign Athletes to Selected Skills")
                 
                 Button(action: {
-                    // TODO: Implement move to section functionality
-                    print("Move to section - not yet implemented")
+                    showingMoveSection = true
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.square")
@@ -167,6 +171,17 @@ struct SkillInspectorPanel: View {
                     .cornerRadius(12)
                 }
                 .accessibilityLabel("Move Skills to Different Section")
+                .sheet(isPresented: $showingMoveSection) {
+                    MoveSectionSheet(
+                        currentRoutine: selectedSkill?.routine, // if nil will fallback to first selectedSkill's routine
+                        excludedSections: Array(Set(selectedSkills.compactMap { $0.sectionName })),
+                        onSectionChosen: { targetSection in
+                            moveSelectedSkills(toSection: targetSection)
+                            showingMoveSection = false
+                        },
+                        onCancel: { showingMoveSection = false }
+                    )
+                }
                 
                 Button(action: {
                     showingDeleteConfirmation = true
@@ -215,6 +230,20 @@ struct SkillInspectorPanel: View {
             onDismiss() // Close the inspector
         } catch {
             print("Error deleting skills: \(error)")
+        }
+    }
+    
+    private func moveSelectedSkills(toSection targetSection: String) {
+        guard !selectedSkills.isEmpty, let skill = selectedSkills.first, skill.routine != nil else { return }
+        let skillService = SkillManagementService(context: viewContext)
+        for skill in selectedSkills {
+            skillService.moveSkill(skill, toSection: targetSection)
+        }
+        do {
+            try viewContext.save()
+            onSkillUpdated()
+        } catch {
+            print("Failed to move skills: \(error)")
         }
     }
 }
@@ -292,6 +321,63 @@ private struct SkillSummaryRow: View {
             return .red
         default:
             return .gray
+        }
+    }
+}
+
+// MoveSectionSheet implementation (at bottom of file):
+private struct MoveSectionSheet: View {
+    let currentRoutine: Routine?
+    let excludedSections: [String]
+    let onSectionChosen: (String) -> Void
+    let onCancel: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedSection: String = ""
+    @State private var sections: [String] = []
+    
+    var body: some View {
+        NavigationView {
+            VStack {
+                VStack(spacing: 16) {
+                    Text("Choose target section")
+                        .font(.headline)
+                        .padding(.top)
+                    
+                    Picker("Section", selection: $selectedSection) {
+                        ForEach(sections, id: \.self) { section in
+                            Text(section).tag(section)
+                        }
+                    }
+                    .pickerStyle(.wheel)
+                    .padding()
+                }
+                
+                Spacer()
+            }
+            .navigationTitle("Move to Section")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Move") {
+                        guard !selectedSection.isEmpty else { return }
+                        onSectionChosen(selectedSection)
+                        dismiss()
+                    }.disabled(selectedSection.isEmpty)
+                }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        onCancel()
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .onAppear {
+            if let routine = currentRoutine {
+                let skillService = SkillManagementService()
+                let allSections = skillService.getSectionNames(for: routine)
+                self.sections = allSections.filter { !excludedSections.contains($0) }
+                self.selectedSection = self.sections.first ?? ""
+            }
         }
     }
 }

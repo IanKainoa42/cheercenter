@@ -1,20 +1,25 @@
-import SwiftUI
 import CoreData
 import Foundation
+import SwiftUI
 
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject var appState: AppStateManager
-    @StateObject private var viewModel: TeamWorkspaceViewModel
+    @StateObject var viewModel: TeamWorkspaceViewModel
+    
+    @EnvironmentObject var athleteViewModel: AthleteViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+    @EnvironmentObject var routineViewModel: RoutineViewModel
+    @EnvironmentObject var practiceSessionViewModel: PracticeSessionViewModel
+    @EnvironmentObject var skillViewModel: SkillViewModel
 
-    init(team: Team) {
+    init(team: Team, viewModel: TeamWorkspaceViewModel) {
         self.team = team
-        self._viewModel = StateObject(wrappedValue: TeamWorkspaceViewModel())
+        self._viewModel = StateObject(wrappedValue: viewModel)
     }
 
     private func handleSwitchTeam() {
-        viewModel.handleSwitchTeam(appState: appState, dismiss: dismiss)
+        viewModel.handleSwitchTeam(dismiss: dismiss)
     }
 
     var body: some View {
@@ -36,7 +41,7 @@ struct TeamWorkspaceView: View {
 
                 LazyTab(isLoaded: viewModel.loadedTabs.contains(.athletes)) {
                     TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam)
-                        .environmentObject(appState.athleteViewModel)
+                        .environmentObject(athleteViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Athletes")
                 }
@@ -54,7 +59,8 @@ struct TeamWorkspaceView: View {
                         routine: team.routine,
                         onSwitchTeam: handleSwitchTeam
                     )
-                    .environmentObject(appState)
+                    .environmentObject(stuntGroupViewModel)
+                    .environmentObject(skillViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Stunts")
                 }
@@ -72,7 +78,8 @@ struct TeamWorkspaceView: View {
                         routine: team.routine,
                         onSwitchTeam: handleSwitchTeam
                     )
-                    .environmentObject(appState)
+                    .environmentObject(skillViewModel)
+                    .environmentObject(routineViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Routine")
                 }
@@ -112,7 +119,7 @@ struct TeamWorkspaceView: View {
             }
         }
         .onAppear {
-            viewModel.onViewAppear(team: team, appState: appState)
+            viewModel.onViewAppear(team: team)
         }
         .onChange(of: viewModel.selectedTab) { _ in
             viewModel.onTabSelected(viewModel.selectedTab)
@@ -130,7 +137,20 @@ struct TeamWorkspaceView: View {
     team.level = 1
     team.createdDate = Date()
     
-    return TeamWorkspaceView(team: team)
+    let appState = AppStateManager()
+    
+    return TeamWorkspaceView(
+        team: team,
+        viewModel: TeamWorkspaceViewModel(
+            athleteViewModel: appState.athleteViewModel,
+            stuntGroupViewModel: appState.stuntGroupViewModel,
+            onSwitchTeam: { appState.clearSelection() }
+        )
+    )
         .environment(\.managedObjectContext, context)
-        .environmentObject(AppStateManager.shared)
+        .environmentObject(appState.athleteViewModel)
+        .environmentObject(appState.stuntGroupViewModel)
+        .environmentObject(appState.routineViewModel)
+        .environmentObject(appState.practiceSessionViewModel)
+        .environmentObject(appState.skillViewModel)
 }

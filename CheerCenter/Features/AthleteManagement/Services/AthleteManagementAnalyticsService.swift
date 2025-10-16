@@ -36,7 +36,7 @@ class AthleteManagementAnalyticsService: ObservableObject {
         }.prefix(min(10, performances.count))
         
         let recentHits = recentPerformances.filter { $0.statusValue.isHit }.count
-        let recentHitRate = recentPerformances.count > 0 ? Double(recentHits) / Double(recentPerformances.count) : 0
+        let recentHitRate = !recentPerformances.isEmpty ? Double(recentHits) / Double(recentPerformances.count) : 0
         
         let recentForm: String
         switch recentHitRate {

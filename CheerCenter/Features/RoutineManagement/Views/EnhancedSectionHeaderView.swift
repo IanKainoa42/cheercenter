@@ -48,11 +48,11 @@ struct EnhancedSectionHeaderView: View {
             
             // Section completion indicator
             HStack(spacing: 8) {
-                if assignedSkillsCount == skills.count && skills.count > 0 {
+                if assignedSkillsCount == skills.count && !skills.isEmpty {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.green)
                         .font(.caption)
-                } else if skills.count > 0 {
+                } else if !skills.isEmpty {
                     // Show assignment progress
                     Text("\(assignedSkillsCount)/\(skills.count)")
                         .font(.caption2)
