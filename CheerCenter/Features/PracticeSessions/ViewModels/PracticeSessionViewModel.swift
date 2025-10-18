@@ -125,7 +125,9 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     }
     
     /// Get all available categories
-    func getAllCategories() -> [NSManagedObject] { CategoryService.shared.getAllCategories() }
+    func getAllCategories() -> [NSManagedObject] { 
+        CategoryService.shared.getAllCategories() 
+    }
     
     func seedPerformances(for session: PracticeSession, context: NSManagedObjectContext) async {
         await performCoreDataOperationAndSave(

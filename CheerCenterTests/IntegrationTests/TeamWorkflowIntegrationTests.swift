@@ -6,7 +6,7 @@ import CoreData
 final class TeamWorkflowIntegrationTests: XCTestCase {
     var context: NSManagedObjectContext!
     var mockFactory: MockDataFactory!
-    var teamService: TeamService!
+    var teamService: UnifiedTeamService!
     var skillService: SkillService!
     var athleteAnalyticsService: AthleteAnalyticsService!
     
@@ -15,17 +15,6 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Use shared Core Data stack to prevent model conflicts
         context = SharedTestCoreDataStack.shared.managedObjectContext
-        
-        // Ensure we have a valid coordinator
-        guard let coordinator = context.persistentStoreCoordinator else {
-            throw NSError(domain: "TeamWorkflowIntegrationTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator available"])
-        }
-        
-        // Initialize BackgroundContextPool BEFORE clearing data to ensure proper cleanup
-        BackgroundContextPool.initialize(with: coordinator)
-        
-        // Clear the background context pool to release any cached contexts
-        BackgroundContextPool.shared.clearPool()
         
         // Clear any existing test data with proper cleanup
         do {
@@ -39,17 +28,13 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Initialize services with error handling
         mockFactory = MockDataFactory(context: context)
-        teamService = TeamService(context: context)
+        teamService = UnifiedTeamService(context: context)
         skillService = SkillService(context: context)
         athleteAnalyticsService = AthleteAnalyticsService(context: context)
     }
     
     override func tearDownWithError() throws {
-        // IMPORTANT: Clear the background context pool FIRST to release all context references
-        // This prevents cross-store reference errors when cleaning up data
-        BackgroundContextPool.shared.clearPool()
-        
-        // Only cleanup data after pool is cleared
+        // Cleanup data
         if let mockFactory = mockFactory {
             mockFactory.cleanupAllData()
         }

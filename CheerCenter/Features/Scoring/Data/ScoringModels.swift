@@ -2,6 +2,26 @@ import Foundation
 
 // MARK: - Core Scoring Models
 
+/// Represents scoring guidance and recommendations for coaches
+public struct ScoringGuidance: Identifiable, Sendable {
+    public let id = UUID()
+    public let category: String
+    public let message: String
+    public let priority: Priority
+    
+    public enum Priority: String, CaseIterable, Sendable {
+        case high = "High"
+        case medium = "Medium"
+        case low = "Low"
+    }
+    
+    public init(category: String, message: String, priority: Priority) {
+        self.category = category
+        self.message = message
+        self.priority = priority
+    }
+}
+
 /// Represents the difficulty and degree of difficulty for a specific category
 public struct CategoryScore: Sendable {
     let difficulty: Double

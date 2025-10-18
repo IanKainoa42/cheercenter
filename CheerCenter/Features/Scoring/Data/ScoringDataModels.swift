@@ -20,56 +20,105 @@ public struct TeamSnapshot: Sendable {
 // MARK: - Scoring Data Models
 
 /// Standing tumbling pass with participation data
-struct StandingPass {
-    let skillId: String
-    let skillName: String
-    let tier: SkillTier
-    let participants: Int
-    let isLevelAppropriate: Bool
+public struct StandingPass {
+    public let skillId: String
+    public let skillName: String
+    public let tier: SkillTier
+    public let participants: Int
+    public let isLevelAppropriate: Bool
+    
+    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+        self.skillId = skillId
+        self.skillName = skillName
+        self.tier = tier
+        self.participants = participants
+        self.isLevelAppropriate = isLevelAppropriate
+    }
 }
 
 /// Running tumbling pass with participation data
-struct RunningPass {
-    let skillId: String
-    let skillName: String
-    let tier: SkillTier
-    let participants: Int
-    let isLevelAppropriate: Bool
+public struct RunningPass {
+    public let skillId: String
+    public let skillName: String
+    public let tier: SkillTier
+    public let participants: Int
+    public let isLevelAppropriate: Bool
+    
+    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+        self.skillId = skillId
+        self.skillName = skillName
+        self.tier = tier
+        self.participants = participants
+        self.isLevelAppropriate = isLevelAppropriate
+    }
 }
 
 /// Stunt skill with participation data
-struct StuntSkill {
-    let skillId: String
-    let skillName: String
-    let tier: SkillTier
-    let participants: Int
-    let isLevelAppropriate: Bool
+public struct StuntSkill {
+    public let skillId: String
+    public let skillName: String
+    public let tier: SkillTier
+    public let participants: Int
+    public let isLevelAppropriate: Bool
+    
+    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+        self.skillId = skillId
+        self.skillName = skillName
+        self.tier = tier
+        self.participants = participants
+        self.isLevelAppropriate = isLevelAppropriate
+    }
 }
 
 /// Toss skill with participation and section data
-struct TossSkill {
-    let skillId: String
-    let skillName: String
-    let tier: SkillTier
-    let participants: Int
-    let isLevelAppropriate: Bool
-    let sectionName: String
+public struct TossSkill {
+    public let skillId: String
+    public let skillName: String
+    public let tier: SkillTier
+    public let participants: Int
+    public let isLevelAppropriate: Bool
+    public let sectionName: String
+    
+    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool, sectionName: String) {
+        self.skillId = skillId
+        self.skillName = skillName
+        self.tier = tier
+        self.participants = participants
+        self.isLevelAppropriate = isLevelAppropriate
+        self.sectionName = sectionName
+    }
 }
 
 /// Jump skill with participation data
-struct JumpSkill {
-    let skillId: String
-    let skillName: String
-    let tier: SkillTier
-    let participants: Int
-    let isLevelAppropriate: Bool
+public struct JumpSkill {
+    public let skillId: String
+    public let skillName: String
+    public let tier: SkillTier
+    public let participants: Int
+    public let isLevelAppropriate: Bool
+    
+    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+        self.skillId = skillId
+        self.skillName = skillName
+        self.tier = tier
+        self.participants = participants
+        self.isLevelAppropriate = isLevelAppropriate
+    }
 }
 
 /// Pyramid skill with participation data
-struct PyramidSkill {
-    let skillId: String
-    let skillName: String
-    let tier: SkillTier
-    let participants: Int
-    let isLevelAppropriate: Bool
+public struct PyramidSkill {
+    public let skillId: String
+    public let skillName: String
+    public let tier: SkillTier
+    public let participants: Int
+    public let isLevelAppropriate: Bool
+    
+    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+        self.skillId = skillId
+        self.skillName = skillName
+        self.tier = tier
+        self.participants = participants
+        self.isLevelAppropriate = isLevelAppropriate
+    }
 }

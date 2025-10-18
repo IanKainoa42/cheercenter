@@ -38,5 +38,7 @@ extension StuntGroupViewModel {
     }
 
     /// Get all available categories
-    func getAllCategories() -> [NSManagedObject] { CategoryService.shared.getAllCategories() }
+    func getAllCategories() -> [NSManagedObject] { 
+        CategoryService.shared.getAllCategories() 
+    }
 }

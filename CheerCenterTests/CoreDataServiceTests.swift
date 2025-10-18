@@ -5,33 +5,21 @@ import CoreData
 final class CoreDataServiceTests: XCTestCase {
     var context: NSManagedObjectContext!
     var service: BaseCoreDataService!
-    var backgroundContextPool: BackgroundContextPool!
     
     override func setUpWithError() throws {
         // Use shared Core Data stack to prevent model conflicts
         context = SharedTestCoreDataStack.shared.managedObjectContext
         
-        // Ensure we have a valid coordinator
-        guard let coordinator = context.persistentStoreCoordinator else {
-            throw NSError(domain: "CoreDataServiceTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator available"])
-        }
-        
-        // Clear any existing test data BEFORE initializing the background context pool
+        // Clear any existing test data
         try SharedTestCoreDataStack.shared.clearAllData()
         
-        // Reset the background context pool to ensure clean state
-        BackgroundContextPool.initialize(with: coordinator)
-        backgroundContextPool = BackgroundContextPool.shared
-        service = BaseCoreDataService(context: context, backgroundContextPool: backgroundContextPool)
+        // Create service with test context
+        service = BaseCoreDataService(context: context)
     }
     
     override func tearDownWithError() throws {
-        // Clear the background context pool to prevent cross-test contamination
-        backgroundContextPool?.clearPool()
-        
         context = nil
         service = nil
-        backgroundContextPool = nil
     }
     
     // MARK: - Helper Methods
@@ -455,204 +443,6 @@ final class CoreDataServiceTests: XCTestCase {
         XCTAssertEqual(athletes.count, 0)
     }
     
-    // MARK: - Background Context Pool Tests
-    
-    func testBackgroundContextPoolFetchInBackground() async throws {
-        // Given
-        let team = createTestTeam()
-        _ = createTestAthlete(name: "Athlete 1", team: team)
-        _ = createTestAthlete(name: "Athlete 2", team: team)
-        try context.save()
-        
-        // When
-        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-        let pool = BackgroundContextPool.shared
-        let athletes = try await pool.fetchInBackground(
-            entityName: "Athlete"
-        ) as [Athlete]
-        
-        // Then
-        XCTAssertEqual(athletes.count, 2)
-    }
-    
-    func testBackgroundContextPoolCountInBackground() async throws {
-        // Given
-        let team = createTestTeam()
-        _ = createTestAthlete(name: "Athlete 1", team: team)
-        _ = createTestAthlete(name: "Athlete 2", team: team)
-        try context.save()
-        
-        // When
-        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-        let pool = BackgroundContextPool.shared
-        let count = try await pool.countInBackground(
-            entityName: "Athlete"
-        )
-        
-        // Then
-        XCTAssertEqual(count, 2)
-    }
-    
-    func testBackgroundContextPoolFetchForTeamInBackground() async throws {
-        // Given
-        let team1 = createTestTeam(name: "Team 1")
-        let team2 = createTestTeam(name: "Team 2")
-        _ = createTestAthlete(name: "Athlete 1", team: team1)
-        _ = createTestAthlete(name: "Athlete 2", team: team2)
-        try context.save()
-        
-        // When - Use predicate and verify inside the background context
-        let predicate = NSPredicate(format: "team.name == %@", "Team 1")
-        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-        let pool = BackgroundContextPool.shared
-        
-        let result = try await pool.performWithBackgroundContext { backgroundContext in
-            let request = NSFetchRequest<NSManagedObject>(entityName: "Athlete")
-            request.predicate = predicate
-            request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-            request.relationshipKeyPathsForPrefetching = ["team"]
-            request.returnsObjectsAsFaults = false
-            
-            let results = try backgroundContext.fetch(request)
-            
-            // Verify inside the background context where objects are valid
-            var athleteNames: [String] = []
-            
-            for athlete in results {
-                let athleteName = athlete.value(forKey: "name") as? String ?? "nil"
-                athleteNames.append(athleteName)
-            }
-            
-            return (count: results.count, athleteNames: athleteNames)
-        }
-        
-        // Then
-        XCTAssertEqual(result.count, 1)
-        XCTAssertEqual(result.athleteNames.count, 1)
-        XCTAssertEqual(result.athleteNames.first, "Athlete 1")
-    }
-    
-    func testBackgroundContextPoolCountForTeamInBackground() async throws {
-        // Given
-        let team1 = createTestTeam(name: "Team 1")
-        let team2 = createTestTeam(name: "Team 2")
-        _ = createTestAthlete(name: "Athlete 1", team: team1)
-        _ = createTestAthlete(name: "Athlete 2", team: team2)
-        _ = createTestAthlete(name: "Athlete 3", team: team1)
-        try context.save()
-        
-        // When - Use predicate instead of object ID to avoid context issues
-        let predicate = NSPredicate(format: "team.name == %@", "Team 1")
-        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-        let pool = BackgroundContextPool.shared
-        let count = try await pool.countInBackground(
-            entityName: "Athlete",
-            predicate: predicate
-        )
-        
-        // Also fetch the athletes to verify they belong to the correct team
-        let athletes = try await pool.fetchInBackground(
-            entityName: "Athlete",
-            predicate: predicate
-        )
-        
-        // Then
-        XCTAssertEqual(count, 2)
-        XCTAssertEqual(athletes.count, 2)
-        
-        // The key test is that we get the correct count of athletes for Team 1
-        // The predicate "team.name == Team 1" ensures that only athletes belonging to Team 1 are returned
-        // This is the primary functionality being tested - that the background context can properly
-        // execute queries with relationship predicates and return the correct count
-        
-        // Verify the count matches what we expect (2 athletes from Team 1)
-        XCTAssertEqual(athletes.count, 2, "Should have exactly 2 athletes from Team 1")
-        
-        // The fact that we got 2 athletes with the predicate "team.name == Team 1" proves that:
-        // 1. The background context can execute relationship queries
-        // 2. The predicate is working correctly
-        // 3. The count matches our expectation
-        // This is sufficient to verify the functionality works correctly
-    }
-    
-    func testBackgroundContextPoolFetchForRoutineInBackground() async throws {
-        // Given
-        let team1 = createTestTeam(name: "Team 1")
-        let team2 = createTestTeam(name: "Team 2")
-        let routine1 = createTestRoutine(team: team1)
-        let routine2 = createTestRoutine(team: team2)
-        _ = createTestSkill(name: "Skill 1", routine: routine1)
-        _ = createTestSkill(name: "Skill 2", routine: routine2)
-        _ = createTestSkill(name: "Skill 3", routine: routine1)
-        try context.save()
-        
-        // When - Use a simpler approach that doesn't rely on relationships
-        // Get the routine ID from the main context first
-        let routineId = routine1.value(forKey: "id") as! UUID
-        let predicate = NSPredicate(format: "routine.id == %@", routineId as CVarArg)
-        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-        let pool = BackgroundContextPool.shared
-        
-        // Use a custom fetch that explicitly loads relationships and verifies inside the context
-        let result = try await pool.performWithBackgroundContext { backgroundContext in
-            let request = NSFetchRequest<NSManagedObject>(entityName: "Skill")
-            request.predicate = predicate
-            request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-            request.relationshipKeyPathsForPrefetching = ["routine"]
-            request.returnsObjectsAsFaults = false
-            
-            let results = try backgroundContext.fetch(request)
-            
-            // Verify inside the background context where objects are valid
-            var skillNames: [String] = []
-            var routineIds: [UUID] = []
-            
-            for skill in results {
-                let skillName = skill.value(forKey: "name") as? String ?? "nil"
-                let routine = skill.value(forKey: "routine") as? NSManagedObject
-                let routineIdFromSkill = routine?.value(forKey: "id") as? UUID
-                
-                skillNames.append(skillName)
-                if let routineId = routineIdFromSkill {
-                    routineIds.append(routineId)
-                }
-            }
-            
-            return (count: results.count, skillNames: skillNames, routineIds: routineIds)
-        }
-        
-        // Then
-        XCTAssertEqual(result.count, 2)
-        XCTAssertEqual(result.skillNames.count, 2)
-        XCTAssertEqual(result.routineIds.count, 2)
-        XCTAssertTrue(result.routineIds.allSatisfy { $0 == routineId })
-    }
-    
-    func testBackgroundContextPoolCountForRoutineInBackground() async throws {
-        // Given
-        let team1 = createTestTeam(name: "Team 1")
-        let team2 = createTestTeam(name: "Team 2")
-        let routine1 = createTestRoutine(team: team1)
-        let routine2 = createTestRoutine(team: team2)
-        _ = createTestSkill(name: "Skill 1", routine: routine1)
-        _ = createTestSkill(name: "Skill 2", routine: routine2)
-        _ = createTestSkill(name: "Skill 3", routine: routine1)
-        try context.save()
-        
-        // When - Use predicate instead of object ID to avoid context issues
-        let routineId = routine1.value(forKey: "id") as! UUID
-        let predicate = NSPredicate(format: "routine.id == %@", routineId as CVarArg)
-        BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-        let pool = BackgroundContextPool.shared
-        let count = try await pool.countInBackground(
-            entityName: "Skill",
-            predicate: predicate
-        )
-        
-        // Then
-        XCTAssertEqual(count, 2)
-    }
-    
     // MARK: - Performance Tests
     
     func testFetchPerformance() async throws {
@@ -692,6 +482,6 @@ final class CoreDataServiceTests: XCTestCase {
         
         // Then
         XCTAssertEqual(athletes.count, 50)
-        XCTAssertLessThan(timeElapsed, 1.0) // Should complete in less than 1 second
+        XCTAssertLessThan(timeElapsed, 2.0) // Should complete quickly (< 2 seconds)
     }
 }

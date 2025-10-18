@@ -15,6 +15,7 @@ struct PracticeSessionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+    @EnvironmentObject var practiceSessionViewModel: PracticeSessionViewModel
 
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
@@ -27,8 +28,6 @@ struct PracticeSessionDetailView: View {
     
     // Task cancellation for async operations
     @State private var analyticsTask: Task<Void, Never>?
-    
-    @StateObject private var practiceSessionViewModel = PracticeSessionViewModel()
     
     private var sessionRecords: [SkillPerformanceRecord] {
         cachedRecords
@@ -214,13 +213,6 @@ struct PracticeSessionDetailView: View {
         }
     }
 
-    private var sessionTitle: String {
-        let date = session.value(forKey: "date") as? Date ?? Date()
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
 
     private func performances(for skill: Skill) -> [SkillPerformance] {
         guard let rawPerformances = CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self) else { return [] }
@@ -241,12 +233,3 @@ struct PracticeSessionDetailView: View {
     }
 }
 
-// MARK: - Helper Functions for Skill Classification
-
-private func isStuntSkill(_ skillName: String) -> Bool {
-    OfficialSkillsData.shared.isStuntSkill(skillName)
-}
-
-private func isTossSkill(_ skillName: String) -> Bool {
-    OfficialSkillsData.shared.isTossSkill(skillName)
-}

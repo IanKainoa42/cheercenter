@@ -12,7 +12,7 @@ final class TeamWorkspaceViewModel: ObservableObject {
     private let stuntGroupViewModel: StuntGroupViewModel
     private let onSwitchTeam: () -> Void
     
-    let teamDataService = TeamDataService()
+    lazy var teamDataService = UnifiedTeamService()  // Lazy to avoid triggering PersistenceController during tests
 
     init(
         athleteViewModel: AthleteViewModel,

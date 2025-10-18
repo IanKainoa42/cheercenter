@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import Foundation
 
 struct SkillReplacementView: View {
     let skill: Skill
@@ -74,11 +75,17 @@ struct SkillReplacementView: View {
         isLoadingSkills = true
         skillLoadingError = nil
         
-        OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { skills in
+        OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { result in
             DispatchQueue.main.async {
                 self.isLoadingSkills = false
-                self.availableSkills = skills
-                self.skillLoadingError = nil
+                switch result {
+                case .success(let skills):
+                    self.availableSkills = skills
+                    self.skillLoadingError = nil
+                case .failure(let error):
+                    self.availableSkills = []
+                    self.skillLoadingError = error.localizedDescription
+                }
             }
         }
     }
@@ -178,23 +185,3 @@ struct SkillReplacementView: View {
     }
 }
 
-// NOTE: Preview is commented out because required model types (Skill, OfficialSkill, AppStateManager, etc.) are not reliably available in isolation.
-// TODO: Re-enable preview after adding test fixture generation and test CoreData models for skill.
-/*
-#if DEBUG
-import CoreData
-import Foundation
-
-// Only run this SwiftUI preview if model types are available (uncomment and adapt the below if errors persist).
-// #Preview {
-//     let context = PersistenceController.shared.container.viewContext
-//     // Construct a viable Skill instance...
-//     let skill = Skill(context: context)
-//     skill.id = UUID()
-//     skill.name = "Back Handspring"
-//     skill.difficulty = "Level Appropriate"
-//     return SkillReplacementView(skill: skill)
-//         .environmentObject(SkillViewModel())
-// }
-#endif
-*/

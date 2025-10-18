@@ -8,6 +8,16 @@ class AthleteSkillAssignmentService: ObservableObject {
     @Published var athleteSkillAssignments: [UUID: [SkillAssignment]] = [:]
     
     private var team: Team?
+    private let context: NSManagedObjectContext
+    
+    nonisolated init(context: NSManagedObjectContext) {
+        self.context = context
+    }
+    
+    // Convenience initializer for production use (avoids triggering PersistenceController during tests)
+    nonisolated convenience init() {
+        self.init(context: PersistenceController.shared.container.viewContext)
+    }
     
     func setTeam(_ team: Team) {
         self.team = team
@@ -18,10 +28,25 @@ class AthleteSkillAssignmentService: ObservableObject {
         guard let team = team else { return }
         
         Task {
-            do {
-                let assignments = try await BackgroundContextPool.shared.performWithBackgroundContext { context in
-                    let teamInContext = context.object(with: team.objectID) as? Team
-                    guard let athletes = teamInContext?.athletes?.allObjects as? [Athlete] else { return [:] }
+            // Create background context from same coordinator as service's context for test isolation
+            let ctx = context
+            guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+                return
+            }
+            
+            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            backgroundContext.persistentStoreCoordinator = coordinator
+            backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+            
+            let teamObjectID = team.objectID
+            
+            let assignments = await withCheckedContinuation { (continuation: CheckedContinuation<[UUID: [SkillAssignment]], Never>) in
+                backgroundContext.perform {
+                    let teamInContext = backgroundContext.object(with: teamObjectID) as? Team
+                    guard let athletes = teamInContext?.athletes?.allObjects as? [Athlete] else {
+                        continuation.resume(returning: [:])
+                        return
+                    }
                     
                     var assignments: [UUID: [SkillAssignment]] = [:]
                     
@@ -47,14 +72,12 @@ class AthleteSkillAssignmentService: ObservableObject {
                         assignments[athleteId] = skillAssignments
                     }
                     
-                    return assignments
+                    continuation.resume(returning: assignments)
                 }
-                
-                await MainActor.run {
-                    self.athleteSkillAssignments = assignments as! [UUID: [SkillAssignment]]
-                }
-            } catch {
-                print("Error loading athlete skill assignments: \(error)")
+            }
+            
+            await MainActor.run {
+                self.athleteSkillAssignments = assignments
             }
         }
     }

@@ -1,8 +1,75 @@
 # Multi-Attempt Assignment System
 
+*Last Updated: 2025-01-27*
+*Current Implementation: Enhanced Multi-Attempt System with Dynamic Stunt Group Creation*
+
 ## Overview
 
-The Multi-Attempt Assignment System allows coaches to assign different stunt groups to individual attempts of the same skill. This is essential for complex cheerleading routines where different athletes perform the same skill at different times during the routine.
+The Multi-Attempt Assignment System allows coaches to assign different stunt groups to individual attempts of the same skill. This is essential for complex cheerleading routines where different athletes perform the same skill at different times during the routine. The system now features enhanced dynamic stunt group creation and improved performance analytics.
+
+## Enhanced Dynamic Creation System (2025-01-27)
+
+### Dynamic Stunt Group Creation
+
+The system now features enhanced dynamic stunt group creation capabilities:
+
+#### **StuntGroupViewModel Enhancements**
+```swift
+/// Create dynamic stunt group for skill attempts
+func createDynamicStuntGroupForAttempt(
+    skill: Skill,
+    attemptNumber: Int,
+    team: Team,
+    flyer: Athlete?,
+    spotter: Athlete?,
+    mainBase: Athlete?,
+    sideBase: Athlete?,
+    frontSpot: Athlete?,
+    context: NSManagedObjectContext
+) async {
+    await performCoreDataOperationAndSave(
+        operation: { backgroundContext in
+            // Create new stunt group with generated name
+            let stuntGroup = StuntGroup(context: backgroundContext)
+            stuntGroup.id = UUID()
+            stuntGroup.name = StuntGroupNamingUtils.generateName(for: skillInContext.name ?? "Stunt")
+            stuntGroup.createdDate = Date()
+            stuntGroup.team = teamInContext
+            
+            // Add stunt group to skill's stunt groups
+            skillInContext.addToStuntGroups(stuntGroup)
+            
+            // Assign athletes to positions
+            self.setPositions(
+                stuntGroup,
+                flyer: flyer,
+                spotter: spotter,
+                mainBase: mainBase,
+                sideBase: sideBase,
+                frontSpot: frontSpot,
+                in: backgroundContext
+            )
+            
+            return stuntGroup
+        },
+        onSuccess: { (_: StuntGroup) in
+            self.forceRefresh()
+        }
+    )
+}
+```
+
+#### **Auto-Naming System**
+- **Dynamic Names**: Groups named based on skill and attempt number
+- **Background Creation**: Stunt groups created in background context
+- **Automatic Assignment**: Groups automatically assigned to specific attempts
+- **UI Refresh**: Immediate UI updates after creation
+
+#### **Performance Optimizations**
+- Background context operations for stunt group creation
+- Cached athlete and stunt group data
+- Parallel data loading
+- Intelligent cache invalidation
 
 ## System Architecture
 
@@ -14,6 +81,7 @@ Multi-Attempt Assignment System
 ├── DynamicAttemptAssignmentView (Position Assignment)
 ├── StuntGroupViewModel (Enhanced with Dynamic Creation)
 ├── SkillViewModel (Attempt Management)
+├── StuntGroupValidationUtils (Enhanced Validation)
 └── Core Data Entities
     ├── SkillAttempt
     └── StuntGroup (Enhanced)

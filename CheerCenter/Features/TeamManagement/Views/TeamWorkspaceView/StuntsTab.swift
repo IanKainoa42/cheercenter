@@ -1,4 +1,5 @@
 import CoreData
+import Foundation
 import SwiftUI
 
 // MARK: - Constants
@@ -10,10 +11,6 @@ private enum StuntCategoryNames {
     static let tosses = "Tosses"
 }
 
-private enum SkillPredicates {
-    static let stuntSkills = "routine == %@ AND (category.name == %@ OR category.name == %@)"
-    static let tossSkills = "routine == %@ AND (category.name == %@ OR category.name == %@)"
-}
 
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
@@ -45,26 +42,32 @@ struct StuntsTab: View {
         )
         
         // Fetch stunt and toss skills by category
-        if let routine = routine {
-            self._stuntSkills = FetchRequest<Skill>(
-                sortDescriptors: [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)],
-                predicate: NSPredicate(format: SkillPredicates.stuntSkills, routine, StuntCategoryNames.stunt, StuntCategoryNames.stunts)
-            )
-            
-            self._tossSkills = FetchRequest<Skill>(
-                sortDescriptors: [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)],
-                predicate: NSPredicate(format: SkillPredicates.tossSkills, routine, StuntCategoryNames.toss, StuntCategoryNames.tosses)
-            )
-        } else {
-            self._stuntSkills = FetchRequest<Skill>(
-                sortDescriptors: [],
-                predicate: NSPredicate(format: "routine == nil")
-            )
-            
-            self._tossSkills = FetchRequest<Skill>(
-                sortDescriptors: [],
-                predicate: NSPredicate(format: "routine == nil")
-            )
+        self._stuntSkills = FetchRequest<Skill>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)],
+            predicate: NSPredicate(format: "routine == %@", routine ?? NSNull())
+        )
+        
+        self._tossSkills = FetchRequest<Skill>(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)],
+            predicate: NSPredicate(format: "routine == %@", routine ?? NSNull())
+        )
+    }
+    
+    // MARK: - Computed Properties
+    
+    private var filteredStuntSkills: [Skill] {
+        guard routine != nil else { return [] }
+        return stuntSkills.filter { skill in
+            guard let categoryName = skill.category?.name else { return false }
+            return categoryName == StuntCategoryNames.stunt || categoryName == StuntCategoryNames.stunts
+        }
+    }
+    
+    private var filteredTossSkills: [Skill] {
+        guard routine != nil else { return [] }
+        return tossSkills.filter { skill in
+            guard let categoryName = skill.category?.name else { return false }
+            return categoryName == StuntCategoryNames.toss || categoryName == StuntCategoryNames.tosses
         }
     }
     
@@ -205,7 +208,9 @@ struct StuntsTab: View {
                     .padding(.top, 40)
                 } else {
                     ForEach(Array(stuntGroups), id: \.objectID) { group in
-                        applyEnvironment(to: StuntGroupCard(stuntGroup: group, routine: routine, team: team))
+                        StuntGroupCard(stuntGroup: group, routine: routine, team: team)
+                            .environmentObject(stuntGroupViewModel)
+                            .environmentObject(skillViewModel)
                     }
                 }
             }
@@ -216,7 +221,7 @@ struct StuntsTab: View {
     private var stuntSkillsView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                if stuntSkills.isEmpty {
+                if filteredStuntSkills.isEmpty {
                     EmptyStateView(
                         systemImage: "star.fill",
                         title: "No Stunt Skills",
@@ -227,8 +232,10 @@ struct StuntsTab: View {
                     }
                     .padding(.top, 40)
                 } else {
-                    ForEach(Array(stuntSkills), id: \.objectID) { skill in
-                        applyEnvironment(to: StuntSkillCard(skill: skill))
+                    ForEach(filteredStuntSkills, id: \.objectID) { skill in
+                        StuntSkillCard(skill: skill)
+                            .environmentObject(skillViewModel)
+                            .environmentObject(stuntGroupViewModel)
                     }
                 }
             }
@@ -239,7 +246,7 @@ struct StuntsTab: View {
     private var tossSkillsView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                if tossSkills.isEmpty {
+                if filteredTossSkills.isEmpty {
                     EmptyStateView(
                         systemImage: "figure.fall",
                         title: "No Toss Skills",
@@ -250,8 +257,10 @@ struct StuntsTab: View {
                     }
                     .padding(.top, 40)
                 } else {
-                    ForEach(Array(tossSkills), id: \.objectID) { skill in
-                        applyEnvironment(to: StuntSkillCard(skill: skill))
+                    ForEach(filteredTossSkills, id: \.objectID) { skill in
+                        StuntSkillCard(skill: skill)
+                            .environmentObject(skillViewModel)
+                            .environmentObject(stuntGroupViewModel)
                     }
                 }
             }
@@ -266,14 +275,6 @@ struct StuntsTab: View {
         await skillViewModel.assignStuntGroupsToRoutine(routine)
     }
     
-    // MARK: - Environment Helpers
-    
-    /// Apply environment objects to a view
-    private func applyEnvironment<T: View>(to view: T) -> some View {
-        view
-            .environmentObject(stuntGroupViewModel)
-            .environmentObject(skillViewModel)
-    }
 }
 
 // MARK: - Supporting Types
@@ -282,6 +283,95 @@ enum StuntViewMode {
     case groups
     case stuntSkills
     case tossSkills
+}
+
+// MARK: - Stunt Group Card Components
+
+private struct StuntGroupHeader: View {
+    let stuntGroup: StuntGroup
+    let memberCount: Int
+    
+    var body: some View {
+        HStack {
+            Image(systemName: "person.3.fill")
+                .foregroundColor(.blue)
+            
+            Text(stuntGroup.name ?? "Unnamed Group")
+                .font(.headline)
+            
+            Spacer()
+            
+            Text("\(memberCount)/5")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+    }
+}
+
+private struct StuntGroupMembers: View {
+    let stuntGroup: StuntGroup
+    
+    private var memberCount: Int {
+        var count = 0
+        if stuntGroup.flyer != nil { count += 1 }
+        if stuntGroup.spotter != nil { count += 1 }
+        if stuntGroup.mainBase != nil { count += 1 }
+        if stuntGroup.sideBase != nil { count += 1 }
+        if stuntGroup.frontSpot != nil { count += 1 }
+        return count
+    }
+    
+    var body: some View {
+        if memberCount > 0 {
+            VStack(alignment: .leading, spacing: 4) {
+                if let flyer = stuntGroup.flyer {
+                    memberRow(role: "Flyer", athlete: flyer)
+                }
+                if let spotter = stuntGroup.spotter {
+                    memberRow(role: "Spotter", athlete: spotter)
+                }
+                if let mainBase = stuntGroup.mainBase {
+                    memberRow(role: "Main Base", athlete: mainBase)
+                }
+                if let sideBase = stuntGroup.sideBase {
+                    memberRow(role: "Side Base", athlete: sideBase)
+                }
+                if let frontSpot = stuntGroup.frontSpot {
+                    memberRow(role: "Front Spot", athlete: frontSpot)
+                }
+            }
+            .font(.caption)
+        }
+    }
+    
+    private func memberRow(role: String, athlete: Athlete) -> some View {
+        HStack {
+            Text(role + ":")
+                .foregroundColor(.secondary)
+            Text(athlete.name ?? "Unknown")
+        }
+    }
+}
+
+private struct StuntGroupAssignedSkills: View {
+    let assignedSkills: [Skill]
+    
+    var body: some View {
+        if !assignedSkills.isEmpty {
+            Divider()
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Assigned Skills")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                
+                ForEach(assignedSkills, id: \.objectID) { skill in
+                    Text("• \(skill.name ?? "Unknown")")
+                        .font(.caption)
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Stunt Group Card
@@ -312,58 +402,11 @@ struct StuntGroupCard: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Header
-            HStack {
-                Image(systemName: "person.3.fill")
-                    .foregroundColor(.blue)
-                
-                Text(stuntGroup.name ?? "Unnamed Group")
-                    .font(.headline)
-                
-                Spacer()
-                
-                Text("\(memberCount)/5")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
+            StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
             
-            // Members
-            if memberCount > 0 {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let flyer = stuntGroup.flyer {
-                        memberRow(role: "Flyer", athlete: flyer)
-                    }
-                    if let spotter = stuntGroup.spotter {
-                        memberRow(role: "Spotter", athlete: spotter)
-                    }
-                    if let mainBase = stuntGroup.mainBase {
-                        memberRow(role: "Main Base", athlete: mainBase)
-                    }
-                    if let sideBase = stuntGroup.sideBase {
-                        memberRow(role: "Side Base", athlete: sideBase)
-                    }
-                    if let frontSpot = stuntGroup.frontSpot {
-                        memberRow(role: "Front Spot", athlete: frontSpot)
-                    }
-                }
-                .font(.caption)
-            }
+            StuntGroupMembers(stuntGroup: stuntGroup)
             
-            // Assigned Skills
-            if !assignedSkills.isEmpty {
-                Divider()
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Assigned Skills")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    
-                    ForEach(assignedSkills, id: \.objectID) { skill in
-                        Text("• \(skill.name ?? "Unknown")")
-                            .font(.caption)
-                    }
-                }
-            }
+            StuntGroupAssignedSkills(assignedSkills: assignedSkills)
             
             // Actions
             HStack {
@@ -390,12 +433,79 @@ struct StuntGroupCard: View {
                 .environmentObject(stuntGroupViewModel)
         }
     }
+}
+
+// MARK: - Stunt Skill Card Components
+
+private struct StuntSkillHeader: View {
+    let skill: Skill
+    let hasAssignments: Bool
     
-    private func memberRow(role: String, athlete: Athlete) -> some View {
+    var body: some View {
         HStack {
-            Text(role + ":")
-                .foregroundColor(.secondary)
-            Text(athlete.name ?? "Unknown")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(skill.name ?? "Unknown Skill")
+                    .font(.headline)
+                
+                HStack {
+                    Text(skill.difficulty ?? "Unknown")
+                        .font(.caption)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(difficultyColor)
+                        .foregroundColor(.white)
+                        .cornerRadius(6)
+                    
+                    Text(skill.sectionName ?? "Unknown Section")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            Spacer()
+            
+            if !hasAssignments {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .foregroundColor(.orange)
+            }
+        }
+    }
+    
+    private var difficultyColor: Color {
+        switch skill.difficulty {
+        case "Level Appropriate":
+            return .blue
+        case "Advanced Level Appropriate":
+            return .orange
+        case "Elite Level Appropriate":
+            return .red
+        default:
+            return .gray
+        }
+    }
+}
+
+private struct StuntSkillAssignedGroups: View {
+    let assignedGroups: [StuntGroup]
+    
+    var body: some View {
+        if !assignedGroups.isEmpty {
+            Divider()
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Assigned Groups")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                
+                ForEach(assignedGroups, id: \.objectID) { group in
+                    Text("• \(group.name ?? "Unknown")")
+                        .font(.caption)
+                }
+            }
+        } else {
+            Text("No stunt groups assigned")
+                .font(.caption)
+                .foregroundColor(.orange)
         }
     }
 }
@@ -416,53 +526,9 @@ struct StuntSkillCard: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(skill.name ?? "Unknown Skill")
-                        .font(.headline)
-                    
-                    HStack {
-                        Text(skill.difficulty ?? "Unknown")
-                            .font(.caption)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(difficultyColor)
-                            .foregroundColor(.white)
-                            .cornerRadius(6)
-                        
-                        Text(skill.sectionName ?? "Unknown Section")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                
-                Spacer()
-                
-                if assignedGroups.isEmpty {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundColor(.orange)
-                }
-            }
+            StuntSkillHeader(skill: skill, hasAssignments: !assignedGroups.isEmpty)
             
-            // Assigned Groups
-            if !assignedGroups.isEmpty {
-                Divider()
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Assigned Groups")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    
-                    ForEach(assignedGroups, id: \.objectID) { group in
-                        Text("• \(group.name ?? "Unknown")")
-                            .font(.caption)
-                    }
-                }
-            } else {
-                Text("No stunt groups assigned")
-                    .font(.caption)
-                    .foregroundColor(.orange)
-            }
+            StuntSkillAssignedGroups(assignedGroups: assignedGroups)
             
             // Actions
             HStack {
@@ -490,85 +556,16 @@ struct StuntSkillCard: View {
                 .environmentObject(stuntGroupViewModel)
         }
     }
-    
-    private var difficultyColor: Color {
-        switch skill.difficulty {
-        case "Level Appropriate":
-            return .blue
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        default:
-            return .gray
-        }
-    }
 }
 
-// MARK: - Stunt Summary Card
-
-struct StuntSummaryCard: View {
-    let groupCount: Int
-    let stuntSkillCount: Int
-    let tossSkillCount: Int
-    
-    var body: some View {
-        VStack(spacing: 12) {
-            Text("Stunt Summary")
-                .font(.headline)
-            
-            HStack(spacing: 20) {
-                summaryItem(count: groupCount, label: "Groups", icon: "person.3.fill", color: .blue)
-                summaryItem(count: stuntSkillCount, label: "Stunts", icon: "star.fill", color: .green)
-                summaryItem(count: tossSkillCount, label: "Tosses", icon: "figure.fall", color: .orange)
-            }
-        }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemGray6))
-        )
-    }
-    
-    private func summaryItem(count: Int, label: String, icon: String, color: Color) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(color)
-            
-            Text("\(count)")
-                .font(.title.bold())
-            
-            Text(label)
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
 
 #Preview {
     let context = PersistenceController.preview.container.viewContext
-
-    // Create a sample team
     let team = Team(context: context)
-    team.id = UUID()
     team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
-
-    // Create a sample routine linked to the team
-    let routine = Routine(context: context)
-    routine.id = UUID()
-    routine.createdDate = Date()
-    routine.team = team
-
-    // Create view models for preview
-    let stuntGroupViewModel = StuntGroupViewModel()
-    let skillViewModel = SkillViewModel()
-
-    return StuntsTab(team: team, routine: routine, onSwitchTeam: {})
+    
+    return StuntsTab(team: team, routine: nil, onSwitchTeam: {})
         .environment(\.managedObjectContext, context)
-        .environmentObject(stuntGroupViewModel)
-        .environmentObject(skillViewModel)
+        .environmentObject(StuntGroupViewModel())
+        .environmentObject(SkillViewModel())
 }

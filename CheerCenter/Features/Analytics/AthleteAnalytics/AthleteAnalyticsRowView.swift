@@ -399,10 +399,10 @@ struct AthleteAnalyticsRowView: View {
         }
     }
     
-    private var groupedSkills: [SkillSection] {
+    private var groupedSkills: [AthleteSkillSection] {
         let grouped = Dictionary(grouping: rowViewModel.skillAssignments) { $0.sectionName }
         return grouped.map { sectionName, skills in
-            SkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+            AthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
     }
     
@@ -454,7 +454,7 @@ struct AthleteAnalyticsRowView: View {
 
 // MARK: - Supporting Structures
 
-private struct SkillSection {
+private struct AthleteSkillSection {
     let sectionName: String
     let skills: [SkillAssignment]
 }

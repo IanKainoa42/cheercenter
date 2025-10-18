@@ -80,7 +80,7 @@ func standingDoD(teamSize: Int, passes: [StandingPass]) -> Double {
 }
 
 /// Calculate complete standing tumbling score
-func calculateStandingTumblingScore(passes: [StandingPass], teamSize: Int) -> CategoryScore {
+public func calculateStandingTumblingScore(passes: [StandingPass], teamSize: Int) -> CategoryScore {
     let countAttemptingLevelPass = passes.filter { $0.isLevelAppropriate }.count
     let difficultyScore = standingTumblingDifficulty(teamSize: teamSize, countAttemptingLevelPass: countAttemptingLevelPass)
     let difficulty = difficultyScore.rawValue

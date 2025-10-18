@@ -19,8 +19,13 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     
     // MARK: - Initialization
     
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+    override init(context: NSManagedObjectContext) {
         super.init(context: context)
+    }
+    
+    // Convenience initializer for production use
+    convenience init() {
+        self.init(context: PersistenceController.shared.container.viewContext)
     }
     
     // MARK: - Protocol Implementations
@@ -54,8 +59,8 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     }
     
     func calculateTeamRankings(for team: Team) async throws -> [AthleteRanking] {
-        try await performWithBackgroundContext { backgroundContext in
-            try calculateAthleteRankings(for: team, in: backgroundContext)
+        try await performWithBackgroundContext { [self] backgroundContext in
+            try self.calculateAthleteRankings(for: team, in: backgroundContext)
         }
     }
     
@@ -80,7 +85,7 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     
     // MARK: - Private Helper Methods
     
-    private func calculateHitRate(from performances: [SkillPerformance]) -> Double {
+    internal func calculateHitRate(from performances: [SkillPerformance]) -> Double {
         guard !performances.isEmpty else { return 0.0 }
         let hits = performances.filter { $0.status == "Hit" }.count
         return Double(hits) / Double(performances.count)

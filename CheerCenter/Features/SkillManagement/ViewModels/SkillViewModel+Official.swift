@@ -38,7 +38,7 @@ extension SkillViewModel {
             setLoading(true)
             
             do {
-                let allOfficialSkills = await OfficialSkillsData.shared.getAllSkills()
+                let allOfficialSkills = try await OfficialSkillsData.shared.getAllSkills()
                 let addedCount = try await addOfficialSkillsInBackground(allOfficialSkills, toSectionID: section.objectID)
                 
                 await MainActor.run {
@@ -62,28 +62,58 @@ extension SkillViewModel {
     }
     
     func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) { 
-        OfficialSkillsData.shared.getAllSkills(completion: completion) 
+        OfficialSkillsData.shared.getAllSkills { result in
+            switch result {
+            case .success(let skills):
+                completion(skills)
+            case .failure(let error):
+                print("Error loading all official skills: \(error)")
+                completion([])
+            }
+        }
     }
     
     func findOfficialSkill(name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void) {
-        OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty, completion: completion)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let skill = OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty)
+            DispatchQueue.main.async {
+                completion(skill)
+            }
+        }
     }
     
     func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
-        OfficialSkillsData.shared.getSkillLevel(name: name, difficulty: difficulty, completion: completion)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let skill = OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty)
+            DispatchQueue.main.async {
+                completion(skill?.level)
+            }
+        }
     }
     
     func getOfficialSkillsByCategory(_ category: String, completion: @escaping ([OfficialSkill]) -> Void) {
-        OfficialSkillsData.shared.getAllSkills { allSkills in
-            let filteredSkills = allSkills.filter { $0.category == category }
-            completion(filteredSkills)
+        OfficialSkillsData.shared.getAllSkills { result in
+            switch result {
+            case .success(let allSkills):
+                let filteredSkills = allSkills.filter { $0.category == category }
+                completion(filteredSkills)
+            case .failure(let error):
+                print("Error loading skills by category: \(error)")
+                completion([])
+            }
         }
     }
     
     func getOfficialSkillsByDifficulty(_ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void) {
-        OfficialSkillsData.shared.getAllSkills { allSkills in
-            let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
-            completion(filteredSkills)
+        OfficialSkillsData.shared.getAllSkills { result in
+            switch result {
+            case .success(let allSkills):
+                let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
+                completion(filteredSkills)
+            case .failure(let error):
+                print("Error loading skills by difficulty: \(error)")
+                completion([])
+            }
         }
     }
 

@@ -28,45 +28,28 @@ final class ConcurrencySafetyTests: XCTestCase {
         }
     }
     
-    func testAsyncAwaitPatterns() {
+    func testAsyncAwaitPatterns() async throws {
         // Test that our async/await patterns work correctly
-        let expectation = XCTestExpectation(description: "Async operation completes")
-        
-        Task {
-            // Test that we can use async/await without DispatchQueue
-            try? await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
-            expectation.fulfill()
-        }
-        
-        wait(for: [expectation], timeout: 1.0)
+        // Test that we can use async/await without DispatchQueue
+        try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+        // If we get here, async/await is working correctly
+        XCTAssertTrue(true, "Async/await pattern completed successfully")
     }
     
-    func testMainActorUsage() {
+    func testMainActorUsage() async {
         // Test that MainActor is used correctly for UI updates
-        let expectation = XCTestExpectation(description: "MainActor operation completes")
-        
-        Task {
-            await MainActor.run {
-                // This should run on the main actor
-                XCTAssertTrue(Thread.isMainThread)
-                expectation.fulfill()
-            }
+        await MainActor.run {
+            // This should run on the main actor
+            XCTAssertTrue(Thread.isMainThread, "MainActor operations should run on main thread")
         }
-        
-        wait(for: [expectation], timeout: 1.0)
     }
     
-    func testTaskDetachedUsage() {
+    func testTaskDetachedUsage() async {
         // Test that Task.detached is used for background work
-        let expectation = XCTestExpectation(description: "Detached task completes")
-        
-        Task.detached(priority: .utility) {
+        await Task.detached(priority: .utility) {
             // This should run on a background thread
-            XCTAssertFalse(Thread.isMainThread)
-            expectation.fulfill()
-        }
-        
-        wait(for: [expectation], timeout: 1.0)
+            XCTAssertFalse(Thread.isMainThread, "Detached tasks should run on background thread")
+        }.value
     }
     
     func testConcurrencyConsistency() {

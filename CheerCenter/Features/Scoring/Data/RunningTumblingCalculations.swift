@@ -57,7 +57,7 @@ struct RunningTumblingResult {
 }
 
 /// Calculate complete running tumbling score
-func calculateRunningTumblingScore(passes: [RunningPass], teamSize: Int) -> CategoryScore {
+public func calculateRunningTumblingScore(passes: [RunningPass], teamSize: Int) -> CategoryScore {
     let countAttemptingLevelPass = passes.filter { $0.isLevelAppropriate }.count
     let difficultyScore = standingTumblingDifficulty(teamSize: teamSize, countAttemptingLevelPass: countAttemptingLevelPass)
     let degreeOfDifficulty = runningDoD(teamSize: teamSize, passes: passes)

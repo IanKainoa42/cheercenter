@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreData
 
 // MARK: - Add Practice Session Content View
 

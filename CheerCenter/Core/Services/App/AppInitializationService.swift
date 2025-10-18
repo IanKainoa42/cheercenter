@@ -150,9 +150,8 @@ final class AppInitializationService: ObservableObject {
             throw InitializationError.coreDataVerificationFailed(error)
         }
         
-        // Initialize BackgroundContextPool with the coordinator
-        // This prevents fatal errors when services try to access BackgroundContextPool.shared
-        BackgroundContextPool.initialize(with: coordinator)
+        // Core Data is ready - no additional initialization needed
+        // Services will create background contexts on-demand using container.newBackgroundContext()
     }
     
     /// Preloads essential data in the background

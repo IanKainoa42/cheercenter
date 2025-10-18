@@ -1,6 +1,7 @@
 # App Interaction Diagram
 
 *Last Updated: 2025-01-27*
+*Current Architecture: Feature-Based Organization with Enhanced Analytics*
 
 ## High-Level App Flow
 
@@ -19,16 +20,57 @@ graph TD
     D --> I[Athletes Tab]
     D --> J[Routine Tab]
     D --> K[Practice Tab]
+    D --> L[Stunts Tab]
     
-    H --> L[Team Statistics]
-    I --> M[Athlete Management]
-    J --> N[Routine Management]
-    K --> O[Practice Tracking]
+    H --> M[Team Statistics & Analytics]
+    I --> N[Athlete Management & Analytics]
+    J --> O[Routine Management & Scoring]
+    K --> P[Practice Tracking & Analytics]
+    L --> Q[Stunt Group Management]
     
-    N --> P[Add Skills]
-    N --> Q[Score Routine]
-    P --> R[Skill Database]
-    Q --> S[Scoring Engine]
+    O --> R[Add Skills]
+    O --> S[Score Routine]
+    R --> T[Skill Database]
+    S --> U[Scoring Engine]
+    
+    N --> V[Athlete Analytics]
+    P --> W[Practice Analytics]
+    Q --> X[Stunt Group Analytics]
+```
+
+## Current Feature-Based Architecture (2025-01-27)
+
+```mermaid
+graph TD
+    A[CheerCenter App] --> B[Core Infrastructure]
+    A --> C[Feature Modules]
+    
+    B --> D[Core/Data]
+    B --> E[Core/Services]
+    B --> F[Core/UI]
+    B --> G[Core/Utilities]
+    
+    C --> H[TeamManagement]
+    C --> I[AthleteManagement]
+    C --> J[RoutineManagement]
+    C --> K[SkillManagement]
+    C --> L[StuntGroupManagement]
+    C --> M[Analytics]
+    C --> N[Scoring]
+    C --> O[PracticeSessions]
+    
+    D --> P[Core Data Models]
+    D --> Q[Persistence Layer]
+    
+    E --> R[Base Services]
+    E --> S[Protocol Definitions]
+    
+    F --> T[Shared UI Components]
+    F --> U[App Configuration]
+    
+    G --> V[Validation Utils]
+    G --> W[Performance Utils]
+    G --> X[Caching Utils]
 ```
 
 ## Data Flow Architecture
@@ -42,6 +84,10 @@ graph LR
     E --> F[Published Properties]
     F --> G[UI Update]
     G --> B
+    
+    H[Analytics Engine] --> E
+    I[Scoring Engine] --> E
+    J[Background Processing] --> E
 ```
 
 ## Team Management Flow
@@ -92,25 +138,32 @@ sequenceDiagram
     V->>U: Show updated scores
 ```
 
-## Service Layer Interactions
+## Service Layer Interactions (Current Architecture)
 
 ```mermaid
 graph TD
-    A[TeamSelectionService] --> B[TeamDataService]
-    A --> C[TeamViewModel]
-    B --> D[BaseCoreDataService]
-    C --> D
-    D --> E[Core Data Context]
+    A[TeamDataService] --> B[BaseCoreDataService]
+    C[SkillManagementService] --> B
+    D[ScoringService] --> B
+    E[AnalyticsService] --> B
+    F[PracticeSessionService] --> B
     
-    F[SkillManagementService] --> D
-    G[RoutineScoringEngine] --> D
-    H[PracticeAnalytics] --> D
-    I[AthleteAnalyticsService] --> D
+    B --> G[Core Data Context]
     
-    J[OfficialSkillsData] --> F
-    J --> G
-    K[StuntGroupValidationUtils] --> L[AddStuntGroupView]
-    K --> M[EditStuntGroupView]
+    H[AthleteAnalyticsService] --> G
+    I[RoutineScoringEngine] --> G
+    J[PracticeAnalytics] --> G
+    
+    K[OfficialSkillsData] --> C
+    K --> D
+    L[StuntGroupValidationUtils] --> M[AddStuntGroupView]
+    L --> N[EditStuntGroupView]
+    
+    O[Protocol Definitions] --> B
+    O --> C
+    O --> D
+    O --> E
+    O --> F
 ```
 
 ## Validation Utility Interactions (NEW 2025-01-27)
@@ -135,22 +188,28 @@ graph TD
     H --> D
 ```
 
-## ViewModel Communication
+## ViewModel Communication (Current Architecture)
 
 ```mermaid
 graph LR
-    A[TeamViewModel] --> B[TeamSelectionService]
-    C[AthleteViewModel] --> D[TeamDataService]
-    E[SkillViewModel] --> F[SkillManagementService]
-    G[RoutineViewModel] --> F
-    H[StuntGroupViewModel] --> D
-    I[PracticeSessionViewModel] --> D
-    J[AthleteAnalyticsService] --> K[AthleteAnalyticsView]
+    A[TeamViewModel] --> B[TeamDataService]
+    C[AthleteViewModel] --> B
+    D[SkillViewModel] --> E[SkillManagementService]
+    F[RoutineViewModel] --> E
+    G[StuntGroupViewModel] --> B
+    H[PracticeSessionViewModel] --> B
+    I[AthleteAnalyticsService] --> J[AthleteAnalyticsView]
     
-    B --> L[TeamWorkspaceView]
-    D --> L
-    F --> L
-    K --> L
+    B --> K[TeamWorkspaceView]
+    E --> K
+    I --> K
+    
+    L[BaseViewModelImpl] --> A
+    L --> C
+    L --> D
+    L --> F
+    L --> G
+    L --> H
 ```
 
 ## Core Data Entity Relationships
@@ -324,9 +383,74 @@ graph TD
     R --> S[Maintainable Code]
 ```
 
+## Enhanced Analytics System (2025-01-27)
+
+```mermaid
+graph TD
+    A[AthleteAnalyticsService] --> B[Performance Profile Generation]
+    A --> C[Workload Analysis]
+    A --> D[Performance Statistics]
+    A --> E[Trend Analysis]
+    A --> F[Competitive Metrics]
+    
+    B --> G[Hit Rate Calculation]
+    B --> H[Deduction Analysis]
+    B --> I[Consistency Metrics]
+    
+    C --> J[Skill Type Breakdown]
+    C --> K[Role Assignment Analysis]
+    C --> L[Intensity Calculation]
+    
+    D --> M[Team Rankings]
+    D --> N[Improvement Rates]
+    D --> O[Leadership Scoring]
+    
+    E --> P[Linear Regression Analysis]
+    E --> Q[Skill-Specific Trends]
+    E --> R[Performance Trajectories]
+    
+    F --> S[VALOR Rating]
+    F --> T[MVP Probability]
+    F --> U[Clutch Factor]
+    
+    V[SkillPerformance Entities] --> A
+    W[Athlete Skill Assignments] --> A
+    X[Practice Session Data] --> A
+```
+
+## Practice Session Analytics Flow
+
+```mermaid
+graph TD
+    A[Practice Session Creation] --> B[Skill Performance Tracking]
+    B --> C[Mistake Reporting System]
+    C --> D[Attendance Tracking]
+    D --> E[Performance Analytics]
+    
+    E --> F[Team Performance Summary]
+    E --> G[Individual Athlete Stats]
+    E --> H[Skill-Specific Analysis]
+    E --> I[Trend Analysis]
+    
+    F --> J[Overall Hit Rate]
+    F --> K[Total Deductions]
+    F --> L[Major Faults Count]
+    
+    G --> M[Athlete Workload Analysis]
+    G --> N[Performance Consistency]
+    G --> O[Improvement Tracking]
+    
+    H --> P[Skill Success Rates]
+    H --> Q[Common Mistakes]
+    H --> R[Performance Patterns]
+```
+
 ## Related Topics
 - [[App Architecture Overview]] - High-level architecture
 - [[Data Flow Patterns]] - Detailed data flow
 - [[Navigation Flow]] - User navigation patterns
 - [[Service Layer]] - Service interactions
 - [[ViewModel Layer]] - ViewModel communication
+- [[Analytics System]] - Comprehensive analytics documentation
+- [[Scoring System]] - Routine scoring engine
+- [[Practice Sessions]] - Practice tracking system

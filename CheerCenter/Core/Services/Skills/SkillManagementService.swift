@@ -23,8 +23,13 @@ struct SectionStats {
 /// Handles skill creation, section management, athlete assignments, and performance tracking
 /// with flexible section-based organization instead of rigid Section entities.
 class SkillManagementService: BaseCoreDataService {
-    override init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext, backgroundContextPool: BackgroundContextPool? = nil) {
-        super.init(context: context, backgroundContextPool: backgroundContextPool)
+    override init(context: NSManagedObjectContext) {
+        super.init(context: context)
+    }
+    
+    // Convenience initializer for production use (avoids triggering PersistenceController during tests)
+    convenience init() {
+        self.init(context: PersistenceController.shared.container.viewContext)
     }
     
     /// Add a skill to a routine with section metadata
@@ -122,14 +127,14 @@ class SkillManagementService: BaseCoreDataService {
         guard let skills = routine.skills as? Set<Skill> else { return [] }
         
         let sectionNames = skills.compactMap { skill in
-            CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }
+            skill.sectionName
         }
         return Array(Set(sectionNames)).sorted { first, second in
             let order1 = skills.first { skill in
-                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == first
+                skill.sectionName == first
             }?.sectionOrder ?? 0
             let order2 = skills.first { skill in
-                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == second
+                skill.sectionName == second
             }?.sectionOrder ?? 0
             return order1 < order2
         }
@@ -141,11 +146,11 @@ class SkillManagementService: BaseCoreDataService {
         
         return skills
             .filter { skill in
-                (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == sectionName
+                skill.sectionName == sectionName
             }
             .sorted { lhs, rhs in
-                let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name }) ?? ""
-                let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name }) ?? ""
+                let lhsName = lhs.name ?? ""
+                let rhsName = rhs.name ?? ""
                 return (lhs.sectionOrder, lhsName) < (rhs.sectionOrder, rhsName)
             }
     }
@@ -192,7 +197,7 @@ class SkillManagementService: BaseCoreDataService {
             let assignedSkills = sectionSkills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }
             let totalAthletes = sectionSkills.compactMap { $0.athletes?.count }.reduce(0, +)
             
-            stats[sectionName] = SectionStats(
+            stats[sectionName ?? "Unknown"] = SectionStats(
                 skillCount: sectionSkills.count,
                 assignedSkills: assignedSkills.count,
                 totalAthletes: totalAthletes,
@@ -306,7 +311,7 @@ class SkillManagementService: BaseCoreDataService {
         }
         
         // Check if skill already has a stunt group assigned
-        if let existingGroups = skill.stuntGroups, !existingGroups.isEmpty {
+        if let existingGroups = skill.stuntGroups, existingGroups.count > 0 {
             print("✅ Skill '\(skill.name ?? "Unknown")' already has stunt group assigned")
             return // Already has a stunt group
         }
@@ -331,7 +336,7 @@ class SkillManagementService: BaseCoreDataService {
         
         // Look for a group that doesn't have any skills assigned yet
         for group in teamGroups {
-            if let groupSkills = group.skills, groupSkills.isEmpty {
+            if let groupSkills = group.skills, groupSkills.count == 0 {
                 return group
             }
         }

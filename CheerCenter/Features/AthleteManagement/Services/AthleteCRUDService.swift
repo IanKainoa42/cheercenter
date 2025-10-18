@@ -9,6 +9,16 @@ class AthleteCRUDService: ObservableObject {
     @Published var showingAddAthlete = false
     
     private var team: Team?
+    private let context: NSManagedObjectContext
+    
+    nonisolated init(context: NSManagedObjectContext) {
+        self.context = context
+    }
+    
+    // Convenience initializer for production use (avoids triggering PersistenceController during tests)
+    nonisolated convenience init() {
+        self.init(context: PersistenceController.shared.container.viewContext)
+    }
     
     private var trimmedAthleteName: String {
         newAthleteName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,8 +79,29 @@ class AthleteCRUDService: ObservableObject {
     private func performCoreDataOperationAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        // Use background context pool for thread safety
-        try await BackgroundContextPool.shared.performWithBackgroundContextAndSave(operation: operation)
+        // Create background context from same coordinator as service's context for test isolation
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw NSError(domain: "AthleteCRUDService", code: 1, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator"])
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let result = try operation(backgroundContext)
+                    if backgroundContext.hasChanges {
+                        try backgroundContext.save()
+                    }
+                    continuation.resume(returning: result)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
     }
 }
 

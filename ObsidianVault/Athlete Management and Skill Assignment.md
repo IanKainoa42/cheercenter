@@ -1,8 +1,115 @@
 # Athlete Management and Skill Assignment
 
+*Last Updated: 2025-01-27*
+*Current Implementation: Enhanced Athlete Management with Comprehensive Analytics Integration*
+
 ## Overview
 
-The CheerCenter app provides comprehensive athlete management capabilities, allowing coaches to add, edit, and delete athletes from teams, and assign them to specific skills within routines. This system is crucial for tracking participation and calculating accurate routine scores.
+The CheerCenter app provides comprehensive athlete management capabilities, allowing coaches to add, edit, and delete athletes from teams, and assign them to specific skills within routines. This system is crucial for tracking participation and calculating accurate routine scores. The system now includes integrated analytics for performance tracking and insights.
+
+## Enhanced Analytics Integration (2025-01-27)
+
+### Real-Time Performance Analytics
+
+The athlete management system now includes comprehensive analytics integration:
+
+#### **AthleteAnalyticsService Integration**
+```swift
+/// Comprehensive analytics service for athlete performance tracking and analysis
+@MainActor
+class AthleteAnalyticsService: ObservableObject {
+    @Published var isCalculating = false
+    @Published var lastCalculated: Date?
+    
+    private let context: NSManagedObjectContext
+    
+    /// Generate comprehensive performance profile for an athlete
+    func generatePerformanceProfile(for athlete: Athlete) async -> AthletePerformanceProfile? {
+        // Real-time analytics using actual Core Data entities
+    }
+}
+```
+
+#### **Performance Profile Components**
+- **Workload Analysis**: Skill type breakdown, role assignments, intensity calculation
+- **Performance Statistics**: Hit rates, deductions, consistency metrics
+- **Trend Analysis**: Improvement rates, skill-specific trends, performance trajectories
+- **Competitive Metrics**: VALOR rating, MVP probability, clutch factor, leadership score
+
+#### **Enhanced Athlete Row View**
+```swift
+struct EnhancedAthleteRowView: View {
+    let athlete: Athlete
+    @StateObject private var analyticsService = AthleteAnalyticsService()
+    @State private var quickStats: AthleteQuickStats?
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Athlete Avatar
+            Circle()
+                .fill(Color.blue.gradient)
+                .frame(width: 50, height: 50)
+                .overlay {
+                    Text(athlete.name?.prefix(1).uppercased() ?? "?")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                }
+            
+            // Athlete Info with Analytics
+            VStack(alignment: .leading, spacing: 4) {
+                Text(athlete.name ?? "Unknown")
+                    .font(.headline)
+                
+                if let stats = quickStats {
+                    Text("\(stats.totalAttempts) attempts • \(Int(stats.hitRate * 100))% hit rate")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    
+                    Text("Form: \(stats.recentForm)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            Spacer()
+            
+            // Action Buttons
+            HStack(spacing: 8) {
+                Button("Analytics") {
+                    onAnalytics()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                
+                Button("Edit") {
+                    onTap()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+    }
+}
+```
+
+### Data Flow Integration
+
+```mermaid
+graph TD
+    A[Practice Session Creation] --> B[SkillPerformance Entities]
+    B --> C[AthleteAnalyticsService]
+    C --> D[Performance Profile Generation]
+    
+    E[Athlete Skill Assignment] --> F[Athlete.skills Relationship]
+    F --> C
+    
+    G[Practice Session Data] --> H[Performance Statistics]
+    H --> C
+    
+    C --> I[Analytics Dashboard]
+    C --> J[Athlete Detail Views]
+    C --> K[Team Performance Summary]
+```
 
 ## Athlete Management System
 

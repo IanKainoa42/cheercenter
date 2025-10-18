@@ -22,3 +22,15 @@ DerivedData
 # Swift
 .swiftpm/
 Package.resolved
+
+# Instruments traces
+*.trace/
+Untitled.trace/
+
+# Node.js
+mcp-server/node_modules/
+mcp-server/package-lock.json
+
+# Large files
+*.oa
+*.symbolsarchive

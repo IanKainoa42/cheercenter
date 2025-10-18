@@ -72,6 +72,12 @@ struct MistakeReport: Identifiable {
     }
 }
 
+/// Alias for MistakeReport to match expected naming
+typealias ReportedMistake = MistakeReport
+
+/// Alias for RoutineScoringEngine to match expected naming
+typealias ScoringEngine = RoutineScoringEngine
+
 // MARK: - Run‑thru Type
 
 enum RunThruType: String, CaseIterable, Identifiable {

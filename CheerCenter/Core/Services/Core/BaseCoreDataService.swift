@@ -5,18 +5,19 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
-import CoreData
+@preconcurrency import CoreData
 import Foundation
 
 /// Base service that provides common Core Data operations and patterns
 /// Handles CRUD operations, background processing, and error management
 /// for all Core Data entities in the application.
+/// 
+/// Uses standard Core Data async/await patterns for background operations.
 class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     @Published var isLoading = false
     @Published var errorMessage: String?
     
     let context: NSManagedObjectContext
-    let backgroundContextPool: BackgroundContextPool
     
     // MARK: - Constants
     private enum Constants {
@@ -32,20 +33,13 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         case contextSaveFailed = 1_006
     }
     
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext, backgroundContextPool: BackgroundContextPool? = nil) {
+    init(context: NSManagedObjectContext) {
         self.context = context
-        
-        // Initialize BackgroundContextPool if not provided and not already initialized
-        if let pool = backgroundContextPool {
-            self.backgroundContextPool = pool
-        } else {
-            // Ensure the shared pool is initialized
-            if BackgroundContextPool._shared == nil {
-                BackgroundContextPool.initialize(with: context.persistentStoreCoordinator!)
-            }
-            // Use the private _shared property to avoid the fatal error check
-            self.backgroundContextPool = BackgroundContextPool._shared!
-        }
+    }
+    
+    // Convenience initializer for production use (avoids triggering PersistenceController during tests)
+    convenience init() {
+        self.init(context: PersistenceController.shared.container.viewContext)
     }
     
     // MARK: - Common Fetch Patterns
@@ -87,17 +81,45 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         }
     }
     
-    /// Fetch with background context for performance using context pool
-    func fetchInBackground<T: NSManagedObject>(
+    /// Fetch with background context for performance
+    nonisolated func fetchInBackground<T: NSManagedObject>(
         entityName: String,
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        try await backgroundContextPool.fetchInBackground(
-            entityName: entityName,
-            predicate: predicate,
-            sortDescriptors: sortDescriptors
-        )
+        // Create background context from the same persistent store coordinator
+        // This ensures test contexts and production contexts work correctly
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        // Note: automaticallyMergesChangesFromParent is only for parent-child relationships
+        // For sibling contexts sharing a coordinator, we don't need to merge changes
+        // since we're only reading, not writing
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        // Note: NSPredicate and NSSortDescriptor are immutable and safe to capture
+        nonisolated(unsafe) let unsafePredicate = predicate
+        nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let request = NSFetchRequest<T>(entityName: entityName)
+                    request.predicate = unsafePredicate
+                    request.sortDescriptors = unsafeSortDescriptors
+                    request.fetchBatchSize = Constants.fetchBatchSize
+                    request.returnsObjectsAsFaults = false
+                    let results = try backgroundContext.fetch(request)
+                    continuation.resume(returning: results)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
     }
     
     /// Save context with error handling and proper concurrency support
@@ -118,32 +140,27 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     
     /// Save context asynchronously (required by AsyncCoreDataServiceProtocol)
     func saveAsync() async throws {
-        try await performInBackgroundAndSave { context in
-            try context.save()
+        let ctx = context
+        try await ctx.perform {
+            if ctx.hasChanges {
+                try ctx.save()
+            }
         }
     }
     
     /// Rollback context asynchronously (required by AsyncCoreDataServiceProtocol)
     func rollbackAsync() async {
-        do {
-            try await performInBackground { context in
-                context.rollback()
-            }
-        } catch {
-            // Log error but don't throw to maintain protocol compliance
-            print("Rollback failed: \(error.localizedDescription)")
+        let ctx = context
+        await ctx.perform {
+            ctx.rollback()
         }
     }
     
     /// Refresh object asynchronously (required by AsyncCoreDataServiceProtocol)
     func refreshAsync<T: NSManagedObject>(_ object: T) async {
-        do {
-            try await performInBackground { context in
-                context.refresh(object, mergeChanges: true)
-            }
-        } catch {
-            // Log error but don't throw to maintain protocol compliance
-            print("Refresh failed: \(error.localizedDescription)")
+        let ctx = context
+        await ctx.perform {
+            ctx.refresh(object, mergeChanges: true)
         }
     }
     
@@ -257,14 +274,35 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         }
     }
     
+    // MARK: - Background Context Creation
+    
+    /// Create a background context from the same coordinator as this service's context
+    /// This ensures test isolation - tests get contexts from test store, production gets from production store
+    private func createBackgroundContext() async throws -> NSManagedObjectContext {
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        return backgroundContext
+    }
+    
     // MARK: - Transaction Support
     
-    /// Perform operation in a transaction with automatic rollback on error
+    /// Perform operation in a transaction with automatic save
     func performTransaction<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        try await backgroundContextPool.performWithBackgroundContextAndSave { context in
-            try operation(context)
+        let backgroundContext = try await createBackgroundContext()
+        return try await backgroundContext.perform {
+            let result = try operation(backgroundContext)
+            if backgroundContext.hasChanges {
+                try backgroundContext.save()
+            }
+            return result
         }
     }
     
@@ -272,8 +310,9 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     func performTransactionWithoutSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        try await backgroundContextPool.perform { context in
-            try operation(context)
+        let backgroundContext = try await createBackgroundContext()
+        return try await backgroundContext.perform {
+            try operation(backgroundContext)
         }
     }
     
@@ -309,18 +348,28 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     
     // MARK: - Background Context Operations
     
-    /// Perform operation in background context using context pool
+    /// Perform operation in background context
     func performInBackground<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        try await backgroundContextPool.perform(operation: operation)
+        let backgroundContext = try await createBackgroundContext()
+        return try await backgroundContext.perform {
+            try operation(backgroundContext)
+        }
     }
     
-    /// Perform operation in background context and save using context pool
+    /// Perform operation in background context and save
     func performInBackgroundAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        try await backgroundContextPool.performWithBackgroundContextAndSave(operation: operation)
+        let backgroundContext = try await createBackgroundContext()
+        return try await backgroundContext.perform {
+            let result = try operation(backgroundContext)
+            if backgroundContext.hasChanges {
+                try backgroundContext.save()
+            }
+            return result
+        }
     }
 }
 
@@ -342,17 +391,42 @@ extension BaseCoreDataService {
         )
     }
     
-    /// Fetch entities for a specific team in background using context pool
-    func fetchForTeamInBackground<T: NSManagedObject>(
+    /// Fetch entities for a specific team in background
+    nonisolated func fetchForTeamInBackground<T: NSManagedObject>(
         entityName: String,
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        try await backgroundContextPool.fetchForTeamInBackground(
-            entityName: entityName,
-            team: team,
-            sortDescriptors: sortDescriptors
-        )
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        // Capture objectID to avoid Sendable issues
+        let teamObjectID = team.objectID
+        nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let teamInContext = backgroundContext.object(with: teamObjectID)
+                    let predicate = NSPredicate(format: "team == %@", teamInContext)
+                    let request = NSFetchRequest<T>(entityName: entityName)
+                    request.predicate = predicate
+                    request.sortDescriptors = unsafeSortDescriptors
+                    request.fetchBatchSize = Constants.fetchBatchSize
+                    request.returnsObjectsAsFaults = false
+                    let results = try backgroundContext.fetch(request)
+                    continuation.resume(returning: results)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
     }
     
     /// Fetch entities for a specific routine
@@ -371,25 +445,69 @@ extension BaseCoreDataService {
         )
     }
 
-    /// Count entities for a specific team using context pool
-    func countForTeam(
+    /// Count entities for a specific team
+    nonisolated func countForTeam(
         entityName: String,
         team: NSManagedObject
     ) async throws -> Int {
-        try await backgroundContextPool.countForTeamInBackground(
-            entityName: entityName,
-            teamID: team.objectID
-        )
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        // Capture objectID to avoid Sendable issues
+        let teamObjectID = team.objectID
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let teamInContext = backgroundContext.object(with: teamObjectID)
+                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+                    request.predicate = NSPredicate(format: "team == %@", teamInContext)
+                    request.includesPropertyValues = false
+                    let count = try backgroundContext.count(for: request)
+                    continuation.resume(returning: count)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
     }
 
-    /// Count entities for a specific routine using context pool
-    func countForRoutine(
+    /// Count entities for a specific routine
+    nonisolated func countForRoutine(
         entityName: String,
         routine: NSManagedObject
     ) async throws -> Int {
-        try await backgroundContextPool.countForRoutineInBackground(
-            entityName: entityName,
-            routineID: routine.objectID
-        )
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        // Capture objectID to avoid Sendable issues
+        let routineObjectID = routine.objectID
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let routineInContext = backgroundContext.object(with: routineObjectID)
+                    let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
+                    request.predicate = NSPredicate(format: "routine == %@", routineInContext)
+                    request.includesPropertyValues = false
+                    let count = try backgroundContext.count(for: request)
+                    continuation.resume(returning: count)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
     }
 }

@@ -27,29 +27,32 @@ final class RoutineViewModel: BaseViewModelImpl {
     
     /// Get all categories for a routine
     func getCategoriesForRoutine(_ routine: NSManagedObject) -> [NSManagedObject] {
-        let categories = routine.mutableSetValue(forKey: "categories")
-        return categories.allObjects as? [NSManagedObject] ?? []
+        CategoryService.shared.getCategoriesForRoutine(routine)
     }
     
     /// Add a category to a routine
     func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
-        // CategoryService.shared.addCategoryToRoutine(category, routine: routine)
+        CategoryService.shared.addCategoryToRoutine(category, routine: routine)
     }
     
     /// Remove a category from a routine
     func removeCategoryFromRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
-        // CategoryService.shared.removeCategoryFromRoutine(category, routine: routine)
+        CategoryService.shared.removeCategoryFromRoutine(category, routine: routine)
     }
     
     /// Get all available categories
     func getAllCategories() -> [NSManagedObject] {
-        let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
-        request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-        return (try? viewContext.fetch(request)) ?? []
+        CategoryService.shared.getAllCategories()
     }
     
     /// Get skills for a specific category in a routine
     func getSkillsForCategory(_ category: NSManagedObject, in routine: NSManagedObject) -> [NSManagedObject] {
+        CategoryService.shared.getSkillsForCategory(category, in: routine)
+    }
+    
+    // MARK: - Legacy Methods (deprecated - use CategoryService directly)
+    @available(*, deprecated, message: "Use CategoryService.shared.getSkillsForCategory instead")
+    private func getSkillsForCategoryLegacy(_ category: NSManagedObject, in routine: NSManagedObject) -> [NSManagedObject] {
         let allSkills = routine.mutableSetValue(forKey: "skills").allObjects as? [NSManagedObject] ?? []
         return allSkills.filter { skill in
             (skill.value(forKey: "category") as? NSManagedObject)?.objectID == category.objectID

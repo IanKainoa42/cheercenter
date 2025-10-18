@@ -1,23 +1,29 @@
 import CoreData
 import SwiftUI
+import Foundation
 
 // MARK: - Unified Stunt Position Assignment View
 
 struct UnifiedStuntPositionView: View {
-    let skill: Skill?
+    let skill: NSManagedObject? // Skill?
     let attemptNumber: Int?
-    let athletes: [Athlete]
-    let onSave: (StuntGroupAssignment) -> Void
+    let athletes: [NSManagedObject] // [Athlete]
+    let onSave: (Any) -> Void // StuntGroupAssignment
     let onCancel: () -> Void
     
-    @StateObject private var stuntGroupState = StuntGroupState()
+    @State private var selectedFlyerId: NSManagedObjectID?
+    @State private var selectedSpotterId: NSManagedObjectID?
+    @State private var selectedMainBaseId: NSManagedObjectID?
+    @State private var selectedSideBaseId: NSManagedObjectID?
+    @State private var selectedFrontSpotId: NSManagedObjectID?
+    @State private var groupName: String = "Select a Flyer"
     @State private var isAssigning = false
     
     init(
-        skill: Skill? = nil,
+        skill: NSManagedObject? = nil,
         attemptNumber: Int? = nil,
-        athletes: [Athlete],
-        onSave: @escaping (StuntGroupAssignment) -> Void,
+        athletes: [NSManagedObject],
+        onSave: @escaping (Any) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.skill = skill
@@ -41,21 +47,51 @@ struct UnifiedStuntPositionView: View {
                         .font(.headline)
                         .padding(.top)
                     
-                    // Use reusable position pickers
-                    StuntPositionPickersView(
-                        athletes: athletes,
-                        selectedFlyerId: $stuntGroupState.selectedFlyerId,
-                        selectedSpotterId: $stuntGroupState.selectedSpotterId,
-                        selectedMainBaseId: $stuntGroupState.selectedMainBaseId,
-                        selectedSideBaseId: $stuntGroupState.selectedSideBaseId,
-                        selectedFrontSpotId: $stuntGroupState.selectedFrontSpotId,
-                        groupName: $stuntGroupState.groupName,
-                        safeAthlete: { stuntGroupState.athlete(for: $0, from: athletes) },
-                        isAthleteSelectedInOtherPosition: stuntGroupState.isAthleteSelectedInOtherPosition(_:excluding:)
-                    )
+                    // Group Name Input
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Group Name (Optional)")
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                        
+                        TextField("Enter group name", text: $groupName)
+                            .textFieldStyle(RoundedBorderTextFieldStyle())
+                    }
+                    
+                    // Position Selection
+                    VStack(spacing: 12) {
+                        positionPicker(
+                            title: "Flyer",
+                            selectedId: $selectedFlyerId,
+                            color: .blue
+                        )
+                        
+                        positionPicker(
+                            title: "Spotter", 
+                            selectedId: $selectedSpotterId,
+                            color: .green
+                        )
+                        
+                        positionPicker(
+                            title: "Main Base",
+                            selectedId: $selectedMainBaseId,
+                            color: .orange
+                        )
+                        
+                        positionPicker(
+                            title: "Side Base",
+                            selectedId: $selectedSideBaseId,
+                            color: .purple
+                        )
+                        
+                        positionPicker(
+                            title: "Front Spot",
+                            selectedId: $selectedFrontSpotId,
+                            color: .red
+                        )
+                    }
                     
                     // Assignment Summary
-                    if stuntGroupState.hasAnyAssignments {
+                    if hasAnyAssignments {
                         assignmentSummaryView
                     }
                 }
@@ -64,63 +100,84 @@ struct UnifiedStuntPositionView: View {
             
             // Action Buttons
             HStack(spacing: 16) {
-                ActionButtonView(
-                    title: "Clear All",
-                    action: { stuntGroupState.clearAllSelections() },
-                    style: .secondary,
-                    isDisabled: !stuntGroupState.hasAnyAssignments
-                )
+                Button("Clear All") {
+                    clearAllSelections()
+                }
+                .buttonStyle(.bordered)
+                .disabled(!hasAnyAssignments)
                 
-                ActionButtonView(
-                    title: "Assign Positions",
-                    action: assignPositions,
-                    isLoading: isAssigning,
-                    isDisabled: !stuntGroupState.hasAnyAssignments
-                )
+                Button("Assign Positions") {
+                    assignPositions()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!hasAnyAssignments)
             }
             .padding()
         }
         .navigationTitle("Stunt Positions")
+#if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+#endif
         .toolbar {
+#if os(iOS)
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Cancel", action: onCancel)
             }
+#else
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", action: onCancel)
+            }
+#endif
         }
         .onAppear {
             loadExistingAssignments()
         }
     }
     
-    private func skillHeaderView(_ skill: Skill) -> some View {
+    // MARK: - Computed Properties
+    
+    private var hasAnyAssignments: Bool {
+        selectedFlyerId != nil ||
+        selectedSpotterId != nil ||
+        selectedMainBaseId != nil ||
+        selectedSideBaseId != nil ||
+        selectedFrontSpotId != nil
+    }
+    
+    // MARK: - Helper Views
+    
+    private func skillHeaderView(_ skill: NSManagedObject) -> some View {
         VStack(spacing: 8) {
             HStack {
+                let skillName = skill.value(forKey: "name") as? String ?? "Unnamed Skill"
                 if let attemptNumber = attemptNumber {
-                    Text("\(skill.name ?? "Unnamed Skill") - Attempt \(attemptNumber)")
+                    Text("\(skillName) - Attempt \(attemptNumber)")
                         .font(.title2)
                         .fontWeight(.bold)
                 } else {
-                    Text(skill.name ?? "Unnamed Skill")
+                    Text(skillName)
                         .font(.title2)
                         .fontWeight(.bold)
                 }
                 
-                if skill.isSequence {
+                let isSequence = skill.value(forKey: "isSequence") as? Bool ?? false
+                if isSequence {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .foregroundColor(.blue)
                 }
             }
             
-            Text(skill.difficulty ?? "Unknown")
+            let difficulty = skill.value(forKey: "difficulty") as? String ?? "Unknown"
+            Text(difficulty)
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
-                .background(Color(UIColor.systemGray5))
+                .background(Color.gray.opacity(0.2))
                 .cornerRadius(8)
         }
         .padding()
-        .background(Color(UIColor.systemGray6))
+        .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
         .padding(.horizontal)
     }
@@ -132,19 +189,19 @@ struct UnifiedStuntPositionView: View {
                 .foregroundColor(.primary)
             
             VStack(alignment: .leading, spacing: 4) {
-                if let athlete = stuntGroupState.athlete(for: stuntGroupState.selectedFlyerId, from: athletes) {
+                if let athlete = athlete(for: selectedFlyerId) {
                     positionSummaryRow(position: "Flyer", athlete: athlete, color: .blue)
                 }
-                if let athlete = stuntGroupState.athlete(for: stuntGroupState.selectedSpotterId, from: athletes) {
+                if let athlete = athlete(for: selectedSpotterId) {
                     positionSummaryRow(position: "Spotter", athlete: athlete, color: .green)
                 }
-                if let athlete = stuntGroupState.athlete(for: stuntGroupState.selectedMainBaseId, from: athletes) {
+                if let athlete = athlete(for: selectedMainBaseId) {
                     positionSummaryRow(position: "Main Base", athlete: athlete, color: .orange)
                 }
-                if let athlete = stuntGroupState.athlete(for: stuntGroupState.selectedSideBaseId, from: athletes) {
+                if let athlete = athlete(for: selectedSideBaseId) {
                     positionSummaryRow(position: "Side Base", athlete: athlete, color: .purple)
                 }
-                if let athlete = stuntGroupState.athlete(for: stuntGroupState.selectedFrontSpotId, from: athletes) {
+                if let athlete = athlete(for: selectedFrontSpotId) {
                     positionSummaryRow(position: "Front Spot", athlete: athlete, color: .red)
                 }
             }
@@ -154,15 +211,89 @@ struct UnifiedStuntPositionView: View {
         .cornerRadius(12)
     }
     
-    private func positionSummaryRow(position: String, athlete: Athlete, color: Color) -> some View {
+    private func positionSummaryRow(position: String, athlete: NSManagedObject, color: Color) -> some View {
         HStack {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
-            Text("\(position): \(AthleteNameFormatter.shortName(for: athlete))")
+            let athleteName = athlete.value(forKey: "name") as? String ?? "Unknown Athlete"
+            Text("\(position): \(athleteName)")
                 .font(.body)
             Spacer()
         }
+    }
+    
+    private func positionPicker(title: String, selectedId: Binding<NSManagedObjectID?>, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Circle()
+                    .fill(color)
+                    .frame(width: 12, height: 12)
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                Spacer()
+            }
+            
+            Menu {
+                Button("None") {
+                    selectedId.wrappedValue = nil
+                }
+                
+                ForEach(athletes, id: \.objectID) { athlete in
+                    let athleteName = athlete.value(forKey: "name") as? String ?? "Unknown Athlete"
+                    Button(athleteName) {
+                        selectedId.wrappedValue = athlete.objectID
+                    }
+                    .disabled(isAthleteSelectedInOtherPosition(athlete.objectID, excluding: title))
+                }
+            } label: {
+                HStack {
+                    if let selectedId = selectedId.wrappedValue,
+                       let selectedAthlete = athlete(for: selectedId) {
+                        let athleteName = selectedAthlete.value(forKey: "name") as? String ?? "Unknown Athlete"
+                        Text(athleteName)
+                            .foregroundColor(.primary)
+                    } else {
+                        Text("Select \(title)")
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .foregroundColor(.secondary)
+                        .font(.caption)
+                }
+                .padding()
+                .background(Color.gray.opacity(0.1))
+                .cornerRadius(8)
+            }
+        }
+    }
+    
+    // MARK: - Helper Functions
+    
+    private func athlete(for id: NSManagedObjectID?) -> NSManagedObject? {
+        guard let id = id else { return nil }
+        return athletes.first { $0.objectID == id }
+    }
+    
+    private func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, excluding title: String) -> Bool {
+        guard let athleteId = athleteId else { return false }
+        
+        let otherIds = [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
+            .compactMap { $0 }
+            .filter { $0 != athleteId }
+        
+        return otherIds.contains(athleteId)
+    }
+    
+    private func clearAllSelections() {
+        selectedFlyerId = nil
+        selectedSpotterId = nil
+        selectedMainBaseId = nil
+        selectedSideBaseId = nil
+        selectedFrontSpotId = nil
+        groupName = "Select a Flyer"
     }
     
     private func loadExistingAssignments() {
@@ -171,27 +302,29 @@ struct UnifiedStuntPositionView: View {
     }
     
     private func assignPositions() {
-        guard stuntGroupState.hasAnyAssignments else { return }
+        guard hasAnyAssignments else { return }
         
         isAssigning = true
         
-        let sanitizedGroupName = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedGroupName = sanitizedGroupName.isEmpty || sanitizedGroupName == StuntGroupState.defaultGroupName
+        let sanitizedGroupName = groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedGroupName = sanitizedGroupName.isEmpty || sanitizedGroupName == "Select a Flyer"
             ? nil
             : sanitizedGroupName
         
-        let assignment = StuntGroupAssignment(
-            flyer: stuntGroupState.athlete(for: stuntGroupState.selectedFlyerId, from: athletes),
-            spotter: stuntGroupState.athlete(for: stuntGroupState.selectedSpotterId, from: athletes),
-            mainBase: stuntGroupState.athlete(for: stuntGroupState.selectedMainBaseId, from: athletes),
-            sideBase: stuntGroupState.athlete(for: stuntGroupState.selectedSideBaseId, from: athletes),
-            frontSpot: stuntGroupState.athlete(for: stuntGroupState.selectedFrontSpotId, from: athletes),
-            groupName: resolvedGroupName
-        )
+        // Create a simple assignment object
+        let assignment = [
+            "flyer": selectedFlyerId,
+            "spotter": selectedSpotterId,
+            "mainBase": selectedMainBaseId,
+            "sideBase": selectedSideBaseId,
+            "frontSpot": selectedFrontSpotId,
+            "groupName": resolvedGroupName
+        ] as [String: Any?]
         
         onSave(assignment)
         isAssigning = false
     }
+    
 }
 
 // MARK: - Supporting Types
@@ -200,16 +333,9 @@ struct UnifiedStuntPositionView: View {
 // MARK: - Preview
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let athletes = (0..<5).map { i in
-        let athlete = Athlete(context: context)
-        athlete.name = "Athlete \(i + 1)"
-        return athlete
-    }
-    
-    return NavigationView {
+    NavigationView {
         UnifiedStuntPositionView(
-            athletes: athletes,
+            athletes: [],
             onSave: { _ in },
             onCancel: { }
         )

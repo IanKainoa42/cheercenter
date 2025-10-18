@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Athlete Management and Skill Assignment.md",
+                "file": "App Interaction Diagram.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Athlete Management and Skill Assignment"
+              "title": "App Interaction Diagram"
             }
           }
         ]
@@ -171,6 +171,7 @@
   },
   "active": "5b5fd6362362b2fc",
   "lastOpenFiles": [
+    "Athlete Management and Skill Assignment.md",
     "App Interaction Diagram.md",
     "Skill Counting Logic.md",
     "View Layer Architecture.md",
@@ -180,7 +181,6 @@
     "Scoring Engine.md",
     "ViewModel Layer.md",
     "Entity Relationships - Visual Overview.md",
-    "Athlete Management and Skill Assignment.md",
     "App Architecture Overview.md",
     "Navigation Flow.md",
     "README.md",

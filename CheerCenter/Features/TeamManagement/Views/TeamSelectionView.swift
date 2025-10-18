@@ -11,7 +11,7 @@ import SwiftUI
 
 struct TeamSelectionView: View {
     let onTeamSelected: (Team) -> Void
-    @StateObject private var teamDataService = TeamDataService()
+    @StateObject private var teamDataService = UnifiedTeamService()
     @State private var showingSheet = false
     @State private var sheetType: SheetType = .addTeam
     @State private var teamToDelete: Team?
@@ -88,7 +88,11 @@ struct TeamSelectionView: View {
             Button("Delete Team", role: .destructive) {
                 if let team = teamToDelete {
                     Task {
-                        await teamDataService.deleteTeam(team)
+                        do {
+                            try teamDataService.deleteTeam(team)
+                        } catch {
+                            print("Error deleting team: \(error)")
+                        }
                     }
                 }
             }

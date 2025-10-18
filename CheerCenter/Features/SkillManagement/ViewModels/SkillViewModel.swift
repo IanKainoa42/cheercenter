@@ -37,15 +37,11 @@ final class SkillViewModel: BaseViewModelImpl {
     
     // CategoryService integration for skill categorization
     private func getCategory(by name: String) -> NSManagedObject? {
-        let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
-        request.predicate = NSPredicate(format: "name == %@", name)
-        return try? viewContext.fetch(request).first
+        CategoryService.shared.getCategory(by: name)
     }
     
     func getAllCategories() -> [NSManagedObject] {
-        let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
-        request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-        return (try? viewContext.fetch(request)) ?? []
+        CategoryService.shared.getAllCategories()
     }
     // MARK: - Constants
     

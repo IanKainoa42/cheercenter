@@ -31,7 +31,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         StandingPass(
             skillId: skill.name,
             skillName: skill.name,
-            tier: determineSkillTier(skill.difficulty),
+            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
             participants: skill.athleteCount,
             isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true
         )
@@ -44,7 +44,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         RunningPass(
             skillId: skill.name,
             skillName: skill.name,
-            tier: determineSkillTier(skill.difficulty),
+            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
             participants: skill.athleteCount,
             isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true
         )
@@ -57,7 +57,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         StuntSkill(
             skillId: skill.name,
             skillName: skill.name,
-            tier: determineSkillTier(skill.difficulty),
+            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
             participants: skill.athleteCount,
             isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true
         )
@@ -70,7 +70,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         TossSkill(
             skillId: skill.name,
             skillName: skill.name,
-            tier: determineSkillTier(skill.difficulty),
+            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
             participants: skill.athleteCount,
             isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true,
             sectionName: skill.sectionName ?? ScoringConstants.unknownSection
@@ -84,24 +84,23 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         JumpSkill(
             skillId: skill.name,
             skillName: skill.name,
-            tier: determineSkillTier(skill.difficulty),
+            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
             participants: skill.athleteCount,
             isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true
         )
     }
     
-    let pyramidSkills = processSkills(
-        from: teamSnapshot.skills,
-        classifier: { skill in classifier.isPyramidSection(skill.sectionName) }
-    ) { skill in
-        PyramidSkill(
-            skillId: skill.name,
-            skillName: skill.name,
-            tier: determineSkillTier(skill.difficulty),
-            participants: skill.athleteCount,
-            isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true
-        )
-    }
+    let pyramidSkills = teamSnapshot.skills
+        .filter { skill in classifier.isPyramidSection(skill.sectionName) }
+        .map { skill in
+            PyramidSkill(
+                skillId: skill.name,
+                skillName: skill.name,
+                tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
+                participants: skill.athleteCount,
+                isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString) == true
+            )
+        }
     
     // Calculate scores for each category
     let standingScore = calculateStandingTumblingScore(passes: standingPasses, teamSize: teamSnapshot.size)
@@ -119,4 +118,66 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         jumps: jumpsScore,
         pyramid: pyramidScore
     )
+}
+
+/// Generate scoring guidance based on category scores
+public func generateScoringGuidance(
+    standingScore: CategoryScore,
+    runningScore: CategoryScore,
+    stuntsScore: CategoryScore,
+    teamSize: Int
+) -> [ScoringGuidance] {
+    var guidance: [ScoringGuidance] = []
+    
+    // Standing Tumbling guidance
+    if standingScore.percentage < 70.0 {
+        guidance.append(ScoringGuidance(
+            category: "Standing Tumbling",
+            message: "Consider adding more standing tumbling skills or increasing difficulty",
+            priority: .high
+        ))
+    } else if standingScore.percentage > 95.0 {
+        guidance.append(ScoringGuidance(
+            category: "Standing Tumbling",
+            message: "Excellent standing tumbling coverage!",
+            priority: .low
+        ))
+    }
+    
+    // Running Tumbling guidance
+    if runningScore.percentage < 70.0 {
+        guidance.append(ScoringGuidance(
+            category: "Running Tumbling",
+            message: "Add more running tumbling passes to maximize scoring potential",
+            priority: .high
+        ))
+    }
+    
+    // Stunts guidance
+    if stuntsScore.percentage < 70.0 {
+        guidance.append(ScoringGuidance(
+            category: "Stunts",
+            message: "Focus on building stronger stunt sequences",
+            priority: .medium
+        ))
+    }
+    
+    // Team size guidance
+    if teamSize < 12 {
+        guidance.append(ScoringGuidance(
+            category: "Team Size",
+            message: "Small team - focus on maximizing individual skill difficulty",
+            priority: .medium
+        ))
+    }
+    
+    return guidance
+}
+
+/// Extract pyramid skills from team snapshot
+public func extractPyramidSkills(teamSnapshot: TeamSnapshot, classifier: SkillClassifier) -> [String] {
+    return teamSnapshot.skills.compactMap { skill in
+        guard classifier.isPyramidSection(skill.sectionName) else { return nil }
+        return skill.name
+    }
 }

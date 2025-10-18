@@ -1,0 +1,227 @@
+//
+//  UnifiedTeamService.swift
+//  CheerCenter
+//
+//  Created by refactoring on 10/18/25.
+//
+
+import CoreData
+import Foundation
+import SwiftUI
+
+/// Unified team service that combines CRUD operations and data loading
+/// Replaces the separate TeamService and TeamDataService with a single, simplified service
+class UnifiedTeamService: BaseCoreDataService, TeamServiceProtocol {
+    // MARK: - Published Properties
+    
+    @Published private(set) var athleteCount: Int = 0
+    @Published private(set) var sessionCount: Int = 0
+    @Published private(set) var skillCount: Int = 0
+    
+    // MARK: - Private Properties
+    
+    private var currentTeam: Team?
+    private var cacheTimestamp: Date?
+    private let cacheValidityDuration: TimeInterval
+    
+    // MARK: - Initialization
+    
+    init(context: NSManagedObjectContext, 
+         cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
+        self.cacheValidityDuration = cacheValidityDuration
+        super.init(context: context)
+    }
+    
+    // Convenience initializer for production use (avoids triggering PersistenceController during tests)
+    convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
+        self.init(context: PersistenceController.shared.container.viewContext, cacheValidityDuration: cacheValidityDuration)
+    }
+    
+    // MARK: - DataServiceProtocol Implementation
+    
+    func save() throws {
+        try saveContext()
+    }
+    
+    func rollback() {
+        context.rollback()
+    }
+    
+    func refresh<T: NSManagedObject>(_ object: T) {
+        context.refresh(object, mergeChanges: false)
+    }
+    
+    // MARK: - TeamServiceProtocol Implementation (CRUD Operations)
+    
+    func createTeam(name: String, level: Int16, division: String?) throws -> Team {
+        // Validate input parameters
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DataServiceError.invalidParameter("Team name cannot be empty")
+        }
+        
+        guard level >= 1 && level <= 7 else {
+            throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
+        }
+        
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        team.level = level
+        team.division = division
+        team.createdDate = Date()
+        
+        try save()
+        return team
+    }
+    
+    func fetchTeams() throws -> [Team] {
+        let request: NSFetchRequest<Team> = Team.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Team.name, ascending: true)]
+        return try context.fetch(request)
+    }
+    
+    func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?) throws {
+        // Validate input parameters
+        if let name = name {
+            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw DataServiceError.invalidParameter("Team name cannot be empty")
+            }
+            team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        
+        if let level = level {
+            guard level >= 1 && level <= 7 else {
+                throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
+            }
+            team.level = level
+        }
+        
+        if let division = division {
+            team.division = division.isEmpty ? nil : division
+        }
+        
+        // Ensure required fields are set for existing teams
+        if team.createdDate == nil {
+            team.createdDate = Date()
+        }
+        
+        try save()
+    }
+    
+    func deleteTeam(_ team: Team) throws {
+        context.delete(team)
+        try save()
+    }
+    
+    func addAthlete(to team: Team, name: String) throws -> Athlete {
+        // Validate input parameters
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DataServiceError.invalidParameter("Athlete name cannot be empty")
+        }
+        
+        guard team.managedObjectContext == context else {
+            throw DataServiceError.invalidParameter("Team must be in the same context")
+        }
+        
+        let athlete = Athlete(context: context)
+        athlete.id = UUID()
+        athlete.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        athlete.team = team
+        
+        try save()
+        return athlete
+    }
+    
+    func removeAthlete(_ athlete: Athlete, from team: Team) throws {
+        context.delete(athlete)
+        try save()
+    }
+    
+    // MARK: - Data Loading (from TeamDataService)
+    
+    /// Load counts for a team (uses direct relationship access for performance)
+    func loadCounts(for team: Team) {
+        // Check if we need to refresh data
+        guard currentTeam?.id != team.id || shouldRefreshCache() else {
+            return
+        }
+        
+        currentTeam = team
+        
+        // Use direct relationship access - fast and reliable
+        athleteCount = team.athletes?.count ?? 0
+        sessionCount = team.practiceSessions?.count ?? 0
+        skillCount = team.routine?.skills?.count ?? 0
+        cacheTimestamp = Date()
+    }
+    
+    /// Refresh counts for the current team
+    func refreshCounts() {
+        guard let team = currentTeam else { return }
+        cacheTimestamp = nil // Invalidate cache
+        loadCounts(for: team)
+    }
+    
+    /// Check if cache is stale and refresh if needed
+    @discardableResult
+    func refreshIfStale() -> Bool {
+        guard let team = currentTeam else { return false }
+        
+        if shouldRefreshCache() {
+            loadCounts(for: team)
+            return true
+        }
+        return false
+    }
+    
+    /// Force refresh data regardless of cache validity
+    func forceRefresh() {
+        guard let team = currentTeam else { return }
+        cacheTimestamp = nil
+        loadCounts(for: team)
+    }
+    
+    /// Check if cache is currently stale
+    var isCacheStale: Bool {
+        shouldRefreshCache()
+    }
+    
+    /// Get time remaining until cache expires
+    var cacheTimeRemaining: TimeInterval? {
+        guard let timestamp = cacheTimestamp else { return nil }
+        let elapsed = Date().timeIntervalSince(timestamp)
+        let remaining = cacheValidityDuration - elapsed
+        return max(0, remaining)
+    }
+    
+    /// Get routine status color based on skill count
+    var routineStatusColor: Color {
+        AppConfiguration.RoutineStatus.color(for: skillCount)
+    }
+    
+    /// Reset all counts to zero
+    func resetCounts() {
+        athleteCount = 0
+        sessionCount = 0
+        skillCount = 0
+        cacheTimestamp = nil
+    }
+    
+    /// Load data for a team (alias for loadCounts for backward compatibility)
+    func loadDataForTeam(_ team: Team) {
+        loadCounts(for: team)
+    }
+    
+    /// Force clear loading state (no-op for simplified service)
+    func forceClearLoading() {
+        // No loading state to clear in simplified service
+    }
+    
+    // MARK: - Private Helpers
+    
+    private func shouldRefreshCache() -> Bool {
+        guard let timestamp = cacheTimestamp else { return true }
+        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
+    }
+}
+

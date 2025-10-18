@@ -81,23 +81,25 @@ enum TossDifficultyScore: Double, CaseIterable {
 
 /// Jump difficulty scores
 enum JumpDifficultyScore: Double, CaseIterable {
-    case none = 0.0  // Doesn't meet requirements
-    case max = 2.0   // MAX performs required advanced jump combinations
+    case none = 0.0      // Doesn't meet requirements
+    case one = 1.0       // 1 unique jump type
+    case twoOrMore = 1.5 // 2 or more unique jump types
+    case max = 2.0       // MAX performs required advanced jump combinations
 }
 
 // MARK: - Skill Tier Classification
 
 /// Skill tier classification
-enum SkillTier: String, CaseIterable {
+public enum SkillTier: String, CaseIterable {
     case level = "Level Appropriate"
     case advanced = "Advanced Level Appropriate"
     case elite = "Elite Level Appropriate"
     
-    var isAdvancedOrElite: Bool {
+    public var isAdvancedOrElite: Bool {
         self == .advanced || self == .elite
     }
     
-    static func from(difficulty: String) -> SkillTier {
+    public static func from(difficulty: String) -> SkillTier {
         switch difficulty {
         case "Advanced Level Appropriate":
             return .advanced

@@ -128,10 +128,17 @@ struct AddSkillView: View {
 
     private func loadSkills() {
         let level = Int(routine.team?.level ?? 1)
-        OfficialSkillsData.shared.getSkillsForLevel(level) { skills in
+        OfficialSkillsData.shared.getSkillsForLevel(level) { result in
             DispatchQueue.main.async {
-                self.allSkills = skills
-                self.isLoadingSkills = false
+                switch result {
+                case .success(let skills):
+                    self.allSkills = skills
+                    self.isLoadingSkills = false
+                case .failure(let error):
+                    print("Error loading skills: \(error)")
+                    self.allSkills = []
+                    self.isLoadingSkills = false
+                }
             }
         }
     }

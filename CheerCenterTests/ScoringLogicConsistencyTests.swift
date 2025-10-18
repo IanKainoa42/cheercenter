@@ -44,14 +44,13 @@ final class ScoringLogicConsistencyTests: XCTestCase {
         let passes: [StandingPass] = []
         
         // Test standing tumbling calculation
-        let standingResult = scoreStandingTumbling(
-            teamSize: teamSize,
-            countAttemptingLevelPass: 0,
-            passes: passes
+        let standingResult = calculateStandingTumblingScore(
+            passes: passes,
+            teamSize: teamSize
         )
         
         XCTAssertNotNil(standingResult)
-        XCTAssertEqual(standingResult.difficulty.rawValue, 1.5) // base difficulty
+        XCTAssertEqual(standingResult.difficulty, 1.5) // base difficulty
     }
     
     func testPureFunctionProperties() {

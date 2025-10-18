@@ -1,7 +1,6 @@
 import Combine
 import Foundation
 import SwiftUI
-import UIKit
 
 // MARK: - Memory Pressure Levels
 enum MemoryPressureLevel {

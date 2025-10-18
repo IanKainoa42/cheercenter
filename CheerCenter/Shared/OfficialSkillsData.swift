@@ -2,13 +2,40 @@ import Foundation
 
 // MARK: - Official Skills Data Manager
 
+/// A singleton class that manages official cheerleading skills data with caching and async loading capabilities.
+/// Provides access to skills by level, category, and difficulty with efficient caching mechanisms.
 public class OfficialSkillsData {
     static let shared = OfficialSkillsData()
 
+    // MARK: - Private Properties
+    
     private var allCachedSkills: [OfficialSkill]?
     private var isLoading = false
-    private var loadingCompletionHandlers: [(Bool) -> Void] = []
+    private var loadingCompletionHandlers: [(Result<[OfficialSkill], Error>) -> Void] = []
     private var levelCache: [Int: [OfficialSkill]] = [:]
+    private let cacheQueue = DispatchQueue(label: "com.cheercenter.officialskills.cache", attributes: .concurrent)
+    
+    // MARK: - Classification Constants
+    
+    private static let stuntKeywords: Set<String> = [
+        "stunt", "liberty", "extended", "prep", "cradle", 
+        "dismount", "toss", "throw"
+    ]
+    private static let tumblingKeywords: Set<String> = [
+        "handspring", "back", "front", "roundoff", "cartwheel", 
+        "walkover", "tuck", "layout", "full", "double", "triple"
+    ]
+    private static let jumpKeywords: Set<String> = [
+        "jump", "toe", "touch", "pike", "straddle", 
+        "herkie", "hurdler"
+    ]
+    private static let tossKeywords: Set<String> = [
+        "toss", "throw", "helicopter", "rewind"
+    ]
+    private static let runningTumblingKeywords: Set<String> = [
+        "round off", "back handspring", "back tuck", "back layout", 
+        "running", "cartwheel", "roundoff"
+    ]
 
     private init() {
         // Don't load skills on init - use lazy loading instead
@@ -16,71 +43,188 @@ public class OfficialSkillsData {
 
     // MARK: - Public API
     
-    public func getAllSkills(completion: @escaping ([OfficialSkill]) -> Void) {
-        if let cached = allCachedSkills {
-            completion(cached)
-            return
-        }
-        
-        loadingCompletionHandlers.append { _ in
-            completion(self.allCachedSkills ?? [])
-        }
-        
-        if !isLoading {
-            loadAllSkillsAsync()
+    /// Retrieves all official skills asynchronously with completion handler
+    /// - Parameter completion: Completion handler that receives the skills array or an error
+    public func getAllSkills(completion: @escaping (Result<[OfficialSkill], Error>) -> Void) {
+        cacheQueue.async(flags: .barrier) {
+            if let cached = self.allCachedSkills {
+                DispatchQueue.main.async {
+                    completion(.success(cached))
+                }
+                return
+            }
+            
+            // Add completion handler and check loading state atomically
+            self.loadingCompletionHandlers.append(completion)
+            
+            guard !self.isLoading else { return }
+            self.loadAllSkillsAsync()
         }
     }
     
-    public func getAllSkills() async -> [OfficialSkill] {
-        return await withCheckedContinuation { continuation in
-            getAllSkills { skills in
-                continuation.resume(returning: skills)
+    /// Retrieves all official skills asynchronously using async/await
+    /// - Returns: Array of all official skills
+    /// - Throws: Error if skills cannot be loaded
+    public func getAllSkills() async throws -> [OfficialSkill] {
+        return try await withCheckedThrowingContinuation { continuation in
+            getAllSkills { result in
+                continuation.resume(with: result)
             }
         }
     }
     
+    /// Retrieves all official skills synchronously (blocks calling thread)
+    /// - Returns: Array of all official skills
+    /// - Warning: This method blocks the calling thread and should be used sparingly
     public func getAllSkillsSync() -> [OfficialSkill] {
-        if let cached = allCachedSkills {
-            return cached
+        return cacheQueue.sync {
+            if let cached = allCachedSkills {
+                return cached
+            }
+            
+            do {
+                let skills = try loadAllSkills()
+                allCachedSkills = skills
+                return skills
+            } catch {
+                print("Error loading skills synchronously: \(error)")
+                return []
+            }
         }
-        
-        let skills = loadAllSkills()
-        allCachedSkills = skills
-        return skills
     }
     
+    /// Retrieves skills for a specific level synchronously
+    /// - Parameter level: The skill level (1-6)
+    /// - Returns: Array of skills for the specified level
     public func getSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        if let cached = levelCache[level] {
-            return cached
+        return cacheQueue.sync {
+            if let cached = levelCache[level] {
+                return cached
+            }
+            
+            do {
+                let skills = try loadSkillsForLevel(level)
+                levelCache[level] = skills
+                return skills
+            } catch {
+                print("Error loading skills for level \(level): \(error)")
+                return []
+            }
         }
-        
-        let skills = loadSkillsForLevel(level)
-        levelCache[level] = skills
-        return skills
     }
     
-    public func getSkillsForLevel(_ level: Int, completion: @escaping ([OfficialSkill]) -> Void) {
-        if let cached = levelCache[level] {
-            completion(cached)
-            return
+    /// Retrieves skills for a specific level asynchronously with completion handler
+    /// - Parameters:
+    ///   - level: The skill level (1-6)
+    ///   - completion: Completion handler that receives the skills array or an error
+    public func getSkillsForLevel(_ level: Int, completion: @escaping (Result<[OfficialSkill], Error>) -> Void) {
+        cacheQueue.async(flags: .barrier) {
+            if let cached = self.levelCache[level] {
+                DispatchQueue.main.async {
+                    completion(.success(cached))
+                }
+                return
+            }
         }
         
         DispatchQueue.global(qos: .userInitiated).async {
-            let skills = self.loadSkillsForLevel(level)
-            DispatchQueue.main.async {
-                self.levelCache[level] = skills
-                completion(skills)
+            do {
+                let skills = try self.loadSkillsForLevel(level)
+                self.cacheQueue.async(flags: .barrier) {
+                    self.levelCache[level] = skills
+                }
+                DispatchQueue.main.async {
+                    completion(.success(skills))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
             }
         }
     }
     
-    public func getSkillsForSameLevel(as skill: OfficialSkill) -> [OfficialSkill] {
-        return getSkillsForLevel(skill.level)
-    }
-    
+    /// Finds a specific official skill by name and difficulty
+    /// - Parameters:
+    ///   - name: The skill name
+    ///   - difficulty: The skill difficulty
+    /// - Returns: The matching skill if found, nil otherwise
     public func findOfficialSkill(name: String, difficulty: String) -> OfficialSkill? {
         let allSkills = getAllSkillsSync()
         return allSkills.first { $0.name == name && $0.difficulty == difficulty }
+    }
+    
+    /// Finds a specific official skill by name and difficulty asynchronously
+    /// - Parameters:
+    ///   - name: The skill name
+    ///   - difficulty: The skill difficulty
+    ///   - completion: Completion handler that receives the matching skill or nil
+    public func findOfficialSkill(name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void) {
+        getAllSkills { result in
+            switch result {
+            case .success(let skills):
+                let found = skills.first { $0.name == name && $0.difficulty == difficulty }
+                completion(found)
+            case .failure:
+                completion(nil)
+            }
+        }
+    }
+    
+    /// Finds a specific official skill by name and difficulty using async/await
+    /// - Parameters:
+    ///   - name: The skill name
+    ///   - difficulty: The skill difficulty
+    /// - Returns: The matching skill if found, nil otherwise
+    public func findOfficialSkill(name: String, difficulty: String) async -> OfficialSkill? {
+        do {
+            let skills = try await getAllSkills()
+            return skills.first { $0.name == name && $0.difficulty == difficulty }
+        } catch {
+            return nil
+        }
+    }
+    
+    // MARK: - Skill Classification Methods
+    
+    /// Determines if a skill name represents a stunt skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is a stunt skill
+    public func isStuntSkill(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.stuntKeywords.contains { lowercasedName.contains($0) }
+    }
+    
+    /// Determines if a skill name represents a tumbling skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is a tumbling skill
+    public func isTumblingSkill(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.tumblingKeywords.contains { lowercasedName.contains($0) }
+    }
+    
+    /// Determines if a skill name represents a jump skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is a jump skill
+    public func isJumpSkill(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.jumpKeywords.contains { lowercasedName.contains($0) }
+    }
+    
+    /// Determines if a skill name represents a toss skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is a toss skill
+    public func isTossSkill(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.tossKeywords.contains { lowercasedName.contains($0) }
+    }
+    
+    /// Determines if a skill name represents a running tumbling skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is a running tumbling skill
+    public func isRunningTumblingSkill(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
     }
     
     // MARK: - Private Implementation
@@ -88,47 +232,84 @@ public class OfficialSkillsData {
     private func loadAllSkillsAsync() {
         isLoading = true
         
-        DispatchQueue.global(qos: .userInitiated).async {
-            let skills = self.loadAllSkills()
-            
-            DispatchQueue.main.async {
-                self.allCachedSkills = skills
-                self.isLoading = false
-                
-                for handler in self.loadingCompletionHandlers {
-                    handler(true)
-                }
-                self.loadingCompletionHandlers.removeAll()
+        // Use lower priority queue to avoid blocking main thread operations
+        DispatchQueue.global(qos: .utility).async {
+            do {
+                let skills = try self.loadAllSkills()
+                self.handleLoadingSuccess(skills)
+            } catch {
+                self.handleLoadingFailure(error)
             }
         }
     }
     
-    private func loadAllSkills() -> [OfficialSkill] {
+    private func handleLoadingSuccess(_ skills: [OfficialSkill]) {
+        cacheQueue.async(flags: .barrier) {
+            self.allCachedSkills = skills
+            self.isLoading = false
+            
+            let handlers = self.loadingCompletionHandlers
+            self.loadingCompletionHandlers.removeAll()
+            
+            DispatchQueue.main.async {
+                for handler in handlers {
+                    handler(.success(skills))
+                }
+            }
+        }
+    }
+    
+    private func handleLoadingFailure(_ error: Error) {
+        cacheQueue.async(flags: .barrier) {
+            self.isLoading = false
+            
+            let handlers = self.loadingCompletionHandlers
+            self.loadingCompletionHandlers.removeAll()
+            
+            DispatchQueue.main.async {
+                for handler in handlers {
+                    handler(.failure(error))
+                }
+            }
+        }
+    }
+    
+    private func loadAllSkills() throws -> [OfficialSkill] {
         var allSkills: [OfficialSkill] = []
         
         // Load skills for levels 1-6
         for level in 1...6 {
-            let levelSkills = MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)", level: level)
+            let levelSkills = try loadSkillsForLevel(level)
             allSkills = mergeUnique(allSkills, levelSkills)
         }
         
         return allSkills
     }
     
-    private func loadSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        return MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)", level: level)
+    private func loadSkillsForLevel(_ level: Int) throws -> [OfficialSkill] {
+        let skills = MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)", level: level)
+        guard !skills.isEmpty else {
+            throw SkillsDataError.noSkillsFound(level: level)
+        }
+        return skills
     }
     
     private func mergeUnique(_ a: [OfficialSkill], _ b: [OfficialSkill]) -> [OfficialSkill] {
-        var result = a
         let existingIds = Set(a.map { $0.id })
-        
-        for skill in b {
-            if !existingIds.contains(skill.id) {
-                result.append(skill)
-            }
+        let newSkills = b.filter { !existingIds.contains($0.id) }
+        return a + newSkills
+    }
+}
+
+// MARK: - Error Types
+
+public enum SkillsDataError: LocalizedError {
+    case noSkillsFound(level: Int)
+    
+    public var errorDescription: String? {
+        switch self {
+        case .noSkillsFound(let level):
+            return "No skills found for level \(level)"
         }
-        
-        return result
     }
 }

@@ -32,6 +32,7 @@ struct UnifiedRoutineEditorView: View {
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
     @State private var showingRoutineScoring = false
+    @State private var showingSectionManagement = false
     
     // Performance optimization
     private let uiDebouncer = Debouncer.shared
@@ -134,7 +135,7 @@ private extension UnifiedRoutineEditorView {
                         }
                     })
                     Button("Manage Sections", action: {
-                        // This would show section management
+                        showingSectionManagement = true
                     })
                     Divider()
                     Button("Assign Stunt Groups", action: {

@@ -22,7 +22,7 @@ func scorePyramid(teamSize: Int, pyramidSkills: [String], levelAppropriateCount:
 }
 
 /// Calculate complete pyramid score
-func calculatePyramidScore(skills: [PyramidSkill], teamSize: Int) -> CategoryScore {
+public func calculatePyramidScore(skills: [PyramidSkill], teamSize: Int) -> CategoryScore {
     let pyramidSkillNames = skills.map { $0.skillName }
     let levelAppropriateCount = skills.filter { $0.isLevelAppropriate }.count
     

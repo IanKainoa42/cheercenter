@@ -8,7 +8,7 @@ extension AnalyticsService {
     func calculateAthleteRankings(for team: Team, in backgroundContext: NSManagedObjectContext) throws -> [AthleteRanking] {
         // Resolve team in background context
         guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
-            throw DataServiceError.fetchFailed(NSError(domain: Constants.errorDomain, code: 1_002, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"]))
+            throw DataServiceError.fetchFailed(NSError(domain: "AnalyticsService", code: 1_002, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"]))
         }
         
         // Fetch athletes for the team synchronously

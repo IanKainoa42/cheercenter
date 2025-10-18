@@ -5,12 +5,11 @@ import CoreData
 /// Comprehensive tests for all service protocol conformance and functionality
 final class ServiceProtocolConformanceTests: XCTestCase {
     var context: NSManagedObjectContext!
-    var teamService: TeamService!
+    var teamService: UnifiedTeamService!
     var skillService: SkillService!
     var practiceSessionService: PracticeSessionService!
     var analyticsService: AnalyticsService!
     var scoringService: ScoringService!
-    var crudService: CRUDService<Team>!
     
     override func setUp() {
         super.setUp()
@@ -19,37 +18,29 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         context = SharedTestCoreDataStack.shared.managedObjectContext
         
         // Ensure we have a valid coordinator
-        guard let coordinator = context.persistentStoreCoordinator else {
+        guard context.persistentStoreCoordinator != nil else {
             XCTFail("No persistent store coordinator available")
             return
         }
         
-        // Clear any existing test data BEFORE initializing the background context pool
+        // Clear any existing test data
         try? SharedTestCoreDataStack.shared.clearAllData()
         
-        // Initialize BackgroundContextPool for analytics service
-        BackgroundContextPool.initialize(with: coordinator)
-        
         // Initialize all services
-        teamService = TeamService(context: context)
+        teamService = UnifiedTeamService(context: context)
         skillService = SkillService(context: context)
         practiceSessionService = PracticeSessionService(context: context)
         analyticsService = AnalyticsService(context: context)
         scoringService = ScoringService(context: context)
-        crudService = CRUDService<Team>(context: context)
     }
     
     override func tearDown() {
-        // Clear the background context pool to prevent cross-test contamination
-        BackgroundContextPool.shared.clearPool()
-        
         context = nil
         teamService = nil
         skillService = nil
         practiceSessionService = nil
         analyticsService = nil
         scoringService = nil
-        crudService = nil
         super.tearDown()
     }
     
@@ -61,7 +52,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         XCTAssertNotNil(practiceSessionService, "PracticeSessionService should not be nil")
         XCTAssertNotNil(analyticsService, "AnalyticsService should not be nil")
         XCTAssertNotNil(scoringService, "ScoringService should not be nil")
-        XCTAssertNotNil(crudService, "CRUDService should not be nil")
     }
     
     func testContextProperty() {
@@ -70,69 +60,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         XCTAssertEqual(practiceSessionService.context, context, "PracticeSessionService context should be properly set")
         XCTAssertEqual(analyticsService.context, context, "AnalyticsService context should be properly set")
         XCTAssertEqual(scoringService.context, context, "ScoringService context should be properly set")
-        XCTAssertEqual(crudService.context, context, "CRUDService context should be properly set")
-    }
-    
-    // MARK: - CRUDServiceProtocol Tests
-    
-    func testCRUDServiceProtocolConformance() {
-        XCTAssertNotNil(crudService, "CRUDService should not be nil")
-    }
-    
-    func testCRUDCreate() throws {
-        let team = try crudService.create()
-        // Set ALL required fields before saving
-        team.id = UUID()
-        team.name = "Test Team"
-        team.level = 1
-        team.createdDate = Date()
-        try crudService.save()
-        
-        XCTAssertNotNil(team.id, "Created team should have an ID")
-        XCTAssertNotNil(team, "Created entity should not be nil")
-    }
-    
-    func testCRUDFetch() throws {
-        let team = try crudService.create()
-        // Set ALL required fields before saving
-        team.id = UUID()
-        team.name = "Test Team"
-        team.level = 1
-        team.createdDate = Date()
-        try crudService.save()
-        
-        let teams = try crudService.fetch(predicate: nil, sortDescriptors: nil)
-        XCTAssertEqual(teams.count, 1)
-        XCTAssertEqual(teams.first?.name, "Test Team")
-    }
-    
-    func testCRUDFetchFirst() throws {
-        let team = try crudService.create()
-        // Set ALL required fields before saving
-        team.id = UUID()
-        team.name = "Test Team"
-        team.level = 1
-        team.createdDate = Date()
-        try crudService.save()
-        
-        let foundTeam = try crudService.fetchFirst(predicate: NSPredicate(format: "name == %@", "Test Team"))
-        XCTAssertNotNil(foundTeam)
-        XCTAssertEqual(foundTeam?.name, "Test Team")
-    }
-    
-    func testCRUDDelete() throws {
-        let team = try crudService.create()
-        // Set ALL required fields before saving
-        team.id = UUID()
-        team.name = "Test Team"
-        team.level = 1
-        team.createdDate = Date()
-        try crudService.save()
-        
-        try crudService.delete(team)
-        
-        let teams = try crudService.fetch(predicate: nil, sortDescriptors: nil)
-        XCTAssertTrue(teams.isEmpty, "Team should be deleted")
     }
     
     // MARK: - TeamServiceProtocol Tests

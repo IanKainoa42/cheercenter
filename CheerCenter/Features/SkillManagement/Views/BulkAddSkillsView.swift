@@ -401,20 +401,27 @@ struct BulkAddSkillsView: View {
 
     private func loadSkills() {
         isLoadingSkills = true
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
-            let sorted = skills.sorted { lhs, rhs in
-                if lhs.category != rhs.category {
-                    return lhs.category < rhs.category
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
+            switch result {
+            case .success(let skills):
+                let sorted = skills.sorted { lhs, rhs in
+                    if lhs.category != rhs.category {
+                        return lhs.category < rhs.category
+                    }
+                    if lhs.difficulty != rhs.difficulty {
+                        return lhs.difficulty < rhs.difficulty
+                    }
+                    return lhs.name < rhs.name
                 }
-                if lhs.difficulty != rhs.difficulty {
-                    return lhs.difficulty < rhs.difficulty
-                }
-                return lhs.name < rhs.name
+                allSkills = sorted
+                let availableKeys = Set(sorted.map { Self.skillKey(for: $0) })
+                selectedSkillKeys = selectedSkillKeys.intersection(availableKeys)
+                isLoadingSkills = false
+            case .failure(let error):
+                print("Error loading skills: \(error)")
+                allSkills = []
+                isLoadingSkills = false
             }
-            allSkills = sorted
-            let availableKeys = Set(sorted.map { Self.skillKey(for: $0) })
-            selectedSkillKeys = selectedSkillKeys.intersection(availableKeys)
-            isLoadingSkills = false
         }
     }
 

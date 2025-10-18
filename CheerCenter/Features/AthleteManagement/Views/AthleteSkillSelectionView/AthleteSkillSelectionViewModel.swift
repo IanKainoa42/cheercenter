@@ -36,11 +36,18 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     }
     
     private func loadSkills() {
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { skills in
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
             Task { @MainActor in
-                self.allSkills = skills
-                self.loadRoutineSkills(from: skills)
-                self.isLoadingSkills = false
+                switch result {
+                case .success(let skills):
+                    self.allSkills = skills
+                    self.loadRoutineSkills(from: skills)
+                    self.isLoadingSkills = false
+                case .failure(let error):
+                    print("Error loading skills: \(error)")
+                    self.allSkills = []
+                    self.isLoadingSkills = false
+                }
             }
         }
     }

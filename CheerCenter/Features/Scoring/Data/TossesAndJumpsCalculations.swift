@@ -14,7 +14,7 @@ func tossDifficulty(teamSize: Int, tossSkills: [TossSkill]) -> TossDifficultySco
     }
     
     // Check if level tosses are performed in same section
-    let tossesBySection = Dictionary(grouping: levelTosses, by: { $0.sectionId })
+    let tossesBySection = Dictionary(grouping: levelTosses, by: { $0.sectionName })
     
     // If all level tosses are in the same section and that section has at least 2 participants
     if tossesBySection.count == 1 {
@@ -34,7 +34,7 @@ func tossDifficulty(teamSize: Int, tossSkills: [TossSkill]) -> TossDifficultySco
 }
 
 /// Calculate complete tosses score
-func calculateTossesScore(skills: [TossSkill], teamSize: Int) -> CategoryScore {
+public func calculateTossesScore(skills: [TossSkill], teamSize: Int) -> CategoryScore {
     let difficulty = tossDifficulty(teamSize: teamSize, tossSkills: skills)
     
     return CategoryScore(
@@ -69,7 +69,7 @@ func jumpDifficulty(teamSize: Int, jumpSkills: [JumpSkill]) -> JumpDifficultySco
 }
 
 /// Calculate complete jumps score
-func calculateJumpsScore(skills: [JumpSkill], teamSize: Int) -> CategoryScore {
+public func calculateJumpsScore(skills: [JumpSkill], teamSize: Int) -> CategoryScore {
     let difficulty = jumpDifficulty(teamSize: teamSize, jumpSkills: skills)
     
     return CategoryScore(

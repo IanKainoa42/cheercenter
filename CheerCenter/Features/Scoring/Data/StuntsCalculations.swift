@@ -60,7 +60,7 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
 }
 
 /// Calculate complete stunts score
-func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> CategoryScore {
+public func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> CategoryScore {
     let thresholds = buildingQuantityThresholds(teamSize: teamSize)
     
     // Filter skills performed by MOST or higher

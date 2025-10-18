@@ -31,8 +31,8 @@ struct AddPracticeSessionView: View {
     private var teamAthletes: [Athlete] {
         let athletes = Array(team.athletes as? Set<Athlete> ?? [])
         return athletes.sorted { lhs, rhs in
-            let lhsName = (CoreDataSafetyUtils.safeAccessRelationship { lhs.name }) ?? ""
-            let rhsName = (CoreDataSafetyUtils.safeAccessRelationship { rhs.name }) ?? ""
+            let lhsName = lhs.name ?? ""
+            let rhsName = rhs.name ?? ""
             return lhsName < rhsName
         }
     }

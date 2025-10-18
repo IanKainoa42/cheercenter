@@ -25,6 +25,11 @@ class AthleteAnalyticsService: ObservableObject {
     nonisolated init(context: NSManagedObjectContext) {
         self.context = context
     }
+    
+    // Convenience initializer for production use (avoids triggering PersistenceController during tests)
+    nonisolated convenience init() {
+        self.init(context: PersistenceController.shared.container.viewContext)
+    }
 
     // MARK: - Component Calculators
     // These calculators are now in separate files for better organization and maintainability
@@ -61,8 +66,25 @@ class AthleteAnalyticsService: ObservableObject {
     // MARK: - Background Build Helpers
     
     nonisolated private func buildProfileOnBackground(athleteID: NSManagedObjectID, teamID: NSManagedObjectID) async throws -> AthletePerformanceProfile {
-        try await BackgroundContextPool.shared.performWithBackgroundContext { backgroundContext in
-            try self.buildProfile(in: backgroundContext, athleteID: athleteID, teamID: teamID)
+        // Create background context from same coordinator as service's context for test isolation
+        let ctx = context
+        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            throw NSError(domain: "Analytics", code: 2, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator"])
+        }
+        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.persistentStoreCoordinator = coordinator
+        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            backgroundContext.perform {
+                do {
+                    let profile = try self.buildProfile(in: backgroundContext, athleteID: athleteID, teamID: teamID)
+                    continuation.resume(returning: profile)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
         }
     }
 
