@@ -112,7 +112,7 @@ struct MarkdownParser {
                         name: skillName,
                         difficulty: difficulty,
                         isSequence: false,
-                        sequenceSkills: nil,
+                        sequenceSkills: nil as String?,
                         category: category,
                         level: level
                     )

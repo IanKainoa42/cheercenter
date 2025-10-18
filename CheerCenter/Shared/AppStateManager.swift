@@ -45,6 +45,12 @@ class AppStateManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     
     init() {
+        // Skip ViewModel initialization during tests to prevent Core Data conflicts
+        guard !kIsRunningTests else {
+            print("🧪 AppStateManager: Skipping ViewModel initialization (test mode)")
+            return
+        }
+        
         // Initialize ViewModels
         athleteViewModel = AthleteViewModel()
         skillViewModel = SkillViewModel()
@@ -64,7 +70,7 @@ class AppStateManager: ObservableObject {
     private func setupBindings() {
         // Observe teamManager changes to trigger UI updates when selectedTeam changes
         teamManager.objectWillChange
-            .sink { [weak self] _ in
+            .sink { [weak self] (_: Any) in
                 self?.objectWillChange.send()
             }
             .store(in: &cancellables)

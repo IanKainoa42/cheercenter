@@ -14,7 +14,11 @@ final class RoutineViewModel: BaseViewModelImpl {
     @Published var showingAddRoutine = false
     
     private var viewContext: NSManagedObjectContext {
-        PersistenceController.shared.container.viewContext
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("RoutineViewModel should not access PersistenceController.shared during tests. Use dependency injection instead.")
+        }
+        return PersistenceController.shared.container.viewContext
     }
     
     // MARK: SPLIT CANDIDATE: Core Data Helpers (createEntity, Core Data operations)

@@ -95,6 +95,9 @@ class SharedTestCoreDataStack {
             managedObjectContext.rollback()
         }
         
+        // First, nullify all relationships to prevent dangling references
+        try nullifyAllRelationships()
+        
         // Delete objects in reverse dependency order to avoid constraint violations
         // Order: SkillPerformance -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
         let entityNames = ["SkillPerformance", "Skill", "Section", "Routine", "Athlete", "Team", "PracticeSession", "StuntGroup", "Category"]
@@ -110,12 +113,19 @@ class SharedTestCoreDataStack {
                 
                 // Delete each object
                 for object in objects {
+                    // Ensure object is valid before deletion
+                    guard !object.isDeleted && object.managedObjectContext != nil else {
+                        continue
+                    }
                     managedObjectContext.delete(object)
                 }
             } catch {
                 print("⚠️ Failed to fetch \(entityName) for deletion: \(error)")
             }
         }
+        
+        // Process pending changes before saving to ensure all deletions are processed
+        managedObjectContext.processPendingChanges()
         
         // Save deletions if there are any changes
         if managedObjectContext.hasChanges {
@@ -129,11 +139,76 @@ class SharedTestCoreDataStack {
             }
         }
         
-        // Process any pending notifications BEFORE reset
-        managedObjectContext.processPendingChanges()
-        
         // Reset context AFTER processing notifications to release all cached objects
         managedObjectContext.reset()
+    }
+    
+    /// Nullify all relationships to prevent dangling references during cleanup
+    private func nullifyAllRelationships() throws {
+        // Nullify SkillPerformance relationships first
+        let skillPerformanceRequest = NSFetchRequest<SkillPerformance>(entityName: "SkillPerformance")
+        let skillPerformances = try managedObjectContext.fetch(skillPerformanceRequest)
+        
+        for performance in skillPerformances {
+            performance.skill = nil
+            performance.athlete = nil
+            performance.session = nil
+            performance.stuntGroup = nil
+        }
+        
+        // Nullify Skill relationships
+        let skillRequest = NSFetchRequest<Skill>(entityName: "Skill")
+        let skills = try managedObjectContext.fetch(skillRequest)
+        
+        for skill in skills {
+            skill.section = nil
+            skill.routine = nil
+            skill.category = nil
+        }
+        
+        // Nullify Section relationships
+        let sectionRequest = NSFetchRequest<Section>(entityName: "Section")
+        let sections = try managedObjectContext.fetch(sectionRequest)
+        
+        for section in sections {
+            section.routine = nil
+        }
+        
+        // Nullify Routine relationships
+        let routineRequest = NSFetchRequest<Routine>(entityName: "Routine")
+        let routines = try managedObjectContext.fetch(routineRequest)
+        
+        for routine in routines {
+            routine.team = nil
+        }
+        
+        // Nullify Athlete relationships
+        let athleteRequest = NSFetchRequest<Athlete>(entityName: "Athlete")
+        let athletes = try managedObjectContext.fetch(athleteRequest)
+        
+        for athlete in athletes {
+            athlete.team = nil
+        }
+        
+        // Nullify Team relationships
+        let teamRequest = NSFetchRequest<Team>(entityName: "Team")
+        let teams = try managedObjectContext.fetch(teamRequest)
+        
+        for team in teams {
+            team.routine = nil
+        }
+        
+        // Nullify PracticeSession relationships
+        let sessionRequest = NSFetchRequest<PracticeSession>(entityName: "PracticeSession")
+        let sessions = try managedObjectContext.fetch(sessionRequest)
+        
+        for session in sessions {
+            session.team = nil
+            session.routine = nil
+        }
+        
+        // Process pending changes to ensure nullifications are applied
+        managedObjectContext.processPendingChanges()
     }
     
     // MARK: - Test Data Creation Helpers

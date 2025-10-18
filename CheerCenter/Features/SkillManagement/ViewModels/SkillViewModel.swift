@@ -16,7 +16,11 @@ extension Notification.Name {
 @MainActor
 final class SkillViewModel: BaseViewModelImpl {
     private var viewContext: NSManagedObjectContext {
-        PersistenceController.shared.container.viewContext
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("SkillViewModel should not access PersistenceController.shared during tests. Use dependency injection instead.")
+        }
+        return PersistenceController.shared.container.viewContext
     }
     
     // MARK: - Skill-Specific Methods
@@ -167,6 +171,12 @@ final class SkillViewModel: BaseViewModelImpl {
     // MARK: - Athlete Assignment
     
     func assignAthlete(_ athlete: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
+        // Validate that this is not a stunt/toss skill before allowing individual athlete assignment
+        if let skillObject = skill as? Skill, isStuntOrTossSkill(skillObject) {
+            print("🚫 Cannot assign individual athlete to stunt/toss skill: \(skill.value(forKey: "name") ?? "Unknown")")
+            return
+        }
+        
         Task {
             await performCoreDataOperationAndSave(
                 operation: { context in
@@ -506,7 +516,10 @@ final class SkillViewModel: BaseViewModelImpl {
     
     /// Posts a notification when skill assignments change
     func notifyAssignmentChange() {
-        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        // Defer notification to avoid state modification during view updates
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        }
     }
     
     // MARK: - Stunt Group Assignment

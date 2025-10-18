@@ -296,8 +296,17 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     // MARK: - Data Consistency Tests
     
     func testDataConsistencyAfterUpdates() async throws {
-        // Given: A complete team setup
-        let team = mockFactory.createCompleteTeam(name: "Consistency Test Team")
+        // Given: A simple team setup to avoid cross-store reference issues
+        let team = mockFactory.createTeam(name: "Consistency Test Team")
+        let routine = mockFactory.createRoutine(team: team)
+        let section = mockFactory.createSection(name: "Stunts", order: 0, routine: routine)
+        
+        // Create initial athletes and skills
+        _ = mockFactory.createAthlete(name: "Athlete 1", team: team)
+        _ = mockFactory.createAthlete(name: "Athlete 2", team: team)
+        _ = mockFactory.createSkill(name: "Skill 1", section: section, routine: routine)
+        _ = mockFactory.createSkill(name: "Skill 2", section: section, routine: routine)
+        
         try context.save()
         
         // When: Making various updates
@@ -307,8 +316,12 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         // Add new athlete
         let newAthlete = mockFactory.createAthlete(name: "New Athlete", team: team)
         
-        // Add new skill
-        let newSkill = mockFactory.createSkill(name: "New Skill", routine: team.routine)
+        // Add new skill with proper section assignment
+        let newSkill = mockFactory.createSkill(
+            name: "New Skill", 
+            section: section,
+            routine: routine
+        )
         
         // Update team name
         team.name = "Updated Team Name"

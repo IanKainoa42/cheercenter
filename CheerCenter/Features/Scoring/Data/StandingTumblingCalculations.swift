@@ -29,8 +29,8 @@ func standingDoD(teamSize: Int, passes: [StandingPass]) -> Double {
     
     // Group passes by skill ID and find best participation for each
     let bestBySkill = Dictionary(grouping: passes, by: { $0.skillId })
-        .compactMapValues { group -> StandingPass? in
-            group.max { a, b in
+        .compactMapValues { (group: [StandingPass]) -> StandingPass? in
+            group.max(by: { a, b in
                 let bandA = participationBand(for: a.participants, thresholds: thresholds)
                 let bandB = participationBand(for: b.participants, thresholds: thresholds)
                 
@@ -44,7 +44,7 @@ func standingDoD(teamSize: Int, passes: [StandingPass]) -> Double {
                 }
                 
                 return bandRank(bandA) < bandRank(bandB)
-            }
+            })
         }
     
     var totalDoD = 0.0

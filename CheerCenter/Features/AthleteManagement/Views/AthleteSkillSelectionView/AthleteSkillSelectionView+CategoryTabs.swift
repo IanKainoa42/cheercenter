@@ -42,6 +42,6 @@ struct AthleteSkillSelectionCategoryTabs: View {
 #Preview {
     AthleteSkillSelectionCategoryTabs(
         selectedTab: .constant(0),
-        mainCategories: ["All", "Stunts", "Tosses", "Standing Tumbling", "Running Tumbling", "Jumps", "Pyramid"]
+        mainCategories: SkillCategoryConstants.mainCategories
     )
 }

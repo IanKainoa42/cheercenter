@@ -34,6 +34,10 @@ class UnifiedTeamService: BaseCoreDataService, TeamServiceProtocol {
     
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("UnifiedTeamService convenience initializer should not be used during tests. Use init(context:cacheValidityDuration:) instead.")
+        }
         self.init(context: PersistenceController.shared.container.viewContext, cacheValidityDuration: cacheValidityDuration)
     }
     
@@ -76,7 +80,7 @@ class UnifiedTeamService: BaseCoreDataService, TeamServiceProtocol {
     
     func fetchTeams() throws -> [Team] {
         let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Team.name, ascending: true)]
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         return try context.fetch(request)
     }
     

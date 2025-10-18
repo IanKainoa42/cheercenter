@@ -15,7 +15,11 @@ class AthleteSkillAssignmentService: ObservableObject {
     }
     
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
-    nonisolated convenience init() {
+    nonisolated     convenience init() {
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("AthleteSkillAssignmentService convenience initializer should not be used during tests. Use init(context:) instead.")
+        }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
     
@@ -145,7 +149,8 @@ class AthleteSkillAssignmentService: ObservableObject {
     private func performCoreDataOperation<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
-        let context = PersistenceController.shared.container.viewContext
+        // Use the context from the service instead of accessing PersistenceController directly
+        // This prevents Core Data model conflicts during tests
         return try operation(context)
     }
 }

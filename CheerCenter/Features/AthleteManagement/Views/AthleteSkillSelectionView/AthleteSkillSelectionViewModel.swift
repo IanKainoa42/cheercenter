@@ -125,6 +125,12 @@ class AthleteSkillSelectionViewModel: ObservableObject {
         do {
             let skills = try viewContext.fetch(request)
             if let skill = skills.first {
+                // Validate that this is not a stunt/toss skill before allowing individual athlete assignment
+                if appState.skillViewModel.isStuntOrTossSkill(skill) {
+                    print("🚫 Cannot assign individual athlete to stunt/toss skill: \(skillName)")
+                    return
+                }
+                
                 appState.skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
                 // Note: Notification will be posted by the parent ViewModel after successful assignment
             }

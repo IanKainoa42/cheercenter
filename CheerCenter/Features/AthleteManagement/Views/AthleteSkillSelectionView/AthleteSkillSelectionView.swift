@@ -40,7 +40,7 @@ struct AthleteSkillSelectionView: View {
     }
     
     private var mainCategories: [String] {
-        ["All", "Stunts", "Tosses", "Standing Tumbling", "Running Tumbling", "Jumps", "Pyramid"]
+        SkillCategoryConstants.mainCategories
     }
     
     private var filteredSkills: [OfficialSkill] {
@@ -184,8 +184,10 @@ struct AthleteSkillSelectionView: View {
         if let skill = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection) {
             createdSkill = skill
             showingStuntGroupAssignment = true
-            // Notification will be posted after stunt group assignment completes
-            NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+            // Defer notification to avoid state modification during view updates
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
+            }
         }
     }
     
@@ -207,8 +209,10 @@ struct AthleteSkillSelectionView: View {
             // Assign athlete to the skill
             await viewModel.assignAthleteToSkill(skillName: skill.name, sectionName: selectedSection)
             
-            // Post notification after successful assignment
-            NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+            // Defer notification to avoid state modification during view updates
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
+            }
             
             dismiss()
         }

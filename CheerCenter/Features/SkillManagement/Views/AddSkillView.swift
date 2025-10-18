@@ -61,7 +61,7 @@ struct AddSkillView: View {
     }
     
     private var mainCategories: [String] {
-        ["All", "Stunts", "Tosses", "Standing Tumbling", "Running Tumbling", "Jumps", "Pyramid"]
+        SkillCategoryConstants.mainCategories
     }
     
     private var skillsForSelectedTab: [OfficialSkill] {
@@ -281,12 +281,10 @@ struct AddSkillView: View {
                                 skill: skill,
                                 onTap: {
                                     print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
-                                    Task { @MainActor in
-                                        selectedSkill = skill
-                                        buttonRefreshID = UUID()
-                                        print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
-                                        print("🔍 Button state - isButtonEnabled: \(isButtonEnabled), buttonBackgroundColor: \(buttonBackgroundColor)")
-                                    }
+                                    selectedSkill = skill
+                                    buttonRefreshID = UUID()
+                                    print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
+                                    print("🔍 Button state - isButtonEnabled: \(isButtonEnabled), buttonBackgroundColor: \(buttonBackgroundColor)")
                                 },
                                 isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
                             )

@@ -112,6 +112,12 @@ class TeamManager: ObservableObject {
     
     /// Setup Core Data change observer to refresh UI when data changes
     private func setupCoreDataObserver() {
+        // Skip observer setup during tests to prevent conflicts
+        guard !kIsRunningTests else {
+            print("🧪 TeamManager: Skipping Core Data observer setup during tests")
+            return
+        }
+        
         coreDataObserver = NotificationCenter.default.addObserver(
             forName: .NSManagedObjectContextObjectsDidChange,
             object: nil,
@@ -129,12 +135,12 @@ class TeamManager: ObservableObject {
             return
         }
         
-        // Check if the current team or its related data has changed
-        let insertedObjects = userInfo[NSInsertedObjectsKey] as? Set<NSManagedObject> ?? []
-        let updatedObjects = userInfo[NSUpdatedObjectsKey] as? Set<NSManagedObject> ?? []
-        let deletedObjects = userInfo[NSDeletedObjectsKey] as? Set<NSManagedObject> ?? []
+        // Safely extract objects from notification, filtering out nil values
+        let insertedObjects = (userInfo[NSInsertedObjectsKey] as? Set<NSManagedObject>)?.compactMap { $0 } ?? []
+        let updatedObjects = (userInfo[NSUpdatedObjectsKey] as? Set<NSManagedObject>)?.compactMap { $0 } ?? []
+        let deletedObjects = (userInfo[NSDeletedObjectsKey] as? Set<NSManagedObject>)?.compactMap { $0 } ?? []
         
-        let allChangedObjects = insertedObjects.union(updatedObjects).union(deletedObjects)
+        let allChangedObjects = Set(insertedObjects).union(Set(updatedObjects)).union(Set(deletedObjects))
         
         // Check if any changes affect the current team or its athletes
         let shouldRefresh = allChangedObjects.contains { object in
@@ -172,6 +178,25 @@ class TeamManager: ObservableObject {
                     }
                 }
                 
+                // Skill changes that belong to current team's routine
+                if let skill = object as? Skill {
+                    // Safely access the routine and team relationships
+                    let skillRoutine = skill.value(forKey: "routine") as? Routine
+                    let routineTeam = skillRoutine?.value(forKey: "team") as? Team
+                    if routineTeam == selectedTeam {
+                        return true
+                    }
+                }
+                
+                // StuntGroup changes that belong to current team
+                if let stuntGroup = object as? StuntGroup {
+                    // Safely access the team relationship
+                    let stuntGroupTeam = stuntGroup.value(forKey: "team") as? Team
+                    if stuntGroupTeam == selectedTeam {
+                        return true
+                    }
+                }
+                
                 return false
             }
         }
@@ -182,8 +207,10 @@ class TeamManager: ObservableObject {
                 teamDataCache.removeValue(forKey: team.objectID)
             }
             
-            // Trigger UI update
-            objectWillChange.send()
+            // Defer UI update to avoid modifying state during view updates
+            DispatchQueue.main.async { [weak self] in
+                self?.objectWillChange.send()
+            }
             
             print("🔄 TeamManager: Core Data changes detected, refreshing team data")
         }

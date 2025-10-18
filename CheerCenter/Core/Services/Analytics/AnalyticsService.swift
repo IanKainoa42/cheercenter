@@ -25,6 +25,10 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     
     // Convenience initializer for production use
     convenience init() {
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("AnalyticsService convenience initializer should not be used during tests. Use init(context:) instead.")
+        }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
     

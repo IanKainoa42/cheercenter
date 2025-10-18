@@ -38,10 +38,29 @@ extension SkillViewModel {
     }
 
     func bulkAssignAthletes(_ athletes: [NSManagedObject], to skills: [NSManagedObject], context: NSManagedObjectContext) {
+        // Filter out stunt/toss skills to prevent individual athlete assignment
+        let individualSkills = skills.filter { skill in
+            guard let skillObject = skill as? Skill else { return false }
+            return !isStuntOrTossSkill(skillObject)
+        }
+        
+        if individualSkills.count != skills.count {
+            let stuntTossSkills = skills.filter { skill in
+                guard let skillObject = skill as? Skill else { return false }
+                return isStuntOrTossSkill(skillObject)
+            }
+            print("🚫 Skipping stunt/toss skills in bulk assignment: \(stuntTossSkills.map { $0.value(forKey: "name") ?? "Unknown" })")
+        }
+        
+        guard !individualSkills.isEmpty else {
+            print("🚫 No individual skills to assign athletes to")
+            return
+        }
+        
         Task {
             await performCoreDataOperationAndSave(
                 operation: { backgroundContext in
-                    let skillIDs = skills.map { $0.objectID }
+                    let skillIDs = individualSkills.map { $0.objectID }
                     let athleteIDs = athletes.map { $0.objectID }
                     for skillID in skillIDs {
                         let skillInContext = backgroundContext.object(with: skillID)

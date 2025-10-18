@@ -5,7 +5,7 @@ import Foundation
 /// A singleton class that manages official cheerleading skills data with caching and async loading capabilities.
 /// Provides access to skills by level, category, and difficulty with efficient caching mechanisms.
 public class OfficialSkillsData {
-    static let shared = OfficialSkillsData()
+    public static let shared = OfficialSkillsData()
 
     // MARK: - Private Properties
     
@@ -287,7 +287,7 @@ public class OfficialSkillsData {
     }
     
     private func loadSkillsForLevel(_ level: Int) throws -> [OfficialSkill] {
-        let skills = MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)", level: level)
+        let skills = MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)Skills", level: level)
         guard !skills.isEmpty else {
             throw SkillsDataError.noSkillsFound(level: level)
         }

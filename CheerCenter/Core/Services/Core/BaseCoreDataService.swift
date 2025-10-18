@@ -39,6 +39,10 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("BaseCoreDataService convenience initializer should not be used during tests. Use init(context:) instead.")
+        }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
     
@@ -76,7 +80,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         request.returnsObjectsAsFaults = true
         
         // Use performAsync for all contexts to ensure proper concurrency
-        return try await fetchContext.performAsync {
+        return try await fetchContext.perform {
             try fetchContext.fetch(request)
         }
     }
@@ -420,6 +424,8 @@ extension BaseCoreDataService {
                     request.sortDescriptors = unsafeSortDescriptors
                     request.fetchBatchSize = Constants.fetchBatchSize
                     request.returnsObjectsAsFaults = false
+                    // Include team relationship to ensure it's loaded in background context
+                    request.relationshipKeyPathsForPrefetching = ["team"]
                     let results = try backgroundContext.fetch(request)
                     continuation.resume(returning: results)
                 } catch {

@@ -1,14 +1,16 @@
 import CoreData
 import Foundation
 import SwiftUI
+import Combine
 
 // MARK: - Constants
 
+/// Use standardized category names from shared constants
 private enum StuntCategoryNames {
-    static let stunt = "Stunt"
-    static let toss = "Toss"
-    static let stunts = "Stunts"
-    static let tosses = "Tosses"
+    static let stunt = SkillCategoryConstants.StuntCategories.stunt
+    static let toss = SkillCategoryConstants.StuntCategories.toss
+    static let stunts = SkillCategoryConstants.StuntCategories.stunts
+    static let tosses = SkillCategoryConstants.StuntCategories.tosses
 }
 
 
@@ -25,6 +27,7 @@ struct StuntsTab: View {
     @State private var selectedView: StuntViewMode = .groups
     @State private var showingAddStuntGroup = false
     @State private var showingAddStuntSkill = false
+    @State private var refreshTrigger = UUID()
     
     @FetchRequest private var stuntGroups: FetchedResults<StuntGroup>
     @FetchRequest private var stuntSkills: FetchedResults<Skill>
@@ -41,15 +44,22 @@ struct StuntsTab: View {
             predicate: NSPredicate(format: "team == %@", team)
         )
         
-        // Fetch stunt and toss skills by category
+        // Fetch stunt skills by routine and category
         self._stuntSkills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)],
-            predicate: NSPredicate(format: "routine == %@", routine ?? NSNull())
+            sortDescriptors: [NSSortDescriptor(key: "sectionOrder", ascending: true)],
+            predicate: NSPredicate(format: "routine == %@ AND (category.name == %@ OR category.name == %@)", 
+                                 routine ?? NSNull(), 
+                                 StuntCategoryNames.stunt, 
+                                 StuntCategoryNames.stunts)
         )
         
+        // Fetch toss skills by routine and category
         self._tossSkills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)],
-            predicate: NSPredicate(format: "routine == %@", routine ?? NSNull())
+            sortDescriptors: [NSSortDescriptor(key: "sectionOrder", ascending: true)],
+            predicate: NSPredicate(format: "routine == %@ AND (category.name == %@ OR category.name == %@)", 
+                                 routine ?? NSNull(), 
+                                 StuntCategoryNames.toss, 
+                                 StuntCategoryNames.tosses)
         )
     }
     
@@ -57,18 +67,12 @@ struct StuntsTab: View {
     
     private var filteredStuntSkills: [Skill] {
         guard routine != nil else { return [] }
-        return stuntSkills.filter { skill in
-            guard let categoryName = skill.category?.name else { return false }
-            return categoryName == StuntCategoryNames.stunt || categoryName == StuntCategoryNames.stunts
-        }
+        return Array(stuntSkills)
     }
     
     private var filteredTossSkills: [Skill] {
         guard routine != nil else { return [] }
-        return tossSkills.filter { skill in
-            guard let categoryName = skill.category?.name else { return false }
-            return categoryName == StuntCategoryNames.toss || categoryName == StuntCategoryNames.tosses
-        }
+        return Array(tossSkills)
     }
     
     var body: some View {
@@ -105,6 +109,10 @@ struct StuntsTab: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 toolbarContent
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SkillAssignmentChanged"))) { _ in
+                // Force refresh when skill assignments change
+                refreshTrigger = UUID()
             }
             .sheet(isPresented: $showingAddStuntGroup) {
                 AddStuntGroupView(team: team)
@@ -425,7 +433,7 @@ struct StuntGroupCard: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemBackground))
+                .fill(Color(UIColor.systemBackground))
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         )
         .sheet(isPresented: $showingEditSheet) {
@@ -547,7 +555,7 @@ struct StuntSkillCard: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemBackground))
+                .fill(Color(UIColor.systemBackground))
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         )
         .sheet(isPresented: $showingAssignmentSheet) {

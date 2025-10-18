@@ -23,12 +23,16 @@ struct SectionStats {
 /// Handles skill creation, section management, athlete assignments, and performance tracking
 /// with flexible section-based organization instead of rigid Section entities.
 class SkillManagementService: BaseCoreDataService {
+    
     override init(context: NSManagedObjectContext) {
         super.init(context: context)
     }
-    
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
+        // Only access PersistenceController.shared when not in test mode
+        guard !kIsRunningTests else {
+            fatalError("SkillManagementService convenience initializer should not be used during tests. Use init(context:) instead.")
+        }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
     

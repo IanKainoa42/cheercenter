@@ -115,6 +115,7 @@ struct SkillsListPanel: View {
                 }
             }
         }
+        .fixToolbarConstraints()
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
                 AddSkillView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)

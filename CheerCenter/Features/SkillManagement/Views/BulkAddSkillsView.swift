@@ -38,7 +38,7 @@ struct BulkAddSkillsView: View {
     }
     
     private var mainCategories: [String] {
-        ["All", "Stunts", "Tosses", "Standing Tumbling", "Running Tumbling", "Jumps", "Pyramid"]
+        SkillCategoryConstants.mainCategories
     }
     
     private var skillsForSelectedTab: [OfficialSkill] {

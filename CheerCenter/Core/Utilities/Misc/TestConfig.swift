@@ -9,19 +9,24 @@ import Foundation
 
 /// Global configuration for test mode detection
 /// This flag is true when the app is running under XCTest
-public let kIsRunningTests: Bool = {
-    // Check for XCTest environment variable (most reliable method)
-    if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-        return true
-    }
-    
-    // Fallback: Check if XCTestCase class exists
-    if NSClassFromString("XCTestCase") != nil {
-        return true
-    }
-    
-    return false
-}()
+public struct TestConfig {
+    public static let isRunningTests: Bool = {
+        // Check for XCTest environment variable (most reliable method)
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            return true
+        }
+        
+        // Fallback: Check if XCTestCase class exists
+        if NSClassFromString("XCTestCase") != nil {
+            return true
+        }
+        
+        return false
+    }()
+}
+
+/// Convenience alias for backward compatibility
+public let kIsRunningTests = TestConfig.isRunningTests
 
 /// Helper to print test mode status (useful for debugging)
 public func logTestModeStatus() {

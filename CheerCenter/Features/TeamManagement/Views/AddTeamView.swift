@@ -60,8 +60,8 @@ struct AddTeamView: View {
         ) {
             SwiftUI.Section {
                 TextField("Team Name", text: $teamName)
-                    .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
+                    .textFieldStyle(.roundedBorder)
                     .submitLabel(.done)
                     .focused($isTextFieldFocused)
                     .onSubmit { if canSubmit { Task { await saveTeam() } } }
@@ -172,12 +172,14 @@ struct AddTeamView: View {
                 team.createdDate = Date()
             }
             
-            try viewContext.save()
-            resetForm()
-            onSave()
-            dismiss()
-        } catch {
-            errorMessage = "Failed to save team: \(error.localizedDescription)"
+            do {
+                try viewContext.save()
+                resetForm()
+                onSave()
+                dismiss()
+            } catch {
+                errorMessage = "Failed to save team: \(error.localizedDescription)"
+            }
         }
         
         isLoading = false
@@ -199,11 +201,13 @@ struct AddTeamView: View {
 // MARK: - Convenience Initializers
 extension AddTeamView {
     static func addTeam(onSave: @escaping () -> Void = {}) -> AddTeamView {
-        AddTeamView(existingTeam: nil, onSave: onSave, onCancel: {})
+        AddTeamView(existingTeam: nil as Team?, onSave: onSave, onCancel: {})
     }
+    
     static func editTeam(team: Team, onSave: @escaping () -> Void = {}) -> AddTeamView {
         AddTeamView(existingTeam: team, onSave: onSave, onCancel: {})
     }
 }
-
-#Preview { AddTeamView.addTeam() }
+#Preview { 
+    AddTeamView.addTeam() 
+}

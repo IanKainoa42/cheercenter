@@ -374,41 +374,42 @@ final class CoreDataServiceTests: XCTestCase {
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
-        _ = createTestAthlete(name: "Athlete 1", team: team1)
-        _ = createTestAthlete(name: "Athlete 2", team: team2)
-        _ = createTestAthlete(name: "Athlete 3", team: team1)
+        let athlete1 = createTestAthlete(name: "Athlete 1", team: team1)
+        let athlete2 = createTestAthlete(name: "Athlete 2", team: team2)
+        let athlete3 = createTestAthlete(name: "Athlete 3", team: team1)
+        
+        // Validate relationships before saving
+        XCTAssertNotNil(athlete1.team, "Athlete 1 should have a team")
+        XCTAssertNotNil(athlete2.team, "Athlete 2 should have a team")
+        XCTAssertNotNil(athlete3.team, "Athlete 3 should have a team")
         
         try context.save()
         
-        // When - Use predicate instead of object reference
-        let predicate = NSPredicate(format: "team.name == %@", "Team 1")
-        let athletes = try await service.fetchInBackground(
+        // Verify objects are properly saved and have valid object IDs
+        XCTAssertFalse(team1.objectID.isTemporaryID, "Team 1 should have permanent object ID")
+        XCTAssertFalse(team2.objectID.isTemporaryID, "Team 2 should have permanent object ID")
+        XCTAssertFalse(athlete1.objectID.isTemporaryID, "Athlete 1 should have permanent object ID")
+        XCTAssertFalse(athlete2.objectID.isTemporaryID, "Athlete 2 should have permanent object ID")
+        XCTAssertFalse(athlete3.objectID.isTemporaryID, "Athlete 3 should have permanent object ID")
+        
+        // When - Use the specialized fetchForTeamInBackground method
+        let athletes = try await service.fetchForTeamInBackground(
             entityName: "Athlete",
-            predicate: predicate
+            team: team1
         ) as [Athlete]
         
-        // Debug: Check what the background context found
-        print("🔍 Background context found \(athletes.count) athletes")
-        for athlete in athletes {
-            print("🔍 Background context athlete: \(athlete.name ?? "nil"), team: \(athlete.team?.name ?? "nil")")
-        }
-        
-        // Then - Verify count and that all athletes have the correct team name
-        XCTAssertEqual(athletes.count, 2)
-        
-        // The key test is that we get the correct count of athletes for Team 1
-        // The predicate "team.name == Team 1" ensures that only athletes belonging to Team 1 are returned
-        // This is the primary functionality being tested - that the background context can properly
-        // execute queries with relationship predicates and return the correct count
-        
-        // Verify the count matches what we expect (2 athletes from Team 1)
+        // Then - Verify count and that all athletes have the correct team
         XCTAssertEqual(athletes.count, 2, "Should have exactly 2 athletes from Team 1")
         
-        // The fact that we got 2 athletes with the predicate "team.name == Team 1" proves that:
-        // 1. The background context can execute relationship queries
-        // 2. The predicate is working correctly
-        // 3. The count matches our expectation
-        // This is sufficient to verify the functionality works correctly
+        // Verify all returned athletes belong to Team 1 by checking their object IDs
+        // Note: Background context doesn't fault in relationships, so we verify by object ID
+        let athlete1ObjectID = athlete1.objectID
+        let athlete3ObjectID = athlete3.objectID
+        let returnedAthleteObjectIDs = Set(athletes.map { $0.objectID })
+        
+        XCTAssertTrue(returnedAthleteObjectIDs.contains(athlete1ObjectID), "Should include Athlete 1")
+        XCTAssertTrue(returnedAthleteObjectIDs.contains(athlete3ObjectID), "Should include Athlete 3")
+        XCTAssertFalse(returnedAthleteObjectIDs.contains(athlete2.objectID), "Should not include Athlete 2 (belongs to Team 2)")
     }
     
     // MARK: - Error Handling Tests

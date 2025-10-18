@@ -177,7 +177,7 @@ private struct TeamSelectionRowView: View {
             .padding()
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color(.secondarySystemBackground))
+                    .fill(Color(UIColor.secondarySystemBackground))
             )
         }
         .buttonStyle(.plain)
@@ -188,8 +188,6 @@ private struct TeamSelectionRowView: View {
 }
 
 #Preview {
-    TeamSelectionView(onTeamSelected: { team in
-        print("Selected team: \(team.name ?? "Unknown")")
-    })
+    TeamSelectionView()
         .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }

@@ -8,6 +8,7 @@
 import CoreData
 import Foundation
 import SwiftUI
+import Combine
 
 /// Unified routine editor that replaces FlexibleRoutineView with a single place to assign, edit, and rearrange skills/sections
 /// iPad: 3-column NavigationSplitView (Sections | Skills | Inspector)
@@ -43,6 +44,7 @@ struct UnifiedRoutineEditorView: View {
     @State private var groupedSkills: [Int16: [Skill]] = [:]
     @State private var sectionOrder: [Int16] = []
     @State private var selectedSkillsArray: [Skill] = []
+    @State private var refreshTrigger = UUID()
     
     init(routine: Routine) {
         self.routine = routine
@@ -100,6 +102,11 @@ struct UnifiedRoutineEditorView: View {
                 RoutineScoringView(team: team)
                     .environmentObject(skillViewModel)
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+            // Force refresh when skill assignments change
+            refreshTrigger = UUID()
+            updateCachedProperties()
         }
         .onAppear {
             // Select first section by default
@@ -243,6 +250,7 @@ private extension UnifiedRoutineEditorView {
             .navigationTitle("Routine Editor")
             .navigationBarTitleDisplayMode(.large)
             .toolbar { editorToolbar() }
+            .fixToolbarConstraints()
         }
         .sheet(isPresented: $showingInspector) {
             SkillInspectorPanel(

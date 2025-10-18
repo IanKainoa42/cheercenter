@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import Foundation
 
 // MARK: - Test-Aware App Entry Point
 
@@ -35,6 +36,9 @@ struct CheerCenterApp: App {
     @State private var loadingMessage = "Starting up..."
     
     @StateObject private var appStateManager = AppStateManager()
+    
+    // Initialize constraint prevention manager
+    private let constraintPreventionManager = ConstraintPreventionManager.shared
 
     // MARK: - Scene Body
     
@@ -55,6 +59,7 @@ struct CheerCenterApp: App {
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
                             .environmentObject(appStateManager)
                             .fixNavigationBarConstraints()
+                            .fixToolbarConstraints()
                             .onAppear {
 #if DEBUG
                                 print("App UI appeared at: \(Date())")

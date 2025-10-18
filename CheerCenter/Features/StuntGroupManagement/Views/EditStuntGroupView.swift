@@ -1,3 +1,4 @@
+// SwiftLint: If you see a warning about SwiftLint not installed, install it from https://github.com/realm/SwiftLint or remove the Run Script Phase.
 import CoreData
 import SwiftUI
 
@@ -28,7 +29,6 @@ struct EditStuntGroupView: View {
     
     // Cached data for performance
     @State private var cachedValidAthleteIDs: Set<NSManagedObjectID> = []
-    @State private var cachedCurrentAssignment: StuntGroupValidationUtils.StuntGroupAssignment?
     
     init(stuntGroup: StuntGroup, team: Team) {
         self.stuntGroup = stuntGroup
@@ -37,7 +37,7 @@ struct EditStuntGroupView: View {
         
         // Initialize @FetchRequest for athletes filtered by team
         self._athletesFetch = FetchRequest<Athlete>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)],
+            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
             predicate: NSPredicate(format: "team == %@", team)
         )
     }
@@ -46,19 +46,13 @@ struct EditStuntGroupView: View {
     
     /// Current assignment data for validation (cached for performance)
     private var currentAssignment: StuntGroupValidationUtils.StuntGroupAssignment {
-        if let cached = cachedCurrentAssignment {
-            return cached
-        }
-        
-        let assignment = StuntGroupValidationUtils.StuntGroupAssignment(
+        return StuntGroupValidationUtils.StuntGroupAssignment(
             selectedFlyerId: stuntGroupState.selectedFlyerId?.uriRepresentation().absoluteString,
             selectedSpotterId: stuntGroupState.selectedSpotterId?.uriRepresentation().absoluteString,
             selectedMainBaseId: stuntGroupState.selectedMainBaseId?.uriRepresentation().absoluteString,
             selectedSideBaseId: stuntGroupState.selectedSideBaseId?.uriRepresentation().absoluteString,
             selectedFrontSpotId: stuntGroupState.selectedFrontSpotId?.uriRepresentation().absoluteString
         )
-        cachedCurrentAssignment = assignment
-        return assignment
     }
     
     /// Validates that no athlete is assigned to multiple positions
@@ -85,7 +79,7 @@ struct EditStuntGroupView: View {
                 // Convert string back to NSManagedObjectID for lookup with error handling
                 guard let url = URL(string: id) else {
                     print("Warning: Invalid URL string for athlete ID: \(id)")
-                    return nil
+                    return nil as Athlete?
                 }
                 
                 guard let objectID = PersistenceController.shared.container.persistentStoreCoordinator.managedObjectID(forURIRepresentation: url) else {
@@ -100,14 +94,10 @@ struct EditStuntGroupView: View {
     
     // MARK: - Safety Net Methods
     
-    /// Validates that all stored NSManagedObjectIDs still reference valid objects
     private func validateStoredObjectIDs() {
+        // Compute without mutating state
         var invalidIDs: [String] = []
-        
-        // Update cached valid IDs
         updateCachedValidIDs()
-        
-        // Check each stored ID against current athletes using cached valid IDs
         let allStoredIDs = [
             stuntGroupState.selectedFlyerId,
             stuntGroupState.selectedSpotterId,
@@ -115,22 +105,21 @@ struct EditStuntGroupView: View {
             stuntGroupState.selectedSideBaseId,
             stuntGroupState.selectedFrontSpotId
         ]
-        
         for (index, id) in allStoredIDs.enumerated() {
             if let id = id, !cachedValidAthleteIDs.contains(id) {
                 invalidIDs.append(AppConstants.StuntPositions.names[index])
             }
         }
-        
-        if !invalidIDs.isEmpty {
-            hasInvalidData = true
-            invalidDataMessage = NSLocalizedString("Some athletes have been deleted: \(invalidIDs.joined(separator: ", ")). Please reselect them.", comment: "Message when athletes are deleted")
-            
-            // Reset invalid IDs to nil
-            resetInvalidIDs(cachedValidAthleteIDs)
-        } else {
-            hasInvalidData = false
-            invalidDataMessage = ""
+        // Defer state updates to next runloop on MainActor to avoid mutating during view updates
+        Task { @MainActor in
+            if !invalidIDs.isEmpty {
+                hasInvalidData = true
+                invalidDataMessage = NSLocalizedString("Some athletes have been deleted: \(invalidIDs.joined(separator: ", ")). Please reselect them.", comment: "Message when athletes are deleted")
+                resetInvalidIDs(cachedValidAthleteIDs)
+            } else {
+                hasInvalidData = false
+                invalidDataMessage = ""
+            }
         }
     }
     
@@ -140,8 +129,6 @@ struct EditStuntGroupView: View {
         
         // Use cached valid IDs for performance
         guard cachedValidAthleteIDs.contains(id) else {
-            // ID is no longer valid, reset it synchronously
-            resetSpecificID(id)
             return nil
         }
         
@@ -155,28 +142,20 @@ struct EditStuntGroupView: View {
         cachedValidAthleteIDs = Set(athletes.compactMap { CoreDataSafetyUtils.safeGetObjectID($0) })
     }
     
-    /// Resets invalid IDs to nil
-    private func resetInvalidIDs(_ validIDs: Set<NSManagedObjectID>) {
+    @MainActor private func resetInvalidIDs(_ validIDs: Set<NSManagedObjectID>) {
         if let id = stuntGroupState.selectedFlyerId, !validIDs.contains(id) { stuntGroupState.selectedFlyerId = nil }
         if let id = stuntGroupState.selectedSpotterId, !validIDs.contains(id) { stuntGroupState.selectedSpotterId = nil }
         if let id = stuntGroupState.selectedMainBaseId, !validIDs.contains(id) { stuntGroupState.selectedMainBaseId = nil }
         if let id = stuntGroupState.selectedSideBaseId, !validIDs.contains(id) { stuntGroupState.selectedSideBaseId = nil }
         if let id = stuntGroupState.selectedFrontSpotId, !validIDs.contains(id) { stuntGroupState.selectedFrontSpotId = nil }
-        
-        // Clear cached assignment when IDs change
-        cachedCurrentAssignment = nil
     }
     
-    /// Resets a specific ID to nil
-    private func resetSpecificID(_ id: NSManagedObjectID) {
+    @MainActor private func resetSpecificID(_ id: NSManagedObjectID) {
         if stuntGroupState.selectedFlyerId == id { stuntGroupState.selectedFlyerId = nil }
         if stuntGroupState.selectedSpotterId == id { stuntGroupState.selectedSpotterId = nil }
         if stuntGroupState.selectedMainBaseId == id { stuntGroupState.selectedMainBaseId = nil }
         if stuntGroupState.selectedSideBaseId == id { stuntGroupState.selectedSideBaseId = nil }
         if stuntGroupState.selectedFrontSpotId == id { stuntGroupState.selectedFrontSpotId = nil }
-        
-        // Clear cached assignment when IDs change
-        cachedCurrentAssignment = nil
     }
     
     var body: some View {
@@ -191,7 +170,10 @@ struct EditStuntGroupView: View {
                             .foregroundColor(.red)
                         Spacer()
                         Button(NSLocalizedString("Dismiss", comment: "Button to dismiss warning")) {
-                            hasInvalidData = false
+                            // Defer state modification to avoid publishing changes during view updates
+                            DispatchQueue.main.async {
+                                hasInvalidData = false
+                            }
                         }
                         .font(.caption)
                         .foregroundColor(.blue)
@@ -245,22 +227,23 @@ struct EditStuntGroupView: View {
         .navigationTitle(NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            validateStoredObjectIDs()
+            Task { @MainActor in
+                validateStoredObjectIDs()
+            }
         }
         .onChange(of: athletes) { _ in
-            // Clear cached data when athletes change
-            cachedValidAthleteIDs = []
-            cachedCurrentAssignment = nil
-            
-            // Defer validation to avoid modifying state during view update
             Task { @MainActor in
+                cachedValidAthleteIDs = []
                 validateStoredObjectIDs()
             }
         }
         .alert(NSLocalizedString("Save Error", comment: "Alert title for save errors"), isPresented: $showSaveError) {
             Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
-                showSaveError = false
-                saveError = nil
+                // Defer state modification to avoid publishing changes during view updates
+                DispatchQueue.main.async {
+                    showSaveError = false
+                    saveError = nil
+                }
             }
         } message: {
             Text(saveError ?? NSLocalizedString("An unknown error occurred while saving.", comment: "Default error message for save failures"))
@@ -330,3 +313,4 @@ struct EditStuntGroupView: View {
     return EditStuntGroupView(stuntGroup: stuntGroup, team: team)
         .environmentObject(StuntGroupViewModel())
 }
+

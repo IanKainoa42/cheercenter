@@ -188,19 +188,20 @@ struct TeamDetailsView: View {
         isLoading = true
         errorMessage = nil
         
+        team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
+        team.level = Int16(selectedLevel)
+        team.division = selectedDivision.isEmpty ? nil : selectedDivision
+        team.ageCategory = selectedAgeCategory.isEmpty ? nil : selectedAgeCategory
+        team.tier = selectedTier.isEmpty ? nil : selectedTier
+        team.ageDivision = selectedAgeDivision.isEmpty ? nil : selectedAgeDivision
+        team.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
+        
         do {
-            team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
-            team.level = Int16(selectedLevel)
-            team.division = selectedDivision.isEmpty ? nil : selectedDivision
-            team.ageCategory = selectedAgeCategory.isEmpty ? nil : selectedAgeCategory
-            team.tier = selectedTier.isEmpty ? nil : selectedTier
-            team.ageDivision = selectedAgeDivision.isEmpty ? nil : selectedAgeDivision
-            team.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
-            
             try viewContext.save()
             dismiss()
         } catch {
-            errorMessage = "Failed to save team: \(error.localizedDescription)"
+            // Handle save error if needed
+            print("Failed to save team: \(error)")
         }
         
         isLoading = false
