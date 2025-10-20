@@ -104,8 +104,8 @@ struct PracticeTrackerView: View {
                     sessionPendingDeletion = nil
                 }
             }
-            .onChange(of: practiceSessionViewModel.lastCreatedSessionID) { newValue in
-                guard let objectID = newValue else { return }
+            .onChange(of: practiceSessionViewModel.lastCreatedSessionID) {
+                guard let objectID = practiceSessionViewModel.lastCreatedSessionID else { return }
                 do {
                     if let session = try viewContext.existingObject(with: objectID) as? PracticeSession {
                         selectedSession = session
@@ -131,7 +131,7 @@ struct PracticeTrackerView: View {
     // MARK: - Computed Properties for Complex Views
     
     private var overviewSection: some View {
-        SwiftUI.Section {
+        Section {
             if isCalculating {
                 HStack {
                     ProgressView()
@@ -156,7 +156,7 @@ struct PracticeTrackerView: View {
     }
     
     private var sessionsSection: some View {
-        SwiftUI.Section(header: Text("Run-thru History")) {
+        Section(header: Text("Run-thru History")) {
             if sessions.isEmpty {
                 EmptyStateView(
                     systemImage: "chart.line.uptrend.xyaxis",
@@ -375,13 +375,13 @@ private struct PracticeOverviewCard: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Color.secondary.opacity(0.1))
         )
     }
 
     private var hitRateString: String {
         let percentage = totals.hitRate * 100
-        return percentage.formatted(.number.precision(.fractionLength(0...1))) + "%"
+        return percentage.formatted(FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))) + "%"
     }
 }
 
@@ -503,11 +503,11 @@ private struct PracticeSessionRow: View {
     }
 
     private var totalDeductionString: String {
-        totals.totalDeduction.formatted(.number.precision(.fractionLength(2))) + " pts"
+        totals.totalDeduction.formatted(FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))) + " pts"
     }
 
     private var hitRateString: String {
         let percentage = totals.hitRate * 100
-        return percentage.formatted(.number.precision(.fractionLength(0...1))) + "% hits"
+        return percentage.formatted(FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))) + "% hits"
     }
 }

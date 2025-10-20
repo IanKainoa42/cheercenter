@@ -27,7 +27,7 @@ struct AthleteSkillSelectionActionBar: View {
         .disabled(!canAssignSkill)
         .padding(.horizontal)
         .padding(.bottom, 8)
-        .background(Color(.systemBackground))
+        .background(Color.white)
     }
 }
 

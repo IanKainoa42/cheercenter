@@ -51,12 +51,12 @@ struct AthleteSkillSelectionHeader: View {
                     .autocorrectionDisabled()
             }
             .padding()
-            .background(Color(.systemGray6))
+            .background(Color.gray.opacity(0.1))
             .cornerRadius(10)
             .padding(.horizontal)
         }
         .padding()
-        .background(Color(.systemBackground))
+        .background(Color.white)
     }
 }
 

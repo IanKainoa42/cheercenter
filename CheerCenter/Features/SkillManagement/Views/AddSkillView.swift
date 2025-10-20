@@ -128,13 +128,15 @@ struct AddSkillView: View {
 
     private func loadSkills() {
         let level = Int(routine.team?.level ?? 1)
-        OfficialSkillsData.shared.getSkillsForLevel(level) { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let skills):
+        Task {
+            do {
+                let skills = try await OfficialSkillsData.shared.getSkillsForLevel(level)
+                await MainActor.run {
                     self.allSkills = skills
                     self.isLoadingSkills = false
-                case .failure(let error):
+                }
+            } catch {
+                await MainActor.run {
                     print("Error loading skills: \(error)")
                     self.allSkills = []
                     self.isLoadingSkills = false
@@ -273,7 +275,7 @@ struct AddSkillView: View {
                             .padding(.horizontal)
                         }
                         .padding(.vertical, 8)
-                        .background(Color(.systemGray6))
+                        .background(Color.gray.opacity(0.1))
                         
                         // Skills List for Selected Tab
                         List(skillsForSelectedTab, id: \.name) { skill in
@@ -337,7 +339,7 @@ struct AddSkillView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-                .background(Color(.systemBackground))
+                .background(Color.white)
             }
             .onAppear {
                 isScoringOverlayVisible = false
@@ -406,7 +408,7 @@ struct SkillConfirmationView: View {
                     }
                 }
                 .padding()
-                .background(Color(.systemGray6))
+                .background(Color.gray.opacity(0.1))
                 .cornerRadius(12)
                 
                 // Note about automatic quantity calculation

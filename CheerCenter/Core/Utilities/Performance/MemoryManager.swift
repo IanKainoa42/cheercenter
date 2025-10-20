@@ -67,7 +67,7 @@ class AdvancedMemoryManager: MemoryManagerProtocol, ObservableObject {
     // MARK: - Private Properties
     private var monitoringTimer: Timer?
     private var cleanupHandlers: [() -> Void] = []
-    private var lastCleanupTime = Date.distantPast
+    private var lastCleanupTime = Date()
     private let minimumCleanupInterval: TimeInterval = 30 // 30 seconds
     private let monitoringInterval: TimeInterval = 5 // 5 seconds
     

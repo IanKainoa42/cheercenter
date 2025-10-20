@@ -112,7 +112,7 @@ struct TabLoadingPlaceholder: View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .background(Color.gray.opacity(0.1))
     }
 }
 

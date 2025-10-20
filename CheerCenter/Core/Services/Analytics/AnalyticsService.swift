@@ -10,23 +10,27 @@ import Foundation
 
 /// Concrete implementation of AnalyticsServiceProtocol
 /// Provides analytics and performance analysis functionality by delegating to AthleteAnalyticsService
-final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
+final class AnalyticsService: AnalyticsServiceProtocol {
     // MARK: - Constants
     
     private enum Constants {
         static let errorDomain = "AnalyticsService"
     }
     
+    // MARK: - Properties
+    
+    let context: NSManagedObjectContext
+    
     // MARK: - Initialization
     
-    override init(context: NSManagedObjectContext) {
-        super.init(context: context)
+    init(context: NSManagedObjectContext) {
+        self.context = context
     }
     
     // Convenience initializer for production use
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             fatalError("AnalyticsService convenience initializer should not be used during tests. Use init(context:) instead.")
         }
         self.init(context: PersistenceController.shared.container.viewContext)
@@ -35,7 +39,8 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     // MARK: - Protocol Implementations
     
     func save() throws {
-        try saveContext()
+        guard context.hasChanges else { return }
+        try context.save()
     }
     
     func rollback() {
@@ -47,11 +52,14 @@ final class AnalyticsService: BaseCoreDataService, AnalyticsServiceProtocol {
     }
     
     func performInBackground<T>(_ operation: @escaping () throws -> T) async throws -> T {
-        try await performInBackground(operation: { _ in try operation() })
+        try await performWithBackgroundContext { _ in try operation() }
     }
     
     func performWithBackgroundContext<T>(_ operation: @escaping (NSManagedObjectContext) throws -> T) async throws -> T {
-        try await performInBackground(operation: operation)
+        let context = self.context
+        return try await context.perform {
+            try operation(context)
+        }
     }
     
     // MARK: - AnalyticsServiceProtocol Implementation

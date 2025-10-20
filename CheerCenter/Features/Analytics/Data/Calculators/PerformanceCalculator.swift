@@ -84,7 +84,7 @@ struct PerformanceCalculator {
     /// - Parameter performances: Set of all performances to analyze
     /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
     static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
-        let sessionGroups = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        let sessionGroups = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
         guard sessionGroups.count > 1 else { return 1.0 }
 
         let sessionHitRates = sessionGroups.values.compactMap { sessionPerfs -> Double? in
@@ -106,14 +106,15 @@ struct PerformanceCalculator {
     /// - Parameter performances: Set of all performances to analyze
     /// - Returns: Clutch factor between 0 and 1, where higher values indicate better late performance
     static func calculateClutchFactor(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
         guard sortedPerformances.count >= 4 else { return 0.5 }
         let splitPoint = max(1, sortedPerformances.count / 4)
         let earlyPerformances = Array(sortedPerformances.prefix(splitPoint))
         let latePerformances = Array(sortedPerformances.suffix(splitPoint))
-        let earlyHitRate = earlyPerformances.isEmpty ? 0 : Double(earlyPerformances.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
-        let lateHitRate = latePerformances.isEmpty ? 0 : Double(latePerformances.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
-        return max(0, min(1, lateHitRate - earlyHitRate + 0.5))
+        let earlyHitRate: Double = earlyPerformances.isEmpty ? 0.0 : Double(earlyPerformances.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
+        let lateHitRate: Double = latePerformances.isEmpty ? 0.0 : Double(latePerformances.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
+        let clutchDifference: Double = lateHitRate - earlyHitRate + 0.5
+        return max(0, min(1, clutchDifference))
     }
     
     // MARK: - Private Helper Methods
@@ -177,9 +178,9 @@ struct PerformanceCalculator {
     /// Calculates improvement rate using linear regression analysis
     /// Returns a value between 0 and 1, where higher values indicate better improvement trends
     private static func calculateImprovementRate(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
         guard sortedPerformances.count >= 3 else { return 0.0 }
-        let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date.distantPast }
+        let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
         let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
             guard !perfs.isEmpty else { return nil }
             let hitRate = Double(perfs.filter { $0.statusValue.isHit }.count) / Double(perfs.count)

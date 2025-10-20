@@ -17,7 +17,7 @@ extension Notification.Name {
 final class SkillViewModel: BaseViewModelImpl {
     private var viewContext: NSManagedObjectContext {
         // Only access PersistenceController.shared when not in test mode
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             fatalError("SkillViewModel should not access PersistenceController.shared during tests. Use dependency injection instead.")
         }
         return PersistenceController.shared.container.viewContext

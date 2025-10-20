@@ -39,7 +39,7 @@ struct AddPracticeSessionViewReportedMistakes: View {
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(UIColor.secondarySystemBackground))
+                .fill(Color(.secondarySystemBackground))
         )
     }
 }
@@ -50,7 +50,7 @@ struct AddPracticeSessionViewReportedMistakes: View {
     skill.name = "Standing Tuck"
     let m1 = MistakeReport(skill: skill, mistakeType: .athleteFall, athlete: nil)
     let m2 = MistakeReport(skill: skill, mistakeType: .buildingBobble, athlete: nil)
-    return AddPracticeSessionViewReportedMistakes(reportedMistakes: [m1, m2], onRemove: { _ in })
+    AddPracticeSessionViewReportedMistakes(reportedMistakes: [m1, m2], onRemove: { _ in })
         .environment(\.managedObjectContext, context)
         .padding()
 }

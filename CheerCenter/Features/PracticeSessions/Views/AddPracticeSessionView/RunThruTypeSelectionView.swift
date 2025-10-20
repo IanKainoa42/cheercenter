@@ -14,8 +14,8 @@ struct RunThruTypeSelectionView: View {
                 .fontWeight(.semibold)
 
             Picker("Run-thru Type", selection: $runThruType) {
-                ForEach(RunThruType.allCases, id: \.self) { t in
-                    Text(t.rawValue).tag(t)
+                ForEach(RunThruType.allCases, id: \.self) { type in
+                    Text(type.rawValue).tag(type as RunThruType)
                 }
             }
             .pickerStyle(.segmented)
@@ -30,7 +30,7 @@ struct RunThruTypeSelectionView: View {
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(UIColor.secondarySystemBackground))
+                .fill(Color(.secondarySystemBackground))
         )
     }
 }

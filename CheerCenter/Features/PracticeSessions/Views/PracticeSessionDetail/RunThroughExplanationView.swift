@@ -12,7 +12,7 @@ struct RunThroughExplanationView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(.systemBlue).opacity(0.1))
+                .fill(Color.blue.opacity(0.1))
         )
     }
 }

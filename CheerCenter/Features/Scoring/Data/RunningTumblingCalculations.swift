@@ -4,7 +4,7 @@ import Foundation
 
 /// Calculate running tumbling degree of difficulty (0-0.5)
 func runningDoD(teamSize: Int, passes: [RunningPass]) -> Double {
-    let thresholds = standingTumblingThresholds(teamSize: teamSize)
+    let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
     
     // Find best MOST participation for Advanced/Elite skills
     let mostPasses = passes.filter { pass in
@@ -22,7 +22,7 @@ func runningDoD(teamSize: Int, passes: [RunningPass]) -> Double {
 
 /// Calculate running tumbling max participation (0-0.5)
 func runningMaxParticipation(teamSize: Int, passes: [RunningPass]) -> Double {
-    let thresholds = standingTumblingThresholds(teamSize: teamSize)
+    let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
     
     // Find best MAX participation
     let maxPasses = passes.filter { pass in
@@ -59,7 +59,7 @@ struct RunningTumblingResult {
 /// Calculate complete running tumbling score
 public func calculateRunningTumblingScore(passes: [RunningPass], teamSize: Int) -> CategoryScore {
     let countAttemptingLevelPass = passes.filter { $0.isLevelAppropriate }.count
-    let difficultyScore = standingTumblingDifficulty(teamSize: teamSize, countAttemptingLevelPass: countAttemptingLevelPass)
+    let difficultyScore = StandingTumblingCalculations.standingTumblingDifficulty(teamSize: teamSize, countAttemptingLevelPass: countAttemptingLevelPass)
     let degreeOfDifficulty = runningDoD(teamSize: teamSize, passes: passes)
     let maxParticipation = runningMaxParticipation(teamSize: teamSize, passes: passes)
     

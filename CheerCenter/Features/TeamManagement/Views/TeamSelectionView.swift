@@ -21,7 +21,7 @@ struct TeamSelectionView: View {
         self.onTeamSelected = onTeamSelected
         
         // Guard against FetchRequest initialization during tests
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             // Create an empty fetch request that will never execute
             self._teams = FetchRequest(
                 sortDescriptors: [],
@@ -42,7 +42,7 @@ struct TeamSelectionView: View {
     
     init() {
         // Guard against FetchRequest initialization during tests
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             // Create an empty fetch request that will never execute
             self._teams = FetchRequest(
                 sortDescriptors: [],

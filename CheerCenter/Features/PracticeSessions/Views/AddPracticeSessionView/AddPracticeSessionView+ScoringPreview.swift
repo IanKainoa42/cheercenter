@@ -61,12 +61,12 @@ struct AddPracticeSessionViewScoringPreview: View {
 
 #Preview("Scoring Preview") {
     let sample = RoutineScore(
-        standingTumbling: .init(difficulty: 2.5, degreeOfDifficulty: 0.5, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0),
-        runningTumbling: .init(difficulty: 2.0, degreeOfDifficulty: 0.3, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0),
-        stunts: .init(difficulty: 3.5, degreeOfDifficulty: 0.7, maxDifficulty: 4.5, maxDegreeOfDifficulty: 1.5),
-        tosses: .init(difficulty: 1.5, degreeOfDifficulty: 0.2, maxDifficulty: 2.5, maxDegreeOfDifficulty: 0.5),
-        jumps: .init(difficulty: 1.0, degreeOfDifficulty: 0.1, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.5),
-        pyramid: .init(difficulty: 2.0, degreeOfDifficulty: 0.3, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
+        standingTumbling: CategoryScore(difficulty: 2.5, degreeOfDifficulty: 0.5, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0),
+        runningTumbling: CategoryScore(difficulty: 2.0, degreeOfDifficulty: 0.3, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0),
+        stunts: CategoryScore(difficulty: 3.5, degreeOfDifficulty: 0.7, maxDifficulty: 4.5, maxDegreeOfDifficulty: 1.5),
+        tosses: CategoryScore(difficulty: 1.5, degreeOfDifficulty: 0.2, maxDifficulty: 2.5, maxDegreeOfDifficulty: 0.5),
+        jumps: CategoryScore(difficulty: 1.0, degreeOfDifficulty: 0.1, maxDifficulty: 2.0, maxDegreeOfDifficulty: 0.5),
+        pyramid: CategoryScore(difficulty: 2.0, degreeOfDifficulty: 0.3, maxDifficulty: 3.0, maxDegreeOfDifficulty: 1.0)
     )
     let guide = [ScoringGuidance(category: "Standing Tumbling", message: "Increase level passes to MOST", priority: .high)]
     AddPracticeSessionViewScoringPreview(score: sample, guidance: guide)

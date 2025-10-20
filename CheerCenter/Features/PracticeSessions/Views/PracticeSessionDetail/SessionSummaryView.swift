@@ -61,7 +61,7 @@ struct SessionSummaryView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Color.secondary.opacity(0.1))
         )
     }
 }

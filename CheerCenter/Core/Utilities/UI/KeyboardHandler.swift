@@ -30,7 +30,7 @@ class KeyboardHandler: ObservableObject {
     
     private func setupKeyboardObservers() {
         // Only add observers if we're not in a test environment
-        guard !kIsRunningTests else { return }
+        guard !TestConfig.kIsRunningTests else { return }
         
         let willShowObserver = NotificationCenter.default.addObserver(
             forName: UIResponder.keyboardWillShowNotification,

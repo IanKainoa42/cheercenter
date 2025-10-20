@@ -16,6 +16,7 @@ import Foundation
 /// - Test mode detection prevents UI initialization during XCTest runs
 /// - Background preloading of essential data for improved responsiveness
 /// - Smooth loading experience with progress tracking
+@MainActor
 @main
 struct CheerCenterApp: App {
     // MARK: - Properties
@@ -23,7 +24,7 @@ struct CheerCenterApp: App {
     // Lazy initialization: Only create PersistenceController when NOT running tests
     // This prevents Core Data model conflicts between app and test environments
     private var persistenceController: PersistenceController {
-        if kIsRunningTests {
+        if TestConfig.kIsRunningTests {
             // Should never be called during tests, but provide a safe fallback
             print("⚠️ WARNING: persistenceController accessed during tests!")
             return PersistenceController(inMemory: true, skipInitialization: true)
@@ -47,10 +48,10 @@ struct CheerCenterApp: App {
             // Test isolation: Don't initialize UI during XCTest runs
             // This prevents Core Data fetch requests and SwiftUI view initialization
             // that could cause test failures or crashes
-            if kIsRunningTests {
+            if TestConfig.kIsRunningTests {
                 EmptyView()
                     .onAppear {
-                        logTestModeStatus()
+                        TestConfig.logTestModeStatus()
                     }
             } else {
                 Group {

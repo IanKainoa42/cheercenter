@@ -100,7 +100,7 @@ struct WorkloadCalculator {
                     positions.append(PositionAssignment(
                         positionName: "Flyer - \(group.name ?? "Unknown")",
                         section: "Stunts",
-                        importance: PositionImportance.determineImportance(for: .flyer, in: "Stunts")
+                        importance: PositionImportance.determineImportance(for: StuntRole.flyer, in: "Stunts")
                     ))
                 }
             }

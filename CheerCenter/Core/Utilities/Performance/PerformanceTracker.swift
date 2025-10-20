@@ -178,7 +178,7 @@ struct PerformanceMonitorView: View {
             }
             .navigationTitle("Performance Monitor")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Button("Reset") {
                         tracker.resetMetrics()
                     }

@@ -16,7 +16,7 @@ struct MistakeTypeSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
             
-            Picker("Mistake Type", selection: $selectedMistakeType) {
+            Picker<Text, PerformanceStatus?, Text>("Mistake Type", selection: $selectedMistakeType) {
                 Text("Choose mistake type...").tag(nil as PerformanceStatus?)
                 ForEach(mistakeTypes, id: \.self) { mistakeType in
                     HStack {
@@ -28,8 +28,8 @@ struct MistakeTypeSelector: View {
                     .tag(mistakeType as PerformanceStatus?)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .pickerStyle(MenuPickerStyle())
+            .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         }
     }
 }
@@ -55,14 +55,14 @@ struct SkillSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
             
-            Picker("Select Skill", selection: $selectedSkill) {
+            Picker<Text, Skill?, Text>("Select Skill", selection: $selectedSkill) {
                 Text("Choose a skill...").tag(nil as Skill?)
                 ForEach(filteredSkills, id: \.objectID) { skill in
                     Text(skill.name ?? "Unknown Skill").tag(skill as Skill?)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .pickerStyle(MenuPickerStyle())
+            .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         }
     }
 }

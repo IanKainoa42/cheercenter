@@ -46,7 +46,7 @@ final class PracticeSessionService: PracticeSessionServiceProtocol {
     func fetchPracticeSessions(for team: Team) throws -> [PracticeSession] {
         let request: NSFetchRequest<PracticeSession> = PracticeSession.fetchRequest()
         request.predicate = NSPredicate(format: "team == %@", team)
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)]
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
         
         return try context.fetch(request)
     }

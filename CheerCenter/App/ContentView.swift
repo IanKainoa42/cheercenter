@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreData
 
 /// Main content view that handles team selection and workspace navigation
 struct ContentView: View {

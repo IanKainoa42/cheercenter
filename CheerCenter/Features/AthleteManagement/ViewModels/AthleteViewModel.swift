@@ -86,8 +86,7 @@ final class AthleteViewModel: BaseViewModelImpl {
     
     // MARK: - Form Management
     
-    override func resetForm() {
-        super.resetForm()
+    func resetForm() {
         crudService.resetForm()
     }
     
@@ -95,6 +94,6 @@ final class AthleteViewModel: BaseViewModelImpl {
     
     /// Posts a notification when athlete data changes
     private func notifyAthleteDataChanged() {
-        NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+        NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
     }
 }

@@ -15,7 +15,7 @@ class Debouncer: ObservableObject {
     private var workItem: DispatchWorkItem?
     private var timer: Timer?
     let delay: TimeInterval
-    private var lastExecutionTime = Date.distantPast
+    private var lastExecutionTime = Date()
     private let minimumInterval: TimeInterval
     
     /// Initialize debouncer with specified delay and optional minimum interval

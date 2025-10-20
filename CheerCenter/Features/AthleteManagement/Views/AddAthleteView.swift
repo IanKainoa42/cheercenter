@@ -49,7 +49,6 @@ struct AddAthleteView: View {
         ) {
             SwiftUI.Section {
                 TextField("Athlete Name", text: $athleteName)
-                    .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
                     .submitLabel(.done)
                     .focused($isTextFieldFocused)
@@ -82,25 +81,27 @@ struct AddAthleteView: View {
         errorMessage = nil
         
         do {
-            if let existing = existingAthlete {
-                // Update existing athlete
-                existing.name = athleteName.trimmingCharacters(in: .whitespacesAndNewlines)
-            } else {
-                // Create new athlete
-                let athlete = Athlete(context: viewContext)
-                athlete.id = UUID()
-                athlete.name = athleteName.trimmingCharacters(in: .whitespacesAndNewlines)
-                athlete.team = team
-            }
-            
             try viewContext.save()
-            resetForm()
-            onSave()
-            dismiss()
         } catch {
             errorMessage = "Failed to save athlete: \(error.localizedDescription)"
+            isLoading = false
+            return
         }
         
+        if let existing = existingAthlete {
+            // Update existing athlete
+            existing.name = athleteName.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            // Create new athlete
+            let athlete = Athlete(context: viewContext)
+            athlete.id = UUID()
+            athlete.name = athleteName.trimmingCharacters(in: .whitespacesAndNewlines)
+            athlete.team = team
+        }
+        
+        resetForm()
+        onSave()
+        dismiss()
         isLoading = false
     }
     
@@ -117,7 +118,7 @@ extension AddAthleteView {
     static func addAthlete(team: Team, onSave: @escaping () -> Void = {}) -> AddAthleteView {
         AddAthleteView(
             team: team,
-            existingAthlete: nil,
+            existingAthlete: nil as Athlete?,
             onSave: onSave,
             onCancel: {}
         )

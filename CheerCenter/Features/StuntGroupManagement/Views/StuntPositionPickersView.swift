@@ -35,7 +35,7 @@ struct StuntPositionPickersView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: AppConstants.UI.smallCornerRadius)
-                .fill(Color(.systemGroupedBackground))
+                .fill(Color.gray.opacity(0.1))
         )
         .onChange(of: selectedFlyerId) { updateGroupName(with: $0) }
     }
@@ -117,7 +117,7 @@ struct StuntPositionPickersView: View {
                 .padding(.vertical, 12)
                 .background(
                     RoundedRectangle(cornerRadius: AppConstants.UI.smallCornerRadius)
-                        .fill(Color(.secondarySystemBackground))
+                        .fill(Color.secondary.opacity(0.1))
                 )
             }
         }

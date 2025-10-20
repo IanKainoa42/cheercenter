@@ -32,7 +32,7 @@ struct AthleteAnalyticsRowView: View {
         .contentShape(Rectangle())
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Color.secondary.opacity(0.1))
                 .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
         )
         .onTapGesture {
@@ -474,7 +474,7 @@ struct AthleteAnalyticsRowView_Previews: PreviewProvider {
             AthleteAnalyticsRowView(athlete: athlete, athleteViewModel: viewModel)
         }
         .padding()
-        .background(Color(.systemGroupedBackground))
+        .background(Color.gray.opacity(0.1))
         .previewLayout(.sizeThatFits)
     }
 }

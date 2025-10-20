@@ -32,7 +32,7 @@ class AthleteManagementAnalyticsService: ObservableObject {
         
         // Determine recent form based on last 5 sessions
         let recentPerformances = performances.sorted { 
-            ($0.session?.date ?? Date.distantPast) > ($1.session?.date ?? Date.distantPast)
+            ($0.session?.date ?? Date()) > ($1.session?.date ?? Date())
         }.prefix(min(10, performances.count))
         
         let recentHits = recentPerformances.filter { $0.statusValue.isHit }.count

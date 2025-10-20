@@ -44,20 +44,10 @@ public struct BulkAddSkillsHeaderView: View {
 
             HStack {
                 Image(systemName: "magnifyingglass").foregroundColor(.secondary)
-                if #available(iOS 15.0, macOS 12.0, *) {
-                    TextField("Search skills...", text: $searchText)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .onTapGesture {
-                            onSearchTap?()
-                        }
-                } else {
-                    TextField("Search skills...", text: $searchText)
-                        .autocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .onTapGesture {
-                            onSearchTap?()
-                        }
+                TextField("Search skills...", text: $searchText)
+                    .autocorrectionDisabled()
+                .onTapGesture {
+                    onSearchTap?()
                 }
             }
             .padding()

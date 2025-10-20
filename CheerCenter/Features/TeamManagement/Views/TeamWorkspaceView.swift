@@ -5,7 +5,7 @@ import SwiftUI
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
-    @StateObject var viewModel: TeamWorkspaceViewModel
+    @ObservedObject var viewModel: TeamWorkspaceViewModel
     
     @EnvironmentObject var athleteViewModel: AthleteViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
@@ -15,7 +15,7 @@ struct TeamWorkspaceView: View {
 
     init(team: Team, viewModel: TeamWorkspaceViewModel) {
         self.team = team
-        self._viewModel = StateObject(wrappedValue: viewModel)
+        self.viewModel = viewModel
     }
 
     private func handleSwitchTeam() {

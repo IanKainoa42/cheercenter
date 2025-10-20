@@ -87,7 +87,7 @@ struct SkillsListPanel: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button("Assign Athletes") {
-                            onBulkAction(.assign)
+                            onBulkAction(BulkAction.assign)
                         }
                         .accessibilityLabel("Assign Athletes to Selected Skills")
                         
@@ -115,7 +115,6 @@ struct SkillsListPanel: View {
                 }
             }
         }
-        .fixToolbarConstraints()
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
                 AddSkillView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
@@ -229,7 +228,7 @@ struct SkillsListPanel: View {
     
     private var skillsListView: some View {
         List {
-            ForEach(skills, id: \.objectID) { skill in
+            ForEach(skills, id: \Skill.objectID) { skill in
                 UnifiedSkillRowView(
                     skill: skill,
                     isSelected: selectedSkills.contains(skill.objectID),

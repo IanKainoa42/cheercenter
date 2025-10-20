@@ -91,9 +91,9 @@ struct SummaryPerformanceRow: View {
     
     private func backgroundColorForSummary() -> Color {
         if hasDeductions {
-            return Color(.systemRed).opacity(0.1)
+            return Color.red.opacity(0.1)
         } else {
-            return Color(.systemGreen).opacity(0.1)
+            return Color.green.opacity(0.1)
         }
     }
 }

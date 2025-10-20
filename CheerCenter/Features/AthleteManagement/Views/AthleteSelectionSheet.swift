@@ -27,7 +27,7 @@ struct AthleteSelectionSheet: View {
                 .padding()
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(Color(.systemGray6))
+                        .fill(Color.gray.opacity(0.1))
                 )
                 
                 // Athlete List
@@ -46,7 +46,7 @@ struct AthleteSelectionSheet: View {
                             .foregroundColor(.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(.systemGray6))
+                    .background(Color.gray.opacity(0.1))
                     .cornerRadius(12)
                 } else {
                     List {

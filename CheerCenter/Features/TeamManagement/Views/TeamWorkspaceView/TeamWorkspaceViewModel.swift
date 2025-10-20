@@ -25,11 +25,11 @@ final class TeamWorkspaceViewModel: ObservableObject {
     }
     
     var isLoading: Bool {
-        teamDataService.isLoading
+        false // UnifiedTeamService is synchronous, no loading state
     }
     
     var loadingMessage: String? {
-        if teamDataService.isLoading {
+        if isLoading {
             return "Syncing team data…"
         }
         return nil
@@ -80,7 +80,7 @@ final class TeamWorkspaceViewModel: ObservableObject {
         // Safety mechanism: Clear loading state after 2 seconds if still loading (reduced since we use direct loading)
         Task {
             try? await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
-            if teamDataService.isLoading {
+            if isLoading {
                 print("⚠️ Team data loading exceeded 2 seconds, forcing clear")
                 teamDataService.forceClearLoading()
             }

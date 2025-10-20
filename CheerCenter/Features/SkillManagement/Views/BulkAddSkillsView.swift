@@ -247,7 +247,7 @@ struct BulkAddSkillsView: View {
                         .padding(.horizontal)
                     }
                     .padding(.vertical, 8)
-                    .background(Color(.systemGray6))
+                    .background(Color.gray.opacity(0.1))
                     
                     // Skills List for Selected Tab
                     List(skillsForSelectedTab, id: \.id) { skill in
@@ -285,7 +285,7 @@ struct BulkAddSkillsView: View {
                 .disabled(selectedOfficialSkills.isEmpty)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-                .background(Color(.systemBackground))
+                .background(Color.white)
             }
         }
     }

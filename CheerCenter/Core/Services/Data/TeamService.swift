@@ -57,7 +57,7 @@ final class TeamService: TeamServiceProtocol {
     
     func fetchTeams() throws -> [Team] {
         let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Team.name, ascending: true)]
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         return try context.fetch(request)
     }
     

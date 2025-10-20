@@ -103,11 +103,11 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         }
     
     // Calculate scores for each category
-    let standingScore = calculateStandingTumblingScore(passes: standingPasses, teamSize: teamSnapshot.size)
+    let standingScore = StandingTumblingCalculations.calculateStandingTumblingScore(passes: standingPasses, teamSize: teamSnapshot.size)
     let runningScore = calculateRunningTumblingScore(passes: runningPasses, teamSize: teamSnapshot.size)
     let stuntsScore = calculateStuntsScore(skills: stuntSkills, teamSize: teamSnapshot.size)
-    let tossesScore = calculateTossesScore(skills: tossSkills, teamSize: teamSnapshot.size)
-    let jumpsScore = calculateJumpsScore(skills: jumpSkills, teamSize: teamSnapshot.size)
+    let tossesScore = TossesAndJumpsCalculations.calculateTossesScore(skills: tossSkills, teamSize: teamSnapshot.size)
+    let jumpsScore = TossesAndJumpsCalculations.calculateJumpsScore(skills: jumpSkills, teamSize: teamSnapshot.size)
     let pyramidScore = calculatePyramidScore(skills: pyramidSkills, teamSize: teamSnapshot.size)
     
     return RoutineScore(

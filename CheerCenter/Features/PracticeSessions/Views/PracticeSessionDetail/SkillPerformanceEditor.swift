@@ -132,7 +132,7 @@ struct SkillPerformanceEditor: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(.systemBackground))
+                .fill(Color.white)
         )
     }
 }

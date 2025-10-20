@@ -158,7 +158,7 @@ struct PracticeSessionDetailView: View {
                         .padding()
                         .background(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(Color(.tertiarySystemBackground))
+                                .fill(Color.gray.opacity(0.2))
                         )
                     }
                 }

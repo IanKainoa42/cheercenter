@@ -225,19 +225,19 @@ struct PerformanceRow: View {
         let status = performance.statusValue
         switch status {
         case .hit:
-            return Color(.systemGreen).opacity(0.1)
+            return Color.green.opacity(0.1)
         case .notAttempted:
-            return Color(.systemGray).opacity(0.1)
+            return Color.gray.opacity(0.1)
         case .athleteFall, .majorAthleteFall:
-            return Color(.systemYellow).opacity(0.1)
+            return Color.yellow.opacity(0.1)
         case .buildingBobble:
-            return Color(.systemOrange).opacity(0.1)
+            return Color.orange.opacity(0.1)
         case .buildingFall, .majorBuildingFall:
-            return Color(.systemRed).opacity(0.1)
+            return Color.red.opacity(0.1)
         case .boundaryViolation, .timeLimitViolation:
-            return Color(.systemBlue).opacity(0.1)
+            return Color.blue.opacity(0.1)
         case .divisionViolation:
-            return Color(.systemPurple).opacity(0.1)
+            return Color.purple.opacity(0.1)
         case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel, .usasfAllLevelRules:
             return Color(.systemCyan).opacity(0.1)
         }
@@ -252,10 +252,10 @@ private struct DeductionButtonStyle: ButtonStyle {
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(Color(.systemBlue).opacity(0.1))
+                    .fill(Color.blue.opacity(0.1))
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color(.systemBlue).opacity(0.3), lineWidth: 1)
+                            .stroke(Color.blue.opacity(0.3), lineWidth: 1)
                     )
             )
             .scaleEffect(configuration.isPressed ? 0.95 : 1.0)

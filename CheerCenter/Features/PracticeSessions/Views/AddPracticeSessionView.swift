@@ -44,7 +44,7 @@ struct AddPracticeSessionView: View {
     }
     
     private var availableSections: [String] {
-        let names = allRoutineSkills.compactMap { $0.sectionName?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let names = allRoutineSkills.compactMap { $0.sectionName?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
         let unique = Array(Set(names.filter { !$0.isEmpty }))
         return unique.sorted()
     }
@@ -132,7 +132,7 @@ struct AddPracticeSessionView: View {
         var updated: [NSManagedObjectID: AttendanceStatus] = attendanceStatuses
         for athlete in teamAthletes {
             if updated[athlete.objectID] == nil {
-                updated[athlete.objectID] = .present
+                updated[athlete.objectID] = AttendanceStatus.present
             }
         }
         attendanceStatuses = updated
@@ -196,7 +196,7 @@ struct AddPracticeSessionView: View {
     }
 
     private func athleteIsPresent(_ athlete: Athlete) -> Bool {
-        attendanceStatuses[athlete.objectID] == .present
+        attendanceStatuses[athlete.objectID] == AttendanceStatus.present
     }
 
     private func groupIsAvailable(_ group: StuntGroup) -> Bool {
@@ -210,23 +210,23 @@ struct AddPracticeSessionView: View {
                 if let groups = skill.stuntGroups as? Set<StuntGroup>, !groups.isEmpty {
                     for group in groups where groupIsAvailable(group) {
                         let key = AttemptKey.group(skill.objectID, group.objectID)
-                        result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: group, status: .hit, deduction: 0, notes: "")
+                        result[key] = SkillPerformanceData(skill: skill, athlete: nil as Athlete?, stuntGroup: group, status: PerformanceStatus.hit, deduction: 0, notes: "")
                     }
                 } else {
                     // Team-level building skill
                     let key = AttemptKey.team(skill.objectID)
-                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
+                    result[key] = SkillPerformanceData(skill: skill, athlete: nil as Athlete?, stuntGroup: nil as StuntGroup?, status: PerformanceStatus.hit, deduction: 0, notes: "")
                 }
             } else {
                 if let athletes = skill.athletes as? Set<Athlete>, !athletes.isEmpty {
                     for athlete in athletes where athleteIsPresent(athlete) {
                         let key = AttemptKey.athlete(skill.objectID, athlete.objectID)
-                        result[key] = SkillPerformanceData(skill: skill, athlete: athlete, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
+                        result[key] = SkillPerformanceData(skill: skill, athlete: athlete, stuntGroup: nil as StuntGroup?, status: PerformanceStatus.hit, deduction: 0, notes: "")
                     }
                 } else {
                     // Team level skill
                     let key = AttemptKey.team(skill.objectID)
-                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
+                    result[key] = SkillPerformanceData(skill: skill, athlete: nil as Athlete?, stuntGroup: nil as StuntGroup?, status: PerformanceStatus.hit, deduction: 0, notes: "")
                 }
             }
         }
@@ -248,7 +248,7 @@ struct AddPracticeSessionView: View {
 
         for mistake in mistakes {
             let k = key(for: mistake)
-            let base = merged[k] ?? SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete, stuntGroup: mistake.stuntGroup, status: .hit)
+            let base = merged[k] ?? SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete, stuntGroup: mistake.stuntGroup, status: PerformanceStatus.hit)
             var updated = base
             updated.status = mistake.mistakeType
             updated.deduction = mistake.deduction

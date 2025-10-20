@@ -193,14 +193,14 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
             for stuntGroup in stuntGroups {
                 let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: stuntGroup.objectID)
                 if !lookup.contains(key) {
-                    createHitPerformance(skill: skill, athlete: nil, stuntGroup: stuntGroup, session: session, context: context)
+                    createHitPerformance(skill: skill, athlete: nil as Athlete? as Athlete?, stuntGroup: stuntGroup, session: session, context: context)
                     lookup.insert(key)
                 }
             }
         } else {
             let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
             if !lookup.contains(key) {
-                createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
+                createHitPerformance(skill: skill, athlete: nil as Athlete?, stuntGroup: nil as StuntGroup?, session: session, context: context)
                 lookup.insert(key)
             }
         }
@@ -216,14 +216,14 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         if assignedAthletes.isEmpty {
             let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
             if !lookup.contains(key) {
-                createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
+                createHitPerformance(skill: skill, athlete: nil as Athlete?, stuntGroup: nil as StuntGroup?, session: session, context: context)
                 lookup.insert(key)
             }
         } else {
             for athlete in assignedAthletes {
                 let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID, stuntGroupID: nil)
                 if !lookup.contains(key) {
-                    createHitPerformance(skill: skill, athlete: athlete, stuntGroup: nil, session: session, context: context)
+                    createHitPerformance(skill: skill, athlete: athlete, stuntGroup: nil as StuntGroup?, session: session, context: context)
                     lookup.insert(key)
                 }
             }
@@ -248,8 +248,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         }
     }
     
-    override func resetForm() {
-        super.resetForm()
+    func resetForm() {
         sessionDate = Date()
         focus = ""
         notes = ""

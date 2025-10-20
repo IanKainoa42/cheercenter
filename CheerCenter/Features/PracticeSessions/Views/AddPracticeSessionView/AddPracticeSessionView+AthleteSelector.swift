@@ -35,13 +35,13 @@ struct AthleteSelector: View {
                 .fontWeight(.medium)
             
             Picker("Athlete", selection: $selectedAthlete) {
-                Text("Choose athlete...").tag(nil as Athlete?)
+                Text("Choose athlete...").tag(Athlete?.none)
                 ForEach(athletes, id: \.objectID) { athlete in
                     Text(AthleteNameFormatter.displayName(for: athlete, among: athletes)).tag(athlete as Athlete?)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .pickerStyle(MenuPickerStyle())
+            .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         }
     }
 }

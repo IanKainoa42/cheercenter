@@ -40,7 +40,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             fatalError("BaseCoreDataService convenience initializer should not be used during tests. Use init(context:) instead.")
         }
         self.init(context: PersistenceController.shared.container.viewContext)

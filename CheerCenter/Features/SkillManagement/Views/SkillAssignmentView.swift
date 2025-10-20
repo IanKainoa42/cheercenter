@@ -119,7 +119,7 @@ struct SkillAssignmentView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemGray6))
+                .fill(Color.gray.opacity(0.1))
         )
     }
     
@@ -143,7 +143,7 @@ struct SkillAssignmentView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemBlue).opacity(0.1))
+                .fill(Color.blue.opacity(0.1))
         )
     }
     
@@ -169,7 +169,7 @@ struct SkillAssignmentView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemGray6))
+                .fill(Color.gray.opacity(0.1))
         )
     }
     

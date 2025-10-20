@@ -122,7 +122,7 @@ final class AppInitializationService: ObservableObject {
     /// Initializes Core Data stack
     private func initializeCoreData() async throws {
         // Skip Core Data initialization during tests to prevent conflicts
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             print("🧪 AppInitializationService: Skipping Core Data initialization (test mode)")
             return
         }

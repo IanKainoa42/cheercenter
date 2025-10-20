@@ -23,16 +23,18 @@ public struct TestConfig {
         
         return false
     }()
-}
-
-/// Convenience alias for backward compatibility
-public let kIsRunningTests = TestConfig.isRunningTests
-
-/// Helper to print test mode status (useful for debugging)
-public func logTestModeStatus() {
-    if kIsRunningTests {
-        print("🧪 Running in TEST mode - UI and FetchRequests are disabled")
-    } else {
-        print("🚀 Running in PRODUCTION mode - Full UI enabled")
+    
+    /// Convenience alias for backward compatibility
+    public static var kIsRunningTests: Bool {
+        isRunningTests
+    }
+    
+    /// Helper to print test mode status (useful for debugging)
+    public static func logTestModeStatus() {
+        if kIsRunningTests {
+            print("🧪 Running in TEST mode - UI and FetchRequests are disabled")
+        } else {
+            print("🚀 Running in PRODUCTION mode - Full UI enabled")
+        }
     }
 }

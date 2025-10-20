@@ -44,38 +44,38 @@ struct AppColors {
     // MARK: - Background Colors
     
     /// Primary background color
-    static let background = named("BackgroundColor", fallback: Color(.systemBackground))
+    static let background = named("BackgroundColor", fallback: Color.white)
     
     /// Secondary background color
-    static let secondaryBackground = named("SecondaryBackgroundColor", fallback: Color(.secondarySystemBackground))
+    static let secondaryBackground = named("SecondaryBackgroundColor", fallback: Color.secondary.opacity(0.1))
     
     /// Tertiary background color
-    static let tertiaryBackground = named("TertiaryBackgroundColor", fallback: Color(.tertiarySystemBackground))
+    static let tertiaryBackground = named("TertiaryBackgroundColor", fallback: Color.gray.opacity(0.2))
     
     /// Card background color
-    static let cardBackground = named("CardBackgroundColor", fallback: Color(.systemBackground))
+    static let cardBackground = named("CardBackgroundColor", fallback: Color.white)
     
     // MARK: - Text Colors
     
     /// Primary text color
-    static let text = named("TextColor", fallback: Color(.label))
+    static let text = named("TextColor", fallback: Color.primary)
     
     /// Secondary text color
-    static let secondaryText = named("SecondaryTextColor", fallback: Color(.secondaryLabel))
+    static let secondaryText = named("SecondaryTextColor", fallback: Color.secondary)
     
     /// Tertiary text color
-    static let tertiaryText = named("TertiaryTextColor", fallback: Color(.tertiaryLabel))
+    static let tertiaryText = named("TertiaryTextColor", fallback: Color.gray)
     
     /// Placeholder text color
-    static let placeholderText = named("PlaceholderTextColor", fallback: Color(.placeholderText))
+    static let placeholderText = named("PlaceholderTextColor", fallback: Color.gray.opacity(0.6))
     
     // MARK: - Border Colors
     
     /// Primary border color
-    static let border = named("BorderColor", fallback: Color(.separator))
+    static let border = named("BorderColor", fallback: Color.gray.opacity(0.3))
     
     /// Secondary border color
-    static let secondaryBorder = named("SecondaryBorderColor", fallback: Color(.opaqueSeparator))
+    static let secondaryBorder = named("SecondaryBorderColor", fallback: Color.gray.opacity(0.5))
     
     // MARK: - Helper Methods
     

@@ -20,7 +20,7 @@ struct PersistenceController {
     static let shared: PersistenceController = {
         // CRITICAL: Do not initialize during tests to prevent Core Data model conflicts
         // Tests should use SharedTestCoreDataStack instead
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             print("⚠️ WARNING: PersistenceController.shared accessed during tests!")
             print("⚠️ This can cause Core Data model conflicts.")
             print("⚠️ Tests should use SharedTestCoreDataStack instead.")
@@ -303,7 +303,7 @@ struct PersistenceController {
     
     private static func createPresetDataIfNeeded(in container: NSPersistentContainer) {
         // CRITICAL: Never create preset data during tests
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             print("🧪 Skipping preset data creation during tests")
             return
         }

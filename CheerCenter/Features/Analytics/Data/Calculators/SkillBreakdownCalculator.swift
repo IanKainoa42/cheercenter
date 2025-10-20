@@ -45,9 +45,9 @@ struct SkillBreakdownCalculator {
             guard filter(skillName) else { return nil }
             let attempts = performances.count
             let hits = performances.filter { $0.statusValue.isHit }.count
-            let deductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+            let deductions = performances.reduce(0.0) { $0 + max(Double($1.deductionValue), 0) }
             let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
-            let lastPerformed = performances.compactMap { $0.session?.date }.max()
+            let lastPerformed = performances.compactMap { $0.session?.date }.max(by: <)
             return SkillPerformanceDetail(
                 skillName: skillName,
                 skillType: determineSkillType(skillName),
@@ -79,12 +79,13 @@ struct SkillBreakdownCalculator {
     /// - Returns: Improvement trend value between -1 and 1
     private static func calculateSkillImprovementTrend(skillPerformances: [SkillPerformance]) -> Double {
         guard skillPerformances.count >= 3 else { return 0.0 }
-        let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
         let midPoint = sortedPerformances.count / 2
         let firstHalf = Array(sortedPerformances.prefix(midPoint))
         let secondHalf = Array(sortedPerformances.suffix(midPoint))
-        let firstHalfHitRate = firstHalf.isEmpty ? 0 : Double(firstHalf.filter { $0.statusValue.isHit }.count) / Double(firstHalf.count)
-        let secondHalfHitRate = secondHalf.isEmpty ? 0 : Double(secondHalf.filter { $0.statusValue.isHit }.count) / Double(secondHalf.count)
-        return max(-1, min(1, secondHalfHitRate - firstHalfHitRate))
+        let firstHalfHitRate: Double = firstHalf.isEmpty ? 0.0 : Double(firstHalf.filter { $0.statusValue.isHit }.count) / Double(firstHalf.count)
+        let secondHalfHitRate: Double = secondHalf.isEmpty ? 0.0 : Double(secondHalf.filter { $0.statusValue.isHit }.count) / Double(secondHalf.count)
+        let improvementDifference: Double = secondHalfHitRate - firstHalfHitRate
+        return max(-1.0, min(1.0, improvementDifference))
     }
 }

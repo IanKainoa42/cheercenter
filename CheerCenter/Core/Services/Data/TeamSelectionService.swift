@@ -113,7 +113,7 @@ class TeamManager: ObservableObject {
     /// Setup Core Data change observer to refresh UI when data changes
     private func setupCoreDataObserver() {
         // Skip observer setup during tests to prevent conflicts
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             print("🧪 TeamManager: Skipping Core Data observer setup during tests")
             return
         }

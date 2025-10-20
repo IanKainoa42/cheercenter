@@ -18,7 +18,7 @@ class AthleteCRUDService: ObservableObject {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     nonisolated     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             fatalError("AthleteCRUDService convenience initializer should not be used during tests. Use init(context:) instead.")
         }
         self.init(context: PersistenceController.shared.container.viewContext)

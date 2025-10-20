@@ -26,7 +26,7 @@ struct TrendsCalculator {
                 recentForm: .average
             )
         }
-        let groupedBySession = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        let groupedBySession = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
         let performanceOverTime: [PerformanceDataPoint] = groupedBySession.compactMap { date, sessionPerformances in
             let hits = sessionPerformances.filter { $0.statusValue.isHit }.count
             let attempts = sessionPerformances.count
@@ -99,7 +99,7 @@ struct TrendsCalculator {
     private static func calculateSkillProgression(from performances: Set<SkillPerformance>) -> [SkillProgressionPoint] {
         let skillGroups = Dictionary(grouping: performances) { $0.displaySkillName }
         return skillGroups.flatMap { skillName, skillPerformances in
-            let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+            let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
             return stride(from: 0, to: sortedPerformances.count, by: max(1, sortedPerformances.count / 5))
                 .compactMap { (index: Int) -> SkillProgressionPoint? in
                     guard index < sortedPerformances.count else { return nil }

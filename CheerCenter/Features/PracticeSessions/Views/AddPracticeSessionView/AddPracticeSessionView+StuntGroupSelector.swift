@@ -21,14 +21,14 @@ struct StuntGroupSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Stunt Group", selection: $selectedStuntGroup) {
+            Picker<Text, StuntGroup?, Text>("Stunt Group", selection: $selectedStuntGroup) {
                 Text("Choose group...").tag(nil as StuntGroup?)
                 ForEach(stuntGroups, id: \.objectID) { group in
                     Text(group.name ?? "Group").tag(group as StuntGroup?)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .pickerStyle(MenuPickerStyle())
+            .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         }
     }
 
@@ -36,7 +36,7 @@ struct StuntGroupSelector: View {
         let members = getStuntGroupMembers(group)
         // A group is available only if all members are present
         return members.allSatisfy { athlete in
-            attendanceStatuses[athlete.objectID] == .present
+            attendanceStatuses[athlete.objectID] == AttendanceStatus.present
         }
     }
 }

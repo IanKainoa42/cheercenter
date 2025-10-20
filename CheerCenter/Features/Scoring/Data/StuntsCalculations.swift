@@ -4,7 +4,7 @@ import Foundation
 
 /// Calculate stunt difficulty score based on different level-appropriate skills
 func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDifficultyScore {
-    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
+    let thresholds = ScoringRules.buildingQuantityThresholds(teamSize: teamSize)
     
     // Count different level-appropriate skills performed by MAJORITY or higher
     let differentLevelSkills = levelSkillsByMost.filter { skill in
@@ -29,7 +29,7 @@ func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDif
 /// Calculate stunt degree of difficulty (0-0.8 points)
 /// 4 different skills by MAJORITY or higher, each worth 0.1 (Advanced) or 0.2 (Elite)
 func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
-    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
+    let thresholds = ScoringRules.buildingQuantityThresholds(teamSize: teamSize)
     
     // Find skills performed by MAJORITY or MOST (but not MAX) that are Advanced/Elite
     let validSkills = skills.filter { skill in
@@ -61,7 +61,7 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
 
 /// Calculate complete stunts score
 public func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> CategoryScore {
-    let thresholds = buildingQuantityThresholds(teamSize: teamSize)
+    let thresholds = ScoringRules.buildingQuantityThresholds(teamSize: teamSize)
     
     // Filter skills performed by MOST or higher
     let levelSkillsByMost = skills.filter { skill in

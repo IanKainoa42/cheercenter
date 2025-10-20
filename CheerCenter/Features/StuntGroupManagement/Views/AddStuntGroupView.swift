@@ -176,7 +176,7 @@ struct AddStuntGroupView: View {
                 .foregroundColor(.secondary)
         }
         .padding()
-        .background(Color(.systemGray6))
+        .background(Color.gray.opacity(0.1))
     }
     
     private func positionCard(
@@ -225,13 +225,13 @@ struct AddStuntGroupView: View {
             .pickerStyle(.menu)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Color(.systemGray6))
+            .background(Color.gray.opacity(0.1))
             .cornerRadius(8)
         }
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemBackground))
+                .fill(Color.white)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(isRequired ? color.opacity(0.3) : Color.gray.opacity(0.2), lineWidth: 1)
@@ -294,7 +294,7 @@ struct AddStuntGroupView: View {
             }
         }
         .padding()
-        .background(Color(.systemGray6))
+        .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
     }
     
@@ -375,11 +375,11 @@ struct AddStuntGroupView: View {
             .help(isFormValid ? "Create stunt group" : "Select flyer, spotter, and at least one base")
         }
         .padding()
-        .background(Color(.systemBackground))
+        .background(Color.white)
         .overlay(
             Rectangle()
                 .frame(height: 1)
-                .foregroundColor(Color(.separator)),
+                .foregroundColor(Color.gray.opacity(0.3)),
             alignment: .top
         )
     }

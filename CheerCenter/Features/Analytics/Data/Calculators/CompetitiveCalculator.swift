@@ -27,7 +27,7 @@ struct CompetitiveCalculator {
         let seasonHits = performances.filter { $0.statusValue.isHit }.count
         let seasonDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
 
-        let sessionPerformances = Dictionary(grouping: performances) { $0.session?.date ?? Date.distantPast }
+        let sessionPerformances = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
         let bestSessionHitRate = sessionPerformances.values.map { sessionPerfs in
             let hits = sessionPerfs.filter { $0.statusValue.isHit }.count
             return !sessionPerfs.isEmpty ? Double(hits) / Double(sessionPerfs.count) : 0
@@ -36,9 +36,9 @@ struct CompetitiveCalculator {
         let mostAttemptsInSession = sessionPerformances.values.map { $0.count }.max() ?? 0
         let longestHitStreak = calculateLongestHitStreak(from: performances)
 
-        let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: .hitRate)
-        let teamRankConsistency = calculateTeamRanking(for: athlete, team: team, metric: .consistency)
-        let teamRankWorkload = calculateTeamRanking(for: athlete, team: team, metric: .workload)
+        let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.hitRate)
+        let teamRankConsistency = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.consistency)
+        let teamRankWorkload = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.workload)
 
         let valorRating = calculateValorRating(performances: performances, attempts: seasonAttempts, hits: seasonHits)
         let clutchRating = PerformanceCalculator.calculateClutchFactor(from: performances) * 100
@@ -90,7 +90,7 @@ struct CompetitiveCalculator {
     /// - Parameter performances: Set of all performances to analyze
     /// - Returns: Length of the longest hit streak
     private static func calculateLongestHitStreak(from performances: Set<SkillPerformance>) -> Int {
-        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
         var currentStreak = 0
         var maxStreak = 0
         for performance in sortedPerformances {
