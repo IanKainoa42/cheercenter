@@ -248,7 +248,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         }
     }
     
-    func resetForm() {
+    override func resetForm() {
         sessionDate = Date()
         focus = ""
         notes = ""

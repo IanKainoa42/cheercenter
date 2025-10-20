@@ -129,18 +129,10 @@ struct AddSkillView: View {
     private func loadSkills() {
         let level = Int(routine.team?.level ?? 1)
         Task {
-            do {
-                let skills = try await OfficialSkillsData.shared.getSkillsForLevel(level)
-                await MainActor.run {
-                    self.allSkills = skills
-                    self.isLoadingSkills = false
-                }
-            } catch {
-                await MainActor.run {
-                    print("Error loading skills: \(error)")
-                    self.allSkills = []
-                    self.isLoadingSkills = false
-                }
+            let skills = OfficialSkillsData.shared.getSkillsForLevel(level)
+            await MainActor.run {
+                self.allSkills = skills
+                self.isLoadingSkills = false
             }
         }
     }

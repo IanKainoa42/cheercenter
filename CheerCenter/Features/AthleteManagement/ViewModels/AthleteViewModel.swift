@@ -86,7 +86,7 @@ final class AthleteViewModel: BaseViewModelImpl {
     
     // MARK: - Form Management
     
-    func resetForm() {
+    override func resetForm() {
         crudService.resetForm()
     }
     
