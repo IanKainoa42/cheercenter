@@ -23,6 +23,12 @@ struct SectionStats {
 /// Handles skill creation, section management, athlete assignments, and performance tracking
 /// with flexible section-based organization instead of rigid Section entities.
 class SkillManagementService: BaseCoreDataService {
+    // MARK: - Properties
+    
+    /// Cache for section names to avoid repeated sorting
+    private var cachedSectionNames: [NSManagedObjectID: [String]] = [:]
+    
+    // MARK: - Initialization
     
     override init(context: NSManagedObjectContext) {
         super.init(context: context)
@@ -38,6 +44,9 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Add a skill to a routine with section metadata
     func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil, categoryName: String? = nil) -> Skill? {
+        // Invalidate cache when adding skills
+        cachedSectionNames.removeValue(forKey: routine.objectID)
+        
         do {
             let skill = try createEntity(entityName: "Skill") { skill in
                 guard let skill = skill as? Skill else { return }
@@ -83,6 +92,11 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Move a skill to a different section
     func moveSkill(_ skill: Skill, toSection sectionName: String) {
+        // Invalidate cache when moving skills
+        if let routine = skill.routine {
+            cachedSectionNames.removeValue(forKey: routine.objectID)
+        }
+        
         do {
             try updateEntity(skill) { skill in
                 skill.sectionName = sectionName
@@ -108,6 +122,9 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Reorder sections by updating sectionOrder values
     func reorderSections(in routine: Routine, newOrder: [String]) {
+        // Invalidate cache when reordering sections
+        cachedSectionNames.removeValue(forKey: routine.objectID)
+        
         guard let skills = routine.skills as? Set<Skill> else { return }
         
         do {
@@ -128,12 +145,18 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Get all unique section names for a routine
     func getSectionNames(for routine: Routine) -> [String] {
+        // Check cache first
+        let routineID = routine.objectID
+        if let cached = cachedSectionNames[routineID] {
+            return cached
+        }
+        
         guard let skills = routine.skills as? Set<Skill> else { return [] }
         
         let sectionNames = skills.compactMap { skill in
             skill.sectionName
         }
-        return Array(Set(sectionNames)).sorted { first, second in
+        let result = Array(Set(sectionNames)).sorted { first, second in
             let order1 = skills.first { skill in
                 skill.sectionName == first
             }?.sectionOrder ?? 0
@@ -142,6 +165,10 @@ class SkillManagementService: BaseCoreDataService {
             }?.sectionOrder ?? 0
             return order1 < order2
         }
+        
+        // Cache the result
+        cachedSectionNames[routineID] = result
+        return result
     }
     
     /// Get skills for a specific section
@@ -159,15 +186,11 @@ class SkillManagementService: BaseCoreDataService {
             }
     }
     
-    /// Create a new section by adding a skill with that section name
-    func createSection(named sectionName: String, in routine: Routine) {
-        // Sections are created implicitly when skills are added
-        // This method exists for API compatibility
-        // Section '\(sectionName)' will be created when first skill is added
-    }
-    
     /// Rename a section by updating all skills in that section
     func renameSection(from oldName: String, to newName: String, in routine: Routine) {
+        // Invalidate cache when renaming sections
+        cachedSectionNames.removeValue(forKey: routine.objectID)
+        
         guard let skills = routine.skills as? Set<Skill> else { return }
         
         let sectionSkills = skills.filter { skill in
@@ -302,9 +325,28 @@ class SkillManagementService: BaseCoreDataService {
     
     /// Check if a skill is a stunt or toss skill that requires a stunt group
     private func isStuntOrTossSkill(_ skillName: String) -> Bool {
+        let normalized = skillName.lowercased()
+        
         // Use the official skills data service for accurate classification
-        OfficialSkillsData.shared.isStuntSkill(skillName) || 
-               OfficialSkillsData.shared.isTossSkill(skillName)
+        if OfficialSkillsData.shared.isStuntSkill(skillName) ||
+            OfficialSkillsData.shared.isTossSkill(skillName) {
+            return true
+        }
+        
+        // Manual heuristics for user-defined names
+        if normalized.contains("stunt") ||
+            normalized.contains("pyramid") ||
+            normalized.contains("liberty") ||
+            normalized.contains("cupie") ||
+            normalized.contains("rewind") ||
+            normalized.contains("full up") ||
+            normalized.contains("basket") ||
+            normalized.contains("toss") ||
+            normalized.contains("ball up") {
+            return true
+        }
+        
+        return false
     }
     
     /// Automatically assign a stunt group to a stunt/toss skill

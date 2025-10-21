@@ -4,21 +4,21 @@ import CoreData
 // MARK: - Add Practice Session Content View
 
 struct AddPracticeSessionContentView: View {
-    let routine: Routine?
-    let teamAthletes: [Athlete]
-    let allRoutineSkills: [Skill]
+    let routine: NSManagedObject?
+    let teamAthletes: [NSManagedObject]
+    let allRoutineSkills: [NSManagedObject]
     let availableSections: [String]
     
     @Binding var sessionDate: Date
     @Binding var runThruType: RunThruType
     @Binding var selectedSections: Set<String>
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-    @Binding var reportedMistakes: [ReportedMistake]
+    @Binding var reportedMistakes: [MistakeReport]
     @Binding var showingScoringPreview: Bool
     
-    let onAddMistake: (ReportedMistake) -> Void
-    let onRemoveMistake: (ReportedMistake) -> Void
-    let scoringEngine: ScoringEngine
+    let onAddMistake: (MistakeReport) -> Void
+    let onRemoveMistake: (MistakeReport) -> Void
+    let scoringEngine: RoutineScoringEngine
     let dismiss: () -> Void
     
     var body: some View {
@@ -48,8 +48,8 @@ struct AddPracticeSessionContentView: View {
                         
                         if showingScoringPreview {
                             AddPracticeSessionViewScoringPreview(
-                                score: scoringEngine.currentScore,
-                                guidance: scoringEngine.scoringGuidance
+                                score: scoringEngine.currentScore?.totalScore ?? 0.0,
+                                guidance: scoringEngine.scoringGuidance.first?.message ?? "No guidance available"
                             )
                         }
                     } else {

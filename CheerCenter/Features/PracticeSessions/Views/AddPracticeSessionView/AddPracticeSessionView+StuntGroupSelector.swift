@@ -21,7 +21,7 @@ struct StuntGroupSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker<Text, StuntGroup?, Text>("Stunt Group", selection: $selectedStuntGroup) {
+            Picker("Stunt Group", selection: $selectedStuntGroup) {
                 Text("Choose group...").tag(nil as StuntGroup?)
                 ForEach(stuntGroups, id: \.objectID) { group in
                     Text(group.name ?? "Group").tag(group as StuntGroup?)

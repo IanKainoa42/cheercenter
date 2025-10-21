@@ -30,8 +30,7 @@ struct StuntsTab: View {
     @State private var refreshTrigger = UUID()
     
     @FetchRequest private var stuntGroups: FetchedResults<StuntGroup>
-    @FetchRequest private var stuntSkills: FetchedResults<Skill>
-    @FetchRequest private var tossSkills: FetchedResults<Skill>
+    @FetchRequest private var routineSkills: FetchedResults<Skill>
     
     init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void) {
         self.team = team
@@ -44,35 +43,32 @@ struct StuntsTab: View {
             predicate: NSPredicate(format: "team == %@", team)
         )
         
-        // Fetch stunt skills by routine and category
-        self._stuntSkills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(key: "sectionOrder", ascending: true)],
-            predicate: NSPredicate(format: "routine == %@ AND (category.name == %@ OR category.name == %@)", 
-                                 routine ?? NSNull(), 
-                                 StuntCategoryNames.stunt, 
-                                 StuntCategoryNames.stunts)
-        )
-        
-        // Fetch toss skills by routine and category
-        self._tossSkills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(key: "sectionOrder", ascending: true)],
-            predicate: NSPredicate(format: "routine == %@ AND (category.name == %@ OR category.name == %@)", 
-                                 routine ?? NSNull(), 
-                                 StuntCategoryNames.toss, 
-                                 StuntCategoryNames.tosses)
-        )
+        if let routine {
+            self._routineSkills = FetchRequest<Skill>(
+                sortDescriptors: [
+                    NSSortDescriptor(key: "sectionOrder", ascending: true),
+                    NSSortDescriptor(key: "name", ascending: true)
+                ],
+                predicate: NSPredicate(format: "routine == %@", routine)
+            )
+        } else {
+            self._routineSkills = FetchRequest<Skill>(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+        }
     }
     
     // MARK: - Computed Properties
     
     private var filteredStuntSkills: [Skill] {
         guard routine != nil else { return [] }
-        return Array(stuntSkills)
+        return routineSkills.filter { isStuntSkill($0) }.sorted { ($0.sectionOrder, $0.name ?? "") < ($1.sectionOrder, $1.name ?? "") }
     }
     
     private var filteredTossSkills: [Skill] {
         guard routine != nil else { return [] }
-        return Array(tossSkills)
+        return routineSkills.filter { isTossSkill($0) }.sorted { ($0.sectionOrder, $0.name ?? "") < ($1.sectionOrder, $1.name ?? "") }
     }
     
     var body: some View {
@@ -281,6 +277,55 @@ struct StuntsTab: View {
     private func assignAllStuntGroups() async {
         guard let routine = routine else { return }
         await skillViewModel.assignStuntGroupsToRoutine(routine)
+    }
+    
+    // MARK: - Classification Helpers
+    
+    private func isTossSkill(_ skill: Skill) -> Bool {
+        if let name = skill.name, OfficialSkillsData.shared.isTossSkill(name) {
+            return true
+        }
+        
+        if let category = skill.category?.value(forKey: "name") as? String,
+           SkillCategoryConstants.isTossCategory(category) {
+            return true
+        }
+        
+        let section = skill.sectionName?.lowercased() ?? ""
+        if section.contains("toss") {
+            return true
+        }
+        
+        let normalizedName = (skill.name ?? "").lowercased()
+        return normalizedName.contains("toss") || normalizedName.contains("basket") || normalizedName.contains("ball up")
+    }
+    
+    private func isStuntSkill(_ skill: Skill) -> Bool {
+        if isTossSkill(skill) {
+            return false
+        }
+        
+        if skillViewModel.isStuntOrTossSkill(skill) {
+            return true
+        }
+        
+        if let category = skill.category?.value(forKey: "name") as? String,
+           SkillCategoryConstants.isStuntCategory(category) {
+            return true
+        }
+        
+        let section = skill.sectionName?.lowercased() ?? ""
+        if section.contains("stunt") || section.contains("pyramid") {
+            return true
+        }
+        
+        let normalizedName = (skill.name ?? "").lowercased()
+        return normalizedName.contains("stunt") ||
+               normalizedName.contains("pyramid") ||
+               normalizedName.contains("liberty") ||
+               normalizedName.contains("cupie") ||
+               normalizedName.contains("rewind") ||
+               normalizedName.contains("full up")
     }
     
 }

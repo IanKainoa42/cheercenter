@@ -10,6 +10,8 @@ build/
 *.perspectivev3
 !default.perspectivev3
 xcuserdata
+*.xcuserdata
+*.xcbkptlist
 *.xccheckout
 *.moved-aside
 DerivedData

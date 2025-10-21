@@ -26,12 +26,17 @@ extension View {
     
     /// Adds a consistent button style for primary actions
     func primaryButtonStyle() -> some View {
-        self.buttonStyle(.borderedProminent)
+        self.buttonStyle(PrimaryButtonStyle())
     }
     
     /// Adds a consistent button style for secondary actions
     func secondaryButtonStyle() -> some View {
-        self.buttonStyle(.bordered)
+        self.buttonStyle(SecondaryButtonStyle())
+    }
+    
+    /// Adds a consistent button style for destructive actions
+    func destructiveButtonStyle() -> some View {
+        self.buttonStyle(DestructiveButtonStyle())
     }
     
 #if canImport(UIKit)
@@ -62,3 +67,54 @@ struct KeyboardAwareModifier: ViewModifier {
     }
 }
 #endif
+
+// MARK: - Button Styles
+
+/// Primary button style for main actions
+struct PrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(AppConfiguration.Colors.primary)
+            .foregroundColor(.white)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .fontWeight(.semibold)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+/// Secondary button style for secondary actions
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(AppConfiguration.Colors.secondaryBackground)
+            .foregroundColor(AppConfiguration.Colors.text)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .fontWeight(.medium)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                    .stroke(AppConfiguration.Colors.border, lineWidth: 1)
+            )
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+/// Destructive button style for dangerous actions
+struct DestructiveButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(AppConfiguration.Colors.error)
+            .foregroundColor(.white)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .fontWeight(.semibold)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+    }
+}

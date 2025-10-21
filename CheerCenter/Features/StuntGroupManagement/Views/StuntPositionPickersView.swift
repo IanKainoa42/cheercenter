@@ -34,7 +34,7 @@ struct StuntPositionPickersView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: AppConstants.UI.smallCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.gray.opacity(0.1))
         )
         .onChange(of: selectedFlyerId) { updateGroupName(with: $0) }
@@ -116,7 +116,7 @@ struct StuntPositionPickersView: View {
                 .padding(.horizontal)
                 .padding(.vertical, 12)
                 .background(
-                    RoundedRectangle(cornerRadius: AppConstants.UI.smallCornerRadius)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color.secondary.opacity(0.1))
                 )
             }
@@ -148,7 +148,7 @@ struct StuntPositionPickersView: View {
             return
         }
         
-        let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = flyer.name?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
         groupName = (name?.isEmpty ?? true)
             ? StuntGroupState.defaultGroupName
             : name!
@@ -163,7 +163,7 @@ struct StuntPositionPickersView: View {
     }
     
     private func displayName(for athlete: Athlete) -> String {
-        (athlete.name?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { !$0.isEmpty ? $0 : nil } ?? NSLocalizedString("Unknown Athlete", comment: "Fallback when athlete has no name")
+        (athlete.name?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)).flatMap { !$0.isEmpty ? $0 : nil } ?? NSLocalizedString("Unknown Athlete", comment: "Fallback when athlete has no name")
     }
     
     private func binding(for config: PositionConfig) -> Binding<NSManagedObjectID?> {

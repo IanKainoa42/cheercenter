@@ -33,6 +33,7 @@ class TeamManager: ObservableObject {
     deinit {
         if let observer = coreDataObserver {
             NotificationCenter.default.removeObserver(observer)
+            coreDataObserver = nil
         }
     }
     

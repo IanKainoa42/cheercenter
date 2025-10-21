@@ -69,10 +69,14 @@ class AthleteAnalyticsService: ObservableObject {
 
     // MARK: - Background Build Helpers
     
+    /// Safely retrieves the persistent store coordinator from the main actor context
+    nonisolated private func getCoordinator() async -> NSPersistentStoreCoordinator? {
+        await MainActor.run { context.persistentStoreCoordinator }
+    }
+    
     nonisolated private func buildProfileOnBackground(athleteID: NSManagedObjectID, teamID: NSManagedObjectID) async throws -> AthletePerformanceProfile {
         // Create background context from same coordinator as service's context for test isolation
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw NSError(domain: "Analytics", code: 2, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator"])
         }
         

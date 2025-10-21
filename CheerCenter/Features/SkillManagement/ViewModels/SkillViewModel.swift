@@ -254,7 +254,7 @@ final class SkillViewModel: BaseViewModelImpl {
         return categoryName == "Toss" || categoryName == "Tosses"
     }
     
-    /// Check if a skill is a stunt/toss skill using both cache and Core Data category
+    /// Check if a skill is a stunt/toss skill using both cache and Core Data metadata plus heuristics
     func isStuntOrTossSkill(_ skill: Skill) -> Bool {
         // First try the cache-based method
         if let skillName = skill.name {
@@ -263,8 +263,34 @@ final class SkillViewModel: BaseViewModelImpl {
             }
         }
         
-        // Fallback to Core Data category check
-        return isStuntSkillByCategory(skill) || isTossSkillByCategory(skill)
+        // Check Core Data category
+        if let category = skill.category,
+           let categoryName = category.value(forKey: "name") as? String {
+            if SkillCategoryConstants.isStuntCategory(categoryName) || SkillCategoryConstants.isTossCategory(categoryName) {
+                return true
+            }
+        }
+        
+        // Use section name heuristics
+        let section = skill.sectionName?.lowercased() ?? ""
+        if section.contains("stunt") || section.contains("pyramid") || section.contains("toss") {
+            return true
+        }
+        
+        // Use name heuristics for manually entered skills
+        let name = (skill.name ?? "").lowercased()
+        if name.contains("stunt") ||
+            name.contains("pyramid") ||
+            name.contains("liberty") ||
+            name.contains("cupie") ||
+            name.contains("basket") ||
+            name.contains("toss") ||
+            name.contains("rewind") ||
+            name.contains("ball up") {
+            return true
+        }
+        
+        return false
     }
     
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
@@ -384,6 +410,14 @@ final class SkillViewModel: BaseViewModelImpl {
                     skillInContext.setValue(officialSkill["difficulty"], forKey: "difficulty")
                     skillInContext.setValue(officialSkill["isSequence"] as? Bool ?? false, forKey: "isSequence")
                     skillInContext.setValue(officialSkill["sequenceSkills"], forKey: "sequenceSkills")
+                    
+                    if let categoryName = officialSkill["category"] as? String {
+                        let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
+                        request.predicate = NSPredicate(format: "name == %@", categoryName)
+                        if let category = try? context.fetch(request).first {
+                            skillInContext.setValue(category, forKey: "category")
+                        }
+                    }
                     
                     return true
                 }

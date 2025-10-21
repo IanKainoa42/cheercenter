@@ -13,7 +13,11 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
     let selectedSkill: OfficialSkill?
     let athlete: Athlete
     let createdSkill: Skill?
+    let availableAthletes: [Athlete]
+    let initialStuntAssignment: StuntGroupAssignment?
     let onConfirmAssignment: () -> Void
+    let onStuntGroupAssignment: (StuntGroupAssignment) -> Void
+    let onCancelStuntGroupAssignment: () -> Void
     let onDismiss: () -> Void
     
     func body(content: Content) -> some View {
@@ -35,13 +39,22 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
             // Stunt Group Assignment Sheet
             .sheet(isPresented: $showingStuntGroupAssignment) {
                 if let skill = createdSkill {
-                    UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: [], onSave: { _ in
-                        // Handle save
-                    }, onCancel: { onDismiss() })
-                        .onDisappear {
-                            // Note: Notification will be posted by the parent ViewModel
-                            onDismiss()
+                    UnifiedStuntPositionView(
+                        skill: skill,
+                        attemptNumber: nil,
+                        athletes: availableAthletes,
+                        initialAssignment: initialStuntAssignment,
+                        onSave: { assignment in
+                            onStuntGroupAssignment(assignment)
+                        },
+                        onCancel: {
+                            onCancelStuntGroupAssignment()
                         }
+                    )
+                    .onDisappear {
+                        // Note: Notification will be posted by the parent ViewModel
+                        onDismiss()
+                    }
                 }
             }
     }
@@ -64,7 +77,11 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
             selectedSkill: nil,
             athlete: athlete,
             createdSkill: nil,
+            availableAthletes: [],
+            initialStuntAssignment: nil,
             onConfirmAssignment: {},
+            onStuntGroupAssignment: { _ in },
+            onCancelStuntGroupAssignment: {},
             onDismiss: {}
         ))
 }

@@ -5,14 +5,14 @@ import CoreData
 /// Tests for service protocol conformance and functionality
 final class ServiceProtocolTests: XCTestCase {
     var context: NSManagedObjectContext!
-    var teamService: UnifiedTeamService!
+    var teamService: TeamService!
     
     override func setUp() {
         super.setUp()
         
         // Use shared Core Data stack to prevent model conflicts
         context = SharedTestCoreDataStack.shared.managedObjectContext
-        teamService = UnifiedTeamService(context: context)
+        teamService = TeamService(context: context)
         
         // Clear any existing test data
         try? SharedTestCoreDataStack.shared.clearAllData()

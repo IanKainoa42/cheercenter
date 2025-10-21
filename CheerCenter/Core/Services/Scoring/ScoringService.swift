@@ -7,12 +7,6 @@ import SwiftUI
 class ScoringService: ScoringServiceProtocol {
     let context: NSManagedObjectContext
     
-    // MARK: - Constants
-    
-    private static let minimumSkillsRequired = 5
-    private static let jumpSkillKeywords = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "FRONT", "SIDE", "SWITCH", "DOUBLE", "TRIPLE"]
-    private static let requiredCategories = ["Standing Tumbling", "Running Tumbling", "Stunts", "Jumps"]
-    private static let eliteLevelThreshold = 5
     
     // MARK: - Cached Data
     
@@ -126,18 +120,18 @@ class ScoringService: ScoringServiceProtocol {
         let skills = try context.fetch(request)
         
         // Check for minimum skill count
-        if skills.count < Self.minimumSkillsRequired {
+        if skills.count < AppConfiguration.Scoring.minimumSkillsRequired {
             issues.append(ComplianceIssue(
                 issue: "Insufficient skills in routine",
                 severity: .high,
-                suggestion: "Add more skills to meet minimum requirements (\(Self.minimumSkillsRequired) required)"
+                suggestion: "Add more skills to meet minimum requirements (\(AppConfiguration.Scoring.minimumSkillsRequired) required)"
             ))
         }
         
         // Check for level-appropriate skills
         let inappropriateSkills = skills.filter { skill in
             guard let difficulty = skill.difficulty else { return false }
-            return difficulty == "Elite" && team.level < Self.eliteLevelThreshold
+            return difficulty == "Elite" && team.level < AppConfiguration.Scoring.eliteLevelThreshold
         }
         
         if !inappropriateSkills.isEmpty {
@@ -150,7 +144,7 @@ class ScoringService: ScoringServiceProtocol {
         
         // Check for required categories
         let categorySkills = Set(skills.compactMap { $0.sectionName })
-        let missingCategories = Self.requiredCategories.filter { !categorySkills.contains($0) }
+        let missingCategories = AppConfiguration.Scoring.requiredCategories.filter { !categorySkills.contains($0) }
         
         if !missingCategories.isEmpty {
             issues.append(ComplianceIssue(
@@ -177,7 +171,8 @@ class ScoringService: ScoringServiceProtocol {
                 // Categorize skills in single pass for efficiency
                 let categorizedSkills = categorizeSkills(allSkills)
                 
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
                     self.standingTumblingSkillNames = categorizedSkills.standing
                     self.runningTumblingSkillNames = categorizedSkills.running
                     self.stuntSkillNames = categorizedSkills.stunts
@@ -186,7 +181,8 @@ class ScoringService: ScoringServiceProtocol {
                 }
             } catch {
                 // Fallback to empty sets if loading fails
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
                     self.isInitialized = true
                 }
             }
@@ -230,7 +226,7 @@ class ScoringService: ScoringServiceProtocol {
             runningTumbling: runningTumblingSkillNames,
             stunts: stuntSkillNames,
             tosses: tossSkillNames,
-            jumpKeywords: Self.jumpSkillKeywords
+            jumpKeywords: AppConfiguration.Scoring.jumpSkillKeywords
         )
     }
     
@@ -280,24 +276,5 @@ class ScoringService: ScoringServiceProtocol {
         }
         
         return (standing, running, stunts, tosses)
-    }
-}
-
-// MARK: - Error Types
-
-enum ScoringServiceError: LocalizedError {
-    case notInitialized
-    case fetchFailed(Error)
-    case calculationFailed(Error)
-    
-    var errorDescription: String? {
-        switch self {
-        case .notInitialized:
-            return "Scoring service is not yet initialized"
-        case .fetchFailed(let error):
-            return "Failed to fetch data: \(error.localizedDescription)"
-        case .calculationFailed(let error):
-            return "Failed to calculate score: \(error.localizedDescription)"
-        }
     }
 }

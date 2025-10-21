@@ -95,10 +95,82 @@ struct ValidationUtils {
         stuntGroup.flyer != nil
     }
     
+    /// Validates stunt group form data for duplicates and required fields
+    /// - Parameters:
+    ///   - selectedFlyerId: The ID of the selected flyer (required)
+    ///   - selectedSpotterId: The ID of the selected spotter (optional)
+    ///   - selectedMainBaseId: The ID of the selected main base (optional)
+    ///   - selectedSideBaseId: The ID of the selected side base (optional)
+    ///   - selectedFrontSpotId: The ID of the selected front spot (optional)
+    /// - Returns: True if form is valid (flyer selected and no duplicates)
+    static func validateStuntGroupForm(
+        selectedFlyerId: String?,
+        selectedSpotterId: String? = nil,
+        selectedMainBaseId: String? = nil,
+        selectedSideBaseId: String? = nil,
+        selectedFrontSpotId: String? = nil
+    ) -> Bool {
+        // Validate that flyer is selected and not empty
+        guard let flyerId = selectedFlyerId, !flyerId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        
+        let assignedIDs = [flyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
+            .compactMap { $0 }
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        
+        // Check for duplicates
+        return assignedIDs.count == Set(assignedIDs).count
+    }
+    
     /// Validates that a routine has valid structure
     /// - Parameter routine: The routine to validate
     /// - Returns: True if routine has valid structure
     static func validateRoutine(_ routine: Routine) -> Bool {
         routine.team != nil && routine.id != nil
+    }
+    
+    // MARK: - Stunt Group Assignment Validation
+    
+    /// Validates that no athlete is assigned to multiple positions
+    /// - Parameter assignment: The stunt group assignment to validate
+    /// - Returns: True if no duplicates exist
+    static func hasDuplicateAssignments(_ assignment: StuntGroupStringAssignment) -> Bool {
+        let assignedIDs = assignment.assignedIDs
+        return assignedIDs.count != Set(assignedIDs).count
+    }
+    
+    /// Generates a message describing duplicate assignments
+    /// - Parameters:
+    ///   - assignment: The stunt group assignment to check
+    ///   - athleteLookup: Function to look up athlete names by ID
+    /// - Returns: Message describing duplicate assignments
+    static func duplicateAssignmentsMessage(
+        _ assignment: StuntGroupStringAssignment,
+        athleteLookup: (String) -> Athlete?
+    ) -> String {
+        let assignedIDs = assignment.assignedIDs
+        let uniqueIDs = Set(assignedIDs)
+        
+        if assignedIDs.count == uniqueIDs.count {
+            return ""
+        }
+        
+        // Find duplicates
+        var duplicateGroups: [String: [String]] = [:]
+        for id in assignedIDs {
+            if let athlete = athleteLookup(id) {
+                let name = athlete.name ?? "Unknown Athlete"
+                duplicateGroups[name, default: []].append(id)
+            }
+        }
+        
+        let duplicates = duplicateGroups.filter { $0.value.count > 1 }
+        if duplicates.isEmpty {
+            return NSLocalizedString("Some athletes are assigned to multiple positions", comment: "Generic duplicate assignment message")
+        }
+        
+        let duplicateNames = duplicates.keys.sorted()
+        return NSLocalizedString("Duplicate assignments: \(duplicateNames.joined(separator: ", "))", comment: "Specific duplicate assignment message")
     }
 }

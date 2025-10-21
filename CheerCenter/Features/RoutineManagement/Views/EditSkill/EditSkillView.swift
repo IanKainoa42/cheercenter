@@ -44,17 +44,12 @@ struct EditSkillView: View {
             Text("Are you sure you want to delete this skill? This action cannot be undone.")
         }
         .sheet(isPresented: $showingAssignment) {
-            if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-                UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: [], onSave: { _ in
-                    // handle save for new/edited group
-                }, onCancel: { environmentDismiss() })
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
-            } else {
-                SkillAssignmentView(skill: skill)
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
-            }
+            SkillAssignmentView(
+                skill: skill,
+                forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+            )
+            .environmentObject(skillViewModel)
+            .environmentObject(stuntGroupViewModel)
         }
         .confirmationDialog("Move Skill", isPresented: $showingMoveMenu) {
             ForEach(1...10, id: \.self) { sectionNumber in
@@ -335,7 +330,7 @@ struct EditSkillView: View {
                 sectionNumber: skill.sectionOrder,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
-                categoryName: nil
+                categoryName: (skill.category?.value(forKey: "name") as? String)
             )
         } else {
             guard let routine = skill.routine else {
@@ -348,7 +343,7 @@ struct EditSkillView: View {
                 difficulty: skill.difficulty ?? "Level Appropriate",
                 sectionName: skill.sectionName ?? "Section 1",
                 sectionNumber: skill.sectionOrder,
-                categoryName: nil
+                categoryName: (skill.category?.value(forKey: "name") as? String)
             )
         }
         

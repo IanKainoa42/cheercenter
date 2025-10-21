@@ -11,7 +11,7 @@ import SwiftUI
 
 struct TeamSelectionView: View {
     let onTeamSelected: (Team) -> Void
-    @StateObject private var teamDataService = UnifiedTeamService()
+    @StateObject private var teamDataService = TeamService()
     @State private var showingSheet = false
     @State private var sheetType: SheetType = .addTeam
     @State private var teamToDelete: Team?
@@ -48,12 +48,12 @@ struct TeamSelectionView: View {
                 sortDescriptors: [],
                 predicate: NSPredicate(value: false)
             )
-            self.onTeamSelected = { _ in }
+            self.onTeamSelected = { (_: Team) in }
             return
         }
         
         self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
-        self.onTeamSelected = { _ in }
+        self.onTeamSelected = { (_: Team) in }
     }
     
     var body: some View {

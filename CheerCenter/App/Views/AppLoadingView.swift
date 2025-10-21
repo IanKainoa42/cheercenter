@@ -56,7 +56,7 @@ private enum LoadingConstants {
 private struct LoadingBackgroundGradient: View {
     var body: some View {
         LinearGradient(
-            colors: [AppColors.info.opacity(0.1), AppColors.accent.opacity(0.1)],
+            colors: [AppConfiguration.Colors.info.opacity(0.1), AppConfiguration.Colors.accent.opacity(0.1)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -74,7 +74,7 @@ private struct LoadingAppIconSection: View {
         VStack(spacing: 20) {
             Image(systemName: "person.3.fill")
                 .font(.system(size: LoadingConstants.iconSize))
-                .foregroundColor(AppColors.info)
+                .foregroundColor(AppConfiguration.Colors.info)
                 .scaleEffect(isAnimating ? 1.1 : 1.0)
                 .animation(
                     .easeInOut(duration: LoadingConstants.iconAnimationDuration)
@@ -86,7 +86,7 @@ private struct LoadingAppIconSection: View {
             Text("CheerCenter")
                 .font(.largeTitle)
                 .fontWeight(.bold)
-                .foregroundColor(AppColors.text)
+                .foregroundColor(AppConfiguration.Colors.text)
         }
     }
 }
@@ -105,17 +105,17 @@ private struct LoadingProgressSection: View {
                 HStack {
                     Text("Loading...")
                         .font(.headline)
-                        .foregroundColor(AppColors.text)
+                        .foregroundColor(AppConfiguration.Colors.text)
                     
                     Spacer()
                     
                     Text("\(Int(progress * 100))%")
                         .font(.subheadline)
-                        .foregroundColor(AppColors.secondaryText)
+                        .foregroundColor(AppConfiguration.Colors.secondaryText)
                 }
                 
                 ProgressView(value: progress)
-                    .progressViewStyle(LinearProgressViewStyle(tint: AppColors.info))
+                    .progressViewStyle(LinearProgressViewStyle(tint: AppConfiguration.Colors.info))
                     .scaleEffect(x: 1, y: LoadingConstants.progressBarScale, anchor: .center)
                     .accessibilityLabel("Loading progress")
                     .accessibilityValue("\(Int(progress * 100)) percent complete")
@@ -125,7 +125,7 @@ private struct LoadingProgressSection: View {
             // Current message
             Text(message)
                 .font(.subheadline)
-                .foregroundColor(AppColors.secondaryText)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
                 .multilineTextAlignment(.center)
                 .opacity(0.8)
                 .accessibilityLabel("Loading status")
@@ -144,7 +144,7 @@ private struct LoadingIndicator: View {
         HStack(spacing: LoadingConstants.dotSpacing) {
             ForEach(0..<LoadingConstants.dotCount, id: \.self) { index in
                 Circle()
-                    .fill(AppColors.info)
+                    .fill(AppConfiguration.Colors.info)
                     .frame(width: LoadingConstants.dotSize, height: LoadingConstants.dotSize)
                     .scaleEffect(isAnimating ? 1.0 : 0.5)
                     .animation(

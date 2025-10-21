@@ -53,19 +53,12 @@ struct SkillInspectorPanel: View {
         }
         .sheet(isPresented: $showingAssignment) {
             if let skill = selectedSkill {
-                if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-                    // Show stunt group assignment
-                    UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: [], onSave: { _ in
-                        // Handle save
-                    }, onCancel: { dismiss() })
-                        .environmentObject(skillViewModel)
-                        .environmentObject(stuntGroupViewModel)
-                } else {
-                    // Show individual athlete assignment
-                    SkillAssignmentView(skill: skill)
-                        .environmentObject(skillViewModel)
-                        .environmentObject(stuntGroupViewModel)
-                }
+                SkillAssignmentView(
+                    skill: skill,
+                    forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+                )
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
             }
         }
         .alert("Delete Skills", isPresented: $showingDeleteConfirmation) {

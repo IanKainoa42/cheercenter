@@ -20,23 +20,23 @@ struct SkillReplacementView: View {
     
     private var categories: [String] {
         if availableSkills.isEmpty {
-            return AppConstants.DefaultCategories.categories
+            return AppConfiguration.Constants.DefaultCategories.categories
         }
         let allCategories = Set(availableSkills.map { $0.category })
-        return [AppConstants.DefaultCategories.all] + allCategories.sorted()
+        return [AppConfiguration.Constants.DefaultCategories.all] + allCategories.sorted()
     }
     
     private var currentTeamLevel: Int {
         // Get team level from the skill's routine's team
         guard let team = skill.routine?.team else { 
-            return AppConstants.DefaultTeamLevel.level1 
+            return AppConfiguration.Constants.DefaultTeamLevel.level1 
         }
         return Int(team.level)
     }
     
     private var filteredSkills: [OfficialSkill] {
         availableSkills.filter { skill in
-            let categoryMatch = selectedCategory == AppConstants.DefaultCategories.all || 
+            let categoryMatch = selectedCategory == AppConfiguration.Constants.DefaultCategories.all || 
                                skill.category == selectedCategory
             let searchMatch = searchText.isEmpty || 
                              skill.name.localizedCaseInsensitiveContains(searchText)
@@ -57,12 +57,12 @@ struct SkillReplacementView: View {
     
     private static func getDefaultCategory(for sectionName: String?) -> String {
         guard let sectionName = sectionName?.lowercased() else { 
-            return AppConstants.DefaultCategories.all 
+            return AppConfiguration.Constants.DefaultCategories.all 
         }
         
-        return AppConstants.DefaultCategories.categoryMapping
+        return AppConfiguration.Constants.DefaultCategories.categoryMapping
             .first { sectionName.contains($0.key) }?.value 
-            ?? AppConstants.DefaultCategories.all
+            ?? AppConfiguration.Constants.DefaultCategories.all
     }
     
     init(skill: Skill) {

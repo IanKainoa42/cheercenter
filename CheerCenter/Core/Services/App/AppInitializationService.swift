@@ -155,14 +155,13 @@ final class AppInitializationService: ObservableObject {
     }
     
     /// Preloads essential data in the background
-    /// Includes comprehensive error handling to prevent blocking app startup
+    /// 
+    /// Note: This method intentionally does minimal work to optimize app startup time.
+    /// Heavy data loading (e.g., official skills) is deferred to on-demand lazy loading
+    /// when the data is actually needed. This prevents the initial loading screen
+    /// from taking too long and provides a better user experience.
     private func preloadEssentialData() async {
-        // Skip heavy preloading during app startup - let it happen lazily
-        // This prevents the initial loading screen from taking forever
-        print("🚀 AppInitializationService: Skipping heavy preloading for faster startup")
-        
-        // Only do minimal preloading that's truly essential
-        // The skills will be loaded on-demand when needed
+        // Intentionally minimal - see method documentation for rationale
     }
     
     /// Resets initialization state (useful for testing)

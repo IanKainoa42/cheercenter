@@ -370,9 +370,10 @@ struct BulkAddSkillsView: View {
         guard !selectedOfficialSkills.isEmpty else { return }
 
         let skillService = SkillManagementService(context: viewContext)
-        let categoryName = selectedCategory?.value(forKey: "name") as? String
+        let explicitCategory = selectedCategory?.value(forKey: "name") as? String
         
         for skill in selectedOfficialSkills {
+            let categoryName = explicitCategory ?? skill.category
             if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                 _ = skillService.addSkill(
                     to: routine,

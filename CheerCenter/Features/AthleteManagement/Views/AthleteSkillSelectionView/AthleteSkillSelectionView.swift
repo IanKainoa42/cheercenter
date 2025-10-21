@@ -24,6 +24,7 @@ struct AthleteSkillSelectionView: View {
     @State private var createdSkill: Skill?
     @State private var isAssigning = false
     @State private var errorMessage: String?
+    @State private var initialStuntGroupAssignment: StuntGroupAssignment?
     
     init(athlete: Athlete, viewContext: NSManagedObjectContext? = nil, appState: AppStateManager? = nil) {
         self.athlete = athlete
@@ -92,6 +93,12 @@ struct AthleteSkillSelectionView: View {
     private var isStuntOrTossSkill: Bool {
         guard let skill = selectedSkill else { return false }
         return OfficialSkillsData.shared.isStuntSkill(skill.name) || OfficialSkillsData.shared.isTossSkill(skill.name)
+    }
+    
+    private var teamAthletes: [Athlete] {
+        guard let team = athlete.team,
+              let roster = team.athletes as? Set<Athlete> else { return [] }
+        return roster.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
     var body: some View {
@@ -164,12 +171,20 @@ struct AthleteSkillSelectionView: View {
                 selectedSkill: selectedSkill,
                 athlete: athlete,
                 createdSkill: createdSkill,
+                availableAthletes: teamAthletes,
+                initialStuntAssignment: initialStuntGroupAssignment,
                 onConfirmAssignment: {
                     if isStuntOrTossSkill {
                         createSkillAndShowStuntGroupAssignment()
                     } else {
                         assignSkillToAthlete()
                     }
+                },
+                onStuntGroupAssignment: { assignment in
+                    handleStuntGroupAssignment(assignment)
+                },
+                onCancelStuntGroupAssignment: {
+                    cancelStuntGroupAssignment()
                 },
                 onDismiss: {
                     dismiss()
@@ -183,12 +198,64 @@ struct AthleteSkillSelectionView: View {
         
         if let skill = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection) {
             createdSkill = skill
+            initialStuntGroupAssignment = StuntGroupAssignment(
+                flyer: athlete,
+                groupName: skill.name
+            )
+            
+            if let team = athlete.team {
+                appState.stuntGroupViewModel.setTeam(team)
+            }
             showingStuntGroupAssignment = true
             // Defer notification to avoid state modification during view updates
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
             }
         }
+    }
+    
+    private func handleStuntGroupAssignment(_ assignment: StuntGroupAssignment) {
+        guard let skill = createdSkill,
+              let team = athlete.team else { return }
+        
+        Task {
+            await appState.stuntGroupViewModel.createDynamicStuntGroup(
+                for: skill,
+                team: team,
+                flyer: assignment.flyer,
+                spotter: assignment.spotter,
+                mainBase: assignment.mainBase,
+                sideBase: assignment.sideBase,
+                frontSpot: assignment.frontSpot,
+                groupName: assignment.groupName,
+                context: viewContext
+            )
+            
+            await MainActor.run {
+                NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
+                showingStuntGroupAssignment = false
+                initialStuntGroupAssignment = nil
+                createdSkill = nil
+            }
+        }
+    }
+    
+    private func cancelStuntGroupAssignment() {
+        showingStuntGroupAssignment = false
+        initialStuntGroupAssignment = nil
+        
+        if let skill = createdSkill {
+            viewContext.delete(skill)
+            do {
+                try viewContext.save()
+            } catch {
+                print("⚠️ Failed to delete temporary skill after cancelling stunt group assignment: \(error)")
+            }
+            
+            NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
+        }
+        
+        createdSkill = nil
     }
     
     private func assignSkillToAthlete() {

@@ -13,6 +13,8 @@ struct SkillAssignmentView: View {
     @State private var isAssigning = false
     @State private var showingStuntGroupAssignment = false
     @State private var showingAthleteSelection = false
+    @State private var pendingStuntGroupAssignment: StuntGroupAssignment?
+    @State private var editingStuntGroup: StuntGroup?
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     
@@ -79,12 +81,27 @@ struct SkillAssignmentView: View {
         }
         .onAppear {
             loadExistingAssignments()
+            if let team {
+                stuntGroupViewModel.setTeam(team)
+            }
         }
         .sheet(isPresented: $showingStuntGroupAssignment) {
-            UnifiedStuntPositionView(skill: skill, attemptNumber: nil, athletes: Array(athletes), onSave: { _ in
-                // Save logic here - previously createOrUpdateStuntGroup(assignment)
-                // You may need to call your view model handler if necessary
-            }, onCancel: { dismiss() })
+            UnifiedStuntPositionView(
+                skill: skill,
+                attemptNumber: nil,
+                athletes: sortedAthletes,
+                initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
+                onSave: { assignment in
+                    Task {
+                        await saveStuntGroupAssignment(assignment)
+                    }
+                },
+                onCancel: {
+                    editingStuntGroup = nil
+                    pendingStuntGroupAssignment = nil
+                    showingStuntGroupAssignment = false
+                }
+            )
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
         }
@@ -227,7 +244,11 @@ struct SkillAssignmentView: View {
         VStack(spacing: 12) {
             if isStuntSkill {
                 Button(action: {
-                    showingStuntGroupAssignment = true
+                    if hasAssignments, let context = existingGroupContext() {
+                        openStuntGroupAssignment(with: context.assignment, editingGroup: context.group)
+                    } else {
+                        openStuntGroupAssignment()
+                    }
                 }) {
                     HStack {
                         Image(systemName: "person.3.fill")
@@ -238,6 +259,28 @@ struct SkillAssignmentView: View {
                     .background(Color.blue)
                     .foregroundColor(.white)
                     .cornerRadius(12)
+                }
+                .disabled(isAssigning)
+                
+                if hasIndividualAssignments && !hasAssignments {
+                    Button(action: {
+                        if let suggestion = suggestionFromIndividualAssignments() {
+                            openStuntGroupAssignment(with: suggestion)
+                        } else {
+                            openStuntGroupAssignment()
+                        }
+                    }) {
+                        HStack {
+                            Image(systemName: "person.fill.badge.plus")
+                            Text("Convert Athlete Assignment")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.orange)
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
+                    }
+                    .disabled(isAssigning)
                 }
             } else {
                 Button(action: {
@@ -269,6 +312,7 @@ struct SkillAssignmentView: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
+                .disabled(isAssigning)
             }
         }
     }
@@ -302,6 +346,111 @@ struct SkillAssignmentView: View {
                     skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
                 }
             }
+        }
+    }
+    
+    private var sortedAthletes: [Athlete] {
+        Array(athletes).sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
+    
+    private var individualAssignments: [Athlete] {
+        guard let assigned = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) else { return [] }
+        return assigned.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
+    
+    private var hasIndividualAssignments: Bool {
+        !individualAssignments.isEmpty
+    }
+    
+    private var team: Team? {
+        skill.routine?.team
+    }
+    
+    private func defaultStuntGroupAssignment() -> StuntGroupAssignment {
+        StuntGroupAssignment(groupName: skill.name)
+    }
+    
+    private func openStuntGroupAssignment(with assignment: StuntGroupAssignment? = nil, editingGroup: StuntGroup? = nil) {
+        pendingStuntGroupAssignment = assignment ?? defaultStuntGroupAssignment()
+        editingStuntGroup = editingGroup
+        showingStuntGroupAssignment = true
+    }
+    
+    private func suggestionFromIndividualAssignments() -> StuntGroupAssignment? {
+        guard let flyer = individualAssignments.first else { return nil }
+        return StuntGroupAssignment(
+            flyer: flyer,
+            groupName: skill.name
+        )
+    }
+    
+    private var primaryStuntGroup: StuntGroup? {
+        guard let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) else { return nil }
+        return stuntGroups.sorted { ($0.name ?? "") < ($1.name ?? "") }.first
+    }
+    
+    private func existingGroupContext() -> (assignment: StuntGroupAssignment, group: StuntGroup)? {
+        guard let group = primaryStuntGroup else { return nil }
+        let assignment = StuntGroupAssignment(
+            flyer: group.flyer,
+            spotter: group.spotter,
+            mainBase: group.mainBase,
+            sideBase: group.sideBase,
+            frontSpot: group.frontSpot,
+            groupName: group.name
+        )
+        return (assignment, group)
+    }
+    
+    @MainActor
+    private func saveStuntGroupAssignment(_ assignment: StuntGroupAssignment) async {
+        guard let team else {
+            print("🚫 Cannot save stunt group assignment: team not found for skill \(skill.name ?? "Unknown")")
+            return
+        }
+        
+        isAssigning = true
+        defer { isAssigning = false }
+        
+        if let group = editingStuntGroup {
+            do {
+                try await stuntGroupViewModel.updateStuntGroup(
+                    group,
+                    name: assignment.groupName ?? group.name ?? (skill.name ?? "Stunt Group"),
+                    flyer: assignment.flyer,
+                    spotter: assignment.spotter,
+                    mainBase: assignment.mainBase,
+                    sideBase: assignment.sideBase,
+                    frontSpot: assignment.frontSpot
+                )
+            } catch {
+                print("⚠️ Failed to update stunt group: \(error.localizedDescription)")
+            }
+        } else {
+            await stuntGroupViewModel.createDynamicStuntGroup(
+                for: skill,
+                team: team,
+                flyer: assignment.flyer,
+                spotter: assignment.spotter,
+                mainBase: assignment.mainBase,
+                sideBase: assignment.sideBase,
+                frontSpot: assignment.frontSpot,
+                groupName: assignment.groupName,
+                context: viewContext
+            )
+        }
+        
+        removeIndividualAssignmentsForStuntSkill()
+        pendingStuntGroupAssignment = nil
+        editingStuntGroup = nil
+        showingStuntGroupAssignment = false
+        loadExistingAssignments()
+    }
+    
+    private func removeIndividualAssignmentsForStuntSkill() {
+        guard let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) else { return }
+        for athlete in athletes {
+            skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
         }
     }
 }

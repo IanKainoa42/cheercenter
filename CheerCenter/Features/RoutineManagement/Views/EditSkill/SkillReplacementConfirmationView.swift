@@ -36,7 +36,7 @@ struct SkillReplacementConfirmationView: View {
             }
             .padding()
             .background(Color.orange.opacity(0.1))
-            .cornerRadius(AppConstants.UI.smallCornerRadius)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             
             VStack(alignment: .leading, spacing: 12) {
                 Text("Current Skill:")
@@ -71,7 +71,7 @@ struct SkillReplacementConfirmationView: View {
             }
             .padding()
             .background(Color.gray.opacity(0.1))
-            .cornerRadius(AppConstants.UI.cornerRadius)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             
             // Error Message
             if let errorMessage = errorMessage {
@@ -80,7 +80,7 @@ struct SkillReplacementConfirmationView: View {
                     .foregroundColor(.red)
                     .padding()
                     .background(Color.red.opacity(0.1))
-                    .cornerRadius(AppConstants.UI.smallCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             
             Button("Replace Skill") {
@@ -116,6 +116,7 @@ struct SkillReplacementConfirmationView: View {
             if let seq = skill.sequenceSkills {
                 payload["sequenceSkills"] = seq
             }
+            payload["category"] = skill.category
             
             skillViewModel.replaceSkill(currentSkill, with: payload, context: viewContext)
             

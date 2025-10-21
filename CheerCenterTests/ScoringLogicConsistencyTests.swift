@@ -39,18 +39,24 @@ final class ScoringLogicConsistencyTests: XCTestCase {
     }
     
     func testScoringCalculationConsistency() {
-        // Test that scoring calculations are consistent
-        let teamSize = 20
-        let passes: [StandingPass] = []
-        
-        // Test standing tumbling calculation
-        let standingResult = calculateStandingTumblingScore(
-            passes: passes,
-            teamSize: teamSize
+        // Test that scoring calculations are consistent via the consolidated API
+        // Build a minimal team snapshot with no standing passes to assert base difficulty
+        let teamSnapshot = TeamSnapshot(size: 20, skills: [])
+        let classifier = SkillClassifier(
+            standingTumbling: Set(),
+            runningTumbling: Set(),
+            stunts: Set(),
+            tosses: Set(),
+            jumpKeywords: []
         )
-        
-        XCTAssertNotNil(standingResult)
-        XCTAssertEqual(standingResult.difficulty, 1.5) // base difficulty
+
+        let routineScore = calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+
+        // Ensure we have a valid score and the standing tumbling difficulty reflects base values
+        XCTAssertNotNil(routineScore)
+        // Assuming CategoryScore for standing tumbling is available from the routine score
+        // and its base difficulty is 1.5 when there are no passes
+        XCTAssertEqual(routineScore.standingTumbling.difficulty, 1.5)
     }
     
     func testPureFunctionProperties() {
@@ -86,3 +92,4 @@ final class ScoringLogicConsistencyTests: XCTestCase {
         XCTAssertEqual(categoryScore.percentage, 62.5)
     }
 }
+

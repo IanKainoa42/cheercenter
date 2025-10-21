@@ -203,10 +203,10 @@ enum SkillStatus: String, CaseIterable {
     /// info (blue) for proficient skills, warning (orange) for developing skills, and error (red) for struggling skills.
     var color: Color {
         switch self {
-        case .mastered: return AppColors.success
-        case .proficient: return AppColors.info
-        case .developing: return AppColors.warning
-        case .struggling: return AppColors.error
+        case .mastered: return AppConfiguration.Colors.success
+        case .proficient: return AppConfiguration.Colors.info
+        case .developing: return AppConfiguration.Colors.warning
+        case .struggling: return AppConfiguration.Colors.error
         }
     }
 }
@@ -339,11 +339,11 @@ enum RecentFormStatus: String, CaseIterable {
     /// and error (red) for concerning decline.
     var color: Color {
         switch self {
-        case .excellent: return AppColors.success
-        case .good: return AppColors.info
-        case .average: return AppColors.warning
-        case .concerningDecline: return AppColors.error
-        case .needsImprovement: return AppColors.warning
+        case .excellent: return AppConfiguration.Colors.success
+        case .good: return AppConfiguration.Colors.info
+        case .average: return AppConfiguration.Colors.warning
+        case .concerningDecline: return AppConfiguration.Colors.error
+        case .needsImprovement: return AppConfiguration.Colors.warning
         }
     }
 }

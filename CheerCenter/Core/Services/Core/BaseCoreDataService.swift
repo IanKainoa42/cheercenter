@@ -93,8 +93,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     ) async throws -> [T] {
         // Create background context from the same persistent store coordinator
         // This ensures test contexts and production contexts work correctly
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
         
@@ -280,11 +279,16 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     
     // MARK: - Background Context Creation
     
+    /// Safely retrieves the persistent store coordinator from the main actor context
+    /// - Returns: The persistent store coordinator, or nil if not available
+    private func getCoordinator() async -> NSPersistentStoreCoordinator? {
+        await MainActor.run { context.persistentStoreCoordinator }
+    }
+    
     /// Create a background context from the same coordinator as this service's context
     /// This ensures test isolation - tests get contexts from test store, production gets from production store
     private func createBackgroundContext() async throws -> NSManagedObjectContext {
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
         
@@ -401,8 +405,7 @@ extension BaseCoreDataService {
         team: NSManagedObject,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
         
@@ -456,8 +459,7 @@ extension BaseCoreDataService {
         entityName: String,
         team: NSManagedObject
     ) async throws -> Int {
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
         
@@ -489,8 +491,7 @@ extension BaseCoreDataService {
         entityName: String,
         routine: NSManagedObject
     ) async throws -> Int {
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
         

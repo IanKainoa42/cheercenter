@@ -80,12 +80,16 @@ class AthleteCRUDService: ObservableObject {
     
     // MARK: - Private Helpers
     
+    /// Safely retrieves the persistent store coordinator from the main actor context
+    private func getCoordinator() async -> NSPersistentStoreCoordinator? {
+        await MainActor.run { context.persistentStoreCoordinator }
+    }
+    
     private func performCoreDataOperationAndSave<T>(
         operation: @escaping (NSManagedObjectContext) throws -> T
     ) async throws -> T {
         // Create background context from same coordinator as service's context for test isolation
-        let ctx = context
-        guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+        guard let coordinator = await getCoordinator() else {
             throw NSError(domain: "AthleteCRUDService", code: 1, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator"])
         }
         

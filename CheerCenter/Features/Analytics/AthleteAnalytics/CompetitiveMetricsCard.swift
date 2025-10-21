@@ -27,7 +27,7 @@ struct CompetitiveMetricsCard: View {
                     title: "MVP Probability",
                     value: "\(Int(profile.competitiveMetrics.mvpProbability * 100))%",
                     subtitle: "Likelihood of team MVP",
-                    color: AppColors.gold
+                    color: AppConfiguration.Colors.gold
                 )
                 CompetitiveStatCard(
                     title: "Hit Streak",

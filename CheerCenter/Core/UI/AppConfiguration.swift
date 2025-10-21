@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 
 /// Centralized configuration for app-wide settings, colors, and thresholds
 /// This allows designers and developers to adjust values without code changes
@@ -137,6 +138,23 @@ struct AppConfiguration {
         static let maxCacheSize: Int = 100
     }
     
+    // MARK: - Scoring Configuration
+    
+    /// Configuration for scoring-related settings
+    struct Scoring {
+        /// Minimum number of skills required in a routine
+        static let minimumSkillsRequired = 5
+        
+        /// Level threshold for elite skills
+        static let eliteLevelThreshold = 5
+        
+        /// Jump skill keywords for classification
+        static let jumpSkillKeywords = ["JUMP", "TOE TOUCH", "PIKE", "HURDLER", "FRONT", "SIDE", "SWITCH", "DOUBLE", "TRIPLE"]
+        
+        /// Required categories for routine compliance
+        static let requiredCategories = ["Standing Tumbling", "Running Tumbling", "Stunts", "Jumps"]
+    }
+    
     // MARK: - UI Configuration
     
     /// Configuration for UI-related settings
@@ -152,6 +170,89 @@ struct AppConfiguration {
         
         /// Spacing between elements in lists
         static let listSpacing: CGFloat = 8
+        
+        // MARK: - Additional UI Constants
+        
+        /// Small corner radius for compact elements
+        static let smallCornerRadius: CGFloat = 8
+        
+        /// Button padding
+        static let buttonPadding: CGFloat = 24
+        
+        /// Small padding
+        static let smallPadding: CGFloat = 8
+        
+        /// Medium padding
+        static let mediumPadding: CGFloat = 16
+        
+        /// Large padding
+        static let largePadding: CGFloat = 24
+        
+        /// Progress view scale
+        static let progressViewScale: CGFloat = 1.2
+    }
+    
+    // MARK: - App Constants
+    
+    /// Centralized constants for the CheerCenter application
+    struct Constants {
+        // MARK: - Quantity Limits
+        
+        struct QuantityLimits {
+            static let minQuantity = 1
+            static let maxQuantity = 50
+        }
+        
+        // MARK: - Default Team Level
+        
+        struct DefaultTeamLevel {
+            static let level1 = 1
+        }
+        
+        // MARK: - Default Categories
+        
+        struct DefaultCategories {
+            static let all = "All"
+            static let categories = [
+                "All",
+                "Stunts - Release Style",
+                "Stunts - Inversion Style", 
+                "Stunts - Twisting",
+                "Stunts - Combination/Other",
+                "Stunts - Dismount",
+                "Standing Tumbling",
+                "Running Tumbling",
+                "Tosses"
+            ]
+            
+            /// Mapping from section names to category names for skill editing
+            static let categoryMapping: [String: String] = [
+                "running tumbling": "Running Tumbling",
+                "standing tumbling": "Standing Tumbling",
+                "stunt": "Stunts - Combination/Other",
+                "toss": "Tosses"
+            ]
+        }
+        
+        // MARK: - Animation Durations
+        
+        struct AnimationDurations {
+            static let short = 0.1
+            static let medium = 0.3
+            static let long = 0.5
+        }
+        
+        // MARK: - Stunt Positions
+        
+        struct StuntPositions {
+            static let names = [
+                NSLocalizedString("Flyer", comment: "Stunt position name"),
+                NSLocalizedString("Spotter", comment: "Stunt position name"),
+                NSLocalizedString("Main Base", comment: "Stunt position name"),
+                NSLocalizedString("Side Base", comment: "Stunt position name"),
+                NSLocalizedString("Front Spot", comment: "Stunt position name")
+            ]
+        }
     }
     
     // MARK: - Core Data Configuration
@@ -178,4 +279,89 @@ struct AppConfiguration {
         static let coreDataDebugging: Bool = false
     }
     #endif
+    
+    // MARK: - Color System
+    
+    /// Centralized color utilities for consistent theming across the app
+    /// Provides semantic color names and brand colors for easy maintenance
+    struct Colors {
+        // MARK: - Brand Colors
+        
+        /// Primary brand color - used for main actions and highlights
+        static let primary = named("PrimaryColor", fallback: .blue)
+        
+        /// Secondary brand color - used for secondary actions and accents
+        static let secondary = named("SecondaryColor", fallback: .gray)
+        
+        /// Accent brand color - used for highlights and emphasis
+        static let accent = named("AccentColor", fallback: .purple)
+        
+        // MARK: - Semantic Colors
+        
+        /// Success color - used for positive feedback
+        static let success = Color.green
+        
+        /// Warning color - used for cautionary messages
+        static let warning = Color.orange
+        
+        /// Error color - used for error states
+        static let error = Color.red
+        
+        /// Info color - used for informational messages
+        static let info = Color.blue
+        
+        /// Gold color - used for premium highlights (e.g., MVP)
+        static let gold = Color(red: 1.0, green: 0.84, blue: 0.0)
+        
+        // MARK: - Background Colors
+        
+        /// Primary background color
+        static let background = named("BackgroundColor", fallback: Color.white)
+        
+        /// Secondary background color
+        static let secondaryBackground = named("SecondaryBackgroundColor", fallback: Color.secondary.opacity(0.1))
+        
+        /// Tertiary background color
+        static let tertiaryBackground = named("TertiaryBackgroundColor", fallback: Color.gray.opacity(0.2))
+        
+        /// Card background color
+        static let cardBackground = named("CardBackgroundColor", fallback: Color.white)
+        
+        // MARK: - Text Colors
+        
+        /// Primary text color
+        static let text = named("TextColor", fallback: Color.primary)
+        
+        /// Secondary text color
+        static let secondaryText = named("SecondaryTextColor", fallback: Color.secondary)
+        
+        /// Tertiary text color
+        static let tertiaryText = named("TertiaryTextColor", fallback: Color.gray)
+        
+        /// Placeholder text color
+        static let placeholderText = named("PlaceholderTextColor", fallback: Color.gray.opacity(0.6))
+        
+        // MARK: - Border Colors
+        
+        /// Primary border color
+        static let border = named("BorderColor", fallback: Color.gray.opacity(0.3))
+        
+        /// Secondary border color
+        static let secondaryBorder = named("SecondaryBorderColor", fallback: Color.gray.opacity(0.5))
+        
+        // MARK: - Helper Methods
+        
+        /// Returns a Color from the asset catalog with a fallback if the asset is missing
+        /// - Parameters:
+        ///   - name: The asset name
+        ///   - fallback: The fallback Color to use if the asset cannot be found
+        /// - Returns: A SwiftUI Color, using the asset if available or the fallback otherwise
+        static func named(_ name: String, fallback: Color) -> Color {
+            if let uiColor = UIColor(named: name) {
+                return Color(uiColor)
+            } else {
+                return fallback
+            }
+        }
+    }
 }

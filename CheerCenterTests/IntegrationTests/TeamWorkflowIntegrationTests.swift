@@ -6,7 +6,7 @@ import CoreData
 final class TeamWorkflowIntegrationTests: XCTestCase {
     var context: NSManagedObjectContext!
     var mockFactory: MockDataFactory!
-    var teamService: UnifiedTeamService!
+    var teamService: TeamService!
     var skillService: SkillService!
     var athleteAnalyticsService: AthleteAnalyticsService!
     
@@ -28,7 +28,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Initialize services with error handling
         mockFactory = MockDataFactory(context: context)
-        teamService = UnifiedTeamService(context: context)
+        teamService = TeamService(context: context)
         skillService = SkillService(context: context)
         athleteAnalyticsService = AthleteAnalyticsService(context: context)
     }

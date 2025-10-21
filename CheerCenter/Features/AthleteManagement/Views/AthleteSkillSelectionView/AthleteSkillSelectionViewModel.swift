@@ -104,7 +104,7 @@ class AthleteSkillSelectionViewModel: ObservableObject {
                 sectionNumber: sectionOrder,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
-                categoryName: nil
+                categoryName: selectedSkill.category
             )
         } else {
             return skillService.addSkill(
@@ -113,7 +113,7 @@ class AthleteSkillSelectionViewModel: ObservableObject {
                 difficulty: selectedSkill.difficulty,
                 sectionName: selectedSection,
                 sectionNumber: sectionOrder,
-                categoryName: nil
+                categoryName: selectedSkill.category
             )
         }
     }

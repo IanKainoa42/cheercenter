@@ -25,7 +25,7 @@ struct PracticeTrackerView: View {
         NavigationStack {
             List {
                 if !sessions.isEmpty {
-                    Section {
+                    SwiftUI.Section {
                         PracticeTrackerOverviewSection(
                             isCalculating: $analyticsViewModel.isCalculating,
                             totals: analyticsViewModel.totals,
@@ -35,7 +35,7 @@ struct PracticeTrackerView: View {
                         )
                     }
                 }
-                Section(header: Text("Run-thru History")) {
+                SwiftUI.Section(header: Text("Run-thru History")) {
                     PracticeTrackerSessionsSection(
                         sessions: Array(sessions),
                         selectedSession: $selectedSession,
@@ -53,10 +53,7 @@ struct PracticeTrackerView: View {
             .toolbar {
                 toolbarContent
             }
-            .fullScreenCover(isPresented: Binding(
-                get: { practiceSessionViewModel.showingAddSession },
-                set: { practiceSessionViewModel.showingAddSession = $0 }
-            )) {
+            .fullScreenCover(isPresented: addSessionBinding) {
                 AddPracticeSessionView(team: team)
                     .environmentObject(practiceSessionViewModel)
             }
@@ -79,6 +76,13 @@ struct PracticeTrackerView: View {
                 analyticsViewModel.cancelAnalytics()
             }
         }
+    }
+    
+    private var addSessionBinding: Binding<Bool> {
+        Binding(
+            get: { practiceSessionViewModel.showingAddSession },
+            set: { practiceSessionViewModel.showingAddSession = $0 }
+        )
     }
     
     // MARK: - Toolbar Content

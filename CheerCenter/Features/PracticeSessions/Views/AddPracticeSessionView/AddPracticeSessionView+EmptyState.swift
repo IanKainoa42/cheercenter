@@ -19,7 +19,7 @@ struct AddPracticeSessionViewEmptyState: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor.secondarySystemBackground))
+                .fill(Color.secondary.opacity(0.1))
         )
     }
 }

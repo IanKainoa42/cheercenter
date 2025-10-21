@@ -12,8 +12,23 @@ extension View {
                 // Apply immediate fix
                 applyImmediateConstraintFix()
                 
-                // Also apply delayed fix for any constraints set up after view appearance
+                // Apply multiple delayed fixes to catch constraints set up at different times
                 DispatchQueue.main.async {
+                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                       let window = windowScene.windows.first {
+                        fixNavigationBarConstraints(in: window)
+                    }
+                }
+                
+                // Additional delayed fixes for constraints that appear later
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                       let window = windowScene.windows.first {
+                        fixNavigationBarConstraints(in: window)
+                    }
+                }
+                
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
                        let window = windowScene.windows.first {
                         fixNavigationBarConstraints(in: window)
@@ -72,36 +87,44 @@ extension View {
                 // Fix specific constraint issues based on the error messages
                 let className = String(describing: type(of: subview))
                 
-                // Target the specific wrapper view causing issues
+                // Target the specific wrapper view causing issues - more aggressive approach
                 if className.contains("NavigationButtonBar") && className.contains("ItemWrapperView") {
                     subview.translatesAutoresizingMaskIntoConstraints = false
                     
-                    // Remove conflicting width constraints
-                    subview.constraints.forEach { constraint in
-                        if constraint.firstAttribute == .width && constraint.constant == 0 {
-                            constraint.isActive = false
-                        }
+                    // Remove ALL conflicting width constraints (not just zero-width)
+                    let widthConstraints = subview.constraints.filter { constraint in
+                        constraint.firstAttribute == .width
+                    }
+                    widthConstraints.forEach { constraint in
+                        constraint.isActive = false
                     }
                     
                     // Set minimum width to prevent zero-width issues
-                    if subview.constraints.first(where: { $0.firstAttribute == .width }) == nil {
-                        subview.widthAnchor.constraint(greaterThanOrEqualToConstant: 1).isActive = true
+                    subview.widthAnchor.constraint(greaterThanOrEqualToConstant: 1).isActive = true
+                    
+                    // Also fix height constraints that might be causing issues
+                    let heightConstraints = subview.constraints.filter { constraint in
+                        constraint.firstAttribute == .height && constraint.constant == 0
+                    }
+                    heightConstraints.forEach { constraint in
+                        constraint.isActive = false
                     }
                 }
                 
-                // Fix button bar constraint issues
+                // Fix button bar constraint issues - more aggressive
                 if subview.isKind(of: NSClassFromString("_UIButtonBar") ?? UIView.self) {
                     subview.translatesAutoresizingMaskIntoConstraints = false
                     
-                    // Remove conflicting width constraints
-                    subview.constraints.forEach { constraint in
-                        if constraint.firstAttribute == .width && constraint.constant == 0 {
-                            constraint.isActive = false
-                        }
+                    // Remove ALL width constraints that could cause conflicts
+                    let widthConstraints = subview.constraints.filter { constraint in
+                        constraint.firstAttribute == .width
+                    }
+                    widthConstraints.forEach { constraint in
+                        constraint.isActive = false
                     }
                 }
                 
-                // Fix modern bar button issues
+                // Fix modern bar button issues - more aggressive
                 if subview.isKind(of: NSClassFromString("_UIModernBarButton") ?? UIView.self) {
                     subview.translatesAutoresizingMaskIntoConstraints = false
                     
@@ -284,6 +307,10 @@ extension View {
 // MARK: - Global Constraint Prevention
 
 /// Global constraint prevention that runs at app startup
+/// 
+/// Note: This is a singleton that persists for the app's lifetime.
+/// The monitoringTimer runs continuously and is never invalidated in production.
+/// See Phase 3.1 of health check plan for optimization.
 class ConstraintPreventionManager {
     static let shared = ConstraintPreventionManager()
     
@@ -315,10 +342,13 @@ class ConstraintPreventionManager {
     }
     
     /// Starts continuous monitoring to catch constraint issues as they occur
+    /// 
+    /// Note: Disabled to save CPU/battery. Relying on onAppear and notification-based fixes instead.
+    /// If constraint warnings reappear, investigate root cause rather than polling.
     private func startContinuousMonitoring() {
-        monitoringTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-            self.applyGlobalConstraintFixes()
-        }
+        // Disabled - rely on onAppear and notification-based fixes
+        // If constraint issues persist, consider throttled approach (5s interval) or fix at source
+        monitoringTimer = nil
     }
     
     deinit {

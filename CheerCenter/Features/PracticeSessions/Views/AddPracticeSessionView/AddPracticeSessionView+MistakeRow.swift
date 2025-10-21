@@ -1,3 +1,5 @@
+import CoreData
+import Foundation
 import SwiftUI
 
 /// A view that displays a reported mistake with details and removal option
@@ -8,7 +10,7 @@ struct AddPracticeSessionViewMistakeRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(mistake.skill.name ?? "Unknown Skill")
+                Text(mistake.skill.value(forKey: "name") as? String ?? "Unknown Skill")
                     .font(.subheadline)
                     .fontWeight(.semibold)
                 
@@ -16,12 +18,12 @@ struct AddPracticeSessionViewMistakeRow: View {
                     .font(.caption)
                     .foregroundColor(mistake.mistakeType.color)
                 
-                if let athlete = mistake.athlete {
+                if let athlete = mistake.athlete as? Athlete {
                     Text(AthleteNameFormatter.shortName(for: athlete))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 } else if let group = mistake.stuntGroup {
-                    Text(group.name ?? "Group")
+                    Text(group.value(forKey: "name") as? String ?? "Group")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }

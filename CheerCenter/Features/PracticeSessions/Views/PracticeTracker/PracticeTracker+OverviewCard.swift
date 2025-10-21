@@ -177,15 +177,15 @@ struct PracticeOverviewCard: View {
         PracticeAnalytics.SkillSummary(
             skillName: "Standing Tuck",
             attempts: 5,
-            hits: 3,
-            deductions: 1.0,
+            totalDeduction: 1.0,
             majorFaults: 1,
             averageDeduction: 0.2,
-            hitRate: 0.6
+            hitRate: 0.6,
+            severity: 0.3
         )
     ]
     
-    return PracticeOverviewCard(
+    PracticeOverviewCard(
         totals: sampleTotals,
         sessionCount: 8,
         topSkillIssues: sampleSkillIssues,

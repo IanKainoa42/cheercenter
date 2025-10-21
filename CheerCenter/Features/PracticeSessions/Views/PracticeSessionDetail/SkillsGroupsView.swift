@@ -10,9 +10,9 @@ struct SkillsGroupsView: View {
 
     var body: some View {
         LazyVStack(spacing: 16) {
-            ForEach(groupedSkills, id: \.name as! KeyPath<String, String>) { group in
+            ForEach(groupedSkills, id: \.name) { group in
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(group.name as! String)
+                    Text(group.name)
                         .font(.title3.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

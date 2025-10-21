@@ -44,19 +44,28 @@ struct CoreDataSafetyUtils {
         let validObjects = objectsArray.compactMap { object -> T? in
             // Additional safety: ensure object is not nil
             guard let obj = object as? NSObject else { 
+                // Only log in debug mode to reduce noise
+                #if DEBUG
                 print("Warning: object is not NSObject")
+                #endif
                 return nil 
             }
             
             // Additional safety: ensure object is the expected type
             guard let typedObject = obj as? T else { 
+                // Only log in debug mode to reduce noise
+                #if DEBUG
                 print("Warning: object is not \(T.self)")
+                #endif
                 return nil 
             }
             
             // Additional safety: ensure the object is valid and not corrupted
             guard isValidObject(typedObject) else { 
-                print("Warning: \(T.self) object is invalid")
+                // Only log in debug mode to reduce noise, and make it more informative
+                #if DEBUG
+                print("Warning: \(T.self) object is invalid (fault: \(typedObject.isFault), deleted: \(typedObject.isDeleted), context: \(typedObject.managedObjectContext != nil))")
+                #endif
                 return nil 
             }
             
@@ -78,7 +87,10 @@ struct CoreDataSafetyUtils {
         let validObjects = objectsArray.compactMap { object -> NSManagedObject? in
             // Additional safety: ensure object is not nil and is NSManagedObject
             guard let managedObject = object as? NSManagedObject else { 
+                // Only log in debug mode to reduce noise
+                #if DEBUG
                 print("Warning: object is not NSManagedObject in safeGetRelationshipCount")
+                #endif
                 return nil 
             }
             return isValidObject(managedObject) ? managedObject : nil
@@ -92,8 +104,10 @@ struct CoreDataSafetyUtils {
         do {
             return try block()
         } catch {
-            // Log the error for debugging (in production, you might want to use a proper logging system)
+            // Only log in debug mode to reduce noise
+            #if DEBUG
             print("Core Data relationship access error: \(error)")
+            #endif
             return nil
         }
     }

@@ -2,45 +2,29 @@ import CoreData
 import SwiftUI
 
 struct AddPracticeSessionViewAttendance: View {
-    let athletes: [Athlete]
+    let athletes: [NSManagedObject]
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Attendance")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text("Mark who is present for this run-thru")
                 .font(.subheadline)
-                .foregroundColor(.secondary)
-
-            if athletes.isEmpty {
-                Text("No athletes on this team yet.")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 12) {
-                    ForEach(athletes, id: \.objectID) { athlete in
-                        AddPracticeSessionViewAttendanceRow(
-                            athlete: athlete,
-                            status: attendanceStatuses[athlete.objectID] ?? .present,
-                            onStatusChange: { newStatus in
-                                attendanceStatuses[athlete.objectID] = newStatus
-                            }
-                        )
+                .fontWeight(.medium)
+            ForEach(athletes, id: \.objectID) { athlete in
+                HStack {
+                    Text(athlete.value(forKey: "name") as? String ?? "Unknown")
+                    Spacer()
+                    Picker("Status", selection: Binding(
+                        get: { attendanceStatuses[athlete.objectID] ?? .present },
+                        set: { attendanceStatuses[athlete.objectID] = $0 }
+                    )) {
+                        ForEach(AttendanceStatus.allCases) { status in
+                            Text(status.rawValue).tag(status)
+                        }
                     }
+                    .pickerStyle(MenuPickerStyle())
                 }
             }
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(UIColor.secondarySystemBackground))
-        )
     }
 }
-
-// Preview removed due to iOS version compatibility

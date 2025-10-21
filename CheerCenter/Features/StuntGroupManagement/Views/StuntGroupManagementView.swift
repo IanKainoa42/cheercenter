@@ -182,13 +182,19 @@ struct PositionSlotView: View {
         
         // Safety check to prevent NSNumber member selector crashes
         guard let athlete = relationship else {
+            // Only log in debug mode to reduce noise
+            #if DEBUG
             print("Warning: Expected Athlete object but got \(type(of: relationship)) in StuntGroupManagementView")
+            #endif
             return nil
         }
         
         // Validate the athlete object is safe to use
         guard CoreDataSafetyUtils.isValidObject(athlete) else {
+            // Only log in debug mode to reduce noise
+            #if DEBUG
             print("Warning: Invalid Athlete object in StuntGroupManagementView")
+            #endif
             return nil
         }
         

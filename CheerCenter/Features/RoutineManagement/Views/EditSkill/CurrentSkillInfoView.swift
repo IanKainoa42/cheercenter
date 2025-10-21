@@ -51,7 +51,7 @@ struct CurrentSkillInfoView: View {
         }
         .padding()
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(AppConstants.UI.cornerRadius)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
         .padding(.horizontal)
     }
 }

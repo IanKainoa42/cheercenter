@@ -21,10 +21,11 @@ struct PersistenceController {
         // CRITICAL: Do not initialize during tests to prevent Core Data model conflicts
         // Tests should use SharedTestCoreDataStack instead
         guard !TestConfig.kIsRunningTests else {
-            print("⚠️ WARNING: PersistenceController.shared accessed during tests!")
-            print("⚠️ This can cause Core Data model conflicts.")
-            print("⚠️ Tests should use SharedTestCoreDataStack instead.")
-            return PersistenceController(inMemory: true, skipInitialization: true)
+            fatalError("""
+                PersistenceController.shared should never be accessed during tests.
+                This causes Core Data model conflicts.
+                Use SharedTestCoreDataStack instead in your tests.
+                """)
         }
         return PersistenceController()
     }()

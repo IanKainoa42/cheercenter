@@ -28,13 +28,17 @@ class AthleteSkillAssignmentService: ObservableObject {
         loadAthleteSkillAssignments()
     }
     
+    /// Safely retrieves the persistent store coordinator from the main actor context
+    private func getCoordinator() async -> NSPersistentStoreCoordinator? {
+        await MainActor.run { context.persistentStoreCoordinator }
+    }
+    
     func loadAthleteSkillAssignments() {
         guard let team = team else { return }
         
         Task {
             // Create background context from same coordinator as service's context for test isolation
-            let ctx = context
-            guard let coordinator = await ctx.perform({ ctx.persistentStoreCoordinator }) else {
+            guard let coordinator = await getCoordinator() else {
                 return
             }
             

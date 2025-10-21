@@ -2,102 +2,133 @@ import CoreData
 import SwiftUI
 
 struct AddPracticeSessionViewMistakeReporting: View {
-    let allSkills: [Skill]
+    let allSkills: [NSManagedObject]
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
     let onAdd: (MistakeReport) -> Void
-
-    // Local selection state for this subview
-    @State private var selectedSkill: Skill?
+    
     @State private var selectedMistakeType: PerformanceStatus?
-    @State private var selectedAthlete: Athlete?
-    @State private var selectedStuntGroup: StuntGroup?
-
+    @State private var selectedSkill: NSManagedObject?
+    @State private var selectedAthlete: NSManagedObject?
+    @State private var selectedStuntGroup: NSManagedObject?
+    
+    private var availableAthletes: [NSManagedObject] {
+        allSkills.compactMap { skill in
+            skill.value(forKey: "athletes") as? NSSet
+        }.flatMap { athletes in
+            athletes.allObjects.compactMap { $0 as? NSManagedObject }
+        }.filter { athlete in
+            attendanceStatuses[athlete.objectID] == .present
+        }.unique(by: \.objectID)
+    }
+    
+    private var availableStuntGroups: [NSManagedObject] {
+        allSkills.compactMap { skill in
+            skill.value(forKey: "stuntGroups") as? NSSet
+        }.flatMap { groups in
+            groups.allObjects.compactMap { $0 as? NSManagedObject }
+        }.unique(by: \.objectID)
+    }
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Report Mistakes")
-                .font(.title2)
-                .fontWeight(.semibold)
-            
-            Text("Select skills that had issues during this run-thru")
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .fontWeight(.medium)
             
-            VStack(spacing: 16) {
-                MistakeTypeSelector(selectedMistakeType: $selectedMistakeType)
-                    .onChange(of: selectedMistakeType) { _ in
-                        resetSelections()
-                    }
-
-                if selectedMistakeType != nil {
-                    SkillSelector(
-                        allSkills: allSkills,
-                        selectedMistakeType: $selectedMistakeType,
-                        selectedSkill: $selectedSkill
-                    )
-                    .onChange(of: selectedSkill) { _ in
-                        selectedAthlete = nil
-                    }
+            MistakeTypeSelector(selectedMistakeType: $selectedMistakeType)
+            
+            if selectedMistakeType != nil {
+                SkillSelector(
+                    allSkills: allSkills,
+                    selectedMistakeType: $selectedMistakeType,
+                    selectedSkill: $selectedSkill
+                )
+            }
+            
+            if selectedSkill != nil {
+                AthleteStuntGroupSelector(
+                    selectedAthlete: $selectedAthlete,
+                    selectedStuntGroup: $selectedStuntGroup,
+                    availableAthletes: availableAthletes,
+                    availableStuntGroups: availableStuntGroups
+                )
+            }
+            
+            if canAddMistake {
+                Button("Add Mistake") {
+                    addMistake()
                 }
-
-                if let skill = selectedSkill {
-                    if isBuildingSkill(skill) {
-                        StuntGroupSelector(
-                            attendanceStatuses: $attendanceStatuses,
-                            selectedSkill: $selectedSkill,
-                            selectedStuntGroup: $selectedStuntGroup
-                        )
-                    } else {
-                        AthleteSelector(
-                            attendanceStatuses: $attendanceStatuses,
-                            selectedSkill: $selectedSkill,
-                            selectedAthlete: $selectedAthlete
-                        )
-                    }
-                }
-
-                if selectedSkill != nil && selectedMistakeType != nil {
-                    Button(action: addMistake) {
-                        HStack {
-                            Image(systemName: "plus.circle.fill")
-                            Text("Add Mistake")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
-                    }
-                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canAddMistake)
             }
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(UIColor.secondarySystemBackground))
-        )
     }
-
-    private func resetSelections() {
+    
+    private var canAddMistake: Bool {
+        selectedMistakeType != nil &&
+        selectedSkill != nil &&
+        (selectedAthlete != nil || selectedStuntGroup != nil)
+    }
+    
+    private func addMistake() {
+        guard let mistakeType = selectedMistakeType,
+              let skill = selectedSkill else { return }
+        
+        let mistake = MistakeReport(
+            skill: skill,
+            mistakeType: mistakeType,
+            athlete: selectedAthlete,
+            stuntGroup: selectedStuntGroup
+        )
+        
+        onAdd(mistake)
+        resetSelection()
+    }
+    
+    private func resetSelection() {
+        selectedMistakeType = nil
         selectedSkill = nil
         selectedAthlete = nil
         selectedStuntGroup = nil
     }
+}
 
-    private func addMistake() {
-        guard let skill = selectedSkill, let mistakeType = selectedMistakeType else { return }
-        let report = MistakeReport(skill: skill, mistakeType: mistakeType, athlete: selectedAthlete, stuntGroup: selectedStuntGroup)
-        onAdd(report)
-        resetSelections()
-        selectedMistakeType = nil
+struct AthleteStuntGroupSelector: View {
+    @Binding var selectedAthlete: NSManagedObject?
+    @Binding var selectedStuntGroup: NSManagedObject?
+    let availableAthletes: [NSManagedObject]
+    let availableStuntGroups: [NSManagedObject]
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Athlete/Group")
+                .font(.subheadline)
+                .fontWeight(.medium)
+            
+            Picker("Athlete", selection: $selectedAthlete) {
+                Text("Choose athlete...").tag(nil as NSManagedObject?)
+                ForEach(availableAthletes, id: \.objectID) { athlete in
+                    Text(athlete.value(forKey: "name") as? String ?? "Unknown")
+                        .tag(athlete as NSManagedObject?)
+                }
+            }
+            .pickerStyle(MenuPickerStyle())
+            
+            Picker("Stunt Group", selection: $selectedStuntGroup) {
+                Text("Choose group...").tag(nil as NSManagedObject?)
+                ForEach(availableStuntGroups, id: \.objectID) { group in
+                    Text(group.value(forKey: "name") as? String ?? "Unknown Group")
+                        .tag(group as NSManagedObject?)
+                }
+            }
+            .pickerStyle(MenuPickerStyle())
+        }
     }
 }
 
-private func isBuildingSkill(_ skill: Skill) -> Bool {
-    let name = skill.name ?? ""
-    let section = skill.sectionName ?? ""
-    return OfficialSkillsData.shared.isStuntSkill(name) ||
-           OfficialSkillsData.shared.isTossSkill(name) ||
-           section.lowercased().contains("pyramid")
+extension Array {
+    func unique<T: Hashable>(by keyPath: KeyPath<Element, T>) -> [Element] {
+        var seen = Set<T>()
+        return filter { seen.insert($0[keyPath: keyPath]).inserted }
+    }
 }
-
-// Preview removed due to iOS version compatibility

@@ -24,7 +24,7 @@ class SharedTestCoreDataStack {
         #endif
         
         // Verify we're running in test mode
-        assert(kIsRunningTests, "SharedTestCoreDataStack should only be used during tests!")
+        assert(TestConfig.kIsRunningTests, "SharedTestCoreDataStack should only be used during tests!")
         
         // Create a completely isolated Core Data stack for tests
         // Use the main bundle's Core Data model since test bundle doesn't include it

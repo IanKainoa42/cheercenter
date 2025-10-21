@@ -1,56 +1,43 @@
+import CoreData
 import SwiftUI
 
 struct AddPracticeSessionViewReportedMistakes: View {
     let reportedMistakes: [MistakeReport]
     let onRemove: (MistakeReport) -> Void
-
+    
+    private var totalDeduction: Double {
+        reportedMistakes.reduce(0) { $0 + $1.deduction }
+    }
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Reported Mistakes")
-                    .font(.title2)
-                    .fontWeight(.semibold)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
                 
                 Spacer()
                 
                 if !reportedMistakes.isEmpty {
-                    Text("\(reportedMistakes.count) mistake\(reportedMistakes.count == 1 ? "" : "s")")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    Text("Total: \(totalDeduction, specifier: "%.2f") pts")
+                        .font(.caption)
+                        .foregroundColor(.red)
+                        .fontWeight(.semibold)
                 }
             }
             
             if reportedMistakes.isEmpty {
-                Text("No mistakes reported yet. All skills are considered hits unless reported.")
-                    .font(.subheadline)
+                Text("No mistakes reported")
+                    .font(.caption)
                     .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
+                    .italic()
             } else {
-                LazyVStack(spacing: 12) {
-                    ForEach(reportedMistakes) { mistake in
-                        AddPracticeSessionViewMistakeRow(mistake: mistake) {
-                            onRemove(mistake)
-                        }
-                    }
+                ForEach(reportedMistakes) { mistake in
+                    AddPracticeSessionViewMistakeRow(mistake: mistake, onRemove: {
+                        onRemove(mistake)
+                    })
                 }
             }
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.secondarySystemBackground))
-        )
     }
-}
-
-#Preview("Reported Mistakes") {
-    let context = PersistenceController.preview.container.viewContext
-    let skill = Skill(context: context)
-    skill.name = "Standing Tuck"
-    let m1 = MistakeReport(skill: skill, mistakeType: .athleteFall, athlete: nil)
-    let m2 = MistakeReport(skill: skill, mistakeType: .buildingBobble, athlete: nil)
-    AddPracticeSessionViewReportedMistakes(reportedMistakes: [m1, m2], onRemove: { _ in })
-        .environment(\.managedObjectContext, context)
-        .padding()
 }

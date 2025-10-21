@@ -45,8 +45,8 @@ struct EditStuntGroupView: View {
     // MARK: - Validation Methods
     
     /// Current assignment data for validation (cached for performance)
-    private var currentAssignment: StuntGroupValidationUtils.StuntGroupAssignment {
-        return StuntGroupValidationUtils.StuntGroupAssignment(
+    private var currentAssignment: StuntGroupStringAssignment {
+        return StuntGroupStringAssignment(
             selectedFlyerId: stuntGroupState.selectedFlyerId?.uriRepresentation().absoluteString,
             selectedSpotterId: stuntGroupState.selectedSpotterId?.uriRepresentation().absoluteString,
             selectedMainBaseId: stuntGroupState.selectedMainBaseId?.uriRepresentation().absoluteString,
@@ -57,12 +57,12 @@ struct EditStuntGroupView: View {
     
     /// Validates that no athlete is assigned to multiple positions
     private var hasDuplicateAssignments: Bool {
-        StuntGroupValidationUtils.hasDuplicateAssignments(currentAssignment)
+        ValidationUtils.hasDuplicateAssignments(currentAssignment)
     }
     
     /// Validates that all required fields are filled and no duplicates exist
     private var isFormValid: Bool {
-        StuntGroupValidationUtils.isFormValid(
+        ValidationUtils.validateStuntGroupForm(
             selectedFlyerId: currentAssignment.selectedFlyerId,
             selectedSpotterId: currentAssignment.selectedSpotterId,
             selectedMainBaseId: currentAssignment.selectedMainBaseId,
@@ -73,7 +73,7 @@ struct EditStuntGroupView: View {
     
     /// Gets a list of duplicate assignments for user feedback
     private var duplicateAssignmentsMessage: String {
-        StuntGroupValidationUtils.duplicateAssignmentsMessage(
+        ValidationUtils.duplicateAssignmentsMessage(
             currentAssignment,
             athleteLookup: { id in
                 // Convert string back to NSManagedObjectID for lookup with error handling
@@ -107,7 +107,7 @@ struct EditStuntGroupView: View {
         ]
         for (index, id) in allStoredIDs.enumerated() {
             if let id = id, !cachedValidAthleteIDs.contains(id) {
-                invalidIDs.append(AppConstants.StuntPositions.names[index])
+                invalidIDs.append(AppConfiguration.Constants.StuntPositions.names[index])
             }
         }
         // Defer state updates to next runloop on MainActor to avoid mutating during view updates

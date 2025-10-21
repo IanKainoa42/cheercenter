@@ -1,14 +1,26 @@
 # SwiftLint Configuration for CheerCenter
-# Based on SwiftLint 0.54.0+ and Swift 5.9+
+# Created as part of health check fixes to enforce code quality
 
-# MARK: - Disabled Rules
-# (Moved to Module Scope Configuration section below)
+# Paths to include/exclude from linting
+included:
+  - CheerCenter
+  - CheerCenterTests
 
-# MARK: - Opt-in Rules
+excluded:
+  - CheerCenter/Resources
+  - Pods
+  - Carthage
+  - .build
+  - DerivedData
+  - scripts
+
+# Reporter type (default is 'xcode')
+reporter: "xcode"
+
+# Enabled Rules (in addition to defaults)
 opt_in_rules:
   - array_init
   - attributes
-  - closure_body_length
   - closure_end_indentation
   - closure_spacing
   - collection_alignment
@@ -16,6 +28,7 @@ opt_in_rules:
   - contains_over_filter_is_empty
   - contains_over_first_not_nil
   - contains_over_range_nil_comparison
+  - convenience_type
   - discouraged_object_literal
   - empty_collection_literal
   - empty_count
@@ -26,251 +39,233 @@ opt_in_rules:
   - fatal_error_message
   - file_header
   - first_where
+  - flatmap_over_map_reduce
   - force_unwrapping
-  - function_default_parameter_at_end
-  - identical_operands
   - implicit_return
   - joined_default_parameter
   - last_where
+  - legacy_multiple
   - legacy_random
   - literal_expression_end_indentation
+  - lower_acl_than_parent
   - modifier_order
   - multiline_arguments
   - multiline_function_chains
   - multiline_literal_brackets
   - multiline_parameters
   - multiline_parameters_brackets
-  - no_space_in_method_call
+  - nimble_operator
+  - nslocalizedstring_key
   - number_separator
-  - object_literal
   - operator_usage_whitespace
+  - overridden_super_call
+  - override_in_extension
   - pattern_matching_keywords
   - prefer_self_type_over_type_of_self
-  - prefer_zero_over_explicit_init
-  - prefixed_toplevel_constant
-  - prohibited_interface_builder
+  - private_action
+  - private_outlet
+  - prohibited_super_call
   - quick_discouraged_call
   - quick_discouraged_focused_test
   - quick_discouraged_pending_test
+  - reduce_into
   - redundant_nil_coalescing
   - redundant_type_annotation
-  - required_enum_case
   - single_test_class
   - sorted_first_last
-  - sorted_imports
   - static_operator
-  - strong_iboutlet
-  - switch_case_on_newline
+  - strict_fileprivate
   - toggle_bool
-  - unavailable_function
+  - trailing_closure
   - unneeded_parentheses_in_closure_argument
   - untyped_error_in_catch
+  - unused_declaration
+  - unused_import
   - vertical_parameter_alignment_on_call
   - vertical_whitespace_closing_braces
   - vertical_whitespace_opening_braces
+  - weak_delegate
   - yoda_condition
-  - discouraged_optional_boolean
 
-# MARK: - Analyzer Rules
-analyzer_rules:
-  # Removed explicit_self, unused_declaration and unused_import to avoid scope false positives
+# Disabled Rules
+disabled_rules:
+  - todo # Allow TODO comments for development
+  - line_length # Handled separately with custom configuration
+  - cyclomatic_complexity # Handled separately for gradual refactoring
 
-# MARK: - Rule Configurations
+# Custom Rule Configurations
 
-# Line Length
+# Line length limits
 line_length:
   warning: 120
   error: 150
-  ignores_urls: true
-  ignores_function_declarations: true
   ignores_comments: true
+  ignores_urls: true
+  ignores_function_declarations: false
+  ignores_interpolated_strings: true
 
-# File Length
+# File length limits
 file_length:
   warning: 500
-  error: 1000
+  error: 700
   ignore_comment_only_lines: true
 
-# Function Body Length
+# Function length limits
 function_body_length:
-  warning: 50
+  warning: 60
   error: 100
 
-# Function Parameter Count
-function_parameter_count:
-  warning: 5
-  error: 8
-
-# Type Body Length
+# Type body length limits
 type_body_length:
   warning: 300
   error: 500
 
-# Cyclomatic Complexity
-cyclomatic_complexity:
-  warning: 10
-  error: 20
+# Function parameter count
+function_parameter_count:
+  warning: 6
+  error: 8
 
-# Nesting
+# Nesting depth
 nesting:
   type_level:
-    warning: 3
-    error: 6
+    warning: 2
+    error: 3
+  statement_level:
+    warning: 5
+    error: 7
 
-# Identifier Name
+# Identifier naming
 identifier_name:
   min_length:
     warning: 2
     error: 1
   max_length:
-    warning: 40
+    warning: 50
     error: 60
   excluded:
     - id
-    - url
-    - urlRequest
-    - urlResponse
+    - x
+    - y
+    - z
+    - vm
+    - i
+    - j
+    - k
+  validates_start_with_lowercase: true
 
-# Type Name
+# Type name validation
 type_name:
   min_length:
     warning: 3
     error: 1
   max_length:
-    warning: 40
+    warning: 50
     error: 60
-  excluded:
-    - UI
+  validates_start_with_lowercase: false
 
-
-# Force Unwrapping
+# Force unwrapping - strict enforcement
 force_unwrapping:
   severity: error
 
-# Force Cast
+# Force try - strict enforcement
+force_try:
+  severity: error
+
+# Force cast - strict enforcement
 force_cast:
+  severity: error
+
+# Cyclomatic complexity (gradual enforcement)
+cyclomatic_complexity:
+  warning: 15
+  error: 25
+  ignores_case_statements: false
+
+# Large tuple - avoid complex tuples
+large_tuple:
+  warning: 3
+  error: 4
+
+# Trailing whitespace
+trailing_whitespace:
+  ignores_empty_lines: true
+  ignores_comments: false
   severity: warning
 
-# (Removed) implicitly_unwrapped_optional had a config without being enabled.
-# If needed later, add to opt_in_rules or restore this block.
-
-# Trailing Newline
-trailing_newline:
+# Closure parameter position
+closure_parameter_position:
   severity: warning
 
-# Leading Whitespace
-leading_whitespace:
-  severity: warning
-
-# Return Arrow Whitespace
-return_arrow_whitespace:
-  severity: warning
-
-# Function Name Whitespace
-function_name_whitespace:
-  severity: warning
-
-# Comma
-comma:
-  severity: warning
-
-# Colon
-colon:
-  severity: warning
-
-# Opening Brace
-opening_brace:
-  severity: warning
-
-# Closing Brace
-closing_brace:
-  severity: warning
-
-# Control Statement
-control_statement:
-  severity: warning
-
-# Empty Count
+# Empty count - prefer isEmpty over count == 0
 empty_count:
   severity: warning
 
-# Empty String
-empty_string:
+# Explicit init - avoid unnecessary .init()
+explicit_init:
   severity: warning
 
-# Legacy Constructor
-legacy_constructor:
-  severity: warning
+# Implicit return - allow in short closures
+implicit_return:
+  included:
+    - closure
+    - function
+    - getter
 
-# Legacy Constant
-legacy_constant:
-  severity: warning
+# Multiline arguments
+multiline_arguments:
+  first_argument_location: next_line
+  only_enforce_after_first_closure_on_first_line: true
 
-# Legacy Random
-legacy_random:
-  severity: warning
+# Multiline parameters
+multiline_parameters:
+  allowsSingleLine: true
 
-# MARK: - File Header
-file_header:
-  required_pattern: |
-                    \/\/
-                    \/\/  .*\.swift
-                    \/\/  CheerCenter
-                    \/\/
-                    \/\/  Created by .* on \d+\/\d+\/\d+\.
-                    \/\/
+# Trailing comma in array/dictionary
+trailing_comma:
+  mandatory_comma: true
 
-# MARK: - Custom Rules
+# Vertical whitespace
+vertical_whitespace:
+  max_empty_lines: 2
+
+# Custom Rules
 custom_rules:
-  # Enforce @MainActor only on UI-related classes
-  main_actor_usage:
-    name: "MainActor Usage"
-    regex: '^\s*@MainActor[ \t]+class[ \t]+(?!.*(ViewModel|View|App|Manager|Service)\b)(?!.*:\\s*ObservableObject)'
-    message: "Consider removing @MainActor from non-UI classes. Only use @MainActor for classes with @Published properties or UI state."
+  # Enforce @MainActor on ViewModels
+  mainactor_viewmodels:
+    name: "MainActor ViewModels"
+    regex: "class\\s+\\w*ViewModel\\s*(?!.*@MainActor)"
+    message: "ViewModels should be marked with @MainActor for UI safety"
     severity: warning
 
-  # (Removed) naming rules produced too many false positives across layers.
+  # Avoid background context access from MainActor
+  mainactor_context_access:
+    name: "MainActor Context Access"
+    regex: "@MainActor.*context\\s*\\."
+    message: "Avoid accessing context directly from @MainActor - use background context"
+    severity: warning
 
-  # (Removed) published_mainactor rule was producing false positives across files.
+  # Require [weak self] in async closures
+  weak_self_async:
+    name: "Weak Self in Async"
+    regex: "Task\\s*\\{(?!.*\\[weak self\\])"
+    message: "Use [weak self] in Task closures to prevent retain cycles"
+    severity: warning
 
-# MARK: - Module Scope Configuration
-# Configure SwiftLint to better handle module dependencies and scope issues
+  # Avoid force unwrapping in production code
+  production_force_unwrap:
+    name: "Production Force Unwrap"
+    regex: "(?<!Test)(?<!Mock)\\.swift:.*!"
+    message: "Avoid force unwrapping in production code"
+    severity: warning
 
-# Disable rules that cause "cannot find in scope" errors
-disabled_rules:
-  - unused_declaration   # Disable to avoid scope false positives
-  - unused_import        # Disable to avoid scope false positives
-  - explicit_self        # Disable to avoid scope-related false positives
-  - lower_acl_than_parent # Disable to avoid scope-related false positives
-  - extension_access_modifier # Disable to avoid scope-related false positives
-  - override_in_extension # Disable to avoid scope-related false positives
-  - prohibited_super_call # Disable to avoid scope-related false positives
-  - overridden_super_call # Disable to avoid scope-related false positives
+  # Require error handling documentation
+  error_documentation:
+    name: "Error Documentation"
+    regex: "throws\\s+->(?!.*///)(?!.*///\\s*-\\s*Throws)"
+    message: "Document what errors a throwing function can throw"
+    severity: warning
 
-# MARK: - Excluded Paths
-excluded:
-  - CheerCenterTests
-  - CheerCenter/Documentation
-  - build
-  - .build
-  - DerivedData
-  - .git
-  - .swiftpm
-  - Pods
-  - Carthage
-  - .bundle
-  - vendor
-  - .github
-
-# MARK: - File-Specific Exclusions
-# Exclude files with known scope issues from problematic rules
-# Note: SwiftLint doesn't support file-specific rule exclusions directly
-# Instead, we'll use a more targeted approach with disabled rules
-
-# MARK: - Included Paths
-included:
-  - CheerCenter
-  - CheerCenterTests
-
-# MARK: - Reporter
-reporter: "xcode"
+# Analyzer rules (requires compilation)
+analyzer_rules:
+  - unused_declaration
+  - unused_import

@@ -5,7 +5,7 @@ import CoreData
 /// Comprehensive tests for all service protocol conformance and functionality
 final class ServiceProtocolConformanceTests: XCTestCase {
     var context: NSManagedObjectContext!
-    var teamService: UnifiedTeamService!
+    var teamService: TeamService!
     var skillService: SkillService!
     var practiceSessionService: PracticeSessionService!
     var analyticsService: AnalyticsService!
@@ -27,7 +27,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         try? SharedTestCoreDataStack.shared.clearAllData()
         
         // Initialize all services
-        teamService = UnifiedTeamService(context: context)
+        teamService = TeamService(context: context)
         skillService = SkillService(context: context)
         practiceSessionService = PracticeSessionService(context: context)
         analyticsService = AnalyticsService(context: context)

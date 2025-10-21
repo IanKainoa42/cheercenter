@@ -16,7 +16,7 @@ struct MistakeTypeSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
             
-            Picker<Text, PerformanceStatus?, Text>("Mistake Type", selection: $selectedMistakeType) {
+            Picker("Mistake Type", selection: $selectedMistakeType) {
                 Text("Choose mistake type...").tag(nil as PerformanceStatus?)
                 ForEach(mistakeTypes, id: \.self) { mistakeType in
                     HStack {
@@ -37,14 +37,17 @@ struct MistakeTypeSelector: View {
 // MARK: - Skill Selector
 
 struct SkillSelector: View {
-    let allSkills: [Skill]
+    let allSkills: [NSManagedObject]
     @Binding var selectedMistakeType: PerformanceStatus?
-    @Binding var selectedSkill: Skill?
+    @Binding var selectedSkill: NSManagedObject?
 
-    private var filteredSkills: [Skill] {
+    private var filteredSkills: [NSManagedObject] {
         guard let mistakeType = selectedMistakeType else { return [] }
         if mistakeType == .athleteFall || mistakeType == .majorAthleteFall {
-            return allSkills.filter { SkillType.type(for: $0) == .tumbling }
+            return allSkills.filter { skill in
+                let skillType = SkillType.type(for: skill)
+                return skillType == .tumbling
+            }
         }
         return allSkills
     }
@@ -55,10 +58,11 @@ struct SkillSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
             
-            Picker<Text, Skill?, Text>("Select Skill", selection: $selectedSkill) {
-                Text("Choose a skill...").tag(nil as Skill?)
+            Picker("Select Skill", selection: $selectedSkill) {
+                Text("Choose a skill...").tag(nil as NSManagedObject?)
                 ForEach(filteredSkills, id: \.objectID) { skill in
-                    Text(skill.name ?? "Unknown Skill").tag(skill as Skill?)
+                    let skillName = skill.value(forKey: "name") as? String ?? "Unknown Skill"
+                    Text(skillName).tag(skill as NSManagedObject?)
                 }
             }
             .pickerStyle(MenuPickerStyle())
@@ -69,30 +73,7 @@ struct SkillSelector: View {
 
 // MARK: - Local Helpers
 
-enum SkillType {
-    case tumbling, stunting, jumping, dancing, other
-    
-    static func type(for skill: Skill) -> SkillType {
-        let sectionName = skill.sectionName?.lowercased() ?? ""
-        let skillName = skill.name?.lowercased() ?? ""
-        
-        if sectionName.contains("tumbling") || sectionName.contains("tumble") ||
-           skillName.contains("tumbling") || skillName.contains("tumble") ||
-           skillName.contains("roundoff") || skillName.contains("handspring") ||
-           skillName.contains("tuck") || skillName.contains("walkover") ||
-           skillName.contains("cartwheel") || skillName.contains("aerial") ||
-           skillName.contains("standing") || skillName.contains("running") {
-            return .tumbling
-        } else if sectionName.contains("stunt") || sectionName.contains("pyramid") {
-            return .stunting
-        } else if sectionName.contains("jump") || sectionName.contains("leap") {
-            return .jumping
-        } else if sectionName.contains("dance") || sectionName.contains("motion") {
-            return .dancing
-        } else {
-            return .other
-        }
-    }
-}
+// SkillType enum is now defined in the main AddPracticeSessionView.swift file
+// to avoid duplication and compilation conflicts.
 
 // Preview removed due to iOS version compatibility

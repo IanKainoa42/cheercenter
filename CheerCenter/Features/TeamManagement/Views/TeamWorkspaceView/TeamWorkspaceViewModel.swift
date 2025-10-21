@@ -12,7 +12,7 @@ final class TeamWorkspaceViewModel: ObservableObject {
     private let stuntGroupViewModel: StuntGroupViewModel
     private let onSwitchTeam: () -> Void
     
-    lazy var teamDataService = UnifiedTeamService()  // Lazy to avoid triggering PersistenceController during tests
+    lazy var teamDataService = TeamService()  // Lazy to avoid triggering PersistenceController during tests
 
     init(
         athleteViewModel: AthleteViewModel,
@@ -25,7 +25,7 @@ final class TeamWorkspaceViewModel: ObservableObject {
     }
     
     var isLoading: Bool {
-        false // UnifiedTeamService is synchronous, no loading state
+        false // TeamService is synchronous, no loading state
     }
     
     var loadingMessage: String? {

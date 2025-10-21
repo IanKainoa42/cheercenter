@@ -9,9 +9,9 @@ import CoreData
 import Foundation
 import SwiftUI
 
-/// Unified team service that combines CRUD operations and data loading
-/// Replaces the separate TeamService and TeamDataService with a single, simplified service
-final class UnifiedTeamService: TeamServiceProtocol, ObservableObject {
+/// Team service that combines CRUD operations and data loading
+/// Provides comprehensive team management with integrated data loading and caching
+final class TeamService: TeamServiceProtocol, ObservableObject {
     // MARK: - Published Properties
     
     @Published private(set) var athleteCount: Int = 0
@@ -38,7 +38,7 @@ final class UnifiedTeamService: TeamServiceProtocol, ObservableObject {
     convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
-            fatalError("UnifiedTeamService convenience initializer should not be used during tests. Use init(context:cacheValidityDuration:) instead.")
+            fatalError("TeamService convenience initializer should not be used during tests. Use init(context:cacheValidityDuration:) instead.")
         }
         self.init(context: PersistenceController.shared.container.viewContext, cacheValidityDuration: cacheValidityDuration)
     }

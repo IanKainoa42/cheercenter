@@ -7,8 +7,9 @@ import Foundation
 struct UnifiedStuntPositionView: View {
     let skill: NSManagedObject? // Skill?
     let attemptNumber: Int?
-    let athletes: [NSManagedObject] // [Athlete]
-    let onSave: (Any) -> Void // StuntGroupAssignment
+    let athletes: [Athlete]
+    let initialAssignment: StuntGroupAssignment?
+    let onSave: (StuntGroupAssignment) -> Void
     let onCancel: () -> Void
     
     @State private var selectedFlyerId: NSManagedObjectID?
@@ -16,21 +17,33 @@ struct UnifiedStuntPositionView: View {
     @State private var selectedMainBaseId: NSManagedObjectID?
     @State private var selectedSideBaseId: NSManagedObjectID?
     @State private var selectedFrontSpotId: NSManagedObjectID?
-    @State private var groupName: String = "Select a Flyer"
+    @State private var groupName: String = ""
     @State private var isAssigning = false
+    @State private var errorMessage: String?
     
     init(
         skill: NSManagedObject? = nil,
         attemptNumber: Int? = nil,
-        athletes: [NSManagedObject],
-        onSave: @escaping (Any) -> Void,
+        athletes: [Athlete],
+        initialAssignment: StuntGroupAssignment? = nil,
+        onSave: @escaping (StuntGroupAssignment) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.skill = skill
         self.attemptNumber = attemptNumber
         self.athletes = athletes
+        self.initialAssignment = initialAssignment
         self.onSave = onSave
         self.onCancel = onCancel
+        
+        self._selectedFlyerId = State(initialValue: initialAssignment?.flyer?.objectID)
+        self._selectedSpotterId = State(initialValue: initialAssignment?.spotter?.objectID)
+        self._selectedMainBaseId = State(initialValue: initialAssignment?.mainBase?.objectID)
+        self._selectedSideBaseId = State(initialValue: initialAssignment?.sideBase?.objectID)
+        self._selectedFrontSpotId = State(initialValue: initialAssignment?.frontSpot?.objectID)
+        let defaultName = initialAssignment?.groupName ??
+            (skill?.value(forKey: "name") as? String ?? "")
+        self._groupName = State(initialValue: defaultName)
     }
     
     var body: some View {
@@ -94,6 +107,13 @@ struct UnifiedStuntPositionView: View {
                     if hasAnyAssignments {
                         assignmentSummaryView
                     }
+                    
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(.footnote)
+                            .foregroundColor(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .padding()
             }
@@ -110,7 +130,7 @@ struct UnifiedStuntPositionView: View {
                     assignPositions()
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!hasAnyAssignments)
+                .disabled(!canAssign || isAssigning)
             }
             .padding()
         }
@@ -142,6 +162,32 @@ struct UnifiedStuntPositionView: View {
         selectedMainBaseId != nil ||
         selectedSideBaseId != nil ||
         selectedFrontSpotId != nil
+    }
+    
+    private var canAssign: Bool {
+        let assignment = stringAssignment
+        return ValidationUtils.validateStuntGroupForm(
+            selectedFlyerId: assignment.selectedFlyerId,
+            selectedSpotterId: assignment.selectedSpotterId,
+            selectedMainBaseId: assignment.selectedMainBaseId,
+            selectedSideBaseId: assignment.selectedSideBaseId,
+            selectedFrontSpotId: assignment.selectedFrontSpotId
+        )
+    }
+    
+    private var stringAssignment: StuntGroupStringAssignment {
+        StuntGroupStringAssignment(
+            selectedFlyerId: selectedFlyerId?.uriRepresentation().absoluteString,
+            selectedSpotterId: selectedSpotterId?.uriRepresentation().absoluteString,
+            selectedMainBaseId: selectedMainBaseId?.uriRepresentation().absoluteString,
+            selectedSideBaseId: selectedSideBaseId?.uriRepresentation().absoluteString,
+            selectedFrontSpotId: selectedFrontSpotId?.uriRepresentation().absoluteString
+        )
+    }
+    
+    private var normalizedGroupName: String? {
+        let trimmed = groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
     
     // MARK: - Helper Views
@@ -211,13 +257,12 @@ struct UnifiedStuntPositionView: View {
         .cornerRadius(12)
     }
     
-    private func positionSummaryRow(position: String, athlete: NSManagedObject, color: Color) -> some View {
+    private func positionSummaryRow(position: String, athlete: Athlete, color: Color) -> some View {
         HStack {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
-            let athleteName = athlete.value(forKey: "name") as? String ?? "Unknown Athlete"
-            Text("\(position): \(athleteName)")
+            Text("\(position): \(athlete.name ?? "Unknown Athlete")")
                 .font(.body)
             Spacer()
         }
@@ -241,7 +286,7 @@ struct UnifiedStuntPositionView: View {
                 }
                 
                 ForEach(athletes, id: \.objectID) { athlete in
-                    let athleteName = athlete.value(forKey: "name") as? String ?? "Unknown Athlete"
+                    let athleteName = athlete.name ?? "Unknown Athlete"
                     Button(athleteName) {
                         selectedId.wrappedValue = athlete.objectID
                     }
@@ -251,8 +296,7 @@ struct UnifiedStuntPositionView: View {
                 HStack {
                     if let selectedId = selectedId.wrappedValue,
                        let selectedAthlete = athlete(for: selectedId) {
-                        let athleteName = selectedAthlete.value(forKey: "name") as? String ?? "Unknown Athlete"
-                        Text(athleteName)
+                        Text(selectedAthlete.name ?? "Unknown Athlete")
                             .foregroundColor(.primary)
                     } else {
                         Text("Select \(title)")
@@ -272,7 +316,7 @@ struct UnifiedStuntPositionView: View {
     
     // MARK: - Helper Functions
     
-    private func athlete(for id: NSManagedObjectID?) -> NSManagedObject? {
+    private func athlete(for id: NSManagedObjectID?) -> Athlete? {
         guard let id = id else { return nil }
         return athletes.first { $0.objectID == id }
     }
@@ -293,36 +337,50 @@ struct UnifiedStuntPositionView: View {
         selectedMainBaseId = nil
         selectedSideBaseId = nil
         selectedFrontSpotId = nil
-        groupName = "Select a Flyer"
+        groupName = initialAssignment?.groupName ??
+            (skill?.value(forKey: "name") as? String ?? "")
+        errorMessage = nil
     }
     
     private func loadExistingAssignments() {
-        // Load existing assignments based on skill and attempt number
-        // This would be implemented based on the specific use case
+        // Existing assignments can be injected via initialAssignment during initialization
     }
     
     private func assignPositions() {
-        guard hasAnyAssignments else { return }
+        guard let assignment = buildAssignment() else { return }
         
         isAssigning = true
-        
-        let sanitizedGroupName = groupName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedGroupName = sanitizedGroupName.isEmpty || sanitizedGroupName == "Select a Flyer"
-            ? nil
-            : sanitizedGroupName
-        
-        // Create a simple assignment object
-        let assignment = [
-            "flyer": selectedFlyerId,
-            "spotter": selectedSpotterId,
-            "mainBase": selectedMainBaseId,
-            "sideBase": selectedSideBaseId,
-            "frontSpot": selectedFrontSpotId,
-            "groupName": resolvedGroupName
-        ] as [String: Any?]
-        
         onSave(assignment)
         isAssigning = false
+    }
+    
+    private func buildAssignment() -> StuntGroupAssignment? {
+        guard let flyer = athlete(for: selectedFlyerId) else {
+            errorMessage = NSLocalizedString("Select a flyer before assigning.", comment: "Missing flyer validation")
+            return nil
+        }
+        
+        if ValidationUtils.hasDuplicateAssignments(stringAssignment) {
+            errorMessage = NSLocalizedString("Each athlete can only hold one position.", comment: "Duplicate assignment validation")
+            return nil
+        }
+        
+        let assignment = StuntGroupAssignment(
+            flyer: flyer,
+            spotter: athlete(for: selectedSpotterId),
+            mainBase: athlete(for: selectedMainBaseId),
+            sideBase: athlete(for: selectedSideBaseId),
+            frontSpot: athlete(for: selectedFrontSpotId),
+            groupName: normalizedGroupName
+        )
+        
+        if !assignment.hasAnyAssignments {
+            errorMessage = NSLocalizedString("Assign at least one position before saving.", comment: "Empty assignment validation")
+            return nil
+        }
+        
+        errorMessage = nil
+        return assignment
     }
     
 }
@@ -336,6 +394,7 @@ struct UnifiedStuntPositionView: View {
     NavigationView {
         UnifiedStuntPositionView(
             athletes: [],
+            initialAssignment: nil,
             onSave: { _ in },
             onCancel: { }
         )
