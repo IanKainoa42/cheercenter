@@ -15,7 +15,7 @@ struct TossesAndJumpsCalculations {
         }
         
         // Check if level tosses are performed in same section
-        let tossesBySection = Dictionary(grouping: levelTosses, by: { $0.sectionName })
+        let tossesBySection = Dictionary(grouping: levelTosses) { $0.sectionName }
         
         // If all level tosses are in the same section and that section has at least 2 participants
         if tossesBySection.count == 1 {

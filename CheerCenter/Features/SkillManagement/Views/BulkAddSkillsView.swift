@@ -171,9 +171,8 @@ struct BulkAddSkillsView: View {
             selectedCategory: $selectedCategory,
             availableCategories: availableCategories,
             searchText: $searchText,
-            teamLevel: teamLevel,
-            onSearchTap: { /* Optional: provide haptic or logging */ }
-        )
+            teamLevel: teamLevel
+        )            { /* Optional: provide haptic or logging */ }
     }
 
     @ViewBuilder
@@ -253,9 +252,8 @@ struct BulkAddSkillsView: View {
                     List(skillsForSelectedTab, id: \.id) { skill in
                         SelectableSkillRow(
                             skill: skill,
-                            isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
-                            onToggle: { toggleSelection(for: skill) }
-                        )
+                            isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill))
+                        )                            { toggleSelection(for: skill) }
                         .listRowBackground(
                             selectedSkillKeys.contains(Self.skillKey(for: skill))
                             ? Color.blue.opacity(0.08)
@@ -328,22 +326,22 @@ struct BulkAddSkillsView: View {
     @ToolbarContentBuilder
     private func bulkToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button("Cancel", action: { dismiss() })
+            Button("Cancel") { dismiss() }
         }
         
         ToolbarItem(placement: .navigationBarTrailing) {
             HStack(spacing: 12) {
                 if !selectedOfficialSkills.isEmpty {
-                    Button("Clear All", action: { 
+                    Button("Clear All") {
                         selectedSkillKeys.removeAll()
-                    })
+                    }
                     .foregroundColor(.red)
                     .font(.caption)
                 }
                 
-                Button("Add Skills (\(selectedOfficialSkills.count))", action: { 
+                Button("Add Skills (\(selectedOfficialSkills.count))") {
                     showingSaveConfirmation = true
-                })
+                }
                     .disabled(selectedOfficialSkills.isEmpty)
                     .foregroundColor(selectedOfficialSkills.isEmpty ? .gray : .blue)
                     .fontWeight(selectedOfficialSkills.isEmpty ? .regular : .semibold)

@@ -18,23 +18,23 @@ public class OfficialSkillsData {
     // MARK: - Classification Constants
     
     private static let stuntKeywords: Set<String> = [
-        "stunt", "liberty", "extended", "prep", "cradle", 
-        "dismount", "toss", "throw"
+        "stunt", "liberty", "extended", "prep", "cradle",
+        "dismount", "toss", "throw",
     ]
     private static let tumblingKeywords: Set<String> = [
-        "handspring", "back", "front", "roundoff", "cartwheel", 
-        "walkover", "tuck", "layout", "full", "double", "triple"
+        "handspring", "back", "front", "roundoff", "cartwheel",
+        "walkover", "tuck", "layout", "full", "double", "triple",
     ]
     private static let jumpKeywords: Set<String> = [
-        "jump", "toe", "touch", "pike", "straddle", 
-        "herkie", "hurdler"
+        "jump", "toe", "touch", "pike", "straddle",
+        "herkie", "hurdler",
     ]
     private static let tossKeywords: Set<String> = [
         "toss", "throw", "helicopter", "rewind"
     ]
     private static let runningTumblingKeywords: Set<String> = [
-        "round off", "back handspring", "back tuck", "back layout", 
-        "running", "cartwheel", "roundoff"
+        "round off", "back handspring", "back tuck", "back layout",
+        "running", "cartwheel", "roundoff",
     ]
 
     private init() {
@@ -66,7 +66,7 @@ public class OfficialSkillsData {
     /// - Returns: Array of all official skills
     /// - Throws: Error if skills cannot be loaded
     public func getAllSkills() async throws -> [OfficialSkill] {
-        return try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { continuation in
             getAllSkills { result in
                 continuation.resume(with: result)
             }
@@ -77,7 +77,7 @@ public class OfficialSkillsData {
     /// - Returns: Array of all official skills
     /// - Warning: This method blocks the calling thread and should be used sparingly
     public func getAllSkillsSync() -> [OfficialSkill] {
-        return cacheQueue.sync {
+        cacheQueue.sync {
             if let cached = allCachedSkills {
                 return cached
             }
@@ -97,7 +97,7 @@ public class OfficialSkillsData {
     /// - Parameter level: The skill level (1-6)
     /// - Returns: Array of skills for the specified level
     public func getSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        return cacheQueue.sync {
+        cacheQueue.sync {
             if let cached = levelCache[level] {
                 return cached
             }

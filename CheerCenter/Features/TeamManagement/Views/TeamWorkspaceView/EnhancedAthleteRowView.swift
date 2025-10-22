@@ -77,7 +77,7 @@ struct EnhancedAthleteRowView: View {
                 .buttonStyle(PlainButtonStyle())
                 
                 if skillStats.hasSkills {
-                    Button(action: { 
+                    Button(action: {
                         withAnimation(.easeInOut(duration: 0.3)) {
                             isExpanded.toggle()
                         }

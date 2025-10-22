@@ -83,7 +83,7 @@ class SharedTestCoreDataStack {
     }()
     
     var managedObjectContext: NSManagedObjectContext {
-        return persistentContainer.viewContext
+        persistentContainer.viewContext
     }
     
     private init() {}
@@ -95,11 +95,9 @@ class SharedTestCoreDataStack {
             managedObjectContext.rollback()
         }
         
-        // First, nullify all relationships to prevent dangling references
-        try nullifyAllRelationships()
-        
         // Delete objects in reverse dependency order to avoid constraint violations
         // Order: SkillPerformance -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
+        // Note: We don't need to nullify relationships manually - Core Data's deletion rules will handle this automatically
         let entityNames = ["SkillPerformance", "Skill", "Section", "Routine", "Athlete", "Team", "PracticeSession", "StuntGroup", "Category"]
         
         for entityName in entityNames {
@@ -143,79 +141,14 @@ class SharedTestCoreDataStack {
         managedObjectContext.reset()
     }
     
-    /// Nullify all relationships to prevent dangling references during cleanup
-    private func nullifyAllRelationships() throws {
-        // Nullify SkillPerformance relationships first
-        let skillPerformanceRequest = NSFetchRequest<SkillPerformance>(entityName: "SkillPerformance")
-        let skillPerformances = try managedObjectContext.fetch(skillPerformanceRequest)
-        
-        for performance in skillPerformances {
-            performance.skill = nil
-            performance.athlete = nil
-            performance.session = nil
-            performance.stuntGroup = nil
-        }
-        
-        // Nullify Skill relationships
-        let skillRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        let skills = try managedObjectContext.fetch(skillRequest)
-        
-        for skill in skills {
-            skill.section = nil
-            skill.routine = nil
-            skill.category = nil
-        }
-        
-        // Nullify Section relationships
-        let sectionRequest = NSFetchRequest<Section>(entityName: "Section")
-        let sections = try managedObjectContext.fetch(sectionRequest)
-        
-        for section in sections {
-            section.routine = nil
-        }
-        
-        // Nullify Routine relationships
-        let routineRequest = NSFetchRequest<Routine>(entityName: "Routine")
-        let routines = try managedObjectContext.fetch(routineRequest)
-        
-        for routine in routines {
-            routine.team = nil
-        }
-        
-        // Nullify Athlete relationships
-        let athleteRequest = NSFetchRequest<Athlete>(entityName: "Athlete")
-        let athletes = try managedObjectContext.fetch(athleteRequest)
-        
-        for athlete in athletes {
-            athlete.team = nil
-        }
-        
-        // Nullify Team relationships
-        let teamRequest = NSFetchRequest<Team>(entityName: "Team")
-        let teams = try managedObjectContext.fetch(teamRequest)
-        
-        for team in teams {
-            team.routine = nil
-        }
-        
-        // Nullify PracticeSession relationships
-        let sessionRequest = NSFetchRequest<PracticeSession>(entityName: "PracticeSession")
-        let sessions = try managedObjectContext.fetch(sessionRequest)
-        
-        for session in sessions {
-            session.team = nil
-            session.routine = nil
-        }
-        
-        // Process pending changes to ensure nullifications are applied
-        managedObjectContext.processPendingChanges()
-    }
     
     // MARK: - Test Data Creation Helpers
     
     /// Create a test team with all required fields
     func createTestTeam(name: String = "Test Team", level: Int16 = 1) -> Team {
-        let team = NSEntityDescription.insertNewObject(forEntityName: "Team", into: managedObjectContext) as! Team
+        guard let team = NSEntityDescription.insertNewObject(forEntityName: "Team", into: managedObjectContext) as? Team else {
+            fatalError("Failed to create Team object in test setup")
+        }
         team.id = UUID()
         team.name = name
         team.level = level
@@ -230,7 +163,9 @@ class SharedTestCoreDataStack {
     
     /// Create a test routine with all required fields
     func createTestRoutine(team: Team) -> Routine {
-        let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: managedObjectContext) as! Routine
+        guard let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: managedObjectContext) as? Routine else {
+            fatalError("Failed to create Routine object in test setup")
+        }
         routine.id = UUID()
         routine.createdDate = Date()
         routine.team = team
@@ -240,7 +175,9 @@ class SharedTestCoreDataStack {
     
     /// Create a test athlete with all required fields
     func createTestAthlete(name: String = "Test Athlete", team: Team) -> Athlete {
-        let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: managedObjectContext) as! Athlete
+        guard let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: managedObjectContext) as? Athlete else {
+            fatalError("Failed to create Athlete object in test setup")
+        }
         athlete.id = UUID()
         athlete.name = name
         athlete.team = team
@@ -249,7 +186,9 @@ class SharedTestCoreDataStack {
     
     /// Create a test skill with all required fields
     func createTestSkill(name: String = "Test Skill", routine: Routine, sectionOrder: Int16 = 1) -> Skill {
-        let skill = NSEntityDescription.insertNewObject(forEntityName: "Skill", into: managedObjectContext) as! Skill
+        guard let skill = NSEntityDescription.insertNewObject(forEntityName: "Skill", into: managedObjectContext) as? Skill else {
+            fatalError("Failed to create Skill object in test setup")
+        }
         skill.id = UUID()
         skill.name = name
         skill.difficulty = "Level Appropriate"

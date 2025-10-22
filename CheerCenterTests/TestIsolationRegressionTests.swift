@@ -13,14 +13,13 @@ import CoreData
 /// Regression tests to ensure UI and Core Data isolation during test execution
 /// These tests verify that the test isolation fixes remain in place
 final class TestIsolationRegressionTests: XCTestCase {
-    
     // MARK: - Test Mode Detection
     
     func testIsRunningTestsFlagIsTrue() {
         // Given: Tests are running
         
         // Then: The flag should be true
-        XCTAssertTrue(kIsRunningTests, "kIsRunningTests should be true during test execution")
+        XCTAssertTrue(TestConfig.kIsRunningTests, "kIsRunningTests should be true during test execution")
     }
     
     func testIsRunningTestsDetectsXCTestEnvironment() {
@@ -36,14 +35,14 @@ final class TestIsolationRegressionTests: XCTestCase {
     
     func testAppDoesNotInitializeUIInTests() {
         // Given: kIsRunningTests is true
-        XCTAssertTrue(kIsRunningTests)
+        XCTAssertTrue(TestConfig.kIsRunningTests)
         
         // When: We check what the app would show
         // Note: We can't actually instantiate the app during tests without causing issues,
         // but we can verify the flag works
         
         // Then: The logic should prevent UI initialization
-        let shouldShowUI = !kIsRunningTests
+        let shouldShowUI = !TestConfig.kIsRunningTests
         XCTAssertFalse(shouldShowUI, "UI should not be shown during tests")
     }
     
@@ -52,7 +51,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         
         // When: We call logTestModeStatus
         // Then: It should not crash (simple smoke test)
-        XCTAssertNoThrow(logTestModeStatus(), "logTestModeStatus should not crash")
+        XCTAssertNoThrow(TestConfig.logTestModeStatus(), "logTestModeStatus should not crash")
     }
     
     // MARK: - FetchRequest Guard Tests
@@ -62,7 +61,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         // when views try to create FetchRequests during tests
         
         // Given: We're in test mode
-        XCTAssertTrue(kIsRunningTests)
+        XCTAssertTrue(TestConfig.kIsRunningTests)
         
         // When: A view would create a FetchRequest with a guard
         // Then: It should create a safe empty FetchRequest instead
@@ -70,7 +69,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         // Simulate what TeamSelectionView does
         let testGuardResult: FetchRequest<Team>
         
-        if kIsRunningTests {
+        if TestConfig.kIsRunningTests {
             // Safe empty request (what guards do)
             testGuardResult = FetchRequest(
                 sortDescriptors: [],
@@ -117,7 +116,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         // Simply running this test suite without crashes proves the isolation works
         
         // Given: Test is running
-        XCTAssertTrue(kIsRunningTests)
+        XCTAssertTrue(TestConfig.kIsRunningTests)
         
         // When: Test suite initializes
         // Then: No views should have been created (no crashes = success)
@@ -130,13 +129,13 @@ final class TestIsolationRegressionTests: XCTestCase {
         // This test verifies that our guard pattern prevents the "entity is nil" crash
         
         // Given: We're in test mode
-        XCTAssertTrue(kIsRunningTests)
+        XCTAssertTrue(TestConfig.kIsRunningTests)
         
         // When: Code uses the guard pattern
         // Then: It should not attempt to create FetchRequests that could crash
         
         // Simulate the guard pattern
-        let canCreateFetchRequest = !kIsRunningTests
+        let canCreateFetchRequest = !TestConfig.kIsRunningTests
         
         if canCreateFetchRequest {
             // Would create real FetchRequest (could crash if entity missing)
@@ -153,7 +152,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         // Comprehensive check that all isolation components work together
         
         // 1. Test flag is set
-        XCTAssertTrue(kIsRunningTests, "Global test flag should be set")
+        XCTAssertTrue(TestConfig.kIsRunningTests, "Global test flag should be set")
         
         // 2. Test environment is detected
         let hasTestEnvironment = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
@@ -161,7 +160,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         XCTAssertTrue(hasTestEnvironment, "Test environment should be detected")
         
         // 3. Guard pattern works
-        let shouldBypassUI = kIsRunningTests
+        let shouldBypassUI = TestConfig.kIsRunningTests
         XCTAssertTrue(shouldBypassUI, "UI bypass should be active")
         
         // 4. All checks pass
@@ -174,8 +173,8 @@ final class TestIsolationRegressionTests: XCTestCase {
         // Verify that checking kIsRunningTests is fast
         
         measure {
-            for _ in 0..<10000 {
-                let _ = kIsRunningTests
+            for _ in 0..<10_000 {
+                _ = TestConfig.kIsRunningTests
             }
         }
         
@@ -188,16 +187,16 @@ final class TestIsolationRegressionTests: XCTestCase {
         // This test documents the expected behavior and will catch regressions
         
         // Given: We're in test mode
-        XCTAssertTrue(kIsRunningTests, "Must be running in test mode")
+        XCTAssertTrue(TestConfig.kIsRunningTests, "Must be running in test mode")
         
         // When: Any code checks for UI initialization
-        let shouldInitializeUI = !kIsRunningTests
+        let shouldInitializeUI = !TestConfig.kIsRunningTests
         
         // Then: UI should NOT be initialized
         XCTAssertFalse(shouldInitializeUI, "UI initialization should be prevented")
         
         // Document expected behavior
-        if kIsRunningTests {
+        if TestConfig.kIsRunningTests {
             // Expected: Use EmptyView or skip UI initialization
             XCTAssertTrue(true, "Correct: UI initialization skipped")
         } else {
@@ -216,7 +215,7 @@ final class TestIsolationRegressionTests: XCTestCase {
              @FetchRequest private var items: FetchedResults<Item>
              
              init() {
-                 guard !kIsRunningTests else {
+                 guard !TestConfig.kIsRunningTests else {
                      self._items = FetchRequest(
                          sortDescriptors: [],
                          predicate: NSPredicate(value: false)
@@ -242,7 +241,7 @@ final class TestIsolationRegressionTests: XCTestCase {
         var guardCheckCount = 0
         
         // First guard
-        guard !kIsRunningTests else {
+        guard !TestConfig.kIsRunningTests else {
             guardCheckCount += 1
             XCTAssertEqual(guardCheckCount, 1)
             return
@@ -255,12 +254,12 @@ final class TestIsolationRegressionTests: XCTestCase {
         // Verify nested guards work correctly
         
         func outerFunction() -> Bool {
-            guard !kIsRunningTests else { return false }
+            guard !TestConfig.kIsRunningTests else { return false }
             return true
         }
         
         func innerFunction() -> Bool {
-            guard !kIsRunningTests else { return false }
+            guard !TestConfig.kIsRunningTests else { return false }
             return outerFunction()
         }
         
@@ -272,11 +271,10 @@ final class TestIsolationRegressionTests: XCTestCase {
 // MARK: - Test Utilities
 
 extension TestIsolationRegressionTests {
-    
     /// Helper to verify a view can be safely created during tests
     func assertViewCanBeCreatedSafely<T: View>(_ viewCreator: () -> T) {
         XCTAssertNoThrow({
-            let _ = viewCreator()
+            _ = viewCreator()
         }(), "View creation should not crash during tests")
     }
 }

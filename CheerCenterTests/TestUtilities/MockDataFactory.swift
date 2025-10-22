@@ -54,7 +54,7 @@ class MockDataFactory {
     }
     
     func createAthletes(count: Int, team: Team? = nil) -> [Athlete] {
-        return (1...count).map { index in
+        (1...count).map { index in
             createAthlete(name: "Athlete \(index)", team: team)
         }
     }
@@ -131,7 +131,7 @@ class MockDataFactory {
     }
     
     func createSkills(count: Int, routine: Routine? = nil) -> [Skill] {
-        return (1...count).map { index in
+        (1...count).map { index in
             createSkill(name: "Skill \(index)", routine: routine)
         }
     }
@@ -395,7 +395,7 @@ extension MockDataFactory {
         // Order: SkillPerformance -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
         let entityNames = [
             "SkillPerformance", "Skill", "Section", "Routine", "Athlete",
-            "Team", "PracticeSession", "StuntGroup", "Category"
+            "Team", "PracticeSession", "StuntGroup", "Category",
         ]
         
         for entityName in entityNames {

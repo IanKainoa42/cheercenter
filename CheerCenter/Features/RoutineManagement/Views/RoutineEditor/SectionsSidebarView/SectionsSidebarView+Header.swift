@@ -34,7 +34,7 @@ struct SectionsSidebarHeader: View {
 
 struct SectionsSidebarHeader_Previews: PreviewProvider {
     static var previews: some View {
-        SectionsSidebarHeader(onAdd: {})
+        SectionsSidebarHeader {}
             .previewLayout(.sizeThatFits)
             .padding()
     }

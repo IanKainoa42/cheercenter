@@ -119,18 +119,16 @@ extension AddAthleteView {
         AddAthleteView(
             team: team,
             existingAthlete: nil as Athlete?,
-            onSave: onSave,
-            onCancel: {}
-        )
+            onSave: onSave
+        )            {}
     }
     
     static func editAthlete(team: Team, athlete: Athlete, onSave: @escaping () -> Void = {}) -> AddAthleteView {
         AddAthleteView(
             team: team,
             existingAthlete: athlete,
-            onSave: onSave,
-            onCancel: {}
-        )
+            onSave: onSave
+        )            {}
     }
 }
 

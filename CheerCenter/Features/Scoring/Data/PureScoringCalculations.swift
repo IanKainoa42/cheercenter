@@ -176,7 +176,7 @@ public func generateScoringGuidance(
 
 /// Extract pyramid skills from team snapshot
 public func extractPyramidSkills(teamSnapshot: TeamSnapshot, classifier: SkillClassifier) -> [String] {
-    return teamSnapshot.skills.compactMap { skill in
+    teamSnapshot.skills.compactMap { skill in
         guard classifier.isPyramidSection(skill.sectionName) else { return nil }
         return skill.name
     }

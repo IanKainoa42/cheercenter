@@ -43,8 +43,8 @@ struct CurrentSkillInfoView: View {
                 .background(Color.gray.opacity(0.15))
                 .cornerRadius(8)
             
-            if skill.isSequence, 
-               let sequenceSkills = skill.sequenceSkills, 
+            if skill.isSequence,
+               let sequenceSkills = skill.sequenceSkills,
                !sequenceSkills.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 SequenceSkillsDisplayView(skill: skill, skillViewModel: skillViewModel)
             }

@@ -65,18 +65,18 @@ final class RoutineViewModel: BaseViewModelImpl {
     
     // MARK: - Helper Methods
     
-    func getRoutineTeam(_ routine: NSManagedObject) -> NSManagedObject? { 
-        routine.value(forKey: "team") as? NSManagedObject 
+    func getRoutineTeam(_ routine: NSManagedObject) -> NSManagedObject? {
+        routine.value(forKey: "team") as? NSManagedObject
     }
     
-    func getRoutineSections(_ routine: NSManagedObject) -> [String] { 
+    func getRoutineSections(_ routine: NSManagedObject) -> [String] {
         // Section names retrieval will be implemented when needed
-        [] 
+        []
     }
     
-    func getSkills(for sectionName: String, in routine: NSManagedObject) -> [NSManagedObject] { 
+    func getSkills(for sectionName: String, in routine: NSManagedObject) -> [NSManagedObject] {
         // Skills retrieval will be implemented when needed
-        [] 
+        []
     }
     
     // MARK: - Form Management

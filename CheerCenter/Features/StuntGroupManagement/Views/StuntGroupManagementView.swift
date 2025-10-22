@@ -101,7 +101,7 @@ struct StuntGroupManagementRowView: View {
         ("spotter", "Spotter", "person.fill", Color.green),
         ("mainBase", "Main Base", "person.fill", Color.orange),
         ("sideBase", "Side Base", "person.fill", Color.purple),
-        ("frontSpot", "Front Spot", "person.fill", Color.red)
+        ("frontSpot", "Front Spot", "person.fill", Color.red),
     ]
     
     var body: some View {
@@ -138,7 +138,7 @@ struct StuntGroupManagementRowView: View {
             // Show all positions with clear visual indicators
             LazyVGrid(columns: [
                 GridItem(.flexible()),
-                GridItem(.flexible())
+                GridItem(.flexible()),
             ], spacing: 8) {
                 ForEach(positions, id: \.0) { position in
                     PositionSlotView(

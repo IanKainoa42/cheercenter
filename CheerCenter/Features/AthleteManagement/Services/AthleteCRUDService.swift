@@ -52,25 +52,21 @@ class AthleteCRUDService: ObservableObject {
             throw AthleteError.invalidName
         }
         
-        return try await performCoreDataOperationAndSave(
-            operation: { context in
+        return try await performCoreDataOperationAndSave            { context in
                 let athlete = Athlete(context: context)
                 athlete.id = UUID()
                 athlete.name = name
                 athlete.team = context.object(with: team.objectID) as? Team
                 return athlete
             }
-        )
     }
     
     func deleteAthlete(_ athlete: Athlete) async throws {
-        try await performCoreDataOperationAndSave(
-            operation: { context in
+        try await performCoreDataOperationAndSave            { context in
                 let athleteInContext = context.object(with: athlete.objectID)
                 context.delete(athleteInContext)
                 return ()
             }
-        )
     }
     
     func resetForm() {

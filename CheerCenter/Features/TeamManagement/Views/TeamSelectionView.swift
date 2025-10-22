@@ -2,7 +2,6 @@
 //  TeamSelectionView.swift
 //  CheerCenter
 //
-//  Created by Ian Richardson on 10/4/25.
 //
 
 import CoreData
@@ -12,48 +11,36 @@ import SwiftUI
 struct TeamSelectionView: View {
     let onTeamSelected: (Team) -> Void
     @StateObject private var teamDataService = TeamService()
-    @State private var showingSheet = false
-    @State private var sheetType: SheetType = .addTeam
+    @State private var activeSheet: SheetType?
     @State private var teamToDelete: Team?
     @State private var showingDeleteConfirmation = false
+    
+    @FetchRequest private var teams: FetchedResults<Team>
     
     init(onTeamSelected: @escaping (Team) -> Void) {
         self.onTeamSelected = onTeamSelected
         
         // Guard against FetchRequest initialization during tests
-        guard !TestConfig.kIsRunningTests else {
-            // Create an empty fetch request that will never execute
-            self._teams = FetchRequest(
-                sortDescriptors: [],
-                predicate: NSPredicate(value: false)
-            )
-            return
-        }
-        
-        self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
+        let request = TestConfig.kIsRunningTests ? NSPredicate(value: false) : nil
+        self._teams = FetchRequest<Team>(
+            entity: Team.entity(),
+            sortDescriptors: [NSSortDescriptor(keyPath: \Team.name, ascending: true)],
+            predicate: request
+        )
     }
     
-    private enum SheetType {
+    private enum SheetType: Identifiable {
         case addTeam
         case editTeam(Team)
-    }
-    
-    @FetchRequest private var teams: FetchedResults<Team>
-    
-    init() {
-        // Guard against FetchRequest initialization during tests
-        guard !TestConfig.kIsRunningTests else {
-            // Create an empty fetch request that will never execute
-            self._teams = FetchRequest(
-                sortDescriptors: [],
-                predicate: NSPredicate(value: false)
-            )
-            self.onTeamSelected = { (_: Team) in }
-            return
-        }
         
-        self._teams = CoreDataRequestBuilder.createTeamFetchRequest()
-        self.onTeamSelected = { (_: Team) in }
+        var id: String {
+            switch self {
+            case .addTeam:
+                return "addTeam"
+            case .editTeam(let team):
+                return "editTeam-\(team.objectID.uriRepresentation().absoluteString)"
+            }
+        }
     }
     
     var body: some View {
@@ -62,22 +49,20 @@ struct TeamSelectionView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Add Team") {
-                    sheetType = .addTeam
-                    showingSheet = true
-                }
+                Button("Add Team") { activeSheet = .addTeam }
             }
         }
-        .sheet(isPresented: $showingSheet) {
+        .sheet(item: $activeSheet) { sheetType in
             switch sheetType {
             case .addTeam:
                 AddTeamView.addTeam {
-                    showingSheet = false
+                    activeSheet = nil
                 }
             case .editTeam(let team):
                 AddTeamView.editTeam(team: team) {
-                    showingSheet = false
+                    activeSheet = nil
                 }
+                .environment(\.managedObjectContext, teamDataService.context)
             }
         }
         .confirmationDialog(
@@ -109,8 +94,7 @@ struct TeamSelectionView: View {
                 message: "Create your first cheer team to get started",
                 actionTitle: "Create First Team"
             ) {
-                sheetType = .addTeam
-                showingSheet = true
+                activeSheet = .addTeam
             }
         } else {
             List {
@@ -123,8 +107,7 @@ struct TeamSelectionView: View {
                         Button("Edit Team") {
                             // Delay the action to avoid context menu interaction warnings
                             DispatchQueue.main.async {
-                                sheetType = .editTeam(team)
-                                showingSheet = true
+                                activeSheet = .editTeam(team)
                             }
                         }
                         Button("Delete Team", role: .destructive) {
@@ -188,6 +171,6 @@ private struct TeamSelectionRowView: View {
 }
 
 #Preview {
-    TeamSelectionView()
+    TeamSelectionView(onTeamSelected: { _ in print("Team selected in preview") })
         .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }

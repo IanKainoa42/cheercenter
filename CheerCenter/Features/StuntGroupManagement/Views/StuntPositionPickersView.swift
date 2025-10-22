@@ -11,14 +11,8 @@ import SwiftUI
 /// Displays interactive pickers that assign athletes to stunt group positions.
 struct StuntPositionPickersView: View {
     let athletes: [Athlete]
-    @Binding var selectedFlyerId: NSManagedObjectID?
-    @Binding var selectedSpotterId: NSManagedObjectID?
-    @Binding var selectedMainBaseId: NSManagedObjectID?
-    @Binding var selectedSideBaseId: NSManagedObjectID?
-    @Binding var selectedFrontSpotId: NSManagedObjectID?
-    @Binding var groupName: String
+    @Binding var assignmentState: StuntGroupState
     let safeAthlete: (NSManagedObjectID?) -> Athlete?
-    let isAthleteSelectedInOtherPosition: (NSManagedObjectID?, StuntRole) -> Bool
     
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -37,7 +31,7 @@ struct StuntPositionPickersView: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.gray.opacity(0.1))
         )
-        .onChange(of: selectedFlyerId) { updateGroupName(with: $0) }
+        .onChange(of: assignmentState.flyerId) { updateGroupName(with: $0) }
     }
     
     private var groupNameSection: some View {
@@ -46,7 +40,7 @@ struct StuntPositionPickersView: View {
                 .font(.headline)
             TextField(
                 NSLocalizedString("Enter group name", comment: "Placeholder for stunt group name"),
-                text: $groupName
+                text: $assignmentState.groupName
             )
             .textFieldStyle(.roundedBorder)
             .autocorrectionDisabled()
@@ -56,70 +50,8 @@ struct StuntPositionPickersView: View {
     private func positionPicker(for config: PositionConfig) -> some View {
         let binding = binding(for: config)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(config.color)
-                    .frame(width: 12, height: 12)
-                Text(config.title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                if config.isRequired {
-                    Text(NSLocalizedString("Required", comment: "Required position badge"))
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule()
-                                .fill(Color.accentColor.opacity(0.15))
-                        )
-                }
-                Spacer()
-            }
-            
-            Menu {
-                Button(role: .destructive) {
-                    binding.wrappedValue = nil
-                } label: {
-                    Label(
-                        NSLocalizedString("Clear Selection", comment: "Menu action to clear selected athlete"),
-                        systemImage: "xmark.circle"
-                    )
-                }
-                
-                if !athletes.isEmpty {
-                    Divider()
-                }
-                
-                ForEach(athletes, id: \.objectID) { athlete in
-                    if let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete) {
-                        let name = displayName(for: athlete)
-                        Button {
-                            binding.wrappedValue = athleteId
-                        } label: {
-                            Label(name, systemImage: "person.fill")
-                        }
-                        .disabled(
-                            isAthleteSelectedInOtherPosition(athleteId, config.role)
-                        )
-                    }
-                }
-            } label: {
-                HStack {
-                    Text(selectionLabel(for: config))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .foregroundColor(.secondary)
-                        .font(.caption)
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .fill(Color.secondary.opacity(0.1))
-                )
-            }
+            positionHeader(for: config)
+            positionMenu(for: config, binding: binding)
         }
     }
     
@@ -144,22 +76,24 @@ struct StuntPositionPickersView: View {
     
     private func updateGroupName(with flyerId: NSManagedObjectID?) {
         guard let flyer = safeAthlete(flyerId) else {
-            groupName = StuntGroupState.defaultGroupName
+            assignmentState.groupName = StuntGroupState.defaultGroupName
             return
         }
         
-        let name = flyer.name?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
-        groupName = (name?.isEmpty ?? true)
-            ? StuntGroupState.defaultGroupName
-            : name!
+        if let trimmedName = flyer.name?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines),
+           !trimmedName.isEmpty {
+            assignmentState.groupName = trimmedName
+        } else {
+            assignmentState.groupName = StuntGroupState.defaultGroupName
+        }
     }
     
     private func selectionLabel(for config: PositionConfig) -> String {
-        if let athlete = safeAthlete(selectedId(for: config)) {
-            return displayName(for: athlete)
-        } else {
-            return NSLocalizedString("Select \(config.title)", comment: "Prompt to select athlete for stunt role")
+        guard let athlete = safeAthlete(selectedId(for: config)) else {
+            let format = NSLocalizedString("Select %@", comment: "Prompt to select athlete for specified stunt role")
+            return String(format: format, config.title)
         }
+        return displayName(for: athlete)
     }
     
     private func displayName(for athlete: Athlete) -> String {
@@ -169,20 +103,89 @@ struct StuntPositionPickersView: View {
     private func binding(for config: PositionConfig) -> Binding<NSManagedObjectID?> {
         switch config {
         case .flyer:
-            return $selectedFlyerId
+            return $assignmentState.flyerId
         case .spotter:
-            return $selectedSpotterId
+            return $assignmentState.spotterId
         case .mainBase:
-            return $selectedMainBaseId
+            return $assignmentState.mainBaseId
         case .sideBase:
-            return $selectedSideBaseId
+            return $assignmentState.sideBaseId
         case .frontSpot:
-            return $selectedFrontSpotId
+            return $assignmentState.frontSpotId
         }
     }
     
     private func selectedId(for config: PositionConfig) -> NSManagedObjectID? {
         binding(for: config).wrappedValue
+    }
+    
+    private func positionHeader(for config: PositionConfig) -> some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(config.color)
+                .frame(width: 12, height: 12)
+            Text(config.title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+            if config.isRequired {
+                Text(NSLocalizedString("Required", comment: "Required position badge"))
+                    .font(.caption)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule()
+                            .fill(Color.accentColor.opacity(0.15))
+                    )
+            }
+            Spacer()
+        }
+    }
+    
+    private func positionMenu(for config: PositionConfig, binding: Binding<NSManagedObjectID?>) -> some View {
+        Menu {
+            Button(role: .destructive) {
+                binding.wrappedValue = nil
+            } label: {
+                Label(
+                    NSLocalizedString("Clear Selection", comment: "Menu action to clear selected athlete"),
+                    systemImage: "xmark.circle"
+                )
+            }
+            
+            if !athletes.isEmpty {
+                Divider()
+            }
+            
+            ForEach(athletes, id: \.objectID) { athlete in
+                if let athleteId = CoreDataSafetyUtils.safeGetObjectID(athlete) {
+                    let name = displayName(for: athlete)
+                    Button {
+                        binding.wrappedValue = athleteId
+                    } label: {
+                        Label(name, systemImage: "person.fill")
+                    }
+                    .disabled(
+                        assignmentState.isAthleteSelectedInOtherPosition(athleteId, excluding: config.role)
+                    )
+                }
+            }
+        } label: {
+            HStack {
+                Text(selectionLabel(for: config))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .foregroundColor(.secondary)
+                    .font(.caption)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                    .fill(Color.secondary.opacity(0.1))
+            )
+        }
     }
 }
 

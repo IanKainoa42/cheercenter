@@ -109,8 +109,8 @@ struct EnhancedSkillRowView: View {
         HStack(spacing: 8) {
             if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
                 Button(
-                    action: onAssignAthletes,
-                    label: {
+                    action: onAssignAthletes
+                )                    {
                         HStack(spacing: 4) {
                             Image(systemName: "person.3.fill")
                                 .font(.caption)
@@ -119,18 +119,16 @@ struct EnhancedSkillRowView: View {
                                 .fontWeight(.medium)
                         }
                     }
-                )
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .foregroundColor(.blue)
             }
             Button(
-                action: onEdit,
-                label: {
+                action: onEdit
+            )                {
                     Image(systemName: "pencil")
                         .font(.caption)
                 }
-            )
             .buttonStyle(.bordered)
             .controlSize(.small)
         }

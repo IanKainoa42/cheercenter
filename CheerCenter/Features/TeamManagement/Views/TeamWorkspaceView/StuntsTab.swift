@@ -47,7 +47,7 @@ struct StuntsTab: View {
             self._routineSkills = FetchRequest<Skill>(
                 sortDescriptors: [
                     NSSortDescriptor(key: "sectionOrder", ascending: true),
-                    NSSortDescriptor(key: "name", ascending: true)
+                    NSSortDescriptor(key: "name", ascending: true),
                 ],
                 predicate: NSPredicate(format: "routine == %@", routine)
             )
@@ -327,7 +327,6 @@ struct StuntsTab: View {
                normalizedName.contains("rewind") ||
                normalizedName.contains("full up")
     }
-    
 }
 
 // MARK: - Supporting Types
@@ -617,7 +616,7 @@ struct StuntSkillCard: View {
     let team = Team(context: context)
     team.name = "Sample Team"
     
-    return StuntsTab(team: team, routine: nil, onSwitchTeam: {})
+    return StuntsTab(team: team, routine: nil) {}
         .environment(\.managedObjectContext, context)
         .environmentObject(StuntGroupViewModel())
         .environmentObject(SkillViewModel())

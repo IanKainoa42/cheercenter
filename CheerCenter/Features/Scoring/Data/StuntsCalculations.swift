@@ -38,7 +38,7 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     }
     
     // Group by skill ID and take best tier for each
-    let skillsByType = Dictionary(grouping: validSkills, by: { $0.skillId })
+    let skillsByType = Dictionary(grouping: validSkills) { $0.skillId }
     let bestSkills = skillsByType.compactMapValues { group -> StuntSkill? in
         // Prioritize Elite over Advanced
         group.first { $0.tier == .elite } ?? group.first { $0.tier == .advanced }

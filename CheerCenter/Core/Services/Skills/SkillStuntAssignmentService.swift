@@ -4,7 +4,6 @@ import Foundation
 /// Service focused on stunt group assignment and management
 /// Handles automatic stunt group assignment logic for stunt/toss skills
 class SkillStuntAssignmentService: BaseCoreDataService {
-
     // MARK: - Initialization
 
     override init(context: NSManagedObjectContext) {

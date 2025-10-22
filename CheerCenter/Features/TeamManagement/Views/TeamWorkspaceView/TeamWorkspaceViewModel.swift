@@ -5,11 +5,12 @@ import SwiftUI
 @MainActor
 final class TeamWorkspaceViewModel: ObservableObject {
     @Published var selectedTab: TeamTab = .overview
-    @Published var loadedTabs: Set<TeamTab> = [.overview]
     @Published var isInitialLoad = true
     
-    private let athleteViewModel: AthleteViewModel
-    private let stuntGroupViewModel: StuntGroupViewModel
+    let athleteViewModel: AthleteViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
+    let skillViewModel: SkillViewModel
+    let routineViewModel: RoutineViewModel
     private let onSwitchTeam: () -> Void
     
     lazy var teamDataService = TeamService()  // Lazy to avoid triggering PersistenceController during tests
@@ -17,10 +18,14 @@ final class TeamWorkspaceViewModel: ObservableObject {
     init(
         athleteViewModel: AthleteViewModel,
         stuntGroupViewModel: StuntGroupViewModel,
+        skillViewModel: SkillViewModel,
+        routineViewModel: RoutineViewModel,
         onSwitchTeam: @escaping () -> Void
     ) {
         self.athleteViewModel = athleteViewModel
         self.stuntGroupViewModel = stuntGroupViewModel
+        self.skillViewModel = skillViewModel
+        self.routineViewModel = routineViewModel
         self.onSwitchTeam = onSwitchTeam
     }
     
@@ -50,15 +55,9 @@ final class TeamWorkspaceViewModel: ObservableObject {
         teamDataService.refreshIfStale()
     }
     
-    func onTabSelected(_ tab: TeamTab) {
-        selectedTab = tab
-        loadedTabs.insert(tab)
-    }
-    
     func onViewAppear(team: Team) {
         selectedTab = .overview
-        loadedTabs = [.overview]
-        
+
         // Always ensure shared view models are scoped to the current team
         athleteViewModel.setTeam(team)
         stuntGroupViewModel.setTeam(team)

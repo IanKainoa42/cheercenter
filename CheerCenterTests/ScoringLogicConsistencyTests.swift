@@ -10,7 +10,6 @@ import XCTest
 
 /// Tests to ensure scoring logic is consistent and consolidated
 final class ScoringLogicConsistencyTests: XCTestCase {
-    
     func testScoringFunctionsExist() {
         // Test that all scoring functions are available from PureScoringCalculations
         // This ensures we've successfully consolidated the scoring logic
@@ -92,4 +91,3 @@ final class ScoringLogicConsistencyTests: XCTestCase {
         XCTAssertEqual(categoryScore.percentage, 62.5)
     }
 }
-

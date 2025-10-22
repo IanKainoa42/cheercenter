@@ -50,7 +50,7 @@ final class SkillService: SkillServiceProtocol {
         
         request.sortDescriptors = [
             NSSortDescriptor(keyPath: \Skill.sectionName, ascending: true),
-            NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true)
+            NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
         ]
         
         return try context.fetch(request)

@@ -38,7 +38,7 @@ struct AddPracticeSessionViewAttendanceRow: View {
     let context = PersistenceController.preview.container.viewContext
     let athlete = Athlete(context: context)
     athlete.name = "Alex Morgan"
-    return AddPracticeSessionViewAttendanceRow(athlete: athlete, status: .present, onStatusChange: { _ in })
+    return AddPracticeSessionViewAttendanceRow(athlete: athlete, status: .present) { _ in }
         .environment(\.managedObjectContext, context)
         .padding()
 }

@@ -12,7 +12,8 @@ struct SkillsListPanel: View {
     let onBulkAction: (BulkAction) -> Void
     
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.managedObjectContext)
+    private var viewContext
     
     @State private var showingMoveMenu = false
     @State private var targetSectionForMove: Int16?
@@ -21,6 +22,14 @@ struct SkillsListPanel: View {
     
     // Memoized section order to prevent redundant calculations
     private let sectionOrder: [Int16]
+    
+    private var navigationTitleText: String {
+        selectedSection.map { "Section \($0)" } ?? "Skills"
+    }
+    
+    private var headerTitleText: String {
+        selectedSection.map { "Section \($0)" } ?? "All Skills"
+    }
     
     init(routine: Routine, selectedSection: Int16?, skills: [Skill], selectedSkills: Binding<Set<NSManagedObjectID>>, isMultiSelectMode: Binding<Bool>, onSkillSelected: @escaping (Skill) -> Void, onBulkAction: @escaping (BulkAction) -> Void) {
         self.routine = routine
@@ -50,29 +59,32 @@ struct SkillsListPanel: View {
                 skillsListView
             }
         }
-        .navigationTitle(selectedSection != nil ? "Section \(selectedSection!)" : "Skills")
+        .navigationTitle(navigationTitleText)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Primary actions - always visible
             ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    Button("Add Skill") {
-                        showingAddSkill = true
-                    }
-                    Button("Bulk Add Skills") {
-                        showingBulkAdd = true
-                    }
-                    Divider()
-                    Button(isMultiSelectMode ? "Exit Multi-Select" : "Multi-Select") {
-                        isMultiSelectMode.toggle()
-                        if !isMultiSelectMode {
-                            selectedSkills.removeAll()
+                Menu(
+                    content: {
+                        Button("Add Skill") {
+                            showingAddSkill = true
                         }
+                        Button("Bulk Add Skills") {
+                            showingBulkAdd = true
+                        }
+                        Divider()
+                        Button(isMultiSelectMode ? "Exit Multi-Select" : "Multi-Select") {
+                            isMultiSelectMode.toggle()
+                            if !isMultiSelectMode {
+                                selectedSkills.removeAll()
+                            }
+                        }
+                    },
+                    label: {
+                        Image(systemName: "ellipsis.circle")
+                            .accessibilityLabel("Section Actions")
                     }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .accessibilityLabel("Section Actions")
-                }
+                )
             }
             
             // Selection management
@@ -85,33 +97,36 @@ struct SkillsListPanel: View {
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        Button("Assign Athletes") {
-                            onBulkAction(BulkAction.assign)
-                        }
-                        .accessibilityLabel("Assign Athletes to Selected Skills")
-                        
-                        Menu("Move to Section") {
-                            ForEach(sectionOrder, id: \.self) { sectionNumber in
-                                if sectionNumber != selectedSection {
-                                    Button("Section \(sectionNumber)") {
-                                        onBulkAction(.move(sectionNumber))
+                    Menu(
+                        content: {
+                            Button("Assign Athletes") {
+                                onBulkAction(BulkAction.assign)
+                            }
+                            .accessibilityLabel("Assign Athletes to Selected Skills")
+                            
+                            Menu("Move to Section") {
+                                ForEach(sectionOrder, id: \.self) { sectionNumber in
+                                    if sectionNumber != selectedSection {
+                                        Button("Section \(sectionNumber)") {
+                                            onBulkAction(.move(sectionNumber))
+                                        }
                                     }
                                 }
                             }
+                            .accessibilityLabel("Move Skills to Different Section")
+                            
+                            Divider()
+                            
+                            Button("Delete Skills", role: .destructive) {
+                                onBulkAction(.delete)
+                            }
+                            .accessibilityLabel("Delete Selected Skills")
+                        },
+                        label: {
+                            Text("Actions")
+                                .fontWeight(.semibold)
                         }
-                        .accessibilityLabel("Move Skills to Different Section")
-                        
-                        Divider()
-                        
-                        Button("Delete Skills", role: .destructive) {
-                            onBulkAction(.delete)
-                        }
-                        .accessibilityLabel("Delete Selected Skills")
-                    } label: {
-                        Text("Actions")
-                            .fontWeight(.semibold)
-                    }
+                    )
                 }
             }
         }
@@ -133,7 +148,7 @@ struct SkillsListPanel: View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(selectedSection != nil ? "Section \(selectedSection!)" : "All Skills")
+                    Text(headerTitleText)
                         .font(.headline)
                         .fontWeight(.semibold)
                     
@@ -145,25 +160,28 @@ struct SkillsListPanel: View {
                 Spacer()
                 
                 // Multi-select toggle
-                Button(action: {
-                    isMultiSelectMode.toggle()
-                    if !isMultiSelectMode {
-                        selectedSkills.removeAll()
+                Button(
+                    action: {
+                        isMultiSelectMode.toggle()
+                        if !isMultiSelectMode {
+                            selectedSkills.removeAll()
+                        }
+                    },
+                    label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
+                            Text(isMultiSelectMode ? "Multi-Select" : "Select")
+                        }
+                        .font(.caption)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(isMultiSelectMode ? Color.accentColor.opacity(0.1) : Color.secondary.opacity(0.1))
+                        )
+                        .foregroundColor(isMultiSelectMode ? .accentColor : .secondary)
                     }
-                }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
-                        Text(isMultiSelectMode ? "Multi-Select" : "Select")
-                    }
-                    .font(.caption)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(isMultiSelectMode ? Color.accentColor.opacity(0.1) : Color.secondary.opacity(0.1))
-                    )
-                    .foregroundColor(isMultiSelectMode ? .accentColor : .secondary)
-                }
+                )
                 .buttonStyle(.plain)
             }
             

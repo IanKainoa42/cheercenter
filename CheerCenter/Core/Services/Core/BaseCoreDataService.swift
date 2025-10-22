@@ -11,7 +11,7 @@ import Foundation
 /// Base service that provides common Core Data operations and patterns
 /// Handles CRUD operations, background processing, and error management
 /// for all Core Data entities in the application.
-/// 
+///
 /// Uses standard Core Data async/await patterns for background operations.
 class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     @Published var isLoading = false
@@ -91,33 +91,50 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
-        // Create background context from the same persistent store coordinator
-        // This ensures test contexts and production contexts work correctly
-        guard let coordinator = await getCoordinator() else {
-            throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
+        // Validate entity name first
+        guard let coordinator = await getCoordinator(),
+              coordinator.managedObjectModel.entitiesByName[entityName] != nil else {
+            throw createError(code: .entityNotFound, message: "Entity '\(entityName)' not found in model")
         }
         
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = coordinator
-        // Note: automaticallyMergesChangesFromParent is only for parent-child relationships
-        // For sibling contexts sharing a coordinator, we don't need to merge changes
-        // since we're only reading, not writing
-        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        let backgroundContext = try await createBackgroundContext()
         
-        // Note: NSPredicate and NSSortDescriptor are immutable and safe to capture
+        // Capture non-sendable references explicitly
         nonisolated(unsafe) let unsafePredicate = predicate
         nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
+        let parentContext = context
         
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
-                    let request = NSFetchRequest<T>(entityName: entityName)
+                    let request = NSFetchRequest<NSManagedObjectID>(entityName: entityName)
                     request.predicate = unsafePredicate
                     request.sortDescriptors = unsafeSortDescriptors
                     request.fetchBatchSize = Constants.fetchBatchSize
-                    request.returnsObjectsAsFaults = false
-                    let results = try backgroundContext.fetch(request)
-                    continuation.resume(returning: results)
+                    request.resultType = .managedObjectIDResultType
+                    
+                    let objectIDs = try backgroundContext.fetch(request)
+                    backgroundContext.reset()
+                    
+                    parentContext.perform {
+                        do {
+                            let objects: [T] = try objectIDs.map { objectID in
+                                guard let object = try parentContext.existingObject(with: objectID) as? T else {
+                                    throw NSError(
+                                        domain: Constants.defaultErrorDomain,
+                                        code: ErrorCode.entityNotFound.rawValue,
+                                        userInfo: [
+                                            NSLocalizedDescriptionKey: "Fetched object could not be cast to expected type \(T.self)"
+                                        ]
+                                    )
+                                }
+                                return object
+                            }
+                            continuation.resume(returning: objects)
+                        } catch {
+                            continuation.resume(throwing: error)
+                        }
+                    }
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -475,7 +492,31 @@ extension BaseCoreDataService {
                 do {
                     let teamInContext = backgroundContext.object(with: teamObjectID)
                     let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-                    request.predicate = NSPredicate(format: "team == %@", teamInContext)
+                    
+                    // Create appropriate predicate based on entity type
+                    let predicate: NSPredicate
+                    switch entityName {
+                    case "Skill":
+                        // Skills are related to teams through routines
+                        predicate = NSPredicate(format: "routine.team == %@", teamInContext)
+                    case "Section":
+                        // Sections are related to teams through routines
+                        predicate = NSPredicate(format: "routine.team == %@", teamInContext)
+                    case "SkillPerformance":
+                        // SkillPerformances are related to teams through sessions
+                        predicate = NSPredicate(format: "session.team == %@", teamInContext)
+                    case "Category":
+                        // Categories are related to teams through routines
+                        predicate = NSPredicate(format: "ANY routines.team == %@", teamInContext)
+                    case "Routine":
+                        // Routines have direct team relationship
+                        predicate = NSPredicate(format: "team == %@", teamInContext)
+                    default:
+                        // Most entities have direct team relationship
+                        predicate = NSPredicate(format: "team == %@", teamInContext)
+                    }
+                    
+                    request.predicate = predicate
                     request.includesPropertyValues = false
                     let count = try backgroundContext.count(for: request)
                     continuation.resume(returning: count)

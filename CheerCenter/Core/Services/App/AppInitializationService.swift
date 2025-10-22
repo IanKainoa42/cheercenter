@@ -155,7 +155,7 @@ final class AppInitializationService: ObservableObject {
     }
     
     /// Preloads essential data in the background
-    /// 
+    ///
     /// Note: This method intentionally does minimal work to optimize app startup time.
     /// Heavy data loading (e.g., official skills) is deferred to on-demand lazy loading
     /// when the data is actually needed. This prevents the initial loading screen

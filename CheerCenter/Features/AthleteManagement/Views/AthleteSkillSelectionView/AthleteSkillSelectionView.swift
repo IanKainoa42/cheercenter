@@ -128,11 +128,10 @@ struct AthleteSkillSelectionView: View {
                         skills: skillsForSelectedTab,
                         isLoading: viewModel.isLoadingSkills,
                         selectedSkill: $selectedSkill,
-                        routineSkills: viewModel.routineSkills,
-                        onSkillTap: { skill in
+                        routineSkills: viewModel.routineSkills
+                    )                        { skill in
                             selectedSkill = skill
                         }
-                    )
                 }
             }
             .navigationTitle("Add Skill")
@@ -155,11 +154,10 @@ struct AthleteSkillSelectionView: View {
                     
                     AthleteSkillSelectionActionBar(
                         canAssignSkill: canAssignSkill && !isAssigning,
-                        isStuntOrTossSkill: isStuntOrTossSkill,
-                        onAssign: {
+                        isStuntOrTossSkill: isStuntOrTossSkill
+                    )                        {
                             showingSaveConfirmation = true
                         }
-                    )
                 }
             }
             .onAppear {

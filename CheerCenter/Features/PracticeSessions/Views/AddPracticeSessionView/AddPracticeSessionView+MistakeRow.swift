@@ -58,7 +58,7 @@ struct AddPracticeSessionViewMistakeRow: View {
     let skill = Skill(context: context)
     skill.name = "Standing Tuck"
     let mistake = MistakeReport(skill: skill, mistakeType: .athleteFall, athlete: nil)
-    return AddPracticeSessionViewMistakeRow(mistake: mistake, onRemove: {})
+    return AddPracticeSessionViewMistakeRow(mistake: mistake) {}
         .environment(\.managedObjectContext, context)
         .padding()
 }

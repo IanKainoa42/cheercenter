@@ -213,7 +213,7 @@ struct PersistenceController {
                                     // Failed to recreate database after reset: \(newError)
                                     NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                                         "reason": "migration_recovery_failed",
-                                        "error": newError.localizedDescription
+                                        "error": newError.localizedDescription,
                                     ])
                                     self.fallbackToInMemoryStore()
                                 } else {
@@ -224,7 +224,7 @@ struct PersistenceController {
                         } else {
                             NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                                 "reason": "reset_failed",
-                                "error": "Could not reset database files for migration recovery"
+                                "error": "Could not reset database files for migration recovery",
                             ])
                             self.fallbackToInMemoryStore()
                             continuation.resume()
@@ -234,7 +234,7 @@ struct PersistenceController {
                         // Fatal Core Data error: \(error)
                         NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                             "reason": "load_failed",
-                            "error": error.localizedDescription
+                            "error": error.localizedDescription,
                         ])
                         self.fallbackToInMemoryStore()
                         continuation.resume()
@@ -257,7 +257,7 @@ struct PersistenceController {
                 // Failed to load in-memory store: \(error)
                 NotificationCenter.default.post(name: PersistenceController.storeFailureNotification, object: nil, userInfo: [
                     "reason": "in_memory_failed",
-                    "error": error.localizedDescription
+                    "error": error.localizedDescription,
                 ])
             } else {
                 // In-memory Core Data store loaded
@@ -339,7 +339,7 @@ struct PersistenceController {
                 "Dennis, Jazmyn", "Dusseault, Sophia", "Haflich, Kailee", "Hawks, Khloe", "Jackson, Miles",
                 "Johnson, Nicole", "Koehn, Jack", "Lafreniere, Hailey", "Lyson, Rylee", "Mann, Brennan",
                 "Marinics, Scout", "Melonas, Mikenna", "Noble, Eden", "Popp, Axel", "Poppert, Paisley",
-                "Scott, Ryder", "Toci, Charlotte", "Wendt, Brooklynn", "Wheelington, Sean"
+                "Scott, Ryder", "Toci, Charlotte", "Wendt, Brooklynn", "Wheelington, Sean",
             ]),
             ("Craze 25/26", [
                 "Adams, Bailey", "Banville, Angel", "Berry, Madelynn", "Bond, Nadia", "Brandt, Bella",
@@ -347,7 +347,7 @@ struct PersistenceController {
                 "Cloutier, Kim", "Dunsford, Kallie", "Kelley, Denali Skeigh", "Knopov, Abby", "Ko, Kensie",
                 "Luangvisteh, Joanna", "Lyon, Zoey", "Malaab, Lily", "Martinez, Kalea", "Martinez, Mia",
                 "Mauzy, Hadley", "Mauzy, Harper", "Micelli-Price, Savanna", "Paden, Lena", "Quirke, Caitlin",
-                "Rodriguez, Olivia", "Shubert, Josie", "Spaulding, Talia", "Stitt, Fayelle", "Vaughn, Lauren"
+                "Rodriguez, Olivia", "Shubert, Josie", "Spaulding, Talia", "Stitt, Fayelle", "Vaughn, Lauren",
             ]),
             ("Ferocity 25/26", [
                 "Alexander, Angelea", "Arredondo, Annie", "Borjeson, Arlington", "Brown, Skylar", "Clifton, Ava",
@@ -355,14 +355,14 @@ struct PersistenceController {
                 "Harvey, Savannah", "Hostetler, Raelynn", "Jackson, Neveah", "Kittle, Layla", "Kramer, Eden",
                 "Krewson, Tabitha", "McAvene, Presley", "Pollett, Kayla", "Redhead, Reona", "Roberts, Kylie",
                 "Rookus, Torrey", "Sanders, Amani", "Santana, Maya", "Sewell, Bella", "Swanson, Raelynn",
-                "Ulloa, Alaynah", "Williams, Ja'Leyah"
+                "Ulloa, Alaynah", "Williams, Ja'Leyah",
             ]),
             ("Frenzy 25/26", [
                 "Bennett, Kensie", "Burns, Lily", "Deer, Zoe", "Duke, Kennedy", "Fortuna, Melody",
                 "Gillespie, Paisley", "Hernandez, Savannah", "Hollister, Sofia", "Jones, Desirey", "Jones, Katelyn",
                 "Kidwell, Kaitlyn", "Kilgore, Vanessa", "Krushensky, Ella", "Lopez, Tessa", "McDuffee, Jillian",
                 "Poulin, Madeline", "Quiazon, London", "Renteria, Melinda", "Rivera, Yelena", "Sewell, Alyssa",
-                "Skipper, Anaaya", "Taggart, Ella", "Torres, Bibiana", "Zarate, Serenity"
+                "Skipper, Anaaya", "Taggart, Ella", "Torres, Bibiana", "Zarate, Serenity",
             ]),
             ("Gossip 25/26", [
                 "Boisvert, Alexis", "Bosch, Julia", "Burke, Joee", "Campillo, Alyx", "Carnley, Isabelle",
@@ -370,7 +370,7 @@ struct PersistenceController {
                 "Epperson, Annabelle", "Hawks, Khloe", "Herrera, Sophia", "Kent, Kaila", "Kuy, Everly",
                 "Lebeck, Ainsley", "Ligon, Mikayla", "Lovering, Jennaca", "Morrin, Lily", "Penfold, Ava",
                 "Poppert, Paisley", "Rivera, Tiana", "Rodriguez, Mia", "Shetler, Presley", "Talia, Chloe",
-                "Tamisiea, Chloe", "Thomas, Mya", "Wendt, Brooklynn", "Wilson, Lillian"
+                "Tamisiea, Chloe", "Thomas, Mya", "Wendt, Brooklynn", "Wilson, Lillian",
             ]),
             ("Havoc 25/26", [
                 "Anderson, Kamdyn", "Berry, Zoey", "Borjeson, Arlington", "Brandt, Brielle", "Carranza, Aubree",
@@ -378,19 +378,19 @@ struct PersistenceController {
                 "Grant, Riyah", "Habib, Mila", "Hubbard, Odyssey", "Kelley, Lucy", "Kozak, Quinn",
                 "Lane, Hailey", "Lavers, Aspen", "Leatherman, Harper", "Martindell, Emily", "McPherson, Nia",
                 "Moore, Kaylin", "Nystrom, Zoey", "Pascucci, Mila", "Ross-Tait, Phoenix", "Shubert, Josie",
-                "Smith, Madilyn", "Thomas, Everlee", "Thompson, Taylor", "Uribe, River", "Vargas, Laila"
+                "Smith, Madilyn", "Thomas, Everlee", "Thompson, Taylor", "Uribe, River", "Vargas, Laila",
             ]),
             ("Mutiny 25/26", [
                 "Banker, Jasmine", "Carranza, Sadie", "Cox, Paiton", "Garcin, Eloise", "Knight, Alana",
                 "Krewson, Kori", "Masters, Alana", "Reyes, Annaliz", "Scott, Kaia", "Teachout, Leila",
-                "Viramontes-Marron, Victoria", "Vo, Adalynn"
+                "Viramontes-Marron, Victoria", "Vo, Adalynn",
             ]),
             ("Rebellion 25/26", [
                 "Brown, Sekai", "Carrillo, Kataleya", "Castillejos, Valentina", "Cox, Paiton", "Escalante, Alexis \"Lexi\"",
                 "Flannery, Brynn", "Gamboa-Anzar, Valentina", "Grant, Riyah", "Hiney, Cora", "Knight, Alana",
                 "Lee, Cecilia", "Martin, Lily", "Morrow, Madison", "Pardue, Haley", "Pintor, Lailani",
                 "Pollard, Kassidy", "Roberts, Sophie", "Salmond, Alexis", "Teachout, Leila", "Uribe, River",
-                "Villa, Gabriella", "Vo, Adalynn"
+                "Villa, Gabriella", "Vo, Adalynn",
             ]),
             ("Rogue 25/26", [
                 "Andrade, Violet", "Arce, Janel", "Becker, Natalie", "Carrillo, Alina", "Dixon, Kara",
@@ -399,7 +399,7 @@ struct PersistenceController {
                 "Melonas, Mikenna", "Mills, Alexis", "Moffat, Bella", "Moore, Laney", "Popp, Axel",
                 "Poukkula, America", "Provenzano, Giada", "Provenzano, Silvana", "Rammelsberg, Hayden", "Scott, Ryder",
                 "Smith, Elliot", "Storms, Carson", "Thomas, Leana", "Torres, Layla", "Triplett, Madelyn",
-                "Wheelington, Sean", "Young, Reese"
+                "Wheelington, Sean", "Young, Reese",
             ]),
             ("Senior Smack 25/26", [
                 "Allen, Olivia", "Azhocar, Chloe", "Barker, Kylie", "Carter-Dyresen, Violet", "Cason, Karoline",
@@ -407,14 +407,14 @@ struct PersistenceController {
                 "Khouri, Mia", "Kozak, Quinn", "Lavers, Aspen", "Leach, Jordan", "Leon, Sofia",
                 "Lomas, Bailey", "Mason Schmidt, Katalina", "Pascucci, Avery", "Rodriguez, Ariel", "Rodriguez, Aubrey",
                 "Santana, Isabella", "Simmons, Savannah", "Slatinsky, Harper", "Smith, Madilyn", "Yanez, Alli",
-                "Young, Phoebe"
+                "Young, Phoebe",
             ]),
             ("Venom 25/26", [
                 "Arnaudy, Elodie", "Battenfield, Kaylee", "Brakenbury, Anika", "Clagett, Riley", "Deleon, Jaidyn",
                 "Diaz, Maya", "Grant, Tatum", "Hendry, Jarrett", "Hendry, Mackayla", "Holmes, Hailey",
                 "Jackson, Miles", "Noble, Eden", "Penfold, Ella", "Remaly, Kailani", "Samuel, Miya",
-                "Scharf, Addison", "Wheelington, Taylor"
-            ])
+                "Scharf, Addison", "Wheelington, Taylor",
+            ]),
         ]
         
             for (teamName, athleteNames) in presetTeams {

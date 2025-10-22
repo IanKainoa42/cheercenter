@@ -27,9 +27,9 @@ struct SkillInspectorPanel: View {
                     emptyStateView
                 case .edit:
                     if let skill = selectedSkill {
-                        EditSkillView(skill: skill, onDismiss: {
+                        EditSkillView(skill: skill) {
                             onDismiss()  // Use the callback to clear selection and dismiss
-                        })
+                        }
                             .environmentObject(skillViewModel)
                     } else {
                         emptyStateView

@@ -1,17 +1,10 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 struct TeamWorkspaceView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: TeamWorkspaceViewModel
-    
-    @EnvironmentObject var athleteViewModel: AthleteViewModel
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    @EnvironmentObject var routineViewModel: RoutineViewModel
-    @EnvironmentObject var practiceSessionViewModel: PracticeSessionViewModel
-    @EnvironmentObject var skillViewModel: SkillViewModel
 
     init(team: Team, viewModel: TeamWorkspaceViewModel) {
         self.team = team
@@ -39,9 +32,9 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Team Overview")
                 .accessibilityHint("View team details and summary")
 
-                LazyTab(isLoaded: viewModel.loadedTabs.contains(.athletes)) {
+                LazyTabView(selection: $viewModel.selectedTab, tag: .athletes) {
                     TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam)
-                        .environmentObject(athleteViewModel)
+                        .environmentObject(viewModel.athleteViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Athletes")
                 }
@@ -53,14 +46,14 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Team Athletes")
                 .accessibilityHint("View and manage team athletes")
 
-                LazyTab(isLoaded: viewModel.loadedTabs.contains(.stunts)) {
+                LazyTabView(selection: $viewModel.selectedTab, tag: .stunts) {
                     StuntsTab(
                         team: team,
                         routine: team.routine,
                         onSwitchTeam: handleSwitchTeam
                     )
-                    .environmentObject(stuntGroupViewModel)
-                    .environmentObject(skillViewModel)
+                    .environmentObject(viewModel.stuntGroupViewModel)
+                    .environmentObject(viewModel.skillViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Stunts")
                 }
@@ -72,14 +65,14 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Stunts & Groups")
                 .accessibilityHint("Manage stunt groups and stunt skills")
 
-                LazyTab(isLoaded: viewModel.loadedTabs.contains(.routine)) {
+                LazyTabView(selection: $viewModel.selectedTab, tag: .routine) {
                     RoutineTab(
                         team: team,
                         routine: team.routine,
                         onSwitchTeam: handleSwitchTeam
                     )
-                    .environmentObject(skillViewModel)
-                    .environmentObject(routineViewModel)
+                    .environmentObject(viewModel.skillViewModel)
+                    .environmentObject(viewModel.routineViewModel)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Routine")
                 }
@@ -91,7 +84,7 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Team Routine")
                 .accessibilityHint("View and edit team routine")
 
-                LazyTab(isLoaded: viewModel.loadedTabs.contains(.practice)) {
+                LazyTabView(selection: $viewModel.selectedTab, tag: .practice) {
                     PracticeTrackerView(team: team, onSwitchTeam: handleSwitchTeam)
                 } placeholder: {
                     TabLoadingPlaceholder(title: "Run-thrus")
@@ -121,36 +114,36 @@ struct TeamWorkspaceView: View {
         .onAppear {
             viewModel.onViewAppear(team: team)
         }
-        .onChange(of: viewModel.selectedTab) { _ in
-            viewModel.onTabSelected(viewModel.selectedTab)
-        }
     }
 }
 
 // MARK: - Preview
 
 #Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
-    
-    let appState = AppStateManager()
-    
-    return TeamWorkspaceView(
-        team: team,
-        viewModel: TeamWorkspaceViewModel(
-            athleteViewModel: appState.athleteViewModel,
-            stuntGroupViewModel: appState.stuntGroupViewModel,
-            onSwitchTeam: { appState.clearSelection() }
+    TeamWorkspaceViewPreview()
+}
+
+struct TeamWorkspaceViewPreview: View {
+    var body: some View {
+        let context = PersistenceController.preview.container.viewContext
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Sample Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let appState = AppStateManager()
+        
+        return TeamWorkspaceView(
+            team: team,
+            viewModel: TeamWorkspaceViewModel(
+                athleteViewModel: appState.athleteViewModel,
+                stuntGroupViewModel: appState.stuntGroupViewModel,
+                skillViewModel: appState.skillViewModel,
+                routineViewModel: appState.routineViewModel,
+                onSwitchTeam: { appState.clearSelection() }
+            )
         )
-    )
-        .environment(\.managedObjectContext, context)
-        .environmentObject(appState.athleteViewModel)
-        .environmentObject(appState.stuntGroupViewModel)
-        .environmentObject(appState.routineViewModel)
-        .environmentObject(appState.practiceSessionViewModel)
-        .environmentObject(appState.skillViewModel)
+            .environment(\.managedObjectContext, context)
+    }
 }

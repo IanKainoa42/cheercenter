@@ -37,7 +37,7 @@ public struct ModalFormContainer<Content: View>: View {
 
     public var body: some View {
         NavigationStack {
-            Form(content: {
+            Form {
                 if isProcessing {
                     SwiftUI.Section {
                         HStack {
@@ -60,7 +60,7 @@ public struct ModalFormContainer<Content: View>: View {
                 }
 
                 content
-            })
+            }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             #if os(iOS)

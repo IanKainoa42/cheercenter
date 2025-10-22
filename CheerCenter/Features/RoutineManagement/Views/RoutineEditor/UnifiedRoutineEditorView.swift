@@ -126,32 +126,32 @@ private extension UnifiedRoutineEditorView {
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu(
                 content: {
-                    Button("Add Skill", action: {
+                    Button("Add Skill") {
                         selectedSection = sectionOrder.first ?? 1
                         showingAddSkill = true
-                    })
-                    Button("Bulk Add Skills", action: {
+                    }
+                    Button("Bulk Add Skills") {
                         selectedSection = sectionOrder.first ?? 1
                         showingBulkAdd = true
-                    })
+                    }
                     Divider()
-                    Button("Routine Scoring", action: {
+                    Button("Routine Scoring") {
                         // Navigate to scoring view
                         if routine.team != nil {
                             showingRoutineScoring = true
                         }
-                    })
-                    Button("Manage Sections", action: {
+                    }
+                    Button("Manage Sections") {
                         showingSectionManagement = true
-                    })
+                    }
                     Divider()
-                    Button("Assign Stunt Groups", action: {
+                    Button("Assign Stunt Groups") {
                         Task { @MainActor in
                             await skillViewModel.assignStuntGroupsToRoutine(routine)
                         }
-                    })
+                    }
                 },
-                label: { 
+                label: {
                     Image(systemName: "ellipsis.circle")
                         .accessibilityLabel("Routine Actions")
                 }
@@ -161,11 +161,11 @@ private extension UnifiedRoutineEditorView {
         // Multi-select mode controls
         if isMultiSelectMode {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Cancel", action: {
+                Button("Cancel") {
                     isMultiSelectMode = false
                     selectedSkills.removeAll()
                     inspectorMode = .none
-                })
+                }
                 .accessibilityLabel("Exit Multi-Select Mode")
             }
             
@@ -181,9 +181,9 @@ private extension UnifiedRoutineEditorView {
         // Bulk actions for selected skills
         if !selectedSkills.isEmpty {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Actions (\(selectedSkills.count))", action: { 
-                    showingInspector = true 
-                })
+                Button("Actions (\(selectedSkills.count))") {
+                    showingInspector = true
+                }
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
             }
@@ -196,14 +196,13 @@ private extension UnifiedRoutineEditorView {
                 routine: routine,
                 sectionOrder: sectionOrder,
                 groupedSkills: groupedSkills,
-                selectedSection: $selectedSection,
-                onSectionSelected: { section in
+                selectedSection: $selectedSection
+            )                { section in
                     selectedSection = section
                     selectedSkill = nil
                     selectedSkills.removeAll()
                     inspectorMode = .none
                 }
-            )
             .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 300)
         } content: {
             iPadContentColumn
@@ -283,14 +282,13 @@ private extension UnifiedRoutineEditorView {
                         SectionSelectorButton(
                             sectionNumber: sectionNumber,
                             skillCount: groupedSkills[sectionNumber]?.count ?? 0,
-                            isSelected: selectedSection == sectionNumber,
-                            onTap: {
+                            isSelected: selectedSection == sectionNumber
+                        )                            {
                                 selectedSection = sectionNumber
                                 selectedSkill = nil
                                 selectedSkills.removeAll()
                                 inspectorMode = .none
                             }
-                        )
                     }
                 }
                 .padding(.horizontal)

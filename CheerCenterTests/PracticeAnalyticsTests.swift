@@ -6,7 +6,7 @@ final class PracticeAnalyticsTests: XCTestCase {
         let records = [
             SkillPerformanceRecord(skillName: "Lib", athleteName: "Taylor", status: .buildingFall, deduction: 0.75),
             SkillPerformanceRecord(skillName: "Lib", athleteName: "Harper", status: .buildingBobble, deduction: 0.25),
-            SkillPerformanceRecord(skillName: "Toss", athleteName: nil, status: .athleteFall, deduction: 0.15)
+            SkillPerformanceRecord(skillName: "Toss", athleteName: nil, status: .athleteFall, deduction: 0.15),
         ]
 
         let summaries = PracticeAnalytics.summariesBySkill(for: records)
@@ -19,7 +19,7 @@ final class PracticeAnalyticsTests: XCTestCase {
         let records = [
             SkillPerformanceRecord(skillName: "Standing Full", athleteName: "Sam", status: .buildingFall, deduction: 0.75),
             SkillPerformanceRecord(skillName: "Standing Full", athleteName: "Sam", status: .hit, deduction: 0.0),
-            SkillPerformanceRecord(skillName: "Running Full", athleteName: "Jordan", status: .athleteFall, deduction: 0.15)
+            SkillPerformanceRecord(skillName: "Running Full", athleteName: "Jordan", status: .athleteFall, deduction: 0.15),
         ]
 
         let athleteSummaries = PracticeAnalytics.summariesByAthlete(for: records)
@@ -31,7 +31,7 @@ final class PracticeAnalyticsTests: XCTestCase {
     func testTotalsComputeHitRate() {
         let records = [
             SkillPerformanceRecord(skillName: "Jump", athleteName: nil, status: .hit, deduction: 0),
-            SkillPerformanceRecord(skillName: "Jump", athleteName: nil, status: .buildingFall, deduction: 0.75)
+            SkillPerformanceRecord(skillName: "Jump", athleteName: nil, status: .buildingFall, deduction: 0.75),
         ]
 
         let totals = PracticeAnalytics.totals(for: records)

@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 // MARK: - Essential Types (minimal set to resolve compilation)
@@ -121,7 +120,7 @@ func getStuntGroupMembers(_ group: NSManagedObject) -> [NSManagedObject] {
 
 struct AddPracticeSessionView: View {
     let team: Team
-    @EnvironmentObject var viewModel: PracticeSessionViewModel
+    @ObservedObject var viewModel: PracticeTrackerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     
@@ -138,10 +137,6 @@ struct AddPracticeSessionView: View {
     // New mistake reporting system
     @State private var reportedMistakes: [MistakeReport] = []
 
-    private var saveDisabled: Bool {
-        isLoading
-    }
-    
     private var routine: NSManagedObject? {
         team.value(forKey: "routine") as? NSManagedObject
     }
@@ -192,8 +187,8 @@ struct AddPracticeSessionView: View {
                         )
                         AddPracticeSessionViewMistakeReporting(
                             allSkills: allRoutineSkills,
-                            attendanceStatuses: $attendanceStatuses,
-                            onAdd: { mistake in
+                            attendanceStatuses: $attendanceStatuses
+                        )                            { mistake in
                                 if canAddMistake(mistake) {
                                     reportedMistakes.append(mistake)
                                 } else {
@@ -201,13 +196,11 @@ struct AddPracticeSessionView: View {
                                     showingErrorAlert = true
                                 }
                             }
-                        )
                         AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: reportedMistakes,
-                            onRemove: { mistake in
+                            reportedMistakes: reportedMistakes
+                        )                            { mistake in
                                 removeMistake(mistake)
                             }
-                        )
                         
                         if showingScoringPreview {
                             AddPracticeSessionViewScoringPreview(
@@ -240,7 +233,7 @@ struct AddPracticeSessionView: View {
                     Button("Save Run-thru") {
                         saveSession()
                     }
-                    .disabled(saveDisabled)
+                    .disabled(isLoading)
                     .fontWeight(.semibold)
                 }
             }
@@ -255,6 +248,11 @@ struct AddPracticeSessionView: View {
                 }
             } message: {
                 Text(errorMessage ?? "")
+            }
+            .overlay {
+                if isLoading {
+                    LoadingOverlayView(message: "Saving Session...")
+                }
             }
         }
     }
@@ -275,7 +273,7 @@ struct AddPracticeSessionView: View {
     
     private func canAddMistake(_ newMistake: MistakeReport) -> Bool {
         // Prevent duplicate mistakes for the same skill/athlete/group combination
-        return !reportedMistakes.contains { existingMistake in
+        !reportedMistakes.contains { existingMistake in
             existingMistake.skill.objectID == newMistake.skill.objectID &&
             existingMistake.athlete?.objectID == newMistake.athlete?.objectID &&
             existingMistake.stuntGroup?.objectID == newMistake.stuntGroup?.objectID
@@ -289,14 +287,15 @@ struct AddPracticeSessionView: View {
         errorMessage = nil
         
         Task {
-            let allAttempted = buildAttemptedPerformances()
-            let merged = applyMistakes(allAttempted: allAttempted, mistakes: reportedMistakes)
-
             await viewModel.createSession(
                 for: team,
                 context: viewContext,
                 sessionDate: sessionDate,
-                skillPerformances: merged
+                runThruType: runThruType,
+                selectedSections: selectedSections,
+                attendance: attendanceStatuses,
+                mistakes: reportedMistakes,
+                allRoutineSkills: allRoutineSkills
             )
             
             await MainActor.run {
@@ -304,95 +303,6 @@ struct AddPracticeSessionView: View {
                 dismiss()
             }
         }
-    }
-    
-    // MARK: - Attempt building
-    private enum AttemptKey: Hashable {
-        case team(NSManagedObjectID)
-        case athlete(NSManagedObjectID, NSManagedObjectID) // skill, athlete
-        case group(NSManagedObjectID, NSManagedObjectID)   // skill, stuntGroup
-    }
-
-    private func isIncluded(_ skill: NSManagedObject) -> Bool {
-        switch runThruType {
-        case .fullOut:
-            return true
-        case .tumblingOnly:
-            return SkillType.type(for: skill) == .tumbling
-        case .stuntsOnly:
-            return isBuildingSkill(skill)
-        case .sectionsSelect:
-            let section = skill.value(forKey: "sectionName") as? String ?? ""
-            return selectedSections.contains(section)
-        }
-    }
-
-    private func isBuildingSkill(_ skill: NSManagedObject) -> Bool {
-        let skillType = SkillType.type(for: skill)
-        return skillType == .stunting
-    }
-
-    private func athleteIsPresent(_ athlete: NSManagedObject) -> Bool {
-        attendanceStatuses[athlete.objectID] == AttendanceStatus.present
-    }
-
-    private func groupIsAvailable(_ group: NSManagedObject) -> Bool {
-        getStuntGroupMembers(group).allSatisfy { athleteIsPresent($0) }
-    }
-
-    private func buildAttemptedPerformances() -> [AttemptKey: SkillPerformanceData] {
-        var result: [AttemptKey: SkillPerformanceData] = [:]
-        for skill in allRoutineSkills where isIncluded(skill) {
-            if isBuildingSkill(skill) {
-                if let groups = skill.value(forKey: "stuntGroups") as? NSSet, groups.count > 0 {
-                    for group in groups.compactMap({ $0 as? NSManagedObject }) where groupIsAvailable(group) {
-                        let key = AttemptKey.group(skill.objectID, group.objectID)
-                        result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: group, status: PerformanceStatus.hit, deduction: 0, notes: "")
-                    }
-                } else {
-                    // Team-level building skill
-                    let key = AttemptKey.team(skill.objectID)
-                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil, status: PerformanceStatus.hit, deduction: 0, notes: "")
-                }
-            } else {
-                if let athletes = skill.value(forKey: "athletes") as? NSSet, athletes.count > 0 {
-                    for athlete in athletes.compactMap({ $0 as? NSManagedObject }) where athleteIsPresent(athlete) {
-                        let key = AttemptKey.athlete(skill.objectID, athlete.objectID)
-                        result[key] = SkillPerformanceData(skill: skill, athlete: athlete, stuntGroup: nil, status: PerformanceStatus.hit, deduction: 0, notes: "")
-                    }
-                } else {
-                    // Team level skill
-                    let key = AttemptKey.team(skill.objectID)
-                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil, status: PerformanceStatus.hit, deduction: 0, notes: "")
-                }
-            }
-        }
-        return result
-    }
-
-    private func applyMistakes(allAttempted: [AttemptKey: SkillPerformanceData], mistakes: [MistakeReport]) -> [SkillPerformanceData] {
-        var merged = allAttempted
-
-        func key(for mistake: MistakeReport) -> AttemptKey {
-            if let group = mistake.stuntGroup {
-                return .group(mistake.skill.objectID, group.objectID)
-            }
-            if let athlete = mistake.athlete {
-                return .athlete(mistake.skill.objectID, athlete.objectID)
-            }
-            return .team(mistake.skill.objectID)
-        }
-
-        for mistake in mistakes {
-            let k = key(for: mistake)
-            let base = merged[k] ?? SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete, stuntGroup: mistake.stuntGroup, status: PerformanceStatus.hit)
-            var updated = base
-            updated.status = mistake.mistakeType
-            updated.deduction = mistake.deduction
-            merged[k] = updated
-        }
-
-        return Array(merged.values)
     }
 }
 
@@ -404,7 +314,6 @@ struct AddPracticeSessionView: View {
     team.level = 1
     team.createdDate = Date()
     
-    return AddPracticeSessionView(team: team)
-        .environmentObject(PracticeSessionViewModel())
+    return AddPracticeSessionView(team: team, viewModel: PracticeTrackerViewModel())
         .environment(\.managedObjectContext, context)
 }

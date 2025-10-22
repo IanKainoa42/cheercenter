@@ -170,9 +170,9 @@ class AthleteAnalyticsService: ObservableObject {
         let workloadScore = min(Double(seasonAttempts) / 500, 1.0)
         let leadershipNorm = leadershipScore / 100
         
-        return (performanceScore * performanceWeight) + 
-               (consistencyScore * consistencyWeight) + 
-               (workloadScore * workloadWeight) + 
+        return (performanceScore * performanceWeight) +
+               (consistencyScore * consistencyWeight) +
+               (workloadScore * workloadWeight) +
                (leadershipNorm * leadershipWeight)
     }
     

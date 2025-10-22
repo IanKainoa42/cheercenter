@@ -51,7 +51,7 @@ struct CoreDataRequestBuilder {
     ///   - sortByName: Whether to sort by name (default: true)
     /// - Returns: Configured SwiftUI FetchRequest
     static func createAthleteFetchRequest(for team: Team?, sortByName: Bool = true) -> FetchRequest<Athlete> {
-        let sortDescriptors = sortByName ? 
+        let sortDescriptors = sortByName ?
             [NSSortDescriptor(keyPath: \Athlete.name, ascending: true)] : []
         
         let predicate: NSPredicate = team.map { NSPredicate(format: "team == %@", $0) } ?? NSPredicate(value: false)
@@ -74,7 +74,7 @@ struct CoreDataRequestBuilder {
     ///   - animation: Animation for changes (default: .default)
     /// - Returns: Configured SwiftUI FetchRequest
     static func createTeamFetchRequest(sortByName: Bool = true, animation: Animation = .default) -> FetchRequest<Team> {
-        let sortDescriptors = sortByName ? 
+        let sortDescriptors = sortByName ?
             [NSSortDescriptor(keyPath: \Team.name, ascending: true)] : []
         
         return FetchRequest<Team>(sortDescriptors: sortDescriptors, animation: animation)
@@ -88,7 +88,7 @@ struct CoreDataRequestBuilder {
     static func createSkillFetchRequestWithCustomSort(for routine: Routine, sortByOrderAndName: Bool = true) -> FetchRequest<Skill> {
         let sortDescriptors = sortByOrderAndName ? [
             NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
-            NSSortDescriptor(keyPath: \Skill.name, ascending: true)
+            NSSortDescriptor(keyPath: \Skill.name, ascending: true),
         ] : []
         
         return FetchRequest<Skill>(sortDescriptors: sortDescriptors, predicate: NSPredicate(format: "routine == %@", routine))
@@ -100,7 +100,7 @@ struct CoreDataRequestBuilder {
     ///   - sortByName: Whether to sort by name (default: true)
     /// - Returns: Configured SwiftUI FetchRequest
     static func createStuntGroupFetchRequest(for team: Team?, sortByName: Bool = true) -> FetchRequest<StuntGroup> {
-        let sortDescriptors = sortByName ? 
+        let sortDescriptors = sortByName ?
             [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)] : []
         
         let predicate: NSPredicate? = team.map { NSPredicate(format: "team == %@", $0) }
@@ -123,7 +123,7 @@ struct CoreDataRequestBuilder {
     ///   - sortByDate: Whether to sort by date descending (default: true)
     /// - Returns: Configured SwiftUI FetchRequest
     static func createPracticeSessionFetchRequest(for team: Team, sortByDate: Bool = true) -> FetchRequest<PracticeSession> {
-        let sortDescriptors = sortByDate ? 
+        let sortDescriptors = sortByDate ?
             [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)] : []
         
         return FetchRequest<PracticeSession>(
@@ -140,7 +140,7 @@ struct CoreDataRequestBuilder {
     ///   - sortByName: Whether to sort by name (default: true)
     /// - Returns: Configured NSFetchRequest
     static func createAthleteFetchRequest(for team: Team, sortByName: Bool = true) -> NSFetchRequest<Athlete> {
-        let sortDescriptors = sortByName ? 
+        let sortDescriptors = sortByName ?
             [NSSortDescriptor(key: "name", ascending: true)] : []
         
         return create(
@@ -171,7 +171,7 @@ struct CoreDataRequestBuilder {
             predicate: NSPredicate(format: "routine == %@", routine),
             sortDescriptors: [
                 NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true),
-                NSSortDescriptor(keyPath: \Skill.name, ascending: true)
+                NSSortDescriptor(keyPath: \Skill.name, ascending: true),
             ]
         )
     }

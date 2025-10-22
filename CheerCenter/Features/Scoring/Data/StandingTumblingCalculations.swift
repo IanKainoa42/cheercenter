@@ -29,9 +29,9 @@ struct StandingTumblingCalculations {
         let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
         
         // Group passes by skill ID and find best participation for each
-        let bestBySkill = Dictionary(grouping: passes, by: { $0.skillId })
+        let bestBySkill = Dictionary(grouping: passes) { $0.skillId }
             .compactMapValues { (group: [StandingPass]) -> StandingPass? in
-                group.max(by: { a, b in
+                group.max { a, b in
                     let bandA = Self.participationBand(for: a.participants, thresholds: thresholds)
                     let bandB = Self.participationBand(for: b.participants, thresholds: thresholds)
                     
@@ -45,7 +45,7 @@ struct StandingTumblingCalculations {
                     }
                     
                     return bandRank(bandA) < bandRank(bandB)
-                })
+                }
             }
         
         var totalDoD = 0.0

@@ -68,7 +68,7 @@ class ScoringService: ScoringServiceProtocol {
                 category: "General",
                 message: "No routine found for team",
                 priority: .high
-            )]
+            ),]
         }
         
         // Fetch all skills for the routine
@@ -79,7 +79,7 @@ class ScoringService: ScoringServiceProtocol {
                 category: "General",
                 message: "No skills found in routine",
                 priority: .high
-            )]
+            ),]
         }
         
         // Ensure classifier data is ready even if async init hasn't finished
@@ -201,7 +201,7 @@ class ScoringService: ScoringServiceProtocol {
             
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 stuntGroupHasMembers = stuntGroups.contains { group in
-                    group.flyer != nil || group.spotter != nil || group.mainBase != nil || 
+                    group.flyer != nil || group.spotter != nil || group.mainBase != nil ||
                     group.sideBase != nil || group.frontSpot != nil
                 }
             }

@@ -102,47 +102,29 @@ struct LoadingOverlayView: View {
 struct TabLoadingPlaceholder: View {
     let title: String
 
+    // Example skeleton for a list-based view
     var body: some View {
-        VStack(spacing: 12) {
-            Spacer()
-            ProgressView()
-            Text("Preparing \(title)…")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .background(Color.gray.opacity(0.1))
-    }
-}
+        VStack(alignment: .leading, spacing: 20) {
+            // Title placeholder
+            Rectangle()
+                .fill(Color.gray.opacity(0.3))
+                .frame(width: 150, height: 20)
+                .cornerRadius(4)
 
-// MARK: - Lazy Tab
-
-struct LazyTab<Content: View, Placeholder: View>: View {
-    let isLoaded: Bool
-    let buildContent: () -> Content
-    let buildPlaceholder: () -> Placeholder
-
-    init(
-        isLoaded: Bool,
-        @ViewBuilder content: @escaping () -> Content,
-        @ViewBuilder placeholder: @escaping () -> Placeholder
-    ) {
-        self.isLoaded = isLoaded
-        self.buildContent = content
-        self.buildPlaceholder = placeholder
-    }
-
-    var body: some View {
-        Group {
-            if isLoaded {
-                buildContent()
-            } else {
-                buildPlaceholder()
+            // List items placeholder
+            ForEach(0..<5) { _ in
+                Rectangle()
+                    .fill(Color.gray.opacity(0.3))
+                    .frame(height: 60)
+                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             }
+            Spacer()
         }
+        .padding()
     }
 }
+
+// MARK: - Lazy Tab (removed - using LazyTabView from separate file)
 
 // MARK: - Previews
 

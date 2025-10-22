@@ -17,7 +17,7 @@ extension View {
     func loading(_ isLoading: Bool) -> some View {
         self.disabled(isLoading)
             .overlay(
-                isLoading ? 
+                isLoading ?
                 ProgressView()
                     .scaleEffect(0.8)
                 : nil

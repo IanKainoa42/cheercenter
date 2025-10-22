@@ -155,6 +155,6 @@ class AthleteSkillAssignmentService: ObservableObject {
     ) async throws -> T {
         // Use the context from the service instead of accessing PersistenceController directly
         // This prevents Core Data model conflicts during tests
-        return try operation(context)
+        try operation(context)
     }
 }

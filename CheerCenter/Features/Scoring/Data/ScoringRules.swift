@@ -142,7 +142,7 @@ struct ScoringRules {
     
     // Pass 2 (MOST)
     DoDBandKey(passNumber: 2, tier: .advanced, band: .most): 0.4,
-    DoDBandKey(passNumber: 2, tier: .elite, band: .most): 0.6
+    DoDBandKey(passNumber: 2, tier: .elite, band: .most): 0.6,
     ]
     
     /// Determine if a section is a pyramid section

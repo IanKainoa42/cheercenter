@@ -3,10 +3,6 @@ import SwiftUI
 
 struct PracticeTrackerSessionsSection: View {
     let sessions: [PracticeSession]
-    @Binding var selectedSession: PracticeSession?
-    @Binding var showingSessionDetail: Bool
-    @Binding var sessionPendingDeletion: PracticeSession?
-    @Binding var showingDeleteAlert: Bool
     let onSessionSelected: (PracticeSession) -> Void
     let onDeleteSession: (PracticeSession) -> Void
     let onAddSession: () -> Void
@@ -73,15 +69,11 @@ struct PracticeTrackerSessionsSection: View {
     session1.focus = "Working on standing tucks"
     
     let session2 = PracticeSession(context: context)
-    session2.date = Date().addingTimeInterval(-86400)
+    session2.date = Date().addingTimeInterval(-86_400)
     session2.focus = "Pyramid practice"
     
     return PracticeTrackerSessionsSection(
         sessions: [session1, session2],
-        selectedSession: .constant(nil),
-        showingSessionDetail: .constant(false),
-        sessionPendingDeletion: .constant(nil),
-        showingDeleteAlert: .constant(false),
         onSessionSelected: { _ in },
         onDeleteSession: { _ in },
         onAddSession: { }

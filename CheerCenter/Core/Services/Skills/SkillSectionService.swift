@@ -21,7 +21,6 @@ struct SectionStats {
 /// Service focused on section management and organization
 /// Handles section operations, caching, and statistics
 class SkillSectionService: BaseCoreDataService {
-
     // MARK: - Properties
 
     /// Cache for section names to avoid repeated sorting
@@ -221,6 +220,6 @@ class SkillSectionService: BaseCoreDataService {
     static let commonSections = [
         "Opening", "Standing Tumbling 1", "Standing Tumbling 2",
         "Running Tumbling 1", "Running Tumbling 2", "Tosses",
-        "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance"
+        "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance",
     ]
 }

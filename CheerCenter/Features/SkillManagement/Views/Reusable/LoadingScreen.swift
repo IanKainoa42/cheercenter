@@ -12,7 +12,7 @@ struct LoadingScreen: View {
         "Loading Core Data...",
         "Setting up services...",
         "Preparing interface...",
-        "Almost ready..."
+        "Almost ready...",
     ]
     
     var body: some View {
@@ -21,7 +21,7 @@ struct LoadingScreen: View {
             LinearGradient(
                 gradient: Gradient(colors: [
                     Color.blue.opacity(0.8),
-                    Color.purple.opacity(0.6)
+                    Color.purple.opacity(0.6),
                 ]),
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing

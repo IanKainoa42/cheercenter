@@ -84,13 +84,12 @@ struct CheerCenterApp: App {
     private func startInitialization() {
         Task {
             await AppInitializationService.shared.performInitialization(
-                onProgress: updateLoading,
-                onComplete: {
+                onProgress: updateLoading
+            )                {
                     await MainActor.run {
                         isAppReady = true
                     }
                 }
-            )
         }
     }
     

@@ -41,7 +41,7 @@ class RoutineScoringEngine: ObservableObject {
                     
                     let stuntCategories = [
                         "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
-                        "Stunts - Combination/Other", "Stunts - Dismount"
+                        "Stunts - Combination/Other", "Stunts - Dismount",
                     ]
                     let stuntNames = Set(allSkills
                         .filter { stuntCategories.contains($0.category) }
@@ -153,9 +153,9 @@ class RoutineScoringEngine: ObservableObject {
     /// Create a SkillSnapshot from a Core Data Skill object with proper error handling
     private func createSkillSnapshot(from skill: Skill) -> SkillSnapshot? {
         // Safely access Core Data properties with nil checks
-        guard let name = skill.name, !name.isEmpty else { 
+        guard let name = skill.name, !name.isEmpty else {
             print("Warning: Skill with empty name found")
-            return nil 
+            return nil
         }
         
         let difficulty = skill.difficulty ?? ""
@@ -186,7 +186,7 @@ class RoutineScoringEngine: ObservableObject {
         
         // Check if any stunt groups have members
         let hasMembers = stuntGroups.contains { group in
-            group.flyer != nil || group.spotter != nil || group.mainBase != nil || 
+            group.flyer != nil || group.spotter != nil || group.mainBase != nil ||
             group.sideBase != nil || group.frontSpot != nil
         }
         

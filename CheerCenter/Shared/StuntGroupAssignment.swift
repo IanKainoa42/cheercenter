@@ -8,6 +8,79 @@
 import CoreData
 import Foundation
 
+// MARK: - Stunt Group Assignment State
+
+/// Represents the current state of stunt group assignments
+struct StuntGroupAssignmentState {
+    var flyerId: NSManagedObjectID?
+    var spotterId: NSManagedObjectID?
+    var mainBaseId: NSManagedObjectID?
+    var sideBaseId: NSManagedObjectID?
+    var frontSpotId: NSManagedObjectID?
+    var groupName: String = "Select a Flyer"
+    
+    // MARK: - Computed Properties
+    
+    var hasAnyAssignments: Bool {
+        flyerId != nil ||
+        spotterId != nil ||
+        mainBaseId != nil ||
+        sideBaseId != nil ||
+        frontSpotId != nil
+    }
+    
+    var allSelectedIds: Set<NSManagedObjectID> {
+        Set([
+            flyerId,
+            spotterId,
+            mainBaseId,
+            sideBaseId,
+            frontSpotId,
+        ].compactMap { $0 })
+    }
+    
+    // MARK: - Methods
+    
+    mutating func clearAllSelections() {
+        flyerId = nil
+        spotterId = nil
+        mainBaseId = nil
+        sideBaseId = nil
+        frontSpotId = nil
+        groupName = "Select a Flyer"
+    }
+    
+    func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, forRole role: StuntRole) -> Bool {
+        guard let athleteId = athleteId, !athleteId.isTemporaryID else { return false }
+        
+        switch role {
+        case .flyer:
+            return [spotterId, mainBaseId, sideBaseId, frontSpotId].contains { $0 == athleteId }
+        case .spotter:
+            return [flyerId, mainBaseId, sideBaseId, frontSpotId].contains { $0 == athleteId }
+        case .mainBase:
+            return [flyerId, spotterId, sideBaseId, frontSpotId].contains { $0 == athleteId }
+        case .sideBase:
+            return [flyerId, spotterId, mainBaseId, frontSpotId].contains { $0 == athleteId }
+        case .frontSpot:
+            return [flyerId, spotterId, mainBaseId, sideBaseId].contains { $0 == athleteId }
+        }
+    }
+    
+    mutating func updateGroupName(from flyer: Athlete?) {
+        if let flyer = flyer {
+            if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !name.isEmpty {
+                groupName = name
+            } else {
+                groupName = "Unknown Flyer"
+            }
+        } else {
+            groupName = "Select a Flyer"
+        }
+    }
+}
+
 // MARK: - Unified Stunt Group Assignment
 
 /// Represents a stunt group assignment with all position assignments

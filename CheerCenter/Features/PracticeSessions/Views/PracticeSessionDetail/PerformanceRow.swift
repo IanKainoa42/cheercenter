@@ -79,7 +79,7 @@ struct PerformanceRow: View {
                 LazyVGrid(columns: [
                     GridItem(.flexible()),
                     GridItem(.flexible()),
-                    GridItem(.flexible())
+                    GridItem(.flexible()),
                 ], spacing: 6) {
                     // Athlete Falls
                     Group {

@@ -182,7 +182,7 @@ struct PracticeOverviewCard: View {
             averageDeduction: 0.2,
             hitRate: 0.6,
             severity: 0.3
-        )
+        ),
     ]
     
     PracticeOverviewCard(

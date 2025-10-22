@@ -67,7 +67,7 @@ struct SummaryPerformanceRow: View {
                     PerformanceRow(
                         performance: performance,
                         saveAction: saveAction,
-                        label: "Attempt \((allPerformances.firstIndex(where: { $0.objectID == performance.objectID }) ?? 0) + 1)"
+                        label: "Attempt \((allPerformances.firstIndex { $0.objectID == performance.objectID } ?? 0) + 1)"
                     )
                 }
             } else if !hasDeductions {

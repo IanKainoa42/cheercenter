@@ -4,7 +4,6 @@ import Foundation
 /// Service focused on basic CRUD operations for skills
 /// Handles skill creation, deletion, and basic updates
 class SkillCRUDService: BaseCoreDataService {
-
     // MARK: - Initialization
 
     override init(context: NSManagedObjectContext) {

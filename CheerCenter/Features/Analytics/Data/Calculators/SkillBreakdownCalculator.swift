@@ -21,12 +21,12 @@ struct SkillBreakdownCalculator {
             return AthleteSkillBreakdown(stuntBreakdown: [], tumblingBreakdown: [], jumpBreakdown: [], pyramidBreakdown: [])
         }
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
-        let stuntBreakdown = createSkillDetails(from: groupedPerformances, filter: { AthleteAnalyticsService.isStuntSkill($0) })
-        let tumblingBreakdown = createSkillDetails(from: groupedPerformances, filter: { AthleteAnalyticsService.isTumblingSkill($0) })
-        let jumpBreakdown = createSkillDetails(from: groupedPerformances, filter: { AthleteAnalyticsService.isJumpSkill($0) })
-        let pyramidBreakdown = createSkillDetails(from: groupedPerformances, filter: { skillName in
+        let stuntBreakdown = createSkillDetails(from: groupedPerformances) { AthleteAnalyticsService.isStuntSkill($0) }
+        let tumblingBreakdown = createSkillDetails(from: groupedPerformances) { AthleteAnalyticsService.isTumblingSkill($0) }
+        let jumpBreakdown = createSkillDetails(from: groupedPerformances) { AthleteAnalyticsService.isJumpSkill($0) }
+        let pyramidBreakdown = createSkillDetails(from: groupedPerformances) { skillName in
             groupedPerformances[skillName]?.first?.skill?.sectionName?.lowercased().contains("pyramid") ?? false
-        })
+        }
         return AthleteSkillBreakdown(
             stuntBreakdown: stuntBreakdown,
             tumblingBreakdown: tumblingBreakdown,

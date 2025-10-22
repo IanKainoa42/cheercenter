@@ -75,7 +75,7 @@ struct CategorySkillCounterView: View {
         [
             DifficultyLevel(count: categoryCount.levelAppropriate, name: "Level Appropriate", color: .blue),
             DifficultyLevel(count: categoryCount.advanced, name: "Advanced", color: .orange),
-            DifficultyLevel(count: categoryCount.elite, name: "Elite", color: .red)
+            DifficultyLevel(count: categoryCount.elite, name: "Elite", color: .red),
         ]
     }
     
@@ -252,7 +252,7 @@ struct SkillCountersView_Previews: PreviewProvider {
                 levelAppropriate: 4,
                 advanced: 2,
                 elite: 0
-            )
+            ),
         ]
         
         ScrollView {

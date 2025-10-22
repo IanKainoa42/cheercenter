@@ -14,7 +14,7 @@ import Foundation
 
 /// Specific error types for data service operations
 /// Provides detailed error information for better error handling and recovery
-/// 
+///
 /// ## Error Recovery Guidelines:
 /// - `contextNotFound`: Check if Core Data stack is properly initialized
 /// - `entityCreationFailed`: Verify entity name and Core Data model
@@ -56,24 +56,24 @@ enum DataServiceError: Error, LocalizedError {
 
 /// Base protocol for all Core Data service operations
 /// Provides common functionality for context management and basic operations
-/// 
+///
 /// ## Implementation Example:
 /// ```swift
 /// class MyService: DataServiceProtocol {
 ///     let context: NSManagedObjectContext
-///     
+///
 ///     init(context: NSManagedObjectContext) {
 ///         self.context = context
 ///     }
-///     
+///
 ///     func save() throws {
 ///         try context.save()
 ///     }
-///     
+///
 ///     func rollback() {
 ///         context.rollback()
 ///     }
-///     
+///
 ///     func refresh<T: NSManagedObject>(_ object: T) {
 ///         context.refresh(object, mergeChanges: true)
 ///     }
@@ -99,17 +99,17 @@ protocol DataServiceProtocol: AnyObject {
 
 /// Base protocol for async Core Data service operations
 /// Extends DataServiceProtocol with async capabilities for background operations
-/// 
+///
 /// This protocol provides thread-safe background execution for Core Data operations
 /// that may be computationally expensive or should not block the main thread.
-/// 
+///
 /// ## Thread Safety Guidelines:
 /// - Always use background contexts for heavy operations
 /// - Never pass managed objects between threads; use object IDs instead
 /// - Background operations should not access UI elements
 /// - Use `performWithBackgroundContext` for Core Data operations
 /// - Use `performInBackground` for non-Core Data computations
-/// 
+///
 /// ## Usage Examples:
 /// ```swift
 /// // For Core Data operations:
@@ -117,7 +117,7 @@ protocol DataServiceProtocol: AnyObject {
 ///     let fetchRequest = NSFetchRequest<Team>(entityName: "Team")
 ///     return try context.fetch(fetchRequest)
 /// }
-/// 
+///
 /// // For non-Core Data computations:
 /// let processedData = try await service.performInBackground {
 ///     return expensiveComputation(data)
@@ -147,28 +147,28 @@ protocol AsyncDataServiceProtocol: DataServiceProtocol {
 
 /// Generic protocol for Create, Read, Update, Delete operations on Core Data entities
 /// Provides standardized CRUD functionality for any managed object type
-/// 
+///
 /// ## Implementation Example:
 /// ```swift
 /// class TeamCRUDService: CRUDServiceProtocol {
 ///     typealias EntityType = Team
 ///     let context: NSManagedObjectContext
-///     
+///
 ///     init(context: NSManagedObjectContext) {
 ///         self.context = context
 ///     }
-///     
+///
 ///     func create() throws -> Team {
 ///         return Team(context: context)
 ///     }
-///     
+///
 ///     func fetch(predicate: NSPredicate?, sortDescriptors: [NSSortDescriptor]?) throws -> [Team] {
 ///         let request = NSFetchRequest<Team>(entityName: "Team")
 ///         request.predicate = predicate
 ///         request.sortDescriptors = sortDescriptors
 ///         return try context.fetch(request)
 ///     }
-///     
+///
 ///     // ... implement other CRUD methods
 /// }
 /// ```
@@ -211,7 +211,7 @@ protocol CRUDServiceProtocol: DataServiceProtocol {
 
 /// Service protocol for team management operations
 /// Handles creation, modification, and athlete management for teams
-/// 
+///
 /// ## Testing Example:
 /// ```swift
 /// func testCreateTeam() throws {

@@ -20,25 +20,29 @@ struct PracticeSessionDetailView: View {
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
 
-    // Cached analytics to avoid recomputing expensive operations
-    @State private var cachedRecords: [SkillPerformanceRecord] = []
-    @State private var cachedTotals: PracticeAnalytics.Totals?
-    @State private var cachedSkillSummaries: [PracticeAnalytics.SkillSummary] = []
-    @State private var isLoadingAnalytics = false
+    /// Encapsulates all state related to analytics to simplify management.
+    private struct AnalyticsCache {
+        var records: [SkillPerformanceRecord] = []
+        var totals: PracticeAnalytics.Totals?
+        var skillSummaries: [PracticeAnalytics.SkillSummary] = []
+        var isLoading = false
+    }
+    
+    @State private var analyticsCache = AnalyticsCache()
     
     // Task cancellation for async operations
     @State private var analyticsTask: Task<Void, Never>?
     
     private var sessionRecords: [SkillPerformanceRecord] {
-        cachedRecords
+        analyticsCache.records
     }
 
     private var totals: PracticeAnalytics.Totals {
-        cachedTotals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
+        analyticsCache.totals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
     }
 
     private var skillSummaries: [PracticeAnalytics.SkillSummary] {
-        cachedSkillSummaries
+        analyticsCache.skillSummaries
     }
 
     @State private var groupedSkills: [(name: String, skills: [Skill])] = []
@@ -54,8 +58,8 @@ struct PracticeSessionDetailView: View {
     }
     
     private func loadAnalyticsAsync() {
-        guard !isLoadingAnalytics else { return }
-        isLoadingAnalytics = true
+        guard !analyticsCache.isLoading else { return }
+        analyticsCache.isLoading = true
         
         // Cancel any existing task
         analyticsTask?.cancel()
@@ -83,18 +87,18 @@ struct PracticeSessionDetailView: View {
             guard !Task.isCancelled else { return }
             
             await MainActor.run {
-                self.cachedRecords = flattenedRecords
-                self.cachedTotals = totals
-                self.cachedSkillSummaries = summaries
-                self.isLoadingAnalytics = false
+                self.analyticsCache.records = flattenedRecords
+                self.analyticsCache.totals = totals
+                self.analyticsCache.skillSummaries = summaries
+                self.analyticsCache.isLoading = false
             }
         }
     }
 
     private func buildGroupedSkills() -> [(name: String, skills: [Skill])] {
         guard let routine = session.routine ?? session.team?.routine,
-              let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self) else { 
-            return [] 
+              let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self) else {
+            return []
         }
         
         let sorted = rawSkills.sorted { lhs, rhs in
@@ -232,4 +236,3 @@ struct PracticeSessionDetailView: View {
         }
     }
 }
-

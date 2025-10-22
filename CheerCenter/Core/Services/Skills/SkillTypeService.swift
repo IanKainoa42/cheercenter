@@ -10,7 +10,7 @@ class SkillTypeService {
     /// Check if a skill is a stunt skill
     func isStunt(_ skillName: String) -> Bool {
         let upperName = skillName.uppercased()
-        return upperName.contains("STUNT") || upperName.contains("LIB") || 
+        return upperName.contains("STUNT") || upperName.contains("LIB") ||
                upperName.contains("EXTENSION") || upperName.contains("PREP")
     }
     

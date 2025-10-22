@@ -79,7 +79,7 @@ struct UnifiedStuntPositionView: View {
                         )
                         
                         positionPicker(
-                            title: "Spotter", 
+                            title: "Spotter",
                             selectedId: $selectedSpotterId,
                             color: .green
                         )
@@ -382,7 +382,6 @@ struct UnifiedStuntPositionView: View {
         errorMessage = nil
         return assignment
     }
-    
 }
 
 // MARK: - Supporting Types

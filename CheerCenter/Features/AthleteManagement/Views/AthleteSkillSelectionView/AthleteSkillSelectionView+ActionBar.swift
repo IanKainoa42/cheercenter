@@ -34,7 +34,6 @@ struct AthleteSkillSelectionActionBar: View {
 #Preview {
     AthleteSkillSelectionActionBar(
         canAssignSkill: true,
-        isStuntOrTossSkill: false,
-        onAssign: {}
-    )
+        isStuntOrTossSkill: false
+    )        {}
 }

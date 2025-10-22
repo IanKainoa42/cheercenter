@@ -13,7 +13,7 @@ import SwiftUI
 @MainActor
 class StuntGroupState: ObservableObject {
     static let defaultGroupName = NSLocalizedString("Select a Flyer", comment: "Default group name when no flyer selected")
-    private static let unknownFlyerName = NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
+    static let unknownFlyerName = NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
     
     @Published var selectedFlyerId: NSManagedObjectID?
     @Published var selectedSpotterId: NSManagedObjectID?
@@ -38,8 +38,30 @@ class StuntGroupState: ObservableObject {
             selectedSpotterId,
             selectedMainBaseId,
             selectedSideBaseId,
-            selectedFrontSpotId
+            selectedFrontSpotId,
         ].compactMap { $0 })
+    }
+    
+    /// Checks if the form has the minimum required positions filled.
+    var isFormValid: Bool {
+        let hasFlyer = selectedFlyerId != nil
+        let hasSpotter = selectedSpotterId != nil
+        let hasAtLeastOneBase = selectedMainBaseId != nil || selectedSideBaseId != nil
+        
+        return hasFlyer && hasSpotter && hasAtLeastOneBase && !hasDuplicateAssignments
+    }
+    
+    /// Checks if any athlete is assigned to more than one position.
+    var hasDuplicateAssignments: Bool {
+        let allIDs = [
+            selectedFlyerId,
+            selectedSpotterId,
+            selectedMainBaseId,
+            selectedSideBaseId,
+            selectedFrontSpotId
+        ].compactMap { $0 }
+        
+        return Set(allIDs).count != allIDs.count
     }
     
     // MARK: - Methods
@@ -86,7 +108,7 @@ class StuntGroupState: ObservableObject {
     func athlete(for id: NSManagedObjectID?, from athletes: [Athlete]) -> Athlete? {
         guard let id = id else { return nil }
         return athletes.first { athlete in
-            CoreDataSafetyUtils.isValidObject(athlete) && 
+            CoreDataSafetyUtils.isValidObject(athlete) &&
             CoreDataSafetyUtils.safeGetObjectID(athlete) == id
         }
     }

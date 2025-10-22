@@ -216,13 +216,13 @@ struct AppConfiguration {
             static let categories = [
                 "All",
                 "Stunts - Release Style",
-                "Stunts - Inversion Style", 
+                "Stunts - Inversion Style",
                 "Stunts - Twisting",
                 "Stunts - Combination/Other",
                 "Stunts - Dismount",
                 "Standing Tumbling",
                 "Running Tumbling",
-                "Tosses"
+                "Tosses",
             ]
             
             /// Mapping from section names to category names for skill editing
@@ -230,7 +230,7 @@ struct AppConfiguration {
                 "running tumbling": "Running Tumbling",
                 "standing tumbling": "Standing Tumbling",
                 "stunt": "Stunts - Combination/Other",
-                "toss": "Tosses"
+                "toss": "Tosses",
             ]
         }
         
@@ -250,7 +250,7 @@ struct AppConfiguration {
                 NSLocalizedString("Spotter", comment: "Stunt position name"),
                 NSLocalizedString("Main Base", comment: "Stunt position name"),
                 NSLocalizedString("Side Base", comment: "Stunt position name"),
-                NSLocalizedString("Front Spot", comment: "Stunt position name")
+                NSLocalizedString("Front Spot", comment: "Stunt position name"),
             ]
         }
     }

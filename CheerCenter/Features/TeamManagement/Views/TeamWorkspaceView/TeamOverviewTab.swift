@@ -107,7 +107,7 @@ private struct QuickActionsSection: View {
                 .padding(.horizontal)
             LazyVGrid(columns: [
                 GridItem(.flexible()),
-                GridItem(.flexible())
+                GridItem(.flexible()),
             ], spacing: 12) {
                 NavigationLink(destination: TeamDetailsView(team: team)) {
                     QuickActionCardContent(
@@ -119,7 +119,7 @@ private struct QuickActionsSection: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 
-                NavigationLink(destination: PracticeTrackerView(team: team, onSwitchTeam: {})) {
+                NavigationLink(destination: PracticeTrackerView(team: team) {}) {
                     QuickActionCardContent(
                         title: "Practice Tracker",
                         icon: "chart.bar.doc.horizontal",
@@ -176,8 +176,7 @@ private struct QuickActionsSection: View {
     return TeamOverviewTab(
         team: team,
         athleteCount: 12,
-        sessionCount: 5,
-        onSwitchTeam: {}
-    )
+        sessionCount: 5
+    )        {}
     .environment(\.managedObjectContext, context)
 }

@@ -150,7 +150,7 @@ struct SkillAssignmentView: View {
                     .font(.headline)
             }
             
-            Text(isStuntSkill ? 
+            Text(isStuntSkill ?
                  "This skill requires a stunt group with specific positions (flyer, bases, spotter)." :
                  "This skill can be assigned to individual athletes.")
                 .font(.subheadline)

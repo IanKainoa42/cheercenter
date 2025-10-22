@@ -48,14 +48,13 @@ struct AthleteSkillSelectionSkillsList: View {
 #Preview {
     let sampleSkills = [
         OfficialSkill(name: "Back Handspring", difficulty: "Level 1", isSequence: false, sequenceSkills: nil, category: "Standing Tumbling", level: 1),
-        OfficialSkill(name: "Round Off Back Handspring", difficulty: "Level 2", isSequence: false, sequenceSkills: nil, category: "Running Tumbling", level: 2)
+        OfficialSkill(name: "Round Off Back Handspring", difficulty: "Level 2", isSequence: false, sequenceSkills: nil, category: "Running Tumbling", level: 2),
     ]
     
     AthleteSkillSelectionSkillsList(
         skills: sampleSkills,
         isLoading: false,
         selectedSkill: .constant(nil),
-        routineSkills: [],
-        onSkillTap: { _ in }
-    )
+        routineSkills: []
+    )        { _ in }
 }

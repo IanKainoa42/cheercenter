@@ -31,7 +31,7 @@ class AthleteManagementAnalyticsService: ObservableObject {
         let averageDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
         
         // Determine recent form based on last 5 sessions
-        let recentPerformances = performances.sorted { 
+        let recentPerformances = performances.sorted {
             ($0.session?.date ?? Date()) > ($1.session?.date ?? Date())
         }.prefix(min(10, performances.count))
         

@@ -10,7 +10,6 @@ enum SkillSection: String {
 }
 
 struct MarkdownParser {
-    
     static func mapCategory(section: String?, subcategory: String?) -> String? {
         guard let section = section?.uppercased() else { return nil }
         switch section {

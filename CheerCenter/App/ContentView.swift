@@ -15,9 +15,9 @@ struct ContentView: View {
                 )
                 .environmentObjects(from: appState)
             } else {
-                TeamSelectionView(onTeamSelected: { [weak appState] team in
+                TeamSelectionView { [weak appState] team in
                     appState?.switchTeam(team)
-                })
+                }
             }
         }
         .alert("Error", isPresented: $appState.showingError) {
@@ -36,6 +36,8 @@ struct ContentView: View {
         workspaceViewModel = TeamWorkspaceViewModel(
             athleteViewModel: appState.athleteViewModel,
             stuntGroupViewModel: appState.stuntGroupViewModel,
+            skillViewModel: appState.skillViewModel,
+            routineViewModel: appState.routineViewModel,
             onSwitchTeam: { [weak appState] in appState?.clearSelection() }
         )
     }
@@ -44,6 +46,8 @@ struct ContentView: View {
         let viewModel = TeamWorkspaceViewModel(
             athleteViewModel: appState.athleteViewModel,
             stuntGroupViewModel: appState.stuntGroupViewModel,
+            skillViewModel: appState.skillViewModel,
+            routineViewModel: appState.routineViewModel,
             onSwitchTeam: { [weak appState] in appState?.clearSelection() }
         )
         workspaceViewModel = viewModel

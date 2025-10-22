@@ -28,17 +28,17 @@ struct SkillReplacementView: View {
     
     private var currentTeamLevel: Int {
         // Get team level from the skill's routine's team
-        guard let team = skill.routine?.team else { 
-            return AppConfiguration.Constants.DefaultTeamLevel.level1 
+        guard let team = skill.routine?.team else {
+            return AppConfiguration.Constants.DefaultTeamLevel.level1
         }
         return Int(team.level)
     }
     
     private var filteredSkills: [OfficialSkill] {
         availableSkills.filter { skill in
-            let categoryMatch = selectedCategory == AppConfiguration.Constants.DefaultCategories.all || 
+            let categoryMatch = selectedCategory == AppConfiguration.Constants.DefaultCategories.all ||
                                skill.category == selectedCategory
-            let searchMatch = searchText.isEmpty || 
+            let searchMatch = searchText.isEmpty ||
                              skill.name.localizedCaseInsensitiveContains(searchText)
             return categoryMatch && searchMatch
         }
@@ -56,12 +56,12 @@ struct SkillReplacementView: View {
     }
     
     private static func getDefaultCategory(for sectionName: String?) -> String {
-        guard let sectionName = sectionName?.lowercased() else { 
-            return AppConfiguration.Constants.DefaultCategories.all 
+        guard let sectionName = sectionName?.lowercased() else {
+            return AppConfiguration.Constants.DefaultCategories.all
         }
         
         return AppConfiguration.Constants.DefaultCategories.categoryMapping
-            .first { sectionName.contains($0.key) }?.value 
+            .first { sectionName.contains($0.key) }?.value
             ?? AppConfiguration.Constants.DefaultCategories.all
     }
     
@@ -184,4 +184,3 @@ struct SkillReplacementView: View {
         }
     }
 }
-

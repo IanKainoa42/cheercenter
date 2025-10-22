@@ -1,19 +1,14 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 struct PracticeTrackerView: View {
     let team: Team
     let onSwitchTeam: (() -> Void)?
-    @Environment(\.managedObjectContext) private var viewContext
-    @EnvironmentObject var practiceSessionViewModel: PracticeSessionViewModel
     @FetchRequest private var sessions: FetchedResults<PracticeSession>
-
-    @State private var selectedSession: PracticeSession?
-    @State private var showingSessionDetail = false
-    @State private var sessionPendingDeletion: PracticeSession?
-    @State private var showingDeleteAlert = false
-    @StateObject private var analyticsViewModel = PracticeTrackerViewModel()
+    @State private var showingFetchErrorAlert = false
+    @State private var fetchErrorMessage: String?
+    // Unify ViewModels into a single source of truth for this view.
+    @StateObject private var viewModel = PracticeTrackerViewModel()
 
     init(team: Team, onSwitchTeam: (() -> Void)? = nil) {
         self.team = team
@@ -23,72 +18,48 @@ struct PracticeTrackerView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if !sessions.isEmpty {
-                    SwiftUI.Section {
-                        PracticeTrackerOverviewSection(
-                            isCalculating: $analyticsViewModel.isCalculating,
-                            totals: analyticsViewModel.totals,
-                            sessionCount: sessions.count,
-                            topSkillIssues: analyticsViewModel.cachedTopSkillIssues,
-                            athleteLoads: analyticsViewModel.cachedAthleteLoads
-                        )
-                    }
+            practiceTrackerList
+                .listStyle(.insetGrouped)
+                .navigationTitle("Run-thrus")
+                .toolbar {
+                    practiceTrackerToolbar
                 }
-                SwiftUI.Section(header: Text("Run-thru History")) {
-                    PracticeTrackerSessionsSection(
-                        sessions: Array(sessions),
-                        selectedSession: $selectedSession,
-                        showingSessionDetail: $showingSessionDetail,
-                        sessionPendingDeletion: $sessionPendingDeletion,
-                        showingDeleteAlert: $showingDeleteAlert,
-                        onSessionSelected: handleSessionSelected,
-                        onDeleteSession: handleDeleteSession,
-                        onAddSession: handleAddSession
-                    )
+                .sheet(isPresented: $viewModel.showingAddSession) {
+                    AddPracticeSessionView(team: team, viewModel: viewModel)
                 }
-            }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Run-thrus")
-            .toolbar {
-                toolbarContent
-            }
-            .fullScreenCover(isPresented: addSessionBinding) {
-                AddPracticeSessionView(team: team)
-                    .environmentObject(practiceSessionViewModel)
-            }
-            .sheet(isPresented: $showingSessionDetail) {
-                sessionDetailSheet
-            }
-            .alert("Delete this session?", isPresented: $showingDeleteAlert) {
-                deleteAlertButtons
-            }
-            .onChange(of: practiceSessionViewModel.lastCreatedSessionID) { _ in
-                handleNewSessionCreated()
-            }
-            .onChange(of: sessions.count) { _ in
-                analyticsViewModel.updateAnalyticsIfNeeded(for: Array(sessions))
-            }
-            .onAppear {
-                analyticsViewModel.updateAnalyticsIfNeeded(for: Array(sessions))
-            }
-            .onDisappear {
-                analyticsViewModel.cancelAnalytics()
-            }
+                .sheet(isPresented: $viewModel.showingSessionDetail) {
+                    sessionDetailSheet
+                }
+                .modifier(PracticeTrackerAlerts(viewModel: viewModel, showingFetchErrorAlert: $showingFetchErrorAlert, fetchErrorMessage: $fetchErrorMessage))
+                .modifier(PracticeTrackerLifecycle(viewModel: viewModel, sessions: Array(sessions), onNewSessionCreated: handleNewSessionCreated))
         }
     }
     
-    private var addSessionBinding: Binding<Bool> {
-        Binding(
-            get: { practiceSessionViewModel.showingAddSession },
-            set: { practiceSessionViewModel.showingAddSession = $0 }
-        )
+    // MARK: - List Content
+    
+    private var practiceTrackerList: some View {
+        List {
+            if !sessions.isEmpty {
+                Section {
+                    // Pass a single, clean data model to the subview.
+                    PracticeTrackerOverviewSection(data: viewModel.overviewData(sessionCount: sessions.count))
+                }
+            }
+            Section(header: Text("Run-thru History")) {
+                PracticeTrackerSessionsSection(
+                    sessions: Array(sessions),
+                    onSessionSelected: handleSessionSelected,
+                    onDeleteSession: handleDeleteSession,
+                    onAddSession: handleAddSession
+                )
+            }
+        }
     }
     
     // MARK: - Toolbar Content
     
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
+    private var practiceTrackerToolbar: some ToolbarContent {
         if let onSwitchTeam {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button {
@@ -100,7 +71,7 @@ struct PracticeTrackerView: View {
         }
         ToolbarItem(placement: .navigationBarTrailing) {
             Button {
-                practiceSessionViewModel.prepareForNewSession()
+                viewModel.prepareForNewSession()
             } label: {
                 Label("Add Run-thru", systemImage: "plus")
             }
@@ -111,61 +82,73 @@ struct PracticeTrackerView: View {
     
     @ViewBuilder
     private var sessionDetailSheet: some View {
-        if let session = selectedSession {
+        if let session = viewModel.selectedSession {
             PracticeSessionDetailView(session: session)
         } else {
             Text("No session selected")
                 .font(.headline)
         }
     }
+}
+
+// MARK: - View Modifiers
+
+struct PracticeTrackerAlerts: ViewModifier {
+    let viewModel: PracticeTrackerViewModel
+    @Binding var showingFetchErrorAlert: Bool
+    @Binding var fetchErrorMessage: String?
     
-    // MARK: - Alert Buttons
-    
-    @ViewBuilder
-    private var deleteAlertButtons: some View {
-        Button("Delete", role: .destructive) {
-            handleConfirmDelete()
-        }
-        Button("Cancel", role: .cancel) {
-            sessionPendingDeletion = nil
-        }
-    }
-    
-    // MARK: - Action Handlers
-    
-    private func handleSessionSelected(_ session: PracticeSession) {
-        selectedSession = session
-        showingSessionDetail = true
-    }
-    
-    private func handleDeleteSession(_ session: PracticeSession) {
-        sessionPendingDeletion = session
-        showingDeleteAlert = true
-    }
-    
-    private func handleAddSession() {
-        practiceSessionViewModel.prepareForNewSession()
-    }
-    
-    private func handleNewSessionCreated() {
-        guard let objectID = practiceSessionViewModel.lastCreatedSessionID else { return }
-        do {
-            if let session = try viewContext.existingObject(with: objectID) as? PracticeSession {
-                selectedSession = session
-                showingSessionDetail = true
+    func body(content: Content) -> some View {
+        content
+            .alert("An Error Occurred", isPresented: .constant(viewModel.errorMessage != nil), actions: {
+                Button("OK") { viewModel.clearError() }
+            }, message: {
+                Text(viewModel.errorMessage ?? "Sorry, something went wrong.")
+            })
+            .alert("Delete this session?", isPresented: $viewModel.showingDeleteAlert) {
+                Button("Delete", role: .destructive) {
+                    Task { await handleConfirmDelete() }
+                }
+                Button("Cancel", role: .cancel) {
+                    viewModel.sessionPendingDeletion = nil
+                }
             }
-        } catch {
-            // Failed to fetch new session: \(error)
-        }
+            .alert("Error", isPresented: $showingFetchErrorAlert) {
+                Button("OK") {
+                    fetchErrorMessage = nil
+                }
+            } message: {
+                Text(fetchErrorMessage ?? "An unexpected error occurred.")
+            }
     }
     
-    private func handleConfirmDelete() {
-        if let pending = sessionPendingDeletion {
-            Task {
-                await practiceSessionViewModel.deleteSession(pending, context: viewContext)
-            }
-            sessionPendingDeletion = nil
+    private func handleConfirmDelete() async {
+        if let pending = viewModel.sessionPendingDeletion {
+            await viewModel.deleteSession(pending)
+            viewModel.sessionPendingDeletion = nil
         }
+    }
+}
+
+struct PracticeTrackerLifecycle: ViewModifier {
+    let viewModel: PracticeTrackerViewModel
+    let sessions: [PracticeSession]
+    let onNewSessionCreated: () -> Void
+    
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: viewModel.lastCreatedSessionID) { _ in
+                onNewSessionCreated()
+            }
+            .onChange(of: sessions.count) { _ in
+                viewModel.updateAnalyticsIfNeeded(for: sessions)
+            }
+            .onAppear {
+                viewModel.updateAnalyticsIfNeeded(for: sessions)
+            }
+            .onDisappear {
+                viewModel.cancelAnalytics()
+            }
     }
 }
 
@@ -181,5 +164,35 @@ struct PracticeTrackerView: View {
     
     return PracticeTrackerView(team: team)
         .environment(\.managedObjectContext, context)
-        .environmentObject(PracticeSessionViewModel())
+}
+
+// MARK: - Action Handlers
+private extension PracticeTrackerView {
+    func handleSessionSelected(_ session: PracticeSession) {
+        viewModel.selectedSession = session
+        viewModel.showingSessionDetail = true
+    }
+    
+    func handleDeleteSession(_ session: PracticeSession) {
+        viewModel.sessionPendingDeletion = session
+        viewModel.showingDeleteAlert = true
+    }
+    
+    func handleAddSession() {
+        viewModel.prepareForNewSession()
+    }
+    
+    func handleNewSessionCreated() {
+        guard let objectID = viewModel.lastCreatedSessionID else { return }
+        do {
+            if let session = try viewModel.context.existingObject(with: objectID) as? PracticeSession {
+                viewModel.selectedSession = session
+                viewModel.showingSessionDetail = true
+            }
+        } catch {
+            // Present a user-facing alert on failure.
+            fetchErrorMessage = "Failed to load the new session. Please try opening it from the list. Error: \(error.localizedDescription)"
+            showingFetchErrorAlert = true
+        }
+    }
 }

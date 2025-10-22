@@ -12,6 +12,7 @@ import Foundation
 enum PracticeSessionError: LocalizedError {
     case invalidDeduction(Double)
     case teamContextResolutionFailed
+    case routineResolutionFailed
     case sessionContextResolutionFailed
     
     var errorDescription: String? {
@@ -20,6 +21,8 @@ enum PracticeSessionError: LocalizedError {
             return "Invalid deduction value: \(value). Deduction must be >= 0."
         case .teamContextResolutionFailed:
             return "Unable to resolve team context"
+        case .routineResolutionFailed:
+            return "Unable to resolve routine for the team"
         case .sessionContextResolutionFailed:
             return "Unable to resolve session context"
         }
@@ -33,6 +36,12 @@ private struct PerformanceKey: Hashable {
     let stuntGroupID: NSManagedObjectID?
 }
 
+private enum AttemptKey: Hashable {
+    case team(NSManagedObjectID)
+    case athlete(NSManagedObjectID, NSManagedObjectID) // skill, athlete
+    case group(NSManagedObjectID, NSManagedObjectID)   // skill, stuntGroup
+}
+
 @MainActor
 final class PracticeSessionViewModel: BaseViewModelImpl {
     @Published var showingAddSession = false
@@ -40,6 +49,12 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     @Published var focus = ""
     @Published var notes = ""
     @Published var lastCreatedSessionID: NSManagedObjectID?
+    
+    // MARK: - Computed Properties
+    
+    var context: NSManagedObjectContext {
+        coreDataService.context
+    }
     
     // MARK: - Constants
     
@@ -76,32 +91,25 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     var isFormValid: Bool {
         validateForm().isEmpty
     }
-
-    /// Creates a new practice session with current form data
-    /// - Parameters:
-    ///   - team: The team to create the session for
-    ///   - context: The Core Data context to create the session in
-    func createSession(for team: Team, context: NSManagedObjectContext) async {
-        await createSession(
-            for: team,
-            context: context,
-            sessionDate: sessionDate,
-            skillPerformances: [],
-            focus: focus,
-            notes: notes
-        )
-    }
     
     func createSession(
         for team: Team,
         context: NSManagedObjectContext,
         sessionDate: Date,
-        skillPerformances: [SkillPerformanceData],
+        runThruType: RunThruType,
+        selectedSections: Set<String>,
+        attendance: [NSManagedObjectID: AttendanceStatus],
+        mistakes: [MistakeReport],
+        allRoutineSkills: [NSManagedObject],
         focus: String = "",
         notes: String = ""
     ) async {
         await performCoreDataOperationAndSave(
             operation: { backgroundContext in
+                let allAttempted = self.buildAttemptedPerformances(allRoutineSkills: allRoutineSkills, runThruType: runThruType, selectedSections: selectedSections, attendance: attendance)
+                
+                let mergedPerformances = self.applyMistakes(allAttempted: allAttempted, mistakes: mistakes)
+
                 guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
                     throw PracticeSessionError.teamContextResolutionFailed
                 }
@@ -116,7 +124,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                 session.routine = teamInContext.routine
 
                 // Create skill performance records for every attempted skill
-                try self.createSkillPerformances(from: skillPerformances, for: session, in: backgroundContext)
+                try self.createSkillPerformances(from: mergedPerformances, for: session, in: backgroundContext)
 
                 return session
             },
@@ -125,6 +133,88 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                 self.resetForm()
             }
         )
+    }
+    
+    // MARK: - Performance Building Logic
+    
+    private func buildAttemptedPerformances(allRoutineSkills: [NSManagedObject], runThruType: RunThruType, selectedSections: Set<String>, attendance: [NSManagedObjectID: AttendanceStatus]) -> [AttemptKey: SkillPerformanceData] {
+        
+        func isIncluded(_ skill: NSManagedObject) -> Bool {
+            switch runThruType {
+            case .fullOut:
+                return true
+            case .tumblingOnly:
+                return SkillType.type(for: skill) == .tumbling
+            case .stuntsOnly:
+                return isBuildingSkill(skill)
+            case .sectionsSelect:
+                let section = skill.value(forKey: "sectionName") as? String ?? ""
+                return selectedSections.contains(section)
+            }
+        }
+
+        func isBuildingSkill(_ skill: NSManagedObject) -> Bool {
+            SkillType.type(for: skill) == .stunting
+        }
+
+        func athleteIsPresent(_ athlete: NSManagedObject) -> Bool {
+            attendance[athlete.objectID] == .present
+        }
+
+        func groupIsAvailable(_ group: NSManagedObject) -> Bool {
+            getStuntGroupMembers(group).allSatisfy { athleteIsPresent($0) }
+        }
+        
+        var result: [AttemptKey: SkillPerformanceData] = [:]
+        for skill in allRoutineSkills where isIncluded(skill) {
+            if isBuildingSkill(skill) {
+                if let groups = skill.value(forKey: "stuntGroups") as? NSSet, groups.count > 0 {
+                    for group in groups.compactMap({ $0 as? NSManagedObject }) where groupIsAvailable(group) {
+                        let key = AttemptKey.group(skill.objectID, group.objectID)
+                        result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: group, status: .hit, deduction: 0, notes: "")
+                    }
+                } else {
+                    let key = AttemptKey.team(skill.objectID)
+                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
+                }
+            } else {
+                if let athletes = skill.value(forKey: "athletes") as? NSSet, athletes.count > 0 {
+                    for athlete in athletes.compactMap({ $0 as? NSManagedObject }) where athleteIsPresent(athlete) {
+                        let key = AttemptKey.athlete(skill.objectID, athlete.objectID)
+                        result[key] = SkillPerformanceData(skill: skill, athlete: athlete, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
+                    }
+                } else {
+                    let key = AttemptKey.team(skill.objectID)
+                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
+                }
+            }
+        }
+        return result
+    }
+
+    private func applyMistakes(allAttempted: [AttemptKey: SkillPerformanceData], mistakes: [MistakeReport]) -> [SkillPerformanceData] {
+        var merged = allAttempted
+
+        func key(for mistake: MistakeReport) -> AttemptKey {
+            if let group = mistake.stuntGroup {
+                return .group(mistake.skill.objectID, group.objectID)
+            }
+            if let athlete = mistake.athlete {
+                return .athlete(mistake.skill.objectID, athlete.objectID)
+            }
+            return .team(mistake.skill.objectID)
+        }
+
+        for mistake in mistakes {
+            let k = key(for: mistake)
+            let base = merged[k] ?? SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete, stuntGroup: mistake.stuntGroup, status: .hit)
+            var updated = base
+            updated.status = mistake.mistakeType
+            updated.deduction = mistake.deduction
+            merged[k] = updated
+        }
+
+        return Array(merged.values)
     }
 
     // MARK: - Session Creation Helpers
@@ -178,13 +268,11 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     }
 
     func deleteSession(_ session: PracticeSession, context: NSManagedObjectContext) async {
-        await performCoreDataOperationAndSave(
-            operation: { backgroundContext in
+        await performCoreDataOperationAndSave            { backgroundContext in
                 let sessionInContext = backgroundContext.object(with: session.objectID)
                 backgroundContext.delete(sessionInContext)
                 return ()
             }
-        )
     }
 
     // MARK: - Category Management
@@ -213,8 +301,8 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     
     /// Get all available categories
     /// - Returns: Array of category objects, empty array if service fails
-    func getAllCategories() -> [NSManagedObject] { 
-        return CategoryService.shared.getAllCategories()
+    func getAllCategories() -> [NSManagedObject] {
+        CategoryService.shared.getAllCategories()
     }
     
     /// Seeds performance records for all skills in a session's routine
@@ -223,14 +311,12 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     ///   - session: The practice session to seed performances for
     ///   - context: The Core Data context to perform operations in
     func seedPerformances(for session: PracticeSession, context: NSManagedObjectContext) async {
-        await performCoreDataOperationAndSave(
-            operation: { backgroundContext in
-                guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else { 
+        await performCoreDataOperationAndSave            { backgroundContext in
+                guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
                     throw PracticeSessionError.sessionContextResolutionFailed
                 }
                 self.seedPerformancesForSession(sessionInContext, in: backgroundContext)
             }
-        )
     }
 
     // MARK: - Seeding Helpers
@@ -260,11 +346,11 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
 
     private func updatePerformanceSnapshots(_ performances: Set<SkillPerformance>) {
         for performance in performances {
-            if let skillName = performance.skill?.value(forKey: "name") as? String, 
+            if let skillName = performance.skill?.value(forKey: "name") as? String,
                performance.skillNameSnapshot != skillName {
                 performance.skillNameSnapshot = skillName
             }
-            if let athleteName = performance.athlete?.value(forKey: "name") as? String, 
+            if let athleteName = performance.athlete?.value(forKey: "name") as? String,
                performance.athleteNameSnapshot != athleteName {
                 performance.athleteNameSnapshot = athleteName
             }

@@ -41,7 +41,7 @@ struct SectionsSidebarEmptyState: View {
 
 struct SectionsSidebarEmptyState_Previews: PreviewProvider {
     static var previews: some View {
-        SectionsSidebarEmptyState(onAddFirstSection: {})
+        SectionsSidebarEmptyState {}
             .previewLayout(.sizeThatFits)
             .padding()
     }

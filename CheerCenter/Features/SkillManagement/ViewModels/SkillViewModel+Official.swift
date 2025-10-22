@@ -57,11 +57,11 @@ extension SkillViewModel {
         }
     }
 
-    func getOfficialSkillsForLevel(_ level: Int) -> [OfficialSkill] { 
-        OfficialSkillsData.shared.getSkillsForLevel(level) 
+    func getOfficialSkillsForLevel(_ level: Int) -> [OfficialSkill] {
+        OfficialSkillsData.shared.getSkillsForLevel(level)
     }
     
-    func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) { 
+    func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
         OfficialSkillsData.shared.getAllSkills { result in
             switch result {
             case .success(let skills):

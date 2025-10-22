@@ -58,9 +58,8 @@ struct RoutineTab: View {
     
     return RoutineTab(
         team: team,
-        routine: nil,
-        onSwitchTeam: {}
-    )
+        routine: nil
+    )        {}
     .environment(\.managedObjectContext, context)
     .environmentObject(skillViewModel)
     .environmentObject(routineViewModel)

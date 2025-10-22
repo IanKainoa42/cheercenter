@@ -294,7 +294,7 @@ struct AddSkillView: View {
         }
             .navigationTitle("Add Skill")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(content: {
+            .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
@@ -307,7 +307,7 @@ struct AddSkillView: View {
                     }
                     .foregroundColor(.red)
                 }
-            })
+            }
             .safeAreaInset(edge: .bottom) {
                 // Move the button inside the sheet content as a safe area inset
                 Button(action: {
@@ -340,11 +340,11 @@ struct AddSkillView: View {
             }
             .sheet(isPresented: $isShowingConfirmation) {
                 if let skill = selectedSkill {
-                    SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, sectionNumber: sectionNumber, selectedCategory: selectedCategory, onSkillAdded: {
+                    SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, sectionNumber: sectionNumber, selectedCategory: selectedCategory) {
                         // Close confirmation and the AddSkillView after saving
                         isShowingConfirmation = false
                         dismiss()
-                    })
+                    }
                     .environmentObject(skillViewModel)
                 }
             }
@@ -449,13 +449,13 @@ struct SkillConfirmationView: View {
             .padding()
             .navigationTitle("Confirm")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(content: {
+            .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
-            })
+            }
     }
 }
 

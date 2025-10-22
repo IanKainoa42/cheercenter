@@ -59,7 +59,6 @@ extension View {
         // Override constraint creation behavior
         if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
            let window = windowScene.windows.first {
-            
             // Apply constraint prevention recursively
             func preventConflicts(in view: UIView) {
                 // Prevent zero-width constraints from being created
@@ -194,7 +193,6 @@ extension View {
     private func preventToolbarConstraintConflicts() {
         if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
            let window = windowScene.windows.first {
-            
             func preventToolbarConflicts(in view: UIView) {
                 let className = String(describing: type(of: view))
                 
@@ -247,7 +245,6 @@ extension View {
         // Find and fix toolbar item constraints
         if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
            let window = windowScene.windows.first {
-            
             func fixToolbarConstraints(in view: UIView) {
                 for subview in view.subviews {
                     let className = String(describing: type(of: subview))
@@ -307,7 +304,7 @@ extension View {
 // MARK: - Global Constraint Prevention
 
 /// Global constraint prevention that runs at app startup
-/// 
+///
 /// Note: This is a singleton that persists for the app's lifetime.
 /// The monitoringTimer runs continuously and is never invalidated in production.
 /// See Phase 3.1 of health check plan for optimization.
@@ -342,7 +339,7 @@ class ConstraintPreventionManager {
     }
     
     /// Starts continuous monitoring to catch constraint issues as they occur
-    /// 
+    ///
     /// Note: Disabled to save CPU/battery. Relying on onAppear and notification-based fixes instead.
     /// If constraint warnings reappear, investigate root cause rather than polling.
     private func startContinuousMonitoring() {

@@ -21,7 +21,10 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     // MARK: - Test Data Setup
     
     private func createTestTeam(name: String = "Test Team", level: Int16 = 1) -> Team {
-        let team = NSEntityDescription.insertNewObject(forEntityName: "Team", into: context) as! Team
+        guard let team = NSEntityDescription.insertNewObject(forEntityName: "Team", into: context) as? Team else {
+            XCTFail("Failed to create Team object")
+            return Team()
+        }
         team.id = UUID()
         team.name = name
         team.level = level
@@ -30,7 +33,10 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     }
     
     private func createTestRoutine(team: Team) -> Routine {
-        let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: context) as! Routine
+        guard let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: context) as? Routine else {
+            XCTFail("Failed to create Routine object")
+            return Routine()
+        }
         routine.id = UUID()
         routine.createdDate = Date()
         routine.team = team
@@ -39,7 +45,10 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     }
     
     private func createTestAthlete(name: String = "Test Athlete", team: Team) -> Athlete {
-        let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: context) as! Athlete
+        guard let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: context) as? Athlete else {
+            XCTFail("Failed to create Athlete object")
+            return Athlete()
+        }
         athlete.id = UUID()
         athlete.name = name
         athlete.team = team
@@ -47,7 +56,10 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     }
     
     private func createTestSkill(name: String = "Test Skill", routine: Routine) -> Skill {
-        let skill = NSEntityDescription.insertNewObject(forEntityName: "Skill", into: context) as! Skill
+        guard let skill = NSEntityDescription.insertNewObject(forEntityName: "Skill", into: context) as? Skill else {
+            XCTFail("Failed to create Skill object")
+            return Skill()
+        }
         skill.id = UUID()
         skill.name = name
         skill.routine = routine
@@ -60,7 +72,10 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     }
     
     private func createTestStuntGroup(name: String = "Test Stunt Group", team: Team) -> StuntGroup {
-        let stuntGroup = NSEntityDescription.insertNewObject(forEntityName: "StuntGroup", into: context) as! StuntGroup
+        guard let stuntGroup = NSEntityDescription.insertNewObject(forEntityName: "StuntGroup", into: context) as? StuntGroup else {
+            XCTFail("Failed to create StuntGroup object")
+            return StuntGroup()
+        }
         stuntGroup.id = UUID()
         stuntGroup.name = name
         stuntGroup.team = team
@@ -461,11 +476,11 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         // Given
         let team = createTestTeam(name: "Test Team")
         let session1 = createTestPracticeSession(team: team)
-        session1.date = Date().addingTimeInterval(-3600) // 1 hour ago
+        session1.date = Date().addingTimeInterval(-3_600) // 1 hour ago
         let session2 = createTestPracticeSession(team: team)
         session2.date = Date() // Now
         let session3 = createTestPracticeSession(team: team)
-        session3.date = Date().addingTimeInterval(-7200) // 2 hours ago
+        session3.date = Date().addingTimeInterval(-7_200) // 2 hours ago
         try context.save()
         
         // When
@@ -520,8 +535,8 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         
         // When
         measure {
-            for _ in 0..<1000 {
-                let _ = CoreDataRequestBuilder.createAthleteFetchRequest(for: team, sortByName: true)
+            for _ in 0..<1_000 {
+                _ = CoreDataRequestBuilder.createAthleteFetchRequest(for: team, sortByName: true)
             }
         }
     }
@@ -533,8 +548,8 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         
         // When
         measure {
-            for _ in 0..<1000 {
-                let _ = CoreDataRequestBuilder.createAthleteFetchRequest(for: team, sortByName: true)
+            for _ in 0..<1_000 {
+                _ = CoreDataRequestBuilder.createAthleteFetchRequest(for: team, sortByName: true)
             }
         }
     }

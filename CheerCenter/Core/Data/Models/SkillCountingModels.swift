@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents skill instance counts for a category across difficulty levels
-/// 
+///
 /// Each count represents the actual contributing skill instances:
 /// - Individual skills: number of athletes assigned
 /// - Group skills: number of stunt groups assigned

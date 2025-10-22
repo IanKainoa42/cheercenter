@@ -33,9 +33,9 @@ struct AddPracticeSessionViewReportedMistakes: View {
                     .italic()
             } else {
                 ForEach(reportedMistakes) { mistake in
-                    AddPracticeSessionViewMistakeRow(mistake: mistake, onRemove: {
+                    AddPracticeSessionViewMistakeRow(mistake: mistake) {
                         onRemove(mistake)
-                    })
+                    }
                 }
             }
         }

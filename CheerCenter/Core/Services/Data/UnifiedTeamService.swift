@@ -28,7 +28,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     
     let context: NSManagedObjectContext
     
-    init(context: NSManagedObjectContext, 
+    init(context: NSManagedObjectContext,
          cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
         self.context = context
         self.cacheValidityDuration = cacheValidityDuration
@@ -231,4 +231,3 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         return Date().timeIntervalSince(timestamp) > cacheValidityDuration
     }
 }
-

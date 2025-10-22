@@ -94,13 +94,13 @@ struct SkillReplacementConfirmationView: View {
         .padding()
         .navigationTitle("Confirm")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(content: {
+        .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Cancel") {
                     dismiss()
                 }
             }
-        })
+        }
     }
     
     private func replaceSkill() {
@@ -111,7 +111,7 @@ struct SkillReplacementConfirmationView: View {
             var payload: [String: Any] = [
                 "name": skill.name,
                 "difficulty": skill.difficulty,
-                "isSequence": skill.isSequence
+                "isSequence": skill.isSequence,
             ]
             if let seq = skill.sequenceSkills {
                 payload["sequenceSkills"] = seq

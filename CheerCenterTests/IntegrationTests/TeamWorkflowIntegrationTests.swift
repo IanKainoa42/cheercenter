@@ -318,7 +318,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         
         // Add new skill with proper section assignment
         let newSkill = mockFactory.createSkill(
-            name: "New Skill", 
+            name: "New Skill",
             section: section,
             routine: routine
         )

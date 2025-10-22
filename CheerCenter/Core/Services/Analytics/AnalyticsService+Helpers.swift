@@ -4,7 +4,6 @@ import CoreData
 // MARK: - Analytics Service Helper Functions
 
 extension AnalyticsService {
-    
     func calculateAthleteRankings(for team: Team, in backgroundContext: NSManagedObjectContext) throws -> [AthleteRanking] {
         // Resolve team in background context
         guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
@@ -26,8 +25,16 @@ extension AnalyticsService {
         performancesRequest.predicate = NSPredicate(format: "athlete IN %@", athleteObjectIDs)
         let allPerformances = try backgroundContext.fetch(performancesRequest)
         
-        // Group performances by athlete object ID
-        let performancesByAthlete = Dictionary(grouping: allPerformances) { $0.athlete?.objectID }
+        // Group performances by athlete object ID, filtering out performances with nil athletes
+        var performancesByAthlete: [NSManagedObjectID: [SkillPerformance]] = [:]
+        for performance in allPerformances {
+            guard let athlete = performance.athlete else { continue }
+            let athleteID = athlete.objectID
+            if performancesByAthlete[athleteID] == nil {
+                performancesByAthlete[athleteID] = []
+            }
+            performancesByAthlete[athleteID]?.append(performance)
+        }
         
         // Calculate rankings
         let rankings = athletes.compactMap { athlete -> AthleteRanking? in

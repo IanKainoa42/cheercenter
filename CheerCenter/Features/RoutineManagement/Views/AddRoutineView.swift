@@ -10,9 +10,9 @@ struct AddRoutineView: View {
     @State private var showingCustomSection = false
     
     private let commonSections = [
-        "Opening", "Standing Tumbling 1", "Standing Tumbling 2", 
-        "Running Tumbling 1", "Running Tumbling 2", "Tosses", 
-        "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance"
+        "Opening", "Standing Tumbling 1", "Standing Tumbling 2",
+        "Running Tumbling 1", "Running Tumbling 2", "Tosses",
+        "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance",
     ]
     
     var body: some View {
@@ -30,7 +30,7 @@ struct AddRoutineView: View {
                         
                         LazyVGrid(columns: [
                             GridItem(.flexible()),
-                            GridItem(.flexible())
+                            GridItem(.flexible()),
                         ], spacing: 8) {
                             ForEach(commonSections, id: \.self) { section in
                                 SectionToggleView(
