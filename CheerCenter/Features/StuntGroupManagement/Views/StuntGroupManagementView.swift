@@ -17,9 +17,9 @@ struct StuntGroupManagementView: View {
                     Text("Loading stunt groups...")
                         .font(.body)
                         .foregroundColor(.secondary)
-                }
+                } 
                 .padding(.vertical, 48)
-            } else if stuntGroupViewModel.getCachedStuntGroups(for: team).isEmpty {
+            } else if stuntGroupViewModel.items.isEmpty {
                 VStack(spacing: 20) {
                     Image(systemName: "person.3.fill")
                         .font(.system(size: 60))
@@ -46,7 +46,7 @@ struct StuntGroupManagementView: View {
                     StuntGroupSummaryView(team: team)
                     
                     List {
-                        ForEach(stuntGroupViewModel.getCachedStuntGroups(for: team), id: \.objectID) { stuntGroup in
+                        ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
                             StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
                         }
                         .onDelete(perform: deleteStuntGroups)
@@ -80,7 +80,7 @@ struct StuntGroupManagementView: View {
     }
     
     private func deleteStuntGroups(offsets: IndexSet) {
-        let stuntGroups = stuntGroupViewModel.getCachedStuntGroups(for: team)
+        let stuntGroups = stuntGroupViewModel.items
         Task {
             for index in offsets {
                 await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
@@ -95,15 +95,6 @@ struct StuntGroupManagementRowView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @State private var showingEditSheet = false
     
-    // Define all possible positions with their display properties
-    private let positions = [
-        ("flyer", "Flyer", "person.fill", Color.blue),
-        ("spotter", "Spotter", "person.fill", Color.green),
-        ("mainBase", "Main Base", "person.fill", Color.orange),
-        ("sideBase", "Side Base", "person.fill", Color.purple),
-        ("frontSpot", "Front Spot", "person.fill", Color.red),
-    ]
-    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -112,20 +103,10 @@ struct StuntGroupManagementRowView: View {
                         .font(.headline)
                     
                     // Show completion status
-                    let filledPositions = positions.filter { position in
-                        switch position.0 {
-                        case "flyer": return stuntGroup.flyer != nil
-                        case "spotter": return stuntGroup.spotter != nil
-                        case "mainBase": return stuntGroup.mainBase != nil
-                        case "sideBase": return stuntGroup.sideBase != nil
-                        case "frontSpot": return stuntGroup.frontSpot != nil
-                        default: return false
-                        }
-                    }.count
-                    
-                    Text("\(filledPositions)/\(positions.count) positions filled")
+                    let filledPositions = stuntGroup.filledPositionsCount
+                    Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
                         .font(.caption)
-                        .foregroundColor(filledPositions == positions.count ? .green : .orange)
+                        .foregroundColor(filledPositions == StuntPosition.all.count ? .green : .orange)
                 }
                 Spacer()
                 Button("Edit") {
@@ -140,12 +121,12 @@ struct StuntGroupManagementRowView: View {
                 GridItem(.flexible()),
                 GridItem(.flexible()),
             ], spacing: 8) {
-                ForEach(positions, id: \.0) { position in
+                ForEach(StuntPosition.all, id: \.key) { position in
                     PositionSlotView(
-                        positionKey: position.0,
-                        positionName: position.1,
-                        iconName: position.2,
-                        color: position.3,
+                        positionKey: position.key,
+                        positionName: position.title,
+                        iconName: position.icon,
+                        color: position.color,
                         stuntGroup: stuntGroup
                     )
                 }
@@ -170,17 +151,7 @@ struct PositionSlotView: View {
     let stuntGroup: StuntGroup
     
     private var athlete: Athlete? {
-        let relationship: Athlete?
-        switch positionKey {
-        case "flyer": relationship = stuntGroup.flyer
-        case "spotter": relationship = stuntGroup.spotter
-        case "mainBase": relationship = stuntGroup.mainBase
-        case "sideBase": relationship = stuntGroup.sideBase
-        case "frontSpot": relationship = stuntGroup.frontSpot
-        default: return nil
-        }
-        
-        // Safety check to prevent NSNumber member selector crashes
+        let relationship = stuntGroup.athlete(for: positionKey)
         guard let athlete = relationship else {
             // Only log in debug mode to reduce noise
             #if DEBUG
@@ -249,30 +220,16 @@ struct StuntGroupSummaryView: View {
     let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     
-    private let positions = ["flyer", "spotter", "mainBase", "sideBase", "frontSpot"]
-    
     private var stuntGroups: [StuntGroup] {
-        stuntGroupViewModel.getCachedStuntGroups(for: team)
+        stuntGroupViewModel.items
     }
     
     private var totalPositions: Int {
-        stuntGroups.count * positions.count
+        stuntGroups.count * StuntPosition.all.count
     }
     
     private var filledPositions: Int {
-        stuntGroups.reduce(0) { total, stuntGroup in
-            let filled = positions.filter { position in
-                switch position {
-                case "flyer": return stuntGroup.flyer != nil
-                case "spotter": return stuntGroup.spotter != nil
-                case "mainBase": return stuntGroup.mainBase != nil
-                case "sideBase": return stuntGroup.sideBase != nil
-                case "frontSpot": return stuntGroup.frontSpot != nil
-                default: return false
-                }
-            }.count
-            return total + filled
-        }
+        stuntGroups.reduce(0) { $0 + $1.filledPositionsCount }
     }
     
     private var completionPercentage: Double {

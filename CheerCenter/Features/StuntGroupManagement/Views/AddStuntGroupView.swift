@@ -28,7 +28,7 @@ struct AddStuntGroupView: View {
             Form {
                 StuntPositionPickersView(
                     athletes: viewModel.availableAthletes,
-                    assignmentState: $viewModel.assignmentState,
+                    assignmentState: viewModel.stuntGroupState,
                     safeAthlete: viewModel.athlete(for:)
                 )
             }
@@ -73,9 +73,9 @@ struct AddStuntGroupView: View {
     }
     
     /// Handles changes in the ViewModel's state to show alerts.
-    private func handleViewStateChange(_ newState: AddStuntGroupViewState) {
+    private func handleViewStateChange(_ newState: StuntGroupFormViewState) {
         switch newState {
-        case .validationError(let message), .saveError(let message):
+        case .validationError(let message), .saveError(let message), .dataIntegrityError(let message):
             self.alertMessage = message
             self.isShowingAlert = true
         case .idle, .saving:

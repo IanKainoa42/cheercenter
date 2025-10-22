@@ -11,7 +11,7 @@ import SwiftUI
 /// Displays interactive pickers that assign athletes to stunt group positions.
 struct StuntPositionPickersView: View {
     let athletes: [Athlete]
-    @Binding var assignmentState: StuntGroupState
+    @ObservedObject var assignmentState: StuntGroupState
     let safeAthlete: (NSManagedObjectID?) -> Athlete?
     
     var body: some View {
@@ -19,8 +19,8 @@ struct StuntPositionPickersView: View {
             groupNameSection
             
             VStack(alignment: .leading, spacing: 16) {
-                ForEach(PositionConfig.allCases, id: \.self) { config in
-                    positionPicker(for: config)
+                ForEach(StuntPosition.all, id: \.id) { position in
+                    positionPicker(for: position)
                 }
             }
             
@@ -31,7 +31,7 @@ struct StuntPositionPickersView: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.gray.opacity(0.1))
         )
-        .onChange(of: assignmentState.flyerId) { updateGroupName(with: $0) }
+        .onChange(of: assignmentState.selectedFlyerId) { updateGroupName(with: $0) }
     }
     
     private var groupNameSection: some View {
@@ -47,11 +47,11 @@ struct StuntPositionPickersView: View {
         }
     }
     
-    private func positionPicker(for config: PositionConfig) -> some View {
-        let binding = binding(for: config)
+    private func positionPicker(for position: StuntPosition) -> some View {
+        let binding = binding(for: position.id)
         return VStack(alignment: .leading, spacing: 10) {
-            positionHeader(for: config)
-            positionMenu(for: config, binding: binding)
+            positionHeader(for: position)
+            positionMenu(for: position, binding: binding)
         }
     }
     
@@ -59,8 +59,8 @@ struct StuntPositionPickersView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(NSLocalizedString("Current Assignments", comment: "Header for current stunt assignments summary"))
                 .font(.headline)
-            ForEach(PositionConfig.allCases, id: \.self) { config in
-                if let id = selectedId(for: config), let athlete = safeAthlete(id) {
+            ForEach(StuntPosition.all, id: \.id) { config in
+                if let id = selectedId(for: config.id), let athlete = safeAthlete(id) {
                     HStack {
                         Circle()
                             .fill(config.color)
@@ -75,23 +75,14 @@ struct StuntPositionPickersView: View {
     }
     
     private func updateGroupName(with flyerId: NSManagedObjectID?) {
-        guard let flyer = safeAthlete(flyerId) else {
-            assignmentState.groupName = StuntGroupState.defaultGroupName
-            return
-        }
-        
-        if let trimmedName = flyer.name?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines),
-           !trimmedName.isEmpty {
-            assignmentState.groupName = trimmedName
-        } else {
-            assignmentState.groupName = StuntGroupState.defaultGroupName
-        }
+        let flyer = safeAthlete(flyerId)
+        assignmentState.updateGroupName(from: flyer)
     }
     
-    private func selectionLabel(for config: PositionConfig) -> String {
-        guard let athlete = safeAthlete(selectedId(for: config)) else {
+    private func selectionLabel(for position: StuntPosition) -> String {
+        guard let athlete = safeAthlete(selectedId(for: position.id)) else {
             let format = NSLocalizedString("Select %@", comment: "Prompt to select athlete for specified stunt role")
-            return String(format: format, config.title)
+            return String(format: format, position.title)
         }
         return displayName(for: athlete)
     }
@@ -100,34 +91,34 @@ struct StuntPositionPickersView: View {
         (athlete.name?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)).flatMap { !$0.isEmpty ? $0 : nil } ?? NSLocalizedString("Unknown Athlete", comment: "Fallback when athlete has no name")
     }
     
-    private func binding(for config: PositionConfig) -> Binding<NSManagedObjectID?> {
-        switch config {
+    private func binding(for role: StuntRole) -> Binding<NSManagedObjectID?> {
+        switch role {
         case .flyer:
-            return $assignmentState.flyerId
+            return $assignmentState.selectedFlyerId
         case .spotter:
-            return $assignmentState.spotterId
+            return $assignmentState.selectedSpotterId
         case .mainBase:
-            return $assignmentState.mainBaseId
+            return $assignmentState.selectedMainBaseId
         case .sideBase:
-            return $assignmentState.sideBaseId
+            return $assignmentState.selectedSideBaseId
         case .frontSpot:
-            return $assignmentState.frontSpotId
+            return $assignmentState.selectedFrontSpotId
         }
     }
     
-    private func selectedId(for config: PositionConfig) -> NSManagedObjectID? {
-        binding(for: config).wrappedValue
+    private func selectedId(for role: StuntRole) -> NSManagedObjectID? {
+        binding(for: role).wrappedValue
     }
     
-    private func positionHeader(for config: PositionConfig) -> some View {
+    private func positionHeader(for position: StuntPosition) -> some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(config.color)
+                .fill(position.color)
                 .frame(width: 12, height: 12)
-            Text(config.title)
+            Text(position.title)
                 .font(.subheadline)
                 .fontWeight(.semibold)
-            if config.isRequired {
+            if position.isRequired {
                 Text(NSLocalizedString("Required", comment: "Required position badge"))
                     .font(.caption)
                     .padding(.horizontal, 8)
@@ -141,7 +132,7 @@ struct StuntPositionPickersView: View {
         }
     }
     
-    private func positionMenu(for config: PositionConfig, binding: Binding<NSManagedObjectID?>) -> some View {
+    private func positionMenu(for position: StuntPosition, binding: Binding<NSManagedObjectID?>) -> some View {
         Menu {
             Button(role: .destructive) {
                 binding.wrappedValue = nil
@@ -165,13 +156,13 @@ struct StuntPositionPickersView: View {
                         Label(name, systemImage: "person.fill")
                     }
                     .disabled(
-                        assignmentState.isAthleteSelectedInOtherPosition(athleteId, excluding: config.role)
+                        assignmentState.isAthleteSelectedInOtherPosition(athleteId, excluding: position.id)
                     )
                 }
             }
         } label: {
             HStack {
-                Text(selectionLabel(for: config))
+                Text(selectionLabel(for: position))
                     .foregroundColor(.primary)
                     .lineLimit(1)
                 Spacer()
@@ -185,55 +176,6 @@ struct StuntPositionPickersView: View {
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(Color.secondary.opacity(0.1))
             )
-        }
-    }
-}
-
-// MARK: - Supporting Types
-
-private enum PositionConfig: CaseIterable {
-    case flyer
-    case spotter
-    case mainBase
-    case sideBase
-    case frontSpot
-    
-    var role: StuntRole {
-        switch self {
-        case .flyer: return .flyer
-        case .spotter: return .spotter
-        case .mainBase: return .mainBase
-        case .sideBase: return .sideBase
-        case .frontSpot: return .frontSpot
-        }
-    }
-    
-    var title: String {
-        switch self {
-        case .flyer: return NSLocalizedString("Flyer", comment: "Stunt role name")
-        case .spotter: return NSLocalizedString("Spotter", comment: "Stunt role name")
-        case .mainBase: return NSLocalizedString("Main Base", comment: "Stunt role name")
-        case .sideBase: return NSLocalizedString("Side Base", comment: "Stunt role name")
-        case .frontSpot: return NSLocalizedString("Front Spot", comment: "Stunt role name")
-        }
-    }
-    
-    var color: Color {
-        switch self {
-        case .flyer: return .blue
-        case .spotter: return .green
-        case .mainBase: return .orange
-        case .sideBase: return .purple
-        case .frontSpot: return .red
-        }
-    }
-    
-    var isRequired: Bool {
-        switch self {
-        case .flyer, .spotter, .mainBase:
-            return true
-        case .sideBase, .frontSpot:
-            return false
         }
     }
 }

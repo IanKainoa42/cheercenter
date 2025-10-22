@@ -64,6 +64,16 @@ class StuntGroupState: ObservableObject {
         return Set(allIDs).count != allIDs.count
     }
     
+    /// Provides a user-facing error message for the current validation state.
+    var validationErrorMessage: String {
+        if hasDuplicateAssignments {
+            return "Each athlete can only be assigned to one position."
+        } else if !isFormValid {
+            return "A stunt group requires at least a flyer, a spotter, and one base."
+        }
+        return "An unknown validation error occurred."
+    }
+    
     // MARK: - Methods
     
     func clearAllSelections() {
@@ -77,19 +87,20 @@ class StuntGroupState: ObservableObject {
     
     func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, excluding role: StuntRole) -> Bool {
         guard let athleteId = athleteId, !athleteId.isTemporaryID else { return false }
-        
-        switch role {
-        case .flyer:
-            return [selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].contains { $0 == athleteId }
-        case .spotter:
-            return [selectedFlyerId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].contains { $0 == athleteId }
-        case .mainBase:
-            return [selectedFlyerId, selectedSpotterId, selectedSideBaseId, selectedFrontSpotId].contains { $0 == athleteId }
-        case .sideBase:
-            return [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedFrontSpotId].contains { $0 == athleteId }
-        case .frontSpot:
-            return [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId].contains { $0 == athleteId }
-        }
+
+        var positions: [StuntRole: NSManagedObjectID?] = [
+            .flyer: selectedFlyerId,
+            .spotter: selectedSpotterId,
+            .mainBase: selectedMainBaseId,
+            .sideBase: selectedSideBaseId,
+            .frontSpot: selectedFrontSpotId
+        ]
+
+        // Remove the role we are currently assigning to, so we only check *other* positions.
+        positions.removeValue(forKey: role)
+
+        // Check if the athleteId exists in any of the other positions.
+        return positions.values.contains { $0 == athleteId }
     }
     
     func updateGroupName(from flyer: Athlete?) {

@@ -34,7 +34,7 @@ struct EditStuntGroupView: View {
                 
                 StuntPositionPickersView(
                     athletes: viewModel.availableAthletes,
-                    assignmentState: $viewModel.stuntGroupState,
+                    assignmentState: viewModel.stuntGroupState,
                     safeAthlete: viewModel.athlete(for:)
                 )
                 .padding()
@@ -54,7 +54,7 @@ struct EditStuntGroupView: View {
                 }
             }
         } message: {
-            Text(message)
+            Text($0 ?? "")
         }
 
         .toolbar {
@@ -77,7 +77,7 @@ struct EditStuntGroupView: View {
         }
     }
     
-    private func handleViewStateChange(_ newState: EditStuntGroupViewState) {
+    private func handleViewStateChange(_ newState: StuntGroupFormViewState) {
         switch newState {
         case .validationError(let message), .saveError(let message), .dataIntegrityError(let message):
             self.alertMessage = message

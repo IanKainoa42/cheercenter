@@ -434,9 +434,7 @@ struct SkillAssignmentView: View {
                 spotter: assignment.spotter,
                 mainBase: assignment.mainBase,
                 sideBase: assignment.sideBase,
-                frontSpot: assignment.frontSpot,
-                groupName: assignment.groupName,
-                context: viewContext
+                frontSpot: assignment.frontSpot
             )
         }
         
@@ -456,3 +454,4 @@ struct SkillAssignmentView: View {
 }
 
 // Remove legacy preview as the structure and relay for assignment views have been changed and should be demoed elsewhere.
+

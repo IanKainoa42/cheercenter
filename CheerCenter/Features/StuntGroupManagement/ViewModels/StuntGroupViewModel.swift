@@ -26,118 +26,27 @@ enum StuntGroupError: LocalizedError {
 }
 
 @MainActor
-final class StuntGroupViewModel: BaseViewModelImpl {
+final class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
     
     // Cached data to avoid repeated fetches
-    @Published var stuntGroups: [StuntGroup] = []
     @Published var athletes: [Athlete] = []
-    @Published var isDataLoaded = false
-    
-    private var team: Team?
-    
-    // Cache management
-    private var lastTeamID: UUID?
-    private var cacheTimestamp: Date?
-    private let cacheValidityDuration: TimeInterval
     
     // MARK: - Initialization
     
-    init(cacheValidityDuration: TimeInterval = 30.0) {
-        self.cacheValidityDuration = cacheValidityDuration
-        super.init()
+    init() {
+        super.init(entityName: "StuntGroup", sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
     }
     
-    func setTeam(_ team: Team) {
-        self.team = team
-        
-        // Check if we need to refresh data
-        if lastTeamID != team.id || shouldRefreshCache() {
-            loadDataForTeam(team)
-        }
-    }
-    
-    private func shouldRefreshCache() -> Bool {
-        guard let timestamp = cacheTimestamp else { return true }
-        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
-    }
-    
-    private func loadDataForTeam(_ team: Team) {
+    override func setTeam(_ team: Team) {
+        super.setTeam(team)
         Task {
-            // Check loading state inside Task to avoid race condition
-            guard !isLoading else { return }
-            
-            await withLoading(
-                operation: { [weak self] in
-                    guard let self = self else { throw NSError(domain: "StuntGroupViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "ViewModel deallocated"]) }
-                    
-                    // Fetch stunt groups and athletes in parallel
-                    async let stuntGroupsTask = self.coreDataService.fetchForTeamInBackground(
-                        entityName: "StuntGroup",
-                        team: team,
-                        sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
-                    ) as [StuntGroup]
-                    
-                    async let athletesTask = self.coreDataService.fetchForTeamInBackground(
-                        entityName: "Athlete",
-                        team: team,
-                        sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
-                    ) as [Athlete]
-                    
-                    let (fetchedStuntGroups, fetchedAthletes) = try await (stuntGroupsTask, athletesTask)
-                    
-                    return (fetchedStuntGroups, fetchedAthletes)
-                },
-                onSuccess: { fetchedStuntGroups, fetchedAthletes in
-                    self.stuntGroups = fetchedStuntGroups
-                    self.athletes = fetchedAthletes
-                    self.isDataLoaded = true
-                    self.lastTeamID = team.id
-                    self.cacheTimestamp = Date()
-                },
-                onError: { error in
-                    self.setError("Failed to load data: \(error.localizedDescription)")
-                }
-            )
+            // Athletes are a specific dependency for this VM, so we load them separately.
+            self.athletes = try await self.coreDataService.fetchForTeamInBackground(
+                entityName: "Athlete",
+                team: team,
+                sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
+            ) as [Athlete]
         }
-    }
-    
-    /// Ensure data is loaded for the current team (uses cache if valid)
-    func ensureDataLoaded() {
-        guard let team = team else { return }
-        loadDataForTeam(team)
-    }
-    
-    /// Refresh data if cache is stale
-    /// Returns true if data was refreshed, false if cache was still valid
-    @discardableResult
-    func refreshIfNeeded() -> Bool {
-        guard let team = team else { return false }
-        
-        if shouldRefreshCache() {
-            loadDataForTeam(team)
-            return true
-        }
-        return false
-    }
-    
-    /// Force refresh data regardless of cache validity
-    func forceRefresh() {
-        guard let team = team else { return }
-        cacheTimestamp = nil // Invalidate cache
-        loadDataForTeam(team)
-    }
-    
-    /// Check if cache is currently stale
-    var isCacheStale: Bool {
-        shouldRefreshCache()
-    }
-    
-    /// Get time remaining until cache expires
-    var cacheTimeRemaining: TimeInterval? {
-        guard let timestamp = cacheTimestamp else { return nil }
-        let elapsed = Date().timeIntervalSince(timestamp)
-        let remaining = cacheValidityDuration - elapsed
-        return max(0, remaining)
     }
     
     /// Add a new stunt group with the specified positions
@@ -188,8 +97,8 @@ final class StuntGroupViewModel: BaseViewModelImpl {
         
         // Update UI on main thread
         await MainActor.run {
-            self.stuntGroups.append(newStuntGroup)
-            self.stuntGroups.sort { $0.name ?? "" < $1.name ?? "" } // Maintain sort order
+            self.items.append(newStuntGroup)
+            self.items.sort { $0.name ?? "" < $1.name ?? "" } // Maintain sort order
             self.resetForm()
         }
     }
@@ -205,7 +114,7 @@ final class StuntGroupViewModel: BaseViewModelImpl {
             },
             onSuccess: { _ in
                 // Mutate local state for instant UI update
-                self.stuntGroups.removeAll { $0.objectID == stuntGroup.objectID }
+                self.items.removeAll { $0.objectID == stuntGroup.objectID }
             }
         )
     }
@@ -237,9 +146,9 @@ final class StuntGroupViewModel: BaseViewModelImpl {
         // Update UI on main thread
         await MainActor.run {
             // Find and replace the updated group for instant UI update
-            if let index = self.stuntGroups.firstIndex(where: { $0.objectID == updatedStuntGroup.objectID }) {
-                self.stuntGroups[index] = updatedStuntGroup
-                self.stuntGroups.sort { $0.name ?? "" < $1.name ?? "" } // Re-sort if name changed
+            if let index = self.items.firstIndex(where: { $0.objectID == updatedStuntGroup.objectID }) {
+                self.items[index] = updatedStuntGroup
+                self.items.sort { $0.name ?? "" < $1.name ?? "" } // Re-sort if name changed
             }
         }
     }

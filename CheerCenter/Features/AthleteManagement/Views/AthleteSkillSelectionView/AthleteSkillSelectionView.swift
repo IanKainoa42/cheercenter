@@ -182,10 +182,11 @@ struct AthleteSkillSelectionView: View {
                     handleStuntGroupAssignment(assignment)
                 },
                 onCancelStuntGroupAssignment: {
-                    cancelStuntGroupAssignment()
+                    showingStuntGroupAssignment = false
+                    initialStuntGroupAssignment = nil
                 },
                 onDismiss: {
-                    dismiss()
+                    // Handle any cleanup when the sheet is dismissed
                 }
             ))
         }
@@ -224,9 +225,7 @@ struct AthleteSkillSelectionView: View {
                 spotter: assignment.spotter,
                 mainBase: assignment.mainBase,
                 sideBase: assignment.sideBase,
-                frontSpot: assignment.frontSpot,
-                groupName: assignment.groupName,
-                context: viewContext
+                frontSpot: assignment.frontSpot
             )
             
             await MainActor.run {
@@ -288,6 +287,9 @@ struct AthleteSkillSelectionView: View {
 
 #Preview {
     let context = PersistenceController.preview.container.viewContext
+    let team = Team(context: context)
+    team.name = "Preview Team"
+    
     let athlete = Athlete(context: context)
     athlete.id = UUID()
     athlete.name = "John Doe"

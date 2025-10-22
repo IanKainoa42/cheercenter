@@ -31,7 +31,7 @@ struct PracticeTrackerView: View {
                     sessionDetailSheet
                 }
                 .modifier(PracticeTrackerAlerts(viewModel: viewModel, showingFetchErrorAlert: $showingFetchErrorAlert, fetchErrorMessage: $fetchErrorMessage))
-                .modifier(PracticeTrackerLifecycle(viewModel: viewModel, sessions: Array(sessions), onNewSessionCreated: handleNewSessionCreated))
+                .modifier(PracticeTrackerLifecycle(viewModel: viewModel, sessionCount: sessions.count, onNewSessionCreated: handleNewSessionCreated))
         }
     }
     
@@ -40,18 +40,29 @@ struct PracticeTrackerView: View {
     private var practiceTrackerList: some View {
         List {
             if !sessions.isEmpty {
-                Section {
-                    // Pass a single, clean data model to the subview.
-                    PracticeTrackerOverviewSection(data: viewModel.overviewData(sessionCount: sessions.count))
+                SwiftUI.Section {
+                    // Pass individual parameters to the subview.
+                    let overviewData = viewModel.overviewData(sessionCount: sessions.count)
+                    PracticeTrackerOverviewSection(
+                        isCalculating: $viewModel.isCalculating,
+                        totals: overviewData.totals,
+                        sessionCount: overviewData.sessionCount,
+                        topSkillIssues: overviewData.topSkillIssues,
+                        athleteLoads: overviewData.athleteLoads
+                    )
+                } header: {
+                    Text("Overview")
                 }
             }
-            Section(header: Text("Run-thru History")) {
+            SwiftUI.Section {
                 PracticeTrackerSessionsSection(
                     sessions: Array(sessions),
                     onSessionSelected: handleSessionSelected,
                     onDeleteSession: handleDeleteSession,
                     onAddSession: handleAddSession
                 )
+            } header: {
+                Text("Run-thru History")
             }
         }
     }
@@ -105,7 +116,7 @@ struct PracticeTrackerAlerts: ViewModifier {
             }, message: {
                 Text(viewModel.errorMessage ?? "Sorry, something went wrong.")
             })
-            .alert("Delete this session?", isPresented: $viewModel.showingDeleteAlert) {
+            .alert("Delete this session?", isPresented: .constant(viewModel.showingDeleteAlert)) {
                 Button("Delete", role: .destructive) {
                     Task { await handleConfirmDelete() }
                 }
@@ -124,27 +135,29 @@ struct PracticeTrackerAlerts: ViewModifier {
     
     private func handleConfirmDelete() async {
         if let pending = viewModel.sessionPendingDeletion {
-            await viewModel.deleteSession(pending)
-            viewModel.sessionPendingDeletion = nil
+            await viewModel.deleteSession(pending) // This is fine as it's a short-lived task
+            await MainActor.run {
+                viewModel.sessionPendingDeletion = nil
+            }
         }
     }
 }
 
 struct PracticeTrackerLifecycle: ViewModifier {
     let viewModel: PracticeTrackerViewModel
-    let sessions: [PracticeSession]
+    let sessionCount: Int
     let onNewSessionCreated: () -> Void
     
     func body(content: Content) -> some View {
         content
-            .onChange(of: viewModel.lastCreatedSessionID) { _ in
+            .onChange(of: viewModel.lastCreatedSessionID) {
                 onNewSessionCreated()
             }
-            .onChange(of: sessions.count) { _ in
-                viewModel.updateAnalyticsIfNeeded(for: sessions)
-            }
-            .onAppear {
-                viewModel.updateAnalyticsIfNeeded(for: sessions)
+            .task(id: sessionCount) {
+                // This runs on appear and whenever sessionCount changes.
+                // No [weak self] needed here as .task automatically handles cancellation
+                // when the view disappears.
+                await viewModel.updateAnalyticsIfNeeded() 
             }
             .onDisappear {
                 viewModel.cancelAnalytics()

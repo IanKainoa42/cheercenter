@@ -466,10 +466,14 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     // MARK: - Analytics Logic (from original PracticeTrackerViewModel)
     
     /// Updates analytics if the session data has changed.
-    func updateAnalyticsIfNeeded(for sessions: [PracticeSession]) {
-        // In a real implementation, you might check if the sessions array has actually changed
-        // to avoid redundant calculations. For now, we'll just trigger it.
-        loadAnalyticsAsync(for: sessions)
+    func updateAnalyticsIfNeeded() async {
+        let request = CoreDataRequestBuilder.createPracticeSessionFetchRequest(for: team)
+        do {
+            let sessions = try context.fetch(request)
+            await loadAnalyticsAsync(for: sessions)
+        } catch {
+            setError("Failed to fetch sessions for analytics: \(error.localizedDescription)")
+        }
     }
     
     /// Cancels any ongoing analytics calculations.
@@ -478,7 +482,7 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     }
     
     /// Asynchronously loads and calculates practice analytics.
-    private func loadAnalyticsAsync(for sessions: [PracticeSession]) {
+    private func loadAnalyticsAsync(for sessions: [PracticeSession]) async {
         cancelAnalytics() // Cancel any existing task
         
         analyticsTask = Task {

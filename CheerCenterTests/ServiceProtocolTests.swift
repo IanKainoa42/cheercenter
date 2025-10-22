@@ -50,13 +50,14 @@ final class ServiceProtocolTests: XCTestCase {
         team.createdDate = Date()
         
         let teamId = team.id
+        XCTAssertNotNil(teamId, "Team ID should not be nil before rollback")
         
         // Rollback should remove the unsaved team
         teamService.rollback()
         
         // After rollback, the team should no longer exist
         let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", teamId! as CVarArg)
+        request.predicate = NSPredicate(format: "id == %@", teamId! as CVarArg) // Force unwrap is acceptable here because we asserted it above.
         let results = try context.fetch(request)
         XCTAssertTrue(results.isEmpty, "Team should not exist after rollback")
     }
@@ -102,7 +103,7 @@ final class ServiceProtocolTests: XCTestCase {
     
     func testDeleteTeam() throws {
         let team = try teamService.createTeam(name: "To Delete", level: 1, division: "Junior")
-        let teamId = team.id!
+        let teamId = try XCTUnwrap(team.id, "Team ID should not be nil after creation")
         
         try teamService.deleteTeam(team)
         
@@ -126,7 +127,7 @@ final class ServiceProtocolTests: XCTestCase {
     func testRemoveAthlete() throws {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: "Junior")
         let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
-        let athleteId = athlete.id!
+        let athleteId = try XCTUnwrap(athlete.id, "Athlete ID should not be nil after creation")
         
         try teamService.removeAthlete(athlete, from: team)
         
