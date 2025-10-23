@@ -19,8 +19,8 @@ struct StuntPositionPickersView: View {
             groupNameSection
             
             VStack(alignment: .leading, spacing: 16) {
-                ForEach(StuntPosition.all, id: \.id) { position in
-                    positionPicker(for: position)
+                ForEach(StuntPosition.all) { configuration in
+                    positionPicker(for: configuration)
                 }
             }
             
@@ -47,7 +47,7 @@ struct StuntPositionPickersView: View {
         }
     }
     
-    private func positionPicker(for position: StuntPosition) -> some View {
+    private func positionPicker(for position: StuntPosition.Configuration) -> some View {
         let binding = binding(for: position.id)
         return VStack(alignment: .leading, spacing: 10) {
             positionHeader(for: position)
@@ -59,7 +59,7 @@ struct StuntPositionPickersView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(NSLocalizedString("Current Assignments", comment: "Header for current stunt assignments summary"))
                 .font(.headline)
-            ForEach(StuntPosition.all, id: \.id) { config in
+            ForEach(StuntPosition.all) { config in
                 if let id = selectedId(for: config.id), let athlete = safeAthlete(id) {
                     HStack {
                         Circle()
@@ -79,7 +79,7 @@ struct StuntPositionPickersView: View {
         assignmentState.updateGroupName(from: flyer)
     }
     
-    private func selectionLabel(for position: StuntPosition) -> String {
+    private func selectionLabel(for position: StuntPosition.Configuration) -> String {
         guard let athlete = safeAthlete(selectedId(for: position.id)) else {
             let format = NSLocalizedString("Select %@", comment: "Prompt to select athlete for specified stunt role")
             return String(format: format, position.title)
@@ -110,7 +110,7 @@ struct StuntPositionPickersView: View {
         binding(for: role).wrappedValue
     }
     
-    private func positionHeader(for position: StuntPosition) -> some View {
+    private func positionHeader(for position: StuntPosition.Configuration) -> some View {
         HStack(spacing: 8) {
             Circle()
                 .fill(position.color)
@@ -132,7 +132,7 @@ struct StuntPositionPickersView: View {
         }
     }
     
-    private func positionMenu(for position: StuntPosition, binding: Binding<NSManagedObjectID?>) -> some View {
+    private func positionMenu(for position: StuntPosition.Configuration, binding: Binding<NSManagedObjectID?>) -> some View {
         Menu {
             Button(role: .destructive) {
                 binding.wrappedValue = nil

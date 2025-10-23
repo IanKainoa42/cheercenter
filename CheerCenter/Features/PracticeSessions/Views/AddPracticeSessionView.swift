@@ -64,6 +64,18 @@ struct MistakeReport: Identifiable {
     }
 }
 
+extension MistakeReport {
+    var attemptKey: AttemptKey {
+        if let group = stuntGroup {
+            return .group(skill.objectID, group.objectID)
+        }
+        if let athlete = athlete {
+            return .athlete(skill.objectID, athlete.objectID)
+        }
+        return .team(skill.objectID)
+    }
+}
+
 enum RunThruType: String, CaseIterable, Identifiable {
     case fullOut = "Full Out"
     case tumblingOnly = "All Tumbling Passes"

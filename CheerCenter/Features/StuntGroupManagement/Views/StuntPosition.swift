@@ -12,7 +12,7 @@ enum StuntPosition {
     }
 
     static let all: [Configuration] = [
-        .flyer, .spotter, .mainBase, .sideBase, .frontSpot
+        flyer, spotter, mainBase, sideBase, frontSpot
     ]
 
     static let flyer = Configuration(

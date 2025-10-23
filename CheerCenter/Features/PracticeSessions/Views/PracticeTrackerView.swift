@@ -31,7 +31,7 @@ struct PracticeTrackerView: View {
                     sessionDetailSheet
                 }
                 .modifier(PracticeTrackerAlerts(viewModel: viewModel, showingFetchErrorAlert: $showingFetchErrorAlert, fetchErrorMessage: $fetchErrorMessage))
-                .modifier(PracticeTrackerLifecycle(viewModel: viewModel, sessionCount: sessions.count, onNewSessionCreated: handleNewSessionCreated))
+                .modifier(PracticeTrackerLifecycle(viewModel: viewModel, team: team, sessionCount: sessions.count, onNewSessionCreated: handleNewSessionCreated))
         }
     }
     
@@ -105,18 +105,18 @@ struct PracticeTrackerView: View {
 // MARK: - View Modifiers
 
 struct PracticeTrackerAlerts: ViewModifier {
-    let viewModel: PracticeTrackerViewModel
+    @ObservedObject var viewModel: PracticeTrackerViewModel
     @Binding var showingFetchErrorAlert: Bool
     @Binding var fetchErrorMessage: String?
     
     func body(content: Content) -> some View {
         content
-            .alert("An Error Occurred", isPresented: .constant(viewModel.errorMessage != nil), actions: {
+            .alert("An Error Occurred", isPresented: .init(get: { viewModel.errorMessage != nil }, set: { _ in viewModel.clearError() }), actions: {
                 Button("OK") { viewModel.clearError() }
             }, message: {
                 Text(viewModel.errorMessage ?? "Sorry, something went wrong.")
             })
-            .alert("Delete this session?", isPresented: .constant(viewModel.showingDeleteAlert)) {
+            .alert("Delete this session?", isPresented: $viewModel.showingDeleteAlert) {
                 Button("Delete", role: .destructive) {
                     Task { await handleConfirmDelete() }
                 }
@@ -145,13 +145,20 @@ struct PracticeTrackerAlerts: ViewModifier {
 
 struct PracticeTrackerLifecycle: ViewModifier {
     let viewModel: PracticeTrackerViewModel
+    let team: Team
     let sessionCount: Int
     let onNewSessionCreated: () -> Void
     
     func body(content: Content) -> some View {
         content
-            .onChange(of: viewModel.lastCreatedSessionID) {
+            .onChange(of: viewModel.lastCreatedSessionID) { _ in
                 onNewSessionCreated()
+            }
+            .onAppear {
+                // Manually invoke once on appear to match the iOS 17 `.initial` behavior
+                if viewModel.lastCreatedSessionID != nil {
+                    onNewSessionCreated()
+                }
             }
             .task(id: sessionCount) {
                 // This runs on appear and whenever sessionCount changes.
@@ -161,6 +168,9 @@ struct PracticeTrackerLifecycle: ViewModifier {
             }
             .onDisappear {
                 viewModel.cancelAnalytics()
+            }
+            .onAppear {
+                viewModel.setTeam(team)
             }
     }
 }
@@ -209,3 +219,4 @@ private extension PracticeTrackerView {
         }
     }
 }
+

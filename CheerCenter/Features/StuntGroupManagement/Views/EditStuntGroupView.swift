@@ -44,7 +44,7 @@ struct EditStuntGroupView: View {
         .padding()
         .navigationTitle(NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group"))
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: viewModel.viewState) { _, newState in
+        .onChange(of: viewModel.viewState) { newState in
             handleViewStateChange(newState)
         }
         .alert("Attention", isPresented: $isShowingAlert, presenting: alertMessage) { message in
@@ -53,8 +53,8 @@ struct EditStuntGroupView: View {
                     viewModel.viewState = .idle
                 }
             }
-        } message: {
-            Text($0 ?? "")
+        } message: { message in
+            Text(message)
         }
 
         .toolbar {

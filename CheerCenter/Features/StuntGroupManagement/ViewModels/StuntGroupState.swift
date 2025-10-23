@@ -53,15 +53,9 @@ class StuntGroupState: ObservableObject {
     
     /// Checks if any athlete is assigned to more than one position.
     var hasDuplicateAssignments: Bool {
-        let allIDs = [
-            selectedFlyerId,
-            selectedSpotterId,
-            selectedMainBaseId,
-            selectedSideBaseId,
-            selectedFrontSpotId
-        ].compactMap { $0 }
-        
-        return Set(allIDs).count != allIDs.count
+        let assignedIDs = [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].compactMap { $0 }
+        // If the count of unique IDs (in the Set) is less than the total number of assigned IDs, there are duplicates.
+        return Set(assignedIDs).count < assignedIDs.count
     }
     
     /// Provides a user-facing error message for the current validation state.

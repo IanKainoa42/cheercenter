@@ -35,7 +35,7 @@ struct AddStuntGroupView: View {
             .navigationTitle("New Stunt Group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .onChange(of: viewModel.viewState) { _, newState in
+            .onChange(of: viewModel.viewState) { newState in
                 handleViewStateChange(newState)
             }
             .alert("Attention", isPresented: $isShowingAlert, presenting: alertMessage) { message in

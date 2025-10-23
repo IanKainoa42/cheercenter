@@ -3,13 +3,7 @@ import Foundation
 extension StuntGroup {
     /// Calculates the number of filled positions in the stunt group.
     var filledPositionsCount: Int {
-        var count = 0
-        if flyer != nil { count += 1 }
-        if spotter != nil { count += 1 }
-        if mainBase != nil { count += 1 }
-        if sideBase != nil { count += 1 }
-        if frontSpot != nil { count += 1 }
-        return count
+        [flyer, spotter, mainBase, sideBase, frontSpot].compactMap { $0 }.count
     }
 
     /// Safely retrieves the athlete for a given position key.

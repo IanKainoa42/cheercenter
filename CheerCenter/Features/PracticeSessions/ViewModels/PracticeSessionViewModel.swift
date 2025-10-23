@@ -36,11 +36,6 @@ private struct PerformanceKey: Hashable {
     let stuntGroupID: NSManagedObjectID?
 }
 
-private enum AttemptKey: Hashable {
-    case team(NSManagedObjectID)
-    case athlete(NSManagedObjectID, NSManagedObjectID) // skill, athlete
-    case group(NSManagedObjectID, NSManagedObjectID)   // skill, stuntGroup
-}
 
 @MainActor
 final class PracticeSessionViewModel: BaseViewModelImpl {

@@ -153,10 +153,6 @@ final class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
         }
     }
     
-    override func resetForm() {
-        super.resetForm()
-    }
-    
     // MARK: - Helper Methods
     
     /// Set all position assignments for a stunt group

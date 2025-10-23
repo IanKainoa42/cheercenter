@@ -15,7 +15,7 @@ struct PracticeSessionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    @EnvironmentObject var practiceSessionViewModel: PracticeSessionViewModel
+    @EnvironmentObject var practiceSessionViewModel: PracticeTrackerViewModel
 
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
