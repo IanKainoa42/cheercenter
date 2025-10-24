@@ -185,7 +185,7 @@ struct PracticeOverviewCard: View {
         ),
     ]
     
-    PracticeOverviewCard(
+    return PracticeOverviewCard( // Return the view
         totals: sampleTotals,
         sessionCount: 8,
         topSkillIssues: sampleSkillIssues,

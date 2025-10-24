@@ -11,7 +11,7 @@ extension StuntGroup {
     /// - Returns: The assigned `Athlete` or `nil`.
     func athlete(for positionKey: String) -> Athlete? {
         switch positionKey {
-        case "flyer": return self.flyer
+        case "flyer": return self.flyer // Use self.flyer
         case "spotter": return self.spotter
         case "mainBase": return self.mainBase
         case "sideBase": return self.sideBase

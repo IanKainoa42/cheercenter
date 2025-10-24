@@ -5,21 +5,14 @@ import SwiftUI
 struct EditStuntGroupView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: EditStuntGroupViewModel
-    
-    // Alert state
-    @State private var alertMessage: String?
-    @State private var isShowingAlert = false
-    
-    init(stuntGroup: StuntGroup, team: Team) {
-        // This assumes StuntGroupViewModel is in the environment.
-        let stuntGroupVM = StuntGroupViewModel()
-        stuntGroupVM.setTeam(team)
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+
+    init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
         _viewModel = StateObject(wrappedValue: EditStuntGroupViewModel(
             stuntGroup: stuntGroup,
-            stuntGroupViewModel: stuntGroupVM
+            stuntGroupViewModel: stuntGroupViewModel
         ))
     }
-    
     var body: some View {
         VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -44,14 +37,14 @@ struct EditStuntGroupView: View {
         .padding()
         .navigationTitle(NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group"))
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: viewModel.viewState) { newState in
-            handleViewStateChange(newState)
+        .onChange(of: viewModel.shouldDismiss) { shouldDismiss in
+            if shouldDismiss {
+                dismiss()
+            }
         }
-        .alert("Attention", isPresented: $isShowingAlert, presenting: alertMessage) { message in
+        .alert("Attention", isPresented: $viewModel.isShowingAlert, presenting: viewModel.alertMessage) { _ in
             Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
-                if case .saveError = viewModel.viewState {
-                    viewModel.viewState = .idle
-                }
+                viewModel.isShowingAlert = false
             }
         } message: { message in
             Text(message)
@@ -77,22 +70,9 @@ struct EditStuntGroupView: View {
         }
     }
     
-    private func handleViewStateChange(_ newState: StuntGroupFormViewState) {
-        switch newState {
-        case .validationError(let message), .saveError(let message), .dataIntegrityError(let message):
-            self.alertMessage = message
-            self.isShowingAlert = true
-        case .idle, .saving:
-            self.isShowingAlert = false
-            self.alertMessage = nil
-        }
-    }
-    
     private func saveStuntGroup() {
         Task {
-            if await viewModel.saveChanges() {
-                dismiss()
-            }
+            await viewModel.saveChanges()
         }
     }
 }
@@ -110,6 +90,9 @@ struct EditStuntGroupView: View {
     stuntGroup.createdDate = Date()
     stuntGroup.team = team
     
-    return EditStuntGroupView(stuntGroup: stuntGroup, team: team)
-        .environmentObject(StuntGroupViewModel())
+    let stuntGroupVM = StuntGroupViewModel()
+    stuntGroupVM.setTeam(team)
+    
+    return EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupVM) // Pass stuntGroup and VM
+        .environmentObject(stuntGroupVM)
 }

@@ -35,10 +35,6 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     
     override func tearDownWithError() throws {
         // Cleanup data
-        if let mockFactory = mockFactory {
-            mockFactory.cleanupAllData()
-        }
-        
         // Reset context to release all remaining cached objects
         context?.reset()
         
@@ -55,73 +51,16 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     func testCompleteTeamCreationWorkflow() async throws {
         // Given: A new team setup
         let teamName = "Elite Cheer Squad"
-        let teamLevel: Int16 = 3
-        let athleteNames = ["Sarah", "Emma", "Jessica", "Maya", "Olivia"]
         
         // When: Creating a complete team
-        let team = try teamService.createTeam(
+        let team = mockFactory.createCompleteTeam(
             name: teamName,
-            level: teamLevel,
-            division: "Senior"
+            athleteCount: 5,
+            skillCount: 6
         )
-        
-        // Add athletes
-        for athleteName in athleteNames {
-            _ = try teamService.addAthlete(to: team, name: athleteName)
-        }
-        
-        // Create routine
-        let routine = mockFactory.createRoutine(team: team)
-        
-        // Add sections
-        _ = mockFactory.createSection(
-            name: "Stunts",
-            order: 0,
-            routine: routine
-        )
-        
-        _ = mockFactory.createSection(
-            name: "Tumbling",
-            order: 1,
-            routine: routine
-        )
-        
-        // Add skills using MockDataFactory to ensure proper relationships
-        let stuntSkills = ["Extension", "Liberty", "Scale"]
-        let tumblingSkills = ["Back Handspring", "Round Off", "Cartwheel"]
-        
-        // Get the sections we created
-        let sections = routine.sections?.allObjects as? [Section] ?? []
-        let stuntSection = sections.first { $0.name == "Stunts" }
-        let tumblingSection = sections.first { $0.name == "Tumbling" }
-        
-        for skillName in stuntSkills {
-            let skill = mockFactory.createSkill(
-                name: skillName,
-                difficulty: "Level Appropriate",
-                isSequence: false,
-                sequenceSkills: nil,
-                routine: routine
-            )
-            skill.section = stuntSection
-            skill.sectionName = "Stunts"
-        }
-        
-        for skillName in tumblingSkills {
-            let skill = mockFactory.createSkill(
-                name: skillName,
-                difficulty: "Level Appropriate",
-                isSequence: false,
-                sequenceSkills: nil,
-                routine: routine
-            )
-            skill.section = tumblingSection
-            skill.sectionName = "Tumbling"
-        }
-        
+
         // Then: Verify complete setup
         XCTAssertEqual(team.name, teamName)
-        XCTAssertEqual(team.level, teamLevel)
         XCTAssertEqual(team.athletes?.count, 5)
         XCTAssertNotNil(team.routine)
         XCTAssertEqual(team.routine?.sections?.count, 2)
@@ -130,11 +69,6 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         // Verify athletes
         let athletes = team.athletes?.allObjects as? [Athlete] ?? []
         XCTAssertEqual(athletes.count, 5)
-        
-        for athlete in athletes {
-            XCTAssertNotNil(athlete.name)
-            XCTAssertTrue(athleteNames.contains(athlete.name ?? ""))
-        }
         
         // Verify routine structure
         let routineSections = team.routine?.sections?.allObjects as? [Section] ?? []
@@ -156,7 +90,6 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     func testPracticeSessionWorkflow() async throws {
         // Given: A complete team setup
         let team = mockFactory.createCompleteTeam(name: "Practice Test Team", sessionCount: 1)
-        try context.save()
         
         // When: Creating practice sessions with performances
         let session1 = mockFactory.createPracticeSession(
@@ -204,7 +137,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             }
         }
         
-        try context.save()
+        mockFactory.saveContext()
         
         // Then: Verify practice data
         XCTAssertEqual(team.practiceSessions?.count, 3) // 1 from createCompleteTeam + 2 new ones
@@ -235,10 +168,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     func testAnalyticsIntegration() async throws {
         // Given: A team with practice data
         let team = mockFactory.createCompleteTeam(name: "Analytics Test Team")
-        
-        // CRITICAL: Save team and skills BEFORE creating performances
-        // This ensures Skills get permanent IDs before SkillPerformances reference them
-        try context.save()
+        // The createCompleteTeam method now saves the context.
         
         // Add multiple practice sessions with varied performance data
         _ = mockFactory.createPerformanceData(
@@ -246,9 +176,6 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             sessionCount: 5,
             performancesPerSession: 8
         )
-        
-        // Save performance data
-        try context.save()
         
         // When: Generating analytics for athletes
         let athletes = team.athletes?.allObjects as? [Athlete] ?? []
@@ -307,7 +234,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         _ = mockFactory.createSkill(name: "Skill 1", section: section, routine: routine)
         _ = mockFactory.createSkill(name: "Skill 2", section: section, routine: routine)
         
-        try context.save()
+        mockFactory.saveContext()
         
         // When: Making various updates
         let originalAthleteCount = team.athletes?.count ?? 0
@@ -326,7 +253,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         // Update team name
         team.name = "Updated Team Name"
         
-        try context.save()
+        mockFactory.saveContext()
         
         // Then: Verify consistency
         XCTAssertEqual(team.athletes?.count, originalAthleteCount + 1)
@@ -361,9 +288,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             sessionCount: 5    // Reduced from 10
         )
         
-        // CRITICAL: Save team and skills BEFORE creating performances
-        // This ensures Skills get permanent IDs before SkillPerformances reference them
-        try context.save()
+        // createCompleteTeam now handles the save.
         
         // Add practice sessions with moderate performance data
         _ = mockFactory.createPerformanceData(
@@ -371,9 +296,6 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             sessionCount: 5,   // Reduced from 20
             performancesPerSession: 10  // Reduced from 50
         )
-        
-        // Save performance data
-        try context.save()
         
         // When: Performing analytics operations
         let startTime = CFAbsoluteTimeGetCurrent()

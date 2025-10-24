@@ -70,6 +70,6 @@ struct AthleteSkillSelectionHeader: View {
         selectedSection: .constant("Stunts"),
         searchText: .constant(""),
         availableSections: ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"],
-        teamLevel: 1
+        teamLevel: 1 // Pass teamLevel
     )
 }

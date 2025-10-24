@@ -21,7 +21,7 @@ struct AthleteSkillSelectionView: View {
     @State private var selectedTab: Int = 0
     @State private var showingSaveConfirmation = false
     @State private var showingStuntGroupAssignment = false
-    @State private var createdSkill: Skill?
+    @State private var createdSkillID: NSManagedObjectID? // Store ID instead of object
     @State private var isAssigning = false
     @State private var errorMessage: String?
     @State private var initialStuntGroupAssignment: StuntGroupAssignment?
@@ -194,14 +194,14 @@ struct AthleteSkillSelectionView: View {
     
     private func createSkillAndShowStuntGroupAssignment() {
         guard let skill = selectedSkill else { return }
-        
+        // Store the ID of the created skill
         if let skill = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection) {
-            createdSkill = skill
+            createdSkillID = skill.objectID
             initialStuntGroupAssignment = StuntGroupAssignment(
                 flyer: athlete,
                 groupName: skill.name
             )
-            
+            // Ensure team is set on stuntGroupViewModel
             if let team = athlete.team {
                 appState.stuntGroupViewModel.setTeam(team)
             }
@@ -218,27 +218,31 @@ struct AthleteSkillSelectionView: View {
               let team = athlete.team else { return }
         
         Task {
-            await appState.stuntGroupViewModel.createDynamicStuntGroup(
-                for: skill,
-                team: team,
-                flyer: assignment.flyer,
-                spotter: assignment.spotter,
-                mainBase: assignment.mainBase,
-                sideBase: assignment.sideBase,
-                frontSpot: assignment.frontSpot
-            )
+            do {
+                try await appState.stuntGroupViewModel.createDynamicStuntGroup(
+                    for: skill,
+                    team: team,
+                    flyer: assignment.flyer,
+                    spotter: assignment.spotter,
+                    mainBase: assignment.mainBase,
+                    sideBase: assignment.sideBase,
+                    frontSpot: assignment.frontSpot
+                )
+            } catch {
+                print("⚠️ Failed to create dynamic stunt group: \(error.localizedDescription)")
+            }
             
             await MainActor.run {
                 NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
                 showingStuntGroupAssignment = false
-                initialStuntGroupAssignment = nil
-                createdSkill = nil
+                initialStuntGroupAssignment = nil // Clear initial assignment
+                createdSkillID = nil // Clear created skill ID
             }
         }
     }
     
     private func cancelStuntGroupAssignment() {
-        showingStuntGroupAssignment = false
+        showingStuntGroupAssignment = false // Dismiss sheet
         initialStuntGroupAssignment = nil
         
         if let skill = createdSkill {
@@ -252,7 +256,7 @@ struct AthleteSkillSelectionView: View {
             NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
         }
         
-        createdSkill = nil
+        createdSkillID = nil // Clear created skill ID
     }
     
     private func assignSkillToAthlete() {

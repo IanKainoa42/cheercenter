@@ -5,21 +5,12 @@ import SwiftUI
 struct AddStuntGroupView: View {
     @StateObject private var viewModel: AddStuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     
-    // Alert state, driven by the ViewModel's viewState
-    @State private var alertMessage: String?
-    @State private var isShowingAlert = false
-    
-    init(team: Team) {
-        // The StuntGroupViewModel is expected to be in the environment.
-        // This initializer is a placeholder for how it would be constructed.
-        // In a real app, you would likely pass the environment object.
-        let stuntGroupVM = StuntGroupViewModel()
-        stuntGroupVM.setTeam(team)
-        
+    init(team: Team, stuntGroupViewModel: StuntGroupViewModel) {
         _viewModel = StateObject(wrappedValue: AddStuntGroupViewModel(
             team: team,
-            stuntGroupViewModel: stuntGroupVM
+            stuntGroupViewModel: stuntGroupViewModel
         ))
     }
     
@@ -35,15 +26,15 @@ struct AddStuntGroupView: View {
             .navigationTitle("New Stunt Group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .onChange(of: viewModel.viewState) { newState in
-                handleViewStateChange(newState)
+            .onChange(of: viewModel.shouldDismiss) { shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
             }
-            .alert("Attention", isPresented: $isShowingAlert, presenting: alertMessage) { message in
+            .alert("Attention", isPresented: $viewModel.isShowingAlert, presenting: viewModel.alertMessage) { _ in
                 Button("OK") {
-                    // Reset the state to idle after the user dismisses the alert
-                    if case .saveError = viewModel.viewState {
-                        viewModel.viewState = .idle
-                    }
+                    // The ViewModel now controls the alert state.
+                    viewModel.isShowingAlert = false
                 }
             } message: { message in
                 Text(message)
@@ -72,24 +63,10 @@ struct AddStuntGroupView: View {
         }
     }
     
-    /// Handles changes in the ViewModel's state to show alerts.
-    private func handleViewStateChange(_ newState: StuntGroupFormViewState) {
-        switch newState {
-        case .validationError(let message), .saveError(let message), .dataIntegrityError(let message):
-            self.alertMessage = message
-            self.isShowingAlert = true
-        case .idle, .saving:
-            self.isShowingAlert = false
-            self.alertMessage = nil
-        }
-    }
-    
     /// Initiates the save operation in the ViewModel.
     private func saveStuntGroup() {
         Task {
-            if await viewModel.createStuntGroup() {
-                dismiss()
-            }
+            await viewModel.createStuntGroup()
         }
     }
 }
@@ -106,7 +83,7 @@ struct AddStuntGroupView: View {
     let stuntGroupVM = StuntGroupViewModel()
     stuntGroupVM.setTeam(team)
     
-    return AddStuntGroupView(team: team)
+    return AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupVM) // Pass team and VM
         .environment(\.managedObjectContext, context)
         .environmentObject(stuntGroupVM)
 }

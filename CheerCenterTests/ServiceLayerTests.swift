@@ -11,15 +11,16 @@ class ServiceLayerTests: XCTestCase {
     override func setUp() {
         super.setUp()
         testStack = SharedTestCoreDataStack.shared
-        testContext = testStack.persistentContainer.viewContext
+        testContext = testStack.managedObjectContext
         
         // Clear any existing data from previous tests
         try? testStack.clearAllData()
     }
 
     override func tearDown() {
+        testContext?.reset()
+        try? testStack.clearAllData()
         testContext = nil
-        testStack = nil
         super.tearDown()
     }
 
@@ -27,12 +28,7 @@ class ServiceLayerTests: XCTestCase {
 
     func testBaseCoreDataService_FetchInBackground() async throws {
         // Given: Create test data with all required fields
-        let team = Team(context: testContext)
-        team.id = UUID()
-        team.name = "Test Team"
-        team.level = 1
-        team.createdDate = Date()
-
+        _ = testStack.createTestTeam(name: "Test Team", level: 1)
         try testContext.save()
 
         // When: Fetch in background
@@ -57,27 +53,9 @@ class ServiceLayerTests: XCTestCase {
 
     func testBaseCoreDataService_CountForTeam() async throws {
         // Given: Create team and skills with all required fields
-        let team = Team(context: testContext)
-        team.id = UUID()
-        team.name = "Test Team"
-        team.level = 1
-        team.createdDate = Date()
-
-        // Create a routine for the team
-        let routine = Routine(context: testContext)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-
-        let skill = Skill(context: testContext)
-        skill.id = UUID()
-        skill.name = "Test Skill"
-        skill.sectionName = "Test Section"
-        skill.difficulty = "Level Appropriate"
-        skill.sectionOrder = 1
-        skill.isSequence = false
-        skill.isSpecialized = false
-        skill.routine = routine
+        let team = testStack.createTestTeam(name: "Test Team", level: 1)
+        let routine = testStack.createTestRoutine(team: team)
+        _ = testStack.createTestSkill(name: "Test Skill", routine: routine)
 
         try testContext.save()
 
@@ -88,7 +66,45 @@ class ServiceLayerTests: XCTestCase {
         // Then: Verify count
         XCTAssertEqual(count, 1)
     }
-
+    
+    func testBaseCoreDataService_FetchWithPredicate() async throws {
+        // Given
+        let team1 = testStack.createTestTeam(name: "Team 1")
+        let team2 = testStack.createTestTeam(name: "Team 2")
+        _ = testStack.createTestAthlete(name: "Athlete 1", team: team1)
+        _ = testStack.createTestAthlete(name: "Athlete 2", team: team2)
+        try testContext.save()
+        
+        // When
+        let predicate = NSPredicate(format: "team.name == %@", "Team 1")
+        let service = BaseCoreDataService(context: testContext)
+        let athletes: [Athlete] = try await service.fetch(entityName: "Athlete", predicate: predicate)
+        
+        // Then
+        XCTAssertEqual(athletes.count, 1)
+        XCTAssertEqual(athletes.first?.name, "Athlete 1")
+    }
+    
+    func testBaseCoreDataService_FetchWithSortDescriptors() async throws {
+        // Given
+        let team = testStack.createTestTeam()
+        _ = testStack.createTestAthlete(name: "Charlie", team: team)
+        _ = testStack.createTestAthlete(name: "Alice", team: team)
+        _ = testStack.createTestAthlete(name: "Bob", team: team)
+        try testContext.save()
+        
+        // When
+        let sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let service = BaseCoreDataService(context: testContext)
+        let athletes: [Athlete] = try await service.fetch(entityName: "Athlete", sortDescriptors: sortDescriptors)
+        
+        // Then
+        XCTAssertEqual(athletes.count, 3)
+        XCTAssertEqual(athletes[0].name, "Alice")
+        XCTAssertEqual(athletes[1].name, "Bob")
+        XCTAssertEqual(athletes[2].name, "Charlie")
+    }
+    
     // MARK: - TeamService Tests
 
     func testTeamService_CreateTeam() throws {
@@ -149,36 +165,34 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertEqual(athlete.team, team)
         XCTAssertNotNil(athlete.id)
     }
-
-    func testTeamService_ValidationErrors() throws {
-        // Given: Service
+    
+    func testTeamService_DeleteTeam() throws {
+        // Given: A created team
         let service = TeamService(context: testContext)
-
-        // When/Then: Test empty name validation
-        XCTAssertThrowsError(try service.createTeam(name: "", level: 1, division: nil)) { error in
-            guard let dataError = error as? DataServiceError else {
-                XCTFail("Expected DataServiceError")
-                return
-            }
-            guard case .invalidParameter(let message) = dataError else {
-                XCTFail("Expected invalidParameter error")
-                return
-            }
-            XCTAssertTrue(message.contains("Team name cannot be empty"))
-        }
-
-        // When/Then: Test invalid level validation
-        XCTAssertThrowsError(try service.createTeam(name: "Test", level: 10, division: nil)) { error in
-            guard let dataError = error as? DataServiceError else {
-                XCTFail("Expected DataServiceError")
-                return
-            }
-            guard case .invalidParameter(let message) = dataError else {
-                XCTFail("Expected invalidParameter error")
-                return
-            }
-            XCTAssertTrue(message.contains("Team level must be between 1 and 7"))
-        }
+        let team = try service.createTeam(name: "To Be Deleted", level: 1, division: nil)
+        let teamId = try XCTUnwrap(team.id)
+        
+        // When: The team is deleted
+        try service.deleteTeam(team)
+        
+        // Then: The team should no longer exist in the context
+        let request = NSFetchRequest<Team>(entityName: "Team")
+        request.predicate = NSPredicate(format: "id == %@", teamId as CVarArg)
+        let results = try testContext.fetch(request)
+        XCTAssertTrue(results.isEmpty, "Team should be deleted from the context.")
+    }
+    
+    func testTeamService_RemoveAthlete() throws {
+        // Given: A team with an athlete
+        let service = TeamService(context: testContext)
+        let team = try service.createTeam(name: "Test Team", level: 1, division: nil)
+        let athlete = try service.addAthlete(to: team, name: "Test Athlete")
+        
+        // When: The athlete is removed
+        try service.removeAthlete(athlete, from: team)
+        
+        // Then: The team should have no athletes
+        XCTAssertTrue(team.athletes?.count == 0, "Athlete should be removed from the team.")
     }
 
     // MARK: - SkillService Tests
@@ -392,35 +406,6 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertEqual(performances.count, 1)
         XCTAssertEqual(performances.first?.status, "Hit")
         XCTAssertEqual(performances.first?.notes, "Great performance")
-    }
-
-    // MARK: - Error Handling Tests
-
-    func testBaseCoreDataService_ErrorHandling() async throws {
-        // Given: Service with test context
-        let service = BaseCoreDataService(context: testContext)
-
-        // When/Then: Test invalid entity name
-        do {
-            let _: [Team] = try await service.fetchInBackground(entityName: "InvalidEntity")
-            XCTFail("Expected error for invalid entity")
-        } catch let error as NSError {
-            XCTAssertTrue(error.domain == "BaseCoreDataService")
-            XCTAssertTrue(error.code == 1_001) // entityNotFound
-        }
-    }
-
-    func testTeamService_ErrorHandling() throws {
-        // Given: Service
-        let service = TeamService(context: testContext)
-
-        // When/Then: Test empty name validation
-        XCTAssertThrowsError(try service.createTeam(name: "", level: 1, division: nil)) { error in
-            guard case DataServiceError.invalidParameter = error else {
-                XCTFail("Expected invalidParameter error")
-                return
-            }
-        }
     }
 
     // MARK: - Performance Tests

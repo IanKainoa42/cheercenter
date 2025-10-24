@@ -3,6 +3,11 @@ import Foundation
 
 /// A generic base ViewModel for managing a list of Core Data entities associated with a Team.
 /// It handles fetching, caching, and basic state management.
+enum ListManagerError: Error {
+    case teamNotSet
+}
+
+/// It handles fetching, caching, and basic state management.
 @MainActor
 class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
     
@@ -19,6 +24,7 @@ class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
     private var lastTeamID: UUID?
     private var cacheTimestamp: Date?
     private let cacheValidityDuration: TimeInterval
+    private var loadingTask: Task<Void, Never>?
     
     // MARK: - Initialization
     
@@ -62,29 +68,30 @@ class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
     }
     
     private func loadDataForTeam(_ team: Team) {
-        Task {
-            guard !isLoading else { return }
-            
+        // Cancel any existing loading task to prevent race conditions.
+        loadingTask?.cancel()
+        
+        loadingTask = Task {
             await withLoading(
-                operation: { [weak self] in
-                    guard let self = self else { throw StuntGroupError.noTeamSelected }
-                    
-                    let fetchedItems = try await self.coreDataService.fetchForTeamInBackground(
+                operation: {
+                    try await self.coreDataService.fetchForTeamInBackground(
                         entityName: self.entityName,
                         team: team,
                         sortDescriptors: self.sortDescriptors
                     ) as [T]
-                    
-                    return fetchedItems
                 },
                 onSuccess: { fetchedItems in
+                    guard !Task.isCancelled else { return }
                     self.items = fetchedItems
                     self.isDataLoaded = true
                     self.lastTeamID = team.id
                     self.cacheTimestamp = Date()
                 },
                 onError: { error in
-                    self.setError("Failed to load \(self.entityName) data: \(error.localizedDescription)")
+                    guard !Task.isCancelled else { return }
+                    self.items = []
+                    self.isDataLoaded = false
+                    print("Error loading \(self.entityName): \(error.localizedDescription)")
                 }
             )
         }

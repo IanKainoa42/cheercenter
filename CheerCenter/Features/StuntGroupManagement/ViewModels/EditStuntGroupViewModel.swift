@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import Foundation
 
 @MainActor
 final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
@@ -15,18 +16,20 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
 
     /// Validates the form and saves the changes to the stunt group.
     /// - Returns: A boolean indicating if the save was successful.
-    func saveChanges() async -> Bool {
+    func saveChanges() async {
         guard isFormValid else {
             viewState = .validationError(stuntGroupState.validationErrorMessage)
-            return false
+            return
         }
         
         viewState = .saving
         
+        let groupNameToSave = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        
         do {
             try await stuntGroupViewModel.updateStuntGroup(
                 stuntGroup,
-                name: stuntGroupState.groupName,
+                name: groupNameToSave,
                 flyer: athlete(for: stuntGroupState.selectedFlyerId),
                 spotter: athlete(for: stuntGroupState.selectedSpotterId),
                 mainBase: athlete(for: stuntGroupState.selectedMainBaseId),
@@ -34,10 +37,9 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
                 frontSpot: athlete(for: stuntGroupState.selectedFrontSpotId)
             )
             viewState = .idle
-            return true
+            shouldDismiss = true
         } catch {
             viewState = .saveError(error.localizedDescription)
-            return false
         }
     }
 }

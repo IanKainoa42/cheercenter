@@ -1,5 +1,6 @@
 import XCTest
 import CoreData
+@testable import CheerCenter
 import SwiftUI
 @testable import CheerCenter
 
@@ -15,76 +16,41 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     }
     
     override func tearDownWithError() throws {
+        // Reset the context to clear any in-memory objects after each test.
+        context.reset()
         context = nil
+        try super.tearDownWithError()
     }
     
     // MARK: - Test Data Setup
     
     private func createTestTeam(name: String = "Test Team", level: Int16 = 1) -> Team {
-        guard let team = NSEntityDescription.insertNewObject(forEntityName: "Team", into: context) as? Team else {
-            XCTFail("Failed to create Team object")
-            return Team()
-        }
-        team.id = UUID()
-        team.name = name
-        team.level = level
-        team.createdDate = Date()
-        return team
+        return SharedTestCoreDataStack.shared.createTestTeam(name: name, level: level)
     }
     
     private func createTestRoutine(team: Team) -> Routine {
-        guard let routine = NSEntityDescription.insertNewObject(forEntityName: "Routine", into: context) as? Routine else {
-            XCTFail("Failed to create Routine object")
-            return Routine()
-        }
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-        team.routine = routine
-        return routine
+        return SharedTestCoreDataStack.shared.createTestRoutine(team: team)
     }
     
     private func createTestAthlete(name: String = "Test Athlete", team: Team) -> Athlete {
-        guard let athlete = NSEntityDescription.insertNewObject(forEntityName: "Athlete", into: context) as? Athlete else {
-            XCTFail("Failed to create Athlete object")
-            return Athlete()
-        }
-        athlete.id = UUID()
-        athlete.name = name
-        athlete.team = team
-        return athlete
+        return SharedTestCoreDataStack.shared.createTestAthlete(name: name, team: team)
     }
     
     private func createTestSkill(name: String = "Test Skill", routine: Routine) -> Skill {
-        guard let skill = NSEntityDescription.insertNewObject(forEntityName: "Skill", into: context) as? Skill else {
-            XCTFail("Failed to create Skill object")
-            return Skill()
-        }
-        skill.id = UUID()
-        skill.name = name
-        skill.routine = routine
-        skill.difficulty = "Easy"
-        skill.sectionName = "Test Section"
-        skill.sectionOrder = 1
-        skill.isSequence = false
-        skill.isSpecialized = false
-        return skill
+        return SharedTestCoreDataStack.shared.createTestSkill(name: name, routine: routine)
     }
     
     private func createTestStuntGroup(name: String = "Test Stunt Group", team: Team) -> StuntGroup {
-        guard let stuntGroup = NSEntityDescription.insertNewObject(forEntityName: "StuntGroup", into: context) as? StuntGroup else {
-            XCTFail("Failed to create StuntGroup object")
-            return StuntGroup()
-        }
-        stuntGroup.id = UUID()
-        stuntGroup.name = name
-        stuntGroup.team = team
-        stuntGroup.createdDate = Date()
-        return stuntGroup
+        let group = StuntGroup(context: context)
+        group.id = UUID()
+        group.name = name
+        group.team = team
+        group.createdDate = Date()
+        return group
     }
     
     private func createTestPracticeSession(team: Team) -> PracticeSession {
-        let session = NSEntityDescription.insertNewObject(forEntityName: "PracticeSession", into: context) as! PracticeSession
+        let session = PracticeSession(context: context)
         session.id = UUID()
         session.date = Date()
         session.team = team

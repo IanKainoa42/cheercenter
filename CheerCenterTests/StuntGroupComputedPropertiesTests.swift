@@ -7,44 +7,26 @@ final class StuntGroupComputedPropertiesTests: XCTestCase {
 
     private var testContext: NSManagedObjectContext!
     private var stuntGroup: StuntGroup!
-    private var athlete1: Athlete!
-    private var athlete2: Athlete!
-    private var athlete3: Athlete!
+    private var team: Team!
 
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
+        try? SharedTestCoreDataStack.shared.clearAllData()
 
         // Create test data
-        let team = Team(context: testContext)
-        team.name = "Test Team"
+        team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
+        stuntGroup = SharedTestCoreDataStack.shared.createTestStuntGroup(name: "Test Group", team: team)
 
-        athlete1 = Athlete(context: testContext)
-        athlete1.name = "Flyer Athlete"
-        athlete1.team = team
-
-        athlete2 = Athlete(context: testContext)
-        athlete2.name = "Spotter Athlete"
-        athlete2.team = team
-
-        athlete3 = Athlete(context: testContext)
-        athlete3.name = "Base Athlete"
-        athlete3.team = team
-
-        stuntGroup = StuntGroup(context: testContext)
-        stuntGroup.name = "Test Group"
-        stuntGroup.team = team
-
-        try? testContext.save() // Use try? or do-catch in tests to avoid force-try
+        try! testContext.save()
     }
 
     override func tearDown() {
         try? SharedTestCoreDataStack.shared.clearAllData()
+        testContext?.reset()
         testContext = nil
         stuntGroup = nil
-        athlete1 = nil
-        athlete2 = nil
-        athlete3 = nil
+        team = nil
         super.tearDown()
     }
 
@@ -58,6 +40,9 @@ final class StuntGroupComputedPropertiesTests: XCTestCase {
 
     func test_filledPositionsCount_withSomeAthletes_returnsCorrectCount() {
         // Given: A stunt group with a flyer and a spotter
+        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer", team: team)
+        let athlete2 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Spotter", team: team)
+        try! testContext.save()
         stuntGroup.flyer = athlete1
         stuntGroup.spotter = athlete2
 
@@ -67,11 +52,15 @@ final class StuntGroupComputedPropertiesTests: XCTestCase {
 
     func test_filledPositionsCount_withAllAthletes_returnsFive() {
         // Given: A stunt group with all positions filled
+        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer", team: team)
+        let athlete2 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Spotter", team: team)
+        let athlete3 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Base", team: team)
+        try! testContext.save()
         stuntGroup.flyer = athlete1
         stuntGroup.spotter = athlete2
         stuntGroup.mainBase = athlete3
-        stuntGroup.sideBase = Athlete(context: testContext) // Another athlete
-        stuntGroup.frontSpot = Athlete(context: testContext) // And another
+        stuntGroup.sideBase = SharedTestCoreDataStack.shared.createTestAthlete(name: "Side Base Athlete", team: team)
+        stuntGroup.frontSpot = SharedTestCoreDataStack.shared.createTestAthlete(name: "Front Spot Athlete", team: team)
 
         // Then: The filled positions count should be 5
         XCTAssertEqual(stuntGroup.filledPositionsCount, 5)
@@ -81,6 +70,9 @@ final class StuntGroupComputedPropertiesTests: XCTestCase {
 
     func test_athleteForPositionKey_withValidKey_returnsCorrectAthlete() {
         // Given: An athlete is assigned to the flyer position
+        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer", team: team)
+        let athlete2 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Spotter", team: team)
+        try! testContext.save()
         stuntGroup.flyer = athlete1
         stuntGroup.spotter = athlete2
 
@@ -94,6 +86,8 @@ final class StuntGroupComputedPropertiesTests: XCTestCase {
 
     func test_athleteForPositionKey_withInvalidKey_returnsNil() {
         // Given: A stunt group with some assignments
+        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer", team: team)
+        try! testContext.save()
         stuntGroup.flyer = athlete1
 
         // When: We request an athlete for a non-existent key
@@ -105,6 +99,8 @@ final class StuntGroupComputedPropertiesTests: XCTestCase {
 
     func test_athleteForPositionKey_withUnassignedPosition_returnsNil() {
         // Given: A stunt group where the side base is not assigned
+        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer", team: team)
+        try! testContext.save()
         stuntGroup.flyer = athlete1
 
         // When: We request the athlete for the "sideBase" key

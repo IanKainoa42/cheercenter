@@ -57,7 +57,7 @@ struct RoutineTab: View {
     let routineViewModel = RoutineViewModel()
     
     return RoutineTab(
-        team: team,
+        team: team, // Pass team and routine
         routine: nil
     )        {}
     .environment(\.managedObjectContext, context)

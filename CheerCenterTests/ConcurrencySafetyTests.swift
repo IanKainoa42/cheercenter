@@ -23,6 +23,8 @@ final class ConcurrencySafetyTests: XCTestCase {
     }
     
     override func tearDown() {
+        try? SharedTestCoreDataStack.shared.clearAllData()
+        testContext?.reset()
         testContext = nil
         super.tearDown()
     }
@@ -125,8 +127,8 @@ final class ConcurrencySafetyTests: XCTestCase {
         let baseService = BaseCoreDataService(context: testContext)
         let teamService = TeamService(context: testContext)
         let skillService = SkillService(context: testContext)
-
-        // When: Make concurrent calls to different services
+        
+        // When: Make concurrent calls to different services.
         let backgroundFetch = try await baseService.fetchInBackground(entityName: "Team")
         let teamCreation = try teamService.createTeam(name: "Concurrent Team", level: 1, division: nil)
         let skillFetch = try skillService.fetchSkills(for: nil)
@@ -154,15 +156,9 @@ final class ConcurrencySafetyTests: XCTestCase {
 
         Task { @MainActor in
             // This should work on main actor
-            let athlete = Athlete(context: testContext)
-            athlete.id = UUID()
-            athlete.name = "Test Athlete"
-            let team = Team(context: testContext)
-            team.id = UUID()
-            team.name = "Test Team"
-            team.level = 1
-            team.createdDate = Date()
-            athlete.team = team
+            let team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
+            let athlete = SharedTestCoreDataStack.shared.createTestAthlete(name: "Test Athlete", team: team)
+            try? self.testContext.save()
             let _ = await mainActorService.generatePerformanceProfile(for: athlete)
             expectation.fulfill()
         }

@@ -44,6 +44,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     @Published var focus = ""
     @Published var notes = ""
     @Published var lastCreatedSessionID: NSManagedObjectID?
+    @Published var sessionsNeedRefresh = false
     
     // MARK: - Computed Properties
     
@@ -126,6 +127,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
             onSuccess: { session in
                 self.lastCreatedSessionID = session.objectID
                 self.resetForm()
+                self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
             }
         )
     }

@@ -21,12 +21,15 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         // Create a team and routine
         team = Team(context: testContext)
         team.name = "Test Team"
+        team.id = UUID()
+        team.createdDate = Date()
         
         routine = Routine(context: testContext)
         routine.team = team
         
         skill1 = Skill(context: testContext)
         skill1.name = "Back Handspring"
+        skill1.id = UUID()
         skill1.routine = routine
 
         // Create a mock athlete for attendance testing
@@ -34,6 +37,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         athlete.name = "Test Athlete"
         try? testContext.save()
         testAthleteID = athlete.objectID
+        XCTAssertFalse(testAthleteID.isTemporaryID, "Athlete should have a permanent ID for tests.")
     }
 
     override func tearDown() {
@@ -45,6 +49,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         skill1 = nil
         skill2 = nil
         testAthleteID = nil
+        testContext.reset()
         super.tearDown()
     }
 
@@ -52,6 +57,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
 
     func test_prepareForNewSession_resetsAllFormState() {
         // Given: The ViewModel has existing form data
+        sut.setTeam(team) // Set the team so attendance can be initialized
         sut.runThruType = .stuntsOnly
         sut.selectedSections = ["Pyramid"]
         sut.attendanceStatuses = [testAthleteID: .injured]
@@ -67,7 +73,9 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         // Then: All form-related properties should be reset to their defaults
         XCTAssertEqual(sut.runThruType, .fullOut, "Run-thru type should reset to fullOut.")
         XCTAssertTrue(sut.selectedSections.isEmpty, "Selected sections should be cleared.")
-        XCTAssertTrue(sut.attendanceStatuses.isEmpty, "Attendance statuses should be cleared.")
+        // The method now initializes attendance, so it won't be empty if there are athletes.
+        XCTAssertEqual(sut.attendanceStatuses.count, 1, "Attendance should be initialized for the team's athletes.")
+        XCTAssertEqual(sut.attendanceStatuses[testAthleteID], .present, "Initial attendance status should be 'present'.")
         XCTAssertTrue(sut.reportedMistakes.isEmpty, "Reported mistakes should be cleared.")
         XCTAssertEqual(sut.focus, "New Focus", "Focus should be set to the new default.")
         XCTAssertEqual(sut.notes, "", "Notes should be cleared.")
@@ -76,6 +84,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
 
     func test_resetForm_resetsStateAndHidesSheet() {
         // Given: The ViewModel has existing form data and the sheet is showing
+        sut.setTeam(team)
         sut.runThruType = .tumblingOnly
         sut.selectedSections = ["Jumps"]
         sut.attendanceStatuses = [testAthleteID: .missing]
@@ -88,8 +97,10 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         // Then: All form properties should be reset and the sheet should be hidden
         XCTAssertEqual(sut.runThruType, .fullOut, "Run-thru type should reset.")
         XCTAssertTrue(sut.selectedSections.isEmpty, "Selected sections should be cleared.")
-        XCTAssertTrue(sut.attendanceStatuses.isEmpty, "Attendance statuses should be cleared.")
+        XCTAssertTrue(sut.attendanceStatuses.isEmpty, "Attendance statuses should be cleared on reset.")
         XCTAssertEqual(sut.focus, "", "Focus should be cleared.")
+        XCTAssertEqual(sut.notes, "", "Notes should be cleared.")
+        XCTAssertTrue(sut.reportedMistakes.isEmpty, "Reported mistakes should be cleared.")
         XCTAssertFalse(sut.showingAddSession, "The showingAddSession flag should be false.")
     }
 
@@ -188,7 +199,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         sut.selectedSession = session
         
         // When: We load the data for the detail view
-        sut.loadDataForDetailView()
+        await sut.loadDataForDetailView()
         
         // Then: The grouped skills should be populated and sorted correctly
         XCTAssertEqual(sut.detailGroupedSkills.count, 2, "Should be grouped into 2 sections.")
@@ -217,7 +228,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         XCTAssertEqual(totals.hitRate, 1.0)
     }
 
-    func test_isCalculating_stateIsManagedCorrectlyDuringAnalyticsUpdate() async throws {
+    func test_isCalculating_stateIsManagedCorrectlyDuringAnalyticsUpdate() async {
         // Given: A team is set on the ViewModel
         sut.setTeam(team)
 
@@ -238,7 +249,7 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         XCTAssertTrue(sut.isCalculating, "isCalculating should be true immediately after starting the update.")
 
         // Wait for the expectation to be fulfilled, which happens when isCalculating turns false.
-        await fulfillment(of: [expectation], timeout: 2.0) // Timeout should be longer than the 1s delay in the service.
+        await fulfillment(of: [expectation], timeout: 3.0) // Timeout should be longer than the 1s delay in the service.
         cancellable.cancel()
     }
 

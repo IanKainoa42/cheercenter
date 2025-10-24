@@ -259,7 +259,7 @@ class ScoringService: ScoringServiceProtocol {
         for skill in skills {
             guard let name = skill.name, let sectionName = skill.sectionName else { continue }
             
-            let upperSectionName = sectionName.uppercased()
+            let upperSectionName = sectionName.uppercased() // Use uppercased for consistency
             let upperSkillName = name.uppercased()
             
             if upperSectionName.contains("STANDING") || upperSectionName.contains("TUMBLING") {

@@ -8,7 +8,7 @@ struct PracticeTrackerView: View {
     @State private var showingFetchErrorAlert = false
     @State private var fetchErrorMessage: String?
     // Unify ViewModels into a single source of truth for this view.
-    @StateObject private var viewModel = PracticeTrackerViewModel()
+    @StateObject private var viewModel = PracticeTrackerViewModel() // Initialize with default
 
     init(team: Team, onSwitchTeam: (() -> Void)? = nil) {
         self.team = team
@@ -25,7 +25,7 @@ struct PracticeTrackerView: View {
                     practiceTrackerToolbar
                 }
                 .sheet(isPresented: $viewModel.showingAddSession) {
-                    AddPracticeSessionView(team: team, viewModel: viewModel)
+                    AddPracticeSessionView(viewModel: viewModel)
                 }
                 .sheet(isPresented: $viewModel.showingSessionDetail) {
                     sessionDetailSheet
@@ -42,7 +42,7 @@ struct PracticeTrackerView: View {
             if let overviewData = viewModel.overviewData, !sessions.isEmpty {
                 SwiftUI.Section {
                     PracticeTrackerOverviewSection(
-                        isCalculating: .constant(overviewData.isCalculating),
+                        isCalculating: viewModel.isCalculating,
                         totals: overviewData.totals,
                         sessionCount: overviewData.sessionCount,
                         topSkillIssues: overviewData.topSkillIssues,
@@ -91,12 +91,7 @@ struct PracticeTrackerView: View {
     
     @ViewBuilder
     private var sessionDetailSheet: some View {
-        if let session = viewModel.selectedSession {
-            PracticeSessionDetailView(session: session)
-        } else {
-            Text("No session selected")
-                .font(.headline)
-        }
+        PracticeSessionDetailView()
     }
 }
 
@@ -133,7 +128,11 @@ struct PracticeTrackerAlerts: ViewModifier {
     
     private func handleConfirmDelete() async {
         if let pending = viewModel.sessionPendingDeletion {
-            await viewModel.deleteSession(pending) // This is fine as it's a short-lived task
+            do {
+                try await viewModel.deleteSession(pending)
+            } catch {
+                viewModel.setError("Failed to delete session: \(error.localizedDescription)")
+            }
             await MainActor.run {
                 viewModel.sessionPendingDeletion = nil
             }
@@ -164,11 +163,13 @@ struct PracticeTrackerLifecycle: ViewModifier {
                 viewModel.setTeam(team)
                 await viewModel.updateAnalyticsIfNeeded() 
             }
-            .onChange(of: sessionCount) { _ in
+            .onChange(of: sessionCount) { newCount in
+                // When the session count changes, update both the count in the VM and the analytics.
+                viewModel.updateSessionCount(to: newCount)
                 Task { await viewModel.updateAnalyticsIfNeeded() }
             }
-            .onChange(of: sessionCount) { newCount in
-                viewModel.updateSessionCount(to: newCount)
+            .onChange(of: viewModel.sessionsNeedRefresh) { _ in
+                Task { await viewModel.updateAnalyticsIfNeeded() }
             }
     }
 }
@@ -183,7 +184,7 @@ struct PracticeTrackerLifecycle: ViewModifier {
     team.level = 1
     team.createdDate = Date()
     
-    return PracticeTrackerView(team: team)
+    return PracticeTrackerView(team: team) // Pass team
         .environment(\.managedObjectContext, context)
 }
 
@@ -204,15 +205,11 @@ private extension PracticeTrackerView {
     }
     
     func handleNewSessionCreated() {
-        guard let objectID = viewModel.lastCreatedSessionID else { return }
-        do {
-            if let session = try viewModel.context.existingObject(with: objectID) as? PracticeSession {
-                viewModel.selectedSession = session
-                viewModel.showingSessionDetail = true
-            }
-        } catch {
-            // Present a user-facing alert on failure.
-            fetchErrorMessage = "Failed to load the new session. Please try opening it from the list. Error: \(error.localizedDescription)"
+        // Ask the ViewModel to handle the logic of showing the new session.
+        // This keeps the view clean and centralizes the logic.
+        let success = viewModel.showDetailForLastCreatedSession()
+        if !success {
+            fetchErrorMessage = "Failed to load the new session. Please try opening it from the list."
             showingFetchErrorAlert = true
         }
     }

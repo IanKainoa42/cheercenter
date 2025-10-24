@@ -20,7 +20,7 @@ struct StuntPositionPickersView: View {
             
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(StuntPosition.all) { configuration in
-                    positionPicker(for: configuration)
+                    positionPicker(for: configuration) // Pass configuration
                 }
             }
             

@@ -75,7 +75,7 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
             showingSaveConfirmation: .constant(false),
             showingStuntGroupAssignment: .constant(false),
             selectedSkill: nil,
-            athlete: athlete,
+            athlete: athlete, // Pass athlete
             createdSkill: nil,
             availableAthletes: [],
             initialStuntAssignment: nil,

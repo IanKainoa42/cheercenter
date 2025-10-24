@@ -9,7 +9,7 @@ enum AttemptKey: Hashable {
 /// A service responsible for building skill performance data for a practice session.
 struct PerformanceBuilderService {
     
-    /// Builds a list of all attempted performances based on routine skills, run-thru type, and attendance.
+    /// Builds a list of all attempted performances based on routine skills, run-thru type, and attendance. // swiftlint:disable:this function_body_length
     static func buildAttemptedPerformances(
         allRoutineSkills: [NSManagedObject],
         runThruType: RunThruType,
@@ -19,11 +19,11 @@ struct PerformanceBuilderService {
         
         func isIncluded(_ skill: NSManagedObject) -> Bool {
             switch runThruType {
-            case .fullOut: return true
-            case .tumblingOnly: return SkillType.type(for: skill) == .tumbling
-            case .stuntsOnly: return isBuildingSkill(skill)
+            case .fullOut: return true // All skills are included
+            case .tumblingOnly: return SkillType.type(for: skill as! Skill) == .tumbling // Only tumbling skills
+            case .stuntsOnly: return isBuildingSkill(skill as! Skill) // Only stunt/toss skills
             case .sectionsSelect:
-                let section = skill.value(forKey: "sectionName") as? String ?? ""
+                let section = (skill as! Skill).sectionName ?? ""
                 return selectedSections.contains(section)
             }
         }
@@ -31,36 +31,35 @@ struct PerformanceBuilderService {
         func isBuildingSkill(_ skill: NSManagedObject) -> Bool {
             SkillType.type(for: skill) == .stunting
         }
-
         func athleteIsPresent(_ athlete: NSManagedObject) -> Bool {
             attendance[athlete.objectID] == .present
         }
-
         func groupIsAvailable(_ group: NSManagedObject) -> Bool {
-            getStuntGroupMembers(group).allSatisfy { athleteIsPresent($0) }
+            // Assuming getStuntGroupMembers is updated to return [Athlete]
+            getStuntGroupMembers(group as! StuntGroup).allSatisfy { athleteIsPresent($0) }
         }
         
         var result: [AttemptKey: SkillPerformanceData] = [:]
         for skill in allRoutineSkills where isIncluded(skill) {
-            if isBuildingSkill(skill) {
-                if let groups = skill.value(forKey: "stuntGroups") as? NSSet, !groups.allObjects.isEmpty {
-                    for group in groups.compactMap({ $0 as? NSManagedObject }) where groupIsAvailable(group) {
+            if isBuildingSkill(skill as! Skill) {
+                if let groups = (skill as! Skill).stuntGroups as? Set<StuntGroup>, !groups.isEmpty {
+                    for group in groups where groupIsAvailable(group) {
                         let key = AttemptKey.group(skill.objectID, group.objectID)
                         result[key] = SkillPerformanceData(skill: skill, stuntGroup: group)
                     }
                 } else {
                     let key = AttemptKey.team(skill.objectID)
-                    result[key] = SkillPerformanceData(skill: skill)
+                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil)
                 }
             } else {
-                if let athletes = skill.value(forKey: "athletes") as? NSSet, !athletes.allObjects.isEmpty {
-                    for athlete in athletes.compactMap({ $0 as? NSManagedObject }) where athleteIsPresent(athlete) {
+                if let athletes = (skill as! Skill).athletes as? Set<Athlete>, !athletes.isEmpty {
+                    for athlete in athletes where athleteIsPresent(athlete) {
                         let key = AttemptKey.athlete(skill.objectID, athlete.objectID)
                         result[key] = SkillPerformanceData(skill: skill, athlete: athlete)
                     }
                 } else {
                     let key = AttemptKey.team(skill.objectID)
-                    result[key] = SkillPerformanceData(skill: skill)
+                    result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: nil)
                 }
             }
         }

@@ -6,7 +6,7 @@ import SwiftUI
 struct SkillPerformanceData: Identifiable {
     let id = UUID()
     let skill: NSManagedObject
-    var athlete: NSManagedObject?
+    var athlete: Athlete?
     var stuntGroup: NSManagedObject?
     var status: PerformanceStatus
     var notes: String
@@ -48,7 +48,7 @@ enum AttendanceStatus: String, CaseIterable, Identifiable {
 struct MistakeReport: Identifiable {
     let id = UUID()
     let skill: NSManagedObject
-    let mistakeType: PerformanceStatus
+    let mistakeType: PerformanceStatus // Should be specific to mistake type, not general PerformanceStatus
     let athlete: NSManagedObject?
     let stuntGroup: NSManagedObject?
     let deduction: Double
@@ -58,7 +58,7 @@ struct MistakeReport: Identifiable {
         self.skill = skill
         self.mistakeType = mistakeType
         self.athlete = athlete
-        self.stuntGroup = stuntGroup
+        self.stuntGroup = stuntGroup // Should be StuntGroup type
         self.deduction = mistakeType.recommendedDeduction
         self.timestamp = Date()
     }
@@ -81,10 +81,10 @@ enum RunThruType: String, CaseIterable, Identifiable {
     case tumblingOnly = "All Tumbling Passes"
     case stuntsOnly = "All Stunts/Tosses/Pyramids"
     case sectionsSelect = "Sections Select"
-
     var id: String { rawValue }
 }
 
+// SkillType enum should be moved to a more central location if used by other features.
 enum SkillType {
     case tumbling, stunting, jumping, dancing, other
     
@@ -111,11 +111,11 @@ enum SkillType {
     }
 }
 
-// LocalSkillsData removed - functionality integrated into SkillType enum
-
-// RoutineScoringEngine moved to Scoring/Data/RoutineScoringEngine.swift to avoid duplication
-
-
+// This helper function should ideally be in a utility or ViewModel, not directly in a View file.
+// It also uses NSManagedObject, which could be more type-safe.
+// It should be moved to a more appropriate location, e.g., StuntGroup+Helpers.swift or StuntGroupViewModel.
+// For now, I'll update it to be type-safe.
+func getStuntGroupMembers(_ group: StuntGroup) -> [Athlete] {
 func getStuntGroupMembers(_ group: NSManagedObject) -> [NSManagedObject] {
     var members: [NSManagedObject] = []
     if let flyer = group.value(forKey: "flyer") as? NSManagedObject { members.append(flyer) }
@@ -125,85 +125,46 @@ func getStuntGroupMembers(_ group: NSManagedObject) -> [NSManagedObject] {
     if let frontSpot = group.value(forKey: "frontSpot") as? NSManagedObject { members.append(frontSpot) }
     return members
 }
-
 // MARK: - View Components
 // Note: All view components have been moved to separate extension files
 // to improve code organization and maintainability.
 
 struct AddPracticeSessionView: View {
-    let team: Team
     @ObservedObject var viewModel: PracticeTrackerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    
-    @State private var isLoading = false
-    @State private var errorMessage: String?
-    @State private var showingErrorAlert = false
     @State private var showingScoringPreview = false
 
-    private var routine: NSManagedObject? {
-        team.value(forKey: "routine") as? NSManagedObject
-    }
-    
-    private var teamAthletes: [NSManagedObject] {
-        let athletes = team.value(forKey: "athletes") as? NSSet ?? NSSet()
-        let athletesArray = athletes.allObjects.compactMap { $0 as? NSManagedObject }
-        return athletesArray.sorted { lhs, rhs in
-            let lhsName = lhs.value(forKey: "name") as? String ?? ""
-            let rhsName = rhs.value(forKey: "name") as? String ?? ""
-            return lhsName < rhsName
-        }
-    }
-
-    private var allRoutineSkills: [NSManagedObject] {
-        guard let routine = routine else { return [] }
-        let skills = routine.value(forKey: "skills") as? NSSet ?? NSSet()
-        let skillsArray = skills.allObjects.compactMap { $0 as? NSManagedObject }
-        return skillsArray.sorted { lhs, rhs in
-            let lhsName = lhs.value(forKey: "name") as? String ?? ""
-            let rhsName = rhs.value(forKey: "name") as? String ?? ""
-            return lhsName < rhsName
-        }
-    }
-    
-    private var availableSections: [String] {
-        let names = allRoutineSkills.compactMap { skill in
-            skill.value(forKey: "sectionName") as? String
-        }.map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
-        let unique = Array(Set(names.filter { !$0.isEmpty }))
-        return unique.sorted()
-    }
-    
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    if routine != nil {
+                    // Check if routine exists via ViewModel
+                    if viewModel.team?.routine != nil {
                         AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
                         AddPracticeSessionViewRunThruType(
                             runThruType: $viewModel.runThruType,
-                            availableSections: availableSections,
+                            availableSections: viewModel.availableSections,
                             selectedSections: $viewModel.selectedSections
                         )
                         AddPracticeSessionViewAttendance(
-                            athletes: teamAthletes,
+                            athletes: viewModel.teamAthletes,
                             attendanceStatuses: $viewModel.attendanceStatuses
                         )
                         AddPracticeSessionViewMistakeReporting(
-                            allSkills: allRoutineSkills,
+                            allSkills: viewModel.allRoutineSkills,
                             attendanceStatuses: $viewModel.attendanceStatuses
                         )                            { mistake in
-                                if canAddMistake(mistake) {
+                                if viewModel.canAddMistake(mistake) {
                                     viewModel.reportedMistakes.append(mistake)
                                 } else {
-                                    errorMessage = "This mistake has already been reported for this skill/athlete combination."
-                                    showingErrorAlert = true
+                                    viewModel.setError("This mistake has already been reported for this skill/athlete combination.")
                                 }
                             }
                         AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: viewModel.reportedMistakes
+                            reportedMistakes: viewModel.reportedMistakes // This is already a @Published property
                         )                            { mistake in
-                                removeMistake(mistake)
+                                viewModel.removeMistake(mistake)
                             }
                         
                         if showingScoringPreview {
@@ -230,76 +191,29 @@ struct AddPracticeSessionView: View {
                 }
 
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button(showingScoringPreview ? "Hide Score" : "Show Score") {
-                        showingScoringPreview.toggle()
-                    }
-
                     Button("Save Run-thru") {
-                        saveSession()
+                        Task { await viewModel.saveNewSession() }
                     }
-                    .disabled(isLoading)
+                    .disabled(viewModel.isSavingSession || !viewModel.isFormValid)
                     .fontWeight(.semibold)
                 }
             }
             .onAppear {
-                initializeAttendanceStatuses()
+                viewModel.initializeAttendanceStatuses()
                 // scoringEngine.scoreRoutine(for: team) // Scoring engine logic needs review
             }
-            .alert("Error", isPresented: $showingErrorAlert) {
-                Button("OK") {
-                    errorMessage = nil
-                    showingErrorAlert = false
-                }
+            .alert("Error", isPresented: $viewModel.showingError) {
+                Button("OK") { viewModel.clearError() }
             } message: {
-                Text(errorMessage ?? "")
+                Text(viewModel.errorMessage ?? "An unknown error occurred.")
             }
             .overlay {
-                if isLoading {
+                if viewModel.isSavingSession {
                     LoadingOverlayView(message: "Saving Session...")
                 }
             }
-        }
-    }
-
-    private func initializeAttendanceStatuses() {
-        var updated: [NSManagedObjectID: AttendanceStatus] = viewModel.attendanceStatuses
-        for athlete in teamAthletes {
-            if updated[athlete.objectID] == nil {
-                updated[athlete.objectID] = AttendanceStatus.present
-            }
-        }
-        viewModel.attendanceStatuses = updated
-    }
-
-    private func removeMistake(_ mistake: MistakeReport) {
-        viewModel.reportedMistakes.removeAll { $0.id == mistake.id }
-    }
-    
-    private func canAddMistake(_ newMistake: MistakeReport) -> Bool {
-        !viewModel.reportedMistakes.contains { existingMistake in
-            existingMistake.skill.objectID == newMistake.skill.objectID &&
-            existingMistake.athlete?.objectID == newMistake.athlete?.objectID &&
-            existingMistake.stuntGroup?.objectID == newMistake.stuntGroup?.objectID
-        }
-    }
-    
-    private func saveSession() {
-        guard routine != nil else { return }
-
-        isLoading = true
-        errorMessage = nil
-        
-        Task {
-            await viewModel.createSession(
-                for: team,
-                context: viewContext,
-                sessionDate: viewModel.sessionDate,
-                allRoutineSkills: allRoutineSkills
-            )
-            
-            await MainActor.run {
-                isLoading = false
-                dismiss()
+            .onChange(of: viewModel.shouldDismissAddSession) { shouldDismiss in
+                if shouldDismiss { dismiss() }
             }
         }
     }
@@ -312,7 +226,10 @@ struct AddPracticeSessionView: View {
     team.name = "Sample Team"
     team.level = 1
     team.createdDate = Date()
-    
-    return AddPracticeSessionView(team: team, viewModel: PracticeTrackerViewModel())
+
+    let viewModel = PracticeTrackerViewModel(coreDataService: BaseCoreDataService(context: context))
+    viewModel.setTeam(team)
+
+    return AddPracticeSessionView(viewModel: viewModel)
         .environment(\.managedObjectContext, context)
 }

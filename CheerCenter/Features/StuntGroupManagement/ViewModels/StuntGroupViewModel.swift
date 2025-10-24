@@ -12,6 +12,7 @@ enum StuntGroupError: LocalizedError {
     case noTeamSelected
     case validationFailed(String)
     case coreDataError(Error)
+    case objectNotFound(String)
     
     var errorDescription: String? {
         switch self {
@@ -21,31 +22,89 @@ enum StuntGroupError: LocalizedError {
             return message
         case .coreDataError(let error):
             return "Database error: \(error.localizedDescription)"
+        case .objectNotFound(let objectType):
+            return "Failed to find \(objectType) in the database. It may have been deleted."
         }
     }
 }
 
 @MainActor
-class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
+class StuntGroupViewModel: BaseViewModelImpl {
+    
+    // MARK: - Published Properties
+    @Published var stuntGroups: [StuntGroup] = []
+    @Published var isDataLoaded = false
     
     // Cached data to avoid repeated fetches
     @Published var athletes: [Athlete] = []
     
+    // MARK: - Properties
+    private(set) var team: Team?
+    private var lastTeamID: UUID?
+    private var cacheTimestamp: Date?
+    private let cacheValidityDuration: TimeInterval = 30.0
+    private var loadingTask: Task<Void, Never>?
+    
     // MARK: - Initialization
     
-    init(coreDataService: BaseCoreDataService? = nil) {
-        super.init(entityName: "StuntGroup", sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)], coreDataService: coreDataService)
+    override init(coreDataService: BaseCoreDataService? = nil) {
+        super.init(coreDataService: coreDataService)
     }
     
-    override func setTeam(_ team: Team) {
-        super.setTeam(team)
-        Task {
-            // Athletes are a specific dependency for this VM, so we load them separately.
-            self.athletes = try await self.coreDataService.fetchForTeamInBackground(
-                entityName: "Athlete",
-                team: team,
-                sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)]
-            ) as [Athlete]
+    func setTeam(_ team: Team) {
+        self.team = team
+        
+        if lastTeamID != team.id || shouldRefreshCache() {
+            loadDataForTeam(team)
+        }
+    }
+    
+    // MARK: - Computed Properties
+    
+    /// Computed property to provide compatibility with views expecting 'items'
+    var items: [StuntGroup] {
+        stuntGroups
+    }
+    
+    /// Forces a data refresh, ignoring the cache.
+    func forceRefresh() {
+        guard let team = team else { return }
+        cacheTimestamp = nil // Invalidate cache
+        loadDataForTeam(team)
+    }
+    
+    // MARK: - Data Loading
+    
+    private func shouldRefreshCache() -> Bool {
+        guard let timestamp = cacheTimestamp else { return true }
+        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
+    }
+    
+    private func loadDataForTeam(_ team: Team) {
+        // Cancel any existing loading task to prevent race conditions.
+        loadingTask?.cancel()
+        
+        loadingTask = Task {
+            await withLoading(
+                operation: {
+                    async let stuntGroups: [StuntGroup] = try self.coreDataService.fetchForTeamInBackground(
+                        entityName: "StuntGroup", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                    async let athletes: [Athlete] = try self.coreDataService.fetchForTeamInBackground(
+                        entityName: "Athlete", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                    return try await (stuntGroups, athletes)
+                },
+                onSuccess: { (stuntGroups, athletes) in
+                    guard !Task.isCancelled else { return }
+                    self.stuntGroups = stuntGroups
+                    self.athletes = athletes
+                    self.isDataLoaded = true
+                    self.lastTeamID = team.id
+                    self.cacheTimestamp = Date()
+                },
+                onError: { error in
+                    self.setError("Failed to load stunt group data: \(error.localizedDescription)")
+                }
+            )
         }
     }
     
@@ -77,44 +136,47 @@ class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
             throw StuntGroupError.validationFailed(validationError)
         }
         
-        let newStuntGroup = try await coreDataService.performInBackgroundAndSave { context in
-            let stuntGroup = StuntGroup(context: context)
-            stuntGroup.id = UUID()
-            stuntGroup.name = finalGroupName
-            stuntGroup.createdDate = Date()
-            stuntGroup.team = context.object(with: team.objectID) as? Team
-
-            // Assign athletes to positions
-            self.setPositions(stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
-
-            // If a skill is provided, associate it
-            if let skill, let skillInContext = context.object(with: skill.objectID) as? Skill {
-                skillInContext.addToStuntGroups(stuntGroup)
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let stuntGroup = StuntGroup(context: context)
+                stuntGroup.id = UUID()
+                stuntGroup.name = finalGroupName
+                stuntGroup.createdDate = Date()
+                stuntGroup.team = context.object(with: team.objectID) as? Team
+                
+                // Assign athletes to positions
+                self.setPositions(stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
+                
+                // If a skill is provided, associate it
+                if let skill, let skillInContext = context.object(with: skill.objectID) as? Skill {
+                    skillInContext.addToStuntGroups(stuntGroup)
+                }
+                
+                return stuntGroup
+            },
+            onSuccess: { (_: StuntGroup) in
+                self.forceRefresh()
             }
-
-            return stuntGroup
-        }
-        
-        // Update UI on main thread
-        await MainActor.run {
-            self.items.append(newStuntGroup)
-            self.items.sort { $0.name ?? "" < $1.name ?? "" } // Maintain sort order
-            self.resetForm()
-        }
+        )
     }
     
     /// Delete a stunt group
     /// - Parameter stuntGroup: The stunt group to delete
-    func deleteStuntGroup(_ stuntGroup: StuntGroup) async {
+    func deleteStuntGroup(_ stuntGroup: StuntGroup) async throws {
         await performCoreDataOperationAndSave(
             operation: { context in
-                guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else { return () }
+                guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
+                    // If the object doesn't exist in the context, there's nothing to delete.
+                    return
+                }
                 context.delete(stuntGroupInContext)
-                return ()
             },
-            onSuccess: { _ in
-                // Mutate local state for instant UI update
-                self.items.removeAll { $0.objectID == stuntGroup.objectID }
+            onSuccess: { [weak self] _ in
+                // The `onSuccess` closure is already on the main actor.
+                self?.forceRefresh()
+            },
+            onError: { [weak self] error in // Pass error to setError
+                self?.setError("Failed to delete stunt group: \(error.localizedDescription)") // Use setError
             }
         )
     }
@@ -130,30 +192,39 @@ class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
     ///   - frontSpot: New front spot athlete (nil to clear)
     /// - Throws: StuntGroupError if the stunt group cannot be found
     // swiftlint:disable:next function_parameter_count
-    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws {
-        let updatedStuntGroup = try await coreDataService.performInBackgroundAndSave { context in
-            guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
-                throw StuntGroupError.coreDataError(NSError(domain: "StuntGroupViewModel", code: 100, userInfo: [NSLocalizedDescriptionKey: "Failed to find stunt group in context"]))
+    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws { // swiftlint:disable:this function_body_length
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                let finalName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let validationError = self.validateNotEmpty(finalName, fieldName: "Stunt group name") {
+                    throw StuntGroupError.validationFailed(validationError)
+                }
+                
+                guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
+                    throw StuntGroupError.objectNotFound("stunt group")
+                }
+                
+                stuntGroupInContext.name = finalName
+                
+                // Use helper method to set positions
+                self.setPositions(stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
+                
+                return stuntGroupInContext
+            },
+            onSuccess: { _ in
+                // The `onSuccess` closure is already on the main actor.
+                self.forceRefresh()
             }
-            stuntGroupInContext.name = name
-            
-            // Use helper method to set positions
-            self.setPositions(stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
-
-            return stuntGroupInContext
-        }
-        
-        // Update UI on main thread
-        await MainActor.run {
-            // Find and replace the updated group for instant UI update
-            if let index = self.items.firstIndex(where: { $0.objectID == updatedStuntGroup.objectID }) {
-                self.items[index] = updatedStuntGroup
-                self.items.sort { $0.name ?? "" < $1.name ?? "" } // Re-sort if name changed
-            }
-        }
+        )
     }
     
     // MARK: - Helper Methods
+    
+    /// Safely resolves a managed object in the given context.
+    private func resolve<T: NSManagedObject>(_ object: T?, in context: NSManagedObjectContext) -> T? {
+        guard let object = object else { return nil }
+        return context.object(with: object.objectID) as? T
+    }
     
     /// Set all position assignments for a stunt group
     /// - Parameters:
@@ -173,16 +244,11 @@ class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
         frontSpot: Athlete?,
         in context: NSManagedObjectContext
     ) {
-        func assign<T: NSManagedObject>(_ athlete: T?) -> T? {
-            guard let athlete = athlete else { return nil }
-            return context.object(with: athlete.objectID) as? T
-        }
-    
-        stuntGroup.flyer = assign(flyer)
-        stuntGroup.spotter = assign(spotter)
-        stuntGroup.mainBase = assign(mainBase)
-        stuntGroup.sideBase = assign(sideBase)
-        stuntGroup.frontSpot = assign(frontSpot)
+        stuntGroup.flyer = resolve(flyer, in: context)
+        stuntGroup.spotter = resolve(spotter, in: context)
+        stuntGroup.mainBase = resolve(mainBase, in: context)
+        stuntGroup.sideBase = resolve(sideBase, in: context)
+        stuntGroup.frontSpot = resolve(frontSpot, in: context)
     }
     
     // MARK: - Dynamic Stunt Group Creation
@@ -205,10 +271,11 @@ class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
         mainBase: Athlete?,
         sideBase: Athlete?,
         frontSpot: Athlete?
-    ) async {
-        // This now delegates to the consolidated addStuntGroup method
-        try? await addStuntGroup(
-            flyer: flyer, spotter: spotter,
+    ) async throws {
+        // This now delegates to the consolidated addStuntGroup method, propagating any errors.
+        try await addStuntGroup(
+            flyer: flyer,
+            spotter: spotter,
             mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot,
             forSkill: skill
         )

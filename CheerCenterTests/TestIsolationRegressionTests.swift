@@ -14,6 +14,20 @@ import CoreData
 /// These tests verify that the test isolation fixes remain in place
 final class TestIsolationRegressionTests: XCTestCase {
     // MARK: - Test Mode Detection
+    private var testContext: NSManagedObjectContext!
+    
+    override func setUp() {
+        super.setUp()
+        testContext = SharedTestCoreDataStack.shared.managedObjectContext
+        try? SharedTestCoreDataStack.shared.clearAllData()
+    }
+    
+    override func tearDown() {
+        try? SharedTestCoreDataStack.shared.clearAllData()
+        testContext?.reset()
+        testContext = nil
+        super.tearDown()
+    }
     
     func testIsRunningTestsFlagIsTrue() {
         // Given: Tests are running

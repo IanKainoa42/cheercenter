@@ -205,7 +205,7 @@ private struct EnhancedAthleteSkillSection {
     athlete.id = UUID()
     athlete.name = "John Doe"
     
-    return EnhancedAthleteRowView(
+    return EnhancedAthleteRowView( // Pass athlete and viewModel
         athlete: athlete,
         athleteViewModel: AthleteViewModel()
     )

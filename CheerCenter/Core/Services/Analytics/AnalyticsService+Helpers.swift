@@ -28,7 +28,7 @@ extension AnalyticsService {
         // Group performances by athlete object ID, filtering out performances with nil athletes
         var performancesByAthlete: [NSManagedObjectID: [SkillPerformance]] = [:]
         for performance in allPerformances {
-            guard let athlete = performance.athlete else { continue }
+            guard let athlete = performance.athlete, CoreDataSafetyUtils.isValidObject(athlete) else { continue }
             let athleteID = athlete.objectID
             if performancesByAthlete[athleteID] == nil {
                 performancesByAthlete[athleteID] = []

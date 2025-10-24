@@ -73,8 +73,8 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     }
     
     private func loadSections() {
-        guard let team = athlete.team,
-              let routine = team.routine else {
+        guard let team = athlete.team, CoreDataSafetyUtils.isValidObject(team),
+              let routine = team.routine, CoreDataSafetyUtils.isValidObject(routine) else {
             availableSections = []
             return
         }

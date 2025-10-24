@@ -43,5 +43,5 @@ struct AthleteSkillSelectionCategoryTabs: View {
     AthleteSkillSelectionCategoryTabs(
         selectedTab: .constant(0),
         mainCategories: SkillCategoryConstants.mainCategories
-    )
+    ) // Pass mainCategories
 }

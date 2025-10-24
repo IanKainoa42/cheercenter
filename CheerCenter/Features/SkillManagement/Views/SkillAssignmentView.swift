@@ -427,15 +427,19 @@ struct SkillAssignmentView: View {
                 print("⚠️ Failed to update stunt group: \(error.localizedDescription)")
             }
         } else {
-            await stuntGroupViewModel.createDynamicStuntGroup(
-                for: skill,
-                team: team,
-                flyer: assignment.flyer,
-                spotter: assignment.spotter,
-                mainBase: assignment.mainBase,
-                sideBase: assignment.sideBase,
-                frontSpot: assignment.frontSpot
-            )
+            do {
+                try await stuntGroupViewModel.createDynamicStuntGroup(
+                    for: skill,
+                    team: team,
+                    flyer: assignment.flyer,
+                    spotter: assignment.spotter,
+                    mainBase: assignment.mainBase,
+                    sideBase: assignment.sideBase,
+                    frontSpot: assignment.frontSpot
+                )
+            } catch {
+                print("⚠️ Failed to create dynamic stunt group: \(error.localizedDescription)")
+            }
         }
         
         removeIndividualAssignmentsForStuntSkill()

@@ -13,7 +13,7 @@ struct AthleteSelector: View {
         var allAthletes: Set<Athlete> = []
 
         if let athletesSet = CoreDataSafetyUtils.safeAccessRelationship({ selectedSkill.athletes as? Set<Athlete> }),
-           let unwrapped = athletesSet {
+           let unwrapped = athletesSet, CoreDataSafetyUtils.isValidObject(selectedSkill) {
             allAthletes.formUnion(unwrapped)
         }
         if let stuntGroupsSet = CoreDataSafetyUtils.safeAccessRelationship({ selectedSkill.stuntGroups as? Set<StuntGroup> }),

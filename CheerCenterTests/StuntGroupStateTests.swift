@@ -13,26 +13,20 @@ final class StuntGroupStateTests: XCTestCase {
     private var athlete2ID: NSManagedObjectID!
     private var athlete3ID: NSManagedObjectID!
     private var athlete4ID: NSManagedObjectID!
+    private var team: Team!
 
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
         state = StuntGroupState()
 
-        // Create a test team first
-        let team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
-        
-        // Create mock athletes and get their permanent IDs for testing
+        // Create a test team and mock athlete objects to get their IDs.
+        // The objects themselves are not needed for most tests, only their IDs.
+        team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
         let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer Athlete", team: team)
         let athlete2 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Spotter Athlete", team: team)
         let athlete3 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Base Athlete", team: team)
         let athlete4 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Other Athlete", team: team)
-
-        // Add a helper to get the athlete object back from an ID
-        func getAthlete(from id: NSManagedObjectID) -> Athlete {
-            // swiftlint:disable:next force_try
-            try! testContext.existingObject(with: id) as! Athlete // This is one of the few places a force-try/cast is okay in tests, as failure indicates a fundamental setup problem.
-        }
         
         try! testContext.save()
 
@@ -49,7 +43,9 @@ final class StuntGroupStateTests: XCTestCase {
         athlete2ID = nil
         athlete3ID = nil
         athlete4ID = nil
+        team = nil
         try? SharedTestCoreDataStack.shared.clearAllData()
+        testContext?.reset()
         super.tearDown()
     }
 
@@ -175,7 +171,7 @@ final class StuntGroupStateTests: XCTestCase {
 
     func test_updateGroupName_withValidFlyer_setsNameToFlyerName() {
         // Given: A flyer with a valid name
-        let flyer = try! testContext.existingObject(with: athlete1ID) as! Athlete // Again, acceptable in test setup.
+        let flyer = SharedTestCoreDataStack.shared.createTestAthlete(name: "Taylor", team: team)
         flyer.name = "Taylor"
 
         // When: The group name is updated from the flyer
@@ -203,9 +199,9 @@ final class StuntGroupStateTests: XCTestCase {
         let stuntGroup = StuntGroup(context: testContext)
         stuntGroup.name = "Varsity Elite"
 
-        stuntGroup.flyer = try? testContext.existingObject(with: athlete1ID) as? Athlete
-        stuntGroup.spotter = try? testContext.existingObject(with: athlete2ID) as? Athlete
-        stuntGroup.mainBase = try? testContext.existingObject(with: athlete3ID) as? Athlete
+        stuntGroup.flyer = testContext.object(with: athlete1ID) as? Athlete
+        stuntGroup.spotter = testContext.object(with: athlete2ID) as? Athlete
+        stuntGroup.mainBase = testContext.object(with: athlete3ID) as? Athlete
 
         // When: A new StuntGroupState is initialized from the stunt group
         let newState = StuntGroupState(from: stuntGroup)

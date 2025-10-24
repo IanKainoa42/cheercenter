@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import Foundation
 
 @MainActor
 final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
@@ -15,13 +16,15 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
     
     /// Validates the form and initiates the save operation.
     /// - Returns: A boolean indicating if the save was successful, to be used by the view for dismissal.
-    func createStuntGroup() async -> Bool {
+    func createStuntGroup() async {
         guard isFormValid else {
             viewState = .validationError(stuntGroupState.validationErrorMessage)
-            return false
+            return
         }
         
         viewState = .saving        
+        let groupNameToSave = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+
         do {
             try await stuntGroupViewModel.addStuntGroup(
                 flyer: athlete(for: stuntGroupState.selectedFlyerId),
@@ -29,15 +32,22 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
                 mainBase: athlete(for: stuntGroupState.selectedMainBaseId),
                 sideBase: athlete(for: stuntGroupState.selectedSideBaseId),
                 frontSpot: athlete(for: stuntGroupState.selectedFrontSpotId),
-                groupName: stuntGroupState.groupName.isEmpty ? nil : stuntGroupState.groupName
+                groupName: groupNameToSave.isEmpty ? nil : groupNameToSave
             )
             
             viewState = .idle
-            return true
+            shouldDismiss = true
+        } catch let stuntError as StuntGroupError {
+            // Provide more specific error messages based on the error type.
+            switch stuntError {
+            case .validationFailed(let message):
+                viewState = .validationError(message)
+            default:
+                viewState = .saveError(stuntError.localizedDescription)
+            }
         } catch {
-            // Use the localizedDescription from the error, which is customized in StuntGroupError.
+            // Fallback for any other unexpected errors.
             viewState = .saveError(error.localizedDescription)
-            return false
         }
     }
 }

@@ -111,7 +111,7 @@ struct StuntsTab: View {
                 refreshTrigger = UUID()
             }
             .sheet(isPresented: $showingAddStuntGroup) {
-                AddStuntGroupView(team: team)
+                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
                     .environmentObject(stuntGroupViewModel)
             }
             .sheet(isPresented: $showingAddStuntSkill) {
@@ -481,7 +481,7 @@ struct StuntGroupCard: View {
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         )
         .sheet(isPresented: $showingEditSheet) {
-            EditStuntGroupView(stuntGroup: stuntGroup, team: stuntGroup.team ?? team)
+            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
                 .environmentObject(stuntGroupViewModel)
         }
     }
@@ -617,7 +617,7 @@ struct StuntSkillCard: View {
     team.name = "Sample Team"
     
     return StuntsTab(team: team, routine: nil) {}
-        .environment(\.managedObjectContext, context)
+        .environment(\.managedObjectContext, context) // Pass context
         .environmentObject(StuntGroupViewModel())
         .environmentObject(SkillViewModel())
 }

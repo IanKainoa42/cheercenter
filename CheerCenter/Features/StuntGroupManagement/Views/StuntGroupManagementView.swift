@@ -21,7 +21,7 @@ struct StuntGroupManagementView: View {
                 .padding(.vertical, 48)
             } else if stuntGroupViewModel.items.isEmpty {
                 VStack(spacing: 20) {
-                    Image(systemName: "person.3.fill")
+                    Image(systemName: "person.3.fill") // swiftlint:disable:this accessibility_label_for_image
                         .font(.system(size: 60))
                         .foregroundColor(.gray)
                     
@@ -47,7 +47,7 @@ struct StuntGroupManagementView: View {
                     
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                            StuntGroupManagementRowView(stuntGroup: stuntGroup, team: team)
+                            StuntGroupManagementRowView(stuntGroup: stuntGroup) // Remove redundant team parameter
                         }
                         .onDelete(perform: deleteStuntGroups)
                     }
@@ -70,8 +70,7 @@ struct StuntGroupManagementView: View {
                 }
             }
             .sheet(isPresented: $showingAddStuntGroup) {
-                AddStuntGroupView(team: team)
-                    .environmentObject(stuntGroupViewModel)
+                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel) // Pass team and VM
             }
             .onAppear {
                 // Ensure data is loaded for this team
@@ -83,7 +82,11 @@ struct StuntGroupManagementView: View {
         let stuntGroups = stuntGroupViewModel.items
         Task {
             for index in offsets {
-                await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
+                do {
+                    try await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
+                } catch {
+                    print("Failed to delete stunt group: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -91,7 +94,6 @@ struct StuntGroupManagementView: View {
 
 struct StuntGroupManagementRowView: View {
     let stuntGroup: StuntGroup
-    let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @State private var showingEditSheet = false
     
@@ -137,7 +139,7 @@ struct StuntGroupManagementRowView: View {
         .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
         .sheet(isPresented: $showingEditSheet) {
-            EditStuntGroupView(stuntGroup: stuntGroup, team: team)
+            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
                 .environmentObject(stuntGroupViewModel)
         }
     }

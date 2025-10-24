@@ -10,7 +10,7 @@ class PracticeSessionRowViewModel: ObservableObject {
     private var analyticsTask: Task<Void, Never>?
     
     func loadAnalytics(for session: PracticeSession) {
-        guard !isLoading else { return }
+        guard !isLoading, CoreDataSafetyUtils.isValidObject(session) else { return }
         isLoading = true
         
         analyticsTask?.cancel()

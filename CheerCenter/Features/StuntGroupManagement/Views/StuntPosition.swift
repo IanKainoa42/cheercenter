@@ -41,7 +41,7 @@ enum StuntPosition {
         case .flyer: return Self.flyer
         case .spotter: return Self.spotter
         case .mainBase: return Self.mainBase
-        case .sideBase: return Self.sideBase
+        case .sideBase: return Self.sideBase // Corrected to use Self.sideBase
         case .frontSpot: return Self.frontSpot
         }
     }

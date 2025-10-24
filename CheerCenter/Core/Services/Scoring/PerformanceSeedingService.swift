@@ -119,10 +119,10 @@ struct PerformanceSeedingService {
         performance.deductionValue = 0
         performance.session = session
         performance.skill = skill
-        performance.skillNameSnapshot = skill.value(forKey: "name") as? String
+        performance.skillNameSnapshot = skill.name
         if let athlete {
             performance.athlete = athlete
-            performance.athleteNameSnapshot = athlete.value(forKey: "name") as? String
+            performance.athleteNameSnapshot = athlete.name
         }
         if let stuntGroup {
             performance.stuntGroup = stuntGroup

@@ -52,7 +52,7 @@ struct TeamStatCard: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous) // Use consistent corner radius
                 .fill(Color.gray.opacity(0.1))
         )
     }

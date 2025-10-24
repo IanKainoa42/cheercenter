@@ -209,4 +209,14 @@ class SharedTestCoreDataStack {
         section.routine = routine
         return section
     }
+    
+    /// Create a test stunt group with all required fields
+    func createTestStuntGroup(name: String = "Test Stunt Group", team: Team) -> StuntGroup {
+        let group = StuntGroup(context: managedObjectContext)
+        group.id = UUID()
+        group.name = name
+        group.team = team
+        group.createdDate = Date()
+        return group
+    }
 }

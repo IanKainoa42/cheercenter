@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PracticeTrackerOverviewSection: View {
-    @Binding var isCalculating: Bool
+    let isCalculating: Bool
     let totals: PracticeAnalytics.Totals
     let sessionCount: Int
     let topSkillIssues: [PracticeAnalytics.SkillSummary]
@@ -56,7 +56,7 @@ struct PracticeTrackerOverviewSection: View {
     )
     
     return PracticeTrackerOverviewSection(
-        isCalculating: .constant(false),
+        isCalculating: false,
         totals: sampleTotals,
         sessionCount: 8,
         topSkillIssues: [],

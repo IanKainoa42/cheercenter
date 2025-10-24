@@ -35,5 +35,5 @@ struct AthleteSkillSelectionActionBar: View {
     AthleteSkillSelectionActionBar(
         canAssignSkill: true,
         isStuntOrTossSkill: false
-    )        {}
+    )        {} // Pass onAssign closure
 }

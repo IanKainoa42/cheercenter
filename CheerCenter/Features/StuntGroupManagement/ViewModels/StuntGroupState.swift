@@ -53,9 +53,8 @@ class StuntGroupState: ObservableObject {
     
     /// Checks if any athlete is assigned to more than one position.
     var hasDuplicateAssignments: Bool {
-        let assignedIDs = [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].compactMap { $0 }
-        // If the count of unique IDs (in the Set) is less than the total number of assigned IDs, there are duplicates.
-        return Set(assignedIDs).count < assignedIDs.count
+        // If the count of unique IDs is less than the total number of non-nil assigned IDs, there are duplicates.
+        return allSelectedIds.count < [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].compactMap { $0 }.count
     }
     
     /// Provides a user-facing error message for the current validation state.
@@ -107,14 +106,6 @@ class StuntGroupState: ObservableObject {
             }
         } else {
             groupName = StuntGroupState.defaultGroupName
-        }
-    }
-    
-    func athlete(for id: NSManagedObjectID?, from athletes: [Athlete]) -> Athlete? {
-        guard let id = id else { return nil }
-        return athletes.first { athlete in
-            CoreDataSafetyUtils.isValidObject(athlete) &&
-            CoreDataSafetyUtils.safeGetObjectID(athlete) == id
         }
     }
     

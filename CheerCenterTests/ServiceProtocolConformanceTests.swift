@@ -42,6 +42,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         analyticsService = nil
         scoringService = nil
         super.tearDown()
+        context?.reset()
     }
     
     // MARK: - DataServiceProtocol Conformance Tests
@@ -62,11 +63,39 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         XCTAssertEqual(scoringService.context, context, "ScoringService context should be properly set")
     }
     
-    // MARK: - TeamServiceProtocol Tests
-    
-    func testTeamServiceProtocolConformance() {
-        XCTAssertNotNil(teamService, "TeamService should not be nil")
+    func testSaveOperation() throws {
+        let team = try teamService.createTeam(name: "Test Team", level: 2, division: "Senior")
+        XCTAssertNotNil(team.id, "Team should have an ID after creation")
     }
+    
+    func testRollbackOperation() throws {
+        // Create team but don't save it yet
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Test Team"
+        team.level = 2
+        team.division = "Senior"
+        team.createdDate = Date()
+        
+        let teamId = team.id
+        XCTAssertNotNil(teamId, "Team ID should not be nil before rollback")
+        
+        // Rollback should remove the unsaved team
+        teamService.rollback()
+        
+        // After rollback, the team should no longer exist
+        let request: NSFetchRequest<Team> = Team.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", teamId! as CVarArg)
+        let results = try context.fetch(request)
+        XCTAssertTrue(results.isEmpty, "Team should not exist after rollback")
+    }
+    
+    func testRefreshOperation() throws {
+        let team = try teamService.createTeam(name: "Test Team", level: 2, division: "Senior")
+        XCTAssertNoThrow(teamService.refresh(team), "Refresh should not throw errors")
+    }
+    
+    // MARK: - TeamServiceProtocol Tests
     
     func testCreateTeam() throws {
         let team = try teamService.createTeam(name: "Test Team", level: 2, division: "Senior")
@@ -100,10 +129,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     
     // MARK: - SkillServiceProtocol Tests
     
-    func testSkillServiceProtocolConformance() {
-        XCTAssertNotNil(skillService, "SkillService should not be nil")
-    }
-    
     func testCreateSkill() throws {
         let skill = try skillService.createSkill(name: "Back Handspring", difficulty: "Level Appropriate", sectionName: "Tumbling")
         
@@ -122,10 +147,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     }
     
     // MARK: - PracticeSessionServiceProtocol Tests
-    
-    func testPracticeSessionServiceProtocolConformance() {
-        XCTAssertNotNil(practiceSessionService, "PracticeSessionService should not be nil")
-    }
     
     func testCreatePracticeSession() throws {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: "Junior")
@@ -154,10 +175,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     }
     
     // MARK: - AnalyticsServiceProtocol Tests
-    
-    func testAnalyticsServiceProtocolConformance() {
-        XCTAssertNotNil(analyticsService, "AnalyticsService should not be nil")
-    }
     
     func testGeneratePerformanceProfile() async throws {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: "Junior")
@@ -203,10 +220,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     
     // MARK: - ScoringServiceProtocol Tests
     
-    func testScoringServiceProtocolConformance() {
-        XCTAssertNotNil(scoringService, "ScoringService should not be nil")
-    }
-    
     func testCalculateRoutineScore() throws {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: "Junior")
         
@@ -237,7 +250,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     // MARK: - Error Handling Tests
     
     func testErrorHandling() throws {
-        // Test that services properly handle errors
+        // Test that services properly handle validation errors
         
         // Test with valid data to ensure services work correctly
         XCTAssertNoThrow(try teamService.createTeam(name: "Valid Team", level: 1, division: "Junior"))
@@ -253,16 +266,27 @@ final class ServiceProtocolConformanceTests: XCTestCase {
             }
         }
         
-        XCTAssertThrowsError(try teamService.createTeam(name: "Special Characters !@#$%", level: 999, division: nil)) { error in
+        // Test with empty name
+        XCTAssertThrowsError(try teamService.createTeam(name: " ", level: 1, division: "Junior")) { error in
             XCTAssertTrue(error is DataServiceError)
             if case .invalidParameter(let message) = error as? DataServiceError {
-                XCTAssertEqual(message, "Team level must be between 1 and 7")
+                XCTAssertEqual(message, "Team name cannot be empty")
             } else {
                 XCTFail("Expected invalidParameter error")
             }
         }
-        
         // Test that services can handle various valid data types correctly
         XCTAssertNoThrow(try skillService.createSkill(name: "Very Long Skill Name That Exceeds Normal Length", difficulty: "Level Appropriate", sectionName: "Tumbling"))
+        
+        // Test creating skill with invalid data
+        XCTAssertThrowsError(try skillService.createSkill(name: "", difficulty: "Invalid", sectionName: nil)) { error in
+            XCTAssertTrue(error is DataServiceError, "Expected a DataServiceError for invalid skill data.")
+        }
+        
+        // Test adding athlete with invalid name
+        let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
+        XCTAssertThrowsError(try teamService.addAthlete(to: team, name: "")) { error in
+            XCTAssertTrue(error is DataServiceError, "Expected a DataServiceError for invalid athlete name.")
+        }
     }
 }

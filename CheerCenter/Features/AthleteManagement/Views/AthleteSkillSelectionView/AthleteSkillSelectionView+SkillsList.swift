@@ -56,5 +56,5 @@ struct AthleteSkillSelectionSkillsList: View {
         isLoading: false,
         selectedSkill: .constant(nil),
         routineSkills: []
-    )        { _ in }
+    )        { _ in } // Pass onSkillTap closure
 }

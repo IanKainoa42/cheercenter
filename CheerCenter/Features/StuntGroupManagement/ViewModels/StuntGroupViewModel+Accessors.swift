@@ -30,7 +30,7 @@ extension StuntGroupViewModel {
         guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [:] }
         var counts: [String: Int] = [:]
         for skill in skills {
-            if let category = skill.category, let name = category.value(forKey: "name") as? String {
+            if let category = skill.category, let name = category.name {
                 counts[name, default: 0] += 1
             }
         }
@@ -39,6 +39,6 @@ extension StuntGroupViewModel {
 
     /// Get all available categories
     func getAllCategories() -> [NSManagedObject] {
-        CategoryService.shared.getAllCategories()
+        CategoryService.shared.getAllCategories() as [NSManagedObject] // Explicit cast for consistency if needed
     }
 }

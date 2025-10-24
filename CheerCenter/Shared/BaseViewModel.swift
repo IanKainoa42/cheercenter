@@ -13,6 +13,7 @@ import SwiftUI
 protocol BaseViewModel: ObservableObject {
     var isLoading: Bool { get set }
     var errorMessage: String? { get set }
+    var showingError: Bool { get set }
     
     func clearError()
     func setLoading(_ loading: Bool)
@@ -23,6 +24,7 @@ protocol BaseViewModel: ObservableObject {
 extension BaseViewModel {
     func clearError() {
         errorMessage = nil
+        showingError = false
     }
     
     func setLoading(_ loading: Bool) {
@@ -34,6 +36,7 @@ extension BaseViewModel {
     
     func setError(_ message: String) {
         errorMessage = message
+        showingError = true
         isLoading = false
     }
 }
@@ -43,6 +46,7 @@ extension BaseViewModel {
 class BaseViewModelImpl: ObservableObject, BaseViewModel {
     @Published var isLoading = false
     @Published var errorMessage: String?
+    @Published var showingError = false
     
     let coreDataService: BaseCoreDataService
     

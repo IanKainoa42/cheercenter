@@ -11,10 +11,13 @@ class MemoryLeakTests: XCTestCase {
     override func setUp() {
         super.setUp()
         testStack = SharedTestCoreDataStack.shared
-        testContext = testStack.persistentContainer.viewContext
+        testContext = testStack.managedObjectContext
+        try? testStack.clearAllData()
     }
 
     override func tearDown() {
+        try? testStack.clearAllData()
+        testContext?.reset()
         testContext = nil
         testStack = nil
         super.tearDown()
@@ -226,13 +229,7 @@ class MemoryLeakTests: XCTestCase {
         var weakContext: NSManagedObjectContext? = backgroundContext
 
         // Create some data
-        let team = Team(context: backgroundContext)
-        team.id = UUID()
-        team.name = "Memory Test Team"
-
-        // Then: Verify context exists while referenced
-        XCTAssertNotNil(weakContext, "Context should exist while referenced")
-
+        _ = testStack.createTestTeam(name: "Memory Test Team", level: 1)
         // When: Clear reference
         weakContext = nil
 

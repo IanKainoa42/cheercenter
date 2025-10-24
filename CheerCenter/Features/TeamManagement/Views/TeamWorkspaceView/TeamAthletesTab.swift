@@ -87,7 +87,7 @@ struct TeamAthletesTab: View {
     team.level = 1
     team.createdDate = Date()
     
-    return TeamAthletesTab(team: team) {}
+    return TeamAthletesTab(team: team, onSwitchTeam: {})
         .environment(\.managedObjectContext, context)
         .environmentObject(AthleteViewModel())
 }

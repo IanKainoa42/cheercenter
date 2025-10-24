@@ -215,7 +215,7 @@ struct TeamDetailsView: View {
     team.level = 2
     team.division = "All Star"
     team.ageCategory = "Senior"
-    team.createdDate = Date()
+    team.createdDate = Date() // Pass createdDate
     
     return TeamDetailsView(team: team)
         .environment(\.managedObjectContext, context)

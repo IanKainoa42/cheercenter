@@ -72,7 +72,7 @@ struct PracticeTrackerSessionsSection: View {
     session2.date = Date().addingTimeInterval(-86_400)
     session2.focus = "Pyramid practice"
     
-    return PracticeTrackerSessionsSection(
+    return PracticeTrackerSessionsSection( // Pass sessions and closures
         sessions: [session1, session2],
         onSessionSelected: { _ in },
         onDeleteSession: { _ in },

@@ -132,7 +132,7 @@ struct TeamWorkspaceViewPreview: View {
         team.level = 1
         team.createdDate = Date()
         
-        let appState = AppStateManager()
+        let appState = AppStateManager.shared // Use shared instance
         
         return TeamWorkspaceView(
             team: team,
