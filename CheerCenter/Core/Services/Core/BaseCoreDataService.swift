@@ -102,39 +102,18 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         // Capture non-sendable references explicitly
         nonisolated(unsafe) let unsafePredicate = predicate
         nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
-        let parentContext = context
         
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
-                    let request = NSFetchRequest<NSManagedObjectID>(entityName: entityName)
+                    let request = NSFetchRequest<T>(entityName: entityName)
                     request.predicate = unsafePredicate
                     request.sortDescriptors = unsafeSortDescriptors
                     request.fetchBatchSize = Constants.fetchBatchSize
-                    request.resultType = .managedObjectIDResultType
                     
-                    let objectIDs = try backgroundContext.fetch(request)
+                    let objects = try backgroundContext.fetch(request)
                     backgroundContext.reset()
-                    
-                    parentContext.perform {
-                        do {
-                            let objects: [T] = try objectIDs.map { objectID in
-                                guard let object = try parentContext.existingObject(with: objectID) as? T else {
-                                    throw NSError(
-                                        domain: Constants.defaultErrorDomain,
-                                        code: ErrorCode.entityNotFound.rawValue,
-                                        userInfo: [
-                                            NSLocalizedDescriptionKey: "Fetched object could not be cast to expected type \(T.self)"
-                                        ]
-                                    )
-                                }
-                                return object
-                            }
-                            continuation.resume(returning: objects)
-                        } catch {
-                            continuation.resume(throwing: error)
-                        }
-                    }
+                    continuation.resume(returning: objects)
                 } catch {
                     continuation.resume(throwing: error)
                 }

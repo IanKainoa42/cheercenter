@@ -109,7 +109,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         )
         
         // Then
-        XCTAssertEqual(request.entity?.name, "Athlete")
+        XCTAssertEqual(request.entityName, "Athlete")
         XCTAssertEqual(request.predicate, predicate)
         XCTAssertEqual(request.sortDescriptors, sortDescriptors)
         XCTAssertEqual(request.fetchLimit, 10)
@@ -122,7 +122,7 @@ final class CoreDataRequestBuilderTests: XCTestCase {
         let request = CoreDataRequestBuilder.create(entityName: "Athlete")
         
         // Then
-        XCTAssertEqual(request.entity?.name, "Athlete")
+        XCTAssertEqual(request.entityName, "Athlete")
         XCTAssertNil(request.predicate)
         XCTAssertTrue(request.sortDescriptors?.isEmpty ?? true)
         XCTAssertEqual(request.fetchLimit, 0)

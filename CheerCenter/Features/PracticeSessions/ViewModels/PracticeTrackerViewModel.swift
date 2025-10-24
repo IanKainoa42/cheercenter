@@ -7,6 +7,7 @@
 
 import CoreData
 import Foundation
+import Combine
 
 /// Data model for the practice tracker overview section
 struct PracticeTrackerOverviewData {
@@ -17,6 +18,19 @@ struct PracticeTrackerOverviewData {
     let athleteLoads: [PracticeAnalytics.AthleteSummary]
 }
 
+/// Encapsulates all state related to analytics to simplify management.
+struct AnalyticsCache {
+    var records: [SkillPerformanceRecord] = []
+    var totals: PracticeAnalytics.Totals?
+    var skillSummaries: [PracticeAnalytics.SkillSummary] = []
+    var isLoading = false
+}
+
+/// Data model for the grouped skills section in the detail view.
+struct GroupedSkillsData {
+    let name: String
+    let skills: [Skill]
+}
 @MainActor
 final class PracticeTrackerViewModel: BaseViewModelImpl {
     // MARK: - Published Properties (from PracticeSessionViewModel)
@@ -24,6 +38,12 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     @Published var sessionDate = Date()
     @Published var focus = ""
     @Published var notes = ""
+    // State for the "Add Session" form
+    @Published var runThruType: RunThruType = .fullOut
+    @Published var selectedSections: Set<String> = []
+    @Published var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
+    @Published var reportedMistakes: [MistakeReport] = []
+    
     @Published var lastCreatedSessionID: NSManagedObjectID?
 
     // MARK: - Presentation State
@@ -37,10 +57,16 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     @Published var totals: PracticeAnalytics.Totals?
     @Published var cachedTopSkillIssues: [PracticeAnalytics.SkillSummary] = []
     @Published var cachedAthleteLoads: [PracticeAnalytics.AthleteSummary] = []
+    // State for the Detail View
+    @Published var overviewData: PracticeTrackerOverviewData?
+    @Published var detailAnalyticsCache = AnalyticsCache()
+    @Published var detailGroupedSkills: [GroupedSkillsData] = []
+
     
     // MARK: - Private State
     private var analyticsTask: Task<Void, Never>?
     private var team: Team?
+    private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Computed Properties
     
@@ -53,6 +79,36 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     private static let maxFocusLength = 100
     private static let maxNotesLength = 500
 
+    override init(coreDataService: BaseCoreDataService? = nil) {
+        super.init(coreDataService: coreDataService)
+        setupOverviewDataPublisher()
+    }
+
+    private func setupOverviewDataPublisher() {
+        // Combine the publishers of all properties that affect the overview data.
+        Publishers.CombineLatest4($isCalculating, $totals, $cachedTopSkillIssues, $cachedAthleteLoads)
+            .map { [weak self] isCalculating, totals, topSkillIssues, athleteLoads in
+                guard let self = self else { return nil }
+                // We use a placeholder for sessionCount here; it will be updated separately.
+                return PracticeTrackerOverviewData(
+                    isCalculating: isCalculating,
+                    totals: totals ?? PracticeAnalytics.Totals(
+                        attempts: 0,
+                        totalDeduction: 0,
+                        majorFaults: 0,
+                        hitRate: 0,
+                        averageDeduction: 0,
+                        notAttempted: 0
+                    ),
+                    sessionCount: self.overviewData?.sessionCount ?? 0, // Preserve existing count
+                    topSkillIssues: topSkillIssues,
+                    athleteLoads: athleteLoads
+                )
+            }
+            .assign(to: \.overviewData, on: self)
+            .store(in: &cancellables)
+    }
+
     func setTeam(_ team: Team) {
         self.team = team
     }
@@ -62,6 +118,13 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
         focus = defaultFocus ?? ""
         notes = ""
         clearError()
+        
+        // Reset form-specific state
+        runThruType = .fullOut
+        selectedSections.removeAll()
+        attendanceStatuses.removeAll()
+        reportedMistakes.removeAll()
+        
         showingAddSession = true
     }
     
@@ -92,10 +155,6 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
         for team: Team,
         context: NSManagedObjectContext,
         sessionDate: Date,
-        runThruType: RunThruType,
-        selectedSections: Set<String>,
-        attendance: [NSManagedObjectID: AttendanceStatus],
-        mistakes: [MistakeReport],
         allRoutineSkills: [NSManagedObject],
         focus: String = "",
         notes: String = ""
@@ -108,10 +167,10 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
                     allRoutineSkills: allRoutineSkills,
                     runThruType: runThruType,
                     selectedSections: selectedSections,
-                    attendance: attendance
+                    attendance: self.attendanceStatuses
                 )
                 
-                let mergedPerformances = PerformanceBuilderService.applyMistakes(allAttempted: allAttempted, mistakes: mistakes)
+                let mergedPerformances = PerformanceBuilderService.applyMistakes(allAttempted: allAttempted, mistakes: self.reportedMistakes)
 
                 guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
                     throw PracticeSessionError.teamContextResolutionFailed
@@ -242,11 +301,90 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
             }
     }
     
+    // MARK: - Detail View Logic
+    
+    /// Loads all necessary data for the `PracticeSessionDetailView`.
+    func loadDataForDetailView() {
+        guard let session = selectedSession else { return }
+        
+        // Build grouped skills synchronously as it's fast.
+        self.detailGroupedSkills = buildGroupedSkills(for: session)
+        
+        // Load analytics asynchronously.
+        loadAnalyticsForDetailView(session: session)
+    }
+    
+    /// Triggers a refresh of the detail view data, including seeding.
+    func refreshDataForDetailView() async {
+        guard let session = selectedSession else { return }
+        await seedPerformances(for: session, context: context)
+        loadDataForDetailView()
+    }
+    
+    private func loadAnalyticsForDetailView(session: PracticeSession) {
+        guard !detailAnalyticsCache.isLoading else { return }
+        detailAnalyticsCache.isLoading = true
+        
+        Task {
+            let records = await MemoryOptimizer.processInChunksAsync([session], chunkSize: 1) { chunk in
+                chunk.compactMap { $0.performanceRecords() }
+            }
+            
+            let flattenedRecords = records.flatMap { $0 }
+            let totals = PracticeAnalytics.totals(for: flattenedRecords)
+            let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50) { chunk in
+                PracticeAnalytics.summariesBySkill(for: chunk)
+            }.compactMap { $0 }
+            
+            guard !Task.isCancelled else { return }
+            
+            await MainActor.run {
+                self.detailAnalyticsCache.records = flattenedRecords
+                self.detailAnalyticsCache.totals = totals
+                self.detailAnalyticsCache.skillSummaries = summaries
+                self.detailAnalyticsCache.isLoading = false
+            }
+        }
+    }
+    
+    private func buildGroupedSkills(for session: PracticeSession) -> [GroupedSkillsData] {
+        guard let routine = session.routine ?? session.team?.routine,
+              let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self) else {
+            return []
+        }
+        
+        let sorted = rawSkills.sorted { lhs, rhs in
+            if lhs.sectionOrder != rhs.sectionOrder {
+                return lhs.sectionOrder < rhs.sectionOrder
+            }
+            let leftName = (lhs.sectionName ?? lhs.name ?? "").lowercased()
+            let rightName = (rhs.sectionName ?? rhs.name ?? "").lowercased()
+            if leftName == rightName {
+                return (lhs.name ?? "") < (rhs.name ?? "")
+            }
+            return leftName < rightName
+        }
+
+        let groups = Dictionary(grouping: sorted) { $0.sectionName ?? "Unassigned" }
+
+        return groups.map { key, value in
+            GroupedSkillsData(name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
+        }.sorted { lhs, rhs in
+            (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0) ||
+            (lhs.skills.first?.sectionOrder == rhs.skills.first?.sectionOrder && lhs.name < rhs.name)
+        }
+    }
+    
     override func resetForm() {
         sessionDate = Date()
         focus = ""
         notes = ""
+        runThruType = .fullOut
+        selectedSections.removeAll()
+        attendanceStatuses.removeAll()
+        reportedMistakes.removeAll()
         showingAddSession = false
+        
         clearError()
     }
     
@@ -299,20 +437,14 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     /// Creates a data object for the overview section by combining ViewModel state with session data from the view.
     /// - Parameter sessionCount: The number of sessions from the view's FetchRequest.
     /// - Returns: A `PracticeTrackerOverviewData` instance.
-    func overviewData(sessionCount: Int) -> PracticeTrackerOverviewData {
-        return PracticeTrackerOverviewData(
-            isCalculating: self.isCalculating,
-            totals: self.totals ?? PracticeAnalytics.Totals(
-                attempts: 0,
-                totalDeduction: 0,
-                majorFaults: 0,
-                hitRate: 0,
-                averageDeduction: 0,
-                notAttempted: 0
-            ),
-            sessionCount: sessionCount,
-            topSkillIssues: self.cachedTopSkillIssues,
-            athleteLoads: self.cachedAthleteLoads
+    func updateSessionCount(to count: Int) {
+        guard let currentData = overviewData else { return }
+        overviewData = PracticeTrackerOverviewData(
+            isCalculating: currentData.isCalculating,
+            totals: currentData.totals,
+            sessionCount: count,
+            topSkillIssues: currentData.topSkillIssues,
+            athleteLoads: currentData.athleteLoads
         )
     }
 }

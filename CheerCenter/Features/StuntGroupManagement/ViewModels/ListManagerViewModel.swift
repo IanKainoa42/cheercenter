@@ -27,11 +27,12 @@ class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
     ///   - entityName: The name of the Core Data entity to manage.
     ///   - sortDescriptors: An array of sort descriptors for fetching.
     ///   - cacheValidityDuration: The duration for which the cache is considered valid. Defaults to 30 seconds.
-    init(entityName: String, sortDescriptors: [NSSortDescriptor], cacheValidityDuration: TimeInterval = 30.0) {
+    ///   - coreDataService: The Core Data service to use. If nil, uses the default service.
+    init(entityName: String, sortDescriptors: [NSSortDescriptor], cacheValidityDuration: TimeInterval = 30.0, coreDataService: BaseCoreDataService? = nil) {
         self.entityName = entityName
         self.sortDescriptors = sortDescriptors
         self.cacheValidityDuration = cacheValidityDuration
-        super.init()
+        super.init(coreDataService: coreDataService)
     }
     
     // MARK: - Public API

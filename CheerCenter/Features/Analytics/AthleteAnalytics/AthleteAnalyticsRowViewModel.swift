@@ -13,7 +13,7 @@ import SwiftUI
 @MainActor
 class AthleteAnalyticsRowViewModel: ObservableObject {
     @Published var quickStats = AthleteQuickStats.empty
-    @Published var primaryRole: String = "Unknown"
+    @Published var primaryRole: String = NSLocalizedString("Unknown", comment: "Default role when athlete role is unknown")
     @Published var workloadIntensity: Double = 0.0
     @Published var topSkills: [TopSkillPerformance] = []
     @Published var improvementSkills: [TopSkillPerformance] = []
@@ -39,59 +39,44 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
         
         calculationTask = Task {
             // Perform heavy computations in background
-            // Note: Since Athlete is not Sendable, we need to perform these operations on the main actor
-            // but we can still use async let for parallel execution
-            async let calculatedQuickStats = Task { @MainActor in
-                athleteViewModel.analyticsService.getPerformanceSummary(for: athlete)
-            }.value
+            // Capture athlete objectID to avoid Sendable issues
+            let athleteObjectID = athlete.objectID
             
-            async let calculatedPrimaryRole = Task { @MainActor in
-                athleteViewModel.getPrimaryRole(for: athlete)
-            }.value
-            
-            async let calculatedWorkloadIntensity = Task { @MainActor in
-                athleteViewModel.skillAssignmentService.getWorkloadIntensity(for: athlete)
-            }.value
-            
-            async let calculatedTopSkills = Task { @MainActor in
-                athleteViewModel.analyticsService.getTopPerformingSkills(for: athlete, limit: 3)
-            }.value
-            
-            async let calculatedImprovementSkills = Task { @MainActor in
-                athleteViewModel.analyticsService.getSkillsNeedingImprovement(for: athlete, limit: 2)
-            }.value
-            
-            async let calculatedSkillStats = Task { @MainActor in
-                athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
-            }.value
-            
-            async let calculatedSkillAssignments = Task { @MainActor in
-                athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
+            // Use Task.detached for background computation
+            let results: (AthleteQuickStats, String, Double, [TopSkillPerformance], [TopSkillPerformance], AthleteSkillStats, [SkillAssignment]) = await Task.detached(priority: .userInitiated) {
+                // Create a background context for safe access
+                let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
+                
+                guard let athleteInContext = try? backgroundContext.existingObject(with: athleteObjectID) as? Athlete else {
+                    return (AthleteQuickStats.empty, NSLocalizedString("Unknown", comment: "Default role when athlete role is unknown"), 0.0, [], [], AthleteSkillStats.empty, [])
+                }
+                
+                // Perform all calculations in background
+                let quickStats = await self.athleteViewModel.analyticsService.getPerformanceSummary(for: athleteInContext)
+                let primaryRole = await self.athleteViewModel.getPrimaryRole(for: athleteInContext)
+                let workloadIntensity = await self.athleteViewModel.skillAssignmentService.getWorkloadIntensity(for: athleteInContext)
+                let topSkills = await self.athleteViewModel.analyticsService.getTopPerformingSkills(for: athleteInContext, limit: 3)
+                let improvementSkills = await self.athleteViewModel.analyticsService.getSkillsNeedingImprovement(for: athleteInContext, limit: 2)
+                let skillStats = await self.athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athleteInContext)
+                let skillAssignments = await self.athleteViewModel.skillAssignmentService.getSkillAssignments(for: athleteInContext)
+                
+                return (quickStats, primaryRole, workloadIntensity, topSkills, improvementSkills, skillStats, skillAssignments)
             }.value
             
             // Check if task was cancelled before updating UI
             guard !Task.isCancelled else { return }
             
             // Update published properties on main actor
-            (
-                self.quickStats,
-                self.primaryRole,
-                self.workloadIntensity,
-                self.topSkills,
-                self.improvementSkills,
-                self.skillStats,
-                self.skillAssignments
-            ) = await (
-                calculatedQuickStats,
-                calculatedPrimaryRole,
-                calculatedWorkloadIntensity,
-                calculatedTopSkills,
-                calculatedImprovementSkills,
-                calculatedSkillStats,
-                calculatedSkillAssignments
-            )
-            
-            self.isLoading = false
+            await MainActor.run {
+                self.quickStats = results.0
+                self.primaryRole = results.1
+                self.workloadIntensity = results.2
+                self.topSkills = results.3
+                self.improvementSkills = results.4
+                self.skillStats = results.5
+                self.skillAssignments = results.6
+                self.isLoading = false
+            }
         }
     }
     

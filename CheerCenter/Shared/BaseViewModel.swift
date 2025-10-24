@@ -47,7 +47,15 @@ class BaseViewModelImpl: ObservableObject, BaseViewModel {
     let coreDataService: BaseCoreDataService
     
     init(coreDataService: BaseCoreDataService? = nil) {
-        self.coreDataService = coreDataService ?? BaseCoreDataService()
+        if let service = coreDataService {
+            self.coreDataService = service
+        } else {
+            // Only access PersistenceController.shared when not in test mode
+            guard !TestConfig.kIsRunningTests else {
+                fatalError("BaseViewModelImpl convenience initializer should not be used during tests. Use init(coreDataService:) instead.")
+            }
+            self.coreDataService = BaseCoreDataService()
+        }
     }
     
     // MARK: - Common Operations

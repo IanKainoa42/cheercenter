@@ -20,32 +20,17 @@ struct PracticeSessionDetailView: View {
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
 
-    /// Encapsulates all state related to analytics to simplify management.
-    private struct AnalyticsCache {
-        var records: [SkillPerformanceRecord] = []
-        var totals: PracticeAnalytics.Totals?
-        var skillSummaries: [PracticeAnalytics.SkillSummary] = []
-        var isLoading = false
-    }
-    
-    @State private var analyticsCache = AnalyticsCache()
-    
-    // Task cancellation for async operations
-    @State private var analyticsTask: Task<Void, Never>?
-    
     private var sessionRecords: [SkillPerformanceRecord] {
-        analyticsCache.records
+        practiceSessionViewModel.detailAnalyticsCache.records
     }
 
     private var totals: PracticeAnalytics.Totals {
-        analyticsCache.totals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
+        practiceSessionViewModel.detailAnalyticsCache.totals ?? PracticeAnalytics.Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
     }
 
     private var skillSummaries: [PracticeAnalytics.SkillSummary] {
-        analyticsCache.skillSummaries
+        practiceSessionViewModel.detailAnalyticsCache.skillSummaries
     }
-
-    @State private var groupedSkills: [(name: String, skills: [Skill])] = []
 
     private var archivedPerformances: [SkillPerformance] {
         (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self) ?? [])
@@ -55,77 +40,6 @@ struct PracticeSessionDetailView: View {
 
     init(session: PracticeSession) {
         self.session = session
-    }
-    
-    private func loadAnalyticsAsync() {
-        guard !analyticsCache.isLoading else { return }
-        analyticsCache.isLoading = true
-        
-        // Cancel any existing task
-        analyticsTask?.cancel()
-        
-        analyticsTask = Task {
-            // Use memory-optimized processing for better performance
-            let records = await MemoryOptimizer.processInChunksAsync(
-                [session],
-                chunkSize: 1
-            ) { chunk in
-                chunk.compactMap { $0.performanceRecords() }
-            }
-            
-            let flattenedRecords = records.flatMap { $0 }
-            let totals = PracticeAnalytics.totals(for: flattenedRecords)
-            let summaries = await MemoryOptimizer.processInChunksAsync(
-                flattenedRecords,
-                chunkSize: 50
-            ) { chunk in
-                PracticeAnalytics.summariesBySkill(for: chunk)
-            }
-            .compactMap { $0 }
-            
-            // Check if task was cancelled before updating UI
-            guard !Task.isCancelled else { return }
-            
-            await MainActor.run {
-                self.analyticsCache.records = flattenedRecords
-                self.analyticsCache.totals = totals
-                self.analyticsCache.skillSummaries = summaries
-                self.analyticsCache.isLoading = false
-            }
-        }
-    }
-
-    private func buildGroupedSkills() -> [(name: String, skills: [Skill])] {
-        guard let routine = session.routine ?? session.team?.routine,
-              let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self) else {
-            return []
-        }
-        
-        let sorted = rawSkills.sorted { lhs, rhs in
-            if lhs.sectionOrder != rhs.sectionOrder {
-                return lhs.sectionOrder < rhs.sectionOrder
-            }
-            let leftName = (lhs.sectionName ?? lhs.name ?? "").lowercased()
-            let rightName = (rhs.sectionName ?? rhs.name ?? "").lowercased()
-            if leftName == rightName {
-                return (lhs.name ?? "") < (rhs.name ?? "")
-            }
-            return leftName < rightName
-        }
-
-        let groups = Dictionary(grouping: sorted) { skill in
-            skill.sectionName ?? "Unassigned"
-        }
-
-        return groups.map { key, value in
-            (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
-        }
-        .sorted { lhs, rhs in
-            if lhs.skills.first?.sectionOrder != rhs.skills.first?.sectionOrder {
-                return (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
-            }
-            return lhs.name < rhs.name
-        }
     }
     
     var body: some View {
@@ -140,7 +54,7 @@ struct PracticeSessionDetailView: View {
                     )
                     RunThroughExplanationView()
                     SkillsGroupsView(
-                        groupedSkills: groupedSkills,
+                        groupedSkills: practiceSessionViewModel.detailGroupedSkills.map { ($0.name, $0.skills) },
                         performances: performances,
                         saveAction: saveChanges,
                         selectedSkillForAssignment: $selectedSkillForAssignment,
@@ -183,25 +97,16 @@ struct PracticeSessionDetailView: View {
                     }
                 }
             }
-            .onAppear {
-                // Only seed if there are no performances yet (fresh session)
+            .task {
+                // This task runs when the view appears and is automatically cancelled on disappear.
                 if (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self))?.isEmpty ?? true {
-                    Task {
-                        await practiceSessionViewModel.seedPerformances(for: session, context: viewContext)
-                    }
+                    Task { await practiceSessionViewModel.seedPerformances(for: session, context: viewContext) }
                 }
-                groupedSkills = buildGroupedSkills()
-                loadAnalyticsAsync()
-            }
-            .onDisappear {
-                analyticsTask?.cancel()
-                analyticsTask = nil
+                practiceSessionViewModel.loadDataForDetailView()
             }
             .onChange(of: showingAssignmentSheet) { newValue in
                 if !newValue {
-                    Task {
-                        await practiceSessionViewModel.seedPerformances(for: session, context: viewContext)
-                    }
+                    Task { await practiceSessionViewModel.refreshDataForDetailView() }
                 }
             }
             .sheet(isPresented: $showingAssignmentSheet) {

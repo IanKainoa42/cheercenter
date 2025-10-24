@@ -39,12 +39,10 @@ struct PracticeTrackerView: View {
     
     private var practiceTrackerList: some View {
         List {
-            if !sessions.isEmpty {
+            if let overviewData = viewModel.overviewData, !sessions.isEmpty {
                 SwiftUI.Section {
-                    // Pass individual parameters to the subview.
-                    let overviewData = viewModel.overviewData(sessionCount: sessions.count)
                     PracticeTrackerOverviewSection(
-                        isCalculating: $viewModel.isCalculating,
+                        isCalculating: .constant(overviewData.isCalculating),
                         totals: overviewData.totals,
                         sessionCount: overviewData.sessionCount,
                         topSkillIssues: overviewData.topSkillIssues,
@@ -160,17 +158,17 @@ struct PracticeTrackerLifecycle: ViewModifier {
                     onNewSessionCreated()
                 }
             }
-            .task(id: sessionCount) {
-                // This runs on appear and whenever sessionCount changes.
-                // No [weak self] needed here as .task automatically handles cancellation
-                // when the view disappears.
+            .task(id: team.objectID) {
+                // This task runs when the view appears or the team changes.
+                // It's automatically cancelled on disappear.
+                viewModel.setTeam(team)
                 await viewModel.updateAnalyticsIfNeeded() 
             }
-            .onDisappear {
-                viewModel.cancelAnalytics()
+            .onChange(of: sessionCount) { _ in
+                Task { await viewModel.updateAnalyticsIfNeeded() }
             }
-            .onAppear {
-                viewModel.setTeam(team)
+            .onChange(of: sessionCount) { newCount in
+                viewModel.updateSessionCount(to: newCount)
             }
     }
 }
@@ -219,4 +217,3 @@ private extension PracticeTrackerView {
         }
     }
 }
-

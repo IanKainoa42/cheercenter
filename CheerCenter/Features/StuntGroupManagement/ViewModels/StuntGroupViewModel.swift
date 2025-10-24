@@ -26,15 +26,15 @@ enum StuntGroupError: LocalizedError {
 }
 
 @MainActor
-final class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
+class StuntGroupViewModel: ListManagerViewModel<StuntGroup> {
     
     // Cached data to avoid repeated fetches
     @Published var athletes: [Athlete] = []
     
     // MARK: - Initialization
     
-    init() {
-        super.init(entityName: "StuntGroup", sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+    init(coreDataService: BaseCoreDataService? = nil) {
+        super.init(entityName: "StuntGroup", sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)], coreDataService: coreDataService)
     }
     
     override func setTeam(_ team: Team) {

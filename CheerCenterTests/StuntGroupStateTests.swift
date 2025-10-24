@@ -19,11 +19,14 @@ final class StuntGroupStateTests: XCTestCase {
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
         state = StuntGroupState()
 
+        // Create a test team first
+        let team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
+        
         // Create mock athletes and get their permanent IDs for testing
-        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer Athlete", in: testContext)
-        let athlete2 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Spotter Athlete", in: testContext)
-        let athlete3 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Base Athlete", in: testContext)
-        let athlete4 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Other Athlete", in: testContext)
+        let athlete1 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Flyer Athlete", team: team)
+        let athlete2 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Spotter Athlete", team: team)
+        let athlete3 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Base Athlete", team: team)
+        let athlete4 = SharedTestCoreDataStack.shared.createTestAthlete(name: "Other Athlete", team: team)
 
         // Add a helper to get the athlete object back from an ID
         func getAthlete(from id: NSManagedObjectID) -> Athlete {

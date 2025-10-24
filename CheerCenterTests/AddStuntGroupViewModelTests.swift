@@ -77,21 +77,27 @@ final class AddStuntGroupViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
-        mockStuntGroupVM = MockStuntGroupViewModel()
+        mockStuntGroupVM = MockStuntGroupViewModel(coreDataService: BaseCoreDataService(context: testContext))
 
         // Create test data
         team = Team(context: testContext)
+        team.id = UUID()
         team.name = "Test Team"
+        team.level = 1
+        team.createdDate = Date()
 
         athlete1 = Athlete(context: testContext)
+        athlete1.id = UUID()
         athlete1.name = "Athlete One"
         athlete1.team = team
 
         athlete2 = Athlete(context: testContext)
+        athlete2.id = UUID()
         athlete2.name = "Athlete Two"
         athlete2.team = team
 
         athlete3 = Athlete(context: testContext)
+        athlete3.id = UUID()
         athlete3.name = "Athlete Three"
         athlete3.team = team
 
@@ -177,7 +183,7 @@ final class AddStuntGroupViewModelTests: XCTestCase {
         // Verify the viewState is a saveError
         if case .saveError(let message) = sut.viewState {
             // We can check parts of the message if we want, or just that it's the right error type.
-            XCTAssertTrue(message.contains("An unexpected error occurred"))
+            XCTAssertTrue(message.contains("Database error"))
         } else {
             XCTFail("Expected viewState to be .saveError, but it was \(sut.viewState)")
         }
