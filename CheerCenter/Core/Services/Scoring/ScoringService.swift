@@ -45,7 +45,7 @@ class ScoringService: DataServiceProtocol {
     
     // MARK: - ScoringServiceProtocol Implementation
     
-    func calculateRoutineScore(for team: Team) throws -> RoutineScore? {
+    func calculateRoutineScore(for team: Team) async throws -> RoutineScore? {
         guard let routine = team.routine else {
             return nil // No routine to score
         }
@@ -58,39 +58,39 @@ class ScoringService: DataServiceProtocol {
         }
         
         // Ensure classifier data is ready even if async init hasn't finished
-        let classifier = try await ensureClassifierReady(using: skills)
+        let classifier = await ensureClassifierReady(using: skills)
 
         // Create team snapshot for pure calculations
         let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
         
         // Use pure calculation functions from PureScoringCalculations
         // Assuming CheerCenter.calculateRoutineScore returns RoutineScore
-        return calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+        return CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
     }
     
-    func generateScoringGuidance(for team: Team) throws -> [ScoringGuidanceData] {
+    func generateScoringGuidance(for team: Team) async throws -> [ScoringGuidance] {
         guard let routine = team.routine else {
-            return [ScoringGuidanceData(category: "General", message: "No routine found for team", priority: .high)]
+            return [ScoringGuidance(category: "General", message: "No routine found for team", priority: .high)]
         }
         
         // Fetch all skills for the routine
         let skills = try fetchSkillsForRoutine(routine)
         
         guard !skills.isEmpty else {
-            return [ScoringGuidanceData(category: "General", message: "No skills found in routine", priority: .high)]
+            return [ScoringGuidance(category: "General", message: "No skills found in routine", priority: .high)]
         }
         
         // Ensure classifier data is ready even if async init hasn't finished
-        let classifier = try await ensureClassifierReady(using: skills)
+        let classifier = await ensureClassifierReady(using: skills)
 
         // Create team snapshot and classifier
         let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
         
         // Calculate scores first
-        let score = calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+        let score = CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
         
         // Generate guidance based on actual scores
-        return generateScoringGuidance(
+        return CheerCenter.generateScoringGuidance(
             standingScore: score.standingTumbling,
             runningScore: score.runningTumbling,
             stuntsScore: score.stunts,
@@ -223,10 +223,10 @@ class ScoringService: DataServiceProtocol {
     
     private func createSkillClassifier() -> SkillClassifier {   
         SkillClassifier(
-            standingTumblingSkills: standingTumblingSkillNames,
-            runningTumblingSkills: runningTumblingSkillNames,
-            stuntSkills: stuntSkills,
-            tossSkills: tossSkills,
+            standingTumbling: standingTumblingSkillNames,
+            runningTumbling: runningTumblingSkillNames,
+            stunts: stuntSkills,
+            tosses: tossSkills,
             jumpKeywords: AppConfiguration.Scoring.jumpSkillKeywords
         )
     }
@@ -235,8 +235,8 @@ class ScoringService: DataServiceProtocol {
     /// lazily builds classification sets from the provided skills.
     private func ensureClassifierReady(using skills: [Skill]) async -> SkillClassifier {
         guard !isInitialized else { return createSkillClassifier() }
-        let categorized = await Task.detached(priority: .utility) {
-            categorizeSkills(skills)
+        let categorized = await Task.detached(priority: .utility) { [self] in
+            self.categorizeSkills(skills)
         }.value
         await MainActor.run { [weak self] in
             guard let self = self else { return }

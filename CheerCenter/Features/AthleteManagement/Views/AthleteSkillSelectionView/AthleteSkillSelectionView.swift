@@ -101,6 +101,11 @@ struct AthleteSkillSelectionView: View {
         return roster.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
     
+    private var createdSkill: Skill? {
+        guard let skillID = createdSkillID else { return nil }
+        return viewContext.object(with: skillID) as? Skill
+    }
+    
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {

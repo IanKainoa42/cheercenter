@@ -1,0 +1,189 @@
+//
+//  ValidationUtils.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
+import CoreData
+import Foundation
+
+/// Utility functions for validating Core Data relationships and data integrity
+struct ValidationUtils {
+    
+    // MARK: - Team Validation
+    
+    /// Validates that athletes belong to the expected team
+    /// - Parameters:
+    ///   - athletes: The fetched athletes
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all athletes belong to the expected team
+    static func validateAthletesBelongToTeam(athletes: [Athlete], expectedTeam: Team?) -> Bool {
+        guard let expectedTeam = expectedTeam else {
+            return athletes.isEmpty
+        }
+        
+        return athletes.allSatisfy { athlete in
+            athlete.team == expectedTeam
+        }
+    }
+    
+    /// Validates that stunt groups belong to the expected team
+    /// - Parameters:
+    ///   - stuntGroups: The fetched stunt groups
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all stunt groups belong to the expected team
+    static func validateStuntGroupsBelongToTeam(stuntGroups: [StuntGroup], expectedTeam: Team?) -> Bool {
+        guard let expectedTeam = expectedTeam else {
+            return stuntGroups.isEmpty
+        }
+        
+        return stuntGroups.allSatisfy { stuntGroup in
+            stuntGroup.team == expectedTeam
+        }
+    }
+    
+    /// Validates that skills belong to the expected routine
+    /// - Parameters:
+    ///   - skills: The fetched skills
+    ///   - expectedRoutine: The expected routine
+    /// - Returns: True if all skills belong to the expected routine
+    static func validateSkillsBelongToRoutine(skills: [Skill], expectedRoutine: Routine?) -> Bool {
+        guard let expectedRoutine = expectedRoutine else {
+            return skills.isEmpty
+        }
+        
+        return skills.allSatisfy { skill in
+            skill.routine == expectedRoutine
+        }
+    }
+    
+    // MARK: - Debug Validation (Development Only)
+    
+    #if DEBUG
+    /// Validates that a view is properly filtering by team (debug-only)
+    /// - Parameters:
+    ///   - athletes: The fetched athletes
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all athletes belong to the expected team
+    static func validateTeamFiltering(athletes: [Athlete], expectedTeam: Team?) -> Bool {
+        let isValid = validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
+        
+        if !isValid {
+            print("⚠️ Team filtering validation failed:")
+            print("   Expected team: \(expectedTeam?.name ?? "nil")")
+            print("   Athletes count: \(athletes.count)")
+            for athlete in athletes {
+                print("   - \(athlete.name ?? "Unknown"): \(athlete.team?.name ?? "No team")")
+            }
+        }
+        
+        return isValid
+    }
+    
+    /// Validates that a view is properly filtering stunt groups by team (debug-only)
+    /// - Parameters:
+    ///   - stuntGroups: The fetched stunt groups
+    ///   - expectedTeam: The expected team
+    /// - Returns: True if all stunt groups belong to the expected team
+    static func validateStuntGroupFiltering(stuntGroups: [StuntGroup], expectedTeam: Team?) -> Bool {
+        let isValid = validateStuntGroupsBelongToTeam(stuntGroups: stuntGroups, expectedTeam: expectedTeam)
+        
+        if !isValid {
+            print("⚠️ Stunt group filtering validation failed:")
+            print("   Expected team: \(expectedTeam?.name ?? "nil")")
+            print("   Stunt groups count: \(stuntGroups.count)")
+            for stuntGroup in stuntGroups {
+                print("   - \(stuntGroup.name ?? "Unknown"): \(stuntGroup.team?.name ?? "No team")")
+            }
+        }
+        
+        return isValid
+    }
+    #endif
+    
+    // MARK: - Data Integrity Validation
+    
+    /// Validates that a team has the required relationships
+    /// - Parameter team: The team to validate
+    /// - Returns: True if the team has valid relationships
+    static func validateTeamIntegrity(team: Team) -> Bool {
+        // Check that team has valid properties
+        guard let teamName = team.name, !teamName.isEmpty else {
+            return false
+        }
+        
+        // Check that team level is valid
+        guard team.level >= 1 && team.level <= 6 else {
+            return false
+        }
+        
+        return true
+    }
+    
+    /// Validates that an athlete has the required properties
+    /// - Parameter athlete: The athlete to validate
+    /// - Returns: True if the athlete has valid properties
+    static func validateAthleteIntegrity(athlete: Athlete) -> Bool {
+        // Check that athlete has valid name
+        guard let athleteName = athlete.name, !athleteName.isEmpty else {
+            return false
+        }
+        
+        // Check that athlete belongs to a team
+        guard athlete.team != nil else {
+            return false
+        }
+        
+        return true
+    }
+    
+    /// Validates that a skill has the required properties
+    /// - Parameter skill: The skill to validate
+    /// - Returns: True if the skill has valid properties
+    static func validateSkillIntegrity(skill: Skill) -> Bool {
+        // Check that skill has valid name
+        guard let skillName = skill.name, !skillName.isEmpty else {
+            return false
+        }
+        
+        // Check that skill belongs to a routine
+        guard skill.routine != nil else {
+            return false
+        }
+        
+        return true
+    }
+    
+    // MARK: - Relationship Validation
+    
+    /// Validates that a stunt group has valid athlete assignments
+    /// - Parameter stuntGroup: The stunt group to validate
+    /// - Returns: True if the stunt group has valid athlete assignments
+    static func validateStuntGroupIntegrity(stuntGroup: StuntGroup) -> Bool {
+        // Check that stunt group has valid name
+        guard let stuntGroupName = stuntGroup.name, !stuntGroupName.isEmpty else {
+            return false
+        }
+        
+        // Check that stunt group belongs to a team
+        guard stuntGroup.team != nil else {
+            return false
+        }
+        
+        // Check that all athletes in the stunt group belong to the same team
+        let athletes = [
+            stuntGroup.flyer,
+            stuntGroup.spotter,
+            stuntGroup.mainBase,
+            stuntGroup.sideBase,
+            stuntGroup.frontSpot
+        ].compactMap { $0 }
+        
+        let team = stuntGroup.team
+        
+        return athletes.allSatisfy { athlete in
+            athlete.team == team
+        }
+    }
+}

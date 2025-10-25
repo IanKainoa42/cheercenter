@@ -8,11 +8,11 @@
 import SwiftUI
 
 struct AthleteSkillSelectionSkillsList: View {
-    let skills: [Skill]
+    let skills: [OfficialSkill]
     let isLoading: Bool
-    @Binding var selectedSkill: Skill?
+    @Binding var selectedSkill: OfficialSkill?
     let routineSkills: [Skill]
-    let onSkillTap: (Skill) -> Void
+    let onSkillTap: (OfficialSkill) -> Void
     
     var body: some View {
         if isLoading {
@@ -26,7 +26,7 @@ struct AthleteSkillSelectionSkillsList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List(skills, id: \.id) { skill in
-                SkillRowView(
+                OfficialSkillRowView(
                     skill: skill,
                     onTap: {
                         onSkillTap(skill)
@@ -56,5 +56,5 @@ struct AthleteSkillSelectionSkillsList: View {
         isLoading: false,
         selectedSkill: .constant(nil),
         routineSkills: []
-    )        { _ in } // Pass onSkillTap closure
+    ) { _ in } // Pass onSkillTap closure
 }

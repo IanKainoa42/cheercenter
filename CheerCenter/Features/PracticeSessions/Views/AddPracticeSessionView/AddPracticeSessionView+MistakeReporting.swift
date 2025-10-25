@@ -77,8 +77,8 @@ struct AddPracticeSessionViewMistakeReporting: View {
         let mistake = MistakeReport(
             skill: skill,
             mistakeType: mistakeType,
-            athlete: selectedAthlete,
-            stuntGroup: selectedStuntGroup
+            athlete: selectedAthlete as? Athlete,
+            stuntGroup: selectedStuntGroup as? StuntGroup
         )
         
         onAdd(mistake)

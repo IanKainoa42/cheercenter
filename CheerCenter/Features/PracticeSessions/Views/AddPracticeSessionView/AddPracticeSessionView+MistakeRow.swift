@@ -18,7 +18,7 @@ struct AddPracticeSessionViewMistakeRow: View {
                     .font(.caption)
                     .foregroundColor(mistake.mistakeType.color)
                 
-                if let athlete = mistake.athlete as? Athlete {
+                if let athlete = mistake.athlete {
                     Text(AthleteNameFormatter.shortName(for: athlete))
                         .font(.caption2)
                         .foregroundColor(.secondary)

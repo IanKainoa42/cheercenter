@@ -1,0 +1,128 @@
+//
+//  TeamViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
+import CoreData
+import Foundation
+import SwiftUI
+
+@MainActor
+final class TeamViewModel: BaseViewModelImpl {
+    
+    // MARK: - Published Properties
+    @Published var team: Team?
+    @Published var athletes: [Athlete] = []
+    @Published var stuntGroups: [StuntGroup] = []
+    @Published var routine: Routine?
+    
+    // MARK: - Initialization
+    
+    init(team: Team, coreDataService: BaseCoreDataService? = nil) {
+        super.init(coreDataService: coreDataService)
+        self.team = team
+        loadTeamData()
+    }
+    
+    // MARK: - Data Loading
+    
+    private func loadTeamData() {
+        guard let team = team else { return }
+        
+        Task { [weak self] in
+            await self?.withLoading(
+                operation: {
+                    async let athletes: [Athlete] = try self?.coreDataService.fetchForTeamInBackground(
+                        entityName: "Athlete", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                    async let stuntGroups: [StuntGroup] = try self?.coreDataService.fetchForTeamInBackground(
+                        entityName: "StuntGroup", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                    
+                    return try await (athletes, stuntGroups)
+                },
+                onSuccess: { (athletes, stuntGroups) in
+                    self?.athletes = athletes
+                    self?.stuntGroups = stuntGroups
+                    self?.routine = team.routine
+                },
+                onError: { error in
+                    self?.setError("Failed to load team data: \(error.localizedDescription)")
+                }
+            )
+        }
+    }
+    
+    // MARK: - Team Management
+    
+    func updateTeam(name: String, level: Int16, division: String?) async {
+        guard let team = team else { return }
+        
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                guard let teamInContext = context.object(with: team.objectID) as? Team else {
+                    throw NSError(domain: "TeamViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"])
+                }
+                
+                teamInContext.name = name
+                teamInContext.level = level
+                teamInContext.division = division
+                
+                return teamInContext
+            },
+            onSuccess: { updatedTeam in
+                self.team = updatedTeam
+            }
+        )
+    }
+    
+    func addAthlete(name: String) async {
+        guard let team = team else { return }
+        
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                guard let teamInContext = context.object(with: team.objectID) as? Team else {
+                    throw NSError(domain: "TeamViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"])
+                }
+                
+                let athlete = Athlete(context: context)
+                athlete.id = UUID()
+                athlete.name = name
+                athlete.team = teamInContext
+                
+                return athlete
+            },
+            onSuccess: { newAthlete in
+                self.athletes.append(newAthlete)
+            }
+        )
+    }
+    
+    func deleteAthlete(_ athlete: Athlete) async {
+        await performCoreDataOperationAndSave(
+            operation: { context in
+                guard let athleteInContext = context.object(with: athlete.objectID) as? Athlete else {
+                    return
+                }
+                context.delete(athleteInContext)
+            },
+            onSuccess: { _ in
+                self.athletes.removeAll { $0.objectID == athlete.objectID }
+            }
+        )
+    }
+    
+    // MARK: - Computed Properties
+    
+    var athleteCount: Int {
+        athletes.count
+    }
+    
+    var stuntGroupCount: Int {
+        stuntGroups.count
+    }
+    
+    var hasRoutine: Bool {
+        routine != nil
+    }
+}

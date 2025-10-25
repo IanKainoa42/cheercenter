@@ -83,13 +83,14 @@ struct CheerCenterApp: App {
     /// Starts the app initialization process using the dedicated service
     private func startInitialization() {
         Task {
-            await AppInitializationService.shared.performInitialization(
-                onProgress: updateLoading
-            )                {
-                    await MainActor.run {
-                        isAppReady = true
-                    }
-                }
+            let coreDataService = BaseCoreDataService(context: persistenceController.container.viewContext)
+            let initializationService = AppInitializationService(coreDataService: coreDataService)
+            
+            await initializationService.initializeApp()
+            
+            await MainActor.run {
+                isAppReady = true
+            }
         }
     }
     

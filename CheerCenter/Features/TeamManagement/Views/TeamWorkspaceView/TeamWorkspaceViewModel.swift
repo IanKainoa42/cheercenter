@@ -11,12 +11,38 @@ enum TeamTab: String, CaseIterable {
 }
 
 @MainActor
-final class TeamWorkspaceViewModel: BaseViewModel {
-    @Published var selectedTab: TeamTab = .overview
-    @Published private(set) var teamViewModel: TeamViewModel
-    @Published private(set) var athleteViewModel: AthleteViewModel
-    @Published private(set) var stuntGroupViewModel: StuntGroupViewModel
+final class TeamWorkspaceViewModel: BaseViewModelImpl {
     
-    func loadDataForTeam(_ team: Team) {
+    // MARK: - Published Properties
+    @Published var teamViewModel: TeamViewModel?
+    @Published var athleteViewModel: AthleteViewModel?
+    @Published var stuntGroupViewModel: StuntGroupViewModel?
+    @Published var skillViewModel: SkillViewModel?
+    @Published var routineViewModel: RoutineViewModel?
+    @Published var practiceTrackerViewModel: PracticeTrackerViewModel?
+    
+    init(coreDataService: BaseCoreDataService? = nil) {
+        super.init(coreDataService: coreDataService)
+    }
+    
+    func loadDataForTeam(team: Team) {
         Task { [weak self] in
-            await self?.teamViewModel.loadDataForTeam(team)
+            await self?.withLoading(
+                operation: {
+                    try await self?.coreDataService.fetchForTeamInBackground(entityName: "Team", team: team)
+                },
+                onSuccess: {
+                    self?.teamViewModel = TeamViewModel(team: team, coreDataService: self?.coreDataService)
+                    self?.athleteViewModel = AthleteViewModel(team: team, coreDataService: self?.coreDataService)
+                    self?.stuntGroupViewModel = StuntGroupViewModel(team: team, coreDataService: self?.coreDataService)
+                    self?.skillViewModel = SkillViewModel(team: team, coreDataService: self?.coreDataService)
+                    self?.routineViewModel = RoutineViewModel(team: team, coreDataService: self?.coreDataService)
+                    self?.practiceTrackerViewModel = PracticeTrackerViewModel(team: team, coreDataService: self?.coreDataService)
+                },
+                onError: { error in
+                    self?.setError("Failed to load team data: \(error.localizedDescription)")
+                }
+            )
+        }
+    }
+}

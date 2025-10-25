@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 @MainActor
-class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
+class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedResultsControllerDelegate {
     // MARK: - Published Properties for View
     @Published var stuntGroups: [StuntGroup] = []
     @Published var stuntSkills: [Skill] = []
@@ -102,9 +102,9 @@ class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsController
         
         // Iterate once instead of twice for better performance.
         for skill in allSkills {
-            if skillViewModel.isTossSkill(skill) {
+            if skillViewModel.isTossSkill(skill.name ?? "") {
                 newTossSkills.append(skill)
-            } else if skillViewModel.isStuntSkill(skill) {
+            } else if skillViewModel.isStuntSkill(skill.name ?? "") {
                 newStuntSkills.append(skill)
             }
         }
