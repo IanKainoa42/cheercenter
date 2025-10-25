@@ -5,6 +5,8 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import CoreData
+import Foundation
 import SwiftUI
 
 struct AthleteSkillSelectionHeader: View {
@@ -16,7 +18,7 @@ struct AthleteSkillSelectionHeader: View {
     
     var body: some View {
         VStack(spacing: 16) {
-            Text("Add Skill to \(AthleteNameFormatter.shortName(for: athlete))")
+            Text("Add Skill to \(athlete.name ?? "Unknown Athlete")")
                 .font(.title2)
                 .fontWeight(.semibold)
             
@@ -65,11 +67,5 @@ struct AthleteSkillSelectionHeader: View {
     let athlete = Athlete(context: context)
     athlete.name = "John Doe"
     
-    return AthleteSkillSelectionHeader(
-        athlete: athlete,
-        selectedSection: .constant("Stunts"),
-        searchText: .constant(""),
-        availableSections: ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"],
-        teamLevel: 1 // Pass teamLevel
-    )
+    return AthleteSkillSelectionHeader(athlete: athlete, selectedSection: .constant("Stunts"), searchText: .constant(""), availableSections: ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"], teamLevel: 1) // Pass athlete
 }

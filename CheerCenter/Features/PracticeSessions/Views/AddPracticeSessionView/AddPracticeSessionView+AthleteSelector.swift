@@ -2,58 +2,22 @@ import CoreData
 import SwiftUI
 
 struct AthleteSelector: View {
-    @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-    @Binding var selectedSkill: Skill?
-    @Binding var selectedAthlete: Athlete?
-
-    private var athletes: [Athlete] {
-        guard let selectedSkill else { return [] }
-        guard CoreDataSafetyUtils.isValidObject(selectedSkill) else { return [] }
-
-        var allAthletes: Set<Athlete> = []
-
-        if let athletesSet = CoreDataSafetyUtils.safeAccessRelationship({ selectedSkill.athletes as? Set<Athlete> }),
-           let unwrapped = athletesSet, CoreDataSafetyUtils.isValidObject(selectedSkill) {
-            allAthletes.formUnion(unwrapped)
-        }
-        if let stuntGroupsSet = CoreDataSafetyUtils.safeAccessRelationship({ selectedSkill.stuntGroups as? Set<StuntGroup> }),
-           let groups = stuntGroupsSet {
-            let stuntGroupAthletes = groups.flatMap { getStuntGroupMembers($0) }
-            allAthletes.formUnion(stuntGroupAthletes)
-        }
-
-        return Array(allAthletes).filter { athlete in
-            CoreDataSafetyUtils.isValidObject(athlete) &&
-            (attendanceStatuses[athlete.objectID] ?? .present) == .present
-        }.sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-
+    @Binding var selectedAthlete: NSManagedObject?
+    let athletes: [NSManagedObject]
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Athlete who performed the skill:")
+            Text("Athlete:")
                 .font(.subheadline)
                 .fontWeight(.medium)
             
-            Picker("Athlete", selection: $selectedAthlete) {
-                Text("Choose athlete...").tag(Athlete?.none)
-                ForEach(athletes, id: \.objectID) { athlete in
-                    Text(AthleteNameFormatter.displayName(for: athlete, among: athletes)).tag(athlete as Athlete?)
-                }
-            }
-            .pickerStyle(MenuPickerStyle())
-            .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
+            Picker("Athlete", selection: $selectedAthlete
+                        ) {
+                            Text("Choose athlete...").tag(nil as NSManagedObject?)
+                            ForEach(athletes, id: \.objectID) { athlete in
+                                Text(athlete.value(forKey: "name") as? String ?? "Unknown Athlete").tag(athlete)
+                            }
+                        }
+                        .pickerStyle(MenuPickerStyle())
         }
     }
 }
-
-func getStuntGroupMembers(_ stuntGroup: StuntGroup) -> [Athlete] {
-    var members: [Athlete] = []
-    if let flyer = stuntGroup.flyer { members.append(flyer) }
-    if let spotter = stuntGroup.spotter { members.append(spotter) }
-    if let mainBase = stuntGroup.mainBase { members.append(mainBase) }
-    if let sideBase = stuntGroup.sideBase { members.append(sideBase) }
-    if let frontSpot = stuntGroup.frontSpot { members.append(frontSpot) }
-    return members
-}
-
-// Preview removed due to iOS version compatibility

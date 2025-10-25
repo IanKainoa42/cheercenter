@@ -50,7 +50,8 @@ struct TeamWorkspaceView: View {
                     StuntsTab(
                         team: team,
                         routine: team.routine,
-                        onSwitchTeam: handleSwitchTeam
+                        onSwitchTeam: { viewModel.selectedTab = .routine },
+                        skillViewModel: viewModel.skillViewModel
                     )
                     .environmentObject(viewModel.stuntGroupViewModel)
                     .environmentObject(viewModel.skillViewModel)

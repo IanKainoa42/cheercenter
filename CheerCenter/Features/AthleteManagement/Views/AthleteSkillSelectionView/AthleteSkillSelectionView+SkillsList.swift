@@ -8,11 +8,11 @@
 import SwiftUI
 
 struct AthleteSkillSelectionSkillsList: View {
-    let skills: [OfficialSkill]
+    let skills: [Skill]
     let isLoading: Bool
-    @Binding var selectedSkill: OfficialSkill?
-    let routineSkills: [OfficialSkill]
-    let onSkillTap: (OfficialSkill) -> Void
+    @Binding var selectedSkill: Skill?
+    let routineSkills: [Skill]
+    let onSkillTap: (Skill) -> Void
     
     var body: some View {
         if isLoading {

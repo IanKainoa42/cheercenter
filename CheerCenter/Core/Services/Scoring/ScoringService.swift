@@ -4,22 +4,28 @@ import SwiftUI
 
 /// Concrete implementation of ScoringServiceProtocol
 /// Provides routine scoring and compliance functionality with proper error handling and Core Data integration
-class ScoringService: ScoringServiceProtocol {
+class ScoringService: DataServiceProtocol {
+    /// A private struct to hold the results of skill categorization.
+    private struct SkillCategorizationData {
+        let standingTumblingSkills: Set<String>
+        let runningTumblingSkills: Set<String>
+        let stuntSkills: Set<String>
+        let tossSkills: Set<String>
+    }
+
     let context: NSManagedObjectContext
-    
-    
+
     // MARK: - Cached Data
     
     // Cached skill sets for performance
     private var standingTumblingSkillNames: Set<String> = []
     private var runningTumblingSkillNames: Set<String> = []
-    private var stuntSkillNames: Set<String> = []
-    private var tossSkillNames: Set<String> = []
+    private var stuntSkills: Set<String> = []
+    private var tossSkills: Set<String> = []
     private var isInitialized = false
     
     init(context: NSManagedObjectContext) {
         self.context = context
-        loadSkillsAsync()
     }
     
     // MARK: - DataServiceProtocol Implementation
@@ -52,48 +58,39 @@ class ScoringService: ScoringServiceProtocol {
         }
         
         // Ensure classifier data is ready even if async init hasn't finished
-        ensureClassifierReady(using: skills)
+        let classifier = try await ensureClassifierReady(using: skills)
 
         // Create team snapshot for pure calculations
         let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
-        let classifier = createSkillClassifier()
         
         // Use pure calculation functions from PureScoringCalculations
-        return CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+        // Assuming CheerCenter.calculateRoutineScore returns RoutineScore
+        return calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
     }
     
-    func generateScoringGuidance(for team: Team) throws -> [ScoringGuidance] {
+    func generateScoringGuidance(for team: Team) throws -> [ScoringGuidanceData] {
         guard let routine = team.routine else {
-            return [ScoringGuidance(
-                category: "General",
-                message: "No routine found for team",
-                priority: .high
-            ),]
+            return [ScoringGuidanceData(category: "General", message: "No routine found for team", priority: .high)]
         }
         
         // Fetch all skills for the routine
         let skills = try fetchSkillsForRoutine(routine)
         
         guard !skills.isEmpty else {
-            return [ScoringGuidance(
-                category: "General",
-                message: "No skills found in routine",
-                priority: .high
-            ),]
+            return [ScoringGuidanceData(category: "General", message: "No skills found in routine", priority: .high)]
         }
         
         // Ensure classifier data is ready even if async init hasn't finished
-        ensureClassifierReady(using: skills)
+        let classifier = try await ensureClassifierReady(using: skills)
 
         // Create team snapshot and classifier
         let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
-        let classifier = createSkillClassifier()
         
         // Calculate scores first
-        let score = CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+        let score = calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
         
         // Generate guidance based on actual scores
-        return CheerCenter.generateScoringGuidance(
+        return generateScoringGuidance(
             standingScore: score.standingTumbling,
             runningScore: score.runningTumbling,
             stuntsScore: score.stunts,
@@ -107,7 +104,7 @@ class ScoringService: ScoringServiceProtocol {
         guard let routine = team.routine else {
             issues.append(ComplianceIssue(
                 issue: "No routine found for team",
-                severity: .critical,
+                severity: .high,
                 suggestion: "Create a routine before validation"
             ))
             return issues
@@ -173,16 +170,20 @@ class ScoringService: ScoringServiceProtocol {
                 
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-                    self.standingTumblingSkillNames = categorizedSkills.standing
-                    self.runningTumblingSkillNames = categorizedSkills.running
-                    self.stuntSkillNames = categorizedSkills.stunts
-                    self.tossSkillNames = categorizedSkills.tosses
+                    self.standingTumblingSkillNames = categorizedSkills.standingTumblingSkills
+                    self.runningTumblingSkillNames = categorizedSkills.runningTumblingSkills
+                    self.stuntSkills = categorizedSkills.stuntSkills
+                    self.tossSkills = categorizedSkills.tossSkills
                     self.isInitialized = true
                 }
             } catch {
                 // Fallback to empty sets if loading fails
-                await MainActor.run { [weak self] in
+                    await MainActor.run { [weak self] in
                     guard let self = self else { return }
+                    self.standingTumblingSkillNames = []
+                    self.runningTumblingSkillNames = [] // Corrected from empty array
+                    self.stuntSkills = []
+                    self.tossSkills = []
                     self.isInitialized = true
                 }
             }
@@ -193,7 +194,7 @@ class ScoringService: ScoringServiceProtocol {
         let teamSize = team.athletes?.count ?? 0
         
         let skillSnapshots = skills.compactMap { skill -> SkillSnapshot? in
-            guard let name = skill.name, !name.isEmpty else { return nil }
+            guard let name = skill.name, !name.isEmpty else { return nil } // Use non-optional name
             
             let difficulty = skill.difficulty
             let sectionName = skill.sectionName
@@ -210,7 +211,7 @@ class ScoringService: ScoringServiceProtocol {
             
             return SkillSnapshot(
                 name: name,
-                difficulty: difficulty,
+                difficulty: difficulty ?? "Level Appropriate",
                 sectionName: sectionName,
                 stuntGroupHasMembers: stuntGroupHasMembers,
                 athleteCount: athleteCount
@@ -220,26 +221,32 @@ class ScoringService: ScoringServiceProtocol {
         return TeamSnapshot(size: teamSize, skills: skillSnapshots)
     }
     
-    private func createSkillClassifier() -> SkillClassifier {
+    private func createSkillClassifier() -> SkillClassifier {   
         SkillClassifier(
-            standingTumbling: standingTumblingSkillNames,
-            runningTumbling: runningTumblingSkillNames,
-            stunts: stuntSkillNames,
-            tosses: tossSkillNames,
+            standingTumblingSkills: standingTumblingSkillNames,
+            runningTumblingSkills: runningTumblingSkillNames,
+            stuntSkills: stuntSkills,
+            tossSkills: tossSkills,
             jumpKeywords: AppConfiguration.Scoring.jumpSkillKeywords
         )
     }
     
     /// Ensures classifier data is available. If async preload isn't finished yet,
     /// lazily builds classification sets from the provided skills.
-    private func ensureClassifierReady(using skills: [Skill]) {
-        guard !isInitialized else { return }
-        let categorized = categorizeSkills(skills)
-        self.standingTumblingSkillNames = categorized.standing
-        self.runningTumblingSkillNames = categorized.running
-        self.stuntSkillNames = categorized.stunts
-        self.tossSkillNames = categorized.tosses
-        self.isInitialized = true
+    private func ensureClassifierReady(using skills: [Skill]) async -> SkillClassifier {
+        guard !isInitialized else { return createSkillClassifier() }
+        let categorized = await Task.detached(priority: .utility) {
+            categorizeSkills(skills)
+        }.value
+        await MainActor.run { [weak self] in
+            guard let self = self else { return }
+            self.standingTumblingSkillNames = categorized.standingTumblingSkills
+            self.runningTumblingSkillNames = categorized.runningTumblingSkills
+            self.stuntSkills = categorized.stuntSkills
+            self.tossSkills = categorized.tossSkills
+            self.isInitialized = true
+        }
+        return createSkillClassifier()
     }
     
     /// Fetches all skills for a given routine
@@ -250,11 +257,11 @@ class ScoringService: ScoringServiceProtocol {
     }
     
     /// Categorizes skills in a single pass for efficiency
-    private func categorizeSkills(_ skills: [Skill]) -> (standing: Set<String>, running: Set<String>, stunts: Set<String>, tosses: Set<String>) {
-        var standing: Set<String> = []
-        var running: Set<String> = []
-        var stunts: Set<String> = []
-        var tosses: Set<String> = []
+    private func categorizeSkills(_ skills: [Skill]) -> SkillCategorizationData {
+        var standingTumblingSkills: Set<String> = []
+        var runningTumblingSkills: Set<String> = []   
+        var stuntSkills: Set<String> = []
+        var tossSkills: Set<String> = []
         
         for skill in skills {
             guard let name = skill.name, let sectionName = skill.sectionName else { continue }
@@ -264,17 +271,22 @@ class ScoringService: ScoringServiceProtocol {
             
             if upperSectionName.contains("STANDING") || upperSectionName.contains("TUMBLING") {
                 if upperSkillName.contains("RUNNING") || upperSkillName.contains("PASS") {
-                    running.insert(upperSkillName)
+                    runningTumblingSkills.insert(upperSkillName)
                 } else {
-                    standing.insert(upperSkillName)
+                    standingTumblingSkills.insert(upperSkillName)
                 }
             } else if upperSectionName.contains("STUNT") {
-                stunts.insert(upperSkillName)
+                stuntSkills.insert(upperSkillName)
             } else if upperSectionName.contains("TOSS") {
-                tosses.insert(upperSkillName)
+                tossSkills.insert(upperSkillName)
             }
         }
         
-        return (standing, running, stunts, tosses)
+        return SkillCategorizationData(
+            standingTumblingSkills: standingTumblingSkills,
+            runningTumblingSkills: runningTumblingSkills,
+            stuntSkills: stuntSkills,
+            tossSkills: tossSkills
+        )
     }
 }

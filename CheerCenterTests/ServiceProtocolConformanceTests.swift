@@ -247,6 +247,39 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         XCTAssertTrue(issues.contains { $0.issue.contains("No routine found") })
     }
     
+    func testCalculateRoutineScore_withValidRoutine_returnsScore() async throws {
+        // GIVEN: A team with a routine and some skills
+        let team = try teamService.createTeam(name: "Scoring Test Team", level: 5, division: "Senior")
+        guard let routine = team.routine else {
+            XCTFail("Routine should have been created with the team.")
+            return
+        }
+        
+        // Add a mix of skills to the routine
+        let skill1 = Skill(context: context)
+        skill1.name = "BACK HANDSPRING"
+        skill1.difficulty = "Level Appropriate"
+        skill1.sectionName = "Standing Tumbling"
+        skill1.routine = routine
+        
+        let skill2 = Skill(context: context)
+        skill2.name = "LIB"
+        skill2.difficulty = "Advanced"
+        skill2.sectionName = "Stunts"
+        skill2.routine = routine
+        
+        try context.save()
+        
+        // WHEN: The routine score is calculated
+        let score = try await scoringService.calculateRoutineScore(for: team)
+        
+        // THEN: A valid score object should be returned
+        XCTAssertNotNil(score, "The calculated score should not be nil for a routine with skills.")
+        XCTAssertGreaterThan(score!.totalScore, 0, "The total score should be greater than zero.")
+        XCTAssertGreaterThan(score!.standingTumbling.difficulty, 0, "Standing tumbling should contribute to the score.")
+        XCTAssertGreaterThan(score!.stunts.difficulty, 0, "Stunts should contribute to the score.")
+    }
+    
     // MARK: - Error Handling Tests
     
     func testErrorHandling() throws {

@@ -116,120 +116,121 @@ enum SkillType {
 // It should be moved to a more appropriate location, e.g., StuntGroup+Helpers.swift or StuntGroupViewModel.
 // For now, I'll update it to be type-safe.
 func getStuntGroupMembers(_ group: StuntGroup) -> [Athlete] {
-func getStuntGroupMembers(_ group: NSManagedObject) -> [NSManagedObject] {
-    var members: [NSManagedObject] = []
-    if let flyer = group.value(forKey: "flyer") as? NSManagedObject { members.append(flyer) }
-    if let spotter = group.value(forKey: "spotter") as? NSManagedObject { members.append(spotter) }
-    if let mainBase = group.value(forKey: "mainBase") as? NSManagedObject { members.append(mainBase) }
-    if let sideBase = group.value(forKey: "sideBase") as? NSManagedObject { members.append(sideBase) }
-    if let frontSpot = group.value(forKey: "frontSpot") as? NSManagedObject { members.append(frontSpot) }
-    return members
-}
-// MARK: - View Components
-// Note: All view components have been moved to separate extension files
-// to improve code organization and maintainability.
-
-struct AddPracticeSessionView: View {
-    @ObservedObject var viewModel: PracticeTrackerViewModel
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var viewContext
-    @State private var showingScoringPreview = false
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // Check if routine exists via ViewModel
-                    if viewModel.team?.routine != nil {
-                        AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
-                        AddPracticeSessionViewRunThruType(
-                            runThruType: $viewModel.runThruType,
-                            availableSections: viewModel.availableSections,
-                            selectedSections: $viewModel.selectedSections
-                        )
-                        AddPracticeSessionViewAttendance(
-                            athletes: viewModel.teamAthletes,
-                            attendanceStatuses: $viewModel.attendanceStatuses
-                        )
-                        AddPracticeSessionViewMistakeReporting(
-                            allSkills: viewModel.allRoutineSkills,
-                            attendanceStatuses: $viewModel.attendanceStatuses
-                        )                            { mistake in
+    func getStuntGroupMembers(_ group: NSManagedObject) -> [NSManagedObject] {
+        var members: [NSManagedObject] = []
+        if let flyer = group.value(forKey: "flyer") as? NSManagedObject { members.append(flyer) }
+        if let spotter = group.value(forKey: "spotter") as? NSManagedObject { members.append(spotter) }
+        if let mainBase = group.value(forKey: "mainBase") as? NSManagedObject { members.append(mainBase) }
+        if let sideBase = group.value(forKey: "sideBase") as? NSManagedObject { members.append(sideBase) }
+        if let frontSpot = group.value(forKey: "frontSpot") as? NSManagedObject { members.append(frontSpot) }
+        return members
+    }
+    // MARK: - View Components
+    // Note: All view components have been moved to separate extension files
+    // to improve code organization and maintainability.
+    
+    struct AddPracticeSessionView: View {
+        @ObservedObject var viewModel: PracticeTrackerViewModel
+        @Environment(\.dismiss) private var dismiss
+        @Environment(\.managedObjectContext) private var viewContext
+        @State private var showingScoringPreview = false
+        
+        var body: some View {
+            NavigationStack {
+                ScrollView {
+                    VStack(spacing: 24) {
+                        // Check if routine exists via ViewModel
+                        if viewModel.team?.routine != nil {
+                            AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
+                            AddPracticeSessionViewRunThruType(
+                                runThruType: $viewModel.runThruType,
+                                availableSections: viewModel.availableSections,
+                                selectedSections: $viewModel.selectedSections
+                            )
+                            AddPracticeSessionViewAttendance(
+                                athletes: viewModel.teamAthletes,
+                                attendanceStatuses: $viewModel.attendanceStatuses
+                            )
+                            AddPracticeSessionViewMistakeReporting(
+                                allSkills: viewModel.allRoutineSkills,
+                                attendanceStatuses: $viewModel.attendanceStatuses
+                            ) { mistake in
                                 if viewModel.canAddMistake(mistake) {
                                     viewModel.reportedMistakes.append(mistake)
                                 } else {
                                     viewModel.setError("This mistake has already been reported for this skill/athlete combination.")
                                 }
                             }
-                        AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: viewModel.reportedMistakes // This is already a @Published property
-                        )                            { mistake in
+                            AddPracticeSessionViewReportedMistakes(
+                                reportedMistakes: viewModel.reportedMistakes // This is already a @Published property
+                            ) { mistake in
                                 viewModel.removeMistake(mistake)
                             }
-                        
-                        if showingScoringPreview {
-                            AddPracticeSessionViewScoringPreview(
-                                score: 0.0, // Scoring preview needs to be re-evaluated
-                                guidance: "Scoring guidance will be available when scoring engine is implemented"
-                            )
+                            
+                            if showingScoringPreview {
+                                AddPracticeSessionViewScoringPreview(
+                                    score: 0.0, // Scoring preview needs to be re-evaluated
+                                    guidance: "Scoring guidance will be available when scoring engine is implemented"
+                                )
+                            }
+                        } else {
+                            AddPracticeSessionViewEmptyState()
                         }
-                    } else {
-                        AddPracticeSessionViewEmptyState()
+                    }
+                    .padding()
+                }
+                .navigationTitle("Log Run-thru")
+#if os(iOS)
+                .navigationBarTitleDisplayMode(.large)
+#endif
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                    }
+                    
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        Button("Save Run-thru") {
+                            Task { await viewModel.saveNewSession() }
+                        }
+                        .disabled(viewModel.isSavingSession || !viewModel.isFormValid)
+                        .fontWeight(.semibold)
                     }
                 }
-                .padding()
-            }
-            .navigationTitle("Log Run-thru")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.large)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
+                .onAppear {
+                    viewModel.initializeAttendanceStatuses()
+                    // scoringEngine.scoreRoutine(for: team) // Scoring engine logic needs review
+                }
+                .alert("Error", isPresented: $viewModel.showingError) {
+                    Button("OK") { viewModel.clearError() }
+                } message: {
+                    Text(viewModel.errorMessage ?? "An unknown error occurred.")
+                }
+                .overlay {
+                    if viewModel.isSavingSession {
+                        LoadingOverlayView(message: "Saving Session...")
                     }
                 }
-
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button("Save Run-thru") {
-                        Task { await viewModel.saveNewSession() }
-                    }
-                    .disabled(viewModel.isSavingSession || !viewModel.isFormValid)
-                    .fontWeight(.semibold)
+                .onChange(of: viewModel.shouldDismissAddSession) { shouldDismiss in
+                    if shouldDismiss { dismiss() }
                 }
-            }
-            .onAppear {
-                viewModel.initializeAttendanceStatuses()
-                // scoringEngine.scoreRoutine(for: team) // Scoring engine logic needs review
-            }
-            .alert("Error", isPresented: $viewModel.showingError) {
-                Button("OK") { viewModel.clearError() }
-            } message: {
-                Text(viewModel.errorMessage ?? "An unknown error occurred.")
-            }
-            .overlay {
-                if viewModel.isSavingSession {
-                    LoadingOverlayView(message: "Saving Session...")
-                }
-            }
-            .onChange(of: viewModel.shouldDismissAddSession) { shouldDismiss in
-                if shouldDismiss { dismiss() }
             }
         }
     }
-}
-
-#Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
-
-    let viewModel = PracticeTrackerViewModel(coreDataService: BaseCoreDataService(context: context))
-    viewModel.setTeam(team)
-
-    return AddPracticeSessionView(viewModel: viewModel)
-        .environment(\.managedObjectContext, context)
+    
+    #Preview {
+        let context = PersistenceController.preview.container.viewContext
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Sample Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let viewModel = PracticeTrackerViewModel(coreDataService: BaseCoreDataService(context: context))
+        viewModel.setTeam(team)
+        
+        return AddPracticeSessionView(viewModel: viewModel)
+            .environment(\.managedObjectContext, context)
+    }
 }

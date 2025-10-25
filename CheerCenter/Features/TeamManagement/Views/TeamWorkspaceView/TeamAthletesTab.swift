@@ -26,8 +26,7 @@ struct TeamAthletesTab: View {
                         message: "Add athletes to build your roster",
                         actionTitle: "Add Athlete"
                     ) {
-                        athleteViewModel.prepareForAddAthlete()
-                        athleteViewModel.showingAddAthlete = true
+                        startAddAthleteFlow()
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -50,8 +49,7 @@ struct TeamAthletesTab: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Add Athlete") {
-                        athleteViewModel.prepareForAddAthlete()
-                        athleteViewModel.showingAddAthlete = true
+                        startAddAthleteFlow()
                     }
                 }
             }
@@ -59,13 +57,21 @@ struct TeamAthletesTab: View {
                 get: { athleteViewModel.showingAddAthlete },
                 set: { athleteViewModel.showingAddAthlete = $0 }
             )) {
-                AddAthleteView(team: team)
-                    .environmentObject(athleteViewModel)
+                AddAthleteView.addAthlete(team: team) {
+                    athleteViewModel.prepareForAddAthlete()
+                    NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+                }
+                .environmentObject(athleteViewModel)
             }
             .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
-                // No action needed - FetchRequest will automatically update
+                // FetchRequest automatically reflects changes; no manual refresh needed
             }
         }
+    }
+
+    private func startAddAthleteFlow() {
+        athleteViewModel.prepareForAddAthlete()
+        athleteViewModel.showingAddAthlete = true
     }
 
     private func deleteAthletes(offsets: IndexSet) {

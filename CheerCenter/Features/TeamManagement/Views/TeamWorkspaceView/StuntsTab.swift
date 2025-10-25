@@ -3,79 +3,32 @@ import Foundation
 import SwiftUI
 import Combine
 
-// MARK: - Constants
-
-/// Use standardized category names from shared constants
-private enum StuntCategoryNames {
-    static let stunt = SkillCategoryConstants.StuntCategories.stunt
-    static let toss = SkillCategoryConstants.StuntCategories.toss
-    static let stunts = SkillCategoryConstants.StuntCategories.stunts
-    static let tosses = SkillCategoryConstants.StuntCategories.tosses
-}
-
 
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
 struct StuntsTab: View {
-    let team: Team
-    let routine: Routine?
     let onSwitchTeam: () -> Void
     
+    @StateObject private var viewModel: StuntsTabViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.managedObjectContext) private var viewContext
     
-    @State private var selectedView: StuntViewMode = .groups
-    @State private var showingAddStuntGroup = false
-    @State private var showingAddStuntSkill = false
-    @State private var refreshTrigger = UUID()
-    
-    @FetchRequest private var stuntGroups: FetchedResults<StuntGroup>
-    @FetchRequest private var routineSkills: FetchedResults<Skill>
-    
-    init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void) {
-        self.team = team
-        self.routine = routine
+    init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void, skillViewModel: SkillViewModel) {
         self.onSwitchTeam = onSwitchTeam
-        
-        // Fetch stunt groups for this team
-        self._stuntGroups = FetchRequest<StuntGroup>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)],
-            predicate: NSPredicate(format: "team == %@", team)
-        )
-        
-        if let routine {
-            self._routineSkills = FetchRequest<Skill>(
-                sortDescriptors: [
-                    NSSortDescriptor(key: "sectionOrder", ascending: true),
-                    NSSortDescriptor(key: "name", ascending: true),
-                ],
-                predicate: NSPredicate(format: "routine == %@", routine)
-            )
-        } else {
-            self._routineSkills = FetchRequest<Skill>(
-                sortDescriptors: [],
-                predicate: NSPredicate(value: false)
-            )
-        }
-    }
-    
-    // MARK: - Computed Properties
-    
-    private var filteredStuntSkills: [Skill] {
-        guard routine != nil else { return [] }
-        return routineSkills.filter { isStuntSkill($0) }.sorted { ($0.sectionOrder, $0.name ?? "") < ($1.sectionOrder, $1.name ?? "") }
-    }
-    
-    private var filteredTossSkills: [Skill] {
-        guard routine != nil else { return [] }
-        return routineSkills.filter { isTossSkill($0) }.sorted { ($0.sectionOrder, $0.name ?? "") < ($1.sectionOrder, $1.name ?? "") }
+        self._viewModel = StateObject(wrappedValue: StuntsTabViewModel(
+            team: team,
+            routine: routine,
+            viewContext: PersistenceController.shared.container.viewContext,
+            skillViewModel: skillViewModel
+        ))
     }
     
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 // View mode picker
-                Picker("View", selection: $selectedView) {
+                Picker("View", selection: $viewModel.selectedView) {
                     Text("Groups").tag(StuntViewMode.groups)
                     Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
                     Text("Toss Skills").tag(StuntViewMode.tossSkills)
@@ -88,10 +41,10 @@ struct StuntsTab: View {
                 Divider()
                 
                 // Content based on selected view
-                if routine == nil {
+                if viewModel.routine == nil {
                     noRoutineView
                 } else {
-                    switch selectedView {
+                    switch viewModel.selectedView {
                     case .groups:
                         stuntGroupsView
                     case .stuntSkills:
@@ -106,21 +59,17 @@ struct StuntsTab: View {
             .toolbar {
                 toolbarContent
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SkillAssignmentChanged"))) { _ in
-                // Force refresh when skill assignments change
-                refreshTrigger = UUID()
-            }
-            .sheet(isPresented: $showingAddStuntGroup) {
-                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
+            .sheet(isPresented: $viewModel.showingAddStuntGroup) {
+                AddStuntGroupView(team: viewModel.team, stuntGroupViewModel: stuntGroupViewModel)
                     .environmentObject(stuntGroupViewModel)
             }
-            .sheet(isPresented: $showingAddStuntSkill) {
+            .sheet(isPresented: $viewModel.showingAddStuntSkill) {
                 Group {
-                    if let routine = routine {
+                    if let routine = viewModel.routine {
                         AddSkillView(
                             routine: routine,
                             sectionName: "Stunts",
-                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1) // This could also move to VM
                         )
                         .environmentObject(skillViewModel)
                     } else {
@@ -137,18 +86,18 @@ struct StuntsTab: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu {
-                Button(action: { showingAddStuntGroup = true }) {
+                Button(action: { viewModel.showingAddStuntGroup = true }) {
                     Label("Add Stunt Group", systemImage: "person.3.fill")
                 }
                 .accessibilityLabel("Add Stunt Group")
                 .accessibilityHint("Create a new stunt group for this team")
                 
-                if routine != nil {
-                    Button(action: { showingAddStuntSkill = true }) {
+                if viewModel.routine != nil {
+                    Button(action: { viewModel.showingAddStuntSkill = true }) {
                         Label("Add Stunt Skill", systemImage: "star.fill")
                     }
                     .accessibilityLabel("Add Stunt Skill")
-                    .accessibilityHint("Add a new stunt skill to the routine")
+                    .accessibilityHint("Add a new stunt or toss skill to the routine")
                     
                     Divider()
                     
@@ -200,19 +149,19 @@ struct StuntsTab: View {
     private var stuntGroupsView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                if stuntGroups.isEmpty {
+                if viewModel.stuntGroups.isEmpty {
                     EmptyStateView(
                         systemImage: "person.3.fill",
                         title: "No Stunt Groups",
                         message: "Create stunt groups to assign to your stunt and toss skills",
                         actionTitle: "Add Stunt Group"
                     ) {
-                        showingAddStuntGroup = true
+                        viewModel.showingAddStuntGroup = true
                     }
                     .padding(.top, 40)
                 } else {
-                    ForEach(Array(stuntGroups), id: \.objectID) { group in
-                        StuntGroupCard(stuntGroup: group, routine: routine, team: team)
+                    ForEach(viewModel.stuntGroups, id: \.objectID) { group in
+                        StuntGroupCard(stuntGroup: group, routine: viewModel.routine, team: viewModel.team)
                             .environmentObject(stuntGroupViewModel)
                             .environmentObject(skillViewModel)
                     }
@@ -225,18 +174,18 @@ struct StuntsTab: View {
     private var stuntSkillsView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                if filteredStuntSkills.isEmpty {
+                if viewModel.stuntSkills.isEmpty {
                     EmptyStateView(
                         systemImage: "star.fill",
                         title: "No Stunt Skills",
                         message: "Add stunt skills to your routine from the Routine tab",
                         actionTitle: "Add Stunt Skill"
                     ) {
-                        showingAddStuntSkill = true
+                        viewModel.showingAddStuntSkill = true
                     }
                     .padding(.top, 40)
                 } else {
-                    ForEach(filteredStuntSkills, id: \.objectID) { skill in
+                    ForEach(viewModel.stuntSkills, id: \.objectID) { skill in
                         StuntSkillCard(skill: skill)
                             .environmentObject(skillViewModel)
                             .environmentObject(stuntGroupViewModel)
@@ -250,18 +199,18 @@ struct StuntsTab: View {
     private var tossSkillsView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                if filteredTossSkills.isEmpty {
+                if viewModel.tossSkills.isEmpty {
                     EmptyStateView(
                         systemImage: "figure.fall",
                         title: "No Toss Skills",
                         message: "Add toss skills to your routine from the Routine tab",
                         actionTitle: "Add Stunt Skill"
                     ) {
-                        showingAddStuntSkill = true
+                        viewModel.showingAddStuntSkill = true
                     }
                     .padding(.top, 40)
                 } else {
-                    ForEach(filteredTossSkills, id: \.objectID) { skill in
+                    ForEach(viewModel.tossSkills, id: \.objectID) { skill in
                         StuntSkillCard(skill: skill)
                             .environmentObject(skillViewModel)
                             .environmentObject(stuntGroupViewModel)
@@ -275,57 +224,8 @@ struct StuntsTab: View {
     // MARK: - Actions
     
     private func assignAllStuntGroups() async {
-        guard let routine = routine else { return }
+        guard let routine = viewModel.routine else { return }
         await skillViewModel.assignStuntGroupsToRoutine(routine)
-    }
-    
-    // MARK: - Classification Helpers
-    
-    private func isTossSkill(_ skill: Skill) -> Bool {
-        if let name = skill.name, OfficialSkillsData.shared.isTossSkill(name) {
-            return true
-        }
-        
-        if let category = skill.category?.value(forKey: "name") as? String,
-           SkillCategoryConstants.isTossCategory(category) {
-            return true
-        }
-        
-        let section = skill.sectionName?.lowercased() ?? ""
-        if section.contains("toss") {
-            return true
-        }
-        
-        let normalizedName = (skill.name ?? "").lowercased()
-        return normalizedName.contains("toss") || normalizedName.contains("basket") || normalizedName.contains("ball up")
-    }
-    
-    private func isStuntSkill(_ skill: Skill) -> Bool {
-        if isTossSkill(skill) {
-            return false
-        }
-        
-        if skillViewModel.isStuntOrTossSkill(skill) {
-            return true
-        }
-        
-        if let category = skill.category?.value(forKey: "name") as? String,
-           SkillCategoryConstants.isStuntCategory(category) {
-            return true
-        }
-        
-        let section = skill.sectionName?.lowercased() ?? ""
-        if section.contains("stunt") || section.contains("pyramid") {
-            return true
-        }
-        
-        let normalizedName = (skill.name ?? "").lowercased()
-        return normalizedName.contains("stunt") ||
-               normalizedName.contains("pyramid") ||
-               normalizedName.contains("liberty") ||
-               normalizedName.contains("cupie") ||
-               normalizedName.contains("rewind") ||
-               normalizedName.contains("full up")
     }
 }
 
@@ -616,7 +516,7 @@ struct StuntSkillCard: View {
     let team = Team(context: context)
     team.name = "Sample Team"
     
-    return StuntsTab(team: team, routine: nil) {}
+    return StuntsTab(team: team, routine: nil, onSwitchTeam: {}, skillViewModel: SkillViewModel())
         .environment(\.managedObjectContext, context) // Pass context
         .environmentObject(StuntGroupViewModel())
         .environmentObject(SkillViewModel())
