@@ -7,14 +7,18 @@ import Combine
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
 struct StuntsTab: View {
+    private let team: Team
+    private let routine: Routine?
     let onSwitchTeam: () -> Void
-    
+
     @StateObject private var viewModel: StuntsTabViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void, skillViewModel: SkillViewModel) {
+        self.team = team
+        self.routine = routine
         self.onSwitchTeam = onSwitchTeam
         self._viewModel = StateObject(wrappedValue: StuntsTabViewModel(
             team: team,
@@ -29,6 +33,7 @@ struct StuntsTab: View {
             VStack(spacing: 0) {
                 // View mode picker
                 Picker("View", selection: $viewModel.selectedView) {
+                    Text("Sections").tag(StuntViewMode.sections)
                     Text("Groups").tag(StuntViewMode.groups)
                     Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
                     Text("Toss Skills").tag(StuntViewMode.tossSkills)
@@ -41,10 +46,12 @@ struct StuntsTab: View {
                 Divider()
                 
                 // Content based on selected view
-                if viewModel.routine == nil {
+                if routine == nil {
                     noRoutineView
                 } else {
                     switch viewModel.selectedView {
+                    case .sections:
+                        stuntSectionsView
                     case .groups:
                         stuntGroupsView
                     case .stuntSkills:
@@ -60,12 +67,12 @@ struct StuntsTab: View {
                 toolbarContent
             }
             .sheet(isPresented: $viewModel.showingAddStuntGroup) {
-                AddStuntGroupView(team: viewModel.team, stuntGroupViewModel: stuntGroupViewModel)
+                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
                     .environmentObject(stuntGroupViewModel)
             }
             .sheet(isPresented: $viewModel.showingAddStuntSkill) {
                 Group {
-                    if let routine = viewModel.routine {
+                    if let routine {
                         AddSkillView(
                             routine: routine,
                             sectionName: "Stunts",
@@ -92,7 +99,7 @@ struct StuntsTab: View {
                 .accessibilityLabel("Add Stunt Group")
                 .accessibilityHint("Create a new stunt group for this team")
                 
-                if viewModel.routine != nil {
+                if routine != nil {
                     Button(action: { viewModel.showingAddStuntSkill = true }) {
                         Label("Add Stunt Skill", systemImage: "star.fill")
                     }
@@ -161,7 +168,7 @@ struct StuntsTab: View {
                     .padding(.top, 40)
                 } else {
                     ForEach(viewModel.stuntGroups, id: \.objectID) { group in
-                        StuntGroupCard(stuntGroup: group, routine: viewModel.routine, team: viewModel.team)
+                        StuntGroupCard(stuntGroup: group, routine: routine, team: team)
                             .environmentObject(stuntGroupViewModel)
                             .environmentObject(skillViewModel)
                     }
@@ -220,11 +227,66 @@ struct StuntsTab: View {
             .padding()
         }
     }
+
+    private var stuntSectionsView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if viewModel.stuntGroups.isEmpty {
+                    EmptyStateView(
+                        systemImage: "square.grid.3x3.fill",
+                        title: "No Stunt Groups",
+                        message: "Create stunt groups to start mapping assignments",
+                        actionTitle: "Add Stunt Group"
+                    ) {
+                        viewModel.showingAddStuntGroup = true
+                    }
+                    .padding(.top, 40)
+                } else if viewModel.stuntSkills.isEmpty && viewModel.tossSkills.isEmpty {
+                    EmptyStateView(
+                        systemImage: "star.circle",
+                        title: "No Stunt or Toss Skills",
+                        message: "Add stunt or toss skills to the routine to map assignments",
+                        actionTitle: "Add Stunt Skill"
+                    ) {
+                        viewModel.showingAddStuntSkill = true
+                    }
+                    .padding(.top, 40)
+                } else {
+                    Text("Tap a square to toggle a stunt group assignment for that skill.")
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+
+                    if !viewModel.stuntSkills.isEmpty {
+                        StuntSectionsMatrixView(
+                            title: "Stunt Skills",
+                            skills: viewModel.stuntSkills,
+                            groups: viewModel.stuntGroups,
+                            skillViewModel: skillViewModel,
+                            viewContext: viewContext
+                        )
+                    }
+
+                    if !viewModel.tossSkills.isEmpty {
+                        Divider()
+
+                        StuntSectionsMatrixView(
+                            title: "Toss Skills",
+                            skills: viewModel.tossSkills,
+                            groups: viewModel.stuntGroups,
+                            skillViewModel: skillViewModel,
+                            viewContext: viewContext
+                        )
+                    }
+                }
+            }
+            .padding()
+        }
+    }
     
     // MARK: - Actions
     
     private func assignAllStuntGroups() async {
-        guard let routine = viewModel.routine else { return }
+        guard let routine else { return }
         await skillViewModel.assignStuntGroupsToRoutine(routine)
     }
 }
@@ -232,6 +294,7 @@ struct StuntsTab: View {
 // MARK: - Supporting Types
 
 enum StuntViewMode {
+    case sections
     case groups
     case stuntSkills
     case tossSkills
@@ -466,7 +529,7 @@ private struct StuntSkillAssignedGroups: View {
 
 struct StuntSkillCard: View {
     let skill: Skill
-    
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @State private var showingAssignmentSheet = false
@@ -506,6 +569,133 @@ struct StuntSkillCard: View {
             SkillAssignmentView(skill: skill, forceStuntGroupAssignment: true)
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
+        }
+    }
+}
+
+
+// MARK: - Stunt Sections Matrix
+
+private struct StuntSectionsMatrixView: View {
+    let title: String
+    let skills: [Skill]
+    let groups: [StuntGroup]
+    let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.headline)
+
+            ScrollView([.horizontal, .vertical]) {
+                VStack(alignment: .leading, spacing: 12) {
+                    StuntSectionsHeaderRow(groups: groups)
+
+                    ForEach(skills, id: \.objectID) { skill in
+                        StuntSectionsRow(
+                            skill: skill,
+                            groups: groups,
+                            skillViewModel: skillViewModel,
+                            viewContext: viewContext
+                        )
+                    }
+                }
+                .padding()
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(UIColor.secondarySystemBackground))
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+}
+
+private struct StuntSectionsHeaderRow: View {
+    let groups: [StuntGroup]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Skill")
+                .font(.caption.weight(.semibold))
+                .frame(width: 160, alignment: .leading)
+
+            ForEach(groups, id: \.objectID) { group in
+                Text(group.name ?? "Group")
+                    .font(.caption.weight(.semibold))
+                    .frame(width: 72)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+        }
+    }
+}
+
+private struct StuntSectionsRow: View {
+    @ObservedObject var skill: Skill
+    let groups: [StuntGroup]
+    let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(skill.name ?? "Unknown Skill")
+                .font(.subheadline)
+                .frame(width: 160, alignment: .leading)
+                .lineLimit(1)
+                .truncationMode(.tail)
+
+            ForEach(groups, id: \.objectID) { group in
+                StuntAssignmentToggle(
+                    skill: skill,
+                    group: group,
+                    skillViewModel: skillViewModel,
+                    viewContext: viewContext
+                )
+            }
+        }
+    }
+}
+
+private struct StuntAssignmentToggle: View {
+    @ObservedObject var skill: Skill
+    @ObservedObject var group: StuntGroup
+    let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
+
+    private var isAssigned: Bool {
+        guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
+        return stuntGroups.contains { $0.objectID == group.objectID }
+    }
+
+    var body: some View {
+        Button(action: toggleAssignment) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(isAssigned ? Color.accentColor : Color.gray.opacity(0.4), lineWidth: 1)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(isAssigned ? Color.accentColor : Color.clear)
+                    )
+                    .frame(width: 44, height: 44)
+
+                if isAssigned {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(.white)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(group.name ?? "Group") assigned to \(skill.name ?? "Skill")")
+        .accessibilityValue(isAssigned ? "Assigned" : "Not Assigned")
+    }
+
+    private func toggleAssignment() {
+        if isAssigned {
+            skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
+        } else {
+            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
         }
     }
 }
