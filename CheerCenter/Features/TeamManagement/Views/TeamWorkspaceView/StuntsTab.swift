@@ -16,15 +16,25 @@ struct StuntsTab: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.managedObjectContext) private var viewContext
 
-    init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void, skillViewModel: SkillViewModel) {
+    init(
+        team: Team,
+        routine: Routine?,
+        onSwitchTeam: @escaping () -> Void,
+        viewContext: NSManagedObjectContext,
+        skillViewModel: SkillViewModel,
+        stuntGroupViewModel: StuntGroupViewModel
+    ) {
         self.team = team
         self.routine = routine
         self.onSwitchTeam = onSwitchTeam
+        
+        // Initialize the view model with required dependencies
         self._viewModel = StateObject(wrappedValue: StuntsTabViewModel(
             team: team,
             routine: routine,
-            viewContext: PersistenceController.shared.container.viewContext,
-            skillViewModel: skillViewModel
+            viewContext: viewContext,
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
         ))
     }
     
@@ -701,13 +711,22 @@ private struct StuntAssignmentToggle: View {
 }
 
 
-#Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.name = "Sample Team"
-    
-    return StuntsTab(team: team, routine: nil, onSwitchTeam: {}, skillViewModel: SkillViewModel())
-        .environment(\.managedObjectContext, context) // Pass context
+struct StuntsTabPreview: PreviewProvider {
+    static var previews: some View {
+        let context = PersistenceController.preview.container.viewContext
+        let team = Team(context: context)
+        team.name = "Sample Team"
+        
+        return StuntsTab(
+            team: team,
+            routine: nil,
+            onSwitchTeam: {},
+            viewContext: context,
+            skillViewModel: SkillViewModel(),
+            stuntGroupViewModel: StuntGroupViewModel()
+        )
+        .environment(\.managedObjectContext, context)
         .environmentObject(StuntGroupViewModel())
         .environmentObject(SkillViewModel())
+    }
 }

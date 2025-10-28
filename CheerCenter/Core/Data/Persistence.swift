@@ -12,7 +12,7 @@ struct PersistenceController {
     // MARK: - Constants
     
     private enum Constants {
-        static let storeLoadTimeout: TimeInterval = 5.0 // 5 second timeout
+        static let storeLoadTimeout: TimeInterval = 30.0 // 30 second timeout (increased to handle large databases)
         static let presetDataDelay: UInt64 = 1_000_000_000 // 1 second delay in nanoseconds
     }
     /// Lazy shared instance that only initializes when accessed
@@ -155,6 +155,7 @@ struct PersistenceController {
     private func loadPersistentStoreWithTimeout() {
         // Use a timeout to prevent Core Data from hanging indefinitely
         let timeout: TimeInterval = Constants.storeLoadTimeout
+        let startTime = Date()
         
         Task {
             do {
@@ -173,13 +174,17 @@ struct PersistenceController {
                     try await group.next()
                     group.cancelAll()
                 }
+                let elapsedTime = Date().timeIntervalSince(startTime)
+                Logger.coreData("Core Data loaded successfully in \(String(format: "%.2f", elapsedTime)) seconds", level: .info)
             } catch is TimeoutError {
-                Logger.coreData("Core Data loading timed out, using fallback", level: .warning)
+                let elapsedTime = Date().timeIntervalSince(startTime)
+                Logger.coreData("Core Data loading timed out after \(String(format: "%.2f", elapsedTime)) seconds, using fallback. The database may be large or experiencing I/O issues.", level: .warning)
                 await MainActor.run {
                     self.fallbackToInMemoryStore()
                 }
             } catch {
-                Logger.coreData("Core Data loading failed: \(error.localizedDescription)", level: .warning)
+                let elapsedTime = Date().timeIntervalSince(startTime)
+                Logger.coreData("Core Data loading failed after \(String(format: "%.2f", elapsedTime)) seconds: \(error.localizedDescription)", level: .warning)
                 await MainActor.run {
                     self.fallbackToInMemoryStore()
                 }

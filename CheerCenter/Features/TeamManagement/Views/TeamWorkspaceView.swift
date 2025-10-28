@@ -40,8 +40,12 @@ struct TeamWorkspaceView: View {
                     .tag(TeamTab.athletes)
 
                     StuntsTab(
-                        viewModel: viewModel.stuntsTabViewModel,
-                        onGoToRoutineTab: { viewModel.selectedTab = .routine }
+                        team: team,
+                        routine: team.routine,
+                        onSwitchTeam: handleSwitchTeam,
+                        viewContext: team.managedObjectContext!,
+                        skillViewModel: viewModel.skillViewModel,
+                        stuntGroupViewModel: viewModel.stuntGroupViewModel
                     )
                     .tabItem {
                         Label("Stunts", systemImage: "person.3.fill")
