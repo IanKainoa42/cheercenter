@@ -27,6 +27,15 @@ final class SkillService: SkillServiceProtocol {
     
     // MARK: - SkillServiceProtocol Implementation
     
+    /// Creates a new skill in the database
+    /// - Parameters:
+    ///   - name: The name of the skill
+    ///   - difficulty: The difficulty level of the skill
+    ///   - sectionName: Optional section name for the skill
+    /// - Returns: The newly created Skill object
+    /// - Throws:
+    ///   - `CoreDataError.saveFailed` if the Core Data save operation fails
+    ///   - `CoreDataError.validationFailed` if Core Data validation fails
     func createSkill(name: String, difficulty: String, sectionName: String?) throws -> Skill {
         let skill = Skill(context: context)
         skill.id = UUID()
@@ -41,6 +50,12 @@ final class SkillService: SkillServiceProtocol {
         return skill
     }
     
+    /// Fetches all skills for a given routine
+    /// - Parameter routine: The routine to fetch skills for. If nil, fetches all skills
+    /// - Returns: Array of Skill objects
+    /// - Throws:
+    ///   - `CoreDataError.fetchFailed` if the fetch operation fails
+    ///   - `CoreDataError.contextNotFound` if the context is invalid
     func fetchSkills(for routine: Routine?) throws -> [Skill] {
         let request: NSFetchRequest<Skill> = Skill.fetchRequest()
         

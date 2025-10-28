@@ -34,12 +34,16 @@ final class TeamViewModel: BaseViewModelImpl {
         Task { [weak self] in
             await self?.withLoading(
                 operation: {
-                    async let athletes: [Athlete] = try self?.coreDataService.fetchForTeamInBackground(
+                    let coreDataService = self?.coreDataService
+                    async let athletesResult = try coreDataService?.fetchForTeamInBackground(
                         entityName: "Athlete", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
-                    async let stuntGroups: [StuntGroup] = try self?.coreDataService.fetchForTeamInBackground(
+                    async let stuntGroupsResult = try coreDataService?.fetchForTeamInBackground(
                         entityName: "StuntGroup", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
                     
-                    return try await (athletes, stuntGroups)
+                    let athletes = (try await athletesResult)?.compactMap { $0 as? Athlete } ?? []
+                    let stuntGroups = (try await stuntGroupsResult)?.compactMap { $0 as? StuntGroup } ?? []
+                    
+                    return (athletes, stuntGroups)
                 },
                 onSuccess: { (athletes, stuntGroups) in
                     self?.athletes = athletes

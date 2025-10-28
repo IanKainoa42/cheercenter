@@ -65,9 +65,21 @@ final class AnalyticsService: AnalyticsServiceProtocol {
     // MARK: - AnalyticsServiceProtocol Implementation
     
     func generatePerformanceProfile(for athlete: Athlete) async throws -> AthletePerformanceProfile? {
-        // AthleteAnalyticsService is @MainActor, so we delegate directly on main actor
-        let athleteAnalyticsService = AthleteAnalyticsService(context: context)
-        return await athleteAnalyticsService.generatePerformanceProfile(for: athlete)
+        // AthleteAnalyticsService is @MainActor, so we need to call it on the main actor
+        // Capture the athlete's objectID to avoid Sendable issues
+        let athleteID = athlete.objectID
+        
+        // Create the service on the main actor
+        let athleteAnalyticsService = await MainActor.run {
+            AthleteAnalyticsService(context: context)
+        }
+        
+        // Get the athlete from the context and call the async method
+        guard let athleteInContext = context.object(with: athleteID) as? Athlete else {
+            return nil
+        }
+        
+        return await athleteAnalyticsService.generatePerformanceProfile(for: athleteInContext)
     }
     
     func calculateTeamRankings(for team: Team) async throws -> [AthleteRanking] {

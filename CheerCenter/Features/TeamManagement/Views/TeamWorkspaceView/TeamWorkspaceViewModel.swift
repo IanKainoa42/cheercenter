@@ -10,39 +10,75 @@ enum TeamTab: String, CaseIterable {
     case stunts = "Stunts"
 }
 
+enum ActiveSheet: Identifiable {
+    case addAthlete
+    case addStuntGroup
+    case addStuntSkill
+
+    var id: Self { self }
+}
+
 @MainActor
 final class TeamWorkspaceViewModel: BaseViewModelImpl {
     
     // MARK: - Published Properties
-    @Published var teamViewModel: TeamViewModel?
-    @Published var athleteViewModel: AthleteViewModel?
-    @Published var stuntGroupViewModel: StuntGroupViewModel?
-    @Published var skillViewModel: SkillViewModel?
-    @Published var routineViewModel: RoutineViewModel?
-    @Published var practiceTrackerViewModel: PracticeTrackerViewModel?
+    @Published var selectedTab: TeamTab = .overview
+    @Published var loadingMessage: String?
+    @Published var activeSheet: ActiveSheet?
     
-    init(coreDataService: BaseCoreDataService? = nil) {
+    // MARK: - ViewModels
+    let team: Team
+    lazy var athleteViewModel: AthleteViewModel = {
+        AthleteViewModel(coreDataService: coreDataService)
+    }()
+    lazy var stuntGroupViewModel: StuntGroupViewModel = {
+        StuntGroupViewModel(coreDataService: coreDataService)
+    }()
+    lazy var skillViewModel: SkillViewModel = {
+        SkillViewModel(coreDataService: coreDataService)
+    }()
+    lazy var routineViewModel: RoutineViewModel = {
+        RoutineViewModel(coreDataService: coreDataService)
+    }()
+    lazy var practiceTrackerViewModel: PracticeTrackerViewModel = {
+        let vm = PracticeTrackerViewModel(coreDataService: coreDataService)
+        vm.setTeam(team)
+        return vm
+    }()
+    lazy var stuntsTabViewModel: StuntsTabViewModel = {
+        StuntsTabViewModel(
+            team: team,
+            routine: team.routine,
+            viewContext: coreDataService.context,
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+    }()
+    
+    // MARK: - Initialization
+    
+    init(team: Team, coreDataService: BaseCoreDataService? = nil) {
+        self.team = team
         super.init(coreDataService: coreDataService)
     }
     
-    func loadDataForTeam(team: Team) {
+    // MARK: - Public Methods
+    
+    func handleSwitchTeam(dismiss: DismissAction) {
+        dismiss()
+    }
+    
+    func onViewAppear() {
         Task { [weak self] in
-            await self?.withLoading(
-                operation: {
-                    try await self?.coreDataService.fetchForTeamInBackground(entityName: "Team", team: team)
-                },
-                onSuccess: {
-                    self?.teamViewModel = TeamViewModel(team: team, coreDataService: self?.coreDataService)
-                    self?.athleteViewModel = AthleteViewModel(team: team, coreDataService: self?.coreDataService)
-                    self?.stuntGroupViewModel = StuntGroupViewModel(team: team, coreDataService: self?.coreDataService)
-                    self?.skillViewModel = SkillViewModel(team: team, coreDataService: self?.coreDataService)
-                    self?.routineViewModel = RoutineViewModel(team: team, coreDataService: self?.coreDataService)
-                    self?.practiceTrackerViewModel = PracticeTrackerViewModel(team: team, coreDataService: self?.coreDataService)
-                },
-                onError: { error in
-                    self?.setError("Failed to load team data: \(error.localizedDescription)")
-                }
-            )
+            guard let self = self else { return }
+            // Any initial data loading can happen here.
+            // For example, setting the team on view models that need it
+            self.athleteViewModel.setTeam(team)
+            self.stuntGroupViewModel.setTeam(team)
+            self.stuntsTabViewModel.fetchData()
+            // SkillViewModel manages skills independently and doesn't need setTeam
         }
     }
+    
 }
+

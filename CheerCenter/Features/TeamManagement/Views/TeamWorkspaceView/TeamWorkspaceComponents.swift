@@ -58,20 +58,6 @@ struct TeamStatCard: View {
     }
 }
 
-// MARK: - Switch Team Button
-
-struct SwitchTeamButton: View {
-    let action: () -> Void
-    
-    var body: some View {
-        Button {
-            action()
-        } label: {
-            Label("Switch Team", systemImage: "arrow.uturn.backward")
-        }
-    }
-}
-
 // MARK: - Loading Overlay View
 
 struct LoadingOverlayView: View {
@@ -96,35 +82,6 @@ struct LoadingOverlayView: View {
         .transition(.opacity)
     }
 }
-
-// MARK: - Tab Loading Placeholder
-
-struct TabLoadingPlaceholder: View {
-    let title: String
-
-    // Example skeleton for a list-based view
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            // Title placeholder
-            Rectangle()
-                .fill(Color.gray.opacity(0.3))
-                .frame(width: 150, height: 20)
-                .cornerRadius(4)
-
-            // List items placeholder
-            ForEach(0..<5) { _ in
-                Rectangle()
-                    .fill(Color.gray.opacity(0.3))
-                    .frame(height: 60)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
-            }
-            Spacer()
-        }
-        .padding()
-    }
-}
-
-// MARK: - Lazy Tab (removed - using LazyTabView from separate file)
 
 // MARK: - Previews
 
@@ -169,8 +126,4 @@ struct TabLoadingPlaceholder: View {
         Color.blue.opacity(0.3)
         LoadingOverlayView(message: "Syncing team data…")
     }
-}
-
-#Preview("TabLoadingPlaceholder") {
-    TabLoadingPlaceholder(title: "Athletes")
 }

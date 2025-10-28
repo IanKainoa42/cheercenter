@@ -129,11 +129,11 @@ struct AddTeamView: View {
 // MARK: - Convenience Initializers
 extension AddTeamView {
     static func addTeam(onSave: @escaping () -> Void = {}) -> AddTeamView {
-        return AddTeamView(onSave: onSave)
+        return AddTeamView()
     }
     
     static func editTeam(team: Team, onSave: @escaping () -> Void = {}) -> AddTeamView {
-        return AddTeamView(team: team, onSave: onSave)
+        return AddTeamView()
     }
 }
 

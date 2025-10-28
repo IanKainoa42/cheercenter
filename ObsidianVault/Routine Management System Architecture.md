@@ -1,7 +1,7 @@
 # Routine Management System Architecture
 
 *Last Updated: 2025-01-27*
-*Current Implementation: Unified Routine Editor with Enhanced Skill Management*
+*Current Implementation: Unified Routine Editor with Enhanced Skill Management and Simplified Architecture*
 
 ## Overview
 

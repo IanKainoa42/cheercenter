@@ -4,6 +4,12 @@ import SwiftUI
 
 @MainActor
 class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedResultsControllerDelegate {
+    private enum SectionSkillType {
+        case stunt
+        case toss
+        case other
+    }
+
     // MARK: - Published Properties for View
     @Published var stuntGroups: [StuntGroup] = []
     @Published var stuntSkills: [Skill] = []
@@ -14,10 +20,11 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
     @Published var showingAddStuntSkill = false
 
     // MARK: - Dependencies
-    private let team: Team
-    private let routine: Routine?
+    let team: Team
+    let routine: Routine?
     private let viewContext: NSManagedObjectContext
-    private let skillViewModel: SkillViewModel
+    let skillViewModel: SkillViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
 
     // MARK: - NSFetchedResultsControllers
     private var stuntGroupsFRC: NSFetchedResultsController<StuntGroup>
@@ -27,12 +34,14 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         team: Team,
         routine: Routine?,
         viewContext: NSManagedObjectContext,
-        skillViewModel: SkillViewModel
+        skillViewModel: SkillViewModel,
+        stuntGroupViewModel: StuntGroupViewModel
     ) {
         self.team = team
         self.routine = routine
         self.viewContext = viewContext
         self.skillViewModel = skillViewModel
+        self.stuntGroupViewModel = stuntGroupViewModel
 
         // FRC for StuntGroups
         let stuntGroupRequest = StuntGroup.fetchRequest()
@@ -81,7 +90,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
             try routineSkillsFRC.performFetch()
             processFetchedSkills()
         } catch {
-            print("⚠️ Failed to fetch data for StuntsTabViewModel: \(error)")
+            Logger.coreData("Failed to fetch data for StuntsTabViewModel: \(error)", level: .error)
         }
     }
 
@@ -100,15 +109,63 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         var newStuntSkills: [Skill] = []
         var newTossSkills: [Skill] = []
         
-        // Iterate once instead of twice for better performance.
         for skill in allSkills {
-            if skillViewModel.isTossSkill(skill.name ?? "") {
+            switch classify(skill: skill) {
+            case .toss:
                 newTossSkills.append(skill)
-            } else if skillViewModel.isStuntSkill(skill.name ?? "") {
+            case .stunt:
                 newStuntSkills.append(skill)
+            case .other:
+                continue
             }
         }
         self.stuntSkills = newStuntSkills
         self.tossSkills = newTossSkills
+    }
+
+    private func classify(skill: Skill) -> SectionSkillType {
+        let rawName = skill.name ?? ""
+        let skillName = rawName.lowercased()
+        let sectionName = (skill.sectionName ?? "").lowercased()
+
+        let isKnownToss = skillViewModel.isTossSkill(rawName) || skillViewModel.isTossSkillByCategory(skill)
+        let tossHeuristics = sectionName.contains("toss")
+            || skillName.contains("toss")
+            || skillName.contains("basket")
+            || skillName.contains("ball up")
+
+        if isKnownToss || tossHeuristics {
+            return .toss
+        }
+
+        let isKnownStunt = skillViewModel.isStuntSkill(rawName)
+            || skillViewModel.isStuntSkillByCategory(skill)
+            || skillViewModel.isStuntOrTossSkill(skill)
+        let stuntHeuristics = sectionName.contains("stunt")
+            || sectionName.contains("pyramid")
+            || skillName.contains("stunt")
+            || skillName.contains("pyramid")
+            || skillName.contains("liberty")
+            || skillName.contains("cupie")
+            || skillName.contains("rewind")
+
+        if isKnownStunt || stuntHeuristics {
+            return .stunt
+        }
+
+        return .other
+    }
+
+    func isGroup(_ group: StuntGroup, assignedTo skill: Skill) -> Bool {
+        guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
+        return stuntGroups.contains { $0.objectID == group.objectID }
+    }
+
+    func toggleGroupAssignment(for group: StuntGroup, skill: Skill) {
+        if isGroup(group, assignedTo: skill) {
+            skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
+        } else {
+            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+        }
     }
 }

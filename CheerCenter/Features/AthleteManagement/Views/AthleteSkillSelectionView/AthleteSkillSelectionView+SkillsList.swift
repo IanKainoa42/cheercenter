@@ -11,7 +11,7 @@ struct AthleteSkillSelectionSkillsList: View {
     let skills: [OfficialSkill]
     let isLoading: Bool
     @Binding var selectedSkill: OfficialSkill?
-    let routineSkills: [Skill]
+    let routineSkills: [OfficialSkill]
     let onSkillTap: (OfficialSkill) -> Void
     
     var body: some View {

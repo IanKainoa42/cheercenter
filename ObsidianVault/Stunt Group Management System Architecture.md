@@ -1,7 +1,7 @@
 # Stunt Group Management System Architecture
 
 *Last Updated: 2025-01-27*
-*Current Implementation: Enhanced Stunt Group Management with Dynamic Creation and Validation*
+*Current Implementation: Enhanced Stunt Group Management with Dynamic Creation, Validation, and Simplified Service Layer*
 
 ## Overview
 

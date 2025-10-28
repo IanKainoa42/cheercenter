@@ -4,16 +4,12 @@ import CoreData
 /// Main content view that handles team selection and workspace navigation
 struct ContentView: View {
     @EnvironmentObject private var appState: AppStateManager
-    @State private var workspaceViewModel: TeamWorkspaceViewModel?
     
     var body: some View {
         Group {
             if let selectedTeam = appState.selectedTeam {
-                TeamWorkspaceView(
-                    team: selectedTeam,
-                    viewModel: workspaceViewModel ?? createViewModel()
-                )
-                .environmentObjects(from: appState)
+                TeamWorkspaceView(team: selectedTeam)
+                    .environmentObjects(from: appState)
             } else {
                 TeamSelectionView { [weak appState] team in
                     appState?.switchTeam(team)
@@ -25,33 +21,6 @@ struct ContentView: View {
         } message: {
             Text(appState.errorMessage ?? "An unknown error occurred")
         }
-        .onAppear {
-            initializeViewModelIfNeeded()
-        }
-    }
-    
-    private func initializeViewModelIfNeeded() {
-        guard workspaceViewModel == nil else { return }
-        
-        workspaceViewModel = TeamWorkspaceViewModel(
-            athleteViewModel: appState.athleteViewModel,
-            stuntGroupViewModel: appState.stuntGroupViewModel,
-            skillViewModel: appState.skillViewModel,
-            routineViewModel: appState.routineViewModel,
-            onSwitchTeam: { [weak appState] in appState?.clearSelection() }
-        )
-    }
-    
-    private func createViewModel() -> TeamWorkspaceViewModel {
-        let viewModel = TeamWorkspaceViewModel(
-            athleteViewModel: appState.athleteViewModel,
-            stuntGroupViewModel: appState.stuntGroupViewModel,
-            skillViewModel: appState.skillViewModel,
-            routineViewModel: appState.routineViewModel,
-            onSwitchTeam: { [weak appState] in appState?.clearSelection() }
-        )
-        workspaceViewModel = viewModel
-        return viewModel
     }
 }
 

@@ -75,7 +75,7 @@ struct PersistenceController {
             try viewContext.save()
         } catch {
             let nsError = error as NSError
-            print("Preview context save failed: \(nsError) | info=\(nsError.userInfo)")
+            Logger.coreData("Preview context save failed: \(nsError) | info=\(nsError.userInfo)", level: .error)
         }
         return result
     }()
@@ -100,7 +100,7 @@ struct PersistenceController {
     
     private func setupSkipInitializationMode() {
         #if DEBUG
-        print("🧪 PersistenceController: Skipping initialization (test mode)")
+        Logger.test("PersistenceController: Skipping initialization (test mode)")
         #endif
         // Create an in-memory store description but don't load it
         let description = NSPersistentStoreDescription()
@@ -174,12 +174,12 @@ struct PersistenceController {
                     group.cancelAll()
                 }
             } catch is TimeoutError {
-                print("⚠️ Core Data loading timed out, using fallback")
+                Logger.coreData("Core Data loading timed out, using fallback", level: .warning)
                 await MainActor.run {
                     self.fallbackToInMemoryStore()
                 }
             } catch {
-                print("⚠️ Core Data loading failed: \(error.localizedDescription)")
+                Logger.coreData("Core Data loading failed: \(error.localizedDescription)", level: .warning)
                 await MainActor.run {
                     self.fallbackToInMemoryStore()
                 }
@@ -217,7 +217,7 @@ struct PersistenceController {
                                     ])
                                     self.fallbackToInMemoryStore()
                                 } else {
-                                    print("✅ Successfully recreated Core Data database!")
+                                    Logger.coreData("Successfully recreated Core Data database!", level: .info)
                                 }
                                 continuation.resume()
                             }
@@ -305,7 +305,7 @@ struct PersistenceController {
     private static func createPresetDataIfNeeded(in container: NSPersistentContainer) {
         // CRITICAL: Never create preset data during tests
         guard !TestConfig.kIsRunningTests else {
-            print("🧪 Skipping preset data creation during tests")
+            Logger.test("Skipping preset data creation during tests")
             return
         }
         

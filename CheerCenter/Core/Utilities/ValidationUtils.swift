@@ -11,6 +11,44 @@ import Foundation
 /// Utility functions for validating Core Data relationships and data integrity
 struct ValidationUtils {
     
+    // MARK: - Stunt Group Form Validation
+    
+    /// Validates stunt group form data
+    /// - Parameters:
+    ///   - selectedFlyerId: Selected flyer ID
+    ///   - selectedSpotterId: Selected spotter ID
+    ///   - selectedMainBaseId: Selected main base ID
+    ///   - selectedSideBaseId: Selected side base ID
+    ///   - selectedFrontSpotId: Selected front spot ID
+    /// - Returns: True if form is valid
+    static func validateStuntGroupForm(
+        selectedFlyerId: String?,
+        selectedSpotterId: String?,
+        selectedMainBaseId: String?,
+        selectedSideBaseId: String?,
+        selectedFrontSpotId: String?
+    ) -> Bool {
+        // Basic validation - at least flyer, spotter, and main base should be selected
+        return selectedFlyerId != nil && 
+               selectedSpotterId != nil && 
+               selectedMainBaseId != nil
+    }
+    
+    /// Checks for duplicate assignments in stunt group
+    /// - Parameter assignment: The assignment to check
+    /// - Returns: True if there are duplicate assignments
+    static func hasDuplicateAssignments(_ assignment: StuntGroupStringAssignment) -> Bool {
+        let assignments = [
+            assignment.selectedFlyerId,
+            assignment.selectedSpotterId,
+            assignment.selectedMainBaseId,
+            assignment.selectedSideBaseId,
+            assignment.selectedFrontSpotId
+        ].compactMap { $0 }
+        
+        return Set(assignments).count != assignments.count
+    }
+    
     // MARK: - Team Validation
     
     /// Validates that athletes belong to the expected team
@@ -70,11 +108,11 @@ struct ValidationUtils {
         let isValid = validateAthletesBelongToTeam(athletes: athletes, expectedTeam: expectedTeam)
         
         if !isValid {
-            print("⚠️ Team filtering validation failed:")
-            print("   Expected team: \(expectedTeam?.name ?? "nil")")
-            print("   Athletes count: \(athletes.count)")
+            Logger.coreData("Team filtering validation failed:", level: .warning)
+            Logger.coreData("Expected team: \(expectedTeam?.name ?? "nil")", level: .warning)
+            Logger.coreData("Athletes count: \(athletes.count)", level: .warning)
             for athlete in athletes {
-                print("   - \(athlete.name ?? "Unknown"): \(athlete.team?.name ?? "No team")")
+                Logger.coreData("- \(athlete.name ?? "Unknown"): \(athlete.team?.name ?? "No team")", level: .warning)
             }
         }
         
@@ -90,11 +128,11 @@ struct ValidationUtils {
         let isValid = validateStuntGroupsBelongToTeam(stuntGroups: stuntGroups, expectedTeam: expectedTeam)
         
         if !isValid {
-            print("⚠️ Stunt group filtering validation failed:")
-            print("   Expected team: \(expectedTeam?.name ?? "nil")")
-            print("   Stunt groups count: \(stuntGroups.count)")
+            Logger.coreData("Stunt group filtering validation failed:", level: .warning)
+            Logger.coreData("Expected team: \(expectedTeam?.name ?? "nil")", level: .warning)
+            Logger.coreData("Stunt groups count: \(stuntGroups.count)", level: .warning)
             for stuntGroup in stuntGroups {
-                print("   - \(stuntGroup.name ?? "Unknown"): \(stuntGroup.team?.name ?? "No team")")
+                Logger.coreData("- \(stuntGroup.name ?? "Unknown"): \(stuntGroup.team?.name ?? "No team")", level: .warning)
             }
         }
         

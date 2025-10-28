@@ -5,26 +5,25 @@ import SwiftUI
 struct RoutineTab: View {
     let team: Team
     let routine: Routine?
-    @EnvironmentObject var skillViewModel: SkillViewModel
-    @EnvironmentObject var routineViewModel: RoutineViewModel
+    @ObservedObject var skillViewModel: SkillViewModel
+    @ObservedObject var routineViewModel: RoutineViewModel
     let onSwitchTeam: () -> Void
 
+    init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void, skillViewModel: SkillViewModel, routineViewModel: RoutineViewModel) {
+        self.team = team
+        self.routine = routine
+        self.onSwitchTeam = onSwitchTeam
+        self.skillViewModel = skillViewModel
+        self.routineViewModel = routineViewModel
+    }
+
     var body: some View {
-        NavigationStack {
+        Group {
             if let routine = routine {
                 UnifiedRoutineEditorView(routine: routine)
                     .environmentObject(skillViewModel)
             } else {
                 noRoutineView
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button {
-                    onSwitchTeam()
-                } label: {
-                    Label("Switch Team", systemImage: "arrow.uturn.backward")
-                }
             }
         }
     }
@@ -53,14 +52,16 @@ struct RoutineTab: View {
     team.level = 1
     team.createdDate = Date()
     
-    let skillViewModel = SkillViewModel()
-    let routineViewModel = RoutineViewModel()
+    let coreDataService = BaseCoreDataService(context: context)
+    let skillViewModel = SkillViewModel(coreDataService: coreDataService)
+    let routineViewModel = RoutineViewModel(coreDataService: coreDataService)
     
     return RoutineTab(
-        team: team, // Pass team and routine
-        routine: nil
-    )        {}
-    .environment(\.managedObjectContext, context)
-    .environmentObject(skillViewModel)
-    .environmentObject(routineViewModel)
+        team: team,
+        routine: nil,
+        onSwitchTeam: {},
+        skillViewModel: skillViewModel,
+        routineViewModel: routineViewModel
+    ).environment(\.managedObjectContext, context)
 }
+

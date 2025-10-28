@@ -8,6 +8,15 @@
 @preconcurrency import CoreData
 import Foundation
 
+// MARK: - Supporting Types
+
+/// Safe wrapper for non-Sendable Core Data fetch request parameters
+struct FetchRequestData: @unchecked Sendable {
+    let entityName: String
+    let predicate: NSPredicate?
+    let sortDescriptors: [NSSortDescriptor]
+}
+
 /// Base service that provides common Core Data operations and patterns
 /// Handles CRUD operations, background processing, and error management
 /// for all Core Data entities in the application.
@@ -49,6 +58,16 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     // MARK: - Common Fetch Patterns
     
     /// Generic fetch method with error handling and proper concurrency support
+    /// - Parameters:
+    ///   - entityName: The Core Data entity name to fetch
+    ///   - predicate: Optional predicate for filtering results
+    ///   - sortDescriptors: Optional sort descriptors for ordering results
+    ///   - context: Optional context to use for the fetch operation
+    /// - Returns: Array of fetched objects of type T
+    /// - Throws: 
+    ///   - `CoreDataError.entityNotFound` if entity name is empty or entity doesn't exist
+    ///   - `CoreDataError.fetchFailed` if the fetch operation fails
+    ///   - `CoreDataError.contextNotFound` if the context is invalid
     func fetch<T: NSManagedObject>(
         entityName: String,
         predicate: NSPredicate? = nil,
@@ -86,7 +105,7 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     }
     
     /// Fetch with background context for performance
-    nonisolated func fetchInBackground<T: NSManagedObject>(
+    func fetchInBackground<T: NSManagedObject>(
         entityName: String,
         predicate: NSPredicate? = nil,
         sortDescriptors: [NSSortDescriptor] = []
@@ -99,16 +118,18 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         
         let backgroundContext = try await createBackgroundContext()
         
-        // Capture non-sendable references explicitly
-        nonisolated(unsafe) let unsafePredicate = predicate
-        nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
+        let requestData = FetchRequestData(
+            entityName: entityName,
+            predicate: predicate,
+            sortDescriptors: sortDescriptors
+        )
         
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
-                    let request = NSFetchRequest<T>(entityName: entityName)
-                    request.predicate = unsafePredicate
-                    request.sortDescriptors = unsafeSortDescriptors
+                    let request = NSFetchRequest<T>(entityName: requestData.entityName)
+                    request.predicate = requestData.predicate
+                    request.sortDescriptors = requestData.sortDescriptors
                     request.fetchBatchSize = Constants.fetchBatchSize
                     
                     let objects = try backgroundContext.fetch(request)
@@ -122,6 +143,11 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
     }
     
     /// Save context with error handling and proper concurrency support
+    /// - Parameter context: Optional context to save. If nil, uses the service's main context
+    /// - Throws:
+    ///   - `CoreDataError.saveFailed` if the save operation fails
+    ///   - `CoreDataError.validationFailed` if Core Data validation fails
+    ///   - `CoreDataError.contextNotFound` if the context is invalid
     func saveContext(_ context: NSManagedObjectContext? = nil) throws {
         let saveContext = context ?? self.context
         guard saveContext.hasChanges else {

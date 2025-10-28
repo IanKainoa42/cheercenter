@@ -10,12 +10,12 @@ class AthleteSkillAssignmentService: ObservableObject {
     private var team: Team?
     private let context: NSManagedObjectContext
     
-    nonisolated init(context: NSManagedObjectContext) {
+    init(context: NSManagedObjectContext) {
         self.context = context
     }
     
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
-    nonisolated     convenience init() {
+    convenience init() {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
             fatalError("AthleteSkillAssignmentService convenience initializer should not be used during tests. Use init(context:) instead.")

@@ -168,8 +168,8 @@ struct AddPracticeSessionView: View {
                         
                         if showingScoringPreview {
                             AddPracticeSessionViewScoringPreview(
-                                score: 0.0, // Scoring preview needs to be re-evaluated
-                                guidance: "Scoring guidance will be available when scoring engine is implemented"
+                                score: viewModel.calculatedScore ?? 0.0,
+                                guidance: viewModel.scoringGuidance ?? "Calculating scoring guidance..."
                             )
                         }
                     } else {
@@ -199,7 +199,9 @@ struct AddPracticeSessionView: View {
             }
             .onAppear {
                 viewModel.initializeAttendanceStatuses()
-                // scoringEngine.scoreRoutine(for: team) // Scoring engine logic needs review
+                Task {
+                    await viewModel.calculateScore()
+                }
             }
             .alert("Error", isPresented: $viewModel.showingError) {
                 Button("OK") { viewModel.clearError() }

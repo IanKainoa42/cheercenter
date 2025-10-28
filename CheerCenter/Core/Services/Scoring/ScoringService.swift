@@ -3,8 +3,8 @@ import Foundation
 import SwiftUI
 
 /// Concrete implementation of ScoringServiceProtocol
-/// Provides routine scoring and compliance functionality with proper error handling and Core Data integration
-class ScoringService: DataServiceProtocol {
+/// Provides routine scoring and compliance functionality with proper error handling and Core Data integration.
+class ScoringService {
     /// A private struct to hold the results of skill categorization.
     private struct SkillCategorizationData {
         let standingTumblingSkills: Set<String>

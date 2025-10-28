@@ -1,7 +1,7 @@
 # App Interaction Diagram
 
 *Last Updated: 2025-01-27*
-*Current Architecture: Feature-Based Organization with Enhanced Analytics*
+*Current Architecture: Feature-Based Organization with Simplified Service Layer, Dependency Injection, and Enhanced Analytics*
 
 ## High-Level App Flow
 
@@ -71,6 +71,8 @@ graph TD
     G --> V[Validation Utils]
     G --> W[Performance Utils]
     G --> X[Caching Utils]
+    G --> Y[Dependency Injection]
+    G --> Z[Logging Utils]
 ```
 
 ## Data Flow Architecture
@@ -138,32 +140,42 @@ sequenceDiagram
     V->>U: Show updated scores
 ```
 
-## Service Layer Interactions (Current Architecture)
+## Service Layer Interactions (Current Architecture - Simplified)
 
 ```mermaid
 graph TD
-    A[TeamDataService] --> B[BaseCoreDataService]
-    C[SkillManagementService] --> B
+    A[TeamService] --> B[BaseCoreDataService]
+    C[SkillService] --> B
     D[ScoringService] --> B
     E[AnalyticsService] --> B
     F[PracticeSessionService] --> B
+    G[AthleteCRUDService] --> B
     
-    B --> G[Core Data Context]
+    B --> H[Core Data Context]
     
-    H[AthleteAnalyticsService] --> G
-    I[RoutineScoringEngine] --> G
-    J[PracticeAnalytics] --> G
+    I[AthleteAnalyticsService] --> H
+    J[RoutineScoringEngine] --> H
+    K[PracticeAnalytics] --> H
     
-    K[OfficialSkillsData] --> C
-    K --> D
-    L[StuntGroupValidationUtils] --> M[AddStuntGroupView]
-    L --> N[EditStuntGroupView]
+    L[OfficialSkillsData] --> C
+    L --> D
+    M[StuntGroupValidationUtils] --> N[AddStuntGroupView]
+    M --> O[EditStuntGroupView]
     
-    O[Protocol Definitions] --> B
-    O --> C
-    O --> D
-    O --> E
-    O --> F
+    P[Protocol Definitions] --> B
+    P --> C
+    P --> D
+    P --> E
+    P --> F
+    P --> G
+    
+    Q[DependencyContainer] --> A
+    Q --> C
+    Q --> D
+    Q --> E
+    Q --> F
+    Q --> G
+    Q --> R[ViewModels]
 ```
 
 ## Validation Utility Interactions (NEW 2025-01-27)
@@ -188,28 +200,35 @@ graph TD
     H --> D
 ```
 
-## ViewModel Communication (Current Architecture)
+## ViewModel Communication (Current Architecture - Simplified)
 
 ```mermaid
 graph LR
-    A[TeamViewModel] --> B[TeamDataService]
-    C[AthleteViewModel] --> B
-    D[SkillViewModel] --> E[SkillManagementService]
-    F[RoutineViewModel] --> E
-    G[StuntGroupViewModel] --> B
-    H[PracticeSessionViewModel] --> B
-    I[AthleteAnalyticsService] --> J[AthleteAnalyticsView]
+    A[TeamViewModel] --> B[TeamService]
+    C[AthleteViewModel] --> D[AthleteCRUDService]
+    E[SkillViewModel] --> F[SkillService]
+    G[RoutineViewModel] --> F
+    H[StuntGroupViewModel] --> B
+    I[PracticeTrackerViewModel] --> J[PracticeSessionService]
+    K[AthleteAnalyticsService] --> L[AthleteAnalyticsView]
     
-    B --> K[TeamWorkspaceView]
-    E --> K
-    I --> K
+    B --> M[TeamWorkspaceView]
+    F --> M
+    K --> M
     
-    L[BaseViewModelImpl] --> A
-    L --> C
-    L --> D
-    L --> F
-    L --> G
-    L --> H
+    N[BaseViewModelImpl] --> A
+    N --> C
+    N --> E
+    N --> G
+    N --> H
+    N --> I
+    
+    O[DependencyContainer] --> A
+    O --> C
+    O --> E
+    O --> G
+    O --> H
+    O --> I
 ```
 
 ## Core Data Entity Relationships

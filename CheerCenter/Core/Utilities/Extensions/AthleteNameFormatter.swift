@@ -22,6 +22,16 @@ struct AthleteNameFormatter {
             return "Unknown Athlete"
         }
         
+        // Check if the name is in "Last, First" format (with comma)
+        if name.contains(",") {
+            let components = name.components(separatedBy: ",")
+            // Take the part after the comma (first name) and trim whitespace
+            if components.count >= 2 {
+                return components[1].trimmingCharacters(in: .whitespaces)
+            }
+        }
+        
+        // For "First Last" format, take the first word
         let components = name.components(separatedBy: " ")
         return components.first ?? name
     }
@@ -63,6 +73,21 @@ struct AthleteNameFormatter {
             return "??"
         }
         
+        // Handle "Last, First" format
+        if name.contains(",") {
+            let components = name.components(separatedBy: ",")
+            if components.count >= 2 {
+                // For "Last, First" format, take first letter of Last name and first letter of First name
+                let lastInitial = components[0].trimmingCharacters(in: .whitespaces).first?.uppercased()
+                let firstInitial = components[1].trimmingCharacters(in: .whitespaces).first?.uppercased()
+                
+                if let last = lastInitial, let first = firstInitial {
+                    return String(last) + String(first)
+                }
+            }
+        }
+        
+        // For "First Last" format, take first letter of each word
         let components = name.components(separatedBy: " ")
         let initials = components.compactMap { $0.first?.uppercased() }
         

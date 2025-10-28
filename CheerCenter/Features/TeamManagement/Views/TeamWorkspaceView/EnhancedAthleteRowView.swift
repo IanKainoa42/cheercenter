@@ -8,24 +8,16 @@ struct EnhancedAthleteRowView: View {
     @State private var isExpanded = false
     @State private var showingAddSkill = false
     
-    // Cache expensive computations to avoid recalculation
-    @State private var cachedSkillStats: AthleteSkillStats?
-    @State private var cachedSkillAssignments: [SkillAssignment] = []
-    
     private var athleteName: String {
         AthleteNameFormatter.shortName(for: athlete)
     }
     
     private var skillStats: AthleteSkillStats {
-        if let cached = cachedSkillStats {
-            return cached
-        }
-        // Return empty stats while computing
-        return AthleteSkillStats(totalSkills: 0, sections: [], sequenceSkills: 0)
+        athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
     }
     
     private var skillAssignments: [SkillAssignment] {
-        cachedSkillAssignments
+        athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
     }
     
     var body: some View {
@@ -105,12 +97,6 @@ struct EnhancedAthleteRowView: View {
                 }
             }
         }
-        .onAppear {
-            loadAthleteData()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
-            loadAthleteData()
-        }
         .sheet(isPresented: $showingAddSkill) {
             AthleteSkillSelectionView(athlete: athlete)
                 .environmentObject(athleteViewModel)
@@ -122,15 +108,6 @@ struct EnhancedAthleteRowView: View {
         return grouped.map { sectionName, skills in
             EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
-    }
-    
-    private func difficultyColor(for difficulty: String) -> Color {
-        AppConfiguration.Difficulty.color(for: difficulty)
-    }
-    
-    private func loadAthleteData() {
-        cachedSkillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
-        cachedSkillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
     }
 }
 
@@ -200,14 +177,23 @@ private struct EnhancedAthleteSkillSection {
 // MARK: - Preview
 
 #Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let athlete = Athlete(context: context)
-    athlete.id = UUID()
-    athlete.name = "John Doe"
-    
-    return EnhancedAthleteRowView( // Pass athlete and viewModel
-        athlete: athlete,
-        athleteViewModel: AthleteViewModel()
-    )
-    .environment(\.managedObjectContext, context)
+    EnhancedAthleteRowViewPreview()
+}
+
+private struct EnhancedAthleteRowViewPreview: View {
+    var body: some View {
+        let context = PersistenceController.preview.container.viewContext
+        let athlete = Athlete(context: context)
+        athlete.id = UUID()
+        athlete.name = "John Doe"
+        
+        let coreDataService = BaseCoreDataService(context: context)
+        let athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
+        
+        return EnhancedAthleteRowView(
+            athlete: athlete,
+            athleteViewModel: athleteViewModel
+        )
+        .environment(\.managedObjectContext, context)
+    }
 }

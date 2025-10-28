@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Scoring Engine.md",
+                "file": "App Interaction Diagram.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for Scoring Engine"
+              "title": "Backlinks for App Interaction Diagram"
             }
           },
           {
@@ -155,8 +155,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -171,8 +170,11 @@
   },
   "active": "5b5fd6362362b2fc",
   "lastOpenFiles": [
-    "Athlete Management and Skill Assignment.md",
+    "App Architecture Overview.md",
+    "Analytics System Architecture.md",
+    "Untitled.canvas",
     "App Interaction Diagram.md",
+    "Athlete Management and Skill Assignment.md",
     "Skill Counting Logic.md",
     "View Layer Architecture.md",
     "Complete Entity Overview.md",
@@ -181,7 +183,6 @@
     "Scoring Engine.md",
     "ViewModel Layer.md",
     "Entity Relationships - Visual Overview.md",
-    "App Architecture Overview.md",
     "Navigation Flow.md",
     "README.md",
     "10-4 app state.md",

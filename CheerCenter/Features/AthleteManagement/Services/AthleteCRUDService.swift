@@ -11,12 +11,12 @@ class AthleteCRUDService: ObservableObject {
     private var team: Team?
     private let context: NSManagedObjectContext
     
-    nonisolated init(context: NSManagedObjectContext) {
+    init(context: NSManagedObjectContext) {
         self.context = context
     }
     
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
-    nonisolated     convenience init() {
+    convenience init() {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
             fatalError("AthleteCRUDService convenience initializer should not be used during tests. Use init(context:) instead.")
@@ -41,6 +41,12 @@ class AthleteCRUDService: ObservableObject {
         showingAddAthlete = false
     }
     
+    /// Adds a new athlete to the current team
+    /// - Returns: The newly created Athlete object
+    /// - Throws:
+    ///   - `AthleteError.noTeamSelected` if no team is currently selected
+    ///   - `AthleteError.invalidName` if the athlete name is empty or invalid
+    ///   - `CoreDataError.saveFailed` if the Core Data save operation fails
     func addAthlete() async throws -> Athlete {
         guard let team = team else {
             throw AthleteError.noTeamSelected
@@ -61,6 +67,11 @@ class AthleteCRUDService: ObservableObject {
             }
     }
     
+    /// Deletes an athlete from the database
+    /// - Parameter athlete: The athlete object to delete
+    /// - Throws:
+    ///   - `CoreDataError.saveFailed` if the Core Data save operation fails
+    ///   - `CoreDataError.contextNotFound` if the context is invalid
     func deleteAthlete(_ athlete: Athlete) async throws {
         try await performCoreDataOperationAndSave            { context in
                 let athleteInContext = context.object(with: athlete.objectID)

@@ -43,33 +43,3 @@ struct AthleteSelectionRow: View {
         .padding(.vertical, 4)
     }
 }
-
-// NOTE: Preview is commented out because required model types (Athlete, PersistenceController, AthleteNameFormatter, etc.) are not reliably available in isolation.
-// TODO: Re-enable preview after adding test fixture and CoreData seeding for Athlete model.
-/*
-#if DEBUG
-// import CoreData
-// #Preview {
-//     let context = PersistenceController.preview.container.viewContext
-//     let athlete = Athlete(context: context)
-//     athlete.name = "John Doe"
-//     return VStack {
-//         AthleteSelectionRow(
-//             athlete: athlete,
-//             isSelected: false,
-//             onToggle: { print("Preview tapped") },
-//             selectionColor: .blue,
-//             showFullName: true
-//         )
-//         AthleteSelectionRow(
-//             athlete: athlete,
-//             isSelected: true,
-//             onToggle: { print("Preview tapped") },
-//             selectionColor: .green,
-//             showFullName: false
-//         )
-//     }
-//     .padding()
-// }
-#endif
-*/

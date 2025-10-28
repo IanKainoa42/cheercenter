@@ -13,12 +13,16 @@ import SwiftUI
 final class RoutineViewModel: BaseViewModelImpl {
     @Published var showingAddRoutine = false
     
+    // MARK: - Initialization
+    
+    override init(coreDataService: BaseCoreDataService? = nil) {
+        super.init(coreDataService: coreDataService)
+    }
+    
+    // MARK: - Computed Properties
+    
     private var viewContext: NSManagedObjectContext {
-        // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError("RoutineViewModel should not access PersistenceController.shared during tests. Use dependency injection instead.")
-        }
-        return PersistenceController.shared.container.viewContext
+        coreDataService.context
     }
     
     // MARK: SPLIT CANDIDATE: Core Data Helpers (createEntity, Core Data operations)
@@ -54,15 +58,6 @@ final class RoutineViewModel: BaseViewModelImpl {
         CategoryService.shared.getSkillsForCategory(category, in: routine)
     }
     
-    // MARK: - Legacy Methods (deprecated - use CategoryService directly)
-    @available(*, deprecated, message: "Use CategoryService.shared.getSkillsForCategory instead")
-    private func getSkillsForCategoryLegacy(_ category: NSManagedObject, in routine: NSManagedObject) -> [NSManagedObject] {
-        let allSkills = routine.mutableSetValue(forKey: "skills").allObjects as? [NSManagedObject] ?? []
-        return allSkills.filter { skill in
-            (skill.value(forKey: "category") as? NSManagedObject)?.objectID == category.objectID
-        }
-    }
-    
     // MARK: - Helper Methods
     
     func getRoutineTeam(_ routine: NSManagedObject) -> NSManagedObject? {
@@ -70,13 +65,31 @@ final class RoutineViewModel: BaseViewModelImpl {
     }
     
     func getRoutineSections(_ routine: NSManagedObject) -> [String] {
-        // Section names retrieval will be implemented when needed
-        []
+        // Get all skills from the routine and extract unique section names
+        guard let skills = routine.value(forKey: "skills") as? Set<NSManagedObject> else {
+            return []
+        }
+        
+        let sectionNames = skills.compactMap { skill in
+            skill.value(forKey: "section") as? String
+        }.filter { !$0.isEmpty }
+        
+        return Array(Set(sectionNames)).sorted()
     }
     
     func getSkills(for sectionName: String, in routine: NSManagedObject) -> [NSManagedObject] {
-        // Skills retrieval will be implemented when needed
-        []
+        // Get all skills from the routine and filter by section
+        guard let skills = routine.value(forKey: "skills") as? Set<NSManagedObject> else {
+            return []
+        }
+        
+        return skills.filter { skill in
+            (skill.value(forKey: "section") as? String) == sectionName
+        }.sorted { skill1, skill2 in
+            let name1 = skill1.value(forKey: "name") as? String ?? ""
+            let name2 = skill2.value(forKey: "name") as? String ?? ""
+            return name1 < name2
+        }
     }
     
     // MARK: - Form Management

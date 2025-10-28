@@ -163,20 +163,29 @@ class StuntGroupViewModel: BaseViewModelImpl {
     /// Delete a stunt group
     /// - Parameter stuntGroup: The stunt group to delete
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async throws {
+        let stuntGroupName = stuntGroup.name ?? "Unknown"
+        print("Attempting to delete stunt group: \(stuntGroupName)")
+        
         await performCoreDataOperationAndSave(
             operation: { context in
+                print("Deleting stunt group in background context")
                 guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
-                    // If the object doesn't exist in the context, there's nothing to delete.
-                    return
+                    print("ERROR: Could not find stunt group in context")
+                    throw StuntGroupError.objectNotFound("stunt group")
                 }
+                print("Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")")
                 context.delete(stuntGroupInContext)
+                return ()
             },
             onSuccess: { [weak self] _ in
+                print("Successfully deleted stunt group: \(stuntGroupName)")
                 // The `onSuccess` closure is already on the main actor.
                 self?.forceRefresh()
             },
-            onError: { [weak self] error in // Pass error to setError
-                self?.setError("Failed to delete stunt group: \(error.localizedDescription)") // Use setError
+            onError: { [weak self] error in
+                print("ERROR deleting stunt group: \(error.localizedDescription)")
+                // Pass error to setError
+                self?.setError("Failed to delete stunt group: \(error.localizedDescription)")
             }
         )
     }

@@ -1,0 +1,196 @@
+//
+//  Logger.swift
+//  CheerCenter
+//
+//  Created during refactoring on 10/18/25.
+//
+
+import Foundation
+import os.log
+
+/// Centralized logging utility for CheerCenter
+/// Provides structured logging with different levels and categories
+public struct Logger {
+    
+    // MARK: - Log Levels
+    
+    public enum Level: String, CaseIterable {
+        case debug = "DEBUG"
+        case info = "INFO"
+        case warning = "WARNING"
+        case error = "ERROR"
+        case critical = "CRITICAL"
+        
+        var osLogType: OSLogType {
+            switch self {
+            case .debug:
+                return .debug
+            case .info:
+                return .info
+            case .warning:
+                return .default
+            case .error:
+                return .error
+            case .critical:
+                return .fault
+            }
+        }
+    }
+    
+    // MARK: - Log Categories
+    
+    public enum Category: String, CaseIterable {
+        case coreData = "CoreData"
+        case network = "Network"
+        case ui = "UI"
+        case business = "Business"
+        case analytics = "Analytics"
+        case scoring = "Scoring"
+        case test = "Test"
+        case general = "General"
+        
+        var subsystem: String {
+            return "com.cheercenter.\(rawValue.lowercased())"
+        }
+    }
+    
+    // MARK: - Configuration
+    
+    private static var isEnabled: Bool = {
+        #if DEBUG
+        return true
+        #else
+        // In production, only log warnings and errors
+        return true
+        #endif
+    }()
+    
+    private static var minimumLevel: Level = {
+        #if DEBUG
+        return .debug
+        #else
+        return .warning
+        #endif
+    }()
+    
+    // MARK: - Logging Methods
+    
+    /// Log a debug message
+    public static func debug(_ message: String, category: Category = .general, file: String = #file, function: String = #function, line: Int = #line) {
+        log(level: .debug, message: message, category: category, file: file, function: function, line: line)
+    }
+    
+    /// Log an info message
+    public static func info(_ message: String, category: Category = .general, file: String = #file, function: String = #function, line: Int = #line) {
+        log(level: .info, message: message, category: category, file: file, function: function, line: line)
+    }
+    
+    /// Log a warning message
+    public static func warning(_ message: String, category: Category = .general, file: String = #file, function: String = #function, line: Int = #line) {
+        log(level: .warning, message: message, category: category, file: file, function: function, line: line)
+    }
+    
+    /// Log an error message
+    public static func error(_ message: String, category: Category = .general, file: String = #file, function: String = #function, line: Int = #line) {
+        log(level: .error, message: message, category: category, file: file, function: function, line: line)
+    }
+    
+    /// Log a critical message
+    public static func critical(_ message: String, category: Category = .general, file: String = #file, function: String = #function, line: Int = #line) {
+        log(level: .critical, message: message, category: category, file: file, function: function, line: line)
+    }
+    
+    /// Log an error with additional context
+    public static func error(_ error: Error, context: String? = nil, category: Category = .general, file: String = #file, function: String = #function, line: Int = #line) {
+        let message = context != nil ? "\(context!): \(error.localizedDescription)" : error.localizedDescription
+        log(level: .error, message: message, category: category, file: file, function: function, line: line)
+    }
+    
+    // MARK: - Private Implementation
+    
+    private static func log(level: Level, message: String, category: Category, file: String, function: String, line: Int) {
+        guard isEnabled && level.rawValue >= minimumLevel.rawValue else { return }
+        
+        let fileName = URL(fileURLWithPath: file).lastPathComponent
+        let timestamp = DateFormatter.logTimestamp.string(from: Date())
+        let formattedMessage = "[\(timestamp)] [\(level.rawValue)] [\(category.rawValue)] \(fileName):\(line) \(function) - \(message)"
+        
+        // Use OSLog for structured logging
+        let osLog = OSLog(subsystem: category.subsystem, category: category.rawValue)
+        os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
+        
+        // Also print to console in debug builds for immediate feedback
+        #if DEBUG
+        print(formattedMessage)
+        #endif
+    }
+}
+
+// MARK: - Extensions
+
+extension DateFormatter {
+    static let logTimestamp: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss.SSS"
+        return formatter
+    }()
+}
+
+// MARK: - Convenience Extensions
+
+extension Logger {
+    /// Log Core Data operations
+    public static func coreData(_ message: String, level: Level = .info, file: String = #file, function: String = #function, line: Int = #line) {
+        switch level {
+        case .debug: debug(message, category: .coreData, file: file, function: function, line: line)
+        case .info: info(message, category: .coreData, file: file, function: function, line: line)
+        case .warning: warning(message, category: .coreData, file: file, function: function, line: line)
+        case .error: error(message, category: .coreData, file: file, function: function, line: line)
+        case .critical: critical(message, category: .coreData, file: file, function: function, line: line)
+        }
+    }
+    
+    /// Log UI events
+    public static func ui(_ message: String, level: Level = .info, file: String = #file, function: String = #function, line: Int = #line) {
+        switch level {
+        case .debug: debug(message, category: .ui, file: file, function: function, line: line)
+        case .info: info(message, category: .ui, file: file, function: function, line: line)
+        case .warning: warning(message, category: .ui, file: file, function: function, line: line)
+        case .error: error(message, category: .ui, file: file, function: function, line: line)
+        case .critical: critical(message, category: .ui, file: file, function: function, line: line)
+        }
+    }
+    
+    /// Log business logic events
+    public static func business(_ message: String, level: Level = .info, file: String = #file, function: String = #function, line: Int = #line) {
+        switch level {
+        case .debug: debug(message, category: .business, file: file, function: function, line: line)
+        case .info: info(message, category: .business, file: file, function: function, line: line)
+        case .warning: warning(message, category: .business, file: file, function: function, line: line)
+        case .error: error(message, category: .business, file: file, function: function, line: line)
+        case .critical: critical(message, category: .business, file: file, function: function, line: line)
+        }
+    }
+    
+    /// Log scoring events
+    public static func scoring(_ message: String, level: Level = .info, file: String = #file, function: String = #function, line: Int = #line) {
+        switch level {
+        case .debug: debug(message, category: .scoring, file: file, function: function, line: line)
+        case .info: info(message, category: .scoring, file: file, function: function, line: line)
+        case .warning: warning(message, category: .scoring, file: file, function: function, line: line)
+        case .error: error(message, category: .scoring, file: file, function: function, line: line)
+        case .critical: critical(message, category: .scoring, file: file, function: function, line: line)
+        }
+    }
+    
+    /// Log test-related events
+    public static func test(_ message: String, level: Level = .info, file: String = #file, function: String = #function, line: Int = #line) {
+        switch level {
+        case .debug: debug(message, category: .test, file: file, function: function, line: line)
+        case .info: info(message, category: .test, file: file, function: function, line: line)
+        case .warning: warning(message, category: .test, file: file, function: function, line: line)
+        case .error: error(message, category: .test, file: file, function: function, line: line)
+        case .critical: critical(message, category: .test, file: file, function: function, line: line)
+        }
+    }
+}

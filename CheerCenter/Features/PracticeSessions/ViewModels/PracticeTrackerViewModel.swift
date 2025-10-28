@@ -46,6 +46,7 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     @Published var isSavingSession = false // New property for saving state
     @Published var shouldDismissAddSession = false // New property to signal dismissal
     @Published var reportedMistakes: [MistakeReport] = []
+    @Published var lastCreatedSessionID: NSManagedObjectID?
     // MARK: - Presentation State
     @Published var selectedSession: PracticeSession?
     @Published var showingSessionDetail = false
@@ -57,6 +58,11 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     @Published var overviewData: PracticeTrackerOverviewData?
     @Published var detailAnalyticsCache = AnalyticsCache()
     @Published var detailGroupedSkills: [GroupedSkillsData] = []
+    
+    // MARK: - Scoring Properties
+    @Published var calculatedScore: Double?
+    @Published var scoringGuidance: String?
+    @Published var isCalculatingScore = false
 
     
     // MARK: - Private State
@@ -104,6 +110,31 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
 
     func setTeam(_ team: Team) {
         self.team = team
+    }
+    
+    // MARK: - Scoring Methods
+    
+    func calculateScore() async {
+        guard let team = self.team else { return }
+        
+        isCalculatingScore = true
+        
+        do {
+            let scoringService = ScoringService(context: context)
+            let score = try await scoringService.calculateRoutineScore(for: team)
+            let guidance = try await scoringService.generateScoringGuidance(for: team)
+            
+            await MainActor.run {
+                self.calculatedScore = score?.totalScore
+                self.scoringGuidance = guidance.first?.message ?? "No specific guidance available"
+                self.isCalculatingScore = false
+            }
+        } catch {
+            await MainActor.run {
+                self.scoringGuidance = "Error calculating score: \(error.localizedDescription)"
+                self.isCalculatingScore = false
+            }
+        }
     }
     
     func prepareForNewSession(defaultFocus: String? = nil) {
@@ -233,7 +264,7 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
                 skillPerformance.stuntGroup = nil
             }
             
-            skillPerformance.skillNameSnapshot = performanceData.skill.name
+            skillPerformance.skillNameSnapshot = performanceData.skill.value(forKey: "name") as? String
             skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
             skillPerformance.session = session
         }
@@ -333,7 +364,7 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     /// Get all available categories
     /// - Returns: Array of category objects, empty array if service fails
     func getAllCategories() -> [Category] {
-        CategoryService.shared.getAllCategories()
+        CategoryService.shared.getAllCategories() as? [Category] ?? []
     }
     
     /// Seeds performance records for all skills in a session's routine

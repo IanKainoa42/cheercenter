@@ -287,11 +287,31 @@ public class OfficialSkillsData {
     }
     
     private func loadSkillsForLevel(_ level: Int) throws -> [OfficialSkill] {
-        let skills = MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)Skills", level: level)
-        guard !skills.isEmpty else {
-            throw SkillsDataError.noSkillsFound(level: level)
+        // Level 6 has two separate files: Level6JuniorSkills and Level6WorldsSkills
+        if level == 6 {
+            var allSkills: [OfficialSkill] = []
+            
+            // Try to load Junior level 6 skills
+            let juniorSkills = MarkdownParser.loadSkillsFromMarkdown(file: "Level6JuniorSkills", level: level)
+            allSkills.append(contentsOf: juniorSkills)
+            
+            // Try to load Worlds level 6 skills
+            let worldsSkills = MarkdownParser.loadSkillsFromMarkdown(file: "Level6WorldsSkills", level: level)
+            allSkills.append(contentsOf: worldsSkills)
+            
+            guard !allSkills.isEmpty else {
+                throw SkillsDataError.noSkillsFound(level: level)
+            }
+            
+            return allSkills
+        } else {
+            // For other levels, use the standard naming convention
+            let skills = MarkdownParser.loadSkillsFromMarkdown(file: "Level\(level)Skills", level: level)
+            guard !skills.isEmpty else {
+                throw SkillsDataError.noSkillsFound(level: level)
+            }
+            return skills
         }
-        return skills
     }
     
     private func mergeUnique(_ a: [OfficialSkill], _ b: [OfficialSkill]) -> [OfficialSkill] {

@@ -195,13 +195,12 @@ protocol ErrorLogging {
 
 class DefaultErrorLogger: ErrorLogging {
     func logError(_ error: Error, context: String?, additionalInfo: [String: Any]?) {
-        let timestamp = DateFormatter.iso8601.string(from: Date())
         let contextString = context ?? "Unknown"
         let additionalInfoString = additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
         
-        print("🚨 ERROR [\(timestamp)] Context: \(contextString)")
-        print("   Error: \(error.localizedDescription)")
-        print("   Additional Info: \(additionalInfoString)")
+        Logger.error("Context: \(contextString)")
+        Logger.error("Error: \(error.localizedDescription)")
+        Logger.error("Additional Info: \(additionalInfoString)")
         
         // In a production app, you would send this to a logging service like Crashlytics
         // Crashlytics.crashlytics().record(error: error)

@@ -15,12 +15,16 @@ extension Notification.Name {
 
 @MainActor
 final class SkillViewModel: BaseViewModelImpl {
+    // MARK: - Initialization
+    
+    override init(coreDataService: BaseCoreDataService? = nil) {
+        super.init(coreDataService: coreDataService)
+    }
+    
+    // MARK: - Computed Properties
+    
     private var viewContext: NSManagedObjectContext {
-        // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError("SkillViewModel should not access PersistenceController.shared during tests. Use dependency injection instead.")
-        }
-        return PersistenceController.shared.container.viewContext
+        coreDataService.context
     }
     
     // MARK: - Skill-Specific Methods

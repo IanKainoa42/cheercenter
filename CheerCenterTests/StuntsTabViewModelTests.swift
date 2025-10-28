@@ -7,7 +7,9 @@ import Combine
 final class StuntsTabViewModelTests: XCTestCase {
 
     var viewContext: NSManagedObjectContext!
+    var coreDataService: BaseCoreDataService!
     var skillViewModel: SkillViewModel!
+    var stuntGroupViewModel: StuntGroupViewModel!
     var team: Team!
     var routine: Routine!
     var sut: StuntsTabViewModel!
@@ -17,7 +19,9 @@ final class StuntsTabViewModelTests: XCTestCase {
         try super.setUpWithError()
         // Use an in-memory store for testing to ensure test isolation.
         viewContext = PersistenceController(inMemory: true).container.viewContext
-        skillViewModel = SkillViewModel()
+        coreDataService = BaseCoreDataService(context: viewContext)
+        skillViewModel = SkillViewModel(coreDataService: coreDataService)
+        stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
 
         // --- GIVEN ---
         // Create mock data for the tests.
@@ -48,7 +52,9 @@ final class StuntsTabViewModelTests: XCTestCase {
 
     override func tearDownWithError() throws {
         viewContext = nil
+        coreDataService = nil
         skillViewModel = nil
+        stuntGroupViewModel = nil
         team = nil
         routine = nil
         sut = nil
@@ -80,16 +86,25 @@ final class StuntsTabViewModelTests: XCTestCase {
             team: team,
             routine: routine,
             viewContext: viewContext,
-            skillViewModel: skillViewModel
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
         )
 
         // --- THEN ---
         // Verify the published arrays are populated correctly.
         XCTAssertEqual(sut.stuntGroups.count, 2, "Should fetch all stunt groups for the team.")
         XCTAssertEqual(sut.stuntSkills.count, 2, "Should filter and find 2 stunt skills.")
-        XCTAssertTrue(sut.stuntSkills.allSatisfy { skillViewModel.isStuntSkill($0) }, "All skills in stuntSkills should be stunts.")
+        XCTAssertEqual(
+            Set(sut.stuntSkills.compactMap { $0.name }),
+            Set(["Full Up", "Rewind"]),
+            "Stunt skills should include expected stunt-focused skills."
+        )
         XCTAssertEqual(sut.tossSkills.count, 1, "Should filter and find 1 toss skill.")
-        XCTAssertTrue(sut.tossSkills.allSatisfy { skillViewModel.isTossSkill($0) }, "All skills in tossSkills should be tosses.")
+        XCTAssertEqual(
+            Set(sut.tossSkills.compactMap { $0.name }),
+            Set(["Basket Toss"]),
+            "Toss skills should include expected toss-focused skills."
+        )
     }
 
     func test_init_withoutRoutine_hasEmptySkillArrays() {
@@ -103,7 +118,8 @@ final class StuntsTabViewModelTests: XCTestCase {
             team: teamWithoutRoutine,
             routine: nil, // Explicitly pass nil for the routine
             viewContext: viewContext,
-            skillViewModel: skillViewModel
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
         )
 
         // --- THEN ---
@@ -119,7 +135,8 @@ final class StuntsTabViewModelTests: XCTestCase {
             team: team,
             routine: routine,
             viewContext: viewContext,
-            skillViewModel: skillViewModel
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
         )
 
         // Expectation for the async change to be published
@@ -147,5 +164,65 @@ final class StuntsTabViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.tossSkills.count, 2, "The tossSkills array should now contain 2 skills.")
         XCTAssertEqual(sut.stuntSkills.count, 2, "The stuntSkills count should remain unchanged.")
+    }
+
+    func test_toggleGroupAssignment_togglesAssignmentState() {
+        // --- GIVEN ---
+        sut = StuntsTabViewModel(
+            team: team,
+            routine: routine,
+            viewContext: viewContext,
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+
+        guard let group = sut.stuntGroups.first else {
+            XCTFail("Stunt group should exist for test setup.")
+            return
+        }
+
+        guard let skill = sut.stuntSkills.first else {
+            XCTFail("Stunt skill should exist for test setup.")
+            return
+        }
+
+        XCTAssertFalse(sut.isGroup(group, assignedTo: skill), "Group should start unassigned.")
+
+        // --- WHEN & THEN ---
+        let assignExpectation = expectation(description: "Assignment notification received")
+        let assignObserver = NotificationCenter.default.addObserver(
+            forName: .skillAssignmentChanged,
+            object: nil,
+            queue: .main
+        ) { _ in
+            assignExpectation.fulfill()
+        }
+
+        sut.toggleGroupAssignment(for: group, skill: skill)
+        wait(for: [assignExpectation], timeout: 1.0)
+        NotificationCenter.default.removeObserver(assignObserver)
+
+        viewContext.performAndWait {
+            viewContext.refresh(skill, mergeChanges: true)
+        }
+        XCTAssertTrue(sut.isGroup(group, assignedTo: skill), "Group should be assigned after toggling on.")
+
+        let unassignExpectation = expectation(description: "Unassignment notification received")
+        let unassignObserver = NotificationCenter.default.addObserver(
+            forName: .skillAssignmentChanged,
+            object: nil,
+            queue: .main
+        ) { _ in
+            unassignExpectation.fulfill()
+        }
+
+        sut.toggleGroupAssignment(for: group, skill: skill)
+        wait(for: [unassignExpectation], timeout: 1.0)
+        NotificationCenter.default.removeObserver(unassignObserver)
+
+        viewContext.performAndWait {
+            viewContext.refresh(skill, mergeChanges: true)
+        }
+        XCTAssertFalse(sut.isGroup(group, assignedTo: skill), "Group should be unassigned after toggling off.")
     }
 }

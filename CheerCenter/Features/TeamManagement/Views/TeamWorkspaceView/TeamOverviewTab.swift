@@ -7,46 +7,38 @@ struct TeamOverviewTab: View {
     let athleteCount: Int
     let sessionCount: Int
     let onSwitchTeam: () -> Void
-    @StateObject private var skillCountingService = SkillCountingService.shared
     @State private var skillCounts: [CategorySkillCount] = []
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    TeamHeaderSection(
-                        team: team,
-                        athleteCount: athleteCount,
-                        sessionCount: sessionCount
-                    )
-                    
-                    QuickActionsSection(team: team)
-                    
-                    // Skill Counters Section
-                    if team.routine != nil {
-                        SkillCountersView(skillCounts: skillCounts)
-                    }
-                }
-                .padding()
-            }
-            .navigationTitle("Overview")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    SwitchTeamButton(action: onSwitchTeam)
+        ScrollView {
+            VStack(spacing: 20) {
+                TeamHeaderSection(
+                    team: team,
+                    athleteCount: athleteCount,
+                    sessionCount: sessionCount
+                )
+                
+                QuickActionsSection(team: team)
+                
+                // Skill Counters Section
+                if team.routine != nil {
+                    SkillCountersView(skillCounts: skillCounts)
                 }
             }
-            .onAppear {
-                loadSkillCounts()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
-                loadSkillCounts()
-            }
+            .padding()
+        }
+        .navigationTitle("Overview")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            loadSkillCounts()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
+            loadSkillCounts()
         }
     }
     
     private func loadSkillCounts() {
-        skillCounts = skillCountingService.getSkillCountsForTeam(team as NSManagedObject)
+        skillCounts = SkillCountingService.shared.getSkillCountsForTeam(team as NSManagedObject)
     }
 }
 
@@ -119,7 +111,7 @@ private struct QuickActionsSection: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 
-                NavigationLink(destination: PracticeTrackerView(team: team) {}) {
+                NavigationLink(destination: PracticeTrackerView()) {
                     QuickActionCardContent(
                         title: "Practice Tracker",
                         icon: "chart.bar.doc.horizontal",
@@ -176,7 +168,8 @@ private struct QuickActionsSection: View {
     return TeamOverviewTab(
         team: team,
         athleteCount: 12,
-        sessionCount: 5
-    )        {}
+        sessionCount: 5,
+        onSwitchTeam: {}
+    )
     .environment(\.managedObjectContext, context)
 }

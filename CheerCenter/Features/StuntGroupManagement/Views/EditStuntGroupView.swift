@@ -27,8 +27,15 @@ struct EditStuntGroupView: View {
                 
                 StuntPositionPickersView(
                     athletes: viewModel.availableAthletes,
-                    assignmentState: viewModel.stuntGroupState,
-                    safeAthlete: viewModel.athlete(for:)
+                    assignment: Binding<NSManagedObject?>(
+                        get: {
+                            guard let flyerId = viewModel.stuntGroupState.selectedFlyerId else { return nil }
+                            return viewModel.athlete(for: flyerId)
+                        },
+                        set: { athlete in
+                            viewModel.stuntGroupState.selectedFlyerId = athlete?.objectID
+                        }
+                    )
                 )
                 .padding()
                 

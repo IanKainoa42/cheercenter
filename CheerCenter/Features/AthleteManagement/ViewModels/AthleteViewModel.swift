@@ -5,10 +5,23 @@ import SwiftUI
 /// Lightweight coordinator ViewModel that delegates to specialized services
 @MainActor
 final class AthleteViewModel: BaseViewModelImpl {
-    // Service dependencies - lazy initialization to avoid triggering PersistenceController during tests
-    lazy var crudService = AthleteCRUDService()
-    lazy var skillAssignmentService = AthleteSkillAssignmentService()
-    lazy var analyticsService = AthleteManagementAnalyticsService()
+    // Service dependencies - injected via constructor
+    private let crudService: AthleteCRUDService
+    internal let skillAssignmentService: AthleteSkillAssignmentService
+    internal let analyticsService: AthleteManagementAnalyticsService
+    
+    // MARK: - Initialization
+    
+    override init(coreDataService: BaseCoreDataService? = nil) {
+        let service = coreDataService ?? BaseCoreDataService()
+        
+        // Initialize services with proper dependency injection
+        self.crudService = AthleteCRUDService(context: service.context)
+        self.skillAssignmentService = AthleteSkillAssignmentService(context: service.context)
+        self.analyticsService = AthleteManagementAnalyticsService()
+        
+        super.init(coreDataService: service)
+    }
     
     // MARK: - Published Properties (delegated to services)
     

@@ -50,27 +50,27 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Automatically assign a stunt group to a stunt/toss skill
     func assignStuntGroupToSkill(_ skill: Skill, in routine: Routine) {
         guard let team = routine.team else {
-            print("🚫 No team found for routine")
+            Logger.business("No team found for routine", level: .warning)
             return
         }
 
         // Check if skill already has a stunt group assigned
         if let existingGroups = skill.stuntGroups, existingGroups.count > 0 {
-            print("✅ Skill '\(skill.name ?? "Unknown")' already has stunt group assigned")
+            Logger.business("Skill '\(skill.name ?? "Unknown")' already has stunt group assigned", level: .info)
             return // Already has a stunt group
         }
 
-        print("🎯 Assigning stunt group to skill: '\(skill.name ?? "Unknown")'")
+        Logger.business("Assigning stunt group to skill: '\(skill.name ?? "Unknown")'", level: .info)
 
         // Find or create an available stunt group for this skill
         if let availableGroup = findAvailableStuntGroup(for: skill, in: team) {
             // Assign existing group
             skill.addToStuntGroups(availableGroup)
-            print("✅ Assigned existing stunt group '\(availableGroup.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'")
+            Logger.business("Assigned existing stunt group '\(availableGroup.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'", level: .info)
         } else {
             // Create new stunt group
             createStuntGroupForSkill(skill, in: team)
-            print("✅ Created new stunt group for skill '\(skill.name ?? "Unknown")'")
+            Logger.business("Created new stunt group for skill '\(skill.name ?? "Unknown")'", level: .info)
         }
     }
 
@@ -117,14 +117,14 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Assign stunt groups to all existing stunt/toss skills in a routine that don't have them
     func assignStuntGroupsToExistingSkills(in routine: Routine) {
         guard let skills = routine.skills as? Set<Skill> else {
-            print("🚫 No skills found in routine")
+            Logger.business("No skills found in routine", level: .warning)
             return
         }
 
-        print("🔍 Checking \(skills.count) skills for stunt group assignment")
+        Logger.business("Checking \(skills.count) skills for stunt group assignment", level: .info)
 
         let stuntSkills = skills.filter { isStuntOrTossSkill($0.name ?? "") }
-        print("🎯 Found \(stuntSkills.count) stunt/toss skills that need stunt groups")
+        Logger.business("Found \(stuntSkills.count) stunt/toss skills that need stunt groups", level: .info)
 
         for skill in stuntSkills {
             assignStuntGroupToSkill(skill, in: routine)

@@ -158,7 +158,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
             attendance[athlete.objectID] == .present
         }
 
-        func groupIsAvailable(_ group: NSManagedObject) -> Bool {
+        func groupIsAvailable(_ group: StuntGroup) -> Bool {
             getStuntGroupMembers(group).allSatisfy { athleteIsPresent($0) }
         }
         
@@ -166,7 +166,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         for skill in allRoutineSkills where isIncluded(skill) {
             if isBuildingSkill(skill) {
                 if let groups = skill.value(forKey: "stuntGroups") as? NSSet, groups.count > 0 {
-                    for group in groups.compactMap({ $0 as? NSManagedObject }) where groupIsAvailable(group) {
+                    for group in groups.compactMap({ $0 as? StuntGroup }) where groupIsAvailable(group) {
                         let key = AttemptKey.group(skill.objectID, group.objectID)
                         result[key] = SkillPerformanceData(skill: skill, athlete: nil, stuntGroup: group, status: .hit, deduction: 0, notes: "")
                     }
@@ -176,7 +176,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                 }
             } else {
                 if let athletes = skill.value(forKey: "athletes") as? NSSet, athletes.count > 0 {
-                    for athlete in athletes.compactMap({ $0 as? NSManagedObject }) where athleteIsPresent(athlete) {
+                    for athlete in athletes.compactMap({ $0 as? Athlete }) where athleteIsPresent(athlete) {
                         let key = AttemptKey.athlete(skill.objectID, athlete.objectID)
                         result[key] = SkillPerformanceData(skill: skill, athlete: athlete, stuntGroup: nil, status: .hit, deduction: 0, notes: "")
                     }

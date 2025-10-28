@@ -7,6 +7,8 @@ struct StuntGroupManagementView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingAddStuntGroup = false
+    @State private var showingDeleteError = false
+    @State private var deleteErrorMessage = ""
     
     var body: some View {
         VStack {
@@ -76,6 +78,11 @@ struct StuntGroupManagementView: View {
                 // Ensure data is loaded for this team
                 stuntGroupViewModel.setTeam(team)
             }
+            .alert("Error", isPresented: $showingDeleteError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(deleteErrorMessage)
+            }
     }
     
     private func deleteStuntGroups(offsets: IndexSet) {
@@ -85,6 +92,8 @@ struct StuntGroupManagementView: View {
                 do {
                     try await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
                 } catch {
+                    deleteErrorMessage = "Failed to delete stunt group: \(error.localizedDescription)"
+                    showingDeleteError = true
                     print("Failed to delete stunt group: \(error.localizedDescription)")
                 }
             }
@@ -309,10 +318,10 @@ struct StuntGroupSummaryView: View {
 }
 
 #Preview {
-    PreviewWrapper()
+    StuntGroupManagementViewPreview()
 }
 
-struct PreviewWrapper: View {
+private struct StuntGroupManagementViewPreview: View {
     let team: Team
     
     init() {

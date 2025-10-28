@@ -49,15 +49,12 @@ class AppInitializationService: ObservableObject {
             initializationMessage = "Checking team data..."
             initializationProgress = 0.6
             
-            let teams: [Team] = try await coreDataService.fetch(entityName: "Team")
+            let _: [Team] = try await coreDataService.fetch(entityName: "Team")
             
-            // Step 3: Create preset data if no teams exist
-            if teams.isEmpty {
-                initializationMessage = "Creating preset data..."
-                initializationProgress = 0.8
-                
-                await createPresetData()
-            }
+            // Step 3: Preset data creation is handled automatically by PersistenceController
+            // No need to manually create preset data here as it's done during Core Data initialization
+            initializationMessage = "Finalizing..."
+            initializationProgress = 0.8
             
             // Step 4: Complete initialization
             initializationMessage = "Initialization complete"
@@ -76,42 +73,7 @@ class AppInitializationService: ObservableObject {
     
     // MARK: - Private Methods
     
-    /// Create preset data for new installations
-    private func createPresetData() async {
-        do {
-            let _ = try await coreDataService.performInBackgroundAndSave { context in
-                // Create a sample team
-                let team = Team(context: context)
-                team.id = UUID()
-                team.name = "Sample Team"
-                team.level = 1
-                team.division = "Small Coed"
-                
-                // Create a sample routine
-                let routine = Routine(context: context)
-                routine.id = UUID()
-                routine.createdDate = Date()
-                routine.team = team
-                
-                // Create a sample athlete
-                let athlete = Athlete(context: context)
-                athlete.id = UUID()
-                athlete.name = "Sample Athlete"
-                athlete.team = team
-                
-                // Create a sample stunt group
-                let stuntGroup = StuntGroup(context: context)
-                stuntGroup.id = UUID()
-                stuntGroup.name = "Sample Stunt Group"
-                stuntGroup.team = team
-                
-                // Add athlete to stunt group as flyer
-                stuntGroup.flyer = athlete
-                
-                return team
-            }
-        } catch {
-            print("Failed to create preset data: \(error)")
-        }
-    }
+    // Note: Preset data creation is automatically handled by PersistenceController
+    // during the initial Core Data store loading phase, so no manual creation is needed here.
 }
+

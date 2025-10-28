@@ -6,6 +6,13 @@ struct PracticeTrackerView: View {
     @State private var fetchErrorMessage: String?
     // Unify ViewModels into a single source of truth for this view.
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
+    
+    // FetchRequest for sessions
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
+        animation: .default
+    )
+    private var sessions: FetchedResults<PracticeSession>
 
     var body: some View {
         NavigationStack {
@@ -16,7 +23,7 @@ struct PracticeTrackerView: View {
                     practiceTrackerToolbar
                 }
                 .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
-                    AddPracticeSessionView()
+                    AddPracticeSessionView(viewModel: practiceTrackerViewModel)
                 }
                 .sheet(isPresented: $practiceTrackerViewModel.showingSessionDetail) {
                     sessionDetailSheet
@@ -30,7 +37,7 @@ struct PracticeTrackerView: View {
     
     private var practiceTrackerList: some View {
         List {
-            if let overviewData = practiceTrackerViewModel.overviewData, !practiceTrackerViewModel.sessions.isEmpty {
+            if let overviewData = practiceTrackerViewModel.overviewData, !sessions.isEmpty {
                 SwiftUI.Section {
                     PracticeTrackerOverviewSection(
                         isCalculating: practiceTrackerViewModel.isCalculating,
@@ -45,7 +52,18 @@ struct PracticeTrackerView: View {
             }
             SwiftUI.Section {
                 PracticeTrackerSessionsSection(
-                    sessions: Array(practiceTrackerViewModel.sessions),
+                    sessions: Array(sessions),
+                    onSessionSelected: { session in
+                        practiceTrackerViewModel.selectedSession = session
+                        practiceTrackerViewModel.showingSessionDetail = true
+                    },
+                    onDeleteSession: { session in
+                        practiceTrackerViewModel.sessionPendingDeletion = session
+                        practiceTrackerViewModel.showingDeleteAlert = true
+                    },
+                    onAddSession: {
+                        practiceTrackerViewModel.prepareForNewSession()
+                    }
                 )
             } header: {
                 Text("Run-thru History")
@@ -70,7 +88,10 @@ struct PracticeTrackerView: View {
     
     @ViewBuilder
     private var sessionDetailSheet: some View {
-        PracticeSessionDetailView(session: practiceTrackerViewModel.selectedSession)
+        if practiceTrackerViewModel.selectedSession != nil {
+            PracticeSessionDetailView()
+                .environmentObject(practiceTrackerViewModel)
+        }
     }
 }
 
