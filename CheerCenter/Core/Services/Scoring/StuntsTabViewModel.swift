@@ -14,10 +14,13 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
     @Published var stuntGroups: [StuntGroup] = []
     @Published var stuntSkills: [Skill] = []
     @Published var tossSkills: [Skill] = []
+    @Published var sections: [(name: String, skills: [Skill])] = []
     
     @Published var selectedView: StuntViewMode = .groups
     @Published var showingAddStuntGroup = false
     @Published var showingAddStuntSkill = false
+    @Published var showingAddSection = false
+    @Published var showingAddSkillForSection: String? = nil
 
     // MARK: - Dependencies
     let team: Team
@@ -90,7 +93,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
             try routineSkillsFRC.performFetch()
             processFetchedSkills()
         } catch {
-            Logger.coreData("Failed to fetch data for StuntsTabViewModel: \(error)", level: .error)
+            print("Failed to fetch data for StuntsTabViewModel: \(error)")
         }
     }
 
@@ -108,19 +111,42 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         
         var newStuntSkills: [Skill] = []
         var newTossSkills: [Skill] = []
+        var sectionsDict: [String: [Skill]] = [:]
         
         for skill in allSkills {
-            switch classify(skill: skill) {
+            let skillType = classify(skill: skill)
+            switch skillType {
             case .toss:
                 newTossSkills.append(skill)
+                let sectionName = skill.sectionName ?? "Unassigned"
+                sectionsDict[sectionName, default: []].append(skill)
             case .stunt:
                 newStuntSkills.append(skill)
+                let sectionName = skill.sectionName ?? "Unassigned"
+                sectionsDict[sectionName, default: []].append(skill)
             case .other:
                 continue
             }
         }
+        
         self.stuntSkills = newStuntSkills
         self.tossSkills = newTossSkills
+        
+        // Convert sections dict to array and sort by section order
+        // Only include sections that have at least one stunt or toss skill
+        self.sections = sectionsDict.compactMap { name, skills in
+            // Only include sections with stunt or toss skills
+            let hasRelevantSkills = skills.contains { skill in
+                let type = classify(skill: skill)
+                return type == .stunt || type == .toss
+            }
+            return hasRelevantSkills ? (name, skills) : nil
+        }
+        .sorted { section1, section2 in
+            let order1 = section1.skills.first?.sectionOrder ?? 0
+            let order2 = section2.skills.first?.sectionOrder ?? 0
+            return order1 < order2
+        }
     }
 
     private func classify(skill: Skill) -> SectionSkillType {

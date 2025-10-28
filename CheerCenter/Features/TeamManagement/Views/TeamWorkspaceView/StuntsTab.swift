@@ -94,6 +94,33 @@ struct StuntsTab: View {
                     }
                 }
             }
+            .sheet(isPresented: $viewModel.showingAddSection) {
+                CreateSectionView(
+                    routine: routine,
+                    skillViewModel: skillViewModel,
+                    onComplete: {
+                        viewModel.showingAddSection = false
+                    }
+                )
+                .environmentObject(skillViewModel)
+            }
+            .sheet(isPresented: Binding(
+                get: { viewModel.showingAddSkillForSection != nil },
+                set: { if !$0 { viewModel.showingAddSkillForSection = nil } }
+            )) {
+                Group {
+                    if let routine, let sectionName = viewModel.showingAddSkillForSection {
+                        AddSkillView(
+                            routine: routine,
+                            sectionName: sectionName,
+                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                        )
+                        .environmentObject(skillViewModel)
+                    } else {
+                        EmptyView()
+                    }
+                }
+            }
         }
     }
     
@@ -240,56 +267,66 @@ struct StuntsTab: View {
 
     private var stuntSectionsView: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if viewModel.stuntGroups.isEmpty {
+            VStack(alignment: .leading, spacing: 20) {
+                // Header with add section button
+                HStack {
+                    Text("Routine Sections")
+                        .font(.headline)
+                    Spacer()
+                    Button(action: {
+                        viewModel.showingAddSection = true
+                    }) {
+                        HStack {
+                            Image(systemName: "plus.circle.fill")
+                            Text("New Section")
+                        }
+                        .font(.subheadline)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(.horizontal)
+                
+                if viewModel.sections.isEmpty {
                     EmptyStateView(
                         systemImage: "square.grid.3x3.fill",
+                        title: "No Sections",
+                        message: "Create a section to start organizing your routine",
+                        actionTitle: "Create Section"
+                    ) {
+                        viewModel.showingAddSection = true
+                    }
+                    .padding(.top, 40)
+                } else if viewModel.stuntGroups.isEmpty {
+                    EmptyStateView(
+                        systemImage: "person.3.fill",
                         title: "No Stunt Groups",
-                        message: "Create stunt groups to start mapping assignments",
+                        message: "Create stunt groups to assign to skills",
                         actionTitle: "Add Stunt Group"
                     ) {
                         viewModel.showingAddStuntGroup = true
                     }
                     .padding(.top, 40)
-                } else if viewModel.stuntSkills.isEmpty && viewModel.tossSkills.isEmpty {
-                    EmptyStateView(
-                        systemImage: "star.circle",
-                        title: "No Stunt or Toss Skills",
-                        message: "Add stunt or toss skills to the routine to map assignments",
-                        actionTitle: "Add Stunt Skill"
-                    ) {
-                        viewModel.showingAddStuntSkill = true
-                    }
-                    .padding(.top, 40)
                 } else {
-                    Text("Tap a square to toggle a stunt group assignment for that skill.")
-                        .font(.footnote)
+                    Text("Tap a square to assign/unassign a stunt group to a skill.")
+                        .font(.caption)
                         .foregroundColor(.secondary)
+                        .padding(.horizontal)
 
-                    if !viewModel.stuntSkills.isEmpty {
-                        StuntSectionsMatrixView(
-                            title: "Stunt Skills",
-                            skills: viewModel.stuntSkills,
+                    ForEach(viewModel.sections, id: \.name) { section in
+                        SectionMatrixView(
+                            sectionName: section.name,
+                            skills: section.skills,
                             groups: viewModel.stuntGroups,
                             skillViewModel: skillViewModel,
-                            viewContext: viewContext
-                        )
-                    }
-
-                    if !viewModel.tossSkills.isEmpty {
-                        Divider()
-
-                        StuntSectionsMatrixView(
-                            title: "Toss Skills",
-                            skills: viewModel.tossSkills,
-                            groups: viewModel.stuntGroups,
-                            skillViewModel: skillViewModel,
-                            viewContext: viewContext
+                            viewContext: viewContext,
+                            onAddSkill: {
+                                viewModel.showingAddSkillForSection = section.name
+                            }
                         )
                     }
                 }
             }
-            .padding()
+            .padding(.vertical)
         }
     }
     
@@ -583,6 +620,148 @@ struct StuntSkillCard: View {
     }
 }
 
+
+// MARK: - Section Matrix View
+
+private struct SectionMatrixView: View {
+    let sectionName: String
+    let skills: [Skill]
+    let groups: [StuntGroup]
+    let skillViewModel: SkillViewModel
+    let viewContext: NSManagedObjectContext
+    let onAddSkill: () -> Void
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(sectionName)
+                    .font(.headline)
+                Spacer()
+                Button(action: onAddSkill) {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Add Skill")
+                    }
+                    .font(.caption)
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(.horizontal)
+            
+            if skills.isEmpty {
+                EmptyStateView(
+                    systemImage: "star.circle",
+                    title: "No Skills",
+                    message: "Add skills to this section",
+                    actionTitle: "Add Skill"
+                ) {
+                    onAddSkill()
+                }
+                .padding()
+            } else {
+                ScrollView([.horizontal, .vertical]) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        StuntSectionsHeaderRow(groups: groups)
+                        
+                        ForEach(skills, id: \.objectID) { skill in
+                            StuntSectionsRow(
+                                skill: skill,
+                                groups: groups,
+                                skillViewModel: skillViewModel,
+                                viewContext: viewContext
+                            )
+                        }
+                    }
+                    .padding()
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color(UIColor.secondarySystemBackground))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal)
+            }
+        }
+        .padding(.vertical)
+    }
+}
+
+// MARK: - Create Section View
+
+private struct CreateSectionView: View {
+    let routine: Routine?
+    let skillViewModel: SkillViewModel
+    let onComplete: () -> Void
+    
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var sectionName = ""
+    @State private var errorMessage: String?
+    
+    private let commonSectionNames = [
+        "Opening", "Standing Tumbling 1", "Standing Tumbling 2",
+        "Running Tumbling 1", "Running Tumbling 2", "Tosses",
+        "Jumps", "Stunts", "Pyramid 1", "Pyramid 2", "Dance"
+    ]
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Section Name") {
+                    TextField("Enter section name", text: $sectionName)
+                        .autocapitalization(.words)
+                }
+                
+                Section("Common Sections") {
+                    ForEach(commonSectionNames, id: \.self) { name in
+                        Button(action: {
+                            sectionName = name
+                        }) {
+                            HStack {
+                                Text(name)
+                                if sectionName == name {
+                                    Spacer()
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.blue)
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
+                            .foregroundColor(.red)
+                    }
+                }
+            }
+            .navigationTitle("New Section")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Create") {
+                        createSection()
+                    }
+                    .disabled(sectionName.isEmpty)
+                }
+            }
+        }
+    }
+    
+    private func createSection() {
+        guard let routine = routine, !sectionName.isEmpty else { return }
+        
+        // Just dismiss - the section will be created when the first skill is added
+        onComplete()
+        dismiss()
+    }
+}
 
 // MARK: - Stunt Sections Matrix
 
