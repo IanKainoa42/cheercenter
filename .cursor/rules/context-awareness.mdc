@@ -1,0 +1,5 @@
+Any time a feature is edited make sure to sweep the entire app for things that it effects, and fix it immediately, or else the task is not considered done. If the edit conflicts with any previous feature, consult with me before deciding.
+---
+
+alwaysApply: true
+---

@@ -48,6 +48,43 @@ extension SkillViewModel {
             lastUpdated: sortedPerformances.first?.session?.date
         )
     }
+    
+    func athletePerformanceSummary(for skill: Skill, athlete: Athlete) -> AthleteSkillPerformanceSummary {
+        guard let rawPerformances = skill.performances as? Set<SkillPerformance>, !rawPerformances.isEmpty else { return .empty }
+        
+        let athletePerformances = rawPerformances.filter { performance in
+            CoreDataSafetyUtils.safeObjectComparison(performance.athlete, athlete)
+        }
+        guard !athletePerformances.isEmpty else { return .empty }
+        
+        let sortedPerformances = athletePerformances.sorted { lhs, rhs in
+            let lhsDate = lhs.session?.date ?? .distantPast
+            let rhsDate = rhs.session?.date ?? .distantPast
+            return lhsDate > rhsDate
+        }
+        
+        let records = sortedPerformances.map { $0.toRecord() }
+        let totals = PracticeAnalytics.totals(for: records)
+        let hitCount = records.reduce(into: 0) { partial, record in if record.status.isHit { partial += 1 } }
+        
+        let history = sortedPerformances.map { performance in
+            AthleteSkillPerformanceHistoryEntry(
+                id: performance.objectID,
+                date: performance.session?.date,
+                sessionFocus: performance.session?.focus,
+                status: performance.statusValue,
+                deduction: performance.deductionValue,
+                notes: performance.notes
+            )
+        }
+        
+        return AthleteSkillPerformanceSummary(
+            totals: totals,
+            history: history,
+            hitCount: hitCount,
+            lastUpdated: sortedPerformances.first?.session?.date
+        )
+    }
 }
 
 struct TeamSkillPerformanceSummary {
@@ -65,11 +102,51 @@ struct TeamSkillPerformanceSummary {
         totals: PracticeAnalytics.totals(for: []),
         history: [],
         hitCount: 0,
-        lastUpdated: nil
+        lastUpdated: nil as Date?
+    )
+}
+
+struct AthleteSkillPerformanceSummary {
+    let totals: PracticeAnalytics.Totals
+    let history: [AthleteSkillPerformanceHistoryEntry]
+    let hitCount: Int
+    let lastUpdated: Date?
+
+    var missCount: Int { max(totals.attempts - hitCount, 0) }
+    var hitRate: Double { totals.hitRate }
+    var hasData: Bool { totals.attempts > 0 }
+    var latestStatus: PerformanceStatus? { history.first?.status }
+
+    static let empty = AthleteSkillPerformanceSummary(
+        totals: PracticeAnalytics.totals(for: []),
+        history: [],
+        hitCount: 0,
+        lastUpdated: nil as Date?
     )
 }
 
 struct TeamSkillPerformanceHistoryEntry: Identifiable {
+    let id: NSManagedObjectID
+    let date: Date?
+    let sessionFocus: String?
+    let status: PerformanceStatus
+    let deduction: Double
+    let notes: String?
+
+    var displayFocus: String {
+        guard let sessionFocus, !sessionFocus.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return "Practice Session"
+        }
+        return sessionFocus
+    }
+
+    var hasNotes: Bool {
+        guard let notes else { return false }
+        return !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+struct AthleteSkillPerformanceHistoryEntry: Identifiable {
     let id: NSManagedObjectID
     let date: Date?
     let sessionFocus: String?

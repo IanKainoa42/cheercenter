@@ -87,8 +87,8 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingStuntGroupAssignment) {
             UnifiedStuntPositionView(
-                skill: skill,
-                attemptNumber: nil,
+                skill: skill as NSManagedObject,
+                attemptNumber: nil as Int?,
                 athletes: sortedAthletes,
                 initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
                 onSave: { assignment in
