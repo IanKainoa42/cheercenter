@@ -3,12 +3,14 @@ import SwiftUI
 
 struct CreateSectionView: View {
     let routine: Routine?
+    var isCreatingSequence: Bool = false
     let onComplete: (String) -> Void
     
     @Environment(\.dismiss) private var dismiss
     @State private var sectionName = ""
     @State private var errorMessage: String?
     
+    private var navTitle: String { isCreatingSequence ? "New Sequence" : "New Section" }
     private let commonSectionNames = ["Elite", "Max", "Coed", "2-man", "Baskets"]
     
     var body: some View {
@@ -16,7 +18,8 @@ struct CreateSectionView: View {
             List {
                 SwiftUI.Section("Section Name") {
                     TextField("Enter section name", text: $sectionName)
-                        .autocapitalization(.words)
+                        .autocapitalization(.sentences)
+                        .autocorrectionDisabled()
                 }
                 
                 SwiftUI.Section("Common Sections") {
@@ -44,7 +47,7 @@ struct CreateSectionView: View {
                     }
                 }
             }
-            .navigationTitle("New Section")
+            .navigationTitle(navTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -71,6 +74,5 @@ struct CreateSectionView: View {
         // The logic for creating a section is handled by adding a skill to it.
         // Here, we just pass the chosen name back.
         onComplete(sectionName)
-        dismiss()
     }
 }

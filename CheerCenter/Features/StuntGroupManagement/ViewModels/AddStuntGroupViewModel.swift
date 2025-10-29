@@ -22,9 +22,9 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
             return
         }
         
-        viewState = .saving        
-        let groupNameToSave = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
-
+        viewState = .saving
+        
+        // Names are always auto-generated - pass nil to trigger auto-generation
         do {
             try await stuntGroupViewModel.addStuntGroup(
                 flyer: athlete(for: stuntGroupState.selectedFlyerId),
@@ -32,7 +32,7 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
                 mainBase: athlete(for: stuntGroupState.selectedMainBaseId),
                 sideBase: athlete(for: stuntGroupState.selectedSideBaseId),
                 frontSpot: athlete(for: stuntGroupState.selectedFrontSpotId),
-                groupName: groupNameToSave.isEmpty ? nil : groupNameToSave
+                groupName: nil  // Always auto-generate names
             )
             
             viewState = .idle

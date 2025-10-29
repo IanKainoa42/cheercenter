@@ -3,10 +3,13 @@ import SwiftUI
 
 /// A view that displays stunt sequences as a matrix of skills and stunt groups.
 struct StuntSequencesListView: View {
-    let sequences: [(name: String, skills: [Skill])]
+    let sequences: [StuntSequence]
     let stuntGroups: [StuntGroup]
     let onAddSection: () -> Void
     let onAddSkill: (String) -> Void
+    let onMoveSkill: (IndexSet, Int, StuntSequence) -> Void
+    let onDeleteSkill: (IndexSet, StuntSequence) -> Void
+    let onDeleteSequence: (StuntSequence) -> Void
     let onAddGroup: () -> Void
 
     // These are passed down from the parent view (StuntsTab)
@@ -60,14 +63,16 @@ struct StuntSequencesListView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal)
 
-                    ForEach(Array(sequences.enumerated()), id: \.offset) { _, sequence in
+                    ForEach(sequences, id: \.objectID) { sequence in
                         SequenceMatrixView(
-                            sequenceName: sequence.name,
-                            skills: sequence.skills,
+                            sequence: sequence,
                             groups: stuntGroups,
                             skillViewModel: skillViewModel,
                             viewContext: viewContext,
-                            onAddSkill: { onAddSkill(sequence.name) }
+                            onAddSkill: { onAddSkill(sequence.name ?? "") },
+                            onMoveSkill: { source, destination in onMoveSkill(source, destination, sequence) },
+                            onDeleteSkill: { indexSet in onDeleteSkill(indexSet, sequence) },
+                            onDeleteSequence: { onDeleteSequence(sequence) }, onToggleAssignment: onToggleStuntAssignment
                         )
                     }
                 }

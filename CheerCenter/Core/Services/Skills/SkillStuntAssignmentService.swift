@@ -22,7 +22,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     // MARK: - Stunt Group Assignment
 
     /// Check if a skill is a stunt or toss skill that requires a stunt group
-    private func isStuntOrTossSkill(_ skillName: String) -> Bool {
+    func isStuntOrTossSkill(_ skillName: String) -> Bool {
         let normalized = skillName.lowercased()
 
         // Use the official skills data service for accurate classification
@@ -95,7 +95,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
                 guard let group = group as? StuntGroup else { return }
 
                 group.id = UUID()
-                group.name = generateStuntGroupName(for: skill)
+                group.name = generateStuntGroupName(for: skill, team: team)
                 group.createdDate = Date()
                 group.team = team
             }
@@ -110,8 +110,8 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     }
 
     /// Generate a name for a stunt group based on the skill
-    private func generateStuntGroupName(for skill: Skill) -> String {
-        StuntGroupNamingUtils.generateName(for: skill)
+    private func generateStuntGroupName(for skill: Skill, team: Team) -> String {
+        StuntGroupNamingUtils.generateName(for: skill, team: team, context: context)
     }
 
     /// Assign stunt groups to all existing stunt/toss skills in a routine that don't have them

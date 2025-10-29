@@ -8,6 +8,8 @@ struct TeamAthletesTab: View {
     @ObservedObject var athleteViewModel: AthleteViewModel
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
+    @State private var showingEditSheet = false
+    @State private var athleteToEdit: Athlete?
     
     init(team: Team, onSwitchTeam: @escaping () -> Void, athleteViewModel: AthleteViewModel) {
         self.team = team
@@ -34,7 +36,11 @@ struct TeamAthletesTab: View {
                 ForEach(athletes, id: \.objectID) { athlete in
                     EnhancedAthleteRowView(
                         athlete: athlete,
-                        athleteViewModel: athleteViewModel
+                        athleteViewModel: athleteViewModel,
+                        onEdit: { athlete in
+                            athleteToEdit = athlete
+                            showingEditSheet = true
+                        }
                     )
                 }
                 .onDelete(perform: deleteAthletes)
@@ -46,6 +52,23 @@ struct TeamAthletesTab: View {
         .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
             // FetchRequest automatically reflects changes; no manual refresh needed
         }
+        .sheet(isPresented: $showingEditSheet) {
+            if let athleteToEdit {
+                // Re-use AddAthleteView for editing
+                AddAthleteView(
+                    team: team,
+                    existingAthlete: athleteToEdit,
+                    onSave: {
+                        showingEditSheet = false
+                        self.athleteToEdit = nil
+                    },
+                    onCancel: {
+                        showingEditSheet = false
+                        self.athleteToEdit = nil
+                    }
+                )
+            }
+        }
     }
 
     private func startAddAthleteFlow() {
@@ -54,10 +77,8 @@ struct TeamAthletesTab: View {
     }
 
     private func deleteAthletes(offsets: IndexSet) {
-        Task {
-            for index in offsets {
-                await athleteViewModel.deleteAthlete(athletes[index])
-            }
+        offsets.map { athletes[$0] }.forEach { athlete in
+            Task { await athleteViewModel.deleteAthlete(athlete) }
         }
     }
 }

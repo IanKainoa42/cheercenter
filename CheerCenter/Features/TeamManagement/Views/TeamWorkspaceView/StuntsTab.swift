@@ -7,6 +7,14 @@ import Combine
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
 struct StuntsTab: View {
+    enum SheetType: Identifiable {
+        case addStuntGroup
+        case addStuntSkill
+        case addSection
+        case addSequence // New case for adding a stunt sequence
+        case addSkillForSection(String)
+        var id: String { "\(self)" }
+    }
     private let team: Team
     private let routine: Routine?
     let onSwitchTeam: () -> Void
@@ -42,7 +50,7 @@ struct StuntsTab: View {
         VStack(spacing: 0) {
             // View mode picker
             Picker("View", selection: $viewModel.selectedView) {
-                Text("Sections").tag(StuntViewMode.sections)
+                Text("Sequences").tag(StuntViewMode.sequences)
                 Text("Groups").tag(StuntViewMode.groups)
                 Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
                 Text("Toss Skills").tag(StuntViewMode.tossSkills)
@@ -59,7 +67,7 @@ struct StuntsTab: View {
                 noRoutineView
             } else {
                 switch viewModel.selectedView {
-                case .sections:
+                case .sequences:
                     stuntSequencesView
                 case .groups:
                     stuntGroupsView
@@ -70,7 +78,7 @@ struct StuntsTab: View {
                 }
             }
         }
-        .sheet(item: $viewModel.activeSheet) { sheetType in
+        .sheet(item: $viewModel.activeSheet) { sheetType in // Now uses the defined SheetType
             switch sheetType {
             case .addStuntGroup:
                 AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
@@ -93,9 +101,20 @@ struct StuntsTab: View {
                             let skillService = SkillManagementService(context: viewContext)
                             _ = skillService.addSkill(to: routine, name: "New Skill", difficulty: "Level Appropriate", sectionName: sectionName, sectionNumber: Int16((routine.skills?.count ?? 0) + 1), categoryName: "Stunts")
                             // No need to show another sheet, the view will update automatically.
-                            viewModel.activeSheet = nil
                         }
                     )
+                }
+            case .addSequence:
+                if let routine = viewModel.routine {
+                    AddSequenceView(routine: routine) { sequenceName, sectionName in
+                        // Create the StuntSequence entity
+                        let sequence = StuntSequence(context: viewContext)
+                        sequence.id = UUID()
+                        sequence.name = sequenceName
+                        sequence.sectionName = sectionName
+                        sequence.routine = routine
+                        try? viewContext.save()
+                    }
                 }
             case .addSkillForSection(let sectionName):
                 if let routine = viewModel.routine {
@@ -170,12 +189,20 @@ struct StuntsTab: View {
     }
 
     private var stuntSequencesView: some View {
-        StuntSequencesListView(
-            sequences: viewModel.sections,
+        // This view now displays the StuntSequence entities, providing a focused workspace.
+        StuntSequencesListView(sequences: viewModel.sequences,
             stuntGroups: viewModel.stuntGroups,
-            onAddSection: { viewModel.activeSheet = .addSection },
+            onAddSection: { viewModel.activeSheet = .addSequence },
             onAddSkill: { sectionName in
                 viewModel.activeSheet = .addSkillForSection(sectionName)
+            }, onMoveSkill: { source, destination, sequence in
+                Task { await viewModel.moveSkill(from: source, to: destination, in: sequence) }
+            }, onDeleteSkill: { indexSet, sequence in
+                Task { await viewModel.deleteSkill(at: indexSet, from: sequence) }
+            }, onDeleteSequence: { sequence in
+                Task { await viewModel.deleteSequence(sequence) }
+            }, onToggleStuntAssignment: { skill, group in
+                Task { await viewModel.toggleGroupAssignment(for: group, skill: skill) }
             },
             onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
@@ -191,8 +218,8 @@ struct StuntsTab: View {
 
 // MARK: - Supporting Types
 
-enum StuntViewMode {
-    case sections
+enum StuntViewMode: String {
+    case sequences
     case groups
     case stuntSkills
     case tossSkills

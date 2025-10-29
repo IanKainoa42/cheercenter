@@ -23,29 +23,29 @@
 
 #### ADVANCED SKILLS
 - Tic toc at prep level (lib to body position)
-- Release style from ground level (switch up) to prep level lib
-- Release style from waist level to prep level lib
+- Release style from ground level (switch up) to prep lib
+- Release style from waist level to prep lib
 
 #### ELITE SKILLS
 - Tic toc at prep level (body position to body position)
-- Release style from ground level (switch up) to prep level body position
-- Release style from waist level to prep level body position
+- Release style from ground level (switch up) to prep body position
+- Release style from waist level to prep body position
 
 ### TWISTING
 
 #### LEVEL SKILLS
-- 1⁄2 twisting transition to below prep level
-- 1⁄2 twisting transition to prep level
-- 1⁄4 twisting transition to prep level 1 leg stunt
-- 1/4 twisting transition to extended stunt
+- ½ twisting transition to below prep level
+- ½ twisting transition to prep level
+- ¼ twisting transition to prep level 1 leg stunt
+- ¼ twisting transition to extended stunt
 
 #### ADVANCED SKILLS
-- 1⁄2 twisting transition at prep level to prep level body position
-- 1/2 twisting transition to prep level 1 leg stunt
+- ½ twisting transition at prep level to prep body position
+- ½ twisting transition to prep level 1 leg stunt
 
 #### ELITE SKILLS
-- 1⁄2 twisting transition to extension
-- 1⁄2 twisting transition to prep level body position
+- ½ twisting transition to extension
+- ½ twisting transition to prep level body position
 
 ### COMBINATION/OTHER SKILLS
 
@@ -55,17 +55,17 @@
 - Barrel Roll
 - Leap frog variations
 - Walk in prep level press extension
-- 1/2 twisting transition to prone
+- ½ twisting transition to prone
 
 #### ADVANCED SKILLS
-- 1/2 twisting tic toc to prep level 1 leg stunt
-- 1/2 twisting inversion from ground level to prep level 1 leg stunt
-- 1/2 twisting transition from extension to cradle position
+- ½ twisting tic toc to prep level 1 leg stunt
+- ½ twisting inversion from ground level to prep level 1 leg stunt
+- ½ twisting transition from extension to cradle position
 
 #### ELITE SKILLS
-- 1/2 twisting inversion from ground level to extension
-- 1/2 twisting inversion from ground level to prep level body position
-- 1/2 twisting tic toc at prep level 1 leg stunt to body position
+- ½ twisting inversion from ground level to extension
+- ½ twisting inversion from ground level to prep level body position
+- ½ twisting tic toc at prep level 1 leg stunt to body position
 
 ### DISMOUNT
 
@@ -76,7 +76,7 @@
 - Straight cradle from extension
 
 #### ELITE SKILLS
-- 1/4 twisting dismount from prep stunt or extension to cradle
+- ¼ twisting dismount from prep stunt or extension to cradle
 
 ## TOSSES
 
@@ -130,3 +130,5 @@
 **Note:** Each skill separated by a bullet will be considered a "different skill" and will not receive credit more than once, even if multiple skills or variations are listed in that bullet.
 
 **VERSION 03.18.25**
+
+--- End of Level2Skills.md

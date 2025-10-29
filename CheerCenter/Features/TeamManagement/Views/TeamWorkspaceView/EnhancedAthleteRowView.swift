@@ -5,6 +5,7 @@ import SwiftUI
 struct EnhancedAthleteRowView: View {
     let athlete: Athlete
     @ObservedObject var athleteViewModel: AthleteViewModel
+    var onEdit: ((Athlete) -> Void)?
     @State private var isExpanded = false
     @State private var showingAddSkill = false
     
@@ -57,6 +58,18 @@ struct EnhancedAthleteRowView: View {
                 }
                 
                 Spacer()
+                
+                // Edit button
+                if let onEdit = onEdit {
+                    Button(action: {
+                        onEdit(athlete)
+                    }) {
+                        Image(systemName: "pencil.circle.fill")
+                            .font(.title3)
+                            .foregroundColor(.blue)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
                 
                 // Add Skill button
                 Button(action: {

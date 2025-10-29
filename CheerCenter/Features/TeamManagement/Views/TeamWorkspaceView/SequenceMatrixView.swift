@@ -1,22 +1,33 @@
 import CoreData
 import SwiftUI
 
+
 // MARK: - Sequence Matrix View
 
 struct SequenceMatrixView: View {
-    let sequenceName: String
-    let skills: [Skill]
+    @ObservedObject var sequence: StuntSequence
+    private var skills: [Skill] {
+        (sequence.skills as? Set<Skill> ?? []).sorted { $0.sectionOrder < $1.sectionOrder }
+    }
+    
+    @State private var showingDeleteConfirmation = false
+    @State private var errorMessage: String?
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
     let onAddSkill: () -> Void
+    let onMoveSkill: (IndexSet, Int) -> Void
+    let onDeleteSkill: (IndexSet) -> Void
+    let onDeleteSequence: () -> Void
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(sequenceName)
+                Text(sequence.name ?? "Unnamed Sequence")
                     .font(.headline)
+                
                 Spacer()
+                
                 Button(action: onAddSkill) {
                     HStack {
                         Image(systemName: "plus.circle.fill")
@@ -25,6 +36,16 @@ struct SequenceMatrixView: View {
                     .font(.caption)
                 }
                 .buttonStyle(.bordered)
+                
+                EditButton()
+                
+                Button(role: .destructive) {
+                    showingDeleteConfirmation = true
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
             .padding(.horizontal)
             
@@ -43,16 +64,15 @@ struct SequenceMatrixView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         StuntSequencesHeaderRow(groups: groups)
                         
-                        ForEach(skills, id: \.self) { skill in
+                        ForEach(skills, id: \.objectID) { skill in
                             StuntSequencesRow(
                                 skill: skill,
                                 groups: groups,
                                 skillViewModel: skillViewModel,
                                 viewContext: viewContext
                             )
-                        }
-                        .onMove(perform: moveSkill)
-                        .onDelete(perform: deleteSkill)
+                        }.onMove(perform: moveSkill)
+                         .onDelete(perform: deleteSkill)
                     }
                     .padding()
                 }
@@ -65,44 +85,25 @@ struct SequenceMatrixView: View {
             }
         }
         .padding(.vertical)
-    }
-    
-    private func moveSkill(from source: IndexSet, to destination: Int) {
-        var updatedSkills = skills
-        updatedSkills.move(fromOffsets: source, toOffset: destination)
-        
-        for (index, skill) in updatedSkills.enumerated() {
-            skill.sectionOrder = Int16(index)
+        .confirmationDialog(
+            "Delete '\(sequence.name ?? "Sequence")'?",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Sequence", role: .destructive) {
+                onDeleteSequence()
+            }
+        } message: {
+            let skillCount = skills.count
+            let skillText = skillCount == 1 ? "1 skill" : "\(skillCount) skills"
+            Text("This will permanently delete the sequence and all \(skillText) within it. This action cannot be undone.")
         }
-        
-        do {
-            try viewContext.save()
-        } catch {
-            print("Error saving skill order: \(error.localizedDescription)")
-        }
-    }
-    
-    private func deleteSkill(at offsets: IndexSet) {
-        var remainingSkills = skills
-        
-        // First, remove the skills from the array
-        remainingSkills.remove(atOffsets: offsets)
-        
-        // Now, delete the objects from Core Data
-        for index in offsets {
-            let skillToDelete = skills[index]
-            viewContext.delete(skillToDelete)
-        }
-        
-        // Finally, re-index the remaining skills to ensure the sequence is contiguous
-        for (index, skill) in remainingSkills.enumerated() {
-            skill.sectionOrder = Int16(index)
-        }
-        
-        do {
-            try viewContext.save()
-        } catch {
-            print("Error saving context after deleting and re-indexing skills: \(error.localizedDescription)")
+        .alert("Error", isPresented: .constant(errorMessage != nil), actions: {
+            Button("OK") {
+                errorMessage = nil
+            }
+        }) {
+            Text(errorMessage ?? "An unknown error occurred. Please try again.")
         }
     }
 }
@@ -160,39 +161,53 @@ private struct StuntAssignmentToggle: View {
     @ObservedObject var group: StuntGroup
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
+    @State private var isAssigned: Bool
+    @State private var isLoading: Bool = false // Kept for potential future use, but not used in optimistic update
+    let onToggleAssignment: (Skill, StuntGroup) -> Void
 
-    private var isAssigned: Bool {
-        guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
-        return stuntGroups.contains { $0.objectID == group.objectID }
+    init(skill: Skill, group: StuntGroup, skillViewModel: SkillViewModel, viewContext: NSManagedObjectContext, onToggleAssignment: @escaping (Skill, StuntGroup) -> Void) {
+        self.skill = skill
+        self.group = group
+        self.skillViewModel = skillViewModel
+        self.viewContext = viewContext
+        self.onToggleAssignment = onToggleAssignment
+        // Initialize the state from the model once
+        _isAssigned = State(initialValue: (skill.stuntGroups as? Set<StuntGroup> ?? []).contains(group))
     }
 
     var body: some View {
-        Button(action: toggleAssignment) {
-            ZStack {
+        Button(action: {
+            // Optimistically update the UI
+            isAssigned.toggle()
+            // Trigger the background save
+            onToggleAssignment(skill, group)
+        }) {
+            ZStack{
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(isAssigned ? Color.accentColor : Color.gray.opacity(0.4), lineWidth: 1)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
                             .fill(isAssigned ? Color.accentColor : Color.clear)
                     )
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height:44)
 
-                if isAssigned {
-                    Image(systemName: "checkmark")
-                        .foregroundColor(.white)
+                if isLoading {
+                    ProgressView()
+                        .scaleEffect(0.75)
+                } else {
+                    if isAssigned {
+                        Image(systemName: "checkmark")
+                            .foregroundColor(.white)
+                    }
                 }
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(group.name ?? "Group") assigned to \(skill.name ?? "Skill")")
         .accessibilityValue(isAssigned ? "Assigned" : "Not Assigned")
-    }
-
-    private func toggleAssignment() {
-        if isAssigned {
-            skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
-        } else {
-            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+        .onReceive(skill.objectWillChange) { _ in
+            // If the underlying model changes from another source, re-sync the local state.
+            self.isAssigned = (skill.stuntGroups as? Set<StuntGroup> ?? []).contains(group)
         }
     }
 }

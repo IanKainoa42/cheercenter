@@ -5,36 +5,36 @@
 ### RELEASE STYLE
 
 #### LEVEL SKILLS
-- Release style from ground level (switch up) to lib below prep level
+- Release style from ground level (switch up) to prep lib
 - Tic toc below prep level (lib to lib)
 
 #### ADVANCED SKILLS
 - Release style from ground level (switch up) to body position below prep level
 - Tic toc below prep level (lib to body position)
 - Tic toc at prep level (lib to body position) with bracer
-- Release style from waist level to prep level lib with bracer
-- Release style from ground level (switch up) to prep level lib with bracer
+- Release style from waist level to prep lib with bracer
+- Release style from ground level (switch up) to prep lib with bracer
 
 #### ELITE SKILLS
-- Release style from ground level (switch up) to prep level body position with bracer
+- Release style from ground level (switch up) to prep body position with bracer
 - Tic toc below prep level (body position to body position)
 - Tic toc at prep level (body position to body position) with bracer
-- Release style from waist level to prep level body position with bracer
+- Release style from waist level to prep body position with bracer
 
 ### TWISTING
 
 #### LEVEL SKILLS
-- 1⁄4 twisting transition to below prep level
-- 1⁄4 twisting transition to ground level
-- 1⁄4 twisting transition from prep level
+- ¼ twisting transition to below prep level
+- ¼ twisting transition to ground level
+- ¼ twisting transition from prep level
 
 #### ADVANCED SKILLS
-- 1⁄4 twisting transition at prep level to prep stunt
-- 1⁄4 twisting transition from below prep to prep level lib with bracer
+- ¼ twisting transition at prep level to prep stunt
+- ¼ twisting transition from below prep to prep lib with bracer
 
 #### ELITE SKILLS
-- 1⁄4 twisting transition to prep stunt from below prep level
-- 1/4 twisting transition from below prep level to prep level body position with bracer
+- ¼ twisting transition to prep stunt from below prep level
+- ¼ twisting transition from below prep level to prep body position with bracer
 
 ### COMBINATION/OTHER SKILLS
 
@@ -47,15 +47,15 @@
 - Below prep level 1 leg stunt
 
 #### ADVANCED SKILLS
-- 1/4 twisting tic toc at prep level (lib to lib) with bracer
-- 1/4 twisting tic toc below prep level (lib to body position)
-- Transition from below prep level to prep level body position with bracer
+- ¼ twisting tic toc at prep level (lib to lib) with bracer
+- ¼ twisting tic toc below prep level (lib to body position)
+- Transition from below prep level to prep body position with bracer
 
 #### ELITE SKILLS
-- 1/4 twisting tic toc at prep level (body position to body position) with bracer
-- 1/4 twisting release from ground level (switch up) to prep level lib with bracer
-- 1/4 twisting release from waist level to prep level lib with bracer
-- 1/4 twisting tic toc below prep level (body position to body position)
+- ¼ twisting tic toc at prep level (body position to body position) with bracer
+- ¼ twisting release from ground level (switch up) to prep lib with bracer
+- ¼ twisting release from waist level to prep lib with bracer
+- ¼ twisting tic toc below prep level (body position to body position)
 
 ### DISMOUNT
 
@@ -119,3 +119,5 @@
 **Note:** Each skill separated by a bullet will be considered a "different skill" and will not receive credit more than once, even if multiple skills or variations are listed in that bullet.
 
 **VERSION 03.18.25**
+
+--- End of Level1Skills.md

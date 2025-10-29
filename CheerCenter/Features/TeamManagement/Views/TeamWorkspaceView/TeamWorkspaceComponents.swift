@@ -69,8 +69,7 @@ struct LoadingOverlayView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 12) {
-                ProgressView()
-                    .scaleEffect(1.2)
+                PulsingDotsView()
                 Text(message)
                     .font(.headline)
                     .foregroundColor(.primary)
@@ -80,6 +79,32 @@ struct LoadingOverlayView: View {
             .cornerRadius(16)
         }
         .transition(.opacity)
+    }
+}
+
+// MARK: - Pulsing Dots View
+
+struct PulsingDotsView: View {
+    @State private var scale: CGFloat = 1.0
+    private let dotCount = 3
+    private let animation = Animation.easeInOut(duration: 0.6).repeatForever(autoreverses: true)
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<dotCount, id: \.self) { index in
+                Circle()
+                    .frame(width: 10, height: 10)
+                    .foregroundColor(.secondary)
+                    .scaleEffect(scale)
+                    .animation(
+                        animation.delay(Double(index) * 0.2),
+                        value: scale
+                    )
+            }
+        }
+        .onAppear {
+            scale = 0.5
+        }
     }
 }
 

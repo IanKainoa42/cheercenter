@@ -131,18 +131,27 @@ class StuntGroupViewModel: BaseViewModelImpl {
             throw StuntGroupError.noTeamSelected
         }
         
-        let finalGroupName = groupName ?? StuntGroupNamingUtils.generateName(for: skill?.name ?? "Stunt")
-        if let validationError = validateNotEmpty(finalGroupName, fieldName: "Stunt group name") {
-            throw StuntGroupError.validationFailed(validationError)
-        }
-        
         await performCoreDataOperationAndSave(
             operation: { context in
+                let teamInContext = context.object(with: team.objectID) as? Team
+                let finalGroupName: String
+                if let providedName = groupName, !providedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    finalGroupName = providedName
+                } else if let skill = skill {
+                    finalGroupName = StuntGroupNamingUtils.generateName(for: skill, team: teamInContext, context: context)
+                } else {
+                    finalGroupName = StuntGroupNamingUtils.generateName(for: "Stunt", team: teamInContext, context: context)
+                }
+                
+                if let validationError = self.validateNotEmpty(finalGroupName, fieldName: "Stunt group name") {
+                    throw StuntGroupError.validationFailed(validationError)
+                }
+                
                 let stuntGroup = StuntGroup(context: context)
                 stuntGroup.id = UUID()
                 stuntGroup.name = finalGroupName
                 stuntGroup.createdDate = Date()
-                stuntGroup.team = context.object(with: team.objectID) as? Team
+                stuntGroup.team = teamInContext
                 
                 // Assign athletes to positions
                 self.setPositions(stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
@@ -190,10 +199,11 @@ class StuntGroupViewModel: BaseViewModelImpl {
         )
     }
     
-    /// Update a stunt group's name and athlete positions
+    /// Update a stunt group's athlete positions
+    /// Note: Names are auto-generated and cannot be edited
     /// - Parameters:
     ///   - stuntGroup: The stunt group to update
-    ///   - name: New name for the group
+    ///   - name: Ignored - names are auto-generated and cannot be changed
     ///   - flyer: New flyer athlete (nil to clear)
     ///   - spotter: New spotter athlete (nil to clear)
     ///   - mainBase: New main base athlete (nil to clear)
@@ -204,16 +214,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
     func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws { // swiftlint:disable:this function_body_length
         await performCoreDataOperationAndSave(
             operation: { context in
-                let finalName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                if let validationError = self.validateNotEmpty(finalName, fieldName: "Stunt group name") {
-                    throw StuntGroupError.validationFailed(validationError)
-                }
-                
                 guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
                     throw StuntGroupError.objectNotFound("stunt group")
                 }
                 
-                stuntGroupInContext.name = finalName
+                // Names are auto-generated and cannot be edited - keep the existing name
+                // The name parameter is kept for API compatibility but is ignored
                 
                 // Use helper method to set positions
                 self.setPositions(stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)

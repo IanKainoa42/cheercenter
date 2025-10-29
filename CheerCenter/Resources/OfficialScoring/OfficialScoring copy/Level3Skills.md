@@ -24,33 +24,33 @@
 - Tic toc below prep level to prep level (lib to lib)
 
 #### ADVANCED SKILLS
-- Release from ground level (switch up) to prep level lib
-- Release from waist level (ball up, straddle up, etc.) to prep level lib
-- Tic toc from prep level lib to extended body position
+- Release from ground level (switch up) to prep lib
+- Release from waist level (ball up, straddle up, etc.) to prep lib
+- Tic toc from prep lib to extended body position
 
 #### ELITE SKILLS
-- Release from ground level (switch up) to prep level body position
-- Release from waist level (ball up, straddle up, etc.) to prep level body position
+- Release from ground level (switch up) to prep body position
+- Release from waist level (ball up, straddle up, etc.) to prep body position
 
 ### TWISTING
 
 #### LEVEL SKILLS
-- 3/4 twisting transition to prep level 1 leg stunt
+- ¾ twisting transition to prep level 1 leg stunt
 - Full twisting transition below prep level
 - Full twisting transition to prep level
 - Full twisting transition to / at prep level lib
-- 1/4 twisting transition to extended 1 leg stunt
+- ¼ twisting transition to extended 1 leg stunt
 
 #### ADVANCED SKILLS
-- Full twisting transition to prep level body position
+- Full twisting transition to prep body position
 - Full twisting transition at prep level (lib to lib)
-- 1/2 twisting transition to extended lib
-- Full twisting transition at prep level to prep level body position
+- ½ twisting transition to extended lib
+- Full twisting transition at prep level to prep body position
 
 #### ELITE SKILLS
 - Full twisting transition at prep level (body position to body position)
 - Full twisting transition to extension
-- 1/2 twisting transition to extended body position
+- ½ twisting transition to extended body position
 
 ### COMBINATION/OTHER SKILLS
 
@@ -62,13 +62,13 @@
 #### ADVANCED SKILLS
 - Full twisting tic toc at prep level (lib to lib)
 - Full twisting inversion to prep stunt
-- 1/2 twisting inversion to extended lib
-- 1/2 twisting suspended forward roll
+- ½ twisting inversion to extended lib
+- ½ twisting suspended forward roll
 
 #### ELITE SKILLS
 - Full twisting tic toc at prep level (lib to body position)
-- Full twisting inversion from prep level or below to prep level 1 leg stunt
-- 1/2 twisting inversion from ground level to extended body position
+- Full twisting inversion from prep level or below to prep 1 leg stunt
+- ½ twisting inversion from ground level to extended body position
 - Full twisting suspended forward roll
 
 ### COED STYLE
@@ -92,7 +92,7 @@
 
 #### LEVEL SKILLS
 - Straight cradle from extended 1 leg stunt
-- 1/4 twisting dismount from extended 1 leg stunt
+- ¼ twisting dismount from extended 1 leg stunt
 
 #### ELITE SKILLS
 - Full twisting dismount from prep to cradle or Full twisting dismount from extension to cradle
@@ -104,7 +104,7 @@
 - Lib
 - Pike
 - Kick
-- Ball-X
+- Ball‑X
 - Toe touch
 
 ### TWISTING
@@ -124,11 +124,10 @@
 ### ELITE SKILLS
 - BHS - BHS STEP OUT - BHS
 - ADVANCED JUMP - BHS SERIES
+- BHS / BHS SERIES - ADVANCED JUMP - BHS
+- ADVANCED JUMP - BHS SERIES - BHS / BHS SERIES
 - BHS / BHS SERIES - ADVANCED JUMP - BHS / BHS SERIES
-- ADVANCED JUMP - BHS - ADVANCED JUMP - BHS
-- BHS STEP OUT - BHS SERIES
-- BHS STEP OUT - BWO - BHS SERIES
-- BWO - BHS - ADVANCED JUMP - BHS / BHS SERIES
+- BHS / BHS SERIES - BHS / BHS SERIES
 
 ## RUNNING TUMBLING
 
@@ -144,7 +143,7 @@
 - FWO - AERIAL
 - BOUNDER / FLYSPRING - AERIAL
 - RO - BHS - TUCK
-- RO - BHS STEP OUT - 1/2 TURN - RO - TO - TUCK
+- RO - BHS STEP OUT - ½ TURN - RO - TO - TUCK
 - FWO - RO - TO - TUCK
 - BOUNDER / FLYSPRING - RO - TO - TUCK
 - FHS - PF
@@ -154,3 +153,5 @@
 **Note:** Each skill separated by a bullet will be considered a "different skill" and will not receive credit more than once, even if multiple skills or variations are listed in that bullet.
 
 **VERSION 03.18.25**
+
+--- End of Level3Skills.md
