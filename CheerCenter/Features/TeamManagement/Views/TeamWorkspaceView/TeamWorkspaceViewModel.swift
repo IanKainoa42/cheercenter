@@ -60,6 +60,12 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
     init(team: Team, coreDataService: BaseCoreDataService? = nil) {
         self.team = team
         super.init(coreDataService: coreDataService)
+        // Initialize lazy views immediately to avoid issues in TabView
+        _ = athleteViewModel
+        _ = stuntGroupViewModel
+        _ = skillViewModel
+        _ = routineViewModel
+        _ = practiceTrackerViewModel
     }
     
     // MARK: - Public Methods
