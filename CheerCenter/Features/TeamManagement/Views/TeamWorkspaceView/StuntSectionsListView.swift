@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A view that displays routine sections as a matrix of skills and stunt groups.
 struct StuntSectionsListView: View {
-    let sections: [StuntsTabViewModel.SectionDisplayData]
+    let sections: [(name: String, skills: [Skill])]
     let stuntGroups: [StuntGroup]
     let onAddSection: () -> Void
     let onAddSkill: (String) -> Void
@@ -60,7 +60,7 @@ struct StuntSectionsListView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal)
 
-                    ForEach(sections, id: \.name) { section in
+                    ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
                         SectionMatrixView(
                             sectionName: section.name,
                             skills: section.skills,

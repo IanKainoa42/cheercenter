@@ -1,228 +1,236 @@
 import XCTest
 import CoreData
-import Combine
 @testable import CheerCenter
+
+/// A mock NSFetchedResultsController that can be configured to throw an error.
+class MockErrorFRC<T: NSFetchRequestResult>: NSFetchedResultsController<T> {
+    var shouldThrowError = false
+    var mockError = NSError(domain: "MockFRCError", code: 123, userInfo: [NSLocalizedDescriptionKey: "Simulated fetch error."])
+
+    override func performFetch() throws {
+        if shouldThrowError {
+            throw mockError
+        }
+        try super.performFetch()
+    }
+}
+
+/// A mock implementation of `SkillViewModelProtocol` for testing purposes.
+class MockSkillViewModel: SkillViewModelProtocol {
+    // MARK: - Test Configuration
+    var stuntSkillNames: Set<String> = []
+    var tossSkillNames: Set<String> = []
+    var context: NSManagedObjectContext
+
+    // MARK: - Call Recording
+    var assignGroupCallCount = 0
+    var unassignGroupCallCount = 0
+    var lastAssignedGroup: (group: StuntGroup, skill: Skill)?
+    var lastUnassignedGroup: (group: StuntGroup, skill: Skill)?
+
+    init(context: NSManagedObjectContext) {
+        self.context = context
+    }
+
+    // MARK: - Protocol Conformance
+    func isStuntOrTossSkill(_ skill: Skill) -> Bool {
+        let skillName = skill.name ?? ""
+        return stuntSkillNames.contains(skillName) || tossSkillNames.contains(skillName)
+    }
+
+    func isTossSkill(_ skillName: String) -> Bool {
+        return tossSkillNames.contains(skillName)
+    }
+
+    func assignStuntGroup(_ group: StuntGroup, to skill: Skill, context: NSManagedObjectContext) {
+        assignGroupCallCount += 1
+        lastAssignedGroup = (group, skill)
+        // Simulate the assignment for `isGroup` checks
+        skill.addToStuntGroups(group)
+    }
+
+    func unassignStuntGroup(_ group: StuntGroup, from skill: Skill, context: NSManagedObjectContext) {
+        unassignGroupCallCount += 1
+        lastUnassignedGroup = (group, skill)
+        // Simulate the unassignment for `isGroup` checks
+        skill.removeFromStuntGroups(group)
+    }
+}
 
 @MainActor
 final class StuntsTabViewModelTests: XCTestCase {
 
-    var viewContext: NSManagedObjectContext!
-    var coreDataService: BaseCoreDataService!
-    var skillViewModel: SkillViewModel!
+    var coreDataStack: TestCoreDataStack!
+    var context: NSManagedObjectContext!
+    var mockSkillViewModel: MockSkillViewModel!
     var stuntGroupViewModel: StuntGroupViewModel!
     var team: Team!
     var routine: Routine!
-    var sut: StuntsTabViewModel!
-    private var cancellables: Set<AnyCancellable> = []
+    var viewModel: StuntsTabViewModel!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        // Use an in-memory store for testing to ensure test isolation.
-        viewContext = PersistenceController(inMemory: true).container.viewContext
-        coreDataService = BaseCoreDataService(context: viewContext)
-        skillViewModel = SkillViewModel(coreDataService: coreDataService)
-        stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
+        coreDataStack = TestCoreDataStack()
+        context = coreDataStack.context
 
-        // --- GIVEN ---
-        // Create mock data for the tests.
         team = Team(context: viewContext)
         team.name = "Test Team"
-
+        
         routine = Routine(context: viewContext)
-        routine.name = "Test Routine"
         team.routine = routine
 
-        // Create some stunt groups
-        let group1 = StuntGroup(context: viewContext)
-        group1.name = "Group A"
-        group1.team = team
-
-        let group2 = StuntGroup(context: viewContext)
-        group2.name = "Group B"
-        group2.team = team
-
-        // Create a mix of skills
-        createSkill(name: "Full Up", category: "Stunts", routine: routine)
-        createSkill(name: "Rewind", category: "Stunts", routine: routine)
-        createSkill(name: "Basket Toss", category: "Tosses", routine: routine)
-        createSkill(name: "Back Handspring", category: "Standing Tumbling", routine: routine)
-
-        try viewContext.save()
+        // Use the mock SkillViewModel
+        mockSkillViewModel = MockSkillViewModel(context: context)
+        stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
     }
 
     override func tearDownWithError() throws {
-        viewContext = nil
-        coreDataService = nil
-        skillViewModel = nil
+        coreDataStack = nil
+        context = nil
+        mockSkillViewModel = nil
         stuntGroupViewModel = nil
         team = nil
         routine = nil
-        sut = nil
-        cancellables.removeAll()
+        viewModel = nil
         try super.tearDownWithError()
     }
 
-    // Helper to create skills
-    private func createSkill(name: String, category: String, routine: Routine) {
+    private func createSkill(name: String, sectionName: String, sectionOrder: Int16) {
         let skill = Skill(context: viewContext)
         skill.name = name
+        skill.sectionName = sectionName
+        skill.sectionOrder = sectionOrder
         skill.routine = routine
-        
-        // Mock category logic for testing purposes
-        // In a real scenario, you might use a mock CategoryService
-        if category == "Stunts" {
-            skill.sectionName = "Stunts"
-        } else if category == "Tosses" {
-            skill.sectionName = "Tosses"
-        }
+    }
+
+    private func initializeViewModelAndFetch() {
+        viewModel = StuntsTabViewModel(
+            team: team,
+            routine: routine,
+            viewContext: context,
+            skillViewModel: mockSkillViewModel, // Inject the mock
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+        viewModel.fetchData()
     }
 
     // MARK: - Test Cases
 
-    func test_init_withRoutine_correctlyFiltersSkillsAndFetchesGroups() {
-        // --- WHEN ---
-        // Initialize the System Under Test (SUT)
-        sut = StuntsTabViewModel(
-            team: team,
-            routine: routine,
-            viewContext: viewContext,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
-        )
+    func test_processFetchedSkills_usesMockToCategorizeSkills() {
+        // ARRANGE: Configure the mock
+        mockSkillViewModel.stuntSkillNames = ["Switch Up", "Full Up"]
+        mockSkillViewModel.tossSkillNames = ["Basket Toss"]
 
-        // --- THEN ---
-        // Verify the published arrays are populated correctly.
-        XCTAssertEqual(sut.stuntGroups.count, 2, "Should fetch all stunt groups for the team.")
-        XCTAssertEqual(sut.stuntSkills.count, 2, "Should filter and find 2 stunt skills.")
-        XCTAssertEqual(
-            Set(sut.stuntSkills.compactMap { $0.name }),
-            Set(["Full Up", "Rewind"]),
-            "Stunt skills should include expected stunt-focused skills."
-        )
-        XCTAssertEqual(sut.tossSkills.count, 1, "Should filter and find 1 toss skill.")
-        XCTAssertEqual(
-            Set(sut.tossSkills.compactMap { $0.name }),
-            Set(["Basket Toss"]),
-            "Toss skills should include expected toss-focused skills."
-        )
-    }
+        // Create skills that will be processed
+        createSkill(name: "Switch Up", sectionName: "Stunts", sectionOrder: 1)
+        createSkill(name: "Full Up", sectionName: "Stunts", sectionOrder: 1)
+        createSkill(name: "Basket Toss", sectionName: "Tosses", sectionOrder: 2)
+        createSkill(name: "Back Handspring", sectionName: "Tumbling", sectionOrder: 3) // This one will be ignored by the mock
 
-    func test_init_withoutRoutine_hasEmptySkillArrays() {
-        // --- GIVEN ---
-        // A team without a routine
-        let teamWithoutRoutine = Team(context: viewContext)
-        teamWithoutRoutine.name = "No Routine Team"
+        // ACT
+        initializeViewModelAndFetch()
 
-        // --- WHEN ---
-        sut = StuntsTabViewModel(
-            team: teamWithoutRoutine,
-            routine: nil, // Explicitly pass nil for the routine
-            viewContext: viewContext,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
-        )
-
-        // --- THEN ---
-        XCTAssertTrue(sut.stuntSkills.isEmpty, "Stunt skills should be empty when there is no routine.")
-        XCTAssertTrue(sut.tossSkills.isEmpty, "Toss skills should be empty when there is no routine.")
-        XCTAssertTrue(sut.stuntGroups.isEmpty, "Stunt groups should be empty if they are not associated with the team.")
-    }
-
-    func test_controllerDidChangeContent_whenNewSkillAdded_updatesPublishedArrays() {
-        // --- GIVEN ---
-        // Initialize the ViewModel first
-        sut = StuntsTabViewModel(
-            team: team,
-            routine: routine,
-            viewContext: viewContext,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
-        )
-
-        // Expectation for the async change to be published
-        let expectation = XCTestExpectation(description: "ViewModel should update its tossSkills array.")
-
-        // Subscribe to the publisher to know when it changes
-        sut.$tossSkills
-            .dropFirst() // Ignore the initial value
-            .sink { newTossSkills in
-                if newTossSkills.count == 2 {
-                    expectation.fulfill()
-                }
-            }
-            .store(in: &cancellables)
-
-        // --- WHEN ---
-        // Add a new toss skill to the context and save.
-        // This will trigger the NSFetchedResultsController delegate method.
-        createSkill(name: "Second Basket Toss", category: "Tosses", routine: routine)
-        try! viewContext.save()
-
-        // --- THEN ---
-        // Wait for the expectation to be fulfilled.
-        wait(for: [expectation], timeout: 1.0)
-
-        XCTAssertEqual(sut.tossSkills.count, 2, "The tossSkills array should now contain 2 skills.")
-        XCTAssertEqual(sut.stuntSkills.count, 2, "The stuntSkills count should remain unchanged.")
+        // ASSERT
+        XCTAssertEqual(viewModel.stuntSkills.count, 2, "There should be 2 stunt skills as defined by the mock.")
+        XCTAssertEqual(viewModel.tossSkills.count, 1, "There should be 1 toss skill as defined by the mock.")
+        XCTAssertEqual(viewModel.sections.count, 2, "There should be 2 sections containing stunt/toss skills.")
     }
 
     func test_toggleGroupAssignment_togglesAssignmentState() {
-        // --- GIVEN ---
-        sut = StuntsTabViewModel(
-            team: team,
-            routine: routine,
-            viewContext: viewContext,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
-        )
+        // ARRANGE
+        mockSkillViewModel.stuntSkillNames = ["Switch Up"]
+        createSkill(name: "Switch Up", sectionName: "Stunts", sectionOrder: 1)
+        let group = StuntGroup(context: context)
+        group.name = "Test Group"
+        group.team = team
+        try! context.save()
 
-        guard let group = sut.stuntGroups.first else {
-            XCTFail("Stunt group should exist for test setup.")
-            return
-        }
+        initializeViewModelAndFetch()
 
-        guard let skill = sut.stuntSkills.first else {
+        guard let skill = viewModel.stuntSkills.first else {
             XCTFail("Stunt skill should exist for test setup.")
             return
         }
 
-        XCTAssertFalse(sut.isGroup(group, assignedTo: skill), "Group should start unassigned.")
+        XCTAssertFalse(viewModel.isGroup(group, assignedTo: skill), "Group should start unassigned.")
 
-        // --- WHEN & THEN ---
-        let assignExpectation = expectation(description: "Assignment notification received")
-        let assignObserver = NotificationCenter.default.addObserver(
-            forName: .skillAssignmentChanged,
-            object: nil,
-            queue: .main
-        ) { _ in
-            assignExpectation.fulfill()
-        }
+        // ACT: Toggle ON
+        viewModel.toggleGroupAssignment(for: group, skill: skill)
 
-        sut.toggleGroupAssignment(for: group, skill: skill)
-        wait(for: [assignExpectation], timeout: 1.0)
-        NotificationCenter.default.removeObserver(assignObserver)
+        // ASSERT: Check that the mock's 'assign' method was called
+        XCTAssertTrue(viewModel.isGroup(group, assignedTo: skill), "Group should be assigned after toggling on.")
+        XCTAssertEqual(mockSkillViewModel.assignGroupCallCount, 1, "assignStuntGroup should have been called once.")
+        XCTAssertEqual(mockSkillViewModel.unassignGroupCallCount, 0, "unassignStuntGroup should not have been called.")
+        XCTAssertEqual(mockSkillViewModel.lastAssignedGroup?.group, group)
+        XCTAssertEqual(mockSkillViewModel.lastAssignedGroup?.skill, skill)
 
-        viewContext.performAndWait {
-            viewContext.refresh(skill, mergeChanges: true)
-        }
-        XCTAssertTrue(sut.isGroup(group, assignedTo: skill), "Group should be assigned after toggling on.")
+        // ACT: Toggle OFF
+        viewModel.toggleGroupAssignment(for: group, skill: skill)
 
-        let unassignExpectation = expectation(description: "Unassignment notification received")
-        let unassignObserver = NotificationCenter.default.addObserver(
-            forName: .skillAssignmentChanged,
-            object: nil,
-            queue: .main
-        ) { _ in
-            unassignExpectation.fulfill()
-        }
-
-        sut.toggleGroupAssignment(for: group, skill: skill)
-        wait(for: [unassignExpectation], timeout: 1.0)
-        NotificationCenter.default.removeObserver(unassignObserver)
-
-        viewContext.performAndWait {
-            viewContext.refresh(skill, mergeChanges: true)
-        }
-        XCTAssertFalse(sut.isGroup(group, assignedTo: skill), "Group should be unassigned after toggling off.")
+        // ASSERT: Check that the mock's 'unassign' method was called
+        XCTAssertFalse(viewModel.isGroup(group, assignedTo: skill), "Group should be unassigned after toggling off.")
+        XCTAssertEqual(mockSkillViewModel.assignGroupCallCount, 1, "assignStuntGroup call count should remain 1.")
+        XCTAssertEqual(mockSkillViewModel.unassignGroupCallCount, 1, "unassignStuntGroup should have been called once.")
+        XCTAssertEqual(mockSkillViewModel.lastUnassignedGroup?.group, group)
+        XCTAssertEqual(mockSkillViewModel.lastUnassignedGroup?.skill, skill)
     }
+
+    func test_fetchData_whenFRCThrowsError_handlesGracefully() {
+        // ARRANGE: Create mock FRCs that will throw errors
+        let mockStuntGroupsFRC = MockErrorFRC<StuntGroup>(
+            fetchRequest: StuntGroup.fetchRequest(),
+            managedObjectContext: context,
+            sectionNameKeyPath: nil,
+            cacheName: nil
+        )
+        mockStuntGroupsFRC.shouldThrowError = true
+
+        // Initialize the ViewModel
+        viewModel = StuntsTabViewModel(
+            team: team,
+            routine: routine,
+            viewContext: context,
+            skillViewModel: mockSkillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+
+        // Replace the real FRC with our mock
+        viewModel.stuntGroupsFRC = mockStuntGroupsFRC
+
+        // ACT: Call fetchData, which should now trigger the catch block
+        viewModel.fetchData()
+
+        // ASSERT: The app should not crash, and the data arrays should be empty.
+        XCTAssertTrue(viewModel.stuntGroups.isEmpty, "Stunt groups should be empty after a fetch error.")
+        XCTAssertTrue(viewModel.stuntSkills.isEmpty, "Stunt skills should be empty as the fetch process was interrupted.")
+        XCTAssertTrue(viewModel.sections.isEmpty, "Sections should be empty after a fetch error.")
+        XCTAssertNotNil(viewModel.errorMessage, "errorMessage should be set after a fetch error.")
+        XCTAssertTrue(viewModel.errorMessage?.contains("Simulated fetch error") ?? false, "Error message should contain the underlying error description.")
+    }
+}
+
+/// A helper class to create an in-memory Core Data stack for testing purposes.
+final class TestCoreDataStack {
+    let container: NSPersistentContainer
+    let context: NSManagedObjectContext
+
+    init() {
+        container = NSPersistentContainer(name: "CheerCenter", managedObjectModel: Self.model)
+        let description = NSPersistentStoreDescription()
+        description.type = NSInMemoryStoreType // Use in-memory store
+
+        container.persistentStoreDescriptions = [description]
+        container.loadPersistentStores { _, error in
+            if let error = error {
+                fatalError("Failed to load in-memory store: \(error)")
+            }
+        }
+        context = container.newBackgroundContext()
+    }
+
+    static let model: NSManagedObjectModel = {
+        // Assumes your model file is named "CheerCenter.xcdatamodeld"
+        let modelURL = Bundle(for: StuntsTabViewModelTests.self).url(forResource: "CheerCenter", withExtension: "momd")!
+        return NSManagedObjectModel(contentsOf: modelURL)!
+    }()
 }

@@ -14,7 +14,7 @@ extension Notification.Name {
 }
 
 @MainActor
-final class SkillViewModel: BaseViewModelImpl {
+final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     // MARK: - Initialization
     
     override init(coreDataService: BaseCoreDataService? = nil) {
@@ -22,6 +22,10 @@ final class SkillViewModel: BaseViewModelImpl {
     }
     
     // MARK: - Computed Properties
+    
+    var context: NSManagedObjectContext {
+        coreDataService.context
+    }
     
     private var viewContext: NSManagedObjectContext {
         coreDataService.context
@@ -358,6 +362,16 @@ final class SkillViewModel: BaseViewModelImpl {
     func isStuntGroupAssigned(_ stuntGroup: NSManagedObject, to skill: NSManagedObject) -> Bool {
         guard let stuntGroups = skill.value(forKey: "stuntGroups") as? NSSet else { return false }
         return stuntGroups.contains(stuntGroup)
+    }
+    
+    // MARK: - Stunt Group Assignment Convenience Methods (Typed)
+    
+    func assignStuntGroup(_ group: StuntGroup, to skill: Skill, context: NSManagedObjectContext) {
+        assignStuntGroup(group as NSManagedObject, to: skill as NSManagedObject, context: context)
+    }
+    
+    func unassignStuntGroup(_ group: StuntGroup, from skill: Skill, context: NSManagedObjectContext) {
+        unassignStuntGroup(group as NSManagedObject, from: skill as NSManagedObject, context: context)
     }
 
     // MARK: - Official Skills

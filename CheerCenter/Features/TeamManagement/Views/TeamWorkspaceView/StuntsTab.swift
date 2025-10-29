@@ -77,51 +77,47 @@ struct StuntsTab: View {
                 // Toolbar items are defined in the extension below
                 toolbarContent
             }
-            .sheet(isPresented: $viewModel.showingAddStuntGroup) {
-                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
-                    .environmentObject(stuntGroupViewModel)
-            }
-            .sheet(isPresented: $viewModel.showingAddStuntSkill) {
-                Group {
-                    if let routine {
+            .sheet(item: $viewModel.activeSheet) { sheetType in
+                switch sheetType {
+                case .addStuntGroup:
+                    AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
+                        .environmentObject(stuntGroupViewModel)
+                case .addStuntSkill:
+                    if let routine = viewModel.routine {
                         AddSkillView(
                             routine: routine,
                             sectionName: "Stunts",
-                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1) // This could also move to VM
-                        )
-                        .environmentObject(skillViewModel)
-                    } else {
-                        EmptyView()
+                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                        ).environmentObject(skillViewModel)
                     }
-                }
-            }
-            .sheet(isPresented: $viewModel.showingAddSection) {
-                CreateSectionView(
-                    routine: routine,
-                    onComplete: { sectionName in
-                        viewModel.showingAddSection = false
-                        viewModel.showingAddSkillForSection = sectionName
-                    }
-                )
-            }
-            .sheet(isPresented: Binding(
-                get: { viewModel.showingAddSkillForSection != nil },
-                set: { if !$0 { viewModel.showingAddSkillForSection = nil } }
-            )) {
-                Group {
-                    if let routine, let sectionName = viewModel.showingAddSkillForSection {
+                case .addSection:
+                    CreateSectionView(
+                        routine: viewModel.routine,
+                        onComplete: { sectionName in
+                            viewModel.activeSheet = .addSkillForSection(sectionName)
+                        }
+                    )
+                case .addSkillForSection(let sectionName):
+                    if let routine = viewModel.routine {
                         AddSkillView(
                             routine: routine,
                             sectionName: sectionName,
                             sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
-                        )
-                        .environmentObject(skillViewModel)
-                    } else {
-                        EmptyView()
+                        ).environmentObject(skillViewModel)
                     }
+                default:
+                    // Fallback for any unhandled cases
+                    EmptyView()
                 }
             }
             .fixNavigationBarConstraints()
+            .alert("Error Loading Data", isPresented: .constant(viewModel.errorMessage != nil)) {
+                Button("OK") {
+                    viewModel.errorMessage = nil // Clear the error
+                }
+            } message: {
+                Text(viewModel.errorMessage ?? "An unknown error occurred. Please try again.")
+            }
         }
     }
     
@@ -131,14 +127,14 @@ struct StuntsTab: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu {
-                Button(action: { viewModel.showingAddStuntGroup = true }) {
+                Button(action: { viewModel.activeSheet = .addStuntGroup }) {
                     Label("Add Stunt Group", systemImage: "person.3.fill")
                 }
                 .accessibilityLabel("Add Stunt Group")
                 .accessibilityHint("Create a new stunt group for this team")
                 
                 if routine != nil {
-                    Button(action: { viewModel.showingAddStuntSkill = true }) {
+                    Button(action: { viewModel.activeSheet = .addStuntSkill }) {
                         Label("Add Stunt Skill", systemImage: "star.fill")
                     }
                     .accessibilityLabel("Add Stunt Skill")
@@ -196,21 +192,21 @@ struct StuntsTab: View {
             stuntGroups: viewModel.stuntGroups,
             routine: routine,
             team: team,
-            onAddGroup: { viewModel.showingAddStuntGroup = true }
+            onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
     }
     
     private var stuntSkillsView: some View {
         StuntSkillsListView(
             skills: viewModel.stuntSkills,
-            onAddSkill: { viewModel.showingAddStuntSkill = true }
+            onAddSkill: { viewModel.activeSheet = .addStuntSkill }
         )
     }
     
     private var tossSkillsView: some View {
         TossSkillsListView(
             skills: viewModel.tossSkills,
-            onAddSkill: { viewModel.showingAddStuntSkill = true }
+            onAddSkill: { viewModel.activeSheet = .addStuntSkill }
         )
     }
 
@@ -218,11 +214,11 @@ struct StuntsTab: View {
         StuntSectionsListView(
             sections: viewModel.sections,
             stuntGroups: viewModel.stuntGroups,
-            onAddSection: { viewModel.showingAddSection = true },
+            onAddSection: { viewModel.activeSheet = .addSection },
             onAddSkill: { sectionName in
-                viewModel.showingAddSkillForSection = sectionName
+                viewModel.activeSheet = .addSkillForSection(sectionName)
             },
-            onAddGroup: { viewModel.showingAddStuntGroup = true }
+            onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
     }
     

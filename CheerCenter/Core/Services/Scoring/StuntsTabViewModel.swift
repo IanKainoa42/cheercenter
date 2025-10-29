@@ -1,38 +1,57 @@
 import CoreData
 import Combine
 import SwiftUI
+import Foundation
+
+/// Enum to represent the active sheet, ensuring only one can be shown at a time.
+enum StuntsTabSheet: Identifiable {
+    case addStuntGroup
+    case addStuntSkill
+    case addSection
+    case addSkillForSection(String)
+
+    var id: String {
+        switch self {
+        case .addStuntGroup: return "addStuntGroup"
+        case .addStuntSkill: return "addStuntSkill"
+        case .addSection: return "addSection"
+        case .addSkillForSection(let name): return "addSkillForSection-\(name)"
+        }
+    }
+}
+
 @MainActor
 class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedResultsControllerDelegate {
     // MARK: - Published Properties for View
     @Published var stuntGroups: [StuntGroup] = []
     @Published var stuntSkills: [Skill] = []
     @Published var tossSkills: [Skill] = []
-    @Published var sections: [(name: String, skills: [Skill])] = []
+    @Published var sections: [StuntsTabViewModel.SectionDisplayData] = []
     
     @Published var selectedView: StuntViewMode = .groups
-    @Published var showingAddStuntGroup = false
-    @Published var showingAddStuntSkill = false
-    @Published var showingAddSection = false
-    @Published var showingAddSkillForSection: String? = nil
+    @Published var activeSheet: StuntsTabSheet?
+    @Published var errorMessage: String?
 
     // MARK: - Dependencies
     private let team: Team
-    private let viewContext: NSManagedObjectContext
+    let routine: Routine?
+    let viewContext: NSManagedObjectContext
     let skillViewModel: SkillViewModel
     let stuntGroupViewModel: StuntGroupViewModel
 
     // MARK: - NSFetchedResultsControllers
-    private var stuntGroupsFRC: NSFetchedResultsController<StuntGroup>
-    private var routineSkillsFRC: NSFetchedResultsController<Skill>
+    var stuntGroupsFRC: NSFetchedResultsController<StuntGroup>
+    var routineSkillsFRC: NSFetchedResultsController<Skill>
 
     init(
         team: Team,
         routine: Routine?,
         viewContext: NSManagedObjectContext,
-        skillViewModel: SkillViewModel, // These are passed in for dependency injection
+        skillViewModel: SkillViewModel,
         stuntGroupViewModel: StuntGroupViewModel // and testability.
     ) {
         self.team = team
+        self.routine = routine
         self.viewContext = viewContext
         self.skillViewModel = skillViewModel
         self.stuntGroupViewModel = stuntGroupViewModel
@@ -83,8 +102,13 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
 
             try routineSkillsFRC.performFetch()
             processFetchedSkills()
+            
+            // Clear any previous errors on a successful fetch
+            self.errorMessage = nil
         } catch {
-            print("Failed to fetch data for StuntsTabViewModel: \(error)")
+            let fetchError = error as NSError
+            print("Failed to fetch data for StuntsTabViewModel: \(fetchError), \(fetchError.userInfo)")
+            self.errorMessage = "Failed to load stunts data. Please try again. (\(fetchError.localizedDescription))"
         }
     }
 
@@ -99,42 +123,30 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
 
     private func processFetchedSkills() {
         guard let allSkills = routineSkillsFRC.fetchedObjects else { return }
-        
-        var newStuntSkills: [Skill] = []
-        var newTossSkills: [Skill] = []
-        var sectionsDict: [String: [Skill]] = [:]
-        
-        // Use the more robust classification from SkillViewModel
-        for skill in allSkills {
-            if skillViewModel.isStuntOrTossSkill(skill) {
-                let sectionName = skill.sectionName ?? "Unassigned"
-                sectionsDict[sectionName, default: []].append(skill)
-                if skillViewModel.isTossSkill(skill.name ?? "") {
-                    newTossSkills.append(skill)
-                } else {
-                    newStuntSkills.append(skill)
-                }
-            }
-        }
-        
-        self.stuntSkills = newStuntSkills
-        self.tossSkills = newTossSkills
-        
+
+        // Filter for stunt or toss skills first
+        let stuntAndTossSkills = allSkills.filter { skillViewModel.isStuntOrTossSkill($0) }
+
+        // Efficiently categorize skills
+        self.stuntSkills = stuntAndTossSkills.filter { !skillViewModel.isTossSkill($0.name ?? "") }
+        self.tossSkills = stuntAndTossSkills.filter { skillViewModel.isTossSkill($0.name ?? "") }
+
+        // Group skills by section name
+        let sectionsDict = Dictionary(grouping: stuntAndTossSkills) { $0.sectionName ?? "Unassigned" }
+
         // Convert sections dict to array and sort by section order
-        self.sections = sectionsDict.map { (name: $0.key, skills: $0.value) }
-        .sorted { section1, section2 in
-            // Sort by the sectionOrder of the first skill in each section
-            let order1 = section1.skills.first?.sectionOrder ?? Int16.max
-            let order2 = section2.skills.first?.sectionOrder ?? Int16.max
-            return order1 < order2
-        }
+        self.sections = sectionsDict
+            .map { name, skills in
+                SectionDisplayData(name: name, skills: skills)
+            }
+            .sorted { $0.order < $1.order }
     }
 
     func isGroup(_ group: StuntGroup, assignedTo skill: Skill) -> Bool {
         guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
         return stuntGroups.contains { $0.objectID == group.objectID }
     }
-
+    
     func toggleGroupAssignment(for group: StuntGroup, skill: Skill) {
         if isGroup(group, assignedTo: skill) {
             skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
@@ -143,81 +155,18 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         }
     }
 }
-                newTossSkills.append(skill)
-                let sectionName = skill.sectionName ?? "Unassigned"
-                sectionsDict[sectionName, default: []].append(skill)
-            case .stunt:
-                newStuntSkills.append(skill)
-                let sectionName = skill.sectionName ?? "Unassigned"
-                sectionsDict[sectionName, default: []].append(skill)
-            case .other:
-                continue
-            }
-        }
-        
-        self.stuntSkills = newStuntSkills
-        self.tossSkills = newTossSkills
-        
-        // Convert sections dict to array and sort by section order
-        // Only include sections that have at least one stunt or toss skill
-        self.sections = sectionsDict.compactMap { name, skills in
-            // Only include sections with stunt or toss skills
-            let hasRelevantSkills = skills.contains { skill in
-                let type = classify(skill: skill)
-                return type == .stunt || type == .toss
-            }
-            return hasRelevantSkills ? (name, skills) : nil
-        }
-        .sorted { section1, section2 in
-            let order1 = section1.skills.first?.sectionOrder ?? 0
-            let order2 = section2.skills.first?.sectionOrder ?? 0
-            return order1 < order2
-        }
-    }
 
-    private func classify(skill: Skill) -> SectionSkillType {
-        let rawName = skill.name ?? ""
-        let skillName = rawName.lowercased()
-        let sectionName = (skill.sectionName ?? "").lowercased()
+extension StuntsTabViewModel {
+    /// A data structure for displaying section information in the view.
+    struct SectionDisplayData: Identifiable {
+        let name: String
+        let skills: [Skill]
 
-        let isKnownToss = skillViewModel.isTossSkill(rawName) || skillViewModel.isTossSkillByCategory(skill)
-        let tossHeuristics = sectionName.contains("toss")
-            || skillName.contains("toss")
-            || skillName.contains("basket")
-            || skillName.contains("ball up")
+        var id: String { name }
 
-        if isKnownToss || tossHeuristics {
-            return .toss
-        }
-
-        let isKnownStunt = skillViewModel.isStuntSkill(rawName)
-            || skillViewModel.isStuntSkillByCategory(skill)
-            || skillViewModel.isStuntOrTossSkill(skill)
-        let stuntHeuristics = sectionName.contains("stunt")
-            || sectionName.contains("pyramid")
-            || skillName.contains("stunt")
-            || skillName.contains("pyramid")
-            || skillName.contains("liberty")
-            || skillName.contains("cupie")
-            || skillName.contains("rewind")
-
-        if isKnownStunt || stuntHeuristics {
-            return .stunt
-        }
-
-        return .other
-    }
-
-    func isGroup(_ group: StuntGroup, assignedTo skill: Skill) -> Bool {
-        guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
-        return stuntGroups.contains { $0.objectID == group.objectID }
-    }
-
-    func toggleGroupAssignment(for group: StuntGroup, skill: Skill) {
-        if isGroup(group, assignedTo: skill) {
-            skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
-        } else {
-            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+        /// The sort order of the section, determined by the first skill's `sectionOrder`.
+        var order: Int16 {
+            skills.first?.sectionOrder ?? Int16.max
         }
     }
 }
