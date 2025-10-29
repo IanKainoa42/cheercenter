@@ -60,7 +60,7 @@ struct StuntsTab: View {
             } else {
                 switch viewModel.selectedView {
                 case .sections:
-                    stuntSectionsView
+                    stuntSequencesView
                 case .groups:
                     stuntGroupsView
                 case .stuntSkills:
@@ -161,9 +161,9 @@ struct StuntsTab: View {
         )
     }
 
-    private var stuntSectionsView: some View {
-        StuntSectionsListView(
-            sections: viewModel.sections,
+    private var stuntSequencesView: some View {
+        StuntSequencesListView(
+            sequences: viewModel.sections,
             stuntGroups: viewModel.stuntGroups,
             onAddSection: { viewModel.activeSheet = .addSection },
             onAddSkill: { sectionName in

@@ -28,7 +28,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
     @Published var tossSkills: [Skill] = []
     @Published var sections: [(name: String, skills: [Skill])] = []
     
-    @Published var selectedView: StuntViewMode = .groups
+    @Published var selectedView: StuntViewMode = .sections
     @Published var activeSheet: StuntsTabSheet?
     @Published var errorMessage: String?
 
@@ -102,7 +102,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
 
             try routineSkillsFRC.performFetch()
             processFetchedSkills()
-            
+
             // Clear any previous errors on a successful fetch
             self.errorMessage = nil
         } catch {
@@ -136,7 +136,10 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
 
         // Convert sections dict to array of tuples and sort by section order
         self.sections = sectionsDict
-            .map { (name: $0.key, skills: $0.value) }
+            .map { (name: $0.key, skills: $0.value.sorted(by: {
+                // Sort skills within each section by their sectionOrder
+                $0.sectionOrder < $1.sectionOrder
+            })) }
             .sorted { section1, section2 in
                 let order1 = section1.skills.first?.sectionOrder ?? Int16.max
                 let order2 = section2.skills.first?.sectionOrder ?? Int16.max

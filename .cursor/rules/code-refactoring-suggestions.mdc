@@ -1,0 +1,11 @@
+If a file or code block shows signs of extreme complexity, conflicting patterns, or numerous errors, suggest a refactoring or a complete rewrite. Indicators for this include:
+- High cyclomatic complexity.
+- A mix of multiple distinct coding styles (e.g., different naming conventions, formatting, or architectural patterns).
+- Presence of extensive commented-out code blocks.
+- Numerous linting warnings or errors that suggest structural problems.
+- "Code smells" like very long methods, large classes, deep nesting of conditionals, or excessive use of global state.
+
+When these conditions are met, instead of making incremental fixes, propose a plan to refactor the problematic section or rewrite the file from a clean slate, explaining why it would be more efficient and lead to a more maintainable result. Consult with me before proceeding with a large-scale rewrite.
+---
+alwaysApply: true
+---
