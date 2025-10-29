@@ -11,6 +11,7 @@ struct StuntGroupCard: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
     @State private var showingEditSheet = false
+    @State private var showingDeleteConfirmation = false
     
     private var assignedSkills: [Skill] {
         guard let skills = stuntGroup.skills as? Set<Skill> else { return [] }
@@ -41,6 +42,15 @@ struct StuntGroupCard: View {
                 .accessibilityHint("Edit this stunt group's members and assignments")
                 
                 Spacer()
+                
+                Button(role: .destructive) {
+                    showingDeleteConfirmation = true
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                        .font(.caption)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
         .padding()
@@ -52,6 +62,27 @@ struct StuntGroupCard: View {
         .sheet(isPresented: $showingEditSheet) {
             EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
                 .environmentObject(stuntGroupViewModel)
+        }
+        .confirmationDialog(
+            "Delete Stunt Group",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                deleteGroup()
+            }
+        } message: {
+            Text("Are you sure you want to delete '\(stuntGroup.name ?? "this group")'? This action cannot be undone.")
+        }
+    }
+    
+    private func deleteGroup() {
+        Task {
+            do {
+                try await stuntGroupViewModel.deleteStuntGroup(stuntGroup)
+            } catch {
+                print("Error deleting stunt group: \(error.localizedDescription)")
+            }
         }
     }
 }

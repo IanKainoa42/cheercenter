@@ -92,10 +92,11 @@ struct TeamWorkspaceView: View {
     private var routineTab: some View {
         RoutineTab(
             team: team,
-            onSwitchTeam: handleSwitchTeam
+            routine: team.routine,
+            onSwitchTeam: handleSwitchTeam,
+            skillViewModel: viewModel.skillViewModel,
+            routineViewModel: viewModel.routineViewModel
         )
-        .environmentObject(viewModel.skillViewModel)
-        .environmentObject(viewModel.routineViewModel)
         .tabItem {
             Label("Routine", systemImage: "list.bullet.rectangle")
                 .accessibilityLabel("Team Routine")

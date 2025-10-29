@@ -144,6 +144,7 @@ struct StuntsTab: View {
             team: team,
             onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
+        .environmentObject(stuntGroupViewModel)
     }
     
     private var stuntSkillsView: some View {
