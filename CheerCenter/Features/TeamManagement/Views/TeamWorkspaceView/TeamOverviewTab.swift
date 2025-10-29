@@ -27,8 +27,6 @@ struct TeamOverviewTab: View {
             }
             .padding()
         }
-        .navigationTitle("Overview")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             loadSkillCounts()
         }

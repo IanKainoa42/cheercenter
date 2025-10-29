@@ -49,9 +49,8 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
     
     init(team: Team, coreDataService: BaseCoreDataService? = nil) {
         self.team = team
-        super.init(coreDataService: coreDataService)
         
-        // Initialize view models in proper order
+        // Initialize view models in proper order before super.init
         self.athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
         self.stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
         self.skillViewModel = SkillViewModel(coreDataService: coreDataService)
@@ -61,6 +60,8 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
         let vm = PracticeTrackerViewModel(coreDataService: coreDataService)
         vm.setTeam(team)
         self.practiceTrackerViewModel = vm
+        
+        super.init(coreDataService: coreDataService)
     }
     
     // MARK: - Public Methods

@@ -17,66 +17,11 @@ struct TeamWorkspaceView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $viewModel.selectedTab) {
-                TeamOverviewTab(
-                    team: team,
-                    athleteCount: team.athletes?.count ?? 0,
-                    sessionCount: team.practiceSessions?.count ?? 0,
-                    onSwitchTeam: handleSwitchTeam
-                )
-                .tabItem {
-                    Label("Overview", systemImage: "house.fill")
-                        .accessibilityLabel("Team Overview")
-                        .accessibilityHint("View team details and summary")
-                }
-                .tag(TeamTab.overview)
-
-                TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam, athleteViewModel: viewModel.athleteViewModel)
-                .tabItem {
-                    Label("Athletes", systemImage: "person.3")
-                        .accessibilityLabel("Team Athletes")
-                        .accessibilityHint("View and manage team athletes")
-                }
-                .tag(TeamTab.athletes)
-
-                StuntsTab(
-                    team: team,
-                    routine: team.routine,
-                    onSwitchTeam: handleSwitchTeam,
-                    viewContext: team.managedObjectContext!,
-                    skillViewModel: viewModel.skillViewModel,
-                    stuntGroupViewModel: viewModel.stuntGroupViewModel
-                )
-                .tabItem {
-                    Label("Stunts", systemImage: "person.3.fill")
-                        .accessibilityLabel("Stunts & Groups")
-                        .accessibilityHint("Manage stunt groups and stunt skills")
-                }
-                .tag(TeamTab.stunts)
-
-                RoutineTab(
-                    team: team,
-                    routine: team.routine,
-                    onSwitchTeam: handleSwitchTeam,
-                    skillViewModel: viewModel.skillViewModel,
-                    routineViewModel: viewModel.routineViewModel
-                )
-                .tabItem {
-                    Label("Routine", systemImage: "list.bullet.rectangle")
-                        .accessibilityLabel("Team Routine")
-                        .accessibilityHint("View and edit team routine")
-                }
-                .tag(TeamTab.routine)
-
-                PracticeTrackerView()
-                    .environmentObject(viewModel.practiceTrackerViewModel)
-                    .environmentObject(viewModel.skillViewModel)
-                    .environmentObject(viewModel.stuntGroupViewModel)
-                    .tabItem {
-                        Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
-                            .accessibilityLabel("Practice Sessions")
-                            .accessibilityHint("View and track practice sessions")
-                    }
-                    .tag(TeamTab.practice)
+                overviewTab
+                athletesTab
+                stuntsTab
+                routineTab
+                practiceTab
             }
             .overlay {
                 if let message = viewModel.loadingMessage {
@@ -86,43 +31,45 @@ struct TeamWorkspaceView: View {
             .navigationTitle(team.name ?? "Team")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // Toolbar items are defined in the extension below
                 dynamicToolbar
             }
             .onAppear {
                 viewModel.onViewAppear()
             }
             .sheet(item: $viewModel.activeSheet) { sheet in
-                switch sheet {
-                case .addAthlete:
-                    AddAthleteView.addAthlete(team: team) {
-                        viewModel.athleteViewModel.prepareForAddAthlete()
-                        NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
-                    }
-                    .environmentObject(viewModel.athleteViewModel)
-                case .addStuntGroup:
-                    AddStuntGroupView(team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel)
-                        .environmentObject(viewModel.stuntGroupViewModel)
-                case .addStuntSkill:
-                    if let routine = viewModel.team.routine {
-                        AddSkillView(
-                            routine: routine,
-                            sectionName: "Stunts",
-                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
-                        )
-                        .environmentObject(viewModel.skillViewModel)
-                    } else {
-                        EmptyView() // Should not happen as button is disabled
-                    }
-                }
+                sheetContent(for: sheet)
             }
-            .fixNavigationBarConstraints() // Fix for Auto Layout constraint violations in the toolbar
+            .fixNavigationBarConstraints()
         }
     }
-}
-
-/// A helper to fix a typo in the StuntsTab initialization within TeamWorkspaceView.
-fileprivate extension TeamWorkspaceView {
+    
+    @ViewBuilder
+    private var overviewTab: some View {
+        TeamOverviewTab(
+            team: team,
+            athleteCount: team.athletes?.count ?? 0,
+            sessionCount: team.practiceSessions?.count ?? 0,
+            onSwitchTeam: handleSwitchTeam
+        )
+        .tabItem {
+            Label("Overview", systemImage: "house.fill")
+                .accessibilityLabel("Team Overview")
+                .accessibilityHint("View team details and summary")
+        }
+        .tag(TeamTab.overview)
+    }
+    
+    @ViewBuilder
+    private var athletesTab: some View {
+        TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam, athleteViewModel: viewModel.athleteViewModel)
+            .tabItem {
+                Label("Athletes", systemImage: "person.3")
+                    .accessibilityLabel("Team Athletes")
+                    .accessibilityHint("View and manage team athletes")
+            }
+            .tag(TeamTab.athletes)
+    }
+    
     @ViewBuilder
     private var stuntsTab: some View {
         StuntsTab(
@@ -133,8 +80,71 @@ fileprivate extension TeamWorkspaceView {
             skillViewModel: viewModel.skillViewModel,
             stuntGroupViewModel: viewModel.stuntGroupViewModel
         )
+        .tabItem {
+            Label("Stunts", systemImage: "person.3.fill")
+                .accessibilityLabel("Stunts & Groups")
+                .accessibilityHint("Manage stunt groups and stunt skills")
+        }
+        .tag(TeamTab.stunts)
+    }
+    
+    @ViewBuilder
+    private var routineTab: some View {
+        RoutineTab(
+            team: team,
+            onSwitchTeam: handleSwitchTeam
+        )
+        .environmentObject(viewModel.skillViewModel)
+        .environmentObject(viewModel.routineViewModel)
+        .tabItem {
+            Label("Routine", systemImage: "list.bullet.rectangle")
+                .accessibilityLabel("Team Routine")
+                .accessibilityHint("View and edit team routine")
+        }
+        .tag(TeamTab.routine)
+    }
+    
+    @ViewBuilder
+    private var practiceTab: some View {
+        PracticeTrackerView()
+            .environmentObject(viewModel.practiceTrackerViewModel)
+            .environmentObject(viewModel.skillViewModel)
+            .environmentObject(viewModel.stuntGroupViewModel)
+            .tabItem {
+                Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
+                    .accessibilityLabel("Practice Sessions")
+                    .accessibilityHint("View and track practice sessions")
+            }
+            .tag(TeamTab.practice)
+    }
+    
+    @ViewBuilder
+    private func sheetContent(for sheet: ActiveSheet) -> some View {
+        switch sheet {
+        case .addAthlete:
+            AddAthleteView.addAthlete(team: team) {
+                viewModel.athleteViewModel.prepareForAddAthlete()
+                NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+            }
+            .environmentObject(viewModel.athleteViewModel)
+        case .addStuntGroup:
+            AddStuntGroupView(team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel)
+                .environmentObject(viewModel.stuntGroupViewModel)
+        case .addStuntSkill:
+            if let routine = viewModel.team.routine {
+                AddSkillView(
+                    routine: routine,
+                    sectionName: "Stunts",
+                    sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                )
+                .environmentObject(viewModel.skillViewModel)
+            } else {
+                EmptyView() // Should not happen as button is disabled
+            }
+        }
     }
 }
+
 // MARK: - Dynamic Toolbar
 extension TeamWorkspaceView {
     @ToolbarContentBuilder

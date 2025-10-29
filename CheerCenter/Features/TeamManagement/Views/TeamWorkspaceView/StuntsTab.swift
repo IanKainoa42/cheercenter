@@ -39,120 +39,73 @@ struct StuntsTab: View {
     }
     
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // View mode picker
-                Picker("View", selection: $viewModel.selectedView) {
-                    Text("Sections").tag(StuntViewMode.sections)
-                    Text("Groups").tag(StuntViewMode.groups)
-                    Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
-                    Text("Toss Skills").tag(StuntViewMode.tossSkills)
-                }
-                .pickerStyle(.segmented)
-                .padding()
-                .accessibilityLabel("Stunt view mode selector")
-                .accessibilityHint("Choose between viewing stunt groups, stunt skills, or toss skills")
-                
-                Divider()
-                
-                // Content based on selected view
-                if routine == nil {
-                    noRoutineView
-                } else {
-                    switch viewModel.selectedView {
-                    case .sections:
-                        stuntSectionsView
-                    case .groups:
-                        stuntGroupsView
-                    case .stuntSkills:
-                        stuntSkillsView
-                    case .tossSkills:
-                        tossSkillsView
-                    }
-                }
+        VStack(spacing: 0) {
+            // View mode picker
+            Picker("View", selection: $viewModel.selectedView) {
+                Text("Sections").tag(StuntViewMode.sections)
+                Text("Groups").tag(StuntViewMode.groups)
+                Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
+                Text("Toss Skills").tag(StuntViewMode.tossSkills)
             }
-            .navigationTitle("Stunts & Groups")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                // Toolbar items are defined in the extension below
-                toolbarContent
-            }
-            .sheet(item: $viewModel.activeSheet) { sheetType in
-                switch sheetType {
-                case .addStuntGroup:
-                    AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
-                        .environmentObject(stuntGroupViewModel)
-                case .addStuntSkill:
-                    if let routine = viewModel.routine {
-                        AddSkillView(
-                            routine: routine,
-                            sectionName: "Stunts",
-                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
-                        ).environmentObject(skillViewModel)
-                    }
-                case .addSection:
-                    CreateSectionView(
-                        routine: viewModel.routine,
-                        onComplete: { sectionName in
-                            viewModel.activeSheet = .addSkillForSection(sectionName)
-                        }
-                    )
-                case .addSkillForSection(let sectionName):
-                    if let routine = viewModel.routine {
-                        AddSkillView(
-                            routine: routine,
-                            sectionName: sectionName,
-                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
-                        ).environmentObject(skillViewModel)
-                    }
+            .pickerStyle(.segmented)
+            .padding()
+            .accessibilityLabel("Stunt view mode selector")
+            .accessibilityHint("Choose between viewing stunt groups, stunt skills, or toss skills")
+            
+            Divider()
+            
+            // Content based on selected view
+            if routine == nil {
+                noRoutineView
+            } else {
+                switch viewModel.selectedView {
+                case .sections:
+                    stuntSectionsView
+                case .groups:
+                    stuntGroupsView
+                case .stuntSkills:
+                    stuntSkillsView
+                case .tossSkills:
+                    tossSkillsView
                 }
-            }
-            .fixNavigationBarConstraints()
-            .alert("Error Loading Data", isPresented: .constant(viewModel.errorMessage != nil)) {
-                Button("OK") {
-                    viewModel.errorMessage = nil // Clear the error
-                }
-            } message: {
-                Text(viewModel.errorMessage ?? "An unknown error occurred. Please try again.")
             }
         }
-    }
-    
-    // MARK: - Toolbar
-    
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Menu {
-                Button(action: { viewModel.activeSheet = .addStuntGroup }) {
-                    Label("Add Stunt Group", systemImage: "person.3.fill")
+        .sheet(item: $viewModel.activeSheet) { sheetType in
+            switch sheetType {
+            case .addStuntGroup:
+                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
+                    .environmentObject(stuntGroupViewModel)
+            case .addStuntSkill:
+                if let routine = viewModel.routine {
+                    AddSkillView(
+                        routine: routine,
+                        sectionName: "Stunts",
+                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                    ).environmentObject(skillViewModel)
                 }
-                .accessibilityLabel("Add Stunt Group")
-                .accessibilityHint("Create a new stunt group for this team")
-                
-                if routine != nil {
-                    Button(action: { viewModel.activeSheet = .addStuntSkill }) {
-                        Label("Add Stunt Skill", systemImage: "star.fill")
+            case .addSection:
+                CreateSectionView(
+                    routine: viewModel.routine,
+                    onComplete: { sectionName in
+                        viewModel.activeSheet = .addSkillForSection(sectionName)
                     }
-                    .accessibilityLabel("Add Stunt Skill")
-                    .accessibilityHint("Add a new stunt or toss skill to the routine")
-                    
-                    Divider()
-                    
-                    Button(action: {
-                        Task {
-                            await assignAllStuntGroups()
-                        }
-                    }) {
-                        Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
-                    }
-                    .accessibilityLabel("Auto-Assign All Groups")
-                    .accessibilityHint("Automatically assign stunt groups to all skills in the routine")
+                )
+            case .addSkillForSection(let sectionName):
+                if let routine = viewModel.routine {
+                    AddSkillView(
+                        routine: routine,
+                        sectionName: sectionName,
+                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                    ).environmentObject(skillViewModel)
                 }
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.title3)
             }
+        }
+        .alert("Error Loading Data", isPresented: .constant(viewModel.errorMessage != nil)) {
+            Button("OK") {
+                viewModel.errorMessage = nil // Clear the error
+            }
+        } message: {
+            Text(viewModel.errorMessage ?? "An unknown error occurred. Please try again.")
         }
     }
     
