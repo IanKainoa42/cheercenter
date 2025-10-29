@@ -28,23 +28,13 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
     
     // MARK: - ViewModels
     let team: Team
-    lazy var athleteViewModel: AthleteViewModel = {
-        AthleteViewModel(coreDataService: coreDataService)
-    }()
-    lazy var stuntGroupViewModel: StuntGroupViewModel = {
-        StuntGroupViewModel(coreDataService: coreDataService)
-    }()
-    lazy var skillViewModel: SkillViewModel = {
-        SkillViewModel(coreDataService: coreDataService)
-    }()
-    lazy var routineViewModel: RoutineViewModel = {
-        RoutineViewModel(coreDataService: coreDataService)
-    }()
-    lazy var practiceTrackerViewModel: PracticeTrackerViewModel = {
-        let vm = PracticeTrackerViewModel(coreDataService: coreDataService)
-        vm.setTeam(team)
-        return vm
-    }()
+    
+    // These are regular vars, not lazy, to ensure proper initialization order
+    let athleteViewModel: AthleteViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
+    let skillViewModel: SkillViewModel
+    let routineViewModel: RoutineViewModel
+    let practiceTrackerViewModel: PracticeTrackerViewModel
     lazy var stuntsTabViewModel: StuntsTabViewModel = {
         StuntsTabViewModel(
             team: team,
@@ -60,12 +50,17 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
     init(team: Team, coreDataService: BaseCoreDataService? = nil) {
         self.team = team
         super.init(coreDataService: coreDataService)
-        // Initialize lazy views immediately to avoid issues in TabView
-        _ = athleteViewModel
-        _ = stuntGroupViewModel
-        _ = skillViewModel
-        _ = routineViewModel
-        _ = practiceTrackerViewModel
+        
+        // Initialize view models in proper order
+        self.athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
+        self.stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
+        self.skillViewModel = SkillViewModel(coreDataService: coreDataService)
+        self.routineViewModel = RoutineViewModel(coreDataService: coreDataService)
+        
+        // Initialize practice tracker last as it needs the team
+        let vm = PracticeTrackerViewModel(coreDataService: coreDataService)
+        vm.setTeam(team)
+        self.practiceTrackerViewModel = vm
     }
     
     // MARK: - Public Methods
