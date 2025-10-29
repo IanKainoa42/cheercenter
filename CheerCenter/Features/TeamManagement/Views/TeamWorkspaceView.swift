@@ -16,70 +16,69 @@ struct TeamWorkspaceView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                TabView(selection: $viewModel.selectedTab) {
-                    TeamOverviewTab(
-                        team: team,
-                        athleteCount: team.athletes?.count ?? 0,
-                        sessionCount: team.practiceSessions?.count ?? 0,
-                        onSwitchTeam: handleSwitchTeam
-                    )
-                    .tabItem {
-                        Label("Overview", systemImage: "house.fill")
-                            .accessibilityLabel("Team Overview")
-                            .accessibilityHint("View team details and summary")
-                    }
-                    .tag(TeamTab.overview)
-
-                    TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam, athleteViewModel: viewModel.athleteViewModel)
-                    .tabItem {
-                        Label("Athletes", systemImage: "person.3")
-                            .accessibilityLabel("Team Athletes")
-                            .accessibilityHint("View and manage team athletes")
-                    }
-                    .tag(TeamTab.athletes)
-
-                    StuntsTab(
-                        team: team,
-                        routine: team.routine,
-                        onSwitchTeam: handleSwitchTeam,
-                        viewContext: team.managedObjectContext!,
-                        skillViewModel: viewModel.skillViewModel,
-                        stuntGroupViewModel: viewModel.stuntGroupViewModel
-                    )
-                    .tabItem {
-                        Label("Stunts", systemImage: "person.3.fill")
-                            .accessibilityLabel("Stunts & Groups")
-                            .accessibilityHint("Manage stunt groups and stunt skills")
-                    }
-                    .tag(TeamTab.stunts)
-
-                    RoutineTab(
-                        team: team,
-                        routine: team.routine,
-                        onSwitchTeam: handleSwitchTeam,
-                        skillViewModel: viewModel.skillViewModel,
-                        routineViewModel: viewModel.routineViewModel
-                    )
-                    .tabItem {
-                        Label("Routine", systemImage: "list.bullet.rectangle")
-                            .accessibilityLabel("Team Routine")
-                            .accessibilityHint("View and edit team routine")
-                    }
-                    .tag(TeamTab.routine)
-
-                    PracticeTrackerView()
-                        .environmentObject(viewModel.practiceTrackerViewModel)
-                        .environmentObject(viewModel.skillViewModel)
-                        .environmentObject(viewModel.stuntGroupViewModel)
-                        .tabItem {
-                            Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
-                                .accessibilityLabel("Practice Sessions")
-                                .accessibilityHint("View and track practice sessions")
-                        }
-                        .tag(TeamTab.practice)
+            TabView(selection: $viewModel.selectedTab) {
+                TeamOverviewTab(
+                    team: team,
+                    athleteCount: team.athletes?.count ?? 0,
+                    sessionCount: team.practiceSessions?.count ?? 0,
+                    onSwitchTeam: handleSwitchTeam
+                )
+                .tabItem {
+                    Label("Overview", systemImage: "house.fill")
+                        .accessibilityLabel("Team Overview")
+                        .accessibilityHint("View team details and summary")
                 }
+                .tag(TeamTab.overview)
 
+                TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam, athleteViewModel: viewModel.athleteViewModel)
+                .tabItem {
+                    Label("Athletes", systemImage: "person.3")
+                        .accessibilityLabel("Team Athletes")
+                        .accessibilityHint("View and manage team athletes")
+                }
+                .tag(TeamTab.athletes)
+
+                StuntsTab(
+                    team: team,
+                    routine: team.routine,
+                    onSwitchTeam: handleSwitchTeam,
+                    viewContext: team.managedObjectContext!,
+                    skillViewModel: viewModel.skillViewModel,
+                    stuntGroupViewModel: viewModel.stuntGroupViewModel
+                )
+                .tabItem {
+                    Label("Stunts", systemImage: "person.3.fill")
+                        .accessibilityLabel("Stunts & Groups")
+                        .accessibilityHint("Manage stunt groups and stunt skills")
+                }
+                .tag(TeamTab.stunts)
+
+                RoutineTab(
+                    team: team,
+                    routine: team.routine,
+                    onSwitchTeam: handleSwitchTeam,
+                    skillViewModel: viewModel.skillViewModel,
+                    routineViewModel: viewModel.routineViewModel
+                )
+                .tabItem {
+                    Label("Routine", systemImage: "list.bullet.rectangle")
+                        .accessibilityLabel("Team Routine")
+                        .accessibilityHint("View and edit team routine")
+                }
+                .tag(TeamTab.routine)
+
+                PracticeTrackerView()
+                    .environmentObject(viewModel.practiceTrackerViewModel)
+                    .environmentObject(viewModel.skillViewModel)
+                    .environmentObject(viewModel.stuntGroupViewModel)
+                    .tabItem {
+                        Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
+                            .accessibilityLabel("Practice Sessions")
+                            .accessibilityHint("View and track practice sessions")
+                    }
+                    .tag(TeamTab.practice)
+            }
+            .overlay {
                 if let message = viewModel.loadingMessage {
                     LoadingOverlayView(message: message)
                 }
@@ -122,6 +121,20 @@ struct TeamWorkspaceView: View {
     }
 }
 
+/// A helper to fix a typo in the StuntsTab initialization within TeamWorkspaceView.
+fileprivate extension TeamWorkspaceView {
+    @ViewBuilder
+    private var stuntsTab: some View {
+        StuntsTab(
+            team: team,
+            routine: team.routine,
+            onSwitchTeam: handleSwitchTeam,
+            viewContext: team.managedObjectContext!,
+            skillViewModel: viewModel.skillViewModel,
+            stuntGroupViewModel: viewModel.stuntGroupViewModel
+        )
+    }
+}
 // MARK: - Dynamic Toolbar
 extension TeamWorkspaceView {
     @ToolbarContentBuilder

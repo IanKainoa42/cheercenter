@@ -105,9 +105,6 @@ struct StuntsTab: View {
                             sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
                         ).environmentObject(skillViewModel)
                     }
-                default:
-                    // Fallback for any unhandled cases
-                    EmptyView()
                 }
             }
             .fixNavigationBarConstraints()
