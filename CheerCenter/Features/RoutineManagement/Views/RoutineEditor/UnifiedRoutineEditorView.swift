@@ -249,7 +249,7 @@ private extension UnifiedRoutineEditorView {
             .navigationTitle("Routine Editor")
             .navigationBarTitleDisplayMode(.large)
             .toolbar { editorToolbar() }
-            .fixToolbarConstraints()
+            .fixNavigationBarConstraints()
         }
         .sheet(isPresented: $showingInspector) {
             SkillInspectorPanel(

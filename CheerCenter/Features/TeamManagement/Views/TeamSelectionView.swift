@@ -44,6 +44,7 @@ struct TeamSelectionView: View {
     }
     
     var body: some View {
+        // The main content is wrapped in a NavigationStack with a toolbar
         NavigationStack { selectionContent }
         .navigationTitle("Select Team")
         .navigationBarTitleDisplayMode(.large)
@@ -52,6 +53,7 @@ struct TeamSelectionView: View {
                 Button("Add Team") { activeSheet = .addTeam }
             }
         }
+        .fixNavigationBarConstraints()
         .sheet(item: $activeSheet) { sheetType in
             switch sheetType {
             case .addTeam:

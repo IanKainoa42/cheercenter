@@ -87,6 +87,7 @@ struct TeamWorkspaceView: View {
             .navigationTitle(team.name ?? "Team")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Toolbar items are defined in the extension below
                 dynamicToolbar
             }
             .onAppear {
@@ -116,6 +117,7 @@ struct TeamWorkspaceView: View {
                     }
                 }
             }
+            .fixNavigationBarConstraints() // Fix for Auto Layout constraint violations in the toolbar
         }
     }
 }
@@ -193,4 +195,3 @@ private struct TeamWorkspaceViewPreview: View {
             .environment(\.managedObjectContext, context)
     }
 }
-

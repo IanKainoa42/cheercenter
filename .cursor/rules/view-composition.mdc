@@ -1,0 +1,81 @@
+# View Composition and File Organization
+
+## Rule: Decompose Large Views Into Separate Files
+
+When adding new functionality or UI components to existing views, observe the following guidelines:
+
+### When to Extract Components
+
+Extract UI components into separate files when:
+- A view exceeds ~150-200 lines
+- A sub-component is reusable across multiple views
+- A section of code has a distinct responsibility or feature area
+- Multiple components are defined in a single file (e.g., cards, headers, sections)
+
+### Extraction Pattern
+
+```
+Original File: SomeTab.swift (contains MainView + component views)
+
+Refactored Structure:
+├── SomeTab.swift (main view only, ~50-150 lines)
+├── SomeTab+Views/
+│   ├── ComponentAView.swift
+│   ├── ComponentBView.swift
+│   ├── ComponentCView.swift
+│   └── SubComponents.swift
+```
+
+### Benefits
+
+- **Maintainability**: Easier to locate and modify specific functionality
+- **Readability**: Smaller files with focused responsibilities
+- **Testability**: Individual components can be previewed and tested in isolation
+- **Collaboration**: Reduces merge conflicts when multiple developers work on different components
+- **Performance**: SwiftUI can optimize rendering when views are properly decomposed
+
+### Implementation Example
+
+**Before:**
+```swift
+// StuntsTab.swift (500+ lines)
+struct StuntsTab: View { ... }
+struct StuntGroupCard: View { ... }
+struct StuntSkillCard: View { ... }
+struct SectionMatrixView: View { ... }
+```
+
+**After:**
+```swift
+// StuntsTab.swift (~100 lines)
+struct StuntsTab: View { ... }  // Main orchestration
+
+// StuntsTab+Views/StuntGroupCardView.swift
+struct StuntGroupCard: View { ... }
+
+// StuntsTab+Views/StuntSkillCardView.swift
+struct StuntSkillCard: View { ... }
+
+// StuntsTab+Views/SectionMatrixView.swift
+struct SectionMatrixView: View { ... }
+```
+
+### File Naming Conventions
+
+- Place extracted components in a subdirectory: `{ParentView}+Views/`
+- Name files after the primary component: `ComponentName.swift`
+- Use descriptive suffixes: `*Card.swift`, `*Header.swift`, `*Section.swift`
+- Group related small components in a single file when appropriate
+
+### Guidelines for LLM/AI Assistance
+
+When you receive a request to modify a large view file:
+1. **Identify** potential extraction opportunities (>30 lines per sub-component)
+2. **Propose** file structure before implementing
+3. **Extract** components during implementation, not as a separate refactoring step
+4. **Maintain** the same public API - components remain `private` unless needed elsewhere
+5. **Document** the extraction in the new file's header comment
+
+### Exceptions
+
+Small views (<100 lines total) can keep all components in one file for simplicity. Focus extraction efforts on files that have grown large or are becoming difficult to navigate.

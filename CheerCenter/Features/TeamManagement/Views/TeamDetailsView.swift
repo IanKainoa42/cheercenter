@@ -166,6 +166,7 @@ struct TeamDetailsView: View {
                     Text(errorMessage)
                 }
             }
+            .fixNavigationBarConstraints()
         }
     }
     

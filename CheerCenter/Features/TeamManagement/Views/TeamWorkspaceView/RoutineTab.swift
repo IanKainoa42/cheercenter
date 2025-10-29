@@ -4,24 +4,15 @@ import SwiftUI
 
 struct RoutineTab: View {
     let team: Team
-    let routine: Routine?
-    @ObservedObject var skillViewModel: SkillViewModel
-    @ObservedObject var routineViewModel: RoutineViewModel
+    private var routine: Routine? { team.routine }
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var routineViewModel: RoutineViewModel
     let onSwitchTeam: () -> Void
-
-    init(team: Team, routine: Routine?, onSwitchTeam: @escaping () -> Void, skillViewModel: SkillViewModel, routineViewModel: RoutineViewModel) {
-        self.team = team
-        self.routine = routine
-        self.onSwitchTeam = onSwitchTeam
-        self.skillViewModel = skillViewModel
-        self.routineViewModel = routineViewModel
-    }
 
     var body: some View {
         Group {
             if let routine = routine {
                 UnifiedRoutineEditorView(routine: routine)
-                    .environmentObject(skillViewModel)
             } else {
                 noRoutineView
             }
@@ -58,10 +49,8 @@ struct RoutineTab: View {
     
     return RoutineTab(
         team: team,
-        routine: nil,
-        onSwitchTeam: {},
-        skillViewModel: skillViewModel,
-        routineViewModel: routineViewModel
+        onSwitchTeam: {}
     ).environment(\.managedObjectContext, context)
+    .environmentObject(skillViewModel)
+    .environmentObject(routineViewModel)
 }
-
