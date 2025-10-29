@@ -26,7 +26,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
     @Published var stuntGroups: [StuntGroup] = []
     @Published var stuntSkills: [Skill] = []
     @Published var tossSkills: [Skill] = []
-    @Published var sections: [StuntsTabViewModel.SectionDisplayData] = []
+    @Published var sections: [(name: String, skills: [Skill])] = []
     
     @Published var selectedView: StuntViewMode = .groups
     @Published var activeSheet: StuntsTabSheet?
@@ -134,12 +134,14 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         // Group skills by section name
         let sectionsDict = Dictionary(grouping: stuntAndTossSkills) { $0.sectionName ?? "Unassigned" }
 
-        // Convert sections dict to array and sort by section order
+        // Convert sections dict to array of tuples and sort by section order
         self.sections = sectionsDict
-            .map { name, skills in
-                SectionDisplayData(name: name, skills: skills)
+            .map { (name: $0.key, skills: $0.value) }
+            .sorted { section1, section2 in
+                let order1 = section1.skills.first?.sectionOrder ?? Int16.max
+                let order2 = section2.skills.first?.sectionOrder ?? Int16.max
+                return order1 < order2
             }
-            .sorted { $0.order < $1.order }
     }
 
     func isGroup(_ group: StuntGroup, assignedTo skill: Skill) -> Bool {
@@ -152,21 +154,6 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
             skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
         } else {
             skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
-        }
-    }
-}
-
-extension StuntsTabViewModel {
-    /// A data structure for displaying section information in the view.
-    struct SectionDisplayData: Identifiable {
-        let name: String
-        let skills: [Skill]
-
-        var id: String { name }
-
-        /// The sort order of the section, determined by the first skill's `sectionOrder`.
-        var order: Int16 {
-            skills.first?.sectionOrder ?? Int16.max
         }
     }
 }
