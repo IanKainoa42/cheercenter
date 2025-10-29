@@ -201,28 +201,6 @@ struct StuntsTab: View {
     }
     
     private var stuntSkillsView: some View {
-        ScrollView {
-            LazyVStack(spacing: 12) {
-                if viewModel.stuntSkills.isEmpty {
-                    EmptyStateView(
-                        systemImage: "star.fill",
-                        title: "No Stunt Skills",
-                        message: "Add stunt skills to your routine from the Routine tab",
-                        actionTitle: "Add Stunt Skill"
-                    ) {
-                        viewModel.showingAddStuntSkill = true
-                    }
-                    .padding(.top, 40)
-                } else {
-                    ForEach(viewModel.stuntSkills, id: \.objectID) { skill in
-                        StuntSkillCard(skill: skill)
-                            .environmentObject(skillViewModel)
-                            .environmentObject(stuntGroupViewModel)
-                    }
-                }
-            }
-            .padding()
-        }
         StuntSkillsListView(
             skills: viewModel.stuntSkills,
             onAddSkill: { viewModel.showingAddStuntSkill = true }
@@ -230,93 +208,22 @@ struct StuntsTab: View {
     }
     
     private var tossSkillsView: some View {
-        ScrollView {
-            LazyVStack(spacing: 12) {
-                if viewModel.tossSkills.isEmpty {
-                    EmptyStateView(
-                        systemImage: "figure.fall",
-                        title: "No Toss Skills",
-                        message: "Add toss skills to your routine from the Routine tab",
-                        actionTitle: "Add Stunt Skill"
-                    ) {
-                        viewModel.showingAddStuntSkill = true
-                    }
-                    .padding(.top, 40)
-                } else {
-                    ForEach(viewModel.tossSkills, id: \.objectID) { skill in
-                        StuntSkillCard(skill: skill)
-                            .environmentObject(skillViewModel)
-                            .environmentObject(stuntGroupViewModel)
-                    }
-                }
-            }
-            .padding()
-        }
+        TossSkillsListView(
+            skills: viewModel.tossSkills,
+            onAddSkill: { viewModel.showingAddStuntSkill = true }
+        )
     }
 
     private var stuntSectionsView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                // Header with add section button
-                HStack {
-                    Text("Routine Sections")
-                        .font(.headline)
-                    Spacer()
-                    Button(action: {
-                        viewModel.showingAddSection = true
-                    }) {
-                        HStack {
-                            Image(systemName: "plus.circle.fill")
-                            Text("New Section")
-                        }
-                        .font(.subheadline)
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-                .padding(.horizontal)
-                
-                if viewModel.sections.isEmpty {
-                    EmptyStateView(
-                        systemImage: "square.grid.3x3.fill",
-                        title: "No Sections",
-                        message: "Create a section to start organizing your routine",
-                        actionTitle: "Create Section"
-                    ) {
-                        viewModel.showingAddSection = true
-                    }
-                    .padding(.top, 40)
-                } else if viewModel.stuntGroups.isEmpty {
-                    EmptyStateView(
-                        systemImage: "person.3.fill",
-                        title: "No Stunt Groups",
-                        message: "Create stunt groups to assign to skills",
-                        actionTitle: "Add Stunt Group"
-                    ) {
-                        viewModel.showingAddStuntGroup = true
-                    }
-                    .padding(.top, 40)
-                } else {
-                    Text("Tap a square to assign/unassign a stunt group to a skill.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal)
-
-                    ForEach(viewModel.sections, id: \.name) { section in
-                        SectionMatrixView(
-                            sectionName: section.name,
-                            skills: section.skills,
-                            groups: viewModel.stuntGroups,
-                            skillViewModel: skillViewModel,
-                            viewContext: viewContext,
-                            onAddSkill: {
-                                viewModel.showingAddSkillForSection = section.name
-                            }
-                        )
-                    }
-                }
-            }
-            .padding(.vertical)
-        }
+        StuntSectionsListView(
+            sections: viewModel.sections,
+            stuntGroups: viewModel.stuntGroups,
+            onAddSection: { viewModel.showingAddSection = true },
+            onAddSkill: { sectionName in
+                viewModel.showingAddSkillForSection = sectionName
+            },
+            onAddGroup: { viewModel.showingAddStuntGroup = true }
+        )
     }
     
     // MARK: - Actions

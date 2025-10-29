@@ -1,15 +1,8 @@
 import CoreData
 import Combine
 import SwiftUI
-
 @MainActor
 class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedResultsControllerDelegate {
-    private enum SectionSkillType {
-        case stunt
-        case toss
-        case other
-    }
-
     // MARK: - Published Properties for View
     @Published var stuntGroups: [StuntGroup] = []
     @Published var stuntSkills: [Skill] = []
@@ -23,8 +16,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
     @Published var showingAddSkillForSection: String? = nil
 
     // MARK: - Dependencies
-    let team: Team
-    let routine: Routine?
+    private let team: Team
     private let viewContext: NSManagedObjectContext
     let skillViewModel: SkillViewModel
     let stuntGroupViewModel: StuntGroupViewModel
@@ -37,11 +29,10 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         team: Team,
         routine: Routine?,
         viewContext: NSManagedObjectContext,
-        skillViewModel: SkillViewModel,
-        stuntGroupViewModel: StuntGroupViewModel
+        skillViewModel: SkillViewModel, // These are passed in for dependency injection
+        stuntGroupViewModel: StuntGroupViewModel // and testability.
     ) {
         self.team = team
-        self.routine = routine
         self.viewContext = viewContext
         self.skillViewModel = skillViewModel
         self.stuntGroupViewModel = stuntGroupViewModel
@@ -59,7 +50,7 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
 
         // FRC for Routine Skills
         let routineSkillsRequest = Skill.fetchRequest()
-        if let routine = routine {
+        if let routine = team.routine {
             routineSkillsRequest.sortDescriptors = [
                 NSSortDescriptor(key: "sectionOrder", ascending: true),
                 NSSortDescriptor(key: "name", ascending: true),
@@ -113,10 +104,45 @@ class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedR
         var newTossSkills: [Skill] = []
         var sectionsDict: [String: [Skill]] = [:]
         
+        // Use the more robust classification from SkillViewModel
         for skill in allSkills {
-            let skillType = classify(skill: skill)
-            switch skillType {
-            case .toss:
+            if skillViewModel.isStuntOrTossSkill(skill) {
+                let sectionName = skill.sectionName ?? "Unassigned"
+                sectionsDict[sectionName, default: []].append(skill)
+                if skillViewModel.isTossSkill(skill.name ?? "") {
+                    newTossSkills.append(skill)
+                } else {
+                    newStuntSkills.append(skill)
+                }
+            }
+        }
+        
+        self.stuntSkills = newStuntSkills
+        self.tossSkills = newTossSkills
+        
+        // Convert sections dict to array and sort by section order
+        self.sections = sectionsDict.map { (name: $0.key, skills: $0.value) }
+        .sorted { section1, section2 in
+            // Sort by the sectionOrder of the first skill in each section
+            let order1 = section1.skills.first?.sectionOrder ?? Int16.max
+            let order2 = section2.skills.first?.sectionOrder ?? Int16.max
+            return order1 < order2
+        }
+    }
+
+    func isGroup(_ group: StuntGroup, assignedTo skill: Skill) -> Bool {
+        guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
+        return stuntGroups.contains { $0.objectID == group.objectID }
+    }
+
+    func toggleGroupAssignment(for group: StuntGroup, skill: Skill) {
+        if isGroup(group, assignedTo: skill) {
+            skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
+        } else {
+            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+        }
+    }
+}
                 newTossSkills.append(skill)
                 let sectionName = skill.sectionName ?? "Unassigned"
                 sectionsDict[sectionName, default: []].append(skill)
