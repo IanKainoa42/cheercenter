@@ -1,11 +1,53 @@
-If a file or code block shows signs of extreme complexity, conflicting patterns, or numerous errors, suggest a refactoring or a complete rewrite. Indicators for this include:
-- High cyclomatic complexity.
-- A mix of multiple distinct coding styles (e.g., different naming conventions, formatting, or architectural patterns).
-- Presence of extensive commented-out code blocks.
-- Numerous linting warnings or errors that suggest structural problems.
-- "Code smells" like very long methods, large classes, deep nesting of conditionals, or excessive use of global state.
+## Goal
 
-When these conditions are met, instead of making incremental fixes, propose a plan to refactor the problematic section or rewrite the file from a clean slate, explaining why it would be more efficient and lead to a more maintainable result. Consult with me before proceeding with a large-scale rewrite.
+Identify and propose large-scale refactoring or a complete rewrite for code that is overly complex, architecturally inconsistent, or difficult to maintain. The aim is to improve code quality, maintainability, testability, and performance by addressing deep-rooted issues that incremental fixes cannot solve efficiently.
+
+## When to Trigger This Rule
+
+This rule should be triggered when a file or a significant code block exhibits multiple indicators of structural decay or extreme complexity. Instead of applying minor fixes, propose a strategic refactoring plan.
+
+## Key Indicators
+
+### 1. Quantitative Metrics (Based on `.swiftlint.yml`)
+- **High Cyclomatic Complexity**: A function's complexity warning is at `15`, and an error is at `25`. Suggest refactoring for functions approaching or exceeding the warning threshold.
+- **Excessive Length**:
+    - **Function Body Length**: Exceeds 60 lines (warning) or 100 lines (error).
+    - **Type Body Length**: Exceeds 300 lines (warning) or 500 lines (error).
+    - **File Length**: Exceeds 500 lines (warning) or 700 lines (error).
+- **Deep Nesting**: Statement nesting level is greater than 5 levels deep.
+
+### 2. Architectural and Structural Problems
+- **Conflicting Patterns**: The code mixes outdated patterns (e.g., `BackgroundContextPool`, manual caching) with modern ones (e.g., `async/await`, `UnifiedTeamService`).
+- **Testability Issues**: The code is difficult to test, indicated by:
+    - Use of `fatalError()` to prevent execution in test environments.
+    - Lack of dependency injection; direct use of singletons like `PersistenceController.shared`.
+    - ViewModels with direct persistence access instead of using a service layer.
+- **"God Objects"**: Large classes or structs that have too many responsibilities (e.g., a ViewModel handling business logic, data access, and state management). Look for developer comments like `"SPLIT CANDIDATE"`.
+- **Widespread "Code Smells"**:
+    - Numerous force unwraps (`!`), force casts (`as!`), or `fatalError` calls in production code.
+    - A high number of `print()` statements, indicating a lack of a proper logging system.
+    - Extensive blocks of commented-out or "dead" code.
+
+### 3. Maintainability and Readability Issues
+- **Inconsistent Coding Styles**: A mix of different naming conventions, formatting, or architectural patterns within the same file.
+- **Lack of Documentation**: Complex logic or algorithms with no explanatory comments or documentation.
+- **Placeholder Code**: Presence of multiple placeholder methods, hardcoded values, or "TODO" comments for core functionality that has not been implemented.
+
+## Proposed Action
+
+When these conditions are met, do the following:
+
+1.  **Do Not Make Incremental Fixes**: Avoid making small, isolated changes that don't address the underlying structural problems.
+
+2.  **Propose a Refactoring Plan**: Suggest a plan to refactor the problematic section or rewrite the file. The proposal should:
+    - **State the "Why"**: Clearly explain *why* a refactor is necessary, referencing the specific indicators observed (e.g., "This file exceeds the project's file length limit of 700 lines and contains conflicting Core Data patterns, making it difficult to maintain.").
+    - **Outline the "How"**: Propose a clear, high-level strategy for the refactor. For example:
+        - "Extract the data access logic into a dedicated service, conforming to the `DataServiceProtocol`."
+        - "Break down the 500-line `MassiveView.swift` into smaller, reusable SwiftUI components."
+        - "Rewrite the ViewModel to use dependency injection for the `TeamService` and remove all direct context access."
+    - **Explain the Benefits**: Describe the expected outcome, such as improved testability, better performance, alignment with the project's architecture, and increased maintainability.
+
+3.  **Consult Before Proceeding**: Always end the proposal by stating: "Consult with me before proceeding with a large-scale rewrite." This ensures alignment before any major changes are undertaken.
 ---
 alwaysApply: true
 ---

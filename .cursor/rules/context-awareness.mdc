@@ -1,28 +1,39 @@
-## Feature Impact Analysis and Conflict Resolution
+## Proactive Feature Impact Analysis and Conflict Prevention
 
 ### When Modifying Features
 
-1. **Impact Analysis**: Before considering any task complete, verify that your changes don't break existing functionality by:
-   - Testing related views and workflows that depend on the modified feature
-   - Checking for compilation errors across the entire project
-   - Verifying that dependent features still function correctly
+1. **Proactive Impact Analysis**: *Before* starting any coding task, take these steps to understand the potential impact of your changes:
+   - **Identify Dependencies**: List all related views, workflows, data models, and services that interact with the feature you plan to modify.
+   - **Review Recent Changes**: Check the commit history for recent changes in those dependencies to anticipate potential conflicts.
+   - **Consider Edge Cases**: Think about unusual scenarios or data states that might be affected by your changes.
 
-2. **Integration Testing**: After making changes, build and test the full application to ensure:
-   - No build errors or warnings
-   - Related features continue to work as expected
-   - Data flows correctly between connected features
+2. **Continuous Integration Testing**: During development, regularly run the full test suite to catch integration issues early:
+    - **Automated Tests**: Ensure all unit and integration tests pass after each significant change.
+    - **Manual Testing**: Periodically test key workflows manually to verify that the UI and data flow remain correct.
 
-3. **Conflict Resolution**: If your changes conflict with existing features:
-   - **Stop and consult** with me before making a decision
-   - Explain the conflict clearly
-   - Wait for guidance on how to proceed
-   - Do not assume what the best solution should be
+3. **Immediate Communication**: If you suspect a conflict or discover unexpected behavior:
+    - **Do Not Proceed Silently**: Immediately stop coding and communicate the issue.
+    - **Provide Detailed Context**: Clearly explain:
+        - What changes you made
+        - What you expected to happen
+        - What actually happened
+        - Which features might be affected
+    - **Request Guidance**: Ask for specific advice on how to resolve the conflict.
+
+4. **Collaborative Conflict Resolution**: When resolving conflicts:
+    - **Explain Your Proposed Solution**: Describe how you plan to address the conflict and why you believe it's the best approach.
+    - **Get Confirmation**: Wait for confirmation that your proposed solution is acceptable before implementing it.
+    - **Document the Resolution**: Add comments to the code explaining the conflict and how it was resolved.
 
 4. **Definition of Done**: A feature is only considered complete when:
    - The implementation works as intended
    - No related features are broken
    - The code compiles without errors
    - Integration has been verified
+   - **All tests pass**
+   - **The changes have been reviewed**
+   - **Any conflicts have been resolved and documented**
+   - **You have confirmed with me that the task is complete**
 
 ---
 
