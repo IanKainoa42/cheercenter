@@ -9,11 +9,7 @@ struct CreateSectionView: View {
     @State private var sectionName = ""
     @State private var errorMessage: String?
     
-    private let commonSectionNames = [
-        "Opening", "Standing Tumbling 1", "Standing Tumbling 2",
-        "Running Tumbling 1", "Running Tumbling 2", "Tosses",
-        "Jumps", "Stunts", "Pyramid 1", "Pyramid 2", "Dance"
-    ]
+    private let commonSectionNames = ["Elite", "Max", "Coed", "2-man", "Baskets"]
     
     var body: some View {
         NavigationStack {

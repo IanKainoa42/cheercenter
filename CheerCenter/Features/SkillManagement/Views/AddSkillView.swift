@@ -6,6 +6,7 @@ struct AddSkillView: View {
     let routine: Routine
     let sectionName: String
     let sectionNumber: Int16
+    let filterToStuntSkillsOnly: Bool
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
@@ -29,10 +30,11 @@ struct AddSkillView: View {
         selectedSkill == nil ? Color.gray.opacity(0.6) : Color.blue
     }
 
-    init(routine: Routine, sectionName: String, sectionNumber: Int16) {
+    init(routine: Routine, sectionName: String, sectionNumber: Int16, filterToStuntSkillsOnly: Bool = false) {
         self.routine = routine
         self.sectionName = sectionName
         self.sectionNumber = sectionNumber
+        self.filterToStuntSkillsOnly = filterToStuntSkillsOnly
         self._selectedCategory = State(initialValue: nil)
     }
     
@@ -93,6 +95,13 @@ struct AddSkillView: View {
     
     private var filteredSkills: [OfficialSkill] {
         var filtered = allSkills
+
+        // If we're filtering to stunt skills only, apply that filter first
+        if filterToStuntSkillsOnly {
+            filtered = filtered.filter { skill in
+                skill.category.hasPrefix("Stunts") || skill.category == "Stunts"
+            }
+        }
 
         if let selectedCategory = selectedCategory,
            let categoryName = selectedCategory.value(forKey: "name") as? String {
@@ -465,7 +474,7 @@ struct SkillConfirmationView: View {
     routine.id = UUID()
     routine.createdDate = Date()
 
-    return AddSkillView(routine: routine, sectionName: "Opening", sectionNumber: 1)
+    return AddSkillView(routine: routine, sectionName: "Opening", sectionNumber: 1, filterToStuntSkillsOnly: false)
         .environment(\.managedObjectContext, context)
         .environmentObject(SkillViewModel())
 }

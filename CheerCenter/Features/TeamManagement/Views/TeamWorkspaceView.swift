@@ -135,7 +135,8 @@ struct TeamWorkspaceView: View {
                 AddSkillView(
                     routine: routine,
                     sectionName: "Stunts",
-                    sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                    sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                    filterToStuntSkillsOnly: true
                 )
                 .environmentObject(viewModel.skillViewModel)
             } else {

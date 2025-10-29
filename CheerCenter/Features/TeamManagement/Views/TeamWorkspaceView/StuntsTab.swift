@@ -80,22 +80,30 @@ struct StuntsTab: View {
                     AddSkillView(
                         routine: routine,
                         sectionName: "Stunts",
-                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                        filterToStuntSkillsOnly: true
                     ).environmentObject(skillViewModel)
                 }
             case .addSection:
-                CreateSectionView(
-                    routine: viewModel.routine,
-                    onComplete: { sectionName in
-                        viewModel.activeSheet = .addSkillForSection(sectionName)
-                    }
-                )
+                if let routine = viewModel.routine {
+                    CreateSectionView(
+                        routine: routine,
+                        onComplete: { sectionName in
+                            // Automatically create a placeholder skill to establish the new section
+                            let skillService = SkillManagementService(context: viewContext)
+                            _ = skillService.addSkill(to: routine, name: "New Skill", difficulty: "Level Appropriate", sectionName: sectionName, sectionNumber: Int16((routine.skills?.count ?? 0) + 1), categoryName: "Stunts")
+                            // No need to show another sheet, the view will update automatically.
+                            viewModel.activeSheet = nil
+                        }
+                    )
+                }
             case .addSkillForSection(let sectionName):
                 if let routine = viewModel.routine {
                     AddSkillView(
                         routine: routine,
                         sectionName: sectionName,
-                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1)
+                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                        filterToStuntSkillsOnly: true
                     ).environmentObject(skillViewModel)
                 }
             }
