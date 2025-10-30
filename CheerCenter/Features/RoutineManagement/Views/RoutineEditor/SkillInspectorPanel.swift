@@ -329,7 +329,7 @@ private struct MoveSectionSheet: View {
     @State private var sections: [String] = []
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack {
                 VStack(spacing: 16) {
                     Text("Choose target section")

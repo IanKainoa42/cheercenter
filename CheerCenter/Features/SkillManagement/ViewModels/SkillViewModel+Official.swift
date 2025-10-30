@@ -11,14 +11,14 @@ import Foundation
 extension SkillViewModel {
     func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
         Task {
-            setLoading(true)
+            viewState.setLoading(true)
             
             do {
                 let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
                 let addedCount = try await addOfficialSkillsInBackground(officialSkills, toSectionID: section.objectID)
                 
                 await MainActor.run {
-                    self.setLoading(false)
+                    self.viewState.setLoading(false)
                     if addedCount == 0 {
                         self.errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
                     } else {
@@ -27,7 +27,7 @@ extension SkillViewModel {
                 }
             } catch {
                 await MainActor.run {
-                    self.setError("Failed to add official skills: \(error.localizedDescription)")
+                    self.viewState.setError("Failed to add official skills: \(error.localizedDescription)")
                 }
             }
         }
@@ -35,14 +35,14 @@ extension SkillViewModel {
 
     func addAllOfficialSkills(to section: NSManagedObject, context: NSManagedObjectContext) {
         Task {
-            setLoading(true)
+            viewState.setLoading(true)
             
             do {
                 let allOfficialSkills = try await OfficialSkillsData.shared.getAllSkills()
                 let addedCount = try await addOfficialSkillsInBackground(allOfficialSkills, toSectionID: section.objectID)
                 
                 await MainActor.run {
-                    self.setLoading(false)
+                    self.viewState.setLoading(false)
                     if addedCount == 0 {
                         self.errorMessage = "No new skills added - all official skills already exist in this section"
                     } else {
@@ -51,7 +51,7 @@ extension SkillViewModel {
                 }
             } catch {
                 await MainActor.run {
-                    self.setError("Failed to add all official skills: \(error.localizedDescription)")
+                    self.viewState.setError("Failed to add all official skills: \(error.localizedDescription)")
                 }
             }
         }

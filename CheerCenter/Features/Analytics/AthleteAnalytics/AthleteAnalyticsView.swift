@@ -21,7 +21,7 @@ struct AthleteAnalyticsView: View {
     }
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ScrollView {
                 if isLoading {
                     loadingView

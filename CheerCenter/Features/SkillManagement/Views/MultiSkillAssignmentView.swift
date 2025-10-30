@@ -51,7 +51,7 @@ struct MultiSkillAssignmentView: View {
     }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 16) {
                 // Skills Summary
                 VStack(alignment: .leading, spacing: 8) {

@@ -29,7 +29,7 @@ struct TeamDetailsView: View {
     }
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             SwiftUI.Form {
                 SwiftUI.Section("Team Information") {
                     TextField("Team Name", text: $teamName)
@@ -53,7 +53,6 @@ struct TeamDetailsView: View {
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
-                    
                     Picker("Division", selection: $selectedDivision) {
                         Text("Select Division").tag("")
                         ForEach(availableDivisions, id: \.self) { division in

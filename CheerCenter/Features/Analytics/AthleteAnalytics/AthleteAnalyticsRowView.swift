@@ -48,7 +48,7 @@ struct AthleteAnalyticsRowView: View {
         }
         .sheet(isPresented: $showingFullAnalytics) {
             // This would show the full AthleteAnalyticsView
-            NavigationView {
+            NavigationStack {
                 VStack {
                     Text("Full Analytics for \(athleteName)")
                         .font(.title)

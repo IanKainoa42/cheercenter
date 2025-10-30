@@ -78,24 +78,17 @@ struct AthleteSelectionSheet: View {
                             Text("Assign Selected Athletes")
                         }
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(
-                            selectedAthletes.isEmpty ? Color.gray : Color.blue
-                        )
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
                     }
+                    .buttonStyle(.borderedProminent)
                     .disabled(selectedAthletes.isEmpty || isAssigning)
                     
                     if !selectedAthletes.isEmpty {
                         Button(action: clearSelection) {
                             Text("Clear Selection")
                                 .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.red)
-                                .foregroundColor(.white)
-                                .cornerRadius(12)
                         }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
                     }
                 }
             }
@@ -159,25 +152,28 @@ struct AthleteSelectionSheet: View {
 }
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let skill = Skill(context: context)
-    skill.id = UUID()
-    skill.name = "Liberty"
-    skill.difficulty = "Intermediate"
-    skill.sectionName = "Stunts"
-    
-    let athlete1 = Athlete(context: context)
-    athlete1.id = UUID()
-    athlete1.name = "Sarah Johnson"
-    
-    let athlete2 = Athlete(context: context)
-    athlete2.id = UUID()
-    athlete2.name = "Mike Smith"
-    
-    AthleteSelectionSheet(
-        skill: skill,
-        selectedAthletes: .constant(Set()),
-        athletes: [athlete1, athlete2]
-    )
-    .environmentObject(SkillViewModel())
+    func makePreview() -> some View {
+        let context = PersistenceController.shared.container.viewContext
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = "Liberty"
+        skill.difficulty = "Intermediate"
+        skill.sectionName = "Stunts"
+
+        let athlete1 = Athlete(context: context)
+        athlete1.id = UUID()
+        athlete1.name = "Sarah Johnson"
+
+        let athlete2 = Athlete(context: context)
+        athlete2.id = UUID()
+        athlete2.name = "Mike Smith"
+
+        return AthleteSelectionSheet(
+            skill: skill,
+            selectedAthletes: .constant(Set()),
+            athletes: [athlete1, athlete2]
+        )
+        .environmentObject(SkillViewModel())
+    }
+    return makePreview()
 }

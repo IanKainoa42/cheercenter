@@ -35,22 +35,29 @@ struct RoutineTab: View {
 
 // MARK: - Preview
 
-#Preview {
+#Preview("RoutineTab") {
     let context = PersistenceController.preview.container.viewContext
     let team = Team(context: context)
     team.id = UUID()
     team.name = "Sample Team"
     team.level = 1
     team.createdDate = Date()
-    
+
+    // Initialize services and view models for preview
     let coreDataService = BaseCoreDataService(context: context)
     let skillViewModel = SkillViewModel(coreDataService: coreDataService)
-    let routineViewModel = RoutineViewModel(coreDataService: coreDataService)
-    
+    let routineCRUD = RoutineCRUDService(context: context)
+    let routineViewModel = RoutineViewModel(
+        coreDataService: coreDataService,
+        categoryService: CategoryService.shared,
+        routineCRUDService: routineCRUD
+    )
+
     return RoutineTab(
         team: team,
         onSwitchTeam: {}
-    ).environment(\.managedObjectContext, context)
+    )
+    .environment(\.managedObjectContext, context)
     .environmentObject(skillViewModel)
     .environmentObject(routineViewModel)
 }

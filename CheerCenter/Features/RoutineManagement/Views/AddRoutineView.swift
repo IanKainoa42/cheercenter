@@ -16,7 +16,7 @@ struct AddRoutineView: View {
     ]
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
                     // Section Selection
@@ -98,7 +98,7 @@ struct AddRoutineView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Create") {
                         Task {
-                            await routineViewModel.addRoutine(to: team)
+                            await routineViewModel.addRoutine(to: team, initialSections: selectedSections)
                             dismiss()
                         }
                     }
@@ -120,28 +120,41 @@ struct SectionToggleView: View {
     let isSelected: Bool
     let onToggle: () -> Void
     
+    @ViewBuilder
     var body: some View {
-        Button(action: onToggle) {
-            HStack {
-                Text(sectionName)
-                    .font(.caption)
-                    .lineLimit(1)
-                
-                Spacer()
-                
-                if isSelected {
+        if isSelected {
+            Button(action: onToggle) {
+                HStack {
+                    Text(sectionName)
+                        .font(.caption)
+                        .lineLimit(1)
+                    
+                    Spacer()
+                    
                     Image(systemName: "checkmark")
                         .font(.caption)
                         .foregroundColor(.white)
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(isSelected ? Color.blue : Color.gray.opacity(0.2))
-            .foregroundColor(isSelected ? .white : .primary)
-            .cornerRadius(8)
+            .buttonStyle(.borderedProminent)
+            .tint(.blue)
+        } else {
+            Button(action: onToggle) {
+                HStack {
+                    Text(sectionName)
+                        .font(.caption)
+                        .lineLimit(1)
+                    
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
+            .buttonStyle(.bordered)
+            .tint(.secondary)
         }
-        .buttonStyle(PlainButtonStyle())
     }
 }
 
@@ -152,7 +165,7 @@ struct CustomSectionSheet: View {
     @FocusState private var isTextFieldFocused: Bool
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Custom Section Name")
@@ -205,11 +218,14 @@ struct CustomSectionSheet: View {
 }
 
 #Preview {
-    let context = PersistenceController.shared.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.createdDate = Date()
-    return AddRoutineView(team: team)
-        .environmentObject(RoutineViewModel())
+    func makePreview() -> some View {
+        let context = PersistenceController.shared.container.viewContext
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Sample Team"
+        team.createdDate = Date()
+        return AddRoutineView(team: team)
+            .environmentObject(RoutineViewModel(coreDataService: BaseCoreDataService(context: context), categoryService: CategoryService.shared, routineCRUDService: RoutineCRUDService(context: context)))
+    }
+    return makePreview()
 }

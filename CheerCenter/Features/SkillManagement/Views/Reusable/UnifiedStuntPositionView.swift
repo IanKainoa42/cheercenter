@@ -390,7 +390,7 @@ struct UnifiedStuntPositionView: View {
 // MARK: - Preview
 
 #Preview {
-    NavigationView {
+    NavigationStack {
         UnifiedStuntPositionView(
             athletes: [],
             initialAssignment: nil,

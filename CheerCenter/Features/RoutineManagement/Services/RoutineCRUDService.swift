@@ -11,39 +11,27 @@ class RoutineCRUDService {
         self.context = context
     }
 
-    /// Creates a new routine for a given team.
-    /// - Parameter team: The team to create the routine for.
+    /// Creates a new routine for a given team with optional initial sections.
+    /// - Parameters:
+    ///   - team: The team to create the routine for.
+    ///   - initialSections: Optional set of section names to create sections for in the routine.
     /// - Throws: An error if the routine creation or save fails.
-    func createRoutine(for team: Team) async throws {
-        try await performCoreDataOperationAndSave { context in
-            let routine = Routine(context: context)
+    func createRoutine(for team: Team, initialSections: Set<String> = []) async throws {
+        let coreDataService = BaseCoreDataService(context: context)
+        try await coreDataService.performInBackgroundAndSave { backgroundContext in
+            let teamInContext = backgroundContext.object(with: team.objectID) as? Team
+            let routine = Routine(context: backgroundContext)
             routine.id = UUID()
             routine.name = "\(team.name ?? "New") Routine"
-            routine.team = context.object(with: team.objectID) as? Team
-        }
-    }
-
-    private func performCoreDataOperationAndSave<T>(
-        operation: @escaping (NSManagedObjectContext) throws -> T
-    ) async throws -> T {
-        guard let coordinator = context.persistentStoreCoordinator else {
-            throw NSError(domain: "RoutineCRUDService", code: 1, userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator"])
-        }
-
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.persistentStoreCoordinator = coordinator
-        backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-
-        return try await withCheckedThrowingContinuation { continuation in
-            backgroundContext.perform {
-                do {
-                    let result = try operation(backgroundContext)
-                    if backgroundContext.hasChanges {
-                        try backgroundContext.save()
-                    }
-                    continuation.resume(returning: result)
-                } catch {
-                    continuation.resume(throwing: error)
+            routine.team = teamInContext
+            
+            // Create sections if provided
+            if !initialSections.isEmpty {
+                for sectionName in initialSections {
+                    let section = Section(context: backgroundContext)
+                    section.id = UUID()
+                    section.name = sectionName
+                    section.routine = routine
                 }
             }
         }

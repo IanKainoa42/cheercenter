@@ -96,7 +96,7 @@ struct SkillReplacementView: View {
     }
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 0) {
                 CurrentSkillInfoView(skill: skill, currentTeamLevel: currentTeamLevel)
                     .environmentObject(skillViewModel)

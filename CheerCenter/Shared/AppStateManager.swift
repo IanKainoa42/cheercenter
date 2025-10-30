@@ -51,12 +51,18 @@ class AppStateManager: ObservableObject {
             return
         }
         
-        // Initialize ViewModels
-        athleteViewModel = AthleteViewModel()
-        skillViewModel = SkillViewModel()
-        routineViewModel = RoutineViewModel(coreDataService: <#BaseCoreDataService#>, categoryService: <#CategoryService#>, routineCRUDService: <#RoutineCRUDService#>)
-        stuntGroupViewModel = StuntGroupViewModel()
-        practiceSessionViewModel = PracticeSessionViewModel()
+        // Initialize ViewModels with proper dependencies
+        let coreDataService = BaseCoreDataService()
+        let routineCRUD = RoutineCRUDService(context: coreDataService.context)
+        athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
+        skillViewModel = SkillViewModel(coreDataService: coreDataService)
+        routineViewModel = RoutineViewModel(
+            coreDataService: coreDataService,
+            categoryService: CategoryService.shared,
+            routineCRUDService: routineCRUD
+        )
+        stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
+        practiceSessionViewModel = PracticeSessionViewModel(coreDataService: coreDataService)
         
         setupBindings()
     }
@@ -108,4 +114,5 @@ class AppStateManager: ObservableObject {
 
 // MARK: - View Extension (Removed)
 // The withAppState() extension has been removed as part of the singleton pattern elimination
+
 

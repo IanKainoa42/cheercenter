@@ -101,11 +101,11 @@ final class RoutineViewModel: BaseViewModel {
         showingAddRoutine = false
     }
 
-    func addRoutine(to team: Team) async {
+    func addRoutine(to team: Team, initialSections: Set<String> = []) async {
         viewState.setLoading(true)
         do {
             // Delegate creation to the new service
-            try await routineCRUDService.createRoutine(for: team)
+            try await routineCRUDService.createRoutine(for: team, initialSections: initialSections)
         } catch {
             viewState.setError("Failed to create routine: \(error.localizedDescription)")
         }

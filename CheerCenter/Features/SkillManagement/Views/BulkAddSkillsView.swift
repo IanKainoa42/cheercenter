@@ -138,7 +138,7 @@ struct BulkAddSkillsView: View {
     }
 
     var body: some View {
-        NavigationView { mainContent() }
+        NavigationStack { mainContent() }
             .navigationTitle("Bulk Add Skills")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { bulkToolbar() }
