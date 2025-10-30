@@ -174,7 +174,7 @@ struct AthleteSelectionSheet: View {
     athlete2.id = UUID()
     athlete2.name = "Mike Smith"
     
-    return AthleteSelectionSheet(
+    AthleteSelectionSheet(
         skill: skill,
         selectedAthletes: .constant(Set()),
         athletes: [athlete1, athlete2]

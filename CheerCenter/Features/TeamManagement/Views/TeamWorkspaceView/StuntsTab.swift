@@ -107,11 +107,12 @@ struct StuntsTab: View {
             case .addSequence:
                 if let routine = viewModel.routine {
                     AddSequenceView(routine: routine) { sequenceName, sectionName in
-                        // Create the StuntSequence entity
-                        let sequence = StuntSequence(context: viewContext)
+                        // Create a Skill flagged as a sequence
+                        let sequence = Skill(context: viewContext)
                         sequence.id = UUID()
                         sequence.name = sequenceName
                         sequence.sectionName = sectionName
+                        sequence.isSequence = true
                         sequence.routine = routine
                         try? viewContext.save()
                     }
@@ -189,7 +190,7 @@ struct StuntsTab: View {
     }
 
     private var stuntSequencesView: some View {
-        // This view now displays the StuntSequence entities, providing a focused workspace.
+        // This view now displays sequence skills (Skill where isSequence == true).
         StuntSequencesListView(sequences: viewModel.sequences,
             stuntGroups: viewModel.stuntGroups,
             onAddSection: { viewModel.activeSheet = .addSequence },

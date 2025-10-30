@@ -111,7 +111,8 @@ struct StuntGroupNamingUtils {
     /// Legacy method - generates code name using team context if available
     static func generateName(for skill: Skill) -> String {
         // Try to get context from skill if possible
-        if let context = skill.managedObjectContext, let team = skill.team {
+        if let context = skill.managedObjectContext,
+           let team = (skill.routine?.team ?? skill.section?.routine?.team) {
             return generateName(for: skill, team: team, context: context)
         }
         return codeNames.randomElement() ?? "Maverick"

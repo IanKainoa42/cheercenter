@@ -54,7 +54,7 @@ class AppStateManager: ObservableObject {
         // Initialize ViewModels
         athleteViewModel = AthleteViewModel()
         skillViewModel = SkillViewModel()
-        routineViewModel = RoutineViewModel()
+        routineViewModel = RoutineViewModel(coreDataService: <#BaseCoreDataService#>, categoryService: <#CategoryService#>, routineCRUDService: <#RoutineCRUDService#>)
         stuntGroupViewModel = StuntGroupViewModel()
         practiceSessionViewModel = PracticeSessionViewModel()
         
@@ -76,30 +76,18 @@ class AppStateManager: ObservableObject {
             .store(in: &cancellables)
         
         // Bind loading states
-        Publishers.CombineLatest4(
-            teamManager.$isLoading,
-            athleteViewModel.$isLoading,
-            skillViewModel.$isLoading,
-            routineViewModel.$isLoading
-        )
-        .map { teamLoading, athleteLoading, skillLoading, routineLoading in
-            teamLoading || athleteLoading || skillLoading || routineLoading
-        }
-        .assign(to: &$isLoading)
+        teamManager.$isLoading
+            .receive(on: RunLoop.main)
+            .assign(to: &$isLoading)
         
         // Bind error states
-        Publishers.Merge4(
-            teamManager.$errorMessage,
-            athleteViewModel.$errorMessage,
-            skillViewModel.$errorMessage,
-            routineViewModel.$errorMessage
-        )
-        .compactMap { $0 }
-        .sink { [weak self] errorMessage in
-            self?.errorMessage = errorMessage
-            self?.showingError = true
-        }
-        .store(in: &cancellables)
+        teamManager.$errorMessage
+            .compactMap { $0 }
+            .sink { [weak self] errorMessage in
+                self?.errorMessage = errorMessage
+                self?.showingError = true
+            }
+            .store(in: &cancellables)
     }
     
     // MARK: - Actions
@@ -120,3 +108,4 @@ class AppStateManager: ObservableObject {
 
 // MARK: - View Extension (Removed)
 // The withAppState() extension has been removed as part of the singleton pattern elimination
+

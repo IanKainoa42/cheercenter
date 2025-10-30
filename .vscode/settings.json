@@ -11,5 +11,11 @@
     "swift.sourcekit-lsp.trace.server": "messages",
     "swift.sanitizer": "off",
     "swift.debugger.path": "/Applications/Xcode.app/Contents/Developer/usr/bin/lldb",
-    "swift.diagnosticsStyle": "swift"
+    "swift.diagnosticsStyle": "swift",
+    "geminicodeassist.agentDebugMode": true,
+    "geminicodeassist.agentYoloMode": true,
+    "geminicodeassist.languages": [
+        "*",
+        "swift"
+    ]
 }

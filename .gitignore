@@ -36,3 +36,7 @@ mcp-server/package-lock.json
 # Large files
 *.oa
 *.symbolsarchive
+
+# Ignore Instruments traces
+trace_*.atrc
+trace_*.trace/

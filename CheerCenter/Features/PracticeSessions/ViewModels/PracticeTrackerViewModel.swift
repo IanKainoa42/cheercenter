@@ -32,7 +32,9 @@ struct GroupedSkillsData {
     let skills: [Skill]
 }
 @MainActor
-final class PracticeTrackerViewModel: BaseViewModelImpl {
+final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
+    
     // MARK: - Published Properties (from PracticeSessionViewModel)
     @Published var showingAddSession = false
     @Published var sessionDate = Date()
@@ -69,6 +71,7 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     private var analyticsTask: Task<Void, Never>?
     var team: Team?
     private var cancellables = Set<AnyCancellable>()
+    private let coreDataService: BaseCoreDataService
     
     // MARK: - Computed Properties
     
@@ -104,8 +107,8 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     private static let maxFocusLength = 100
     private static let maxNotesLength = 500
 
-    override init(coreDataService: BaseCoreDataService? = nil) {
-        super.init(coreDataService: coreDataService)
+    init(coreDataService: BaseCoreDataService? = nil) {
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
     }
 
     func setTeam(_ team: Team) {
@@ -117,31 +120,25 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     func calculateScore() async {
         guard let team = self.team else { return }
         
-        isCalculatingScore = true
-        
-        do {
-            let scoringService = ScoringService(context: context)
+        await withLoading(operation: {
+            let scoringService = ScoringService(context: self.context)
             let score = try await scoringService.calculateRoutineScore(for: team)
             let guidance = try await scoringService.generateScoringGuidance(for: team)
             
             await MainActor.run {
                 self.calculatedScore = score?.totalScore
                 self.scoringGuidance = guidance.first?.message ?? "No specific guidance available"
-                self.isCalculatingScore = false
             }
-        } catch {
-            await MainActor.run {
-                self.scoringGuidance = "Error calculating score: \(error.localizedDescription)"
-                self.isCalculatingScore = false
-            }
-        }
+        }, onError: { error in
+            self.scoringGuidance = "Error calculating score: \(error.localizedDescription)"
+        })
     }
     
     func prepareForNewSession(defaultFocus: String? = nil) {
         sessionDate = Date()
         focus = defaultFocus ?? ""
         notes = ""
-        clearError()
+        viewState.clearError()
         
         // Reset form-specific state
         runThruType = .fullOut
@@ -177,13 +174,13 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     }
 
     private func createSession(for team: Team) async throws {
-        await performCoreDataOperationAndSave(
-            operation: { [weak self] backgroundContext in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { [weak self] backgroundContext in
                 guard let self = self else { throw PracticeSessionError.sessionContextResolutionFailed }
                 
                 let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
-                    allRoutineSkills: allRoutineSkills,
-                    runThruType: runThruType,
+                    allRoutineSkills: self.allRoutineSkills,
+                    runThruType: self.runThruType,
                     selectedSections: self.selectedSections,
                     attendance: self.attendanceStatuses
                 )
@@ -207,17 +204,12 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
                 try self.createSkillPerformances(from: mergedPerformances, for: session, in: backgroundContext)
 
                 return session
-            },
-            onSuccess: { (session: PracticeSession) in
-                self.lastCreatedSessionID = session.objectID
-                self.resetForm()
-                self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
-            },
-            onError: { [weak self] error in
-                self?.setError("Error creating practice session: \(error.localizedDescription)")
             }
-
-        )
+        }, onSuccess: { (session: PracticeSession) in
+            self.lastCreatedSessionID = session.objectID
+            self.resetForm()
+            self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
+        })
     }
     
     // MARK: - Session Creation Helpers
@@ -271,21 +263,17 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     }
 
     func deleteSession(_ session: PracticeSession) async throws {
-        await performCoreDataOperationAndSave(
-            operation: { backgroundContext in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                 guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
                     // If the object doesn't exist, there's nothing to delete.
                     return
                 }
                 backgroundContext.delete(sessionInContext)
-            },
-            onSuccess: { _ in
-                self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
-            },
-            onError: { [weak self] error in
-                self?.setError("Error deleting practice session: \(error.localizedDescription)")
             }
-        )
+        }, onSuccess: { _ in
+            self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
+        })
     }
 
     // MARK: - Form Initialization and Validation
@@ -316,25 +304,20 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     
     func saveNewSession() async {
         guard let team = self.team, team.routine != nil else {
-            setError("Cannot save session: Team or routine not set.")
+            viewState.setError("Cannot save session: Team or routine not set.")
             return
         }
         
         guard isFormValid else {
-            setError(validateForm().joined(separator: "\n"))
+            viewState.setError(validateForm().joined(separator: "\n"))
             return
         }
 
-        isSavingSession = true
-        clearError()
-        
-        do {
+        await withLoading(operation: {
             try await createSession(for: team)
-            shouldDismissAddSession = true // Signal the view to dismiss
-        } catch {
-            setError("Failed to save session: \(error.localizedDescription)")
-        }
-        isSavingSession = false
+        }, onSuccess: { _ in
+            self.shouldDismissAddSession = true // Signal the view to dismiss
+        })
     }
 
     // MARK: - Category Management
@@ -373,14 +356,14 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
     ///   - session: The practice session to seed performances for
     ///   - context: The Core Data context to perform operations in
     func seedPerformances(for session: PracticeSession) async {
-        await performCoreDataOperationAndSave { backgroundContext in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                 guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
                     throw PracticeSessionError.sessionContextResolutionFailed
                 }
                 PerformanceSeedingService.seedPerformances(for: sessionInContext, in: backgroundContext)
-        } onError: { [weak self] error in
-                self?.setError("Failed to sync assignments: \(error.localizedDescription)")
-        }
+            }
+        })
     }
     
     // MARK: - Detail View Logic
@@ -458,73 +441,6 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
         }
     }
     
-    override func resetForm() {
-        sessionDate = Date()
-        focus = ""
-        notes = ""
-        runThruType = .fullOut
-        selectedSections.removeAll()
-        attendanceStatuses.removeAll()
-        reportedMistakes.removeAll()
-        showingAddSession = false
-        
-        clearError()
-    }
-    
-    // MARK: - Analytics Logic (from original PracticeTrackerViewModel)
-    
-    /// Updates analytics if the session data has changed.
-    func updateAnalyticsIfNeeded() async {
-        guard let team = self.team else { return }
-        let request = CoreDataRequestBuilder.createPracticeSessionFetchRequest(for: team)
-        do {
-            let sessions = try context.fetch(request)
-            await loadAnalyticsAsync(for: sessions)
-        } catch {
-            setError("Failed to fetch sessions for analytics: \(error.localizedDescription)")
-        }
-    }
-    
-    /// Cancels any ongoing analytics calculations.
-    func cancelAnalytics() {
-        analyticsTask?.cancel()
-    }
-    
-    /// Asynchronously loads and calculates practice analytics.
-    private func loadAnalyticsAsync(for sessions: [PracticeSession]) async {
-        analyticsTask?.cancel() // Cancel any existing task
-        
-        analyticsTask = Task { [weak self] in
-            guard let self = self else { return }
-            
-            guard !Task.isCancelled else { return }
-            
-            self.setIsCalculating(true)
-
-            if let analytics = await PracticeAnalyticsService.calculateAnalytics(for: sessions) {
-                // Directly update the overviewData object.
-                self.overviewData = PracticeTrackerOverviewData(
-                    isCalculating: false,
-                    totals: analytics.totals,
-                    sessionCount: sessions.count,
-                    topSkillIssues: analytics.topSkillIssues,
-                    athleteLoads: analytics.athleteLoads
-                )
-            }
-
-            self.setIsCalculating(false)
-        }
-    }
-    
-    private func setIsCalculating(_ value: Bool) {
-        isCalculating = value
-    }
-    
-    /// Creates a data object for the overview section by combining ViewModel state with session data from the view.
-    /// - Parameter sessionCount: The number of sessions from the view's FetchRequest.
-    /// - Returns: A `PracticeTrackerOverviewData` instance.
-    /// Attempts to show the detail view for the most recently created session.
-    /// - Returns: `true` if the session was found and the detail view is set to show, `false` otherwise.
     func showDetailForLastCreatedSession() -> Bool {
         guard let objectID = lastCreatedSessionID else { return false }
         
@@ -535,7 +451,7 @@ final class PracticeTrackerViewModel: BaseViewModelImpl {
                 return true
             }
         } catch {
-            setError("Failed to fetch newly created session: \(error.localizedDescription)")
+            viewState.setError("Failed to fetch newly created session: \(error.localizedDescription)")
         }
         return false
     }
@@ -585,7 +501,7 @@ extension PracticeTrackerViewModel {
         do {
             try context.save()
         } catch {
-            setError("Failed to save changes in detail view: \(error.localizedDescription)")
+            viewState.setError("Failed to save changes in detail view: \(error.localizedDescription)")
         }
     }
     

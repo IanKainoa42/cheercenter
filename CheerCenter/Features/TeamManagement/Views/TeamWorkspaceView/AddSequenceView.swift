@@ -26,7 +26,7 @@ struct AddSequenceView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Sequence Details") {
+                SwiftUI.Section("Sequence Details") {
                     TextField("Sequence Name (e.g., Coed Elite)", text: $sequenceName)
                         .autocapitalization(.words)
                         .autocorrectionDisabled()
@@ -39,7 +39,7 @@ struct AddSequenceView: View {
                 }
 
                 if let errorMessage {
-                    Section {
+                    SwiftUI.Section {
                         Text(errorMessage)
                             .foregroundColor(.red)
                     }
@@ -76,7 +76,6 @@ struct AddSequenceView_Previews: PreviewProvider {
     static var previews: some View {
         let context = PersistenceController.preview.container.viewContext
         let routine = Routine(context: context)
-        routine.name = "Test Routine"
         
         let skillService = SkillManagementService(context: context)
         _ = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Stunts", sectionNumber: 1)

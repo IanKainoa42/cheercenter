@@ -1,10 +1,13 @@
+
 import CoreData
 import Foundation
 import SwiftUI
 
 /// Lightweight coordinator ViewModel that delegates to specialized services
 @MainActor
-final class AthleteViewModel: BaseViewModelImpl {
+final class AthleteViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
+    
     // Service dependencies - injected via constructor
     private let crudService: AthleteCRUDService
     internal let skillAssignmentService: AthleteSkillAssignmentService
@@ -12,15 +15,13 @@ final class AthleteViewModel: BaseViewModelImpl {
     
     // MARK: - Initialization
     
-    override init(coreDataService: BaseCoreDataService? = nil) {
+    init(coreDataService: BaseCoreDataService? = nil) {
         let service = coreDataService ?? BaseCoreDataService()
         
         // Initialize services with proper dependency injection
         self.crudService = AthleteCRUDService(context: service.context)
         self.skillAssignmentService = AthleteSkillAssignmentService(context: service.context)
         self.analyticsService = AthleteManagementAnalyticsService()
-        
-        super.init(coreDataService: service)
     }
     
     // MARK: - Published Properties (delegated to services)
@@ -51,7 +52,7 @@ final class AthleteViewModel: BaseViewModelImpl {
     }
     
     var canSubmitAthlete: Bool {
-        crudService.canSubmitAthlete && !isLoading
+        crudService.canSubmitAthlete && !viewState.isLoading
     }
     
     // MARK: - Team Management
@@ -65,26 +66,22 @@ final class AthleteViewModel: BaseViewModelImpl {
     
     func prepareForAddAthlete() {
         crudService.prepareForAddAthlete()
-        resetForm()
+        crudService.resetForm()
     }
     
     func addAthlete() async {
-        do {
-            _ = try await crudService.addAthlete()
-            resetForm()
-            notifyAthleteDataChanged()
-        } catch {
-            setError(error.localizedDescription)
-        }
+        await withLoading(operation: {
+            _ = try await self.crudService.addAthlete()
+            self.crudService.resetForm()
+            self.notifyAthleteDataChanged()
+        })
     }
     
     func deleteAthlete(_ athlete: Athlete) async {
-        do {
-            try await crudService.deleteAthlete(athlete)
-            notifyAthleteDataChanged()
-        } catch {
-            setError(error.localizedDescription)
-        }
+        await withLoading(operation: {
+            try await self.crudService.deleteAthlete(athlete)
+            self.notifyAthleteDataChanged()
+        })
     }
     
     // MARK: - Convenience Methods
@@ -97,12 +94,6 @@ final class AthleteViewModel: BaseViewModelImpl {
         return analyticsService.getPrimaryRole(for: athlete, skillAssignments: assignments)
     }
     
-    // MARK: - Form Management
-    
-    override func resetForm() {
-        crudService.resetForm()
-    }
-    
     // MARK: - Notifications
     
     /// Posts a notification when athlete data changes
@@ -110,3 +101,4 @@ final class AthleteViewModel: BaseViewModelImpl {
         NotificationCenter.default.post(name: NSNotification.Name("AthleteDataChanged"), object: nil)
     }
 }
+

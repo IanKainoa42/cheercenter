@@ -3,8 +3,27 @@ import Foundation
 import SwiftUI
 import Combine
 
+// Provide sheet options formerly defined elsewhere
+enum StuntsTabSheet: Identifiable {
+    case addStuntGroup
+    case addStuntSkill
+    case addSection
+    case addSequence
+    case addSkillForSection(String)
+
+    var id: String {
+        switch self {
+        case .addStuntGroup: return "addStuntGroup"
+        case .addStuntSkill: return "addStuntSkill"
+        case .addSection: return "addSection"
+        case .addSequence: return "addSequence"
+        case .addSkillForSection(let name): return "addSkillForSection-\(name)"
+        }
+    }
+}
+
 @MainActor
-final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
+final class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFetchedResultsControllerDelegate {
     
     // MARK: - Published Properties    
     @Published var selectedView: StuntViewMode = .sequences
@@ -16,7 +35,8 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
     @Published var tossSkills: [Skill] = []
     @Published var sections: [(name: String, skills: [Skill])] = []
     @Published var stuntGroups: [StuntGroup] = []    
-    @Published var sequences: [StuntSequence] = []
+    // Sequence skills are represented by Skill where isSequence == true
+    @Published var sequences: [Skill] = []
 
     // MARK: - Dependencies
     let team: Team
@@ -29,7 +49,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
     // MARK: - FRCs
     private var skillsFRC: NSFetchedResultsController<Skill>!
     var stuntGroupsFRC: NSFetchedResultsController<StuntGroup>! // Made internal for testability
-    private var stuntSequencesFRC: NSFetchedResultsController<StuntSequence>! // New FRC
+    private var stuntSequencesFRC: NSFetchedResultsController<Skill>!
 
     // MARK: - Initialization
     init(
@@ -71,10 +91,10 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
         stuntGroupsFRC = NSFetchedResultsController(fetchRequest: groupsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
         stuntGroupsFRC.delegate = self
         
-        // Stunt Sequences FRC (New)
-        let sequencesRequest: NSFetchRequest<StuntSequence> = StuntSequence.fetchRequest()
-        sequencesRequest.predicate = NSPredicate(format: "routine == %@", routine)
-        sequencesRequest.sortDescriptors = [NSSortDescriptor(keyPath: \StuntSequence.name, ascending: true)]
+        // Sequence skills FRC (skills flagged as sequences)
+        let sequencesRequest: NSFetchRequest<Skill> = Skill.fetchRequest()
+        sequencesRequest.predicate = NSPredicate(format: "routine == %@ AND isSequence == YES", routine)
+        sequencesRequest.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         stuntSequencesFRC = NSFetchedResultsController(fetchRequest: sequencesRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
         stuntSequencesFRC.delegate = self
     }
@@ -94,7 +114,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
             
             processFetchedSkills(skillsFRC.fetchedObjects ?? [])
             processFetchedStuntGroups(stuntGroupsFRC.fetchedObjects ?? [])
-            processFetchedStuntSequences(stuntSequencesFRC.fetchedObjects ?? []) // Process new entities
+            processFetchedStuntSequences(stuntSequencesFRC.fetchedObjects ?? [])
 
         } catch {
             self.errorMessage = "Failed to load stunts data: \(error.localizedDescription)"
@@ -121,7 +141,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
         self.stuntGroups = groups
     }
     
-    private func processFetchedStuntSequences(_ sequences: [StuntSequence]) {
+    private func processFetchedStuntSequences(_ sequences: [Skill]) {
         self.sequences = sequences
     }
 
@@ -138,7 +158,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
             processFetchedStuntGroups(groups)
         }
         
-        if let sequences = controller.fetchedObjects as? [StuntSequence] {
+        if let sequences = controller.fetchedObjects as? [Skill] {
             processFetchedStuntSequences(sequences) // Corrected method name
         }
     }
@@ -150,41 +170,16 @@ final class StuntsTabViewModel: NSObject, ObservableObject, NSFetchedResultsCont
 // MARK: - Data Mutation
 extension StuntsTabViewModel {
     
-    func moveSkill(from source: IndexSet, to destination: Int, in sequence: StuntSequence) async {
-        await performBackgroundTask { [weak self] context in
-            guard let self else { return }
-            let sequenceInContext = try context.existingObject(with: sequence.objectID) as! StuntSequence
-            
-            var skills = (sequenceInContext.skills as? Set<Skill> ?? []).sorted { $0.sectionOrder < $1.sectionOrder }
-            skills.move(fromOffsets: source, toOffset: destination)
-            
-            for (index, skill) in skills.enumerated() {
-                skill.sectionOrder = Int16(index)
-            }
-        }
+    func moveSkill(from source: IndexSet, to destination: Int, in sequence: Skill) async {
+        // No-op placeholder: sequence children are not modeled separately in Core Data.
+        // You may parse and persist `sequence.sequenceSkills` ordering here if needed.
     }
     
-    func deleteSkill(at offsets: IndexSet, from sequence: StuntSequence) async {
-        await performBackgroundTask { [weak self] context in
-            guard let self else { return }
-            let sequenceInContext = try context.existingObject(with: sequence.objectID) as! StuntSequence
-            let allSkills = (sequenceInContext.skills as? Set<Skill> ?? []).sorted { $0.sectionOrder < $1.sectionOrder }
-            
-            var remainingSkills = allSkills
-            remainingSkills.remove(atOffsets: offsets)
-            
-            for index in offsets {
-                let skillToDelete = allSkills[index]
-                context.delete(skillToDelete)
-            }
-            
-            for (index, skill) in remainingSkills.enumerated() {
-                skill.sectionOrder = Int16(index)
-            }
-        }
+    func deleteSkill(at offsets: IndexSet, from sequence: Skill) async {
+        // No-op placeholder for sequence child deletion.
     }
     
-    func deleteSequence(_ sequence: StuntSequence) async {
+    func deleteSequence(_ sequence: Skill) async {
         await performBackgroundTask { context in
             let sequenceInContext = try context.existingObject(with: sequence.objectID)
             context.delete(sequenceInContext)
@@ -208,13 +203,18 @@ extension StuntsTabViewModel {
     }
     
     private func performBackgroundTask(_ operation: @escaping (NSManagedObjectContext) throws -> Void) async {
-        let backgroundContext = viewContext.newBackgroundContext()
-        
+        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        backgroundContext.parent = viewContext
+
         await backgroundContext.perform {
             do {
                 try operation(backgroundContext)
                 if backgroundContext.hasChanges {
                     try backgroundContext.save()
+                    // Propagate to parent (main) context
+                    Task { @MainActor in
+                        try? self.viewContext.save()
+                    }
                 }
             } catch {
                 DispatchQueue.main.async {
@@ -224,15 +224,3 @@ extension StuntsTabViewModel {
         }
     }
 }
-
-// MARK: - Protocol for Mocking
-
-protocol SkillViewModelProtocol {
-    func isStuntOrTossSkill(_ skill: Skill) -> Bool
-    func isTossSkill(_ skillName: String) -> Bool
-    func assignStuntGroup(_ group: StuntGroup, to skill: Skill, context: NSManagedObjectContext)
-    func unassignStuntGroup(_ group: StuntGroup, from skill: Skill, context: NSManagedObjectContext)
-}
-
-// Make the real SkillViewModel conform to the protocol
-extension SkillViewModel: SkillViewModelProtocol {}

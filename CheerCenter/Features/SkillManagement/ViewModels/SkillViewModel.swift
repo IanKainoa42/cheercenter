@@ -14,11 +14,14 @@ extension Notification.Name {
 }
 
 @MainActor
-final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
+final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProtocol {
+    @Published var viewState = ViewState()
+    private let coreDataService: BaseCoreDataService
+
     // MARK: - Initialization
     
-    override init(coreDataService: BaseCoreDataService? = nil) {
-        super.init(coreDataService: coreDataService)
+    init(coreDataService: BaseCoreDataService? = nil) {
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
     }
     
     // MARK: - Computed Properties
@@ -95,8 +98,8 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
         categoryName: String? = nil
     ) {
         // Basic validation
-        if let validationError = validateNotEmpty(sequenceSkills, fieldName: "Sequence skills") {
-            setError(validationError)
+        if let validationError = ValidationUtils.validateNotEmpty(sequenceSkills, fieldName: "Sequence skills") {
+            viewState.setError(validationError)
             return
         }
         
@@ -113,12 +116,14 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     
     func deleteSkill(_ skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
                     // Get the object in the current context before deleting
                     let skillInContext = context.object(with: skill.objectID)
                     context.delete(skillInContext)
                     return true
                 }
+            })
         }
     }
     
@@ -134,13 +139,14 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
         sequenceSkills: String?
     ) {
         // Basic validation
-        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
-            setError(validationError)
+        if let validationError = ValidationUtils.validateNotEmpty(name, fieldName: "Skill name") {
+            viewState.setError(validationError)
             return
         }
         
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
                     // Use the section directly
                     
                     let skill = try self.createEntity(
@@ -169,6 +175,7 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
                     
                     return skill
                 }
+            })
         }
     }
     
@@ -182,8 +189,8 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
         }
         
         Task {
-            await performCoreDataOperationAndSave(
-                operation: { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
                     let skillInContext = context.object(with: skill.objectID)
                     let athleteInContext = context.object(with: athlete.objectID)
                     
@@ -192,11 +199,10 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
                     skillAthletes.add(athleteInContext)
                     
                     return true
-                },
-                onSuccess: { _ in
-                    self.notifyAssignmentChange()
                 }
-            )
+            }, onSuccess: { _ in
+                self.notifyAssignmentChange()
+            })
         }
     }
     
@@ -299,8 +305,8 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
-            await performCoreDataOperationAndSave(
-                operation: { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
                     let skillInContext = context.object(with: skill.objectID)
                     let athleteInContext = context.object(with: athlete.objectID)
                     
@@ -309,11 +315,10 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
                     skillAthletes.remove(athleteInContext)
                     
                     return true
-                },
-                onSuccess: { _ in
-                    self.notifyAssignmentChange()
                 }
-            )
+            }, onSuccess: { _ in
+                self.notifyAssignmentChange()
+            })
         }
     }
     
@@ -326,36 +331,34 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     
     func assignStuntGroup(_ stuntGroup: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
-            await performCoreDataOperationAndSave(
-                operation: { backgroundContext in
-                    let skillInContext = backgroundContext.object(with: skill.objectID)
-                    let stuntGroupInContext = backgroundContext.object(with: stuntGroup.objectID)
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
+                    let skillInContext = context.object(with: skill.objectID)
+                    let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                     
                     let skillStuntGroups = skillInContext.mutableSetValue(forKey: "stuntGroups")
                     skillStuntGroups.add(stuntGroupInContext)
                     return true
-                },
-                onSuccess: { _ in
-                    self.notifyAssignmentChange()
                 }
-            )
+            }, onSuccess: { _ in
+                self.notifyAssignmentChange()
+            })
         }
     }
 
     func unassignStuntGroup(_ stuntGroup: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
-            await performCoreDataOperationAndSave(
-                operation: { backgroundContext in
-                    let skillInContext = backgroundContext.object(with: skill.objectID)
-                    let stuntGroupInContext = backgroundContext.object(with: stuntGroup.objectID)
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
+                    let skillInContext = context.object(with: skill.objectID)
+                    let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                     let skillStuntGroups = skillInContext.mutableSetValue(forKey: "stuntGroups")
                     skillStuntGroups.remove(stuntGroupInContext)
                     return true
-                },
-                onSuccess: { _ in
-                    self.notifyAssignmentChange()
                 }
-            )
+            }, onSuccess: { _ in
+                self.notifyAssignmentChange()
+            })
         }
     }
     
@@ -388,13 +391,14 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
         isNameCustomized: Bool = false
     ) {
         // Basic validation
-        if let validationError = validateNotEmpty(name, fieldName: "Skill name") {
-            setError(validationError)
+        if let validationError = ValidationUtils.validateNotEmpty(name, fieldName: "Skill name") {
+            viewState.setError(validationError)
             return
         }
         
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
                     let skillInContext = context.object(with: skill.objectID)
                     
                     // Use typed property access for better type safety
@@ -408,12 +412,14 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
                     
                     return true
                 }
+            })
         }
     }
     
     func replaceSkill(_ skill: NSManagedObject, with officialSkill: [String: Any], context: NSManagedObjectContext) {
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
                     let skillInContext = context.object(with: skill.objectID)
 
                     // Use typed property access for better type safety
@@ -432,6 +438,7 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
                     
                     return true
                 }
+            })
         }
     }
     
@@ -501,12 +508,14 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     /// Assign a category to a skill
     func assignCategoryToSkill(_ skill: NSManagedObject, category: NSManagedObject) {
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
                     let skillInContext = context.object(with: skill.objectID)
                     let categoryInContext = context.object(with: category.objectID)
                     skillInContext.setValue(categoryInContext, forKey: "category")
                     return ()
                 }
+            })
         }
     }
     
@@ -525,26 +534,30 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     /// Add a category to a routine
     func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
                     let routineInContext = context.object(with: routine.objectID)
                     let categoryInContext = context.object(with: category.objectID)
                     let categories = routineInContext.mutableSetValue(forKey: "categories")
                     categories.add(categoryInContext)
                     return ()
                 }
+            })
         }
     }
     
     /// Add a category to a section
     func addCategoryToSection(_ category: NSManagedObject, section: NSManagedObject) {
         Task {
-            await performCoreDataOperationAndSave                { context in
+            await withLoading(operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
                     let sectionInContext = context.object(with: section.objectID)
                     let categoryInContext = context.object(with: category.objectID)
                     let categories = sectionInContext.mutableSetValue(forKey: "categories")
                     categories.add(categoryInContext)
                     return ()
                 }
+            })
         }
     }
     
@@ -564,13 +577,15 @@ final class SkillViewModel: BaseViewModelImpl, SkillViewModelProtocol {
     
     /// Assign stunt groups to all stunt/toss skills in a routine
     func assignStuntGroupsToRoutine(_ routine: NSManagedObject) async {
-        await performCoreDataOperationAndSave            { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave {
                 guard let routineInContext = context.object(with: routine.objectID) as? Routine else { return () }
                 let skillService = SkillManagementService(context: context)
                 skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
                 skillService.ensureOneSkillPerGroup(in: routineInContext)
                 return ()
             }
+        })
     }
 
 // MARK: - Error Handling

@@ -3,13 +3,14 @@ import SwiftUI
 
 /// A view that displays stunt sequences as a matrix of skills and stunt groups.
 struct StuntSequencesListView: View {
-    let sequences: [StuntSequence]
+    let sequences: [Skill]
     let stuntGroups: [StuntGroup]
     let onAddSection: () -> Void
     let onAddSkill: (String) -> Void
-    let onMoveSkill: (IndexSet, Int, StuntSequence) -> Void
-    let onDeleteSkill: (IndexSet, StuntSequence) -> Void
-    let onDeleteSequence: (StuntSequence) -> Void
+    let onMoveSkill: (IndexSet, Int, Skill) -> Void
+    let onDeleteSkill: (IndexSet, Skill) -> Void
+    let onDeleteSequence: (Skill) -> Void
+    let onToggleStuntAssignment: (Skill, StuntGroup) -> Void
     let onAddGroup: () -> Void
 
     // These are passed down from the parent view (StuntsTab)

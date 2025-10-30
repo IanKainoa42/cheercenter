@@ -27,40 +27,37 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
     @Published var activeSheet: ActiveSheet?
     
     // MARK: - ViewModels
-    let team: Team
     
-    // These are regular vars, not lazy, to ensure proper initialization order
-    let athleteViewModel: AthleteViewModel
-    let stuntGroupViewModel: StuntGroupViewModel
-    let skillViewModel: SkillViewModel
-    let routineViewModel: RoutineViewModel
-    let practiceTrackerViewModel: PracticeTrackerViewModel
-    lazy var stuntsTabViewModel: StuntsTabViewModel = {
-        StuntsTabViewModel(
-            team: team,
-            routine: team.routine,
-            viewContext: coreDataService.context,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
-        )
-    }()
+    // MARK: - Dependencies
+    let team: Team // The specific team for this workspace instance.
+    
+    // Child ViewModels are now injected, not created internally.
+    private let athleteViewModel: AthleteViewModel
+    private let stuntGroupViewModel: StuntGroupViewModel
+    private let skillViewModel: SkillViewModel
+    private let routineViewModel: RoutineViewModel
+    private let practiceTrackerViewModel: PracticeTrackerViewModel
+    private let stuntsTabViewModel: StuntsTabViewModel
     
     // MARK: - Initialization
     
-    init(team: Team, coreDataService: BaseCoreDataService? = nil) {
+    init(
+        team: Team,
+        coreDataService: BaseCoreDataService,
+        athleteViewModel: AthleteViewModel,
+        stuntGroupViewModel: StuntGroupViewModel,
+        skillViewModel: SkillViewModel,
+        routineViewModel: RoutineViewModel,
+        practiceTrackerViewModel: PracticeTrackerViewModel,
+        stuntsTabViewModel: StuntsTabViewModel
+    ) {
         self.team = team
-        
-        // Initialize view models in proper order before super.init
-        self.athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
-        self.stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
-        self.skillViewModel = SkillViewModel(coreDataService: coreDataService)
-        self.routineViewModel = RoutineViewModel(coreDataService: coreDataService)
-        
-        // Initialize practice tracker last as it needs the team
-        let vm = PracticeTrackerViewModel(coreDataService: coreDataService)
-        vm.setTeam(team)
-        self.practiceTrackerViewModel = vm
-        
+        self.athleteViewModel = athleteViewModel
+        self.stuntGroupViewModel = stuntGroupViewModel
+        self.skillViewModel = skillViewModel
+        self.routineViewModel = routineViewModel
+        self.practiceTrackerViewModel = practiceTrackerViewModel
+        self.stuntsTabViewModel = stuntsTabViewModel
         super.init(coreDataService: coreDataService)
     }
     
@@ -81,6 +78,4 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
             // SkillViewModel manages skills independently and doesn't need setTeam
         }
     }
-    
 }
-

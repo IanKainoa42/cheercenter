@@ -224,4 +224,23 @@ struct ValidationUtils {
             athlete.team == team
         }
     }
+
+    /// Validates that a string is not empty after trimming whitespace and newlines.
+    /// - Parameters:
+    ///   - value: The string to validate.
+    ///   - fieldName: The name of the field being validated, used in the error message.
+    /// - Returns: An error message string if validation fails, otherwise `nil`.
+    static func validateNotEmpty(_ value: String, fieldName: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "\(fieldName) cannot be empty" : nil
+    }
+
+    /// Validates that a value is not `nil`.
+    /// - Parameters:
+    ///   - value: The value to validate.
+    ///   - fieldName: The name of the field being validated, used in the error message.
+    /// - Returns: An error message string if validation fails, otherwise `nil`.
+    static func validateNotNil<T>(_ value: T?, fieldName: String) -> String? {
+        return value == nil ? "\(fieldName) is required" : nil
+    }
 }

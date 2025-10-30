@@ -29,7 +29,8 @@ enum StuntGroupError: LocalizedError {
 }
 
 @MainActor
-class StuntGroupViewModel: BaseViewModelImpl {
+class StuntGroupViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     
     // MARK: - Published Properties
     @Published var stuntGroups: [StuntGroup] = []
@@ -44,11 +45,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
     private var cacheTimestamp: Date?
     private let cacheValidityDuration: TimeInterval = 30.0
     private var loadingTask: Task<Void, Never>?
+    private let coreDataService: BaseCoreDataService
     
     // MARK: - Initialization
     
-    override init(coreDataService: BaseCoreDataService? = nil) {
-        super.init(coreDataService: coreDataService)
+    init(coreDataService: BaseCoreDataService? = nil) {
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
     }
     
     func setTeam(_ team: Team) {
@@ -100,9 +102,6 @@ class StuntGroupViewModel: BaseViewModelImpl {
                     self.isDataLoaded = true
                     self.lastTeamID = team.id
                     self.cacheTimestamp = Date()
-                },
-                onError: { error in
-                    self.setError("Failed to load stunt group data: \(error.localizedDescription)")
                 }
             )
         }
@@ -131,8 +130,8 @@ class StuntGroupViewModel: BaseViewModelImpl {
             throw StuntGroupError.noTeamSelected
         }
         
-        await performCoreDataOperationAndSave(
-            operation: { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { context in
                 let teamInContext = context.object(with: team.objectID) as? Team
                 let finalGroupName: String
                 if let providedName = groupName, !providedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -143,7 +142,7 @@ class StuntGroupViewModel: BaseViewModelImpl {
                     finalGroupName = StuntGroupNamingUtils.generateName(for: "Stunt", team: teamInContext, context: context)
                 }
                 
-                if let validationError = self.validateNotEmpty(finalGroupName, fieldName: "Stunt group name") {
+                if let validationError = ValidationUtils.validateNotEmpty(finalGroupName, fieldName: "Stunt group name") {
                     throw StuntGroupError.validationFailed(validationError)
                 }
                 
@@ -162,11 +161,10 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 }
                 
                 return stuntGroup
-            },
-            onSuccess: { (_: StuntGroup) in
-                self.forceRefresh()
             }
-        )
+        }, onSuccess: { (_: StuntGroup) in
+            self.forceRefresh()
+        })
     }
     
     /// Delete a stunt group
@@ -175,8 +173,8 @@ class StuntGroupViewModel: BaseViewModelImpl {
         let stuntGroupName = stuntGroup.name ?? "Unknown"
         print("Attempting to delete stunt group: \(stuntGroupName)")
         
-        await performCoreDataOperationAndSave(
-            operation: { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { context in
                 print("Deleting stunt group in background context")
                 guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
                     print("ERROR: Could not find stunt group in context")
@@ -185,18 +183,12 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 print("Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")")
                 context.delete(stuntGroupInContext)
                 return ()
-            },
-            onSuccess: { [weak self] _ in
-                print("Successfully deleted stunt group: \(stuntGroupName)")
-                // The `onSuccess` closure is already on the main actor.
-                self?.forceRefresh()
-            },
-            onError: { [weak self] error in
-                print("ERROR deleting stunt group: \(error.localizedDescription)")
-                // Pass error to setError
-                self?.setError("Failed to delete stunt group: \(error.localizedDescription)")
             }
-        )
+        }, onSuccess: { [weak self] _ in
+            print("Successfully deleted stunt group: \(stuntGroupName)")
+            // The `onSuccess` closure is already on the main actor.
+            self?.forceRefresh()
+        })
     }
     
     /// Update a stunt group's athlete positions
@@ -212,8 +204,8 @@ class StuntGroupViewModel: BaseViewModelImpl {
     /// - Throws: StuntGroupError if the stunt group cannot be found
     // swiftlint:disable:next function_parameter_count
     func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws { // swiftlint:disable:this function_body_length
-        await performCoreDataOperationAndSave(
-            operation: { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { context in
                 guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
                     throw StuntGroupError.objectNotFound("stunt group")
                 }
@@ -225,12 +217,11 @@ class StuntGroupViewModel: BaseViewModelImpl {
                 self.setPositions(stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
                 
                 return stuntGroupInContext
-            },
-            onSuccess: { _ in
-                // The `onSuccess` closure is already on the main actor.
-                self.forceRefresh()
             }
-        )
+        }, onSuccess: { _ in
+            // The `onSuccess` closure is already on the main actor.
+            self.forceRefresh()
+        })
     }
     
     // MARK: - Helper Methods

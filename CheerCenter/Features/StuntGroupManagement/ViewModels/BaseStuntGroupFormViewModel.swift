@@ -1,23 +1,15 @@
+
 import CoreData
 import SwiftUI
 import Foundation
 import Combine
 
-/// A unified state representation for stunt group forms.
-enum StuntGroupFormViewState: Equatable {
-    case idle
-    case saving
-    case validationError(String)
-    case saveError(String)
-    case dataIntegrityError(String)
-}
-
 /// A base ViewModel containing shared logic for `Add` and `Edit` stunt group forms.
 @MainActor
-class BaseStuntGroupFormViewModel: ObservableObject {
+class BaseStuntGroupFormViewModel: ObservableObject, BaseViewModel {
     // MARK: - Published Properties
     @Published var stuntGroupState: StuntGroupState
-    @Published var viewState: StuntGroupFormViewState = .idle
+    @Published var viewState = ViewState()
     @Published var alertMessage: String?
     @Published var isShowingAlert = false
     @Published var shouldDismiss = false
@@ -35,7 +27,7 @@ class BaseStuntGroupFormViewModel: ObservableObject {
 
         // Use the cached athletes from the shared ViewModel
         self.availableAthletes = stuntGroupViewModel.athletes.sorted {
-            ($0.name ?? "") < ($1.name ?? "")
+            ($0.name ?? "") < (.name ?? "")
         }
         
         // Create a lookup dictionary for efficient O(1) athlete retrieval.
@@ -43,24 +35,17 @@ class BaseStuntGroupFormViewModel: ObservableObject {
 
         
         // Observe viewState to automatically manage alerts.
-        $viewState
+        viewState.$showingError
             .receive(on: RunLoop.main)
-            .sink { [weak self] newState in
-                self?.handleViewStateChange(newState)
+            .sink { [weak self] isShowing in
+                if isShowing {
+                    self?.alertMessage = self?.viewState.errorMessage
+                    self?.isShowingAlert = true
+                }
             }
             .store(in: &cancellables)
     }
     
-    private func handleViewStateChange(_ newState: StuntGroupFormViewState) {
-        switch newState {
-        case .validationError(let message), .saveError(let message), .dataIntegrityError(let message):
-            self.alertMessage = message
-            self.isShowingAlert = true
-        case .idle, .saving:
-            break // Don't automatically hide the alert, let the user dismiss it.
-        }
-    }
-
     // MARK: - Computed Properties
     var hasAnyAssignments: Bool {
         stuntGroupState.hasAnyAssignments

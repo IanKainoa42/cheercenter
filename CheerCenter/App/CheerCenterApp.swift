@@ -59,11 +59,22 @@ struct CheerCenterApp: App {
                         ContentView()
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
                             .environmentObject(appStateManager)
-                            .fixNavigationBarConstraints()
-                            .fixToolbarConstraints()
+                            // .fixNavigationBarConstraints()    // TEMPORARILY REMOVED: Freeze investigation
+                            // .fixToolbarConstraints()          // TEMPORARILY REMOVED: Freeze investigation
                             .onAppear {
 #if DEBUG
                                 print("App UI appeared at: \(Date())")
+                                // DEBUG: One-time delayed placeholder after launch to avoid main-thread freeze
+                                struct Static {
+                                    static var didRunFixes = false
+                                }
+                                if !Static.didRunFixes {
+                                    Static.didRunFixes = true
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                        // Intentionally not applying global constraint fixes here to avoid launch stalls
+                                        print("[DEBUG] Skipping global constraint fixes at launch (temporary).")
+                                    }
+                                }
 #endif
                             }
                     } else {

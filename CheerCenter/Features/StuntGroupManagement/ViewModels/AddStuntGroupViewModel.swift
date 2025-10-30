@@ -1,3 +1,4 @@
+
 import CoreData
 import SwiftUI
 import Foundation
@@ -15,39 +16,25 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
     }
     
     /// Validates the form and initiates the save operation.
-    /// - Returns: A boolean indicating if the save was successful, to be used by the view for dismissal.
     func createStuntGroup() async {
         guard isFormValid else {
-            viewState = .validationError(stuntGroupState.validationErrorMessage)
+            viewState.setError(stuntGroupState.validationErrorMessage)
             return
         }
         
-        viewState = .saving
-        
-        // Names are always auto-generated - pass nil to trigger auto-generation
-        do {
-            try await stuntGroupViewModel.addStuntGroup(
-                flyer: athlete(for: stuntGroupState.selectedFlyerId),
-                spotter: athlete(for: stuntGroupState.selectedSpotterId),
-                mainBase: athlete(for: stuntGroupState.selectedMainBaseId),
-                sideBase: athlete(for: stuntGroupState.selectedSideBaseId),
-                frontSpot: athlete(for: stuntGroupState.selectedFrontSpotId),
+        await withLoading(operation: {
+            // Names are always auto-generated - pass nil to trigger auto-generation
+            try await self.stuntGroupViewModel.addStuntGroup(
+                flyer: self.athlete(for: self.stuntGroupState.selectedFlyerId),
+                spotter: self.athlete(for: self.stuntGroupState.selectedSpotterId),
+                mainBase: self.athlete(for: self.stuntGroupState.selectedMainBaseId),
+                sideBase: self.athlete(for: self.stuntGroupState.selectedSideBaseId),
+                frontSpot: self.athlete(for: self.stuntGroupState.selectedFrontSpotId),
                 groupName: nil  // Always auto-generate names
             )
-            
-            viewState = .idle
-            shouldDismiss = true
-        } catch let stuntError as StuntGroupError {
-            // Provide more specific error messages based on the error type.
-            switch stuntError {
-            case .validationFailed(let message):
-                viewState = .validationError(message)
-            default:
-                viewState = .saveError(stuntError.localizedDescription)
-            }
-        } catch {
-            // Fallback for any other unexpected errors.
-            viewState = .saveError(error.localizedDescription)
-        }
+        }, onSuccess: { _ in
+            self.shouldDismiss = true
+        })
     }
 }
+

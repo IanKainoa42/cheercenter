@@ -29,6 +29,8 @@ final class DependencyContainer: ObservableObject {
     private var _skillService: SkillService?
     private var _scoringService: ScoringService?
     private var _analyticsService: PracticeAnalyticsService?
+    private var _categoryService: CategoryService?
+    private var _routineCRUDService: RoutineCRUDService?
     
     // MARK: - ViewModel Dependencies
     
@@ -108,6 +110,28 @@ final class DependencyContainer: ObservableObject {
         return service
     }
     
+    var routineCRUDService: RoutineCRUDService {
+        if let service = _routineCRUDService {
+            return service
+        }
+        
+        // Create the service with the shared context
+        let service = RoutineCRUDService(context: coreDataService.context)
+        _routineCRUDService = service
+        return service
+    }
+    
+    var categoryService: CategoryService {
+        if let service = _categoryService {
+            return service
+        }
+        
+        // CategoryService is a singleton
+        let service = CategoryService.shared
+        _categoryService = service
+        return service
+    }
+    
     var analyticsService: PracticeAnalyticsService {
         if let service = _analyticsService {
             return service
@@ -155,7 +179,11 @@ final class DependencyContainer: ObservableObject {
             return viewModel
         }
         
-        let viewModel = RoutineViewModel(coreDataService: coreDataService)
+        let viewModel = RoutineViewModel(
+            coreDataService: coreDataService,
+            categoryService: self.categoryService,
+            routineCRUDService: self.routineCRUDService
+        )
         _routineViewModel = viewModel
         return viewModel
     }
@@ -172,8 +200,35 @@ final class DependencyContainer: ObservableObject {
     
     /// Create a TeamWorkspaceViewModel for a specific team
     /// Note: This is not cached because it requires team-specific context
-    func createTeamWorkspaceViewModel(team: Team) -> TeamWorkspaceViewModel {
-        return TeamWorkspaceViewModel(team: team, coreDataService: coreDataService)
+    func createTeamWorkspaceViewModel(team: Team) -> TeamWorkspaceViewModel {        
+        // First, create the StuntsTabViewModel which is a dependency for the workspace
+        let stuntsTabVM = createStuntsTabViewModel(team: team)
+        
+        // Now, create the TeamWorkspaceViewModel with all its dependencies
+        let workspaceVM = TeamWorkspaceViewModel(
+            team: team,
+            coreDataService: coreDataService,
+            athleteViewModel: self.athleteViewModel,
+            stuntGroupViewModel: self.stuntGroupViewModel,
+            skillViewModel: self.skillViewModel,
+            routineViewModel: self.routineViewModel,
+            practiceTrackerViewModel: self.practiceTrackerViewModel,
+            stuntsTabViewModel: stuntsTabVM
+        )
+        
+        return workspaceVM
+    }
+    
+    /// Creates a StuntsTabViewModel for a specific team.
+    /// This is not cached as it is team-specific.
+    private func createStuntsTabViewModel(team: Team) -> StuntsTabViewModel {
+        return StuntsTabViewModel(
+            team: team,
+            routine: team.routine,
+            viewContext: coreDataService.context,
+            skillViewModel: self.skillViewModel,
+            stuntGroupViewModel: self.stuntGroupViewModel
+        )
     }
     
     // MARK: - Test Support
@@ -187,6 +242,8 @@ final class DependencyContainer: ObservableObject {
         _skillService = nil
         _scoringService = nil
         _analyticsService = nil
+        _categoryService = nil
+        _routineCRUDService = nil
         _athleteViewModel = nil
         _skillViewModel = nil
         _stuntGroupViewModel = nil
@@ -203,6 +260,8 @@ final class DependencyContainer: ObservableObject {
         _skillService = nil
         _scoringService = nil
         _analyticsService = nil
+        _categoryService = nil
+        _routineCRUDService = nil
         // Reset view models when core data service changes
         _athleteViewModel = nil
         _skillViewModel = nil
@@ -216,7 +275,7 @@ final class DependencyContainer: ObservableObject {
 
 extension DependencyContainer {
     /// Get a ViewModel with proper dependency injection
-    func getViewModel<T: BaseViewModelImpl>(_ type: T.Type) -> T {
+    func getViewModel<T: BaseViewModel>(_ type: T.Type) -> T {
         switch type {
         case is AthleteViewModel.Type:
             return athleteViewModel as! T
@@ -247,6 +306,10 @@ extension DependencyContainer {
             return scoringService as! T
         case is PracticeAnalyticsService.Type:
             return analyticsService as! T
+        case is CategoryService.Type:
+            return categoryService as! T
+        case is RoutineCRUDService.Type:
+            return routineCRUDService as! T
         default:
             fatalError("Unknown service type: \(type)")
         }

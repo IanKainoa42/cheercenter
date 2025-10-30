@@ -5,9 +5,11 @@ import SwiftUI
 // MARK: - Sequence Matrix View
 
 struct SequenceMatrixView: View {
-    @ObservedObject var sequence: StuntSequence
+    @ObservedObject var sequence: Skill // sequence skill (isSequence == true)
     private var skills: [Skill] {
-        (sequence.skills as? Set<Skill> ?? []).sorted { $0.sectionOrder < $1.sectionOrder }
+        // Sequence children are not modeled as a relationship.
+        // For now, show no rows until sequence children modeling is added.
+        return []
     }
     
     @State private var showingDeleteConfirmation = false
@@ -19,6 +21,7 @@ struct SequenceMatrixView: View {
     let onMoveSkill: (IndexSet, Int) -> Void
     let onDeleteSkill: (IndexSet) -> Void
     let onDeleteSequence: () -> Void
+    let onToggleAssignment: (Skill, StuntGroup) -> Void
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -69,10 +72,10 @@ struct SequenceMatrixView: View {
                                 skill: skill,
                                 groups: groups,
                                 skillViewModel: skillViewModel,
-                                viewContext: viewContext
+                                viewContext: viewContext,
+                                onToggleAssignment: onToggleAssignment
                             )
-                        }.onMove(perform: moveSkill)
-                         .onDelete(perform: deleteSkill)
+                        }
                     }
                     .padding()
                 }
@@ -135,6 +138,7 @@ private struct StuntSequencesRow: View {
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
+    let onToggleAssignment: (Skill, StuntGroup) -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -149,7 +153,8 @@ private struct StuntSequencesRow: View {
                     skill: skill,
                     group: group,
                     skillViewModel: skillViewModel,
-                    viewContext: viewContext
+                    viewContext: viewContext,
+                    onToggleAssignment: onToggleAssignment
                 )
             }
         }
@@ -161,9 +166,9 @@ private struct StuntAssignmentToggle: View {
     @ObservedObject var group: StuntGroup
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
+    let onToggleAssignment: (Skill, StuntGroup) -> Void
     @State private var isAssigned: Bool
     @State private var isLoading: Bool = false // Kept for potential future use, but not used in optimistic update
-    let onToggleAssignment: (Skill, StuntGroup) -> Void
 
     init(skill: Skill, group: StuntGroup, skillViewModel: SkillViewModel, viewContext: NSManagedObjectContext, onToggleAssignment: @escaping (Skill, StuntGroup) -> Void) {
         self.skill = skill
