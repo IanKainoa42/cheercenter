@@ -10,7 +10,8 @@ import Foundation
 import SwiftUI
 
 @MainActor
-final class TeamViewModel: BaseViewModelImpl {
+final class TeamViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     
     // MARK: - Published Properties
     @Published var team: Team?
@@ -18,10 +19,14 @@ final class TeamViewModel: BaseViewModelImpl {
     @Published var stuntGroups: [StuntGroup] = []
     @Published var routine: Routine?
     
+    // MARK: - Dependencies
+    
+    private let coreDataService: BaseCoreDataService
+    
     // MARK: - Initialization
     
     init(team: Team, coreDataService: BaseCoreDataService? = nil) {
-        super.init(coreDataService: coreDataService)
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
         self.team = team
         loadTeamData()
     }
@@ -51,7 +56,7 @@ final class TeamViewModel: BaseViewModelImpl {
                     self?.routine = team.routine
                 },
                 onError: { error in
-                    self?.setError("Failed to load team data: \(error.localizedDescription)")
+                    self?.viewState.setError("Failed to load team data: \(error.localizedDescription)")
                 }
             )
         }
@@ -62,8 +67,8 @@ final class TeamViewModel: BaseViewModelImpl {
     func updateTeam(name: String, level: Int16, division: String?) async {
         guard let team = team else { return }
         
-        await performCoreDataOperationAndSave(
-            operation: { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { context in
                 guard let teamInContext = context.object(with: team.objectID) as? Team else {
                     throw NSError(domain: "TeamViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"])
                 }
@@ -73,18 +78,17 @@ final class TeamViewModel: BaseViewModelImpl {
                 teamInContext.division = division
                 
                 return teamInContext
-            },
-            onSuccess: { updatedTeam in
-                self.team = updatedTeam
             }
-        )
+        }, onSuccess: { updatedTeam in
+            self.team = updatedTeam
+        })
     }
     
     func addAthlete(name: String) async {
         guard let team = team else { return }
         
-        await performCoreDataOperationAndSave(
-            operation: { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { context in
                 guard let teamInContext = context.object(with: team.objectID) as? Team else {
                     throw NSError(domain: "TeamViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Team not found in context"])
                 }
@@ -95,25 +99,24 @@ final class TeamViewModel: BaseViewModelImpl {
                 athlete.team = teamInContext
                 
                 return athlete
-            },
-            onSuccess: { newAthlete in
-                self.athletes.append(newAthlete)
             }
-        )
+        }, onSuccess: { newAthlete in
+            self.athletes.append(newAthlete)
+        })
     }
     
     func deleteAthlete(_ athlete: Athlete) async {
-        await performCoreDataOperationAndSave(
-            operation: { context in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { context in
                 guard let athleteInContext = context.object(with: athlete.objectID) as? Athlete else {
-                    return
+                    return ()
                 }
                 context.delete(athleteInContext)
-            },
-            onSuccess: { _ in
-                self.athletes.removeAll { $0.objectID == athlete.objectID }
+                return ()
             }
-        )
+        }, onSuccess: { _ in
+            self.athletes.removeAll { $0.objectID == athlete.objectID }
+        })
     }
     
     // MARK: - Computed Properties

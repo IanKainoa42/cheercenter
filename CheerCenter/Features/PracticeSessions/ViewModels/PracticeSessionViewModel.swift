@@ -7,6 +7,7 @@
 
 import CoreData
 import Foundation
+import SwiftUI
 
 /// Custom error types for practice session operations
 enum PracticeSessionError: LocalizedError {
@@ -38,13 +39,24 @@ private struct PerformanceKey: Hashable {
 
 
 @MainActor
-final class PracticeSessionViewModel: BaseViewModelImpl {
+final class PracticeSessionViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     @Published var showingAddSession = false
     @Published var sessionDate = Date()
     @Published var focus = ""
     @Published var notes = ""
     @Published var lastCreatedSessionID: NSManagedObjectID?
     @Published var sessionsNeedRefresh = false
+    
+    // MARK: - Dependencies
+    
+    private let coreDataService: BaseCoreDataService
+    
+    // MARK: - Initialization
+    
+    init(coreDataService: BaseCoreDataService? = nil) {
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
+    }
     
     // MARK: - Computed Properties
     
@@ -100,8 +112,8 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         focus: String = "",
         notes: String = ""
     ) async {
-        await performCoreDataOperationAndSave(
-            operation: { backgroundContext in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                 let allAttempted = self.buildAttemptedPerformances(allRoutineSkills: allRoutineSkills, runThruType: runThruType, selectedSections: selectedSections, attendance: attendance)
                 
                 let mergedPerformances = self.applyMistakes(allAttempted: allAttempted, mistakes: mistakes)
@@ -123,13 +135,12 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
                 try self.createSkillPerformances(from: mergedPerformances, for: session, in: backgroundContext)
 
                 return session
-            },
-            onSuccess: { session in
-                self.lastCreatedSessionID = session.objectID
-                self.resetForm()
-                self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
             }
-        )
+        }, onSuccess: { session in
+            self.lastCreatedSessionID = session.objectID
+            self.resetForm()
+            self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
+        })
     }
     
     // MARK: - Performance Building Logic
@@ -265,11 +276,13 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     }
 
     func deleteSession(_ session: PracticeSession, context: NSManagedObjectContext) async {
-        await performCoreDataOperationAndSave            { backgroundContext in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                 let sessionInContext = backgroundContext.object(with: session.objectID)
                 backgroundContext.delete(sessionInContext)
                 return ()
             }
+        })
     }
 
     // MARK: - Category Management
@@ -308,12 +321,15 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
     ///   - session: The practice session to seed performances for
     ///   - context: The Core Data context to perform operations in
     func seedPerformances(for session: PracticeSession, context: NSManagedObjectContext) async {
-        await performCoreDataOperationAndSave            { backgroundContext in
+        await withLoading(operation: {
+            try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                 guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
                     throw PracticeSessionError.sessionContextResolutionFailed
                 }
                 self.seedPerformancesForSession(sessionInContext, in: backgroundContext)
+                return ()
             }
+        })
     }
 
     // MARK: - Seeding Helpers
@@ -447,7 +463,7 @@ final class PracticeSessionViewModel: BaseViewModelImpl {
         }
     }
     
-    override func resetForm() {
+    func resetForm() {
         sessionDate = Date()
         focus = ""
         notes = ""

@@ -19,7 +19,8 @@ enum ActiveSheet: Identifiable {
 }
 
 @MainActor
-final class TeamWorkspaceViewModel: BaseViewModelImpl {
+final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     
     // MARK: - Published Properties
     @Published var selectedTab: TeamTab = .overview
@@ -58,7 +59,6 @@ final class TeamWorkspaceViewModel: BaseViewModelImpl {
         self.routineViewModel = routineViewModel
         self.practiceTrackerViewModel = practiceTrackerViewModel
         self.stuntsTabViewModel = stuntsTabViewModel
-        super.init(coreDataService: coreDataService)
     }
     
     // MARK: - Public Methods

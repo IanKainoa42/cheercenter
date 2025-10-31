@@ -51,18 +51,19 @@ class AppStateManager: ObservableObject {
             return
         }
         
-        // Initialize ViewModels with proper dependencies
+        // Initialize ViewModels with default initialization
+        // ViewModels manage their own dependencies internally
+        athleteViewModel = AthleteViewModel()
+        skillViewModel = SkillViewModel()
         let coreDataService = BaseCoreDataService()
         let routineCRUD = RoutineCRUDService(context: coreDataService.context)
-        athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
-        skillViewModel = SkillViewModel(coreDataService: coreDataService)
         routineViewModel = RoutineViewModel(
             coreDataService: coreDataService,
             categoryService: CategoryService.shared,
             routineCRUDService: routineCRUD
         )
-        stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
-        practiceSessionViewModel = PracticeSessionViewModel(coreDataService: coreDataService)
+        stuntGroupViewModel = StuntGroupViewModel()
+        practiceSessionViewModel = PracticeSessionViewModel()
         
         setupBindings()
     }
@@ -81,19 +82,31 @@ class AppStateManager: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // Bind loading states
-        teamManager.$isLoading
-            .receive(on: RunLoop.main)
-            .assign(to: &$isLoading)
+        // Bind loading states - aggregate from multiple ViewModels
+        Publishers.CombineLatest4(
+            teamManager.$isLoading,
+            athleteViewModel.viewState.$isLoading,
+            skillViewModel.viewState.$isLoading,
+            routineViewModel.viewState.$isLoading
+        )
+        .map { teamLoading, athleteLoading, skillLoading, routineLoading in
+            teamLoading || athleteLoading || skillLoading || routineLoading
+        }
+        .assign(to: &$isLoading)
         
-        // Bind error states
-        teamManager.$errorMessage
-            .compactMap { $0 }
-            .sink { [weak self] errorMessage in
-                self?.errorMessage = errorMessage
-                self?.showingError = true
-            }
-            .store(in: &cancellables)
+        // Bind error states - merge from multiple ViewModels
+        Publishers.Merge4(
+            teamManager.$errorMessage,
+            athleteViewModel.viewState.$errorMessage,
+            skillViewModel.viewState.$errorMessage,
+            routineViewModel.viewState.$errorMessage
+        )
+        .compactMap { $0 }
+        .sink { [weak self] errorMessage in
+            self?.errorMessage = errorMessage
+            self?.showingError = true
+        }
+        .store(in: &cancellables)
     }
     
     // MARK: - Actions

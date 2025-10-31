@@ -9,7 +9,8 @@ enum ListManagerError: Error {
 
 /// It handles fetching, caching, and basic state management.
 @MainActor
-class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
+class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     
     // MARK: - Published Properties
     @Published var items: [T] = []
@@ -19,6 +20,10 @@ class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
     private(set) var team: Team?
     private let entityName: String
     private let sortDescriptors: [NSSortDescriptor]
+    
+    // MARK: - Dependencies
+    
+    private let coreDataService: BaseCoreDataService
     
     // MARK: - Cache Management
     private var lastTeamID: UUID?
@@ -38,7 +43,7 @@ class ListManagerViewModel<T: NSManagedObject>: BaseViewModelImpl {
         self.entityName = entityName
         self.sortDescriptors = sortDescriptors
         self.cacheValidityDuration = cacheValidityDuration
-        super.init(coreDataService: coreDataService)
+        self.coreDataService = coreDataService ?? BaseCoreDataService()
     }
     
     // MARK: - Public API
