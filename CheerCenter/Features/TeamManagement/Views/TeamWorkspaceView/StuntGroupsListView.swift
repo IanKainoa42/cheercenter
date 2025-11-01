@@ -28,13 +28,22 @@ struct StuntGroupsListView: View {
                 } else {
                     // Display a card for each stunt group
                     ForEach(stuntGroups, id: \.objectID) { group in
+                        // Prepare data for the card
+                        let assignedSkills = (group.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+                        let memberCount = group.filledPositionsCount
+
                         StuntGroupCard(
                             stuntGroup: group,
                             routine: routine,
-                            team: team
+                            assignedSkills: assignedSkills,
+                            memberCount: memberCount,
+                            stuntGroupViewModel: stuntGroupViewModel,
+                            onDelete: {
+                                Task {
+                                    try? await stuntGroupViewModel.deleteStuntGroup(group)
+                                }
+                            }
                         )
-                        // The environment objects are automatically available to StuntGroupCard
-                        // because they are present in this view's environment.
                     }
                 }
             }

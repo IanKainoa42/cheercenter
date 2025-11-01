@@ -212,6 +212,18 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         })
     }
     
+    func resetForm() {
+        sessionDate = Date()
+        focus = ""
+        notes = ""
+        runThruType = .fullOut
+        selectedSections.removeAll()
+        attendanceStatuses.removeAll()
+        reportedMistakes.removeAll()
+        showingAddSession = false
+        viewState.clearError()
+    }
+    
     // MARK: - Session Creation Helpers
     
     /// Creates skill performance records from performance data
@@ -314,7 +326,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         }
 
         await withLoading(operation: {
-            try await createSession(for: team)
+            try await self.createSession(for: team)
         }, onSuccess: { _ in
             self.shouldDismissAddSession = true // Signal the view to dismiss
         })

@@ -33,6 +33,8 @@ struct PracticeTrackerView: View {
         }
     }
     
+    @Environment(\.managedObjectContext) private var viewContext
+    
     // MARK: - List Content
     
     private var practiceTrackerList: some View {
@@ -69,6 +71,16 @@ struct PracticeTrackerView: View {
                 Text("Run-thru History")
             }
         }
+        .refreshable {
+            await refreshPracticeSessions()
+        }
+    }
+    
+    @MainActor
+    private func refreshPracticeSessions() async {
+        // Refresh Core Data context to pick up any external changes
+        viewContext.refreshAllObjects()
+        // The view model will automatically update when the FetchRequest detects changes
     }
     
     // MARK: - Toolbar Content
@@ -102,10 +114,10 @@ struct PracticeTrackerAlerts: ViewModifier {
     
     func body(content: Content) -> some View {
         content
-            .alert("An Error Occurred", isPresented: .init(get: { practiceTrackerViewModel.errorMessage != nil }, set: { _ in practiceTrackerViewModel.clearError() }), actions: {
-                Button("OK") { practiceTrackerViewModel.clearError() }
+            .alert("An Error Occurred", isPresented: .init(get: { practiceTrackerViewModel.viewState.errorMessage != nil }, set: { _ in practiceTrackerViewModel.viewState.clearError() }), actions: {
+                Button("OK") { practiceTrackerViewModel.viewState.clearError() }
             }, message: {
-                Text(practiceTrackerViewModel.errorMessage ?? "Sorry, something went wrong.")
+                Text(practiceTrackerViewModel.viewState.errorMessage ?? "Sorry, something went wrong.")
             })
             .alert("Delete this session?", isPresented: $practiceTrackerViewModel.showingDeleteAlert) {
                 Button("Delete", role: .destructive) {
@@ -122,7 +134,7 @@ struct PracticeTrackerAlerts: ViewModifier {
             do {
                 try await practiceTrackerViewModel.deleteSession(pending)
             } catch {
-                practiceTrackerViewModel.setError("Failed to delete session: \(error.localizedDescription)")
+                practiceTrackerViewModel.viewState.setError("Failed to delete session: \(error.localizedDescription)")
             }
             await MainActor.run {
                 practiceTrackerViewModel.sessionPendingDeletion = nil

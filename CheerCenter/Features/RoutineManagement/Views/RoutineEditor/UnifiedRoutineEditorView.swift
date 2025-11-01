@@ -54,7 +54,14 @@ struct UnifiedRoutineEditorView: View {
     // MARK: - Performance Optimized Computed Properties
     
     private func updateCachedProperties() {
-        let newGroupedSkills = Dictionary(grouping: skills) { skill in
+        // Filter out child skills (skills that belong to a sequence)
+        // These should only appear nested within their parent sequence
+        // But DO include sequences themselves - they should appear in sections
+        let topLevelSkills = skills.filter { skill in
+            skill.parentSequence == nil // Include sequences (they have parentSequence = nil) but exclude their children
+        }
+        
+        let newGroupedSkills = Dictionary(grouping: topLevelSkills) { skill in
             skill.sectionOrder
         }
         
@@ -343,6 +350,11 @@ private extension UnifiedRoutineEditorView {
             moveSelectedSkillsToSection(targetSection)
         case .delete:
             deleteSelectedSkills()
+        case .createSequence:
+            // This will be handled by SkillsListPanel's sheet
+            // We need to pass a state binding to show the sheet
+            // For now, we'll use a notification or add state to SkillsListPanel
+            break
         }
     }
 
@@ -499,6 +511,7 @@ enum BulkAction {
     case assign
     case move(Int16)
     case delete
+    case createSequence
 }
 
 // MARK: - iPhone Section Selector

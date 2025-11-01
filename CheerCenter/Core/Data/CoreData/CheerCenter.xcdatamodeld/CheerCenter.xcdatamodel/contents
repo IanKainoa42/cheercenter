@@ -63,6 +63,8 @@
         <relationship name="stuntGroups" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="skills" inverseEntity="StuntGroup"/>
         <relationship name="performances" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillPerformance" inverseName="skill" inverseEntity="SkillPerformance"/>
         <relationship name="category" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Category" inverseName="skills" inverseEntity="Category"/>
+        <relationship name="parentSequence" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="Skill" inverseName="childSkills" inverseEntity="Skill"/>
+        <relationship name="childSkills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="parentSequence" inverseEntity="Skill"/>
     </entity>
     <entity name="PracticeSession" representedClassName="PracticeSession" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>

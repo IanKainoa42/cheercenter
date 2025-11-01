@@ -4,96 +4,24 @@ import SwiftUI
 
 struct EnhancedAthleteRowView: View {
     let athlete: Athlete
-    @ObservedObject var athleteViewModel: AthleteViewModel
+    let skillStats: AthleteSkillStats
+    let groupedSkills: [EnhancedAthleteSkillSection]
     var onEdit: ((Athlete) -> Void)?
+
     @State private var isExpanded = false
     @State private var showingAddSkill = false
     
-    private var athleteName: String {
-        AthleteNameFormatter.shortName(for: athlete)
-    }
-    
-    private var skillStats: AthleteSkillStats {
-        athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
-    }
-    
-    private var skillAssignments: [SkillAssignment] {
-        athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
-    }
-    
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Main athlete info row
-            HStack(spacing: 12) {
-                Image(systemName: "person.circle.fill")
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(athleteName)
-                        .font(.body.weight(.medium))
-                        .foregroundColor(.primary)
-                    
-                    if skillStats.hasSkills {
-                        HStack(spacing: 12) {
-                            Label("\(skillStats.totalSkills) skills", systemImage: "star.fill")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            
-                            Label("\(skillStats.sectionCount) sections", systemImage: "list.bullet")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            
-                            if skillStats.sequenceSkills > 0 {
-                                Label("\(skillStats.sequenceSkills) sequences", systemImage: "arrow.triangle.2.circlepath")
-                                    .font(.caption)
-                                    .foregroundColor(.orange)
-                            }
-                        }
-                    } else {
-                        Text("No skills assigned")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                
-                Spacer()
-                
-                // Edit button
-                if let onEdit = onEdit {
-                    Button(action: {
-                        onEdit(athlete)
-                    }) {
-                        Image(systemName: "pencil.circle.fill")
-                            .font(.title3)
-                            .foregroundColor(.blue)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-                
-                // Add Skill button
-                Button(action: {
-                    showingAddSkill = true
-                }) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(.green)
-                }
-                .buttonStyle(PlainButtonStyle())
-                
-                if skillStats.hasSkills {
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            isExpanded.toggle()
-                        }
-                    }) {
-                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-            }
-            .padding(.vertical, 4)
+            AthleteRowHeader(
+                athlete: athlete,
+                skillStats: skillStats,
+                isExpanded: $isExpanded,
+                onEdit: {
+                    if let onEdit { onEdit(athlete) }
+                },
+                onAddSkill: { showingAddSkill = true }
+            )
             
             // Expanded skill details
             if isExpanded && skillStats.hasSkills {
@@ -111,78 +39,121 @@ struct EnhancedAthleteRowView: View {
             }
         }
         .sheet(isPresented: $showingAddSkill) {
-            AthleteSkillSelectionView(athlete: athlete)
-                .environmentObject(athleteViewModel)
+            // The parent view is now responsible for providing the correct sheet content.
+            // This makes EnhancedAthleteRowView more reusable.
+            AthleteSkillSelectionView(athlete: athlete) // ViewModel is injected by parent
         }
-    }
-    
-    private var groupedSkills: [EnhancedAthleteSkillSection] {
-        let grouped = Dictionary(grouping: skillAssignments) { $0.sectionName }
-        return grouped.map { sectionName, skills in
-            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
-        }.sorted { $0.sectionName < $1.sectionName }
     }
 }
 
-// MARK: - Skill Details Section
+// MARK: - Supporting Components
 
-private struct SkillDetailsSection: View {
-    let groupedSkills: [EnhancedAthleteSkillSection]
+/// Header component for athlete row showing name, stats, and action buttons
+struct AthleteRowHeader: View {
+    let athlete: Athlete
+    let skillStats: AthleteSkillStats
+    @Binding var isExpanded: Bool
+    let onEdit: () -> Void
+    let onAddSkill: () -> Void
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Divider()
+        HStack(spacing: 12) {
+            // Athlete name
+            VStack(alignment: .leading, spacing: 4) {
+                Text(AthleteNameFormatter.shortName(for: athlete))
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                
+                if skillStats.hasSkills {
+                    Text("\(skillStats.totalSkills) skill\(skillStats.totalSkills == 1 ? "" : "s") in \(skillStats.sectionCount) section\(skillStats.sectionCount == 1 ? "" : "s")")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("No skills assigned")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
             
-            ForEach(groupedSkills, id: \.sectionName) { section in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(section.sectionName)
-                        .font(.caption.weight(.semibold))
+            Spacer()
+            
+            // Action buttons
+            HStack(spacing: 8) {
+                Button(action: onAddSkill) {
+                    Image(systemName: "plus.circle.fill")
                         .foregroundColor(.blue)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(4)
-                    
-                    ForEach(section.skills) { skill in
-                        HStack {
-                            Text(skill.skillName)
-                                .font(.caption)
-                                .foregroundColor(.primary)
-                            
-                            Spacer()
-                            
-                            HStack(spacing: 4) {
-                                Text(skill.difficulty)
-                                    .font(.caption2)
-                                    .padding(.horizontal, 4)
-                                    .padding(.vertical, 2)
-                                    .background(difficultyColor(for: skill.difficulty))
-                                    .foregroundColor(.white)
-                                    .cornerRadius(3)
-                                
-                                if skill.isSequence {
-                                    Image(systemName: "arrow.triangle.2.circlepath")
-                                        .font(.caption2)
-                                        .foregroundColor(.orange)
-                                }
-                            }
-                        }
-                        .padding(.leading, 12)
+                        .font(.title3)
+                }
+                
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .foregroundColor(.blue)
+                        .font(.body)
+                }
+                
+                if skillStats.hasSkills {
+                    Button(action: { isExpanded.toggle() }) {
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .foregroundColor(.blue)
+                            .font(.caption)
                     }
                 }
             }
         }
-        .padding(.top, 4)
+        .padding(.vertical, 4)
     }
+}
+
+/// Section showing detailed skill information grouped by section
+struct SkillDetailsSection: View {
+    let groupedSkills: [EnhancedAthleteSkillSection]
     
-    private func difficultyColor(for difficulty: String) -> Color {
-        AppConfiguration.Difficulty.color(for: difficulty)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(groupedSkills) { section in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(section.sectionName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(6)
+                    
+                    ForEach(section.skills, id: \.id) { skillAssignment in
+                        HStack {
+                            Text(skillAssignment.skillName)
+                                .font(.subheadline)
+                            
+                            Spacer()
+                            
+                            if !skillAssignment.difficulty.isEmpty {
+                                Text(skillAssignment.difficulty)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.gray.opacity(0.1))
+                                    .cornerRadius(4)
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.leading, 8)
     }
 }
 
 // MARK: - Supporting Models
 
-private struct EnhancedAthleteSkillSection {
+/// Model representing a section of skills for an athlete
+struct EnhancedAthleteSkillSection: Identifiable {
+    var id: String { sectionName }
     let sectionName: String
     let skills: [SkillAssignment]
 }
@@ -203,10 +174,19 @@ private struct EnhancedAthleteRowViewPreview: View {
         let coreDataService = BaseCoreDataService(context: context)
         let athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
         
+        let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
+        let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
+        let grouped = Dictionary(grouping: skillAssignments) { $0.sectionName }
+        let groupedSkills = grouped.map { sectionName, skills in
+            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+        }.sorted { $0.sectionName < $1.sectionName }
+        
         return EnhancedAthleteRowView(
             athlete: athlete,
-            athleteViewModel: athleteViewModel
+            skillStats: skillStats,
+            groupedSkills: groupedSkills
         )
         .environment(\.managedObjectContext, context)
+        .environmentObject(athleteViewModel)
     }
 }

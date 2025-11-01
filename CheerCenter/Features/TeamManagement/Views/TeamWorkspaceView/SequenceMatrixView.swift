@@ -4,11 +4,30 @@ import SwiftUI
 
 // MARK: - Sequence Matrix View
 
+/// Displays a matrix view for a stunt sequence, showing assignment of stunt groups to skills.
+///
+/// **LIMITATION**: Sequence children are not currently modeled as a Core Data relationship.
+/// The `skills` array is intentionally empty until sequence children modeling is implemented.
+/// When sequence children are properly modeled, this computed property should be updated to
+/// fetch the actual child skills associated with this sequence.
 struct SequenceMatrixView: View {
     @ObservedObject var sequence: Skill // sequence skill (isSequence == true)
+    
+    /// Fetches the skills associated with this sequence.
+    ///
+    /// Returns the child skills that belong to this sequence.
+    /// Child skills are Skills where parentSequence == this sequence.
     private var skills: [Skill] {
-        // Sequence children are not modeled as a relationship.
-        // For now, show no rows until sequence children modeling is added.
+        // Fetch child skills using the parentSequence relationship
+        if let childSkillsSet = sequence.childSkills as? Set<Skill> {
+            return Array(childSkillsSet).sorted { skill1, skill2 in
+                // Sort by sectionOrder first, then by name
+                if skill1.sectionOrder != skill2.sectionOrder {
+                    return skill1.sectionOrder < skill2.sectionOrder
+                }
+                return (skill1.name ?? "") < (skill2.name ?? "")
+            }
+        }
         return []
     }
     
@@ -17,7 +36,7 @@ struct SequenceMatrixView: View {
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
-    let onAddSkill: () -> Void
+    let onAddSkill: () -> Void // Called with the sequence already captured in closure
     let onMoveSkill: (IndexSet, Int) -> Void
     let onDeleteSkill: (IndexSet) -> Void
     let onDeleteSequence: () -> Void
@@ -40,7 +59,8 @@ struct SequenceMatrixView: View {
                 }
                 .buttonStyle(.bordered)
                 
-                EditButton()
+                // EditButton is disabled until sequence children modeling is implemented
+                // EditButton()
                 
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
@@ -53,10 +73,12 @@ struct SequenceMatrixView: View {
             .padding(.horizontal)
             
             if skills.isEmpty {
+                // Empty state shown because sequence children are not yet modeled in Core Data
+                // See documentation on the `skills` computed property above
                 EmptyStateView(
                     systemImage: "star.circle",
-                    title: "No Skills",
-                    message: "Add skills to this section",
+                    title: "No Skills in Sequence",
+                    message: "Sequence children modeling is not yet implemented. Add skills will create a sequence container, but child skills cannot be displayed until the data model is updated.",
                     actionTitle: "Add Skill"
                 ) {
                     onAddSkill()

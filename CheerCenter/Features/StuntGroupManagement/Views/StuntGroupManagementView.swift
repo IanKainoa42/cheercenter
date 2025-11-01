@@ -12,7 +12,7 @@ struct StuntGroupManagementView: View {
     
     var body: some View {
         VStack {
-            if stuntGroupViewModel.isLoading {
+            if stuntGroupViewModel.viewState.isLoading {
                 VStack(spacing: 16) {
                     ProgressView()
                         .scaleEffect(1.2)

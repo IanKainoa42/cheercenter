@@ -66,13 +66,13 @@ struct EditStuntGroupView: View {
             
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: saveStuntGroup) {
-                    if viewModel.viewState == .saving {
+                    if viewModel.viewState.isLoading {
                         ProgressView().tint(.white)
                     } else {
                         Text("Save")
                     }
                 }
-                .disabled(!viewModel.isFormValid || viewModel.viewState == .saving)
+                .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
             }
         }
     }

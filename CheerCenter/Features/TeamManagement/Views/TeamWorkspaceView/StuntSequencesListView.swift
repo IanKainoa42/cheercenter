@@ -6,7 +6,7 @@ struct StuntSequencesListView: View {
     let sequences: [Skill]
     let stuntGroups: [StuntGroup]
     let onAddSection: () -> Void
-    let onAddSkill: (String) -> Void
+    let onAddSkill: (Skill) -> Void // Pass the sequence Skill object
     let onMoveSkill: (IndexSet, Int, Skill) -> Void
     let onDeleteSkill: (IndexSet, Skill) -> Void
     let onDeleteSequence: (Skill) -> Void
@@ -70,7 +70,7 @@ struct StuntSequencesListView: View {
                             groups: stuntGroups,
                             skillViewModel: skillViewModel,
                             viewContext: viewContext,
-                            onAddSkill: { onAddSkill(sequence.name ?? "") },
+                            onAddSkill: { onAddSkill(sequence) },
                             onMoveSkill: { source, destination in onMoveSkill(source, destination, sequence) },
                             onDeleteSkill: { indexSet in onDeleteSkill(indexSet, sequence) },
                             onDeleteSequence: { onDeleteSequence(sequence) }, onToggleAssignment: onToggleStuntAssignment

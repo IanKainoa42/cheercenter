@@ -59,14 +59,14 @@ struct AddStuntGroupView: View {
         
         ToolbarItem(placement: .confirmationAction) {
             Button(action: saveStuntGroup) {
-                if viewModel.viewState == .saving {
+                if viewModel.viewState.isLoading {
                     ProgressView()
                         .tint(.white)
                 } else {
                     Text("Save")
                 }
             }
-            .disabled(viewModel.viewState == .saving || !viewModel.isFormValid)
+            .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
         }
     }
     

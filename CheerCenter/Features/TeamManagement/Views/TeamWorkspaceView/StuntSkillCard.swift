@@ -5,34 +5,17 @@ import SwiftUI
 
 struct StuntSkillCard: View {
     let skill: Skill
+    let assignedGroups: [StuntGroup]
+    let onManageAssignments: (Skill) -> Void
 
-    @EnvironmentObject var skillViewModel: SkillViewModel
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    @State private var showingAssignmentSheet = false
-    
-    private var assignedGroups: [StuntGroup] {
-        guard let groups = skill.stuntGroups as? Set<StuntGroup> else { return [] }
-        return Array(groups).sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             StuntSkillHeader(skill: skill, hasAssignments: !assignedGroups.isEmpty)
             
             StuntSkillAssignedGroups(assignedGroups: assignedGroups)
             
-            // Actions
-            HStack {
-                Button(action: { showingAssignmentSheet = true }) {
-                    Label(assignedGroups.isEmpty ? "Assign Group" : "Manage Groups", systemImage: "person.3.fill")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel(assignedGroups.isEmpty ? "Assign Group" : "Manage Groups")
-                .accessibilityHint(assignedGroups.isEmpty ? "Assign stunt groups to this skill" : "Manage stunt group assignments for this skill")
-                
-                Spacer()
+            StuntSkillCardActions(hasAssignments: !assignedGroups.isEmpty) {
+                onManageAssignments(skill)
             }
         }
         .padding()
@@ -41,36 +24,25 @@ struct StuntSkillCard: View {
                 .fill(Color(UIColor.systemBackground))
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         )
-        .sheet(isPresented: $showingAssignmentSheet) {
-            SkillAssignmentView(skill: skill, forceStuntGroupAssignment: true)
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
-        }
     }
 }
 
 // MARK: - Stunt Skill Card Components
 
-private struct StuntSkillHeader: View {
+/// Header component showing skill name, difficulty, and assignment status
+struct StuntSkillHeader: View {
     let skill: Skill
     let hasAssignments: Bool
     
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(skill.name ?? "Unknown Skill")
+                Text(skill.name ?? "Unnamed Skill")
                     .font(.headline)
+                    .foregroundColor(.primary)
                 
-                HStack {
-                    Text(skill.difficulty ?? "Unknown")
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(difficultyColor)
-                        .foregroundColor(.white)
-                        .cornerRadius(6)
-                    
-                    Text(skill.sectionName ?? "Unknown Section")
+                if let difficulty = skill.difficulty, !difficulty.isEmpty {
+                    Text(difficulty)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -78,48 +50,72 @@ private struct StuntSkillHeader: View {
             
             Spacer()
             
-            if !hasAssignments {
-                Image(systemName: "exclamationmark.circle.fill")
+            if hasAssignments {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundColor(.green)
+                    .font(.title3)
+            } else {
+                Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundColor(.orange)
+                    .font(.caption)
             }
-        }
-    }
-    
-    private var difficultyColor: Color {
-        switch skill.difficulty {
-        case "Level Appropriate":
-            return .blue
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        default:
-            return .gray
         }
     }
 }
 
-private struct StuntSkillAssignedGroups: View {
+/// Component showing assigned stunt groups for the skill
+struct StuntSkillAssignedGroups: View {
     let assignedGroups: [StuntGroup]
     
     var body: some View {
-        if !assignedGroups.isEmpty {
-            Divider()
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Assigned Groups")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.primary)
             
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Assigned Groups")
+            if assignedGroups.isEmpty {
+                Text("No groups assigned")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                
-                ForEach(assignedGroups, id: \.objectID) { group in
-                    Text("• \(group.name ?? "Unknown")")
-                        .font(.caption)
+                    .italic()
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(assignedGroups, id: \.objectID) { group in
+                        HStack {
+                            Image(systemName: "person.3.fill")
+                                .foregroundColor(.blue)
+                                .font(.caption)
+                            
+                            Text(group.name ?? "Unnamed Group")
+                                .font(.caption)
+                                .foregroundColor(.primary)
+                            
+                            Spacer()
+                        }
+                    }
                 }
             }
-        } else {
-            Text("No stunt groups assigned")
-                .font(.caption)
-                .foregroundColor(.orange)
+        }
+    }
+}
+
+/// Action button for managing skill assignments
+struct StuntSkillCardActions: View {
+    let hasAssignments: Bool
+    let onManageAssignments: () -> Void
+    
+    var body: some View {
+        Button(action: onManageAssignments) {
+            HStack(spacing: 4) {
+                Image(systemName: hasAssignments ? "pencil" : "plus.circle")
+                Text(hasAssignments ? "Manage Assignments" : "Assign Groups")
+            }
+            .font(.subheadline)
+            .foregroundColor(.blue)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(Color.blue.opacity(0.1))
+            .cornerRadius(8)
         }
     }
 }

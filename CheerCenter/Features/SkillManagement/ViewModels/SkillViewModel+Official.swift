@@ -20,9 +20,9 @@ extension SkillViewModel {
                 await MainActor.run {
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
-                        self.errorMessage = "No new skills added - all Level \(level) skills already exist in this section"
+                        self.viewState.setError("No new skills added - all Level \(level) skills already exist in this section")
                     } else {
-                        self.errorMessage = nil
+                        self.viewState.clearError()
                     }
                 }
             } catch {
@@ -44,9 +44,9 @@ extension SkillViewModel {
                 await MainActor.run {
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
-                        self.errorMessage = "No new skills added - all official skills already exist in this section"
+                        self.viewState.setError("No new skills added - all official skills already exist in this section")
                     } else {
-                        self.errorMessage = nil
+                        self.viewState.clearError()
                     }
                 }
             } catch {

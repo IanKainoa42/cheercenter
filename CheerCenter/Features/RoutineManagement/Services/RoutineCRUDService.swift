@@ -22,7 +22,7 @@ class RoutineCRUDService {
             let teamInContext = backgroundContext.object(with: team.objectID) as? Team
             let routine = Routine(context: backgroundContext)
             routine.id = UUID()
-            routine.name = "\(team.name ?? "New") Routine"
+            routine.createdDate = Date()
             routine.team = teamInContext
             
             // Create sections if provided

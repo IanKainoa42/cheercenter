@@ -18,11 +18,11 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
     /// - Returns: A boolean indicating if the save was successful.
     func saveChanges() async {
         guard isFormValid else {
-            viewState = .validationError(stuntGroupState.validationErrorMessage)
+            viewState.setError(stuntGroupState.validationErrorMessage)
             return
         }
         
-        viewState = .saving
+        viewState.setLoading(true)
         
         let groupNameToSave = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
         
@@ -36,10 +36,10 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
                 sideBase: athlete(for: stuntGroupState.selectedSideBaseId),
                 frontSpot: athlete(for: stuntGroupState.selectedFrontSpotId)
             )
-            viewState = .idle
+            viewState.setLoading(false)
             shouldDismiss = true
         } catch {
-            viewState = .saveError(error.localizedDescription)
+            viewState.setError(error.localizedDescription)
         }
     }
 }

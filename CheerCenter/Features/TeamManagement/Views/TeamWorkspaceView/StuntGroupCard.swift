@@ -6,22 +6,14 @@ import SwiftUI
 struct StuntGroupCard: View {
     let stuntGroup: StuntGroup
     let routine: Routine?
-    let team: Team
-    
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    @EnvironmentObject var skillViewModel: SkillViewModel
+    let assignedSkills: [Skill]
+    let memberCount: Int
+    let stuntGroupViewModel: StuntGroupViewModel
+    let onDelete: () -> Void
+
     @State private var showingEditSheet = false
     @State private var showingDeleteConfirmation = false
-    
-    private var assignedSkills: [Skill] {
-        guard let skills = stuntGroup.skills as? Set<Skill> else { return [] }
-        return Array(skills).sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-    
-    private var memberCount: Int {
-        stuntGroup.filledPositionsCount
-    }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
@@ -30,28 +22,10 @@ struct StuntGroupCard: View {
             
             StuntGroupAssignedSkills(assignedSkills: assignedSkills)
             
-            // Actions
-            HStack {
-                Button(action: { showingEditSheet = true }) {
-                    Label("Edit", systemImage: "pencil")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Edit Stunt Group")
-                .accessibilityHint("Edit this stunt group's members and assignments")
-                
-                Spacer()
-                
-                Button(role: .destructive) {
-                    showingDeleteConfirmation = true
-                } label: {
-                    Label("Delete", systemImage: "trash")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
+            StuntGroupCardActions(
+                onEdit: { showingEditSheet = true },
+                onDelete: { showingDeleteConfirmation = true } // This triggers the confirmation dialog
+            )
         }
         .padding()
         .background(
@@ -60,8 +34,9 @@ struct StuntGroupCard: View {
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         )
         .sheet(isPresented: $showingEditSheet) {
+            // The parent view is responsible for providing the correct environment objects
+            // for the sheet's content.
             EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
-                .environmentObject(stuntGroupViewModel)
         }
         .confirmationDialog(
             "Delete Stunt Group",
@@ -69,98 +44,164 @@ struct StuntGroupCard: View {
             titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive) {
-                deleteGroup()
+                onDelete() // Call the provided closure
             }
         } message: {
             Text("Are you sure you want to delete '\(stuntGroup.name ?? "this group")'? This action cannot be undone.")
-        }
-    }
-    
-    private func deleteGroup() {
-        Task {
-            do {
-                try await stuntGroupViewModel.deleteStuntGroup(stuntGroup)
-            } catch {
-                print("Error deleting stunt group: \(error.localizedDescription)")
-            }
         }
     }
 }
 
 // MARK: - Stunt Group Card Components
 
-private struct StuntGroupHeader: View {
+/// Header component showing group name and member count
+struct StuntGroupHeader: View {
     let stuntGroup: StuntGroup
     let memberCount: Int
     
     var body: some View {
         HStack {
-            Image(systemName: "person.3.fill")
-                .foregroundColor(.blue)
-            
-            Text(stuntGroup.name ?? "Unnamed Group")
-                .font(.headline)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(stuntGroup.name ?? "Unnamed Group")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                
+                Text("\(memberCount)/5 members")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
             
             Spacer()
-            
-            Text("\(memberCount)/5")
-                .font(.caption)
-                .foregroundColor(.secondary)
         }
     }
 }
 
-private struct StuntGroupMembers: View {
+/// Component showing all assigned members of the stunt group
+struct StuntGroupMembers: View {
     let stuntGroup: StuntGroup
     
     var body: some View {
-        if stuntGroup.filledPositionsCount > 0 {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Members")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.primary)
+            
+            VStack(alignment: .leading, spacing: 6) {
                 if let flyer = stuntGroup.flyer {
-                    memberRow(role: "Flyer", athlete: flyer)
+                    MemberRow(role: "Flyer", athlete: flyer)
                 }
                 if let spotter = stuntGroup.spotter {
-                    memberRow(role: "Spotter", athlete: spotter)
+                    MemberRow(role: "Spotter", athlete: spotter)
                 }
                 if let mainBase = stuntGroup.mainBase {
-                    memberRow(role: "Main Base", athlete: mainBase)
+                    MemberRow(role: "Main Base", athlete: mainBase)
                 }
                 if let sideBase = stuntGroup.sideBase {
-                    memberRow(role: "Side Base", athlete: sideBase)
+                    MemberRow(role: "Side Base", athlete: sideBase)
                 }
                 if let frontSpot = stuntGroup.frontSpot {
-                    memberRow(role: "Front Spot", athlete: frontSpot)
+                    MemberRow(role: "Front Spot", athlete: frontSpot)
                 }
             }
-            .font(.caption)
-        }
-    }
-    
-    private func memberRow(role: String, athlete: Athlete) -> some View {
-        HStack {
-            Text(role + ":")
-                .foregroundColor(.secondary)
-            Text(athlete.name ?? "Unknown")
         }
     }
 }
 
-private struct StuntGroupAssignedSkills: View {
+/// Individual member row showing role and athlete name
+private struct MemberRow: View {
+    let role: String
+    let athlete: Athlete
+    
+    var body: some View {
+        HStack {
+            Text(role)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .frame(width: 80, alignment: .leading)
+            
+            Text(AthleteNameFormatter.shortName(for: athlete))
+                .font(.subheadline)
+                .foregroundColor(.primary)
+            
+            Spacer()
+        }
+    }
+}
+
+/// Component showing assigned skills for the stunt group
+struct StuntGroupAssignedSkills: View {
     let assignedSkills: [Skill]
     
     var body: some View {
-        if !assignedSkills.isEmpty {
-            Divider()
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Assigned Skills")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.primary)
             
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Assigned Skills")
+            if assignedSkills.isEmpty {
+                Text("No skills assigned")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                
-                ForEach(assignedSkills, id: \.objectID) { skill in
-                    Text("• \(skill.name ?? "Unknown")")
-                        .font(.caption)
+                    .italic()
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(assignedSkills, id: \.objectID) { skill in
+                        HStack {
+                            Text(skill.name ?? "Unknown Skill")
+                                .font(.caption)
+                            
+                            Spacer()
+                            
+                            if let difficulty = skill.difficulty, !difficulty.isEmpty {
+                                Text(difficulty)
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 2)
+                                    .background(Color.gray.opacity(0.1))
+                                    .cornerRadius(3)
+                            }
+                        }
+                    }
                 }
+            }
+        }
+    }
+}
+
+/// Action buttons for the stunt group card
+struct StuntGroupCardActions: View {
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onEdit) {
+                HStack(spacing: 4) {
+                    Image(systemName: "pencil")
+                    Text("Edit")
+                }
+                .font(.subheadline)
+                .foregroundColor(.blue)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.blue.opacity(0.1))
+                .cornerRadius(6)
+            }
+            
+            Spacer()
+            
+            Button(action: onDelete) {
+                HStack(spacing: 4) {
+                    Image(systemName: "trash")
+                    Text("Delete")
+                }
+                .font(.subheadline)
+                .foregroundColor(.red)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.red.opacity(0.1))
+                .cornerRadius(6)
             }
         }
     }

@@ -6,7 +6,11 @@ import Foundation
 /// Provides access to skills by level, category, and difficulty with efficient caching mechanisms.
 public class OfficialSkillsData {
     public static let shared = OfficialSkillsData()
+    public static let skillsDidUpdateNotification = NSNotification.Name("OfficialSkillsDataDidUpdate")
 
+    // MARK: - Public Properties
+    @Published public private(set) var isDataReady = false
+    
     // MARK: - Private Properties
     
     private var allCachedSkills: [OfficialSkill]?
@@ -77,19 +81,9 @@ public class OfficialSkillsData {
     /// - Returns: Array of all official skills
     /// - Warning: This method blocks the calling thread and should be used sparingly
     public func getAllSkillsSync() -> [OfficialSkill] {
-        cacheQueue.sync {
-            if let cached = allCachedSkills {
-                return cached
-            }
-            
-            do {
-                let skills = try loadAllSkills()
-                allCachedSkills = skills
-                return skills
-            } catch {
-                print("Error loading skills synchronously: \(error)")
-                return []
-            }
+        guard isDataReady else { return [] }
+        return cacheQueue.sync {
+            allCachedSkills ?? []
         }
     }
     
@@ -97,19 +91,9 @@ public class OfficialSkillsData {
     /// - Parameter level: The skill level (1-6)
     /// - Returns: Array of skills for the specified level
     public func getSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        cacheQueue.sync {
-            if let cached = levelCache[level] {
-                return cached
-            }
-            
-            do {
-                let skills = try loadSkillsForLevel(level)
-                levelCache[level] = skills
-                return skills
-            } catch {
-                print("Error loading skills for level \(level): \(error)")
-                return []
-            }
+        guard isDataReady else { return [] }
+        return cacheQueue.sync {
+            levelCache[level] ?? []
         }
     }
     
@@ -247,11 +231,15 @@ public class OfficialSkillsData {
         cacheQueue.async(flags: .barrier) {
             self.allCachedSkills = skills
             self.isLoading = false
+            self.isDataReady = true  // Set data ready flag
             
             let handlers = self.loadingCompletionHandlers
             self.loadingCompletionHandlers.removeAll()
             
             DispatchQueue.main.async {
+                // Post notification that skills are updated
+                NotificationCenter.default.post(name: Self.skillsDidUpdateNotification, object: nil)
+                
                 for handler in handlers {
                     handler(.success(skills))
                 }

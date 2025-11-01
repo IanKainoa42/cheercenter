@@ -19,6 +19,7 @@ struct SkillsListPanel: View {
     @State private var targetSectionForMove: Int16?
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
+    @State private var showingCreateSequence = false
     
     // Memoized section order to prevent redundant calculations
     private let sectionOrder: [Int16]
@@ -99,6 +100,18 @@ struct SkillsListPanel: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu(
                         content: {
+                            // Only show Create Sequence if selected skills are valid for sequences
+                            if canCreateSequence(from: Array(selectedSkills)) {
+                                Button(action: {
+                                    showingCreateSequence = true
+                                }) {
+                                    Label("Create Sequence", systemImage: "square.stack.3d.up.fill")
+                                }
+                                .accessibilityLabel("Create Sequence from Selected Skills")
+                                
+                                Divider()
+                            }
+                            
                             Button("Assign Athletes") {
                                 onBulkAction(BulkAction.assign)
                             }
@@ -142,6 +155,61 @@ struct SkillsListPanel: View {
                     .environmentObject(skillViewModel)
             }
         }
+        .sheet(isPresented: $showingCreateSequence) {
+            let selectedSkillsArray = Array(selectedSkills).compactMap { objectID in
+                viewContext.object(with: objectID) as? Skill
+            }
+            // Use the sectionName from the skills, not "Section X"
+            let sectionName = selectedSkillsArray.first?.sectionName ?? "Unknown"
+            CreateSequenceFromSkillsView(
+                routine: routine,
+                selectedSkills: selectedSkillsArray,
+                sectionName: sectionName,
+                sectionOrder: selectedSection ?? selectedSkillsArray.first?.sectionOrder ?? 1,
+                onSequenceCreated: {
+                    showingCreateSequence = false
+                    selectedSkills.removeAll()
+                },
+                onCancel: {
+                    showingCreateSequence = false
+                }
+            )
+            .environmentObject(skillViewModel)
+        }
+    }
+    
+    // Check if selected skills can be used to create a sequence
+    // Valid if: at least 2 skills, all are stunt/toss skills, all in same section, none are sequences or children
+    private func canCreateSequence(from selectedObjectIDs: [NSManagedObjectID]) -> Bool {
+        guard selectedObjectIDs.count >= 2 else { return false }
+        
+        let selectedSkillsArray = selectedObjectIDs.compactMap { objectID in
+            viewContext.object(with: objectID) as? Skill
+        }
+        
+        // Check all skills are valid
+        guard selectedSkillsArray.count == selectedObjectIDs.count else { return false }
+        
+        // All must be stunt or toss skills
+        let allAreStuntToss = selectedSkillsArray.allSatisfy { skill in
+            skillViewModel.isStuntOrTossSkill(skill)
+        }
+        guard allAreStuntToss else { return false }
+        
+        // None can be sequences
+        let noneAreSequences = selectedSkillsArray.allSatisfy { !$0.isSequence }
+        guard noneAreSequences else { return false }
+        
+        // None can be children of sequences
+        let noneAreChildren = selectedSkillsArray.allSatisfy { $0.parentSequence == nil }
+        guard noneAreChildren else { return false }
+        
+        // All must be in the same section
+        let firstSectionName = selectedSkillsArray.first?.sectionName
+        let allSameSection = selectedSkillsArray.allSatisfy { $0.sectionName == firstSectionName }
+        guard allSameSection else { return false }
+        
+        return true
     }
     
     private var headerView: some View {
@@ -247,22 +315,51 @@ struct SkillsListPanel: View {
     private var skillsListView: some View {
         List {
             ForEach(skills, id: \Skill.objectID) { skill in
-                UnifiedSkillRowView(
-                    skill: skill,
-                    isSelected: selectedSkills.contains(skill.objectID),
-                    isMultiSelectMode: isMultiSelectMode,
-                    onTap: {
-                        onSkillSelected(skill)
-                    },
-                    onToggleSelection: {
-                        toggleSkillSelection(skill)
-                    }
-                )
-                .environmentObject(skillViewModel)
+                // Check if this is a sequence - if so, show it with nested children
+                if skill.isSequence {
+                    SequenceRowView(
+                        sequence: skill,
+                        isSelected: selectedSkills.contains(skill.objectID),
+                        isMultiSelectMode: isMultiSelectMode,
+                        onTap: {
+                            onSkillSelected(skill)
+                        },
+                        onToggleSelection: {
+                            toggleSkillSelection(skill)
+                        }
+                    )
+                    .environmentObject(skillViewModel)
+                } else {
+                    UnifiedSkillRowView(
+                        skill: skill,
+                        isSelected: selectedSkills.contains(skill.objectID),
+                        isMultiSelectMode: isMultiSelectMode,
+                        onTap: {
+                            onSkillSelected(skill)
+                        },
+                        onToggleSelection: {
+                            toggleSkillSelection(skill)
+                        }
+                    )
+                    .environmentObject(skillViewModel)
+                }
             }
             .onMove(perform: moveSkills)
         }
         .listStyle(.insetGrouped)
+    }
+    
+    // Helper to get child skills for a sequence
+    private func childSkills(for sequence: Skill) -> [Skill] {
+        if let childSkillsSet = sequence.childSkills as? Set<Skill> {
+            return Array(childSkillsSet).sorted { skill1, skill2 in
+                if skill1.sectionOrder != skill2.sectionOrder {
+                    return skill1.sectionOrder < skill2.sectionOrder
+                }
+                return (skill1.name ?? "") < (skill2.name ?? "")
+            }
+        }
+        return []
     }
     
     private func toggleSkillSelection(_ skill: Skill) {

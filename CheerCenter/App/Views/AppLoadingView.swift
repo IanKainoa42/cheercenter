@@ -13,23 +13,41 @@ import SwiftUI
 struct LoadingView: View {
     @Binding var progress: Double
     @Binding var message: String
+    @Binding var stepName: String?
+    @Binding var stepDetails: String?
+    @Binding var startTime: Date?
+    
     @State private var isAnimating = false
+    @State private var elapsedTime: TimeInterval = 0
     
     var body: some View {
         ZStack {
             LoadingBackgroundGradient()
             
-            VStack(spacing: 40) {
-                LoadingAppIconSection(isAnimating: $isAnimating)
-                LoadingProgressSection(progress: $progress, message: $message)
-                LoadingIndicator(isAnimating: $isAnimating)
+            ScrollView {
+                VStack(spacing: 30) {
+                    LoadingAppIconSection(isAnimating: $isAnimating)
+                    LoadingProgressSection(
+                        progress: $progress,
+                        message: $message,
+                        stepName: $stepName,
+                        stepDetails: $stepDetails,
+                        elapsedTime: elapsedTime
+                    )
+                    LoadingIndicator(isAnimating: $isAnimating)
+                }
+                .padding(LoadingConstants.containerPadding)
             }
-            .padding(LoadingConstants.containerPadding)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("App loading screen")
         }
         .onAppear {
             isAnimating = true
+        }
+        .onReceive(Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()) { _ in
+            if let start = startTime {
+                elapsedTime = Date().timeIntervalSince(start)
+            }
         }
     }
 }
@@ -97,9 +115,22 @@ private struct LoadingAppIconSection: View {
 private struct LoadingProgressSection: View {
     @Binding var progress: Double
     @Binding var message: String
+    @Binding var stepName: String?
+    @Binding var stepDetails: String?
+    let elapsedTime: TimeInterval
     
     var body: some View {
         VStack(spacing: 20) {
+            // Elapsed time
+            HStack {
+                Spacer()
+                Text(formatElapsedTime(elapsedTime))
+                    .font(.caption)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText.opacity(0.7))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, LoadingConstants.horizontalPadding)
+            
             // Progress bar
             VStack(spacing: 8) {
                 HStack {
@@ -112,6 +143,7 @@ private struct LoadingProgressSection: View {
                     Text("\(Int(progress * 100))%")
                         .font(.subheadline)
                         .foregroundColor(AppConfiguration.Colors.secondaryText)
+                        .monospacedDigit()
                 }
                 
                 ProgressView(value: progress)
@@ -122,14 +154,50 @@ private struct LoadingProgressSection: View {
             }
             .padding(.horizontal, LoadingConstants.horizontalPadding)
             
-            // Current message
-            Text(message)
-                .font(.subheadline)
-                .foregroundColor(AppConfiguration.Colors.secondaryText)
-                .multilineTextAlignment(.center)
-                .opacity(0.8)
-                .accessibilityLabel("Loading status")
-                .accessibilityValue(message)
+            // Step information
+            VStack(spacing: 12) {
+                // Current step name (if available)
+                if let stepName = stepName {
+                    HStack {
+                        Image(systemName: "circle.fill")
+                            .font(.caption2)
+                            .foregroundColor(AppConfiguration.Colors.info)
+                        Text(stepName)
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundColor(AppConfiguration.Colors.text)
+                        Spacer()
+                    }
+                    .padding(.horizontal, LoadingConstants.horizontalPadding)
+                }
+                
+                // Current message
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .opacity(0.9)
+                    .padding(.horizontal, LoadingConstants.horizontalPadding)
+                    .accessibilityLabel("Loading status")
+                    .accessibilityValue(message)
+                
+                // Step details (if available)
+                if let details = stepDetails {
+                    Text(details)
+                        .font(.caption)
+                        .foregroundColor(AppConfiguration.Colors.secondaryText.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, LoadingConstants.horizontalPadding)
+                }
+            }
+        }
+    }
+    
+    private func formatElapsedTime(_ time: TimeInterval) -> String {
+        if time < 1.0 {
+            return String(format: "%.1fs", time)
+        } else {
+            return String(format: "%.1fs", time)
         }
     }
 }
@@ -165,6 +233,9 @@ private struct LoadingIndicator: View {
 #Preview {
     LoadingView(
         progress: .constant(0.6),
-        message: .constant("Loading teams...")
+        message: .constant("Loading teams..."),
+        stepName: .constant("Team Data"),
+        stepDetails: .constant("Querying database..."),
+        startTime: .constant(Date().addingTimeInterval(-2.5))
     )
 }

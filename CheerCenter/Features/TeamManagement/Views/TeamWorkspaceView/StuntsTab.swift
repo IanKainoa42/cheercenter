@@ -7,14 +7,6 @@ import Combine
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
 struct StuntsTab: View {
-    enum SheetType: Identifiable {
-        case addStuntGroup
-        case addStuntSkill
-        case addSection
-        case addSequence // New case for adding a stunt sequence
-        case addSkillForSection(String)
-        var id: String { "\(self)" }
-    }
     private let team: Team
     private let routine: Routine?
     let onSwitchTeam: () -> Void
@@ -48,83 +40,126 @@ struct StuntsTab: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // View mode picker
-            Picker("View", selection: $viewModel.selectedView) {
-                Text("Sequences").tag(StuntViewMode.sequences)
-                Text("Groups").tag(StuntViewMode.groups)
-                Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
-                Text("Toss Skills").tag(StuntViewMode.tossSkills)
-            }
-            .pickerStyle(.segmented)
-            .padding()
-            .accessibilityLabel("Stunt view mode selector")
-            .accessibilityHint("Choose between viewing stunt groups, stunt skills, or toss skills")
+            StuntViewModePicker(selectedView: $viewModel.selectedView)
             
             Divider()
             
-            // Content based on selected view
-            if routine == nil {
-                noRoutineView
-            } else {
-                switch viewModel.selectedView {
-                case .sequences:
-                    stuntSequencesView
-                case .groups:
-                    stuntGroupsView
-                case .stuntSkills:
-                    stuntSkillsView
-                case .tossSkills:
-                    tossSkillsView
-                }
+            StuntsTabContentView(viewModel: viewModel, 
+                                 routine: routine,
+                                 onSwitchTeam: onSwitchTeam)
+                .environmentObject(stuntGroupViewModel)
+        }
+        .onAppear {
+            // Ensure data is loaded when view appears
+            if viewModel.routine != nil {
+                viewModel.fetchData()
             }
         }
-        .sheet(item: $viewModel.activeSheet) { sheetType in // Now uses the defined SheetType
-            switch sheetType {
-            case .addStuntGroup:
-                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
-                    .environmentObject(stuntGroupViewModel)
-            case .addStuntSkill:
-                if let routine = viewModel.routine {
-                    AddSkillView(
-                        routine: routine,
-                        sectionName: "Stunts",
-                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
-                        filterToStuntSkillsOnly: true
-                    ).environmentObject(skillViewModel)
-                }
-            case .addSection:
-                if let routine = viewModel.routine {
-                    CreateSectionView(
-                        routine: routine,
-                        onComplete: { sectionName in
-                            // Automatically create a placeholder skill to establish the new section
-                            let skillService = SkillManagementService(context: viewContext)
-                            _ = skillService.addSkill(to: routine, name: "New Skill", difficulty: "Level Appropriate", sectionName: sectionName, sectionNumber: Int16((routine.skills?.count ?? 0) + 1), categoryName: "Stunts")
-                            // No need to show another sheet, the view will update automatically.
+        .sheet(item: $viewModel.activeSheet) { sheetType in
+            Group {
+                switch sheetType {
+                case .addStuntGroup:
+                    AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
+                        .onDisappear {
+                            // Refresh data when sheet dismisses
+                            viewModel.fetchData()
+                            stuntGroupViewModel.forceRefresh()
                         }
-                    )
-                }
-            case .addSequence:
-                if let routine = viewModel.routine {
-                    AddSequenceView(routine: routine) { sequenceName, sectionName in
-                        // Create a Skill flagged as a sequence
-                        let sequence = Skill(context: viewContext)
-                        sequence.id = UUID()
-                        sequence.name = sequenceName
-                        sequence.sectionName = sectionName
-                        sequence.isSequence = true
-                        sequence.routine = routine
-                        try? viewContext.save()
+                case .addStuntSkill:
+                    if let routine = viewModel.routine {
+                        AddSkillView(
+                            routine: routine,
+                            sectionName: "Stunts",
+                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                            filterToStuntSkillsOnly: true
+                        )
+                        .onDisappear {
+                            // Refresh data when sheet dismisses
+                            viewModel.fetchData()
+                        }
                     }
-                }
-            case .addSkillForSection(let sectionName):
-                if let routine = viewModel.routine {
-                    AddSkillView(
-                        routine: routine,
-                        sectionName: sectionName,
-                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
-                        filterToStuntSkillsOnly: true
-                    ).environmentObject(skillViewModel)
+                case .addSection:
+                    if let routine = viewModel.routine {
+                        CreateSectionView(
+                            routine: routine,
+                            onComplete: { sectionName in
+                                // Automatically create a placeholder skill to establish the new section
+                                let skillService = SkillManagementService(context: viewContext)
+                                _ = skillService.addSkill(to: routine, name: "New Skill", difficulty: "Level Appropriate", sectionName: sectionName, sectionNumber: Int16((routine.skills?.count ?? 0) + 1), categoryName: "Stunts")
+                                // Refresh data after creating section
+                                viewModel.fetchData()
+                            }
+                        )
+                        .onDisappear {
+                            viewModel.fetchData()
+                        }
+                    }
+                case .addSequence:
+                    if let routine = viewModel.routine {
+                        AddSequenceView(routine: routine) { sequenceName, sectionName in
+                            // Create a Skill flagged as a sequence within the specified section
+                            
+                            // Get existing skills in this section to determine sectionOrder
+                            let existingSkills = (routine.skills?.allObjects as? [Skill] ?? [])
+                                .filter { $0.sectionName == sectionName && $0.isSequence == false && $0.parentSequence == nil }
+                            let nextOrder = Int16((existingSkills.map { $0.sectionOrder }.max() ?? 0) + 1)
+                            
+                            // Create the sequence as a Skill with isSequence = true
+                            let sequence = Skill(context: viewContext)
+                            sequence.id = UUID()
+                            sequence.name = sequenceName
+                            sequence.sectionName = sectionName
+                            sequence.sectionOrder = nextOrder
+                            sequence.isSequence = true
+                            sequence.routine = routine
+                            
+                            // Link to section if Section entity exists
+                            if let sections = routine.sections?.allObjects as? [Section],
+                               let section = sections.first(where: { $0.name == sectionName }) {
+                                sequence.section = section
+                            }
+                            
+                            try? viewContext.save()
+                            // Refresh data after creating sequence
+                            viewModel.fetchData()
+                        }
+                        .onDisappear {
+                            viewModel.fetchData()
+                        }
+                    }
+                case .addSkillForSection(let sectionName):
+                    if let routine = viewModel.routine {
+                        AddSkillView(
+                            routine: routine,
+                            sectionName: sectionName,
+                            sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                            filterToStuntSkillsOnly: true
+                        )
+                        .onDisappear {
+                            // Refresh data when sheet dismisses
+                            viewModel.fetchData()
+                        }
+                    }
+                case .addSkillToSequence(let sequence):
+                    if let routine = viewModel.routine, let sectionName = sequence.sectionName {
+                        // Create a custom view or modify AddSkillView to handle sequence children
+                        AddSkillToSequenceView(
+                            routine: routine,
+                            sequence: sequence,
+                            sectionName: sectionName,
+                            skillViewModel: skillViewModel
+                        )
+                        .onDisappear {
+                            viewModel.fetchData()
+                        }
+                    }
+                case .manageSkillAssignments(let skill):
+                    SkillAssignmentView(skill: skill)
+                        .environmentObject(skillViewModel)
+                        .environmentObject(stuntGroupViewModel)
+                        .onDisappear {
+                            viewModel.fetchData()
+                        }
                 }
             }
         }
@@ -137,9 +172,14 @@ struct StuntsTab: View {
         }
     }
     
-    // MARK: - View Content
+    @MainActor
+    static func refreshStuntsData(viewModel: StuntsTabViewModel) async {
+        viewModel.fetchData()
+    }
     
-    private var noRoutineView: some View {
+    // MARK: - Static Subviews
+    
+    static func noRoutineView(onSwitchTeam: @escaping () -> Void) -> some View {
         VStack(spacing: 24) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 64))
@@ -165,37 +205,56 @@ struct StuntsTab: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
-    private var stuntGroupsView: some View {
+    static func stuntGroupsView(viewModel: StuntsTabViewModel) -> some View {
         StuntGroupsListView(
             stuntGroups: viewModel.stuntGroups,
-            routine: routine,
-            team: team,
+            routine: viewModel.routine,
+            team: viewModel.team,
             onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
-        .environmentObject(stuntGroupViewModel)
     }
     
-    private var stuntSkillsView: some View {
-        StuntSkillsListView(
+    static func stuntSkillsView(viewModel: StuntsTabViewModel) -> some View {
+        SkillListView(
             skills: viewModel.stuntSkills,
-            onAddSkill: { viewModel.activeSheet = .addStuntSkill }
+            onAddSkill: { viewModel.activeSheet = .addStuntSkill },
+            onManageAssignments: { skill in
+                viewModel.activeSheet = .manageSkillAssignments(skill)
+            },
+            emptyStateTitle: "No Stunt Skills",
+            emptyStateMessage: "Add stunt skills to your routine from the Routine tab",
+            emptyStateImage: "star.fill",
+            emptyStateActionTitle: "Add Stunt Skill",
+            onRefresh: {
+                await refreshStuntsData(viewModel: viewModel)
+            }
         )
     }
     
-    private var tossSkillsView: some View {
-        TossSkillsListView(
+    static func tossSkillsView(viewModel: StuntsTabViewModel) -> some View {
+        SkillListView(
             skills: viewModel.tossSkills,
-            onAddSkill: { viewModel.activeSheet = .addStuntSkill }
+            onAddSkill: { viewModel.activeSheet = .addStuntSkill },
+            onManageAssignments: { skill in
+                viewModel.activeSheet = .manageSkillAssignments(skill)
+            },
+            emptyStateTitle: "No Toss Skills",
+            emptyStateMessage: "Add toss skills to your routine from the Routine tab",
+            emptyStateImage: "figure.fall",
+            emptyStateActionTitle: "Add Toss Skill",
+            onRefresh: {
+                await refreshStuntsData(viewModel: viewModel)
+            }
         )
     }
-
-    private var stuntSequencesView: some View {
-        // This view now displays sequence skills (Skill where isSequence == true).
-        StuntSequencesListView(sequences: viewModel.sequences,
+    
+    static func stuntSequencesView(viewModel: StuntsTabViewModel) -> some View {
+        StuntSequencesListView(
+            sequences: viewModel.sequences,
             stuntGroups: viewModel.stuntGroups,
             onAddSection: { viewModel.activeSheet = .addSequence },
-            onAddSkill: { sectionName in
-                viewModel.activeSheet = .addSkillForSection(sectionName)
+            onAddSkill: { sequence in
+                viewModel.activeSheet = .addSkillToSequence(sequence)
             }, onMoveSkill: { source, destination, sequence in
                 Task { await viewModel.moveSkill(from: source, to: destination, in: sequence) }
             }, onDeleteSkill: { indexSet, sequence in
@@ -209,11 +268,59 @@ struct StuntsTab: View {
         )
     }
     
-    // MARK: - Actions
+}
+
+// MARK: - Extracted Subviews
+
+private struct StuntViewModePicker: View {
+    @Binding var selectedView: StuntViewMode
+
+    var body: some View {
+        Picker("View", selection: $selectedView) {
+            Text("Sequences").tag(StuntViewMode.sequences)
+            Text("Groups").tag(StuntViewMode.groups)
+            Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
+            Text("Toss Skills").tag(StuntViewMode.tossSkills)
+        }
+        .pickerStyle(.segmented)
+        .padding()
+        .accessibilityLabel("Stunt view mode selector")
+        .accessibilityHint("Choose between viewing stunt groups, stunt skills, or toss skills")
+    }
+}
+
+private struct StuntsTabContentView: View {
+    @ObservedObject var viewModel: StuntsTabViewModel
+    let routine: Routine?
+    let onSwitchTeam: () -> Void
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+
+    var body: some View {
+        Group {
+            if routine == nil {
+                StuntsTab.noRoutineView(onSwitchTeam: onSwitchTeam)
+            } else {
+                switch viewModel.selectedView {
+                case .sequences:
+                    StuntsTab.stuntSequencesView(viewModel: viewModel)
+                case .groups:
+                    StuntsTab.stuntGroupsView(viewModel: viewModel)
+                case .stuntSkills:
+                    StuntsTab.stuntSkillsView(viewModel: viewModel)
+                case .tossSkills:
+                    StuntsTab.tossSkillsView(viewModel: viewModel)
+                }
+            }
+        }
+        .refreshable {
+            await refreshStuntsData()
+        }
+    }
     
-    private func assignAllStuntGroups() async {
-        guard let routine else { return }
-        await skillViewModel.assignStuntGroupsToRoutine(routine)
+    @MainActor
+    private func refreshStuntsData() async {
+        viewModel.fetchData()
+        stuntGroupViewModel.forceRefresh()
     }
 }
 

@@ -7,7 +7,7 @@ struct TeamWorkspaceView: View {
     
     init(team: Team) {
         self.team = team
-        self._viewModel = StateObject(wrappedValue: TeamWorkspaceViewModel(team: team))
+        self._viewModel = StateObject(wrappedValue: DependencyContainer.shared.createTeamWorkspaceViewModel(team: team))
     }
 
     private func handleSwitchTeam() {

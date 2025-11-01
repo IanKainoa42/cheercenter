@@ -9,7 +9,9 @@ enum StuntsTabSheet: Identifiable {
     case addStuntSkill
     case addSection
     case addSequence
+    case manageSkillAssignments(Skill)
     case addSkillForSection(String)
+    case addSkillToSequence(Skill) // Pass the sequence Skill object
 
     var id: String {
         switch self {
@@ -17,7 +19,9 @@ enum StuntsTabSheet: Identifiable {
         case .addStuntSkill: return "addStuntSkill"
         case .addSection: return "addSection"
         case .addSequence: return "addSequence"
+        case .manageSkillAssignments(let skill): return "manageSkillAssignments-\(skill.objectID)"
         case .addSkillForSection(let name): return "addSkillForSection-\(name)"
+        case .addSkillToSequence(let sequence): return "addSkillToSequence-\(sequence.objectID)"
         }
     }
 }
@@ -79,7 +83,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFe
         let skillsRequest: NSFetchRequest<Skill> = Skill.fetchRequest()        
         skillsRequest.predicate = NSPredicate(format: "routine == %@", routine)
         skillsRequest.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.sectionOrder, ascending: true), NSSortDescriptor(keyPath: \Skill.name, ascending: true)]
-        skillsFRC = NSFetchedResultsController(fetchRequest: skillsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
+        skillsFRC = NSFetchedResultsController<Skill>(fetchRequest: skillsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
         skillsFRC.delegate = self
 
         // Stunt Groups FRC
@@ -88,15 +92,29 @@ final class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFe
         groupsRequest.propertiesToFetch = ["name", "id"] // Fetch only what's needed
         groupsRequest.fetchBatchSize = 20 // Enable batch fetching
         groupsRequest.sortDescriptors = [NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)]
-        stuntGroupsFRC = NSFetchedResultsController(fetchRequest: groupsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
+        stuntGroupsFRC = NSFetchedResultsController<StuntGroup>(fetchRequest: groupsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
         stuntGroupsFRC.delegate = self
         
         // Sequence skills FRC (skills flagged as sequences)
         let sequencesRequest: NSFetchRequest<Skill> = Skill.fetchRequest()
         sequencesRequest.predicate = NSPredicate(format: "routine == %@ AND isSequence == YES", routine)
         sequencesRequest.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        stuntSequencesFRC = NSFetchedResultsController(fetchRequest: sequencesRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
+        stuntSequencesFRC = NSFetchedResultsController<Skill>(fetchRequest: sequencesRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil, cacheName: nil)
         stuntSequencesFRC.delegate = self
+        
+        // Start observing changes by performing initial fetch
+        do {
+            try skillsFRC.performFetch()
+            try stuntGroupsFRC.performFetch()
+            try stuntSequencesFRC.performFetch()
+            
+            // Process initial data
+            processFetchedSkills(skillsFRC.fetchedObjects ?? [])
+            processFetchedStuntGroups(stuntGroupsFRC.fetchedObjects ?? [])
+            processFetchedStuntSequences(stuntSequencesFRC.fetchedObjects ?? [])
+        } catch {   
+            self.errorMessage = "Error performing initial fetch in StuntsTabViewModel: \(error.localizedDescription)"
+        }
     }
 
     // MARK: - Data Fetching
@@ -123,44 +141,47 @@ final class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFe
 
     // MARK: - Data Processing
 
-    private func processFetchedSkills(_ skills: [Skill]) {
-        // Categorize skills into stunts and tosses
-        stuntSkills = skills.filter { skillViewModel.isStuntOrTossSkill($0) && !skillViewModel.isTossSkill($0.name ?? "") }
-        tossSkills = skills.filter { skillViewModel.isTossSkill($0.name ?? "") }
-
-        // Group all skills by section for the "Routine Sections" view
+    private func processFetchedSkills(_ fetchedObjects: [NSManagedObject]) {
+        let skills = fetchedObjects.compactMap { $0 as? Skill }
+        
+        // Filter out child skills and sequences from regular skill lists
+        let topLevelSkills = skills.filter { skill in
+            skill.parentSequence == nil && !skill.isSequence
+        }
+        
+        // Categorize top-level skills into stunts and tosses
+        stuntSkills = topLevelSkills.filter { skill in
+            skillViewModel.isStuntOrTossSkill(skill) && !skillViewModel.isTossSkill(skill.name ?? "")
+        }
+        tossSkills = topLevelSkills.filter { skill in
+            skillViewModel.isTossSkill(skill.name ?? "")
+        }
+        
+        // Group all top-level skills by section
         let allSkills = stuntSkills + tossSkills
-        let groupedBySection = Dictionary(grouping: allSkills, by: { $0.sectionName ?? "Unassigned" })
+        let groupedBySection = Dictionary(grouping: allSkills, by: { skill in
+            skill.sectionName ?? "Unassigned"
+        })
         
         self.sections = groupedBySection.map { (name, skills) in
             (name: name, skills: skills.sorted(by: { $0.sectionOrder < $1.sectionOrder }))
         }.sorted(by: { $0.skills.first?.sectionOrder ?? 0 < $1.skills.first?.sectionOrder ?? 0 })
     }
 
-    private func processFetchedStuntGroups(_ groups: [StuntGroup]) {
-        self.stuntGroups = groups
+    private func processFetchedStuntGroups(_ groups: [NSManagedObject]) {
+        self.stuntGroups = groups.compactMap { $0 as? StuntGroup }
     }
     
-    private func processFetchedStuntSequences(_ sequences: [Skill]) {
-        self.sequences = sequences
+    private func processFetchedStuntSequences(_ sequences: [NSManagedObject]) {
+        self.sequences = sequences.compactMap { $0 as? Skill }
     }
 
     // MARK: - NSFetchedResultsControllerDelegate
 
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
-        // When data changes, re-fetch and re-process everything to ensure UI consistency.
-        // This is a simple and robust way to handle updates.
-        if let skills = controller.fetchedObjects as? [Skill] {
-            processFetchedSkills(skills)
-        }
-        
-        if let groups = controller.fetchedObjects as? [StuntGroup] {
-            processFetchedStuntGroups(groups)
-        }
-        
-        if let sequences = controller.fetchedObjects as? [Skill] {
-            processFetchedStuntSequences(sequences) // Corrected method name
-        }
+        // When any of the FRCs detect a change, re-run the main fetch function.
+        // This is the simplest and most robust way to keep all data sources in sync.
+        fetchData()
     }
     
     // MARK: - Stunt Group Assignment Logic

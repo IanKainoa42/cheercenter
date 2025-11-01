@@ -23,18 +23,16 @@ struct CheerCenterApp: App {
     
     // Lazy initialization: Only create PersistenceController when NOT running tests
     // This prevents Core Data model conflicts between app and test environments
-    private var persistenceController: PersistenceController {
-        if TestConfig.kIsRunningTests {
-            // Should never be called during tests, but provide a safe fallback
-            print("⚠️ WARNING: persistenceController accessed during tests!")
-            return PersistenceController(inMemory: true, skipInitialization: true)
-        }
-        return PersistenceController.shared
-    }
+    @State private var persistenceController: PersistenceController?
     
     @State private var isAppReady = false
     @State private var loadingProgress: Double = 0.0
     @State private var loadingMessage = "Starting up..."
+    @State private var loadingStepName: String?
+    @State private var loadingStepDetails: String?
+    @State private var loadingStartTime: Date?
+    
+    @State private var isCoreDataReady = false
     
     @StateObject private var appStateManager = AppStateManager()
     
@@ -55,7 +53,7 @@ struct CheerCenterApp: App {
                     }
             } else {
                 Group {
-                    if isAppReady {
+                    if isAppReady && isCoreDataReady, let persistenceController = persistenceController {
                         ContentView()
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
                             .environmentObject(appStateManager)
@@ -78,10 +76,17 @@ struct CheerCenterApp: App {
 #endif
                             }
                     } else {
-                        LoadingView(progress: $loadingProgress, message: $loadingMessage)
-                            .environment(\.managedObjectContext, persistenceController.container.viewContext)
+                        LoadingView(
+                            progress: $loadingProgress,
+                            message: $loadingMessage,
+                            stepName: $loadingStepName,
+                            stepDetails: $loadingStepDetails,
+                            startTime: $loadingStartTime
+                        )
                             .onAppear {
-                                startInitialization()
+                                loadingStartTime = Date()
+                                setupProgressNotificationObserver()
+                                initializeCoreData()
                             }
                     }
                 }
@@ -89,15 +94,71 @@ struct CheerCenterApp: App {
         }
     }
     
+    private func setupProgressNotificationObserver() {
+        Task {
+            for await notification in NotificationCenter.default.notifications(named: .dataSeedingProgress) {
+                guard let userInfo = notification.userInfo,
+                      let progress = userInfo["progress"] as? Double,
+                      let message = userInfo["message"] as? String else {
+                    continue
+                }
+                
+                // This is already on the main actor because CheerCenterApp is @MainActor
+                self.loadingProgress = progress
+                self.loadingMessage = message
+                self.loadingStepName = userInfo["stepName"] as? String
+                self.loadingStepDetails = userInfo["details"] as? String
+            }
+        }
+    }
+    
     // MARK: - Initialization
+    
+    private func initializeCoreData() {
+        Task.detached(priority: .high) {
+            _ = PersistenceController(inMemory: false) {
+                Task { @MainActor in
+                    self.persistenceController = PersistenceController.shared
+                    self.isCoreDataReady = true
+                    self.startInitialization()
+                }
+            }
+        }
+    }
     
     /// Starts the app initialization process using the dedicated service
     private func startInitialization() {
+        guard let persistenceController = persistenceController else {
+            // Handle error: PersistenceController not available
+            return
+        }
+        
         Task {
             let coreDataService = BaseCoreDataService(context: persistenceController.container.viewContext)
             let initializationService = AppInitializationService(coreDataService: coreDataService)
             
+            // Connect progress updates to UI
+            // Note: No need for [weak self] since structs don't have reference cycles
+            initializationService.setProgressCallback { progress, message, stepName, details in
+                Task { @MainActor in
+                    self.updateLoading(progress, message, stepName, details)
+                }
+            }
+            
+            // Observe published properties as well for reactive updates
+            let progressTask = Task { @MainActor in
+                for await _ in initializationService.$initializationProgress.values {
+                    self.updateLoading(
+                        initializationService.initializationProgress,
+                        initializationService.initializationMessage,
+                        initializationService.currentStep,
+                        initializationService.stepDetails
+                    )
+                }
+            }
+            
             await initializationService.initializeApp()
+            progressTask.cancel()
             
             await MainActor.run {
                 isAppReady = true
@@ -109,11 +170,15 @@ struct CheerCenterApp: App {
     /// - Parameters:
     ///   - progress: Progress value between 0.0 and 1.0
     ///   - message: Current loading message to display
+    ///   - stepName: Optional name of the current step
+    ///   - details: Optional details about the current step
     @MainActor
-    private func updateLoading(_ progress: Double, _ message: String) async {
+    private func updateLoading(_ progress: Double, _ message: String, _ stepName: String?, _ details: String?) {
         withAnimation(.easeInOut(duration: Self.loadingAnimationDuration)) {
             loadingProgress = progress
             loadingMessage = message
+            loadingStepName = stepName
+            loadingStepDetails = details
         }
     }
     

@@ -17,6 +17,12 @@ struct FetchRequestData: @unchecked Sendable {
     let sortDescriptors: [NSSortDescriptor]
 }
 
+/// Safe wrapper for non-Sendable Core Data count request parameters
+struct CountRequestData: @unchecked Sendable {
+    let entityName: String
+    let predicate: NSPredicate?
+}
+
 /// Base service that provides common Core Data operations and patterns
 /// Handles CRUD operations, background processing, and error management
 /// for all Core Data entities in the application.
@@ -561,6 +567,21 @@ extension BaseCoreDataService {
                     continuation.resume(throwing: error)
                 }
             }
+        }
+    }
+    
+    /// Count entities with an optional predicate on a background thread
+    /// - Warning: The provided predicate must be sendable or created in a way that is safe for concurrency.
+    ///            Predicates containing NSManagedObjects from a different context will cause crashes.
+    func count(entityName: String, predicate: NSPredicate? = nil) async throws -> Int {
+        let backgroundContext = try await createBackgroundContext()
+        
+        let requestData = CountRequestData(entityName: entityName, predicate: predicate)
+        
+        return try await backgroundContext.perform {
+            let request = NSFetchRequest<NSFetchRequestResult>(entityName: requestData.entityName)
+            request.predicate = requestData.predicate
+            return try backgroundContext.count(for: request)
         }
     }
 }

@@ -152,7 +152,7 @@ struct AthleteSelectionSheet: View {
 }
 
 #Preview {
-    func makePreview() -> some View {
+    @MainActor func makePreview() -> some View {
         let context = PersistenceController.shared.container.viewContext
         let skill = Skill(context: context)
         skill.id = UUID()
@@ -173,7 +173,7 @@ struct AthleteSelectionSheet: View {
             selectedAthletes: .constant(Set()),
             athletes: [athlete1, athlete2]
         )
-        .environmentObject(SkillViewModel())
+        .environmentObject({ @MainActor in SkillViewModel() }())
     }
     return makePreview()
 }

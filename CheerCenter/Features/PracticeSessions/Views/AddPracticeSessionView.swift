@@ -157,7 +157,7 @@ struct AddPracticeSessionView: View {
                             if viewModel.canAddMistake(mistake) {
                                 viewModel.reportedMistakes.append(mistake)
                             } else {
-                                viewModel.setError("This mistake has already been reported for this skill/athlete combination.")
+                                viewModel.viewState.setError("This mistake has already been reported for this skill/athlete combination.")
                             }
                         }
                         AddPracticeSessionViewReportedMistakes(
@@ -203,10 +203,10 @@ struct AddPracticeSessionView: View {
                     await viewModel.calculateScore()
                 }
             }
-            .alert("Error", isPresented: $viewModel.showingError) {
-                Button("OK") { viewModel.clearError() }
+            .alert("Error", isPresented: $viewModel.viewState.showingError) {
+                Button("OK") { viewModel.viewState.clearError() }
             } message: {
-                Text(viewModel.errorMessage ?? "An unknown error occurred.")
+                Text(viewModel.viewState.errorMessage ?? "An unknown error occurred.")
             }
             .overlay {
                 if viewModel.isSavingSession {

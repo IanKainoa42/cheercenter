@@ -8,7 +8,11 @@
 import CoreData
 import Foundation
 
-struct PersistenceController {
+extension Notification.Name {
+    static let dataSeedingProgress = Notification.Name("dataSeedingProgress")
+}
+
+class PersistenceController {
     // MARK: - Constants
     
     private enum Constants {
@@ -81,19 +85,22 @@ struct PersistenceController {
     }()
 
     let container: NSPersistentContainer
-
-    init(inMemory: Bool = false, skipInitialization: Bool = false) {
+    private var didSeedData = false
+    
+    init(inMemory: Bool = false, skipInitialization: Bool = false, completion: (() -> Void)? = nil) {
         container = NSPersistentContainer(name: "CheerCenter")
         
         guard !skipInitialization else {
-            setupSkipInitializationMode()
+            completion?()
             return
         }
         
-        setupStoreDescription(inMemory: inMemory)
-        setupViewContext()
-        setupNotificationObservers()
-        loadPersistentStoreWithTimeout()
+        if inMemory {
+            container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
+            container.persistentStoreDescriptions.first!.type = NSInMemoryStoreType
+        }
+        
+        loadPersistentStore(completion: completion)
     }
     
     // MARK: - Setup Methods
@@ -152,49 +159,72 @@ struct PersistenceController {
         }
     }
     
-    private func loadPersistentStoreWithTimeout() {
-        // Use a timeout to prevent Core Data from hanging indefinitely
-        let timeout: TimeInterval = Constants.storeLoadTimeout
-        let startTime = Date()
+    private func loadPersistentStore(completion: (() -> Void)? = nil) {
+        let description = container.persistentStoreDescriptions.first
+        description?.shouldAddStoreAsynchronously = true
         
-        Task {
-            do {
-                // Use Task.withTimeout for cleaner async timeout handling
-                try await withThrowingTaskGroup(of: Void.self) { group in
-                    group.addTask {
-                        await self.loadPersistentStoreWithErrorHandling()
-                    }
-                    
-                    group.addTask {
-                        try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                        throw TimeoutError()
-                    }
-                    
-                    // Wait for either completion or timeout
-                    try await group.next()
-                    group.cancelAll()
-                }
-                let elapsedTime = Date().timeIntervalSince(startTime)
-                Logger.coreData("Core Data loaded successfully in \(String(format: "%.2f", elapsedTime)) seconds", level: .info)
-            } catch is TimeoutError {
-                let elapsedTime = Date().timeIntervalSince(startTime)
-                Logger.coreData("Core Data loading timed out after \(String(format: "%.2f", elapsedTime)) seconds, using fallback. The database may be large or experiencing I/O issues.", level: .warning)
-                await MainActor.run {
-                    self.fallbackToInMemoryStore()
-                }
-            } catch {
-                let elapsedTime = Date().timeIntervalSince(startTime)
-                Logger.coreData("Core Data loading failed after \(String(format: "%.2f", elapsedTime)) seconds: \(error.localizedDescription)", level: .warning)
-                await MainActor.run {
-                    self.fallbackToInMemoryStore()
-                }
+        container.loadPersistentStores { [weak self] storeDescription, error in
+            guard let self = self else { return }
+            
+            if let error = error as NSError? {
+                self.handleLoadError(error)
+                completion?()
+                return
             }
             
-            // Create preset teams and athletes if they don't exist (asynchronously to avoid blocking startup)
-            try? await Task.sleep(nanoseconds: Constants.presetDataDelay)
-            await Task.detached(priority: .utility) {
-                Self.createPresetDataIfNeeded(in: self.container)
-            }.value
+            Logger.coreData("Core Data store loaded successfully.", level: .info)
+            self.container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+            self.container.viewContext.automaticallyMergesChangesFromParent = true
+            
+            self.seedDataIfNeeded {
+                DispatchQueue.main.async {
+                    completion?()
+                }
+            }
+        }
+    }
+    
+    private func handleLoadError(_ error: NSError) {
+        let errorMessage = "Unresolved error \(error), \(error.userInfo)"
+        Logger.coreData(errorMessage, level: .error)
+        
+        #if DEBUG
+        fatalError(errorMessage)
+        #else
+        // In production, you might want to log this to a remote service
+        // and perhaps show a user-friendly error message.
+        #endif
+    }
+    
+    // MARK: - Data Seeding
+    
+    private func seedDataIfNeeded(completion: @escaping () -> Void) {
+        let backgroundContext = container.newBackgroundContext()
+        backgroundContext.perform { [weak self] in
+            guard let self = self, !self.didSeedData else {
+                completion()
+                return
+            }
+            
+            let fetchRequest: NSFetchRequest<Team> = Team.fetchRequest()
+            fetchRequest.fetchLimit = 1
+            
+            do {
+                let count = try backgroundContext.count(for: fetchRequest)
+                if count == 0 {
+                    Logger.coreData("No existing data found. Seeding preset data.", level: .info)
+                    Self.createPresetData(in: backgroundContext)
+                    try backgroundContext.save()
+                    self.didSeedData = true
+                } else {
+                    Logger.coreData("Existing data found. Skipping data seeding.", level: .info)
+                    self.didSeedData = true
+                }
+            } catch {
+                Logger.coreData("Failed to check for or seed data: \(error.localizedDescription)", level: .error)
+            }
+            
+            completion()
         }
     }
     
@@ -307,36 +337,46 @@ struct PersistenceController {
         }
     }
     
-    private static func createPresetDataIfNeeded(in container: NSPersistentContainer) {
+    /// Creates a sample team with athletes for initial app launch
+    static func createPresetData(in context: NSManagedObjectContext) {
         // CRITICAL: Never create preset data during tests
         guard !TestConfig.kIsRunningTests else {
-            Logger.test("Skipping preset data creation during tests")
+            Logger.coreData("Skipping preset data creation in test environment.", level: .debug)
             return
         }
         
-        // Use a background context to avoid blocking the main thread
-        let backgroundContext = container.newBackgroundContext()
+        // This function now assumes it is being run on a background context.
         
-        backgroundContext.perform {
-            // Check if teams already exist with optimized query
-            let teamRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
-            teamRequest.fetchLimit = 1 // Only need to check if any exist
-            teamRequest.resultType = .countResultType // More efficient count query
-            
-            do {
-                let existingTeamsCount = try backgroundContext.count(for: teamRequest)
-                if existingTeamsCount > 0 {
-                    // Teams already exist, skipping preset data creation
-                    return
-                }
-            } catch {
-                // Error checking for existing teams: \(error)
+        // Check if teams already exist with optimized query
+        let teamRequest = NSFetchRequest<NSManagedObject>(entityName: "Team")
+        teamRequest.fetchLimit = 1
+        teamRequest.resultType = .countResultType
+        
+        do {
+            let existingTeamsCount = try context.count(for: teamRequest)
+            if existingTeamsCount > 0 {
+                // Teams already exist, skipping preset data creation
                 return
             }
+        } catch {
+            // Error checking for existing teams: \(error)
+            return
+        }
         
-            // No existing teams found, creating preset data
-            
-            // Create preset teams and athletes
+        // No existing teams found, creating preset data
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(
+                name: .dataSeedingProgress,
+                object: nil,
+                userInfo: [
+                    "progress": 0.05,
+                    "message": "Seeding database with sample teams...",
+                    "stepName": "Data Seeding"
+                ]
+            )
+        }
+        
+        // Create preset teams and athletes
         let presetTeams = [
             ("Chaos 25/26", [
                 "Banker, Jackson", "Battenfield, Kaylee", "Bernstein, Ashlyn", "Burke, Joee", "Cain, Rianna",
@@ -422,35 +462,50 @@ struct PersistenceController {
             ]),
         ]
         
-            for (teamName, athleteNames) in presetTeams {
-                guard let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: backgroundContext) else {
-                    fatalError("Failed to find Team entity description in background context.")
+        let totalTeams = presetTeams.count
+        for (index, (teamName, athleteNames)) in presetTeams.enumerated() {
+            guard let teamEntity = NSEntityDescription.entity(forEntityName: "Team", in: context) else {
+                fatalError("Failed to find Team entity description in background context.")
+            }
+            let team = NSManagedObject(entity: teamEntity, insertInto: context)
+            team.setValue(UUID(), forKey: "id")
+            team.setValue(teamName, forKey: "name")
+            team.setValue(Date(), forKey: "createdDate")
+            team.setValue(1, forKey: "level")
+            
+            for athleteName in athleteNames {
+                guard let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: context) else {
+                    fatalError("Failed to find Athlete entity description in background context.")
                 }
-                let team = NSManagedObject(entity: teamEntity, insertInto: backgroundContext)
-                team.setValue(UUID(), forKey: "id")
-                team.setValue(teamName, forKey: "name")
-                team.setValue(Date(), forKey: "createdDate")
-                team.setValue(1, forKey: "level")
-                
-                for athleteName in athleteNames {
-                    guard let athleteEntity = NSEntityDescription.entity(forEntityName: "Athlete", in: backgroundContext) else {
-                        fatalError("Failed to find Athlete entity description in background context.")
-                    }
-                    let athlete = NSManagedObject(entity: athleteEntity, insertInto: backgroundContext)
-                    athlete.setValue(UUID(), forKey: "id")
-                    athlete.setValue(athleteName, forKey: "name")
-                    athlete.setValue(team, forKey: "team")
-                }
+                let athlete = NSManagedObject(entity: athleteEntity, insertInto: context)
+                athlete.setValue(UUID(), forKey: "id")
+                athlete.setValue(athleteName, forKey: "name")
+                athlete.setValue(team, forKey: "team")
             }
             
-            do {
-                try backgroundContext.save()
-                // Drop cached objects to minimize memory after seeding
-                backgroundContext.reset()
-                // Preset teams and athletes created successfully
-            } catch {
-                // Error creating preset data: \(error)
+            let progress = 0.05 + (Double(index + 1) / Double(totalTeams)) * 0.75 // Progress from 0.05 to 0.8
+            let message = "Creating team: \(teamName)"
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(
+                    name: .dataSeedingProgress,
+                    object: nil,
+                    userInfo: [
+                        "progress": progress,
+                        "message": message,
+                        "stepName": "Data Seeding",
+                        "details": "\(index + 1) of \(totalTeams)"
+                    ]
+                )
             }
+        }
+        
+        do {
+            try context.save()
+            // Drop cached objects to minimize memory after seeding
+            context.reset()
+            // Preset teams and athletes created successfully
+        } catch {
+            // Error creating preset data: \(error)
         }
     }
 }

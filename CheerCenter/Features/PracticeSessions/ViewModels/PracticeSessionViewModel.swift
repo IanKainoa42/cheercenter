@@ -73,7 +73,7 @@ final class PracticeSessionViewModel: ObservableObject, BaseViewModel {
         sessionDate = Date()
         focus = defaultFocus ?? ""
         notes = ""
-        clearError()
+        viewState.clearError()
         showingAddSession = true
     }
     

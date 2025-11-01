@@ -218,6 +218,7 @@ struct CustomSectionSheet: View {
 }
 
 #Preview {
+    @MainActor
     func makePreview() -> some View {
         let context = PersistenceController.shared.container.viewContext
         let team = Team(context: context)

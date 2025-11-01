@@ -16,12 +16,18 @@ extension Notification.Name {
 @MainActor
 final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProtocol {
     @Published var viewState = ViewState()
-    private let coreDataService: BaseCoreDataService
+    internal let coreDataService: BaseCoreDataService
 
     // MARK: - Initialization
     
     init(coreDataService: BaseCoreDataService? = nil) {
         self.coreDataService = coreDataService ?? BaseCoreDataService()
+        NotificationCenter.default.addObserver(self, selector: #selector(officialSkillsDidUpdate), name: OfficialSkillsData.skillsDidUpdateNotification, object: nil)
+        initializeCacheIfNeeded()
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
     
     // MARK: - Computed Properties
@@ -117,7 +123,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func deleteSkill(_ skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
+                try await self.coreDataService.performInBackgroundAndSave { _ in
                     // Get the object in the current context before deleting
                     let skillInContext = context.object(with: skill.objectID)
                     context.delete(skillInContext)
@@ -190,7 +196,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
         
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
+                try await self.coreDataService.performInBackgroundAndSave { _ in
                     let skillInContext = context.object(with: skill.objectID)
                     let athleteInContext = context.object(with: athlete.objectID)
                     
@@ -200,7 +206,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
                     
                     return true
                 }
-            }, onSuccess: { _ in
+            }, onSuccess: { (_: Bool) in
                 self.notifyAssignmentChange()
             })
         }
@@ -208,37 +214,39 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     
     // MARK: - Classification Helpers
     
+    @objc private func officialSkillsDidUpdate() {
+        // Reset cache and re-initialize
+        cacheInitialized = false
+        cacheInitializing = false
+        stuntSkillCache.removeAll()
+        tossSkillCache.removeAll()
+        initializeCacheIfNeeded()
+    }
+    
     private func initializeCacheIfNeeded() {
-        guard !cacheInitialized && !cacheInitializing else { return }
+        guard !cacheInitialized, !cacheInitializing, OfficialSkillsData.shared.isDataReady else { return }
         
         cacheInitializing = true
         cacheError = nil
         
-        // Use the async version to avoid blocking the main thread
-        Task {
-        let allSkills: [(name: String, category: String)] = [] // OfficialSkillsData integration will be implemented when needed
+        // Use the synchronous, non-blocking methods now that we know the data is ready.
+        let allSkills = OfficialSkillsData.shared.getAllSkillsSync()
         
-        await MainActor.run { [weak self] in
-            guard let self = self else { return }
-            
-            self.stuntSkillCache = Set(allSkills.filter { $0.category.hasPrefix("Stunts") }.map { $0.name })
-            self.tossSkillCache = Set(allSkills.filter { $0.category == "Tosses" }.map { $0.name })
-            self.cacheInitialized = true
-            self.cacheInitializing = false
-            self.cacheError = nil
-        }
-        }
+        self.stuntSkillCache = Set(allSkills.filter { OfficialSkillsData.shared.isStuntSkill($0.name) }.map { $0.name })
+        self.tossSkillCache = Set(allSkills.filter { OfficialSkillsData.shared.isTossSkill($0.name) }.map { $0.name })
+        self.cacheInitialized = true
+        self.cacheInitializing = false
     }
     
     func isStuntSkill(_ skillName: String) -> Bool {
-        initializeCacheIfNeeded()
+        // initializeCacheIfNeeded() is called by the initializer and notification
         // If cache is not ready yet or has error, return false (safe default)
         guard cacheInitialized && cacheError == nil else { return false }
         return stuntSkillCache.contains(skillName)
     }
     
     func isTossSkill(_ skillName: String) -> Bool {
-        initializeCacheIfNeeded()
+        // initializeCacheIfNeeded() is called by the initializer and notification
         // If cache is not ready yet or has error, return false (safe default)
         guard cacheInitialized && cacheError == nil else { return false }
         return tossSkillCache.contains(skillName)
@@ -306,7 +314,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func unassignAthlete(_ athlete: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
+                try await self.coreDataService.performInBackgroundAndSave { _ in
                     let skillInContext = context.object(with: skill.objectID)
                     let athleteInContext = context.object(with: athlete.objectID)
                     
@@ -316,7 +324,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
                     
                     return true
                 }
-            }, onSuccess: { _ in
+            }, onSuccess: { (_: Bool) in
                 self.notifyAssignmentChange()
             })
         }
@@ -332,7 +340,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func assignStuntGroup(_ stuntGroup: NSManagedObject, to skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
+                try await self.coreDataService.performInBackgroundAndSave { _ in
                     let skillInContext = context.object(with: skill.objectID)
                     let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                     
@@ -340,7 +348,7 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
                     skillStuntGroups.add(stuntGroupInContext)
                     return true
                 }
-            }, onSuccess: { _ in
+            }, onSuccess: { (_: Bool) in
                 self.notifyAssignmentChange()
             })
         }
@@ -349,14 +357,14 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func unassignStuntGroup(_ stuntGroup: NSManagedObject, from skill: NSManagedObject, context: NSManagedObjectContext) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
+                try await self.coreDataService.performInBackgroundAndSave { _ in
                     let skillInContext = context.object(with: skill.objectID)
                     let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                     let skillStuntGroups = skillInContext.mutableSetValue(forKey: "stuntGroups")
                     skillStuntGroups.remove(stuntGroupInContext)
                     return true
                 }
-            }, onSuccess: { _ in
+            }, onSuccess: { (_: Bool) in
                 self.notifyAssignmentChange()
             })
         }
@@ -509,9 +517,9 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func assignCategoryToSkill(_ skill: NSManagedObject, category: NSManagedObject) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
-                    let skillInContext = context.object(with: skill.objectID)
-                    let categoryInContext = context.object(with: category.objectID)
+                try await self.coreDataService.performInBackgroundAndSave { _ in
+                    let skillInContext = self.context.object(with: skill.objectID)
+                    let categoryInContext = self.context.object(with: category.objectID)
                     skillInContext.setValue(categoryInContext, forKey: "category")
                     return ()
                 }
@@ -535,9 +543,9 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
-                    let routineInContext = context.object(with: routine.objectID)
-                    let categoryInContext = context.object(with: category.objectID)
+                try await self.coreDataService.performInBackgroundAndSave { _ in
+                    let routineInContext = self.context.object(with: routine.objectID)
+                    let categoryInContext = self.context.object(with: category.objectID)
                     let categories = routineInContext.mutableSetValue(forKey: "categories")
                     categories.add(categoryInContext)
                     return ()
@@ -550,9 +558,9 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     func addCategoryToSection(_ category: NSManagedObject, section: NSManagedObject) {
         Task {
             await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
-                    let sectionInContext = context.object(with: section.objectID)
-                    let categoryInContext = context.object(with: category.objectID)
+                try await self.coreDataService.performInBackgroundAndSave { _ in
+                    let sectionInContext = self.context.object(with: section.objectID)
+                    let categoryInContext = self.context.object(with: category.objectID)
                     let categories = sectionInContext.mutableSetValue(forKey: "categories")
                     categories.add(categoryInContext)
                     return ()
@@ -578,9 +586,9 @@ final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProto
     /// Assign stunt groups to all stunt/toss skills in a routine
     func assignStuntGroupsToRoutine(_ routine: NSManagedObject) async {
         await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave {
-                guard let routineInContext = context.object(with: routine.objectID) as? Routine else { return () }
-                let skillService = SkillManagementService(context: context)
+            try await self.coreDataService.performInBackgroundAndSave { _ in
+                guard let routineInContext = self.context.object(with: routine.objectID) as? Routine else { return () }
+                let skillService = SkillManagementService(context: self.context)
                 skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
                 skillService.ensureOneSkillPerGroup(in: routineInContext)
                 return ()

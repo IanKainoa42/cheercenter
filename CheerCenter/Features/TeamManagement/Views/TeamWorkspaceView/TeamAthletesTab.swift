@@ -19,58 +19,62 @@ struct TeamAthletesTab: View {
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
 
+    @Environment(\.managedObjectContext) private var viewContext
+    
     var body: some View {
-        List {
+        Group {
             if athletes.isEmpty {
-                EmptyStateView(
-                    systemImage: "person.3",
-                    title: "No athletes yet",
-                    message: "Add athletes to build your roster",
-                    actionTitle: "Add Athlete"
-                ) {
-                    startAddAthleteFlow()
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                emptyState
             } else {
-                ForEach(athletes, id: \.objectID) { athlete in
-                    EnhancedAthleteRowView(
-                        athlete: athlete,
-                        athleteViewModel: athleteViewModel,
-                        onEdit: { athlete in
-                            athleteToEdit = athlete
-                            showingEditSheet = true
-                        }
-                    )
-                }
-                .onDelete(perform: deleteAthletes)
+                AthleteListView(
+                    athletes: athletes,
+                    athleteViewModel: athleteViewModel,
+                    onEdit: handleEdit,
+                    onDelete: deleteAthletes
+                )
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Athletes (\(athletes.count))")
         .navigationBarTitleDisplayMode(.inline)
-        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged)) { _ in
+        .refreshable {
+            await refreshAthletes()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged, object: nil
+)) { _ in
             // FetchRequest automatically reflects changes; no manual refresh needed
         }
         .sheet(isPresented: $showingEditSheet) {
-            if let athleteToEdit {
-                // Re-use AddAthleteView for editing
-                AddAthleteView(
-                    team: team,
-                    existingAthlete: athleteToEdit,
-                    onSave: {
-                        showingEditSheet = false
-                        self.athleteToEdit = nil
-                    },
-                    onCancel: {
-                        showingEditSheet = false
-                        self.athleteToEdit = nil
-                    }
-                )
+            if let athleteToEdit = self.athleteToEdit {
+                // Re-use AddAthleteView for editing by calling the editAthlete static method
+                AddAthleteView.editAthlete(team: team, athlete: athleteToEdit) {
+                    showingEditSheet = false
+                    self.athleteToEdit = nil
+                }
             }
         }
     }
 
+    // MARK: - Subviews
+
+    private var emptyState: some View {
+        // Using a List to contain the EmptyStateView ensures consistent background and styling.
+        List {
+            EmptyStateView(
+                systemImage: "person.3",
+                title: "No athletes yet",
+                message: "Add athletes to build your roster",
+                actionTitle: "Add Athlete",
+                action: {
+                    startAddAthleteFlow()
+                }
+            )
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    // MARK: - Private Methods
     private func startAddAthleteFlow() {
         athleteViewModel.prepareForAddAthlete()
         athleteViewModel.showingAddAthlete = true
@@ -81,6 +85,57 @@ struct TeamAthletesTab: View {
             Task { await athleteViewModel.deleteAthlete(athlete) }
         }
     }
+    
+    private func handleEdit(athlete: Athlete) {
+        athleteToEdit = athlete
+        showingEditSheet = true
+    }
+    
+    @MainActor
+    private func refreshAthletes() async {
+        // Refresh Core Data context to pick up any external changes
+        viewContext.refreshAllObjects()
+        // Also refresh the view model's data
+        athleteViewModel.setTeam(team)
+    }
+}
+
+// MARK: - Extracted Subviews
+
+private struct AthleteListView: View {
+    let athletes: FetchedResults<Athlete>
+    @ObservedObject var athleteViewModel: AthleteViewModel
+    let onEdit: (Athlete) -> Void
+    let onDelete: (IndexSet) -> Void
+
+    var body: some View {
+        List {
+            ForEach(athletes, id: \.objectID) { athlete in
+                // Calculate the data here in the parent view
+                let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
+                let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
+                let groupedSkills = groupSkills(skillAssignments)
+                
+                EnhancedAthleteRowView(
+                    athlete: athlete,
+                    skillStats: skillStats,
+                    groupedSkills: groupedSkills,
+                    onEdit: { selectedAthlete in
+                        onEdit(selectedAthlete)
+                    }
+                )
+                .environmentObject(athleteViewModel) // Pass the ViewModel for the sheet
+            }
+            .onDelete(perform: onDelete)
+        }
+    }
+    
+    private func groupSkills(_ assignments: [SkillAssignment]) -> [EnhancedAthleteSkillSection] {
+        let grouped = Dictionary(grouping: assignments) { $0.sectionName }
+        return grouped.map { sectionName, skills in
+            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+        }.sorted { $0.sectionName < $1.sectionName }
+    }
 }
 
 // MARK: - Preview
@@ -88,14 +143,7 @@ struct TeamAthletesTab: View {
 #Preview {
     let context = PersistenceController.preview.container.viewContext
     let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
-    
-    let coreDataService = BaseCoreDataService(context: context)
-    let athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
-    
+    let athleteViewModel = AthleteViewModel(coreDataService: BaseCoreDataService(context: context))
     return TeamAthletesTab(team: team, onSwitchTeam: {}, athleteViewModel: athleteViewModel)
         .environment(\.managedObjectContext, context)
 }
