@@ -10,7 +10,7 @@ import SwiftUI
 // MARK: - App Loading View Components
 
 /// Main app loading view with progress tracking and smooth animations
-struct LoadingView: View {
+struct AppLoadingView: View {
     @Binding var progress: Double
     @Binding var message: String
     @Binding var stepName: String?
@@ -231,7 +231,7 @@ private struct LoadingIndicator: View {
 // MARK: - Preview
 
 #Preview {
-    LoadingView(
+    AppLoadingView(
         progress: .constant(0.6),
         message: .constant("Loading teams..."),
         stepName: .constant("Team Data"),

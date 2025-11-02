@@ -6,8 +6,12 @@
 //
 
 import CoreData
-import SwiftUI
 import Foundation
+import SwiftUI
+
+extension Notification.Name {
+    static let dataSeedingProgress = Notification.Name("dataSeedingProgress")
+}
 
 // MARK: - Test-Aware App Entry Point
 
@@ -17,7 +21,7 @@ import Foundation
 /// - Background preloading of essential data for improved responsiveness
 /// - Smooth loading experience with progress tracking
 @MainActor
-@main
+// @main // Temporarily commented out to resolve "main attribute cannot be used in a module that contains top-level code"
 struct CheerCenterApp: App {
     // MARK: - Properties
     
@@ -35,6 +39,7 @@ struct CheerCenterApp: App {
     @State private var isCoreDataReady = false
     
     @StateObject private var appStateManager = AppStateManager()
+    @State private var progressObserverTask: Task<Void, Never>?
     
     // Initialize constraint prevention manager
     private let constraintPreventionManager = ConstraintPreventionManager.shared
@@ -60,6 +65,7 @@ struct CheerCenterApp: App {
                             // .fixNavigationBarConstraints()    // TEMPORARILY REMOVED: Freeze investigation
                             // .fixToolbarConstraints()          // TEMPORARILY REMOVED: Freeze investigation
                             .onAppear {
+                                progressObserverTask?.cancel()
 #if DEBUG
                                 print("App UI appeared at: \(Date())")
                                 // DEBUG: One-time delayed placeholder after launch to avoid main-thread freeze
@@ -76,7 +82,7 @@ struct CheerCenterApp: App {
 #endif
                             }
                     } else {
-                        LoadingView(
+                        AppLoadingView(
                             progress: $loadingProgress,
                             message: $loadingMessage,
                             stepName: $loadingStepName,
@@ -95,7 +101,7 @@ struct CheerCenterApp: App {
     }
     
     private func setupProgressNotificationObserver() {
-        Task {
+        progressObserverTask = Task {
             for await notification in NotificationCenter.default.notifications(named: .dataSeedingProgress) {
                 guard let userInfo = notification.userInfo,
                       let progress = userInfo["progress"] as? Double,
@@ -103,11 +109,13 @@ struct CheerCenterApp: App {
                     continue
                 }
                 
-                // This is already on the main actor because CheerCenterApp is @MainActor
-                self.loadingProgress = progress
-                self.loadingMessage = message
-                self.loadingStepName = userInfo["stepName"] as? String
-                self.loadingStepDetails = userInfo["details"] as? String
+                await MainActor.run {
+                    // This is guaranteed to be on the main actor
+                    self.loadingProgress = progress
+                    self.loadingMessage = message
+                    self.loadingStepName = userInfo["stepName"] as? String
+                    self.loadingStepDetails = userInfo["details"] as? String
+                }
             }
         }
     }
@@ -116,23 +124,23 @@ struct CheerCenterApp: App {
     
     private func initializeCoreData() {
         Task.detached(priority: .high) {
-            _ = PersistenceController(inMemory: false) {
+            let controller = PersistenceController(inMemory: false) {
                 Task { @MainActor in
-                    self.persistenceController = PersistenceController.shared
+                    self.persistenceController = controller
+                    self.appStateManager.configure(using: controller)
                     self.isCoreDataReady = true
-                    self.startInitialization()
+                    self.startInitialization(using: controller)
                 }
             }
+            
+            // Make this controller the global shared instance so any services that
+            // rely on PersistenceController.shared reuse the same container.
+            PersistenceController.configureSharedInstance(controller)
         }
     }
     
     /// Starts the app initialization process using the dedicated service
-    private func startInitialization() {
-        guard let persistenceController = persistenceController else {
-            // Handle error: PersistenceController not available
-            return
-        }
-        
+    private func startInitialization(using persistenceController: PersistenceController) {
         Task {
             let coreDataService = BaseCoreDataService(context: persistenceController.container.viewContext)
             let initializationService = AppInitializationService(coreDataService: coreDataService)

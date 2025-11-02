@@ -19,20 +19,33 @@ class PersistenceController {
         static let storeLoadTimeout: TimeInterval = 30.0 // 30 second timeout (increased to handle large databases)
         static let presetDataDelay: UInt64 = 1_000_000_000 // 1 second delay in nanoseconds
     }
-    /// Lazy shared instance that only initializes when accessed
-    /// During tests, this should NOT be accessed to prevent Core Data conflicts
-    static let shared: PersistenceController = {
-        // CRITICAL: Do not initialize during tests to prevent Core Data model conflicts
-        // Tests should use SharedTestCoreDataStack instead
+    /// Backing store for the shared persistence controller instance.
+    /// Allows the app to bootstrap Core Data off the main thread and reuse the
+    /// same container everywhere without incurring duplicate initialization work.
+    private static var sharedInstance: PersistenceController?
+    
+    /// Lazy shared instance that only initializes when accessed.
+    /// During tests, this should NOT be accessed to prevent Core Data conflicts.
+    static var shared: PersistenceController {
         guard !TestConfig.kIsRunningTests else {
-            fatalError("""
-                PersistenceController.shared should never be accessed during tests.
-                This causes Core Data model conflicts.
-                Use SharedTestCoreDataStack instead in your tests.
-                """)
+            fatalError(Self.testAccessFatalMessage)
         }
-        return PersistenceController()
-    }()
+        
+        if let existing = sharedInstance {
+            return existing
+        }
+        
+        let controller = PersistenceController()
+        sharedInstance = controller
+        return controller
+    }
+    
+    /// Allows the application to explicitly provide the shared instance once Core Data
+    /// has been initialized on a background queue.
+    /// - Parameter controller: The persistence controller to reuse globally.
+    static func configureSharedInstance(_ controller: PersistenceController) {
+        sharedInstance = controller
+    }
     
     static let storeFailureNotification = Notification.Name("CoreDataStoreFailed")
 
@@ -86,6 +99,12 @@ class PersistenceController {
 
     let container: NSPersistentContainer
     private var didSeedData = false
+    
+    private static let testAccessFatalMessage = """
+        PersistenceController.shared should never be accessed during tests.
+        This causes Core Data model conflicts.
+        Use SharedTestCoreDataStack instead in your tests.
+        """
     
     init(inMemory: Bool = false, skipInitialization: Bool = false, completion: (() -> Void)? = nil) {
         container = NSPersistentContainer(name: "CheerCenter")

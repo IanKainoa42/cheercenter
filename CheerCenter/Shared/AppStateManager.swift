@@ -43,6 +43,7 @@ class AppStateManager: ObservableObject {
     }
     
     private var cancellables = Set<AnyCancellable>()
+    private var dependenciesConfigured = false
     
     init() {
         // Skip ViewModel initialization during tests to prevent Core Data conflicts
@@ -50,26 +51,39 @@ class AppStateManager: ObservableObject {
             print("🧪 AppStateManager: Skipping ViewModel initialization (test mode)")
             return
         }
-        
-        // Initialize ViewModels with default initialization
-        // ViewModels manage their own dependencies internally
-        athleteViewModel = AthleteViewModel()
-        skillViewModel = SkillViewModel()
-        let coreDataService = BaseCoreDataService()
-        let routineCRUD = RoutineCRUDService(context: coreDataService.context)
-        routineViewModel = RoutineViewModel(
-            coreDataService: coreDataService,
-            categoryService: CategoryService.shared,
-            routineCRUDService: routineCRUD
-        )
-        stuntGroupViewModel = StuntGroupViewModel()
-        practiceSessionViewModel = PracticeSessionViewModel()
-        
-        setupBindings()
     }
     
     deinit {
         cancellables.removeAll()
+    }
+    
+    /// Lazily configure heavy dependencies once Core Data is ready.
+    /// - Parameter persistenceController: Initialized persistence controller to pull contexts from.
+    func configure(using persistenceController: PersistenceController) {
+        guard !dependenciesConfigured else { return }
+        guard !TestConfig.kIsRunningTests else { return }
+        
+        let viewContext = persistenceController.container.viewContext
+        let makeService: () -> BaseCoreDataService = {
+            BaseCoreDataService(context: viewContext)
+        }
+        
+        athleteViewModel = AthleteViewModel(coreDataService: makeService())
+        skillViewModel = SkillViewModel(coreDataService: makeService())
+        
+        let routineCoreDataService = makeService()
+        let routineCRUD = RoutineCRUDService(context: routineCoreDataService.context)
+        routineViewModel = RoutineViewModel(
+            coreDataService: routineCoreDataService,
+            categoryService: CategoryService.shared,
+            routineCRUDService: routineCRUD
+        )
+        
+        stuntGroupViewModel = StuntGroupViewModel(coreDataService: makeService())
+        practiceSessionViewModel = PracticeSessionViewModel(coreDataService: makeService())
+        
+        setupBindings()
+        dependenciesConfigured = true
     }
     
     // MARK: - Setup
@@ -127,5 +141,4 @@ class AppStateManager: ObservableObject {
 
 // MARK: - View Extension (Removed)
 // The withAppState() extension has been removed as part of the singleton pattern elimination
-
 
