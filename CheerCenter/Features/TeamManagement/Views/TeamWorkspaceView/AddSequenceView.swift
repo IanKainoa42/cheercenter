@@ -230,22 +230,41 @@ struct AddSequenceView: View {
 }
 
 #if DEBUG
-struct AddSequenceView_Previews: PreviewProvider {
-    static var previews: some View {
-        // Use the test stack and mock factory for a rich, isolated preview
-        let context = SharedTestCoreDataStack.shared.managedObjectContext
-        let factory = MockDataFactory(context: context)
+#Preview {
+    @MainActor
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
         
-        // Create a team with a routine and some skills to provide sections
-        let team = factory.createCompleteTeam(name: "Preview Team", skillCount: 4)
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
         
-        // The routine is now part of the team object
-        let routine = team.routine!
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        // Create some sample skills
+        for i in 1...4 {
+            let skill = Skill(context: context)
+            skill.id = UUID()
+            skill.name = "Skill \(i)"
+            skill.difficulty = "Level 1"
+            skill.sectionName = "Stunts"
+            skill.sectionOrder = Int16(i)
+            skill.routine = routine
+        }
+        
+        _ = try? context.save()
 
         return AddSequenceView(routine: routine) { seqName, secName in
-            print("Sequence '\(seqName)' created in section '\(secName)'")
+            Logger.ui("Sequence '\(seqName)' created in section '\(secName)'", level: .debug)
         }
         .environment(\.managedObjectContext, context)
     }
+    return makePreview()
 }
 #endif

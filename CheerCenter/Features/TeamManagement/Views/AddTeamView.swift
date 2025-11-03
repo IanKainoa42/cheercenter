@@ -120,7 +120,10 @@ extension AddTeamView {
     }
 }
 
+#if DEBUG
 #Preview {
+    let controller = PersistenceController(inMemory: true)
     AddTeamView.addTeam()
-        .environment(\.managedObjectContext, SharedTestCoreDataStack.shared.managedObjectContext)
+        .environment(\.managedObjectContext, controller.container.viewContext)
 }
+#endif

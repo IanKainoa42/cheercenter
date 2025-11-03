@@ -172,17 +172,39 @@ private struct TeamSelectionRowView: View {
     }
 }
 
+#if DEBUG
 #Preview {
-    // Use the test stack and mock factory for a rich, isolated preview
-    let context = SharedTestCoreDataStack.shared.managedObjectContext
-    let factory = MockDataFactory(context: context)
-    
-    // Create some sample teams for the preview
-    _ = factory.createTeam(name: "Chaos")
-    _ = factory.createTeam(name: "Rogue")
-    _ = factory.createTeam(name: "Senior Smack")
-    factory.saveContext()
+    @MainActor
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+        
+        // Create some sample teams for the preview
+        let team1 = Team(context: context)
+        team1.id = UUID()
+        team1.name = "Chaos"
+        team1.level = 1
+        team1.createdDate = Date()
+        
+        let team2 = Team(context: context)
+        team2.id = UUID()
+        team2.name = "Rogue"
+        team2.level = 2
+        team2.createdDate = Date()
+        
+        let team3 = Team(context: context)
+        team3.id = UUID()
+        team3.name = "Senior Smack"
+        team3.level = 3
+        team3.createdDate = Date()
+        
+        _ = try? context.save()
 
-    return TeamSelectionView(onTeamSelected: { _ in print("Team selected in preview") })
+        return TeamSelectionView(onTeamSelected: { _ in
+            Logger.ui("Team selected in preview", level: .debug)
+        })
         .environment(\.managedObjectContext, context)
+    }
+    return makePreview()
 }
+#endif

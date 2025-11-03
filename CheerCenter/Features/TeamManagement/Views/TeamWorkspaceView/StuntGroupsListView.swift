@@ -11,11 +11,35 @@ struct StuntGroupsListView: View {
     // These are passed down from the parent view (StuntsTab)
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
+    
+    @State private var searchText = ""
+    
+    private var filteredStuntGroups: [StuntGroup] {
+        guard !searchText.isEmpty else { return stuntGroups }
+        return stuntGroups.filter { group in
+            (group.name ?? "").localizedCaseInsensitiveContains(searchText) ||
+            (group.flyer?.name ?? "").localizedCaseInsensitiveContains(searchText) ||
+            (group.mainBase?.name ?? "").localizedCaseInsensitiveContains(searchText) ||
+            (group.sideBase?.name ?? "").localizedCaseInsensitiveContains(searchText) ||
+            (group.spotter?.name ?? "").localizedCaseInsensitiveContains(searchText) ||
+            (group.frontSpot?.name ?? "").localizedCaseInsensitiveContains(searchText)
+        }
+    }
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                if stuntGroups.isEmpty {
+                if filteredStuntGroups.isEmpty && !searchText.isEmpty {
+                    // Search-specific empty state
+                    EmptyStateView(
+                        systemImage: "magnifyingglass",
+                        title: "No matches found",
+                        message: "No stunt groups match '\(searchText)'",
+                        actionTitle: nil,
+                        action: nil
+                    )
+                    .padding(.top, 40)
+                } else if stuntGroups.isEmpty {
                     // Display an empty state view if there are no stunt groups
                     EmptyStateView(
                         systemImage: "person.3.fill",
@@ -27,7 +51,7 @@ struct StuntGroupsListView: View {
                     .padding(.top, 40)
                 } else {
                     // Display a card for each stunt group
-                    ForEach(stuntGroups, id: \.objectID) { group in
+                    ForEach(filteredStuntGroups, id: \.objectID) { group in
                         // Prepare data for the card
                         let assignedSkills = (group.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
                         let memberCount = group.filledPositionsCount
@@ -49,5 +73,6 @@ struct StuntGroupsListView: View {
             }
             .padding()
         }
+        .searchable(text: $searchText, prompt: "Search groups or members...")
     }
 }

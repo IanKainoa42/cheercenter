@@ -1,5 +1,8 @@
 import CoreData
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Stunt Skill Card
 
@@ -122,35 +125,60 @@ struct StuntSkillCardActions: View {
 
 // MARK: - Preview
 
+#if DEBUG
 #Preview {
-    // Use the test stack and mock factory for a rich, isolated preview
-    let context = SharedTestCoreDataStack.shared.managedObjectContext
-    let factory = MockDataFactory(context: context)
-    
-    // Create a team, routine, and some stunt groups
-    let team = factory.createTeam(name: "Preview Team")
-    let routine = factory.createRoutine(team: team)
-    let group1 = factory.createStuntGroup(name: "Main Group", team: team)
-    let group2 = factory.createStuntGroup(name: "Side Group", team: team)
-    
-    // Create a skill and assign the groups to it
-    let skill = factory.createSkill(name: "Switch Up", routine: routine)
-    skill.addToStuntGroups(group1)
-    skill.addToStuntGroups(group2)
-    
-    factory.saveContext()
-    
-    // The assigned groups for the card
-    let assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
-    
-    return StuntSkillCard(
-        skill: skill,
-        assignedGroups: assignedGroups,
-        onManageAssignments: { skill in
-            print("Manage assignments for \(skill.name ?? "Unknown")")
-        }
-    )
-    .padding()
-    .background(Color.gray.opacity(0.1))
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+
+        let team = Team(context: context)
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+
+        let group1 = StuntGroup(context: context)
+        group1.id = UUID()
+        group1.name = "Main Group"
+        group1.team = team
+        group1.createdDate = Date()
+
+        let group2 = StuntGroup(context: context)
+        group2.id = UUID()
+        group2.name = "Side Group"
+        group2.team = team
+        group2.createdDate = Date()
+
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = "Switch Up"
+        skill.difficulty = "Level 2"
+        skill.sectionName = "Stunts"
+        skill.sectionOrder = 1
+        skill.routine = routine
+        skill.addToStuntGroups(group1)
+        skill.addToStuntGroups(group2)
+
+        try? context.save()
+
+        let assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+
+        return StuntSkillCard(
+            skill: skill,
+            assignedGroups: assignedGroups,
+            onManageAssignments: { skill in
+                Logger.ui("Manage assignments for \(skill.name ?? "Unknown")", level: .debug)
+            }
+        )
+        .padding()
+        .background(Color.gray.opacity(0.1))
+        .environment(\.managedObjectContext, context)
+    }
+
+    return makePreview()
 }
-}
+#endif

@@ -10,6 +10,7 @@ struct EnhancedAthleteRowView: View {
 
     @State private var isExpanded = false
     @State private var showingAddSkill = false
+    @State private var showingAnalytics = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -20,7 +21,8 @@ struct EnhancedAthleteRowView: View {
                 onEdit: {
                     if let onEdit { onEdit(athlete) }
                 },
-                onAddSkill: { showingAddSkill = true }
+                onAddSkill: { showingAddSkill = true },
+                onViewAnalytics: { showingAnalytics = true }
             )
             
             // Expanded skill details
@@ -38,10 +40,38 @@ struct EnhancedAthleteRowView: View {
                 }
             }
         }
+        .contextMenu {
+            Button(action: {
+                if let onEdit { onEdit(athlete) }
+            }) {
+                Label("Edit Athlete", systemImage: "pencil")
+            }
+            
+            Button(action: {
+                showingAddSkill = true
+            }) {
+                Label("Assign Skills", systemImage: "plus.circle")
+            }
+            
+            Divider()
+            
+            Button(action: {
+                showingAnalytics = true
+            }) {
+                Label("View Analytics", systemImage: "chart.bar")
+            }
+        }
         .sheet(isPresented: $showingAddSkill) {
             // The parent view is now responsible for providing the correct sheet content.
             // This makes EnhancedAthleteRowView more reusable.
             AthleteSkillSelectionView(athlete: athlete) // ViewModel is injected by parent
+        }
+        .sheet(isPresented: $showingAnalytics) {
+            if let context = athlete.managedObjectContext {
+                NavigationStack {
+                    AthleteAnalyticsView(athlete: athlete, context: context)
+                }
+            }
         }
     }
 }
@@ -55,6 +85,7 @@ struct AthleteRowHeader: View {
     @Binding var isExpanded: Bool
     let onEdit: () -> Void
     let onAddSkill: () -> Void
+    let onViewAnalytics: () -> Void
     
     var body: some View {
         HStack(spacing: 12) {
@@ -79,6 +110,12 @@ struct AthleteRowHeader: View {
             
             // Action buttons
             HStack(spacing: 8) {
+                Button(action: onViewAnalytics) {
+                    Image(systemName: "chart.bar")
+                        .foregroundColor(.blue)
+                        .font(.body)
+                }
+                
                 Button(action: onAddSkill) {
                     Image(systemName: "plus.circle.fill")
                         .foregroundColor(.blue)
@@ -92,7 +129,11 @@ struct AthleteRowHeader: View {
                 }
                 
                 if skillStats.hasSkills {
-                    Button(action: { isExpanded.toggle() }) {
+                    Button(action: { 
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            isExpanded.toggle()
+                        }
+                    }) {
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                             .foregroundColor(.blue)
                             .font(.caption)
@@ -160,27 +201,66 @@ struct EnhancedAthleteSkillSection: Identifiable {
 
 // MARK: - Preview
 
+#if DEBUG
 #Preview {
     EnhancedAthleteRowViewPreview()
 }
+#endif
 
+@MainActor
 private struct EnhancedAthleteRowViewPreview: View {
-    var body: some View {        
-        // Use the test stack and mock factory for a rich, isolated preview
-        let context = SharedTestCoreDataStack.shared.managedObjectContext
-        let factory = MockDataFactory(context: context)
+    private let previewData = createPreviewData()
+    
+    var body: some View {
+        EnhancedAthleteRowView(
+            athlete: previewData.athlete,
+            skillStats: previewData.skillStats,
+            groupedSkills: previewData.groupedSkills
+        )
+        .environment(\.managedObjectContext, previewData.context)
+        .environmentObject(previewData.athleteViewModel)
+    }
+    
+    @MainActor
+    private static func createPreviewData() -> (athlete: Athlete, context: NSManagedObjectContext, athleteViewModel: AthleteViewModel, skillStats: AthleteSkillStats, groupedSkills: [EnhancedAthleteSkillSection]) {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
 
-        // Create a team, routine, and an athlete with some skills
-        let team = factory.createTeam(name: "Preview Team")
-        let routine = factory.createRoutine(team: team)
-        let athlete = factory.createAthlete(name: "John Doe", team: team)
-        let skill1 = factory.createSkill(name: "Back Handspring", sectionName: "Tumbling", routine: routine)
-        let skill2 = factory.createSkill(name: "Toe Touch", sectionName: "Jumps", routine: routine)
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        let athlete = Athlete(context: context)
+        athlete.id = UUID()
+        athlete.name = "John Doe"
+        athlete.team = team
+        
+        let skill1 = Skill(context: context)
+        skill1.id = UUID()
+        skill1.name = "Back Handspring"
+        skill1.sectionName = "Tumbling"
+        skill1.sectionOrder = 1
+        skill1.routine = routine
+        
+        let skill2 = Skill(context: context)
+        skill2.id = UUID()
+        skill2.name = "Toe Touch"
+        skill2.sectionName = "Jumps"
+        skill2.sectionOrder = 1
+        skill2.routine = routine
+        
         athlete.addToSkills(skill1)
         athlete.addToSkills(skill2)
-        factory.saveContext()
+        
+        _ = try? context.save()
 
-        // Initialize view models and services needed for the row
         let coreDataService = BaseCoreDataService(context: context)
         let athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
         let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
@@ -190,8 +270,6 @@ private struct EnhancedAthleteRowViewPreview: View {
             EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
 
-        return EnhancedAthleteRowView(athlete: athlete, skillStats: skillStats, groupedSkills: groupedSkills)
-            .environment(\.managedObjectContext, context)
-            .environmentObject(athleteViewModel)
+        return (athlete: athlete, context: context, athleteViewModel: athleteViewModel, skillStats: skillStats, groupedSkills: groupedSkills)
     }
 }

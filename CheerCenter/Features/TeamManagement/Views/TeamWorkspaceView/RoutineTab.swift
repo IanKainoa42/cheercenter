@@ -33,31 +33,68 @@ struct RoutineTab: View {
     }
 }
 
+private enum RoutineTab_Previews {
+    @MainActor
+    static func makePreview() -> (context: NSManagedObjectContext, team: Team, skillViewModel: SkillViewModel, routineViewModel: RoutineViewModel) {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+
+        // Create some sample skills
+        for i in 1...5 {
+            let skill = Skill(context: context)
+            skill.id = UUID()
+            skill.name = "Skill \(i)"
+            skill.difficulty = "Level 1"
+            skill.sectionName = "Stunts"
+            skill.sectionOrder = Int16(i)
+            skill.routine = routine
+        }
+
+        try? context.save()
+
+        let coreDataService = BaseCoreDataService(context: context)
+        let skillViewModel = SkillViewModel(coreDataService: coreDataService)
+        let routineCRUD = RoutineCRUDService(context: context)
+        let routineViewModel = RoutineViewModel(
+            coreDataService: coreDataService,
+            categoryService: CategoryService.shared,
+            routineCRUDService: routineCRUD
+        )
+
+        return (context, team, skillViewModel, routineViewModel)
+    }
+}
+
 // MARK: - Preview
 
+#if DEBUG
 #Preview("RoutineTab") {
-    // Use the test stack and mock factory for a rich, isolated preview
-    let context = SharedTestCoreDataStack.shared.managedObjectContext
-    let factory = MockDataFactory(context: context)
-    
-    // Create a team with a routine and skills for the preview
-    let team = factory.createCompleteTeam(name: "Preview Team", skillCount: 8)
-
-    // Initialize services and view models for preview
-    let coreDataService = BaseCoreDataService(context: context)
-    let skillViewModel = SkillViewModel(coreDataService: coreDataService)
-    let routineCRUD = RoutineCRUDService(context: context)
-    let routineViewModel = RoutineViewModel(
-        coreDataService: coreDataService, 
-        categoryService: CategoryService.shared, 
-        routineCRUDService: routineCRUD
-    )
-
-    return RoutineTab(
-        team: team,
-        onSwitchTeam: {}
-    )
-    .environment(\.managedObjectContext, context)
-    .environmentObject(skillViewModel)
-    .environmentObject(routineViewModel)
+    RoutineTabPreviewWrapper()
 }
+
+@MainActor
+private struct RoutineTabPreviewWrapper: View {
+    private let preview = RoutineTab_Previews.makePreview()
+    
+    var body: some View {
+        RoutineTab(
+            team: preview.team,
+            onSwitchTeam: {}
+        )
+        .environment(\.managedObjectContext, preview.context)
+        .environmentObject(preview.skillViewModel)
+        .environmentObject(preview.routineViewModel)
+    }
+}
+#endif

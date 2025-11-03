@@ -118,7 +118,6 @@ class AthleteAnalyticsService: ObservableObject {
         
         // Build and return the performance profile
         return AthletePerformanceProfile(
-            id: UUID(),
             athleteID: athleteID,
             athleteName: athleteName,
             workload: workload,
@@ -206,3 +205,4 @@ class AthleteAnalyticsService: ObservableObject {
 }
 // swiftlint:enable file_length
 // swiftlint:enable type_body_length
+

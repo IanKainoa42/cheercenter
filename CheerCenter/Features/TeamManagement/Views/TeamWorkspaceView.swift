@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreData
 
 struct TeamWorkspaceView: View {
     let team: Team
@@ -53,8 +54,6 @@ struct TeamWorkspaceView: View {
     private var overviewTab: some View {
         TeamOverviewTab(
             team: team,
-            athleteCount: team.athletes?.count ?? 0,
-            sessionCount: team.practiceSessions?.count ?? 0,
             onSwitchTeam: handleSwitchTeam
         )
         .tabItem {
@@ -178,14 +177,14 @@ extension TeamWorkspaceView {
                     Button(action: { viewModel.activeSheet = .addStuntGroup }) {
                         Label("Add Stunt Group", systemImage: "person.3.fill")
                     }
-                    
+
                     if viewModel.stuntsTabViewModel.routine != nil {
                         Button(action: { viewModel.activeSheet = .addStuntSkill }) {
                             Label("Add Stunt Skill", systemImage: "star.fill")
                         }
-                        
+
                         Divider()
-                        
+
                         Button(action: {
                             Task {
                                 await viewModel.skillViewModel.assignStuntGroupsToRoutine(viewModel.team.routine!)
@@ -200,24 +199,93 @@ extension TeamWorkspaceView {
                 }
             }
         default:
-            ToolbarItem(placement: .navigationBarTrailing) {
-                EmptyView()
-            }
+            // Produce no trailing toolbar items for other tabs
+            EmptyToolbarContent()
         }
+    }
+}
+
+private struct EmptyToolbarContent: ToolbarContent {
+    var body: some ToolbarContent {
+        // Intentionally produce no toolbar items
+        ToolbarItem(placement: .automatic) { EmptyView().hidden() }
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
 #Preview {
     TeamWorkspaceViewPreview()
 }
 
+@MainActor
 private struct TeamWorkspaceViewPreview: View {
+    private let previewData = createPreviewData()
+    
     var body: some View {
-        let context = SharedTestCoreDataStack.shared.managedObjectContext
-        let factory = MockDataFactory(context: context)
-        let team = factory.createCompleteTeam(name: "Preview Team", athleteCount: 5, skillCount: 10)
+        TeamWorkspaceView(team: previewData.team, viewModel: previewData.viewModel)
+            .environment(\.managedObjectContext, previewData.context)
+    }
+    
+    @MainActor
+    private static func createPreviewData() -> (team: Team, context: NSManagedObjectContext, viewModel: TeamWorkspaceViewModel) {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+        
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        // Create some sample skills
+        let skill1 = Skill(context: context)
+        skill1.id = UUID()
+        skill1.name = "Skill 1"
+        skill1.difficulty = "Level 1"
+        skill1.sectionName = "Stunts"
+        skill1.sectionOrder = 1
+        skill1.routine = routine
+        
+        let skill2 = Skill(context: context)
+        skill2.id = UUID()
+        skill2.name = "Skill 2"
+        skill2.difficulty = "Level 1"
+        skill2.sectionName = "Stunts"
+        skill2.sectionOrder = 2
+        skill2.routine = routine
+        
+        let skill3 = Skill(context: context)
+        skill3.id = UUID()
+        skill3.name = "Skill 3"
+        skill3.difficulty = "Level 1"
+        skill3.sectionName = "Stunts"
+        skill3.sectionOrder = 3
+        skill3.routine = routine
+        
+        let skill4 = Skill(context: context)
+        skill4.id = UUID()
+        skill4.name = "Skill 4"
+        skill4.difficulty = "Level 1"
+        skill4.sectionName = "Stunts"
+        skill4.sectionOrder = 4
+        skill4.routine = routine
+        
+        let skill5 = Skill(context: context)
+        skill5.id = UUID()
+        skill5.name = "Skill 5"
+        skill5.difficulty = "Level 1"
+        skill5.sectionName = "Stunts"
+        skill5.sectionOrder = 5
+        skill5.routine = routine
+        
+        _ = try? context.save()
         
         // Create mock view models for the preview
         let coreDataService = BaseCoreDataService(context: context)
@@ -231,10 +299,16 @@ private struct TeamWorkspaceViewPreview: View {
         let workspaceVM = TeamWorkspaceViewModel(
             team: team,
             coreDataService: coreDataService,
-            athleteViewModel: athleteVM, stuntGroupViewModel: stuntGroupVM, skillViewModel: skillVM, routineViewModel: routineVM, practiceTrackerViewModel: practiceTrackerVM, stuntsTabViewModel: stuntsTabVM
+            athleteViewModel: athleteVM,
+            stuntGroupViewModel: stuntGroupVM,
+            skillViewModel: skillVM,
+            routineViewModel: routineVM,
+            practiceTrackerViewModel: practiceTrackerVM,
+            stuntsTabViewModel: stuntsTabVM
         )
         
-        return TeamWorkspaceView(team: team, viewModel: workspaceVM)
-            .environment(\.managedObjectContext, context)
+        return (team: team, context: context, viewModel: workspaceVM)
     }
 }
+#endif
+

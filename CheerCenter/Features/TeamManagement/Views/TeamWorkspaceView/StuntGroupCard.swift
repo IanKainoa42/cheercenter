@@ -1,5 +1,8 @@
 import CoreData
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Stunt Group Card
 
@@ -209,39 +212,100 @@ struct StuntGroupCardActions: View {
 
 // MARK: - Preview
 
+#if DEBUG
 #Preview {
-    // Use the test stack and mock factory for a rich, isolated preview
-    let context = SharedTestCoreDataStack.shared.managedObjectContext
-    let factory = MockDataFactory(context: context)
-    
-    // Create a team with a routine, athletes, and skills
-    let team = factory.createTeam(name: "Preview Team")
-    let routine = factory.createRoutine(team: team)
-    let athlete1 = factory.createAthlete(name: "Flyer Athlete", team: team)
-    let athlete2 = factory.createAthlete(name: "Main Base", team: team)
-    let skill1 = factory.createSkill(name: "Switch Up", routine: routine)
-    let skill2 = factory.createSkill(name: "Full Up", routine: routine)
-    
-    // Create a stunt group and assign members and skills
-    let stuntGroup = factory.createStuntGroup(name: "Main Group", team: team)
-    stuntGroup.flyer = athlete1
-    stuntGroup.mainBase = athlete2
-    stuntGroup.addToSkills(skill1)
-    stuntGroup.addToSkills(skill2)
-    
-    factory.saveContext()
-    
-    // Initialize the view model
-    let stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
-    
-    return StuntGroupCard(
-        stuntGroup: stuntGroup,
-        routine: routine,
-        assignedSkills: [skill1, skill2],
-        memberCount: stuntGroup.filledPositionsCount,
-        stuntGroupViewModel: stuntGroupViewModel,
-        onDelete: { print("Delete action triggered for preview") }
-    )
-    .padding()
-    .background(Color.gray.opacity(0.1))
+    StuntGroupCardPreview()
 }
+
+@MainActor
+private struct StuntGroupCardPreview: View {
+    private let previewData = createPreviewData()
+    
+    var body: some View {
+        StuntGroupCard(
+            stuntGroup: previewData.stuntGroup,
+            routine: previewData.routine,
+            assignedSkills: previewData.assignedSkills,
+            memberCount: previewData.memberCount,
+            stuntGroupViewModel: previewData.stuntGroupViewModel,
+            onDelete: {
+                Logger.ui("Delete action triggered for preview", level: .debug)
+            }
+        )
+        .padding()
+        .background(Color.gray.opacity(0.1))
+        .environment(\.managedObjectContext, previewData.context)
+    }
+    
+    @MainActor
+    private static func createPreviewData() -> (stuntGroup: StuntGroup, routine: Routine, assignedSkills: [Skill], memberCount: Int, context: NSManagedObjectContext, stuntGroupViewModel: StuntGroupViewModel) {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+        
+        // Create a team with a routine
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        // Create athletes
+        let athlete1 = Athlete(context: context)
+        athlete1.id = UUID()
+        athlete1.name = "Flyer Athlete"
+        athlete1.team = team
+        
+        let athlete2 = Athlete(context: context)
+        athlete2.id = UUID()
+        athlete2.name = "Main Base"
+        athlete2.team = team
+        
+        // Create skills
+        let skill1 = Skill(context: context)
+        skill1.id = UUID()
+        skill1.name = "Switch Up"
+        skill1.difficulty = "Level 2"
+        skill1.sectionName = "Stunts"
+        skill1.sectionOrder = 1
+        skill1.routine = routine
+        
+        let skill2 = Skill(context: context)
+        skill2.id = UUID()
+        skill2.name = "Full Up"
+        skill2.difficulty = "Level 2"
+        skill2.sectionName = "Stunts"
+        skill2.sectionOrder = 2
+        skill2.routine = routine
+        
+        // Create a stunt group and assign members and skills
+        let stuntGroup = StuntGroup(context: context)
+        stuntGroup.id = UUID()
+        stuntGroup.name = "Main Group"
+        stuntGroup.team = team
+        stuntGroup.createdDate = Date()
+        stuntGroup.flyer = athlete1
+        stuntGroup.mainBase = athlete2
+        stuntGroup.addToSkills(skill1)
+        stuntGroup.addToSkills(skill2)
+        
+        _ = try? context.save()
+        
+        // Initialize the view model
+        let stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
+        
+        return (
+            stuntGroup: stuntGroup,
+            routine: routine,
+            assignedSkills: [skill1, skill2],
+            memberCount: stuntGroup.filledPositionsCount,
+            context: context,
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+    }
+}
+#endif

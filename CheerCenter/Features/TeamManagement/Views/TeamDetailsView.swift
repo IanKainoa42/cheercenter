@@ -186,17 +186,27 @@ struct TeamDetailsView: View {
     }
 }
 
+#if DEBUG
 #Preview {
-    // Use the test stack and mock factory for a rich, isolated preview
-    let context = SharedTestCoreDataStack.shared.managedObjectContext
-    let factory = MockDataFactory(context: context)
-    
-    // Create a team with some data to make the preview more realistic
-    let team = factory.createCompleteTeam(name: "Chaos", athleteCount: 29, skillCount: 15, sessionCount: 5)
-    team.tier = "Elite"
-    team.division = "Senior Open Coed"
-    team.sizeClass = "Large (31–38)"
-    
-    return TeamDetailsView(team: team)
-        .environment(\.managedObjectContext, context)
+    @MainActor
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+        
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Chaos"
+        team.level = 1
+        team.createdDate = Date()
+        team.tier = "Elite"
+        team.division = "Senior Open Coed"
+        team.sizeClass = "Large (31–38)"
+        
+        _ = try? context.save()
+        
+        return TeamDetailsView(team: team)
+            .environment(\.managedObjectContext, context)
+    }
+    return makePreview()
 }
+#endif

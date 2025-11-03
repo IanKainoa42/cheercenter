@@ -10,6 +10,7 @@ struct TeamAthletesTab: View {
     @FetchRequest private var athletes: FetchedResults<Athlete>
     @State private var showingEditSheet = false
     @State private var athleteToEdit: Athlete?
+    @State private var searchText = ""
     
     init(team: Team, onSwitchTeam: @escaping () -> Void, athleteViewModel: AthleteViewModel) {
         self.team = team
@@ -21,19 +22,29 @@ struct TeamAthletesTab: View {
 
     @Environment(\.managedObjectContext) private var viewContext
     
+    private var filteredAthletes: [Athlete] {
+        guard !searchText.isEmpty else {
+            return Array(athletes)
+        }
+        return athletes.filter { athlete in
+            (athlete.name ?? "").localizedCaseInsensitiveContains(searchText)
+        }
+    }
+    
     var body: some View {
         Group {
-            if athletes.isEmpty {
+            if filteredAthletes.isEmpty {
                 emptyState
             } else {
                 AthleteListView(
-                    athletes: athletes,
+                    athletes: filteredAthletes,
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
                 )
             }
         }
+        .searchable(text: $searchText, prompt: "Search athletes...")
         .listStyle(.insetGrouped)
         .navigationTitle("Athletes (\(athletes.count))")
         .navigationBarTitleDisplayMode(.inline)
@@ -60,17 +71,29 @@ struct TeamAthletesTab: View {
     private var emptyState: some View {
         // Using a List to contain the EmptyStateView ensures consistent background and styling.
         List {
-            EmptyStateView(
-                systemImage: "person.3",
-                title: "No athletes yet",
-                message: "Add athletes to build your roster",
-                actionTitle: "Add Athlete",
-                action: {
-                    startAddAthleteFlow()
-                }
-            )
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            if !searchText.isEmpty {
+                EmptyStateView(
+                    systemImage: "magnifyingglass",
+                    title: "No matches found",
+                    message: "No athletes match '\(searchText)'",
+                    actionTitle: nil,
+                    action: nil
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } else {
+                EmptyStateView(
+                    systemImage: "person.3",
+                    title: "No athletes yet",
+                    message: "Add athletes to build your roster",
+                    actionTitle: "Add Athlete",
+                    action: {
+                        startAddAthleteFlow()
+                    }
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
         }
     }
 
@@ -103,7 +126,7 @@ struct TeamAthletesTab: View {
 // MARK: - Extracted Subviews
 
 private struct AthleteListView: View {
-    let athletes: FetchedResults<Athlete>
+    let athletes: [Athlete]
     @ObservedObject var athleteViewModel: AthleteViewModel
     let onEdit: (Athlete) -> Void
     let onDelete: (IndexSet) -> Void
@@ -144,13 +167,20 @@ private struct AthleteListView: View {
     TeamAthletesTabPreview()
 }
 
+@MainActor
 private struct TeamAthletesTabPreview: View {
-    private let context = PersistenceController.preview.container.viewContext
-    private let team: Team
-    private let athleteViewModel: AthleteViewModel
+    private let previewData = createPreviewData()
     
-    init() {
-        self.context = PersistenceController.preview.container.viewContext
+    var body: some View {
+        TeamAthletesTab(team: previewData.team, onSwitchTeam: {}, athleteViewModel: previewData.athleteViewModel)
+            .environment(\.managedObjectContext, previewData.context)
+    }
+    
+    @MainActor
+    private static func createPreviewData() -> (team: Team, context: NSManagedObjectContext, athleteViewModel: AthleteViewModel) {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
+        
         let team = Team(context: context)
         team.id = UUID()
         team.name = "Preview Team"
@@ -172,12 +202,10 @@ private struct TeamAthletesTabPreview: View {
         athlete3.name = "Alex Johnson"
         athlete3.team = team
         
-        self.team = team
-        self.athleteViewModel = AthleteViewModel(coreDataService: BaseCoreDataService(context: context))
-    }
-    
-    var body: some View {
-        TeamAthletesTab(team: team, onSwitchTeam: {}, athleteViewModel: athleteViewModel)
-            .environment(\.managedObjectContext, context)
+        _ = try? context.save()
+        
+        let athleteViewModel = AthleteViewModel(coreDataService: BaseCoreDataService(context: context))
+        
+        return (team: team, context: context, athleteViewModel: athleteViewModel)
     }
 }

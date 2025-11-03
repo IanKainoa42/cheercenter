@@ -342,25 +342,56 @@ enum StuntViewMode: String {
     case tossSkills
 }
 
-struct StuntsTab_Previews: PreviewProvider {
-    static var previews: some View {
-        // Use the test stack and mock factory for a rich, isolated preview
-        let context = SharedTestCoreDataStack.shared.managedObjectContext
-        let factory = MockDataFactory(context: context)
+#if DEBUG
+#Preview {
+    @MainActor
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
         
-        // Create a team with a routine, skills, and stunt groups
-        let team = factory.createCompleteTeam(name: "Preview Team", skillCount: 5)
-        _ = factory.createStuntGroup(name: "Group 1", team: team)
-        _ = factory.createStuntGroup(name: "Group 2", team: team)
-        factory.saveContext()
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
         
-        // Initialize view models with the test context
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        // Create some sample skills
+        for i in 1...5 {
+            let skill = Skill(context: context)
+            skill.id = UUID()
+            skill.name = "Skill \(i)"
+            skill.difficulty = "Level 1"
+            skill.sectionName = "Stunts"
+            skill.sectionOrder = Int16(i)
+            skill.routine = routine
+        }
+        
+        // Create stunt groups
+        let group1 = StuntGroup(context: context)
+        group1.id = UUID()
+        group1.name = "Group 1"
+        group1.team = team
+        group1.createdDate = Date()
+        
+        let group2 = StuntGroup(context: context)
+        group2.id = UUID()
+        group2.name = "Group 2"
+        group2.team = team
+        group2.createdDate = Date()
+        
+        _ = try? context.save()
+        
         let skillViewModel = SkillViewModel(coreDataService: BaseCoreDataService(context: context))
         let stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
         
         return StuntsTab(
             team: team,
-            routine: team.routine,
+            routine: routine,
             onSwitchTeam: {},
             viewContext: context,
             skillViewModel: skillViewModel,
@@ -370,4 +401,6 @@ struct StuntsTab_Previews: PreviewProvider {
         .environmentObject(stuntGroupViewModel)
         .environmentObject(skillViewModel)
     }
+    return makePreview()
 }
+#endif

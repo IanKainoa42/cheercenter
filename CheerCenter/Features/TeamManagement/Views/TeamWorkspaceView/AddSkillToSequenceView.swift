@@ -411,19 +411,32 @@ struct SkillConfirmationForSequenceView: View {
 // MARK: - Preview
 
 #if DEBUG
-struct AddSkillToSequenceView_Previews: PreviewProvider {
-    static var previews: some View {
-        // Use the test stack and mock factory for a rich, isolated preview
-        let context = SharedTestCoreDataStack.shared.managedObjectContext
-        let factory = MockDataFactory(context: context)
+#Preview {
+    @MainActor
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
         
-        // Create a team, routine, and a parent sequence skill
-        let team = factory.createTeam(name: "Preview Team")
-        let routine = factory.createRoutine(team: team)
-        let sequence = factory.createSkill(name: "Elite Sequence", isSequence: true, routine: routine)
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        let sequence = Skill(context: context)
+        sequence.id = UUID()
+        sequence.name = "Elite Sequence"
+        sequence.isSequence = true
         sequence.sectionName = "Stunts"
+        sequence.sectionOrder = 1
+        sequence.routine = routine
         
-        factory.saveContext()
+        _ = try? context.save()
         
         let skillViewModel = SkillViewModel(coreDataService: BaseCoreDataService(context: context))
         
@@ -433,6 +446,8 @@ struct AddSkillToSequenceView_Previews: PreviewProvider {
             sectionName: "Stunts",
             skillViewModel: skillViewModel
         )
+        .environment(\.managedObjectContext, context)
     }
+    return makePreview()
 }
 #endif

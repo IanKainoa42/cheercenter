@@ -165,22 +165,45 @@ struct CreateSequenceFromSkillsView: View {
 // MARK: - Preview
 
 #if DEBUG
-struct CreateSequenceFromSkillsView_Previews: PreviewProvider {
-    static var previews: some View {
-        // Use the test stack and mock factory for a rich, isolated preview
-        let context = SharedTestCoreDataStack.shared.managedObjectContext
-        let factory = MockDataFactory(context: context)
+#Preview {
+    @MainActor
+    func makePreview() -> some View {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.container.viewContext
         
-        // Create a team, routine, and some skills to select
-        let team = factory.createTeam(name: "Preview Team")
-        let routine = factory.createRoutine(team: team)
-        let section = factory.createSection(name: "Stunts", order: 1, routine: routine)
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
         
-        let skill1 = factory.createSkill(name: "Switch Up", section: section, routine: routine)
-        let skill2 = factory.createSkill(name: "Full Up", section: section, routine: routine)
-        let skill3 = factory.createSkill(name: "High-to-High", section: section, routine: routine)
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
         
-        factory.saveContext()
+        let skill1 = Skill(context: context)
+        skill1.id = UUID()
+        skill1.name = "Switch Up"
+        skill1.sectionName = "Stunts"
+        skill1.sectionOrder = 1
+        skill1.routine = routine
+        
+        let skill2 = Skill(context: context)
+        skill2.id = UUID()
+        skill2.name = "Full Up"
+        skill2.sectionName = "Stunts"
+        skill2.sectionOrder = 2
+        skill2.routine = routine
+        
+        let skill3 = Skill(context: context)
+        skill3.id = UUID()
+        skill3.name = "High-to-High"
+        skill3.sectionName = "Stunts"
+        skill3.sectionOrder = 3
+        skill3.routine = routine
+        
+        _ = try? context.save()
         
         let selectedSkills = [skill1, skill2, skill3]
         
@@ -189,11 +212,16 @@ struct CreateSequenceFromSkillsView_Previews: PreviewProvider {
             selectedSkills: selectedSkills,
             sectionName: "Stunts",
             sectionOrder: 1,
-            onSequenceCreated: { print("Sequence created") },
-            onCancel: { print("Cancelled") }
+            onSequenceCreated: {
+                Logger.ui("Sequence created", level: .debug)
+            },
+            onCancel: {
+                Logger.ui("Cancelled", level: .debug)
+            }
         )
         .environment(\.managedObjectContext, context)
         .environmentObject(SkillViewModel(coreDataService: BaseCoreDataService(context: context)))
     }
+    return makePreview()
 }
 #endif
