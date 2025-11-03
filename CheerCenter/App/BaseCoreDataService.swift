@@ -516,9 +516,6 @@ extension BaseCoreDataService {
                     case "SkillPerformance":
                         // SkillPerformances are related to teams through sessions
                         predicate = NSPredicate(format: "session.team == %@", teamInContext)
-                    case "Category":
-                        // Categories are related to teams through routines
-                        predicate = NSPredicate(format: "ANY routines.team == %@", teamInContext)
                     case "Routine":
                         // Routines have direct team relationship
                         predicate = NSPredicate(format: "team == %@", teamInContext)

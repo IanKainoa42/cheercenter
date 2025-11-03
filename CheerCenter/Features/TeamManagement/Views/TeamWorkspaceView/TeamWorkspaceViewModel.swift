@@ -64,6 +64,8 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     // MARK: - Public Methods
     
     func handleSwitchTeam(dismiss: DismissAction) {
+        // Note: This method is deprecated - TeamWorkspaceView now handles team switching directly
+        // Keeping for backward compatibility with other call sites
         dismiss()
     }
     

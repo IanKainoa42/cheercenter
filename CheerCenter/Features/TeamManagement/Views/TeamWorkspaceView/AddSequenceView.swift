@@ -9,8 +9,27 @@ struct AddSequenceView: View {
     @State private var sequenceName = ""
     @State private var selectedSectionName: String
     @State private var errorMessage: String?
+    @State private var allStuntSkills: [OfficialSkill] = []
+    @State private var isLoadingSkills = true
+    @State private var selectedLevelFilter: Int? = nil // nil means "All Levels"
 
     private let sectionNames: [String]
+    
+    // Common quick options that aren't necessarily in official skills
+    private let commonQuickOptions = [
+        "Coed Elite", "Coed Max", "Coed 2-man", "Elite", "Max", "Open Coed"
+    ]
+    
+    private var filteredSkills: [OfficialSkill] {
+        if let level = selectedLevelFilter {
+            return allStuntSkills.filter { $0.level == level }
+        }
+        return allStuntSkills
+    }
+    
+    private var skillsByLevel: [Int: [OfficialSkill]] {
+        Dictionary(grouping: filteredSkills) { $0.level }
+    }
 
     init(routine: Routine, onComplete: @escaping (String, String) -> Void) {
         self.routine = routine
@@ -22,18 +41,78 @@ struct AddSequenceView: View {
         self.sectionNames = allSectionNames.isEmpty ? ["Stunts"] : allSectionNames
         self._selectedSectionName = State(initialValue: allSectionNames.first ?? "Stunts")
     }
-
+    
     var body: some View {
         NavigationStack {
             List {
                 SwiftUI.Section("Sequence Details") {
                     TextField("Sequence Name (e.g., Coed Elite)", text: $sequenceName)
-                        .autocapitalization(.words)
+                        .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
 
                     Picker("Assign to Section", selection: $selectedSectionName) {
                         ForEach(sectionNames, id: \.self) { name in
                             Text(name).tag(name)
+                        }
+                    }
+                }
+                
+                SwiftUI.Section("Common Options") {
+                    ForEach(commonQuickOptions, id: \.self) { option in
+                        Button(action: {
+                            sequenceName = option
+                        }) {
+                            HStack {
+                                Text(option)
+                                    .foregroundColor(.primary)
+                                if sequenceName == option {
+                                    Spacer()
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.blue)
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                if isLoadingSkills {
+                    SwiftUI.Section {
+                        HStack {
+                            ProgressView()
+                            Text("Loading stunt skills from all levels...")
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                } else if !allStuntSkills.isEmpty {
+                    SwiftUI.Section {
+                        Picker("Filter by Level", selection: $selectedLevelFilter) {
+                            Text("All Levels").tag(nil as Int?)
+                            ForEach(1...6, id: \.self) { level in
+                                Text("Level \(level)").tag(level as Int?)
+                            }
+                        }
+                    }
+                    
+                    if filteredSkills.isEmpty {
+                        SwiftUI.Section {
+                            Text("No skills found for selected filter")
+                                .foregroundColor(.secondary)
+                        }
+                    } else {
+                        if selectedLevelFilter == nil {
+                            // Group by level when showing all levels
+                            ForEach(Array(skillsByLevel.keys.sorted()), id: \.self) { level in
+                                SwiftUI.Section("Level \(level) Skills") {
+                                    ForEach(skillsByLevel[level] ?? [], id: \.id) { skill in
+                                        skillRow(skill)
+                                    }
+                                }
+                            }
+                        } else {
+                            // Single list when filtered to one level
+                            ForEach(filteredSkills, id: \.id) { skill in
+                                skillRow(skill)
+                            }
                         }
                     }
                 }
@@ -56,6 +135,85 @@ struct AddSequenceView: View {
                         .disabled(sequenceName.isEmpty)
                 }
             }
+            .task {
+                await loadAllStuntSkills()
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private func skillRow(_ skill: OfficialSkill) -> some View {
+        Button(action: {
+            sequenceName = skill.name
+        }) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(skill.name)
+                        .foregroundColor(.primary)
+                    if !skill.difficulty.isEmpty && skill.difficulty != "Level Appropriate" {
+                        Text(skill.difficulty)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                Spacer()
+                if sequenceName == skill.name {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(.blue)
+                }
+            }
+        }
+    }
+    
+    private func loadAllStuntSkills() async {
+        await MainActor.run {
+            isLoadingSkills = true
+        }
+        
+        // Load skills from all levels (1-6) in parallel
+        let levels = Array(1...6)
+        var allSkills: [OfficialSkill] = []
+        var errors: [Error] = []
+        
+        await withTaskGroup(of: Result<[OfficialSkill], Error>.self) { group in
+            for level in levels {
+                group.addTask {
+                    await withCheckedContinuation { continuation in
+                        OfficialSkillsData.shared.getSkillsForLevel(level) { result in
+                            continuation.resume(returning: result)
+                        }
+                    }
+                }
+            }
+            
+            for await result in group {
+                switch result {
+                case .success(let skills):
+                    allSkills.append(contentsOf: skills)
+                case .failure(let error):
+                    errors.append(error)
+                }
+            }
+        }
+        
+        await MainActor.run {
+            // Filter to stunt skills only and sort
+            self.allStuntSkills = allSkills.filter { skill in
+                skill.category.hasPrefix("Stunts") || skill.category == "Stunts"
+            }
+            .sorted { skill1, skill2 in
+                // Sort by level first, then by name
+                if skill1.level != skill2.level {
+                    return skill1.level < skill2.level
+                }
+                return skill1.name < skill2.name
+            }
+            
+            if !errors.isEmpty {
+                print("Some errors loading skills: \(errors)")
+            }
+            
+            self.isLoadingSkills = false
         }
     }
 
@@ -74,16 +232,20 @@ struct AddSequenceView: View {
 #if DEBUG
 struct AddSequenceView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = PersistenceController.preview.container.viewContext
-        let routine = Routine(context: context)
+        // Use the test stack and mock factory for a rich, isolated preview
+        let context = SharedTestCoreDataStack.shared.managedObjectContext
+        let factory = MockDataFactory(context: context)
         
-        let skillService = SkillManagementService(context: context)
-        _ = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Stunts", sectionNumber: 1)
-        _ = skillService.addSkill(to: routine, name: "Test Skill 2", difficulty: "Level Appropriate", sectionName: "Pyramid", sectionNumber: 2)
+        // Create a team with a routine and some skills to provide sections
+        let team = factory.createCompleteTeam(name: "Preview Team", skillCount: 4)
+        
+        // The routine is now part of the team object
+        let routine = team.routine!
 
         return AddSequenceView(routine: routine) { seqName, secName in
             print("Sequence '\(seqName)' created in section '\(secName)'")
         }
+        .environment(\.managedObjectContext, context)
     }
 }
 #endif

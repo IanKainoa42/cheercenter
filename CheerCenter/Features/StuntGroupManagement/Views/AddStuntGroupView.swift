@@ -16,20 +16,11 @@ struct AddStuntGroupView: View {
     
     var body: some View {
         NavigationStack {
-            Form {
-                StuntPositionPickersView(
-                    athletes: viewModel.availableAthletes,
-                    assignment: Binding<NSManagedObject?>(
-                        get: {
-                            guard let flyerId = viewModel.stuntGroupState.selectedFlyerId else { return nil }
-                            return viewModel.athlete(for: flyerId)
-                        },
-                        set: { athlete in
-                            viewModel.stuntGroupState.selectedFlyerId = athlete?.objectID
-                        }
-                    )
-                )
-            }
+            FullStuntPositionPickersView(
+                athletes: viewModel.availableAthletes,
+                stuntGroupState: viewModel.stuntGroupState,
+                athleteLookup: Dictionary(uniqueKeysWithValues: viewModel.availableAthletes.map { ($0.objectID, $0) })
+            )
             .navigationTitle("New Stunt Group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

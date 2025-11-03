@@ -162,3 +162,38 @@ struct CreateSequenceFromSkillsView: View {
     }
 }
 
+// MARK: - Preview
+
+#if DEBUG
+struct CreateSequenceFromSkillsView_Previews: PreviewProvider {
+    static var previews: some View {
+        // Use the test stack and mock factory for a rich, isolated preview
+        let context = SharedTestCoreDataStack.shared.managedObjectContext
+        let factory = MockDataFactory(context: context)
+        
+        // Create a team, routine, and some skills to select
+        let team = factory.createTeam(name: "Preview Team")
+        let routine = factory.createRoutine(team: team)
+        let section = factory.createSection(name: "Stunts", order: 1, routine: routine)
+        
+        let skill1 = factory.createSkill(name: "Switch Up", section: section, routine: routine)
+        let skill2 = factory.createSkill(name: "Full Up", section: section, routine: routine)
+        let skill3 = factory.createSkill(name: "High-to-High", section: section, routine: routine)
+        
+        factory.saveContext()
+        
+        let selectedSkills = [skill1, skill2, skill3]
+        
+        return CreateSequenceFromSkillsView(
+            routine: routine,
+            selectedSkills: selectedSkills,
+            sectionName: "Stunts",
+            sectionOrder: 1,
+            onSequenceCreated: { print("Sequence created") },
+            onCancel: { print("Cancelled") }
+        )
+        .environment(\.managedObjectContext, context)
+        .environmentObject(SkillViewModel(coreDataService: BaseCoreDataService(context: context)))
+    }
+}
+#endif

@@ -165,28 +165,33 @@ struct EnhancedAthleteSkillSection: Identifiable {
 }
 
 private struct EnhancedAthleteRowViewPreview: View {
-    var body: some View {
-        let context = PersistenceController.preview.container.viewContext
-        let athlete = Athlete(context: context)
-        athlete.id = UUID()
-        athlete.name = "John Doe"
-        
+    var body: some View {        
+        // Use the test stack and mock factory for a rich, isolated preview
+        let context = SharedTestCoreDataStack.shared.managedObjectContext
+        let factory = MockDataFactory(context: context)
+
+        // Create a team, routine, and an athlete with some skills
+        let team = factory.createTeam(name: "Preview Team")
+        let routine = factory.createRoutine(team: team)
+        let athlete = factory.createAthlete(name: "John Doe", team: team)
+        let skill1 = factory.createSkill(name: "Back Handspring", sectionName: "Tumbling", routine: routine)
+        let skill2 = factory.createSkill(name: "Toe Touch", sectionName: "Jumps", routine: routine)
+        athlete.addToSkills(skill1)
+        athlete.addToSkills(skill2)
+        factory.saveContext()
+
+        // Initialize view models and services needed for the row
         let coreDataService = BaseCoreDataService(context: context)
         let athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
-        
         let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
         let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
         let grouped = Dictionary(grouping: skillAssignments) { $0.sectionName }
         let groupedSkills = grouped.map { sectionName, skills in
             EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
-        
-        return EnhancedAthleteRowView(
-            athlete: athlete,
-            skillStats: skillStats,
-            groupedSkills: groupedSkills
-        )
-        .environment(\.managedObjectContext, context)
-        .environmentObject(athleteViewModel)
+
+        return EnhancedAthleteRowView(athlete: athlete, skillStats: skillStats, groupedSkills: groupedSkills)
+            .environment(\.managedObjectContext, context)
+            .environmentObject(athleteViewModel)
     }
 }

@@ -407,3 +407,32 @@ struct SkillConfirmationForSequenceView: View {
         }
     }
 }
+
+// MARK: - Preview
+
+#if DEBUG
+struct AddSkillToSequenceView_Previews: PreviewProvider {
+    static var previews: some View {
+        // Use the test stack and mock factory for a rich, isolated preview
+        let context = SharedTestCoreDataStack.shared.managedObjectContext
+        let factory = MockDataFactory(context: context)
+        
+        // Create a team, routine, and a parent sequence skill
+        let team = factory.createTeam(name: "Preview Team")
+        let routine = factory.createRoutine(team: team)
+        let sequence = factory.createSkill(name: "Elite Sequence", isSequence: true, routine: routine)
+        sequence.sectionName = "Stunts"
+        
+        factory.saveContext()
+        
+        let skillViewModel = SkillViewModel(coreDataService: BaseCoreDataService(context: context))
+        
+        return AddSkillToSequenceView(
+            routine: routine,
+            sequence: sequence,
+            sectionName: "Stunts",
+            skillViewModel: skillViewModel
+        )
+    }
+}
+#endif

@@ -2,16 +2,22 @@ import SwiftUI
 
 struct TeamWorkspaceView: View {
     let team: Team
-    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var appState: AppStateManager
     @StateObject var viewModel: TeamWorkspaceViewModel
     
     init(team: Team) {
         self.team = team
         self._viewModel = StateObject(wrappedValue: DependencyContainer.shared.createTeamWorkspaceViewModel(team: team))
     }
+    
+    /// Initializer for testing and previews, allowing injection of a view model.
+    internal init(team: Team, viewModel: TeamWorkspaceViewModel) {
+        self.team = team
+        self._viewModel = StateObject(wrappedValue: viewModel)
+    }
 
     private func handleSwitchTeam() {
-        viewModel.handleSwitchTeam(dismiss: dismiss)
+        appState.clearSelection()
     }
 
     var body: some View {
@@ -96,6 +102,7 @@ struct TeamWorkspaceView: View {
         )
         .environmentObject(viewModel.skillViewModel)
         .environmentObject(viewModel.routineViewModel)
+        .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
             Label("Routine", systemImage: "list.bullet.rectangle")
                 .accessibilityLabel("Team Routine")
@@ -208,14 +215,26 @@ extension TeamWorkspaceView {
 
 private struct TeamWorkspaceViewPreview: View {
     var body: some View {
-        let context = PersistenceController.preview.container.viewContext
-        let team = Team(context: context)
-        team.id = UUID()
-        team.name = "Sample Team"
-        team.level = 1
-        team.createdDate = Date()
+        let context = SharedTestCoreDataStack.shared.managedObjectContext
+        let factory = MockDataFactory(context: context)
+        let team = factory.createCompleteTeam(name: "Preview Team", athleteCount: 5, skillCount: 10)
         
-        return TeamWorkspaceView(team: team)
+        // Create mock view models for the preview
+        let coreDataService = BaseCoreDataService(context: context)
+        let athleteVM = AthleteViewModel(coreDataService: coreDataService)
+        let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
+        let skillVM = SkillViewModel(coreDataService: coreDataService)
+        let routineVM = RoutineViewModel(coreDataService: coreDataService, categoryService: CategoryService.shared, routineCRUDService: RoutineCRUDService(context: context))
+        let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
+        let stuntsTabVM = StuntsTabViewModel(team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM, stuntGroupViewModel: stuntGroupVM)
+        
+        let workspaceVM = TeamWorkspaceViewModel(
+            team: team,
+            coreDataService: coreDataService,
+            athleteViewModel: athleteVM, stuntGroupViewModel: stuntGroupVM, skillViewModel: skillVM, routineViewModel: routineVM, practiceTrackerViewModel: practiceTrackerVM, stuntsTabViewModel: stuntsTabVM
+        )
+        
+        return TeamWorkspaceView(team: team, viewModel: workspaceVM)
             .environment(\.managedObjectContext, context)
     }
 }

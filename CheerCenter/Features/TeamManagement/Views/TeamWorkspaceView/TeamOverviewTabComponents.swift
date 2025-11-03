@@ -39,8 +39,10 @@ private struct TeamStat: Identifiable {
 
 struct TeamHeaderSection: View {
     let team: Team
-    let athleteCount: Int
-    let sessionCount: Int
+    @State private var athleteCount: Int = 0
+    @State private var sessionCount: Int = 0
+    
+    @Environment(\.managedObjectContext) private var viewContext
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -51,7 +53,9 @@ struct TeamHeaderSection: View {
                 Spacer()
                 LevelBadge(level: Int(team.level))
             }
-            HStack(spacing: 20) {
+            
+            // Use a flexible grid to accommodate more stats gracefully
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))], spacing: 16) {
                 ForEach(stats) { stat in
                     TeamStatCard(
                         title: stat.title,
@@ -67,11 +71,14 @@ struct TeamHeaderSection: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color.gray.opacity(0.1))
         )
+        .onAppear {
+            loadCounts()
+        }
     }
 
     /// A computed property that generates the data for the stat cards.
     private var stats: [TeamStat] {
-        [
+        var allStats: [TeamStat] = [
             TeamStat(
                 title: "Athletes",
                 value: "\(athleteCount)",
@@ -91,6 +98,43 @@ struct TeamHeaderSection: View {
                 color: team.routine != nil ? .orange : .gray
             )
         ]
+        
+        // Add Tier if it exists
+        if let tier = team.tier, !tier.isEmpty {
+            allStats.append(TeamStat(
+                title: "Tier",
+                value: tier,
+                icon: "rosette",
+                color: .purple
+            ))
+        }
+        
+        // Add Division if it exists
+        if let division = team.division, !division.isEmpty {
+            allStats.append(TeamStat(
+                title: "Division",
+                value: division,
+                icon: "shield.lefthalf.filled",
+                color: .cyan
+            ))
+        }
+        
+        return allStats
+    }
+    
+    private func loadCounts() {
+        Task {
+            let service = BaseCoreDataService(context: viewContext)
+            do {
+                let athletes = try await service.countForTeam(entityName: "Athlete", team: team)
+                let sessions = try await service.countForTeam(entityName: "PracticeSession", team: team)
+                
+                self.athleteCount = athletes
+                self.sessionCount = sessions
+            } catch {
+                print("Failed to load team counts: \(error)")
+            }
+        }
     }
 }
 

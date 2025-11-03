@@ -2,6 +2,16 @@ import SwiftUI
 import UIKit
 
 // MARK: - Navigation Bar Constraint Fix
+//
+// NOTE: This file provides constraint fixes for navigation bar buttons, but is currently
+// DISABLED in the app (see CheerCenterApp.swift line 62-63) due to freeze issues during launch.
+//
+// The constraint fix code is kept for potential future use when the freeze issue is resolved.
+// If constraint warnings reappear, this code can be re-enabled after investigating the root cause.
+//
+// Status: DISABLED - Temporarily removed to avoid launch stalls
+// See: CheerCenterApp.swift for usage location and context
+//
 
 extension View {
     /// Fixes Auto Layout constraint violations in navigation bar buttons

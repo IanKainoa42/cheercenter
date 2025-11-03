@@ -4,8 +4,6 @@ import SwiftUI
 
 struct TeamOverviewTab: View {
     let team: Team
-    let athleteCount: Int
-    let sessionCount: Int
     let onSwitchTeam: () -> Void
     @State private var skillCounts: [CategorySkillCount] = []
 
@@ -13,9 +11,7 @@ struct TeamOverviewTab: View {
         ScrollView {
             VStack(spacing: 20) {
                 TeamHeaderSection(
-                    team: team,
-                    athleteCount: athleteCount,
-                    sessionCount: sessionCount
+                    team: team
                 )
                 
                 QuickActionsSection(team: team)
@@ -52,8 +48,6 @@ struct TeamOverviewTab: View {
     
     return TeamOverviewTab(
         team: team,
-        athleteCount: 12,
-        sessionCount: 5,
         onSwitchTeam: {}
     )
     .environment(\.managedObjectContext, context)

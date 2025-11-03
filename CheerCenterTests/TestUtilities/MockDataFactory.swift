@@ -94,39 +94,11 @@ final class MockDataFactory {
         let section1 = createSection(name: "Stunts", order: 0, routine: routine)
         let section2 = createSection(name: "Tumbling", order: 1, routine: routine)
 
-        for i in 0..<athleteCount {
-            _ = createAthlete(name: "Athlete \(i + 1)", team: team)
-        }
-
-        for i in 0..<skillCount {
-            let section = (i % 2 == 0) ? section1 : section2
-            _ = createSkill(name: "Skill \(i + 1)", section: section, routine: routine)
-        }
-
-        for _ in 0..<sessionCount {
-            _ = createPracticeSession(date: Date(), focus: "General", team: team)
-        }
+        for i in 0..<athleteCount { _ = createAthlete(name: "Athlete \(i + 1)", team: team) }
+        for i in 0..<skillCount { let section = (i % 2 == 0) ? section1 : section2; _ = createSkill(name: "Skill \(i + 1)", section: section, routine: routine) }
+        for _ in 0..<sessionCount { _ = createPracticeSession(date: Date(), focus: "General", team: team) }
         
         saveContext()
         return team
-    }
-
-    /// Creates practice performance data for a given team.
-    func createPerformanceData(for team: Team, sessionCount: Int, performancesPerSession: Int) {
-        guard let athletes = team.athletes?.allObjects as? [Athlete],
-              let skills = team.routine?.skills?.allObjects as? [Skill],
-              !athletes.isEmpty, !skills.isEmpty else {
-            return
-        }
-
-        for i in 0..<sessionCount {
-            let session = createPracticeSession(date: Date().addingTimeInterval(TimeInterval(-i * 86400)), focus: "Performance Data", team: team)
-            for _ in 0..<performancesPerSession {
-                let athlete = athletes.randomElement()!
-                let skill = skills.randomElement()!
-                _ = createSkillPerformance(status: "Hit", deductionValue: 0.0, session: session, skill: skill, athlete: athlete)
-            }
-        }
-        saveContext()
     }
 }

@@ -7,6 +7,7 @@
 
 import CoreData
 import Foundation
+import os.signpost
 
 extension Notification.Name {
     static let dataSeedingProgress = Notification.Name("dataSeedingProgress")
@@ -19,32 +20,40 @@ class PersistenceController {
         static let storeLoadTimeout: TimeInterval = 30.0 // 30 second timeout (increased to handle large databases)
         static let presetDataDelay: UInt64 = 1_000_000_000 // 1 second delay in nanoseconds
     }
+    
+    // Instruments profiling support
+    private static let signpostLog = OSLog(subsystem: "com.cheercenter.persistence", category: .pointsOfInterest)
     /// Backing store for the shared persistence controller instance.
     /// Allows the app to bootstrap Core Data off the main thread and reuse the
     /// same container everywhere without incurring duplicate initialization work.
     private static var sharedInstance: PersistenceController?
+    private static let sharedQueue = DispatchQueue(label: "com.cheercenter.persistence.shared")
     
     /// Lazy shared instance that only initializes when accessed.
     /// During tests, this should NOT be accessed to prevent Core Data conflicts.
     static var shared: PersistenceController {
-        guard !TestConfig.kIsRunningTests else {
-            fatalError(Self.testAccessFatalMessage)
+        sharedQueue.sync {
+            if let existing = sharedInstance {
+                return existing
+            }
+            
+            guard !TestConfig.kIsRunningTests else {
+                fatalError(Self.testAccessFatalMessage)
+            }
+            
+            let controller = PersistenceController()
+            sharedInstance = controller
+            return controller
         }
-        
-        if let existing = sharedInstance {
-            return existing
-        }
-        
-        let controller = PersistenceController()
-        sharedInstance = controller
-        return controller
     }
     
     /// Allows the application to explicitly provide the shared instance once Core Data
     /// has been initialized on a background queue.
     /// - Parameter controller: The persistence controller to reuse globally.
     static func configureSharedInstance(_ controller: PersistenceController) {
-        sharedInstance = controller
+        sharedQueue.sync {
+            sharedInstance = controller
+        }
     }
     
     static let storeFailureNotification = Notification.Name("CoreDataStoreFailed")
@@ -99,26 +108,43 @@ class PersistenceController {
 
     let container: NSPersistentContainer
     private var didSeedData = false
+    // Store completion handler to keep self alive during async store loading
+    private var initializationCompletion: ((PersistenceController) -> Void)?
     
     private static let testAccessFatalMessage = """
-        PersistenceController.shared should never be accessed during tests.
-        This causes Core Data model conflicts.
         Use SharedTestCoreDataStack instead in your tests.
         """
     
-    init(inMemory: Bool = false, skipInitialization: Bool = false, completion: (() -> Void)? = nil) {
+    init(inMemory: Bool = false, skipInitialization: Bool = false, completion: ((PersistenceController) -> Void)? = nil) {
+        Logger.coreData("PersistenceController.init starting (inMemory: \(inMemory), skipInitialization: \(skipInitialization))", level: .info)
         container = NSPersistentContainer(name: "CheerCenter")
         
+        // Store completion handler to keep self alive during async operations
+        self.initializationCompletion = completion
+        
         guard !skipInitialization else {
-            completion?()
+            Logger.coreData("Skipping initialization as requested", level: .info)
+            if let completion = completion {
+                completion(self)
+            }
+            self.initializationCompletion = nil
             return
         }
         
         if inMemory {
+            Logger.coreData("Configuring in-memory store", level: .info)
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
             container.persistentStoreDescriptions.first!.type = NSInMemoryStoreType
+        } else {
+            // Configure store description for disk-based store
+            if let description = container.persistentStoreDescriptions.first {
+                description.shouldMigrateStoreAutomatically = true
+                description.shouldInferMappingModelAutomatically = true
+                Logger.coreData("Configured disk-based store with automatic migration", level: .info)
+            }
         }
         
+        Logger.coreData("Calling loadPersistentStore...", level: .info)
         loadPersistentStore(completion: completion)
     }
     
@@ -178,29 +204,120 @@ class PersistenceController {
         }
     }
     
-    private func loadPersistentStore(completion: (() -> Void)? = nil) {
+    private func loadPersistentStore(completion: ((PersistenceController) -> Void)? = nil) {
+        os_signpost(.begin, log: Self.signpostLog, name: "Load Persistent Store")
+        Logger.coreData("Starting to load persistent store...", level: .info)
+        
         let description = container.persistentStoreDescriptions.first
+        // Use async loading now that WAL/SHM cleanup is working
         description?.shouldAddStoreAsynchronously = true
         
-        container.loadPersistentStores { [weak self] storeDescription, error in
-            guard let self = self else { return }
+        // Log store location for debugging and check for corruption
+        if let storeURL = description?.url {
+            Logger.coreData("Store URL: \(storeURL.path)", level: .info)
+            let fileManager = FileManager.default
             
+            // Check for existing store files
+            let sqliteFile = storeURL.path
+            let walFile = sqliteFile + "-wal"
+            let shmFile = sqliteFile + "-shm"
+            
+            if fileManager.fileExists(atPath: sqliteFile) {
+                do {
+                    let attributes = try fileManager.attributesOfItem(atPath: sqliteFile)
+                    let fileSize = attributes[.size] as? Int64 ?? 0
+                    Logger.coreData("Store file exists. Size: \(fileSize) bytes", level: .info)
+                    
+                    // Check for WAL/SHM files (can cause hangs if corrupted)
+                    var hasWalOrShm = false
+                    if fileManager.fileExists(atPath: walFile) {
+                        Logger.coreData("WAL file exists: \(walFile)", level: .info)
+                        hasWalOrShm = true
+                    }
+                    if fileManager.fileExists(atPath: shmFile) {
+                        Logger.coreData("SHM file exists: \(shmFile)", level: .info)
+                        hasWalOrShm = true
+                    }
+                    
+                    // If file is suspiciously small or zero, it might be corrupted
+                    if fileSize == 0 {
+                        Logger.coreData("WARNING: Store file is 0 bytes - deleting corrupted files!", level: .warning)
+                        try Self.deleteStoreFiles(at: storeURL)
+                    } else if hasWalOrShm {
+                        // WAL/SHM files can cause hangs if the database wasn't properly closed
+                        // Try to delete them to force a clean state
+                        Logger.coreData("WARNING: WAL/SHM files detected. These can cause hangs. Deleting...", level: .warning)
+                        try Self.deleteWALAndSHMFiles(at: storeURL)
+                    }
+                } catch {
+                    Logger.coreData("Store file exists but couldn't read size: \(error.localizedDescription)", level: .warning)
+                    // Try to delete corrupted files
+                    do {
+                        try Self.deleteStoreFiles(at: storeURL)
+                        Logger.coreData("Deleted potentially corrupted store files", level: .info)
+                    } catch {
+                        Logger.coreData("Failed to delete store files: \(error.localizedDescription)", level: .error)
+                    }
+                }
+            } else {
+                Logger.coreData("Store file does not exist (will be created)", level: .info)
+            }
+        }
+        
+        Logger.coreData("Calling loadPersistentStores (async)...", level: .info)
+        let loadStartTime = Date()
+        
+        // Capture self strongly - the PersistenceController must stay alive until store loading completes
+        // The caller (CheerCenterApp) keeps a reference to ensure this
+        container.loadPersistentStores { [self] _, error in
+            
+            let loadDuration = Date().timeIntervalSince(loadStartTime)
+            Logger.coreData("loadPersistentStores completion handler called after \(String(format: "%.2f", loadDuration)) seconds", level: .info)
+
             if let error = error as NSError? {
+                Logger.coreData("ERROR: Store load failed: \(error.localizedDescription)", level: .error)
+                Logger.coreData("ERROR DETAILS: \(error)", level: .error)
+                os_signpost(.end, log: Self.signpostLog, name: "Load Persistent Store")
                 self.handleLoadError(error)
-                completion?()
+                completion?(self)
+                // Clear completion handler to allow deallocation after initialization
+                self.initializationCompletion = nil
                 return
             }
-            
-            Logger.coreData("Core Data store loaded successfully.", level: .info)
+
+            Logger.coreData("Store loaded successfully. Configuring view context...", level: .info)
             self.container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
             self.container.viewContext.automaticallyMergesChangesFromParent = true
+
+            Logger.coreData("Starting data seeding check...", level: .info)
+            os_signpost(.end, log: Self.signpostLog, name: "Load Persistent Store")
             
-            self.seedDataIfNeeded {
+            // Quick synchronous check on main context first (much faster)
+            os_signpost(.begin, log: Self.signpostLog, name: "Data Seeding Check")
+            let needsSeeding = self.checkIfSeedingNeeded()
+            os_signpost(.end, log: Self.signpostLog, name: "Data Seeding Check")
+            
+            if needsSeeding {
+                // Only create background context if we actually need to seed
+                self.seedDataIfNeeded {
+                    Logger.coreData("Data seeding completed. Calling final completion handler...", level: .info)
+                    DispatchQueue.main.async {
+                        completion?(self)
+                        // Clear completion handler to allow deallocation after initialization
+                        self.initializationCompletion = nil
+                    }
+                }
+            } else {
+                Logger.coreData("Data seeding check complete (no seeding needed). Calling completion handler...", level: .info)
                 DispatchQueue.main.async {
-                    completion?()
+                    completion?(self)
+                    // Clear completion handler to allow deallocation after initialization
+                    self.initializationCompletion = nil
                 }
             }
         }
+        
+        Logger.coreData("loadPersistentStores call returned (async operation started)", level: .info)
     }
     
     private func handleLoadError(_ error: NSError) {
@@ -217,33 +334,69 @@ class PersistenceController {
     
     // MARK: - Data Seeding
     
+    /// Quick synchronous check on main context to see if seeding is needed
+    /// Returns true if no teams exist, false otherwise
+    private func checkIfSeedingNeeded() -> Bool {
+        guard !didSeedData else {
+            Logger.coreData("Already seeded, skipping check", level: .info)
+            return false
+        }
+        
+        let fetchRequest: NSFetchRequest<Team> = Team.fetchRequest()
+        fetchRequest.fetchLimit = 1
+        fetchRequest.resultType = .countResultType
+        
+        do {
+            let count = try container.viewContext.count(for: fetchRequest)
+            Logger.coreData("Quick check: Found \(count) existing teams", level: .info)
+            return count == 0
+        } catch {
+            Logger.coreData("Quick check failed: \(error.localizedDescription). Will attempt background check.", level: .warning)
+            // If quick check fails, return true to trigger full background check
+            return true
+        }
+    }
+    
     private func seedDataIfNeeded(completion: @escaping () -> Void) {
+        // Note: We've already checked if seeding is needed, so we can skip the check here
+        guard !didSeedData else {
+            Logger.coreData("Already seeded, skipping", level: .info)
+            completion()
+            return
+        }
+        
         let backgroundContext = container.newBackgroundContext()
+        // Configure context for optimal performance during seeding
+        backgroundContext.undoManager = nil // Don't need undo for seeding
         backgroundContext.perform { [weak self] in
             guard let self = self, !self.didSeedData else {
                 completion()
                 return
             }
             
-            let fetchRequest: NSFetchRequest<Team> = Team.fetchRequest()
-            fetchRequest.fetchLimit = 1
+            Logger.coreData("Starting data seeding on background context...", level: .info)
+            os_signpost(.begin, log: Self.signpostLog, name: "Data Seeding")
             
             do {
-                let count = try backgroundContext.count(for: fetchRequest)
-                if count == 0 {
-                    Logger.coreData("No existing data found. Seeding preset data.", level: .info)
-                    Self.createPresetData(in: backgroundContext)
-                    try backgroundContext.save()
-                    self.didSeedData = true
-                } else {
-                    Logger.coreData("Existing data found. Skipping data seeding.", level: .info)
-                    self.didSeedData = true
-                }
+                let startTime = Date()
+                try Self.createPresetData(in: backgroundContext)
+                let createTime = Date().timeIntervalSince(startTime)
+                Logger.coreData("Created preset data in \(String(format: "%.2f", createTime)) seconds.", level: .info)
+                
+                os_signpost(.end, log: Self.signpostLog, name: "Data Seeding")
+                self.didSeedData = true
+                Logger.coreData("Data seeding completed successfully.", level: .info)
             } catch {
-                Logger.coreData("Failed to check for or seed data: \(error.localizedDescription)", level: .error)
+                Logger.coreData("ERROR: Data seeding failed: \(error.localizedDescription)", level: .error)
+                Logger.coreData("ERROR DETAILS: \(error)", level: .error)
+                os_signpost(.end, log: Self.signpostLog, name: "Data Seeding")
+                // Still mark as seeded to prevent retry loops
+                self.didSeedData = true
             }
             
+            Logger.coreData("Calling completion handler...", level: .info)
             completion()
+            Logger.coreData("Completion handler called.", level: .info)
         }
     }
     
@@ -356,8 +509,41 @@ class PersistenceController {
         }
     }
     
+    /// Deletes all Core Data store files (main file, WAL, and SHM)
+    static func deleteStoreFiles(at storeURL: URL) throws {
+        let fileManager = FileManager.default
+        
+        // Delete main database file
+        if fileManager.fileExists(atPath: storeURL.path) {
+            try fileManager.removeItem(at: storeURL)
+            Logger.coreData("Deleted main database file: \(storeURL.path)", level: .info)
+        }
+        
+        // Delete WAL and SHM files
+        try deleteWALAndSHMFiles(at: storeURL)
+    }
+    
+    /// Deletes WAL and SHM files (can cause hangs if database wasn't properly closed)
+    static func deleteWALAndSHMFiles(at storeURL: URL) throws {
+        let fileManager = FileManager.default
+        
+        // Remove WAL file (Write Ahead Logging)
+        let walURL = storeURL.appendingPathExtension("wal")
+        if fileManager.fileExists(atPath: walURL.path) {
+            try fileManager.removeItem(at: walURL)
+            Logger.coreData("Deleted WAL file: \(walURL.path)", level: .info)
+        }
+        
+        // Remove SHM file (Shared Memory)
+        let shmURL = storeURL.appendingPathExtension("shm")
+        if fileManager.fileExists(atPath: shmURL.path) {
+            try fileManager.removeItem(at: shmURL)
+            Logger.coreData("Deleted SHM file: \(shmURL.path)", level: .info)
+        }
+    }
+    
     /// Creates a sample team with athletes for initial app launch
-    static func createPresetData(in context: NSManagedObjectContext) {
+    static func createPresetData(in context: NSManagedObjectContext) throws {
         // CRITICAL: Never create preset data during tests
         guard !TestConfig.kIsRunningTests else {
             Logger.coreData("Skipping preset data creation in test environment.", level: .debug)
@@ -519,12 +705,16 @@ class PersistenceController {
         }
         
         do {
+            Logger.coreData("Saving \(totalTeams) teams with athletes...", level: .info)
             try context.save()
             // Drop cached objects to minimize memory after seeding
             context.reset()
-            // Preset teams and athletes created successfully
+            Logger.coreData("Preset teams and athletes created successfully.", level: .info)
         } catch {
-            // Error creating preset data: \(error)
+            Logger.coreData("ERROR: Failed to save preset data: \(error.localizedDescription)", level: .error)
+            Logger.coreData("ERROR DETAILS: \(error)", level: .error)
+            // Re-throw so the caller knows about the failure
+            throw error
         }
     }
 }

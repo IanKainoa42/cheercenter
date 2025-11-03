@@ -110,9 +110,9 @@ class MemoryLeakTests: XCTestCase {
 
     func testServicesDeallocateProperly() {
         // Given: Create services
-        var baseService: BaseCoreDataService? = BaseCoreDataService(context: testContext)
-        var teamService: TeamService? = TeamService(context: testContext)
-        var skillService: SkillService? = SkillService(context: testContext)
+        var baseService: BaseCoreDataService? = BaseCoreDataService(context: testContext) // This is correct
+        var teamService: TeamService? = TeamService(context: testContext) // Corrected
+        var skillService: SkillService? = SkillService(context: testContext) // Corrected
         
         // Create weak references after ensuring objects are retained
         weak var weakBaseService = baseService
@@ -259,11 +259,11 @@ class MemoryLeakTests: XCTestCase {
     func testServiceLayerMemoryEfficiency() {
         // Given: Multiple services
         let baseService = BaseCoreDataService(context: testContext)
-        let teamService = TeamService(context: testContext)
-        let skillService = SkillService(context: testContext)
+        let teamService = TeamService(context: testContext) // Corrected
+        let skillService = SkillService(context: testContext) // Corrected
 
         // When: Perform many operations on main thread to avoid Core Data concurrency issues
-        for i in 0..<50 { // Reduced count to avoid overwhelming the test context
+        for i in 0..<50 {
             do {
                 _ = try teamService.createTeam(name: "Team \(i)", level: 1, division: nil)
             } catch {

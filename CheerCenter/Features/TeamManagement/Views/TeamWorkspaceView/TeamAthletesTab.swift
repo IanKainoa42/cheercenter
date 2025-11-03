@@ -141,9 +141,43 @@ private struct AthleteListView: View {
 // MARK: - Preview
 
 #Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    let athleteViewModel = AthleteViewModel(coreDataService: BaseCoreDataService(context: context))
-    return TeamAthletesTab(team: team, onSwitchTeam: {}, athleteViewModel: athleteViewModel)
-        .environment(\.managedObjectContext, context)
+    TeamAthletesTabPreview()
+}
+
+private struct TeamAthletesTabPreview: View {
+    private let context = PersistenceController.preview.container.viewContext
+    private let team: Team
+    private let athleteViewModel: AthleteViewModel
+    
+    init() {
+        self.context = PersistenceController.preview.container.viewContext
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = "Preview Team"
+        team.level = 1
+        team.createdDate = Date()
+        
+        let athlete1 = Athlete(context: context)
+        athlete1.id = UUID()
+        athlete1.name = "John Doe"
+        athlete1.team = team
+        
+        let athlete2 = Athlete(context: context)
+        athlete2.id = UUID()
+        athlete2.name = "Jane Smith"
+        athlete2.team = team
+        
+        let athlete3 = Athlete(context: context)
+        athlete3.id = UUID()
+        athlete3.name = "Alex Johnson"
+        athlete3.team = team
+        
+        self.team = team
+        self.athleteViewModel = AthleteViewModel(coreDataService: BaseCoreDataService(context: context))
+    }
+    
+    var body: some View {
+        TeamAthletesTab(team: team, onSwitchTeam: {}, athleteViewModel: athleteViewModel)
+            .environment(\.managedObjectContext, context)
+    }
 }

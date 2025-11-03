@@ -97,9 +97,36 @@ class AthleteAnalyticsService: ObservableObject {
     }
 
     nonisolated private func buildProfile(in context: NSManagedObjectContext, athleteID: NSManagedObjectID, teamID: NSManagedObjectID) throws -> AthletePerformanceProfile {
-        // TODO: Fix concurrency issues and implement proper analytics calculation
-        // This method has complex concurrency issues that need to be resolved
-        throw NSError(domain: "Analytics", code: 999, userInfo: [NSLocalizedDescriptionKey: "Analytics calculation temporarily disabled due to concurrency issues"])
+        // Fetch athlete and team from background context
+        guard let athlete = try? context.existingObject(with: athleteID) as? Athlete else {
+            throw NSError(domain: "Analytics", code: 1, userInfo: [NSLocalizedDescriptionKey: "Athlete not found"])
+        }
+        
+        guard let team = try? context.existingObject(with: teamID) as? Team else {
+            throw NSError(domain: "Analytics", code: 2, userInfo: [NSLocalizedDescriptionKey: "Team not found"])
+        }
+        
+        // Get athlete name safely
+        let athleteName = athlete.name ?? "Unknown Athlete"
+        
+        // Calculate all profile components using the existing calculator methods
+        let workload = calculateWorkload(for: athlete)
+        let performanceStats = calculatePerformanceStats(for: athlete)
+        let skillBreakdown = calculateSkillBreakdown(for: athlete)
+        let trendsData = calculateTrendsData(for: athlete)
+        let competitiveMetrics = calculateCompetitiveMetrics(for: athlete, team: team)
+        
+        // Build and return the performance profile
+        return AthletePerformanceProfile(
+            id: UUID(),
+            athleteID: athleteID,
+            athleteName: athleteName,
+            workload: workload,
+            performanceStats: performanceStats,
+            skillBreakdown: skillBreakdown,
+            trendsData: trendsData,
+            competitiveMetrics: competitiveMetrics
+        )
     }
     
     // MARK: - Private Calculation Methods
@@ -177,3 +204,5 @@ class AthleteAnalyticsService: ObservableObject {
         sectionName.lowercased().contains("pyramid")
     }
 }
+// swiftlint:enable file_length
+// swiftlint:enable type_body_length

@@ -153,8 +153,6 @@ class SharedTestCoreDataStack {
         team.name = name
         team.level = level
         team.createdDate = Date()
-        team.ageCategory = "Senior"
-        team.ageDivision = "Open"
         team.division = "Premier"
         team.sizeClass = "Large"
         team.tier = "Elite"

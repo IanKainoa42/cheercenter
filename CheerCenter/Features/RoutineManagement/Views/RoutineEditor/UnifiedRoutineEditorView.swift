@@ -16,6 +16,7 @@ import Combine
 struct UnifiedRoutineEditorView: View {
     let routine: Routine
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.managedObjectContext)
     private var viewContext
     
@@ -222,7 +223,9 @@ private extension UnifiedRoutineEditorView {
                     selectedSkills: selectedSkillsArray,
                     skillViewModel: skillViewModel,
                     onModeChanged: { newMode in inspectorMode = newMode },
-                    onSkillUpdated: {},
+                    onSkillUpdated: {
+                        updateCachedProperties()
+                    },
                     onDismiss: {
                         // Clear selection state to dismiss inspector and allow skill list to expand
                         selectedSkill = nil
@@ -315,28 +318,25 @@ private extension UnifiedRoutineEditorView {
     }
 
     func toggleSkillSelection(_ skill: Skill) {
-        print("🔍 toggleSkillSelection called for skill: \(skill.name ?? "Unknown")")
+        #if DEBUG
+        Logger.ui("toggleSkillSelection called for skill: \(skill.name ?? "Unknown")", level: .debug)
+        #endif
         uiDebouncer.debounce {
             if selectedSkills.contains(skill.objectID) {
                 selectedSkills.remove(skill.objectID)
-                print("🔍 Removed skill from selection")
             } else {
                 selectedSkills.insert(skill.objectID)
-                print("🔍 Added skill to selection")
             }
 
             if selectedSkills.isEmpty {
                 inspectorMode = .none
                 selectedSkill = nil
-                print("🔍 Selection cleared, inspectorMode: none")
             } else if selectedSkills.count == 1 {
                 inspectorMode = .edit
                 selectedSkill = skill
-                print("🔍 Single skill selected, inspectorMode: edit, selectedSkill: \(skill.name ?? "Unknown")")
             } else {
                 inspectorMode = .bulk
                 selectedSkill = nil
-                print("🔍 Multiple skills selected, inspectorMode: bulk")
             }
         }
     }
@@ -367,7 +367,7 @@ private extension UnifiedRoutineEditorView {
             selectedSkills.removeAll()
             inspectorMode = .none
         } catch {
-            print("Error moving skills: \(error)")
+            Logger.coreData("Error moving skills: \(error.localizedDescription)", level: .error)
         }
     }
 
@@ -381,7 +381,11 @@ private extension UnifiedRoutineEditorView {
             for skill in skills { skill.sectionOrder = Int16(newIndex + 1) }
         }
 
-        do { try viewContext.save() } catch { print("Error renumbering sections: \(error)") }
+        do { 
+            try viewContext.save() 
+        } catch { 
+            Logger.coreData("Error renumbering sections: \(error.localizedDescription)", level: .error)
+        }
     }
 
     func deleteSelectedSkills() {
@@ -465,7 +469,6 @@ private extension UnifiedRoutineEditorView {
             selectedSkills: $selectedSkills,
             isMultiSelectMode: $isMultiSelectMode,
             onSkillSelected: { skill in
-                print("🔍 Skill tapped: \(skill.name ?? "Unknown")")
                 if isMultiSelectMode {
                     toggleSkillSelection(skill)
                 } else {
@@ -473,7 +476,6 @@ private extension UnifiedRoutineEditorView {
                     selectedSkills = [skill.objectID]
                     inspectorMode = .edit
                     showingInspector = true
-                    print("🔍 selectedSkill set to: \(skill.name ?? "Unknown")")
                 }
             },
             onBulkAction: { action in handleBulkAction(action) }
@@ -488,7 +490,6 @@ private extension UnifiedRoutineEditorView {
             selectedSkills: $selectedSkills,
             isMultiSelectMode: $isMultiSelectMode,
             onSkillSelected: { skill in
-                print("🔍 Skill tapped: \(skill.name ?? "Unknown")")
                 if isMultiSelectMode {
                     toggleSkillSelection(skill)
                 } else {
@@ -496,7 +497,6 @@ private extension UnifiedRoutineEditorView {
                     selectedSkills = [skill.objectID]
                     inspectorMode = .edit
                     showingInspector = true
-                    print("🔍 selectedSkill set to: \(skill.name ?? "Unknown")")
                 }
             },
             onBulkAction: { action in handleBulkAction(action) }

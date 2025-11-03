@@ -119,3 +119,38 @@ struct StuntSkillCardActions: View {
         }
     }
 }
+
+// MARK: - Preview
+
+#Preview {
+    // Use the test stack and mock factory for a rich, isolated preview
+    let context = SharedTestCoreDataStack.shared.managedObjectContext
+    let factory = MockDataFactory(context: context)
+    
+    // Create a team, routine, and some stunt groups
+    let team = factory.createTeam(name: "Preview Team")
+    let routine = factory.createRoutine(team: team)
+    let group1 = factory.createStuntGroup(name: "Main Group", team: team)
+    let group2 = factory.createStuntGroup(name: "Side Group", team: team)
+    
+    // Create a skill and assign the groups to it
+    let skill = factory.createSkill(name: "Switch Up", routine: routine)
+    skill.addToStuntGroups(group1)
+    skill.addToStuntGroups(group2)
+    
+    factory.saveContext()
+    
+    // The assigned groups for the card
+    let assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+    
+    return StuntSkillCard(
+        skill: skill,
+        assignedGroups: assignedGroups,
+        onManageAssignments: { skill in
+            print("Manage assignments for \(skill.name ?? "Unknown")")
+        }
+    )
+    .padding()
+    .background(Color.gray.opacity(0.1))
+}
+}

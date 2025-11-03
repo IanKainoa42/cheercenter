@@ -519,8 +519,8 @@ extension PracticeTrackerViewModel {
     
     /// Updates the session count and triggers analytics refresh
     func updateSessionCount(to newCount: Int) {
-        // This method can be used to update any session count related state
-        // For now, it's a placeholder that can be extended as needed
-        print("Session count updated to: \(newCount)")
+        // Note: Session count is derived from practiceSessions relationship count
+        // This method exists for future extension if session count state tracking is needed
+        Logger.debug("Session count updated to: \(newCount)", category: .business)
     }
 }

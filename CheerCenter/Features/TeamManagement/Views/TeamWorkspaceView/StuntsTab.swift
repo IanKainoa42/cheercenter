@@ -119,12 +119,21 @@ struct StuntsTab: View {
                                 sequence.section = section
                             }
                             
-                            try? viewContext.save()
-                            // Refresh data after creating sequence
-                            viewModel.fetchData()
+                            do {
+                                try viewContext.save()
+                                // Refresh data immediately after creating sequence
+                                Task { @MainActor in
+                                    viewModel.fetchData()
+                                }
+                            } catch {
+                                Logger.coreData("Error saving sequence: \(error.localizedDescription)", level: .error)
+                            }
                         }
                         .onDisappear {
-                            viewModel.fetchData()
+                            // Also refresh when sheet dismisses to catch any changes
+                            Task { @MainActor in
+                                viewModel.fetchData()
+                            }
                         }
                     }
                 case .addSkillForSection(let sectionName):
@@ -333,22 +342,32 @@ enum StuntViewMode: String {
     case tossSkills
 }
 
-struct StuntsTabPreview: PreviewProvider {
+struct StuntsTab_Previews: PreviewProvider {
     static var previews: some View {
-        let context = PersistenceController.preview.container.viewContext
-        let team = Team(context: context)
-        team.name = "Sample Team"
+        // Use the test stack and mock factory for a rich, isolated preview
+        let context = SharedTestCoreDataStack.shared.managedObjectContext
+        let factory = MockDataFactory(context: context)
+        
+        // Create a team with a routine, skills, and stunt groups
+        let team = factory.createCompleteTeam(name: "Preview Team", skillCount: 5)
+        _ = factory.createStuntGroup(name: "Group 1", team: team)
+        _ = factory.createStuntGroup(name: "Group 2", team: team)
+        factory.saveContext()
+        
+        // Initialize view models with the test context
+        let skillViewModel = SkillViewModel(coreDataService: BaseCoreDataService(context: context))
+        let stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
         
         return StuntsTab(
             team: team,
-            routine: nil,
+            routine: team.routine,
             onSwitchTeam: {},
             viewContext: context,
-            skillViewModel: SkillViewModel(),
-            stuntGroupViewModel: StuntGroupViewModel()
+            skillViewModel: skillViewModel,
+            stuntGroupViewModel: stuntGroupViewModel
         )
         .environment(\.managedObjectContext, context)
-        .environmentObject(StuntGroupViewModel())
-        .environmentObject(SkillViewModel())
+        .environmentObject(stuntGroupViewModel)
+        .environmentObject(skillViewModel)
     }
 }

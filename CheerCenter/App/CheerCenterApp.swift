@@ -8,10 +8,7 @@
 import CoreData
 import Foundation
 import SwiftUI
-
-extension Notification.Name {
-    static let dataSeedingProgress = Notification.Name("dataSeedingProgress")
-}
+import os.signpost
 
 // MARK: - Test-Aware App Entry Point
 
@@ -21,9 +18,12 @@ extension Notification.Name {
 /// - Background preloading of essential data for improved responsiveness
 /// - Smooth loading experience with progress tracking
 @MainActor
-// @main // Temporarily commented out to resolve "main attribute cannot be used in a module that contains top-level code"
+@main
 struct CheerCenterApp: App {
     // MARK: - Properties
+    
+    // Instruments profiling support
+    private static let signpostLog = OSLog(subsystem: "com.cheercenter.app", category: .pointsOfInterest)
     
     // Lazy initialization: Only create PersistenceController when NOT running tests
     // This prevents Core Data model conflicts between app and test environments
@@ -41,9 +41,6 @@ struct CheerCenterApp: App {
     @StateObject private var appStateManager = AppStateManager()
     @State private var progressObserverTask: Task<Void, Never>?
     
-    // Initialize constraint prevention manager
-    private let constraintPreventionManager = ConstraintPreventionManager.shared
-
     // MARK: - Scene Body
     
     var body: some Scene {
@@ -67,18 +64,7 @@ struct CheerCenterApp: App {
                             .onAppear {
                                 progressObserverTask?.cancel()
 #if DEBUG
-                                print("App UI appeared at: \(Date())")
-                                // DEBUG: One-time delayed placeholder after launch to avoid main-thread freeze
-                                struct Static {
-                                    static var didRunFixes = false
-                                }
-                                if !Static.didRunFixes {
-                                    Static.didRunFixes = true
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                        // Intentionally not applying global constraint fixes here to avoid launch stalls
-                                        print("[DEBUG] Skipping global constraint fixes at launch (temporary).")
-                                    }
-                                }
+                                Logger.ui("App UI appeared at: \(Date())", level: .debug)
 #endif
                             }
                     } else {
@@ -90,6 +76,7 @@ struct CheerCenterApp: App {
                             startTime: $loadingStartTime
                         )
                             .onAppear {
+                                os_signpost(.event, log: Self.signpostLog, name: "App Launch Started")
                                 loadingStartTime = Date()
                                 setupProgressNotificationObserver()
                                 initializeCoreData()
@@ -123,30 +110,43 @@ struct CheerCenterApp: App {
     // MARK: - Initialization
     
     private func initializeCoreData() {
-        Task.detached(priority: .high) {
-            let controller = PersistenceController(inMemory: false) {
+        os_signpost(.begin, log: Self.signpostLog, name: "Core Data Initialization")
+        // Use Task instead of Task.detached to better manage lifecycle and keep controller alive
+        Task(priority: .high) {
+            // Create controller - it will be kept alive by:
+            // 1. This Task keeping the local variable alive
+            // 2. The loadPersistentStores completion handler using [self] (strong capture)
+            let controller = PersistenceController(inMemory: false) { initializedController in
+                // Make this controller the global shared instance so any services that
+                // rely on PersistenceController.shared reuse the same container.
+                PersistenceController.configureSharedInstance(initializedController)
+                
                 Task { @MainActor in
-                    self.persistenceController = controller
-                    self.appStateManager.configure(using: controller)
+                    os_signpost(.end, log: Self.signpostLog, name: "Core Data Initialization")
+                    self.persistenceController = initializedController
+                    self.appStateManager.configure(using: initializedController)
                     self.isCoreDataReady = true
-                    self.startInitialization(using: controller)
+                    self.startInitialization(using: initializedController)
                 }
             }
-            
-            // Make this controller the global shared instance so any services that
-            // rely on PersistenceController.shared reuse the same container.
-            PersistenceController.configureSharedInstance(controller)
+            // Intentionally reference to silence 'unused' warning while keeping the controller alive in this Task's scope
+            _ = controller
+            // Controller stays alive because:
+            // - This Task continues running (even though it's waiting for async Core Data)
+            // - The loadPersistentStores completion handler captures self strongly
+            // Once the completion handler runs and we store it in self.persistenceController,
+            // this Task can complete and the local reference will be released
         }
     }
     
     /// Starts the app initialization process using the dedicated service
     private func startInitialization(using persistenceController: PersistenceController) {
+        os_signpost(.begin, log: Self.signpostLog, name: "App Initialization Service")
         Task {
             let coreDataService = BaseCoreDataService(context: persistenceController.container.viewContext)
             let initializationService = AppInitializationService(coreDataService: coreDataService)
             
             // Connect progress updates to UI
-            // Note: No need for [weak self] since structs don't have reference cycles
             initializationService.setProgressCallback { progress, message, stepName, details in
                 Task { @MainActor in
                     self.updateLoading(progress, message, stepName, details)
@@ -169,6 +169,8 @@ struct CheerCenterApp: App {
             progressTask.cancel()
             
             await MainActor.run {
+                os_signpost(.end, log: Self.signpostLog, name: "App Initialization Service")
+                os_signpost(.event, log: Self.signpostLog, name: "App Ready")
                 isAppReady = true
             }
         }
@@ -194,3 +196,4 @@ struct CheerCenterApp: App {
     
     private static let loadingAnimationDuration: Double = 0.3
 }
+

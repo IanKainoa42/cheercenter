@@ -192,12 +192,54 @@ final class StuntsTabViewModel: NSObject, ObservableObject, @preconcurrency NSFe
 extension StuntsTabViewModel {
     
     func moveSkill(from source: IndexSet, to destination: Int, in sequence: Skill) async {
-        // No-op placeholder: sequence children are not modeled separately in Core Data.
-        // You may parse and persist `sequence.sequenceSkills` ordering here if needed.
+        await performBackgroundTask { context in
+            guard let sequenceInContext = try? context.existingObject(with: sequence.objectID) as? Skill else {
+                throw NSError(domain: "StuntsTab", code: 1, userInfo: [NSLocalizedDescriptionKey: "Sequence not found"])
+            }
+            
+            // Get child skills sorted by current sectionOrder
+            guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else { return }
+            var childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
+                if skill1.sectionOrder != skill2.sectionOrder {
+                    return skill1.sectionOrder < skill2.sectionOrder
+                }
+                return (skill1.name ?? "") < (skill2.name ?? "")
+            }
+            
+            // Move items from source to destination
+            childSkills.move(fromOffsets: source, toOffset: destination)
+            
+            // Update sectionOrder for all child skills to reflect new order
+            for (index, skill) in childSkills.enumerated() {
+                guard let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill else { continue }
+                skillInContext.sectionOrder = Int16(index)
+            }
+        }
     }
     
     func deleteSkill(at offsets: IndexSet, from sequence: Skill) async {
-        // No-op placeholder for sequence child deletion.
+        await performBackgroundTask { context in
+            guard let sequenceInContext = try? context.existingObject(with: sequence.objectID) as? Skill else {
+                throw NSError(domain: "StuntsTab", code: 2, userInfo: [NSLocalizedDescriptionKey: "Sequence not found"])
+            }
+            
+            // Get child skills sorted by sectionOrder
+            guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else { return }
+            let childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
+                if skill1.sectionOrder != skill2.sectionOrder {
+                    return skill1.sectionOrder < skill2.sectionOrder
+                }
+                return (skill1.name ?? "") < (skill2.name ?? "")
+            }
+            
+            // Delete skills at specified offsets
+            for index in offsets {
+                guard index < childSkills.count else { continue }
+                let skillToDelete = childSkills[index]
+                guard let skillInContext = try? context.existingObject(with: skillToDelete.objectID) as? Skill else { continue }
+                context.delete(skillInContext)
+            }
+        }
     }
     
     func deleteSequence(_ sequence: Skill) async {

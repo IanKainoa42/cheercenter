@@ -206,3 +206,42 @@ struct StuntGroupCardActions: View {
         }
     }
 }
+
+// MARK: - Preview
+
+#Preview {
+    // Use the test stack and mock factory for a rich, isolated preview
+    let context = SharedTestCoreDataStack.shared.managedObjectContext
+    let factory = MockDataFactory(context: context)
+    
+    // Create a team with a routine, athletes, and skills
+    let team = factory.createTeam(name: "Preview Team")
+    let routine = factory.createRoutine(team: team)
+    let athlete1 = factory.createAthlete(name: "Flyer Athlete", team: team)
+    let athlete2 = factory.createAthlete(name: "Main Base", team: team)
+    let skill1 = factory.createSkill(name: "Switch Up", routine: routine)
+    let skill2 = factory.createSkill(name: "Full Up", routine: routine)
+    
+    // Create a stunt group and assign members and skills
+    let stuntGroup = factory.createStuntGroup(name: "Main Group", team: team)
+    stuntGroup.flyer = athlete1
+    stuntGroup.mainBase = athlete2
+    stuntGroup.addToSkills(skill1)
+    stuntGroup.addToSkills(skill2)
+    
+    factory.saveContext()
+    
+    // Initialize the view model
+    let stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
+    
+    return StuntGroupCard(
+        stuntGroup: stuntGroup,
+        routine: routine,
+        assignedSkills: [skill1, skill2],
+        memberCount: stuntGroup.filledPositionsCount,
+        stuntGroupViewModel: stuntGroupViewModel,
+        onDelete: { print("Delete action triggered for preview") }
+    )
+    .padding()
+    .background(Color.gray.opacity(0.1))
+}

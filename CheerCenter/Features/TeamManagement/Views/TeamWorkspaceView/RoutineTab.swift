@@ -36,20 +36,20 @@ struct RoutineTab: View {
 // MARK: - Preview
 
 #Preview("RoutineTab") {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
+    // Use the test stack and mock factory for a rich, isolated preview
+    let context = SharedTestCoreDataStack.shared.managedObjectContext
+    let factory = MockDataFactory(context: context)
+    
+    // Create a team with a routine and skills for the preview
+    let team = factory.createCompleteTeam(name: "Preview Team", skillCount: 8)
 
     // Initialize services and view models for preview
     let coreDataService = BaseCoreDataService(context: context)
     let skillViewModel = SkillViewModel(coreDataService: coreDataService)
     let routineCRUD = RoutineCRUDService(context: context)
     let routineViewModel = RoutineViewModel(
-        coreDataService: coreDataService,
-        categoryService: CategoryService.shared,
+        coreDataService: coreDataService, 
+        categoryService: CategoryService.shared, 
         routineCRUDService: routineCRUD
     )
 

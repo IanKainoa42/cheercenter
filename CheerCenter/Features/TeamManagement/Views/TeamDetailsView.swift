@@ -9,9 +9,7 @@ struct TeamDetailsView: View {
     @State private var teamName = ""
     @State private var selectedLevel = 1
     @State private var selectedDivision = ""
-    @State private var selectedAgeCategory = ""
     @State private var selectedTier = ""
-    @State private var selectedAgeDivision = ""
     @State private var selectedSizeClass = ""
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -19,9 +17,8 @@ struct TeamDetailsView: View {
     
     let availableLevels = Array(1...7)
     let availableDivisions = ["Elite Club", "Elite International", "Prep", "Novice", "CheerABILITIES", "Worlds"]
-    let availableAgeCategories = ["Mini", "Youth", "Junior", "Senior", "International", "Open", "Other"]
     let availableTiers = ["Elite", "Premier", "Worlds", "Open", "Other"]
-    let availableAgeDivisions = ["Tiny", "Mini", "Youth", "Youth Flex", "Junior", "Junior Flex", "Senior", "Senior Open", "Senior Open Coed", "U16", "U16 Coed", "U18", "U18 Coed", "International Open", "EA Novice", "EA Intermediate", "EA Elite", "Senior Coed", "U18 NT", "U18 Coed NT"]
+    let availableAgeDivisions = ["Tiny", "Mini", "Youth", "Youth Flex", "Junior", "Junior Flex", "Senior", "Senior Open", "Senior Open Coed", "U16", "U16 Coed", "U18", "U18 Coed", "International Open", "EA Novice", "EA Intermediate", "EA Elite", "Senior Coed", "U18 NT", "U18 Coed NT"] // Renamed to availableDivisions
     let availableSizeClasses = ["XSmall (5–16)", "Small (17–22)", "Medium (23–30)", "Large (31–38)"]
     
     var canSubmit: Bool {
@@ -53,21 +50,6 @@ struct TeamDetailsView: View {
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
-                    Picker("Division", selection: $selectedDivision) {
-                        Text("Select Division").tag("")
-                        ForEach(availableDivisions, id: \.self) { division in
-                            Text(division).tag(division)
-                        }
-                    }
-                    .pickerStyle(MenuPickerStyle())
-                    
-                    Picker("Age Category", selection: $selectedAgeCategory) {
-                        Text("Select Age Category").tag("")
-                        ForEach(availableAgeCategories, id: \.self) { category in
-                            Text(category).tag(category)
-                        }
-                    }
-                    .pickerStyle(MenuPickerStyle())
                     
                     Picker("Tier", selection: $selectedTier) {
                         Text("Select Tier").tag("")
@@ -77,7 +59,7 @@ struct TeamDetailsView: View {
                     }
                     .pickerStyle(MenuPickerStyle())
                     
-                    Picker("Age Division", selection: $selectedAgeDivision) {
+                    Picker("Division", selection: $selectedDivision) {
                         Text("Select Age Division").tag("")
                         ForEach(availableAgeDivisions, id: \.self) { ageDivision in
                             Text(ageDivision).tag(ageDivision)
@@ -172,10 +154,8 @@ struct TeamDetailsView: View {
     private func loadTeamData() {
         teamName = team.name ?? ""
         selectedLevel = Int(team.level)
-        selectedDivision = team.division ?? ""
-        selectedAgeCategory = team.ageCategory ?? ""
         selectedTier = team.tier ?? ""
-        selectedAgeDivision = team.ageDivision ?? ""
+        selectedDivision = team.division ?? ""
         selectedSizeClass = team.sizeClass ?? ""
     }
     
@@ -190,10 +170,8 @@ struct TeamDetailsView: View {
         
         team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
         team.level = Int16(selectedLevel)
-        team.division = selectedDivision.isEmpty ? nil : selectedDivision
-        team.ageCategory = selectedAgeCategory.isEmpty ? nil : selectedAgeCategory
         team.tier = selectedTier.isEmpty ? nil : selectedTier
-        team.ageDivision = selectedAgeDivision.isEmpty ? nil : selectedAgeDivision
+        team.division = selectedDivision.isEmpty ? nil : selectedDivision
         team.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
         
         do {
@@ -209,13 +187,15 @@ struct TeamDetailsView: View {
 }
 
 #Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.name = "Sample Team"
-    team.level = 2
-    team.division = "All Star"
-    team.ageCategory = "Senior"
-    team.createdDate = Date() // Pass createdDate
+    // Use the test stack and mock factory for a rich, isolated preview
+    let context = SharedTestCoreDataStack.shared.managedObjectContext
+    let factory = MockDataFactory(context: context)
+    
+    // Create a team with some data to make the preview more realistic
+    let team = factory.createCompleteTeam(name: "Chaos", athleteCount: 29, skillCount: 15, sessionCount: 5)
+    team.tier = "Elite"
+    team.division = "Senior Open Coed"
+    team.sizeClass = "Large (31–38)"
     
     return TeamDetailsView(team: team)
         .environment(\.managedObjectContext, context)

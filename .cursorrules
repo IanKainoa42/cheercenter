@@ -1,0 +1,91 @@
+# CheerCenter User Rules
+
+## Code Organization & Architecture
+
+- Always follow the feature-based directory structure: Features/ for feature modules, Core/ for infrastructure, App/ for app-level files, Shared/ for shared components
+- When moving or reorganizing files, create backups first and document the reorganization in a summary markdown file
+- Maintain MVVM architecture pattern with ViewModels marked with @MainActor
+- Use dependency injection through DependencyContainer rather than singletons where possible
+- Services should inherit from BaseCoreDataService for Core Data operations
+- Keep files focused and under 500 lines (prefer 300 lines or less). Split large files into focused modules
+
+## Testing
+
+- Always write tests for new ViewModels and Services, following the Given_When_Then naming pattern: `test_GivenCondition_WhenAction_ThenExpectedResult`
+- Use mock objects for testing (create Mock classes for ViewModels when needed)
+- Add test guards to views with @FetchRequest to prevent crashes during tests: check `TestConfig.isRunningTests` in init()
+- Maintain test isolation - tests should not depend on UI launching or actual Core Data state
+- Run tests after any refactoring to ensure nothing broke
+
+## Code Quality & Style
+
+- Follow the STYLE_GUIDE.md conventions strictly
+- SwiftLint must pass - line length 120 warning / 150 error, file length 500 warning / 1000 error
+- Use descriptive names - avoid abbreviations (e.g., `athleteCount` not `cnt`)
+- Add file headers with creation date in format: "Created by Ian Richardson on [date]."
+- Document public APIs with triple-slash comments including parameters and return values
+- Mark ViewModels with @MainActor, use @Published properties only in @MainActor classes
+
+## Performance
+
+- Always use async/await patterns for background operations, never DispatchQueue.main.async in async contexts
+- Use background contexts for Core Data operations via `BaseCoreDataService.performInBackground`
+- Show loading states for operations longer than 100ms
+- Never block the main thread with synchronous operations
+- Use @StateObject for ViewModels in views, not initialization in view bodies
+- Prefer lazy loading and pagination for large datasets
+
+## Core Data
+
+- Use TestConfig.isRunningTests to guard FetchRequests in view initializers during tests
+- Each team can have only one routine at a time in the Core Data model (one-to-one relationship). When creating test data, separate teams must be created for separate routines
+- Use standard Core Data async/await patterns, not complex pooling mechanisms
+- Always perform heavy Core Data operations on background contexts
+
+## Documentation
+
+- Update ObsidianVault architecture documents when making significant architectural changes
+- Create summary markdown files for major refactoring work (e.g., REFACTORING_SUMMARY.md, REORGANIZATION_SUMMARY.md)
+- Document "what" and "why" in code comments, not just "how"
+- Keep architecture documents in ObsidianVault up to date with current implementation
+
+## Refactoring & Reorganization
+
+- Before large-scale refactorings, create a plan document and get approval
+- Create backup directories before reorganizing files
+- Update import statements after file moves - let Xcode auto-fix first, then manually fix remaining
+- Test compilation and run tests after any reorganization
+- Document the reorganization process and results in a summary file
+
+## Git Workflow
+
+- Stage related changes together logically (e.g., file moves separate from code changes)
+- Keep unstaged work separate if it's work-in-progress that shouldn't be committed yet
+- Commit file reorganizations separately from functional changes when possible
+
+## Error Handling
+
+- Use Result type for operations that can fail, throws for functions that can throw
+- Provide meaningful error messages with context information
+- Use specific error types (enums conforming to LocalizedError) rather than generic errors
+
+## UI/UX Patterns
+
+- Always provide loading feedback for async operations (>100ms)
+- Use semantic color names from AppColors instead of hardcoded colors
+- Keep animations under 300ms for responsiveness
+- Use accessibility identifiers for UI elements when adding new views
+
+## Memory Management
+
+- Use weak references in closures and delegates to avoid retain cycles
+- Implement proper cleanup in deinit when needed
+- Use lazy loading for expensive resources
+
+## General Preferences
+
+- Avoid emojis in responses and code (except in markdown documentation where they add value)
+- Always ask for clarification before proceeding on steps that affect the functionality of the app
+- When context window is near capacity, provide instructions for the next chat session and suggest starting a new chat
+- Prefer explicit over implicit - make code intentions clear through naming and structure
+

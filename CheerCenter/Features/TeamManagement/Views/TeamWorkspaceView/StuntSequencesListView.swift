@@ -59,22 +59,44 @@ struct StuntSequencesListView: View {
                     .padding(.top, 40)
                 } else {
                     // Main content: instructions and the list of section matrices
-                    Text("Tap a square to assign or unassign a stunt group to a skill.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("How Sequences Work")
+                                .font(.headline)
+                                .padding(.horizontal)
+                            
+                            VStack(alignment: .leading, spacing: 6) {
+                                Label("Create a sequence to group related stunt skills", systemImage: "1.circle.fill")
+                                Label("Add skills to the sequence in order", systemImage: "2.circle.fill")
+                                Label("Assign stunt groups to each skill in the matrix", systemImage: "3.circle.fill")
+                            }
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal)
+                        }
+                        .padding(.vertical, 8)
+                        .background(Color(UIColor.secondarySystemBackground))
+                        .cornerRadius(8)
                         .padding(.horizontal)
+                        
+                        Text("Tap a square to assign or unassign a stunt group to a skill.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal)
+                            .padding(.top, 4)
 
-                    ForEach(sequences, id: \.objectID) { sequence in
-                        SequenceMatrixView(
-                            sequence: sequence,
-                            groups: stuntGroups,
-                            skillViewModel: skillViewModel,
-                            viewContext: viewContext,
-                            onAddSkill: { onAddSkill(sequence) },
-                            onMoveSkill: { source, destination in onMoveSkill(source, destination, sequence) },
-                            onDeleteSkill: { indexSet in onDeleteSkill(indexSet, sequence) },
-                            onDeleteSequence: { onDeleteSequence(sequence) }, onToggleAssignment: onToggleStuntAssignment
-                        )
+                        ForEach(sequences, id: \.objectID) { sequence in
+                            SequenceMatrixView(
+                                sequence: sequence,
+                                groups: stuntGroups,
+                                skillViewModel: skillViewModel,
+                                viewContext: viewContext,
+                                onAddSkill: { onAddSkill(sequence) },
+                                onMoveSkill: { source, destination in onMoveSkill(source, destination, sequence) },
+                                onDeleteSkill: { indexSet in onDeleteSkill(indexSet, sequence) },
+                                onDeleteSequence: { onDeleteSequence(sequence) }, onToggleAssignment: onToggleStuntAssignment
+                            )
+                        }
                     }
                 }
             }

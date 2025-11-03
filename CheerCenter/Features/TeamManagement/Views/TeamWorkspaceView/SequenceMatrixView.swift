@@ -75,15 +75,30 @@ struct SequenceMatrixView: View {
             if skills.isEmpty {
                 // Empty state shown because sequence children are not yet modeled in Core Data
                 // See documentation on the `skills` computed property above
-                EmptyStateView(
-                    systemImage: "star.circle",
-                    title: "No Skills in Sequence",
-                    message: "Sequence children modeling is not yet implemented. Add skills will create a sequence container, but child skills cannot be displayed until the data model is updated.",
-                    actionTitle: "Add Skill"
-                ) {
-                    onAddSkill()
+                VStack(spacing: 16) {
+                    Image(systemName: "star.circle")
+                        .font(.system(size: 48))
+                        .foregroundColor(.secondary)
+                    
+                    Text("No Skills in Sequence")
+                        .font(.headline)
+                    
+                    Text("Add stunt skills to this sequence to assign stunt groups to them.")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                    
+                    Button(action: onAddSkill) {
+                        HStack {
+                            Image(systemName: "plus.circle.fill")
+                            Text("Add Skill to Sequence")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
                 }
                 .padding()
+                .frame(maxWidth: .infinity)
             } else {
                 ScrollView([.horizontal, .vertical]) {
                     VStack(alignment: .leading, spacing: 8) {
