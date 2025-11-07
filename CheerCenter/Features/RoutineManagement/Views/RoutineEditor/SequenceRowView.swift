@@ -115,7 +115,7 @@ struct SequenceRowView: View {
                                         .foregroundColor(.white)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(difficultyColor(childSkill.difficulty ?? ""))
+                                        .background(DifficultyColorHelper.color(for: childSkill.difficulty ?? ""))
                                         .cornerRadius(4)
                                 }
                             }
@@ -136,13 +136,4 @@ struct SequenceRowView: View {
         }
     }
     
-    private func difficultyColor(_ difficulty: String) -> Color {
-        if difficulty.contains("Level Appropriate") {
-            return .blue
-        } else if difficulty.contains("Elite") {
-            return .purple
-        } else {
-            return .gray
-        }
-    }
 }

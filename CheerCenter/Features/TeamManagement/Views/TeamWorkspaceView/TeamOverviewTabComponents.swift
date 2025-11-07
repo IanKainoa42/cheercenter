@@ -142,6 +142,12 @@ struct TeamHeaderSection: View {
 
 struct QuickActionsSection: View {
     let team: Team
+    @ObservedObject private var workspaceViewModel: TeamWorkspaceViewModel
+
+    init(team: Team, workspaceViewModel: TeamWorkspaceViewModel) {
+        self.team = team
+        self._workspaceViewModel = ObservedObject(wrappedValue: workspaceViewModel)
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -164,7 +170,10 @@ struct QuickActionsSection: View {
                     title: "Practice Tracker",
                     icon: "chart.bar.doc.horizontal",
                     color: .green,
-                    destination: PracticeTrackerView(),
+                    destination: PracticeTrackerView()
+                        .environmentObject(workspaceViewModel.practiceTrackerViewModel)
+                        .environmentObject(workspaceViewModel.skillViewModel)
+                        .environmentObject(workspaceViewModel.stuntGroupViewModel),
                     isEnabled: true
                 )
                 

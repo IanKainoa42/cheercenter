@@ -91,7 +91,7 @@ struct EnhancedSkillRowView: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(difficultyColor(skill.difficulty ?? ""))
+                    .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
                     .cornerRadius(6)
                 HStack(spacing: 4) {
                     Image(systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle")
@@ -171,24 +171,4 @@ struct EnhancedSkillRowView: View {
         }
     }
     
-    private func difficultyColor(_ difficulty: String) -> Color {
-        switch difficulty {
-        case "Level Appropriate":
-            return .blue
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        case "Beginner":
-            return .green
-        case "Intermediate":
-            return .yellow
-        case "Advanced":
-            return .orange
-        case "Elite":
-            return .red
-        default:
-            return .gray
-        }
-    }
 }

@@ -54,15 +54,6 @@ struct SelectableSkillRow: View {
     }
 
     private var difficultyColor: Color {
-        switch skill.difficulty {
-        case "Level Appropriate":
-            return .green
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        default:
-            return .gray
-        }
+        DifficultyColorHelper.color(for: skill)
     }
 }

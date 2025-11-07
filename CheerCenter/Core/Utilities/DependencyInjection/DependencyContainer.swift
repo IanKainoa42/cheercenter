@@ -207,7 +207,6 @@ final class DependencyContainer: ObservableObject {
         // Now, create the TeamWorkspaceViewModel with all its dependencies
         let workspaceVM = TeamWorkspaceViewModel(
             team: team,
-            coreDataService: coreDataService,
             athleteViewModel: self.athleteViewModel,
             stuntGroupViewModel: self.stuntGroupViewModel,
             skillViewModel: self.skillViewModel,

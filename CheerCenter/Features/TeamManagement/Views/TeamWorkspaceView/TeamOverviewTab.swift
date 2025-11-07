@@ -4,13 +4,13 @@ import SwiftUI
 
 struct TeamOverviewTab: View {
     let team: Team
-    let onSwitchTeam: () -> Void
+    @ObservedObject private var workspaceViewModel: TeamWorkspaceViewModel
     @State private var skillCounts: [CategorySkillCount] = []
     @StateObject private var routineScriptViewModel: RoutineScriptViewModel
 
-    init(team: Team, onSwitchTeam: @escaping () -> Void) {
+    init(team: Team, workspaceViewModel: TeamWorkspaceViewModel) {
         self.team = team
-        self.onSwitchTeam = onSwitchTeam
+        self._workspaceViewModel = ObservedObject(wrappedValue: workspaceViewModel)
         _routineScriptViewModel = StateObject(wrappedValue: RoutineScriptViewModel(team: team))
     }
 
@@ -21,7 +21,7 @@ struct TeamOverviewTab: View {
                     team: team
                 )
                 
-                QuickActionsSection(team: team)
+                QuickActionsSection(team: team, workspaceViewModel: workspaceViewModel)
                 
                 RoutineScriptView(viewModel: routineScriptViewModel)
                 
@@ -55,9 +55,27 @@ struct TeamOverviewTab: View {
     team.level = 1
     team.createdDate = Date()
     
+    let coreDataService = BaseCoreDataService(context: context)
+    let athleteVM = AthleteViewModel(coreDataService: coreDataService)
+    let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
+    let skillVM = SkillViewModel(coreDataService: coreDataService)
+    let routineVM = RoutineViewModel(coreDataService: coreDataService, categoryService: CategoryService.shared, routineCRUDService: RoutineCRUDService(context: context))
+    let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
+    let stuntsTabVM = StuntsTabViewModel(team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM, stuntGroupViewModel: stuntGroupVM)
+
+    let workspaceVM = TeamWorkspaceViewModel(
+        team: team,
+        athleteViewModel: athleteVM,
+        stuntGroupViewModel: stuntGroupVM,
+        skillViewModel: skillVM,
+        routineViewModel: routineVM,
+        practiceTrackerViewModel: practiceTrackerVM,
+        stuntsTabViewModel: stuntsTabVM
+    )
+
     return TeamOverviewTab(
         team: team,
-        onSwitchTeam: {}
+        workspaceViewModel: workspaceVM
     )
     .environment(\.managedObjectContext, context)
 }

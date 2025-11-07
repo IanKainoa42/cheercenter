@@ -7,35 +7,19 @@ import Combine
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
 struct StuntsTab: View {
-    private let team: Team
-    private let routine: Routine?
-    let onSwitchTeam: () -> Void
+    @ObservedObject var viewModel: StuntsTabViewModel
+    let onShowRoutineTab: () -> Void
 
-    @StateObject private var viewModel: StuntsTabViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.managedObjectContext) private var viewContext
 
-    init(
-        team: Team,
-        routine: Routine?,
-        onSwitchTeam: @escaping () -> Void,
-        viewContext: NSManagedObjectContext,
-        skillViewModel: SkillViewModel,
-        stuntGroupViewModel: StuntGroupViewModel
-    ) {
-        self.team = team
-        self.routine = routine
-        self.onSwitchTeam = onSwitchTeam
-        
-        // Initialize the view model with required dependencies
-        self._viewModel = StateObject(wrappedValue: StuntsTabViewModel(
-            team: team,
-            routine: routine,
-            viewContext: viewContext,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
-        ))
+    private var team: Team { viewModel.team }
+    private var routine: Routine? { viewModel.routine }
+
+    init(viewModel: StuntsTabViewModel, onShowRoutineTab: @escaping () -> Void) {
+        self._viewModel = ObservedObject(wrappedValue: viewModel)
+        self.onShowRoutineTab = onShowRoutineTab
     }
     
     var body: some View {
@@ -46,7 +30,7 @@ struct StuntsTab: View {
             
             StuntsTabContentView(viewModel: viewModel, 
                                  routine: routine,
-                                 onSwitchTeam: onSwitchTeam)
+                                 onShowRoutineTab: onShowRoutineTab)
                 .environmentObject(stuntGroupViewModel)
         }
         .onAppear {
@@ -188,7 +172,7 @@ struct StuntsTab: View {
     
     // MARK: - Static Subviews
     
-    static func noRoutineView(onSwitchTeam: @escaping () -> Void) -> some View {
+    static func noRoutineView(onShowRoutineTab: @escaping () -> Void) -> some View {
         VStack(spacing: 24) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 64))
@@ -205,7 +189,7 @@ struct StuntsTab: View {
                 .padding(.horizontal, 32)
             
             Button("Go to Routine Tab") {
-                onSwitchTeam()
+                onShowRoutineTab()
             }
             .buttonStyle(.borderedProminent)
             .accessibilityLabel("Go to Routine Tab")
@@ -301,13 +285,13 @@ private struct StuntViewModePicker: View {
 private struct StuntsTabContentView: View {
     @ObservedObject var viewModel: StuntsTabViewModel
     let routine: Routine?
-    let onSwitchTeam: () -> Void
+    let onShowRoutineTab: () -> Void
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
     var body: some View {
         Group {
             if routine == nil {
-                StuntsTab.noRoutineView(onSwitchTeam: onSwitchTeam)
+                StuntsTab.noRoutineView(onShowRoutineTab: onShowRoutineTab)
             } else {
                 switch viewModel.selectedView {
                 case .sequences:
@@ -386,16 +370,14 @@ enum StuntViewMode: String {
         
         _ = try? context.save()
         
-        let skillViewModel = SkillViewModel(coreDataService: BaseCoreDataService(context: context))
-        let stuntGroupViewModel = StuntGroupViewModel(coreDataService: BaseCoreDataService(context: context))
+        let coreDataService = BaseCoreDataService(context: context)
+        let skillViewModel = SkillViewModel(coreDataService: coreDataService)
+        let stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
+        let stuntsTabViewModel = StuntsTabViewModel(team: team, routine: routine, viewContext: context, skillViewModel: skillViewModel, stuntGroupViewModel: stuntGroupViewModel)
         
         return StuntsTab(
-            team: team,
-            routine: routine,
-            onSwitchTeam: {},
-            viewContext: context,
-            skillViewModel: skillViewModel,
-            stuntGroupViewModel: stuntGroupViewModel
+            viewModel: stuntsTabViewModel,
+            onShowRoutineTab: {}
         )
         .environment(\.managedObjectContext, context)
         .environmentObject(stuntGroupViewModel)

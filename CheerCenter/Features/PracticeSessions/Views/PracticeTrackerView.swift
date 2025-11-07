@@ -29,7 +29,6 @@ struct PracticeTrackerView: View {
                     sessionDetailSheet
                 }
                 .modifier(PracticeTrackerAlerts())
-                .modifier(PracticeTrackerLifecycle())
         }
     }
     
@@ -143,13 +142,6 @@ struct PracticeTrackerAlerts: ViewModifier {
     }
 }
 
-struct PracticeTrackerLifecycle: ViewModifier {
-    @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
-    
-    func body(content: Content) -> some View {
-        content
-    }
-}
 
 // MARK: - Preview
 

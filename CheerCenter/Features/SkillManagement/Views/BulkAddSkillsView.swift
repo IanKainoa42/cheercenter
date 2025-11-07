@@ -147,7 +147,7 @@ struct BulkAddSkillsView: View {
             loadSkills()
         }
         .alert("Confirm Skill Addition", isPresented: $showingSaveConfirmation) {
-            Button("Cancel", role: .cancel) { }
+            Button("Cancel", role: .cancel)
             Button("Add \(selectedOfficialSkills.count) Skills", role: .destructive) {
                 addSelectedSkills()
             }
@@ -425,16 +425,7 @@ struct BulkAddSkillsView: View {
     }
 
     private func difficultyColor(for skill: OfficialSkill) -> Color {
-        switch skill.difficulty {
-        case "Level Appropriate":
-            return .green
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        default:
-            return .gray
-        }
+        DifficultyColorHelper.color(for: skill)
     }
 
     private static func skillKey(for skill: OfficialSkill) -> String {

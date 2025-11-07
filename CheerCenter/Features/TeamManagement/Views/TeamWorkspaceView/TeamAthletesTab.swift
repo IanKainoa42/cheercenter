@@ -4,7 +4,6 @@ import SwiftUI
 
 struct TeamAthletesTab: View {
     let team: Team
-    let onSwitchTeam: () -> Void
     @ObservedObject var athleteViewModel: AthleteViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
     
@@ -18,9 +17,8 @@ struct TeamAthletesTab: View {
     @State private var isMultiSelectMode = false
     @State private var showingInspector = false
     
-    init(team: Team, onSwitchTeam: @escaping () -> Void, athleteViewModel: AthleteViewModel) {
+    init(team: Team, athleteViewModel: AthleteViewModel) {
         self.team = team
-        self.onSwitchTeam = onSwitchTeam
         self.athleteViewModel = athleteViewModel
         // Optimize fetch request to avoid loading unnecessary relationships
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
@@ -227,7 +225,7 @@ private struct TeamAthletesTabPreview: View {
     private let previewData = createPreviewData()
     
     var body: some View {
-        TeamAthletesTab(team: previewData.team, onSwitchTeam: {}, athleteViewModel: previewData.athleteViewModel)
+        TeamAthletesTab(team: previewData.team, athleteViewModel: previewData.athleteViewModel)
             .environment(\.managedObjectContext, previewData.context)
     }
     

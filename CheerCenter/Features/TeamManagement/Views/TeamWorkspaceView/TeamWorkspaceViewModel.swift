@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 enum TeamTab: String, CaseIterable {
@@ -44,7 +43,6 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     
     init(
         team: Team,
-        coreDataService: BaseCoreDataService,
         athleteViewModel: AthleteViewModel,
         stuntGroupViewModel: StuntGroupViewModel,
         skillViewModel: SkillViewModel,
@@ -63,11 +61,6 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     
     // MARK: - Public Methods
     
-    func handleSwitchTeam(dismiss: DismissAction) {
-        // Note: This method is deprecated - TeamWorkspaceView now handles team switching directly
-        // Keeping for backward compatibility with other call sites
-        dismiss()
-    }
     
     func onViewAppear() {
         Task { [weak self] in

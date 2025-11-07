@@ -283,11 +283,8 @@ struct AddSkillView: View {
                             SkillRowView(
                                 skill: skill,
                                 onTap: {
-                                    print("🔍 Skill tapped: \(skill.name) - \(skill.difficulty)")
                                     selectedSkill = skill
                                     buttonRefreshID = UUID()
-                                    print("🔍 selectedSkill set to: \(selectedSkill?.name ?? "nil")")
-                                    print("🔍 Button state - isButtonEnabled: \(isButtonEnabled), buttonBackgroundColor: \(buttonBackgroundColor)")
                                 },
                                 isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
                             )
@@ -311,7 +308,6 @@ struct AddSkillView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Force Exit") {
-                        print("🔍 Force Exit button tapped")
                         dismiss()
                     }
                     .foregroundColor(.red)
@@ -320,7 +316,6 @@ struct AddSkillView: View {
             .safeAreaInset(edge: .bottom) {
                 // Move the button inside the sheet content as a safe area inset
                 Button(action: {
-                    print("🔍 Confirm Selection button tapped, selectedSkill: \(selectedSkill?.name ?? "nil")")
                     isShowingConfirmation = true
                 }) {
                     HStack {
@@ -335,9 +330,6 @@ struct AddSkillView: View {
                 }
                 .disabled(!isButtonEnabled)
                 .id(buttonRefreshID)
-                .onAppear {
-                    print("🔍 Confirm Selection button appeared, selectedSkill: \(selectedSkill?.name ?? "nil"), isButtonEnabled: \(isButtonEnabled)")
-                }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
                 .background(Color.white)

@@ -271,7 +271,7 @@ struct AthleteAnalyticsRowView: View {
                                             .font(.caption2)
                                             .padding(.horizontal, 4)
                                             .padding(.vertical, 2)
-                                            .background(difficultyColor(for: skill.difficulty))
+                                            .background(DifficultyColorHelper.color(for: skill.difficulty))
                                             .foregroundColor(.white)
                                             .cornerRadius(3)
                                         
@@ -442,14 +442,6 @@ struct AthleteAnalyticsRowView: View {
         }
     }
     
-    private func difficultyColor(for difficulty: String) -> Color {
-        switch difficulty {
-        case "Level Appropriate": return .green
-        case "Advanced Level Appropriate": return .orange
-        case "Elite Level Appropriate": return .red
-        default: return .gray
-        }
-    }
 }
 
 // MARK: - Supporting Structures

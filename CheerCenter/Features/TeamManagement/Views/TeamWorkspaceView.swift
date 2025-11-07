@@ -54,7 +54,7 @@ struct TeamWorkspaceView: View {
     private var overviewTab: some View {
         TeamOverviewTab(
             team: team,
-            onSwitchTeam: handleSwitchTeam
+            workspaceViewModel: viewModel
         )
         .tabItem {
             Label("Overview", systemImage: "house.fill")
@@ -66,7 +66,7 @@ struct TeamWorkspaceView: View {
     
     @ViewBuilder
     private var athletesTab: some View {
-        TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam, athleteViewModel: viewModel.athleteViewModel)
+        TeamAthletesTab(team: team, athleteViewModel: viewModel.athleteViewModel)
             .environmentObject(viewModel.skillViewModel)
             .tabItem {
                 Label("Athletes", systemImage: "person.3")
@@ -79,13 +79,11 @@ struct TeamWorkspaceView: View {
     @ViewBuilder
     private var stuntsTab: some View {
         StuntsTab(
-            team: team,
-            routine: team.routine,
-            onSwitchTeam: handleSwitchTeam,
-            viewContext: team.managedObjectContext!,
-            skillViewModel: viewModel.skillViewModel,
-            stuntGroupViewModel: viewModel.stuntGroupViewModel
+            viewModel: viewModel.stuntsTabViewModel,
+            onShowRoutineTab: { viewModel.selectedTab = .routine }
         )
+        .environmentObject(viewModel.skillViewModel)
+        .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
             Label("Stunts", systemImage: "person.3.fill")
                 .accessibilityLabel("Stunts & Groups")
@@ -299,7 +297,6 @@ private struct TeamWorkspaceViewPreview: View {
         
         let workspaceVM = TeamWorkspaceViewModel(
             team: team,
-            coreDataService: coreDataService,
             athleteViewModel: athleteVM,
             stuntGroupViewModel: stuntGroupVM,
             skillViewModel: skillVM,

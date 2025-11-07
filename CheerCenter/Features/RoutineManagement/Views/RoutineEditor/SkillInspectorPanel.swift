@@ -272,7 +272,7 @@ private struct SkillSummaryRow: View {
                         .font(.caption)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(difficultyColor(skill.difficulty ?? ""))
+                        .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
                         .foregroundColor(.white)
                         .cornerRadius(4)
                     
@@ -296,26 +296,6 @@ private struct SkillSummaryRow: View {
         )
     }
     
-    private func difficultyColor(_ difficulty: String) -> Color {
-        switch difficulty {
-        case "Level Appropriate":
-            return .blue
-        case "Advanced Level Appropriate":
-            return .orange
-        case "Elite Level Appropriate":
-            return .red
-        case "Beginner":
-            return .green
-        case "Intermediate":
-            return .yellow
-        case "Advanced":
-            return .orange
-        case "Elite":
-            return .red
-        default:
-            return .gray
-        }
-    }
 }
 
 // MoveSectionSheet implementation (at bottom of file):
