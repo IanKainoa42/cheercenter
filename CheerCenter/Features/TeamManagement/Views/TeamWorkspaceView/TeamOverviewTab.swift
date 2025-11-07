@@ -6,6 +6,13 @@ struct TeamOverviewTab: View {
     let team: Team
     let onSwitchTeam: () -> Void
     @State private var skillCounts: [CategorySkillCount] = []
+    @StateObject private var routineScriptViewModel: RoutineScriptViewModel
+
+    init(team: Team, onSwitchTeam: @escaping () -> Void) {
+        self.team = team
+        self.onSwitchTeam = onSwitchTeam
+        _routineScriptViewModel = StateObject(wrappedValue: RoutineScriptViewModel(team: team))
+    }
 
     var body: some View {
         ScrollView {
@@ -15,6 +22,8 @@ struct TeamOverviewTab: View {
                 )
                 
                 QuickActionsSection(team: team)
+                
+                RoutineScriptView(viewModel: routineScriptViewModel)
                 
                 // Skill Counters Section
                 if team.routine != nil {

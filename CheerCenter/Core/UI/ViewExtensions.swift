@@ -56,13 +56,32 @@ struct KeyboardAwareModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.bottom, keyboardHeight)
+            .animation(.easeOut(duration: 0.25), value: keyboardHeight)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
-                if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue {
-                    keyboardHeight = keyboardFrame.cgRectValue.height
+                Task { @MainActor in
+                    if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue {
+                        let height = keyboardFrame.cgRectValue.height
+                        // Use animation duration from notification if available
+                        if let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double {
+                            withAnimation(.easeOut(duration: duration)) {
+                                keyboardHeight = height
+                            }
+                        } else {
+                            keyboardHeight = height
+                        }
+                    }
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                keyboardHeight = 0
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { notification in
+                Task { @MainActor in
+                    if let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double {
+                        withAnimation(.easeOut(duration: duration)) {
+                            keyboardHeight = 0
+                        }
+                    } else {
+                        keyboardHeight = 0
+                    }
+                }
             }
     }
 }

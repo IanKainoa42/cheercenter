@@ -226,16 +226,16 @@ class MemoryLeakTests: XCTestCase {
         backgroundContext.persistentStoreCoordinator = testContext.persistentStoreCoordinator
 
         // When: Use context and then release
-        var weakContext: NSManagedObjectContext? = backgroundContext
-
         // Create some data
         _ = testStack.createTestTeam(name: "Memory Test Team", level: 1)
-        // When: Clear reference
-        weakContext = nil
-
-        // Then: Verify context can be released
+        
+        // When: Context goes out of scope, it should be deallocated
         // Note: Actual deallocation timing depends on Swift's memory management
         // This test verifies that no strong reference cycles prevent deallocation
+        
+        // Then: Verify context can be released
+        // The context will be deallocated when it goes out of scope
+        _ = backgroundContext // Use context to ensure it's not optimized away
     }
 
     // MARK: - Performance and Stress Tests

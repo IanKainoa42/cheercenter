@@ -148,7 +148,6 @@ final class ConcurrencySafetyTests: XCTestCase {
 
     func testActorIsolationBoundaries() async {
         // Given: Services with different actor contexts
-        let mainActorService = AthleteAnalyticsService(context: testContext) // @MainActor
         let nonIsolatedService = BaseCoreDataService(context: testContext) // nonisolated methods
 
         // When: Test that actor boundaries are respected
@@ -159,6 +158,8 @@ final class ConcurrencySafetyTests: XCTestCase {
             let team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
             let athlete = SharedTestCoreDataStack.shared.createTestAthlete(name: "Test Athlete", team: team)
             try? self.testContext.save()
+            // Create service on main actor (no await needed since we're already on MainActor)
+            let mainActorService = AthleteAnalyticsService(context: self.testContext)
             let _ = await mainActorService.generatePerformanceProfile(for: athlete)
             expectation.fulfill()
         }

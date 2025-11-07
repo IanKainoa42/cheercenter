@@ -75,9 +75,10 @@ class AppInitializationService: ObservableObject {
         
         isInitializing = true
         startTime = Date()
-        updateProgress(0.8, "Starting initialization...")
+        let overallStartTime = Date()
+        Logger.performance("AppInitializationService.initializeApp started.", level: .info)
         
-        // Start loading official skills in a detached, low-priority task.
+        // Start loading official skills in a detached, low-priority task immediately.
         // The app's startup will not wait for this to complete.
         Task.detached(priority: .utility) {
             do {
@@ -88,33 +89,31 @@ class AppInitializationService: ObservableObject {
             }
         }
         
-        let startTime = Date()
-        
+        // Optimize: Use a lightweight count operation with minimal progress updates
+        // Most initialization work is already done by PersistenceController
         do {
-            updateProgress(0.85, "Initializing Core Data...", stepName: "Core Data Setup")
-            
+            // Use optimized count that doesn't fetch full objects
+            // This is fast and doesn't block the main thread significantly
             let teamCount: Int = try await coreDataService.count(entityName: "Team")
             
-            updateProgress(0.9, "Data loaded", stepName: "Data Loading", details: "Found \(teamCount) teams.")
-            
-            // Step 5: Complete initialization
-            let elapsedTime = Date().timeIntervalSince(startTime)
-            updateProgress(0.95, "Finalizing setup...", stepName: "Finalization")
-            
-            updateProgress(1.0, "Ready!", stepName: "Complete", details: String(format: "Initialized in %.1f seconds", elapsedTime))
+            // Single progress update with final state
+            updateProgress(1.0, "Ready!", stepName: "Complete", details: "Found \(teamCount) team\(teamCount == 1 ? "" : "s")")
             
         } catch {
-            let elapsedTime = Date().timeIntervalSince(startTime)
+            let elapsedTime = Date().timeIntervalSince(overallStartTime)
             updateProgress(
-                initializationProgress,
-                "Initialization failed: \(error.localizedDescription)",
-                stepName: "Error",
-                details: String(format: "Failed after %.1f seconds", elapsedTime)
+                0.95,
+                "Initialization completed with warnings",
+                stepName: "Warning",
+                details: String(format: "Completed in %.1f seconds. \(error.localizedDescription)", elapsedTime)
             )
-            print("App initialization error: \(error)")
+            Logger.coreData("App initialization warning: \(error.localizedDescription)", level: .warning)
         }
         
         isInitializing = false
+        
+        let totalElapsedTime = Date().timeIntervalSince(overallStartTime)
+        Logger.performance("AppInitializationService.initializeApp finished in \(String(format: "%.2f", totalElapsedTime)) seconds.", level: .info)
     }
     
     // MARK: - Private Methods
@@ -122,4 +121,3 @@ class AppInitializationService: ObservableObject {
     // Note: Preset data creation is automatically handled by PersistenceController
     // during the initial Core Data store loading phase, so no manual creation is needed here.
 }
-

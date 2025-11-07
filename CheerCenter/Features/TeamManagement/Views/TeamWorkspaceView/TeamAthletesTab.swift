@@ -6,11 +6,17 @@ struct TeamAthletesTab: View {
     let team: Team
     let onSwitchTeam: () -> Void
     @ObservedObject var athleteViewModel: AthleteViewModel
+    @EnvironmentObject var skillViewModel: SkillViewModel
     
     @FetchRequest private var athletes: FetchedResults<Athlete>
     @State private var showingEditSheet = false
     @State private var athleteToEdit: Athlete?
     @State private var searchText = ""
+    
+    // Multi-selection state
+    @State private var selectedAthletes: Set<NSManagedObjectID> = []
+    @State private var isMultiSelectMode = false
+    @State private var showingInspector = false
     
     init(team: Team, onSwitchTeam: @escaping () -> Void, athleteViewModel: AthleteViewModel) {
         self.team = team
@@ -39,8 +45,17 @@ struct TeamAthletesTab: View {
                 AthleteListView(
                     athletes: filteredAthletes,
                     athleteViewModel: athleteViewModel,
+                    isMultiSelectMode: isMultiSelectMode,
+                    selectedAthletes: $selectedAthletes,
                     onEdit: handleEdit,
-                    onDelete: deleteAthletes
+                    onDelete: deleteAthletes,
+                    onSelectionChanged: { selectedAthletes in
+                        if !selectedAthletes.isEmpty {
+                            showingInspector = true
+                        } else {
+                            showingInspector = false
+                        }
+                    }
                 )
             }
         }
@@ -48,11 +63,27 @@ struct TeamAthletesTab: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Athletes (\(athletes.count))")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    isMultiSelectMode.toggle()
+                    if !isMultiSelectMode {
+                        selectedAthletes.removeAll()
+                        showingInspector = false
+                    }
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
+                        Text(isMultiSelectMode ? "Done" : "Select")
+                    }
+                    .font(.caption)
+                }
+            }
+        }
         .refreshable {
             await refreshAthletes()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .athleteDataChanged, object: nil
-)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name.athleteDataChanged, object: nil)) { _ in
             // FetchRequest automatically reflects changes; no manual refresh needed
         }
         .sheet(isPresented: $showingEditSheet) {
@@ -62,6 +93,16 @@ struct TeamAthletesTab: View {
                     showingEditSheet = false
                     self.athleteToEdit = nil
                 }
+            }
+        }
+        .sheet(isPresented: $showingInspector) {
+            if !selectedAthletes.isEmpty {
+                MultipleAthletesInspectorView(
+                    selectedAthleteIDs: selectedAthletes,
+                    team: team
+                )
+                .environmentObject(athleteViewModel)
+                .environmentObject(skillViewModel)
             }
         }
     }
@@ -128,8 +169,11 @@ struct TeamAthletesTab: View {
 private struct AthleteListView: View {
     let athletes: [Athlete]
     @ObservedObject var athleteViewModel: AthleteViewModel
+    let isMultiSelectMode: Bool
+    @Binding var selectedAthletes: Set<NSManagedObjectID>
     let onEdit: (Athlete) -> Void
     let onDelete: (IndexSet) -> Void
+    let onSelectionChanged: (Set<NSManagedObjectID>) -> Void
 
     var body: some View {
         List {
@@ -138,6 +182,7 @@ private struct AthleteListView: View {
                 let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
                 let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
                 let groupedSkills = groupSkills(skillAssignments)
+                let isSelected = selectedAthletes.contains(athlete.objectID)
                 
                 EnhancedAthleteRowView(
                     athlete: athlete,
@@ -145,6 +190,16 @@ private struct AthleteListView: View {
                     groupedSkills: groupedSkills,
                     onEdit: { selectedAthlete in
                         onEdit(selectedAthlete)
+                    },
+                    isMultiSelectMode: isMultiSelectMode,
+                    isSelected: isSelected,
+                    onToggleSelection: {
+                        if selectedAthletes.contains(athlete.objectID) {
+                            selectedAthletes.remove(athlete.objectID)
+                        } else {
+                            selectedAthletes.insert(athlete.objectID)
+                        }
+                        onSelectionChanged(selectedAthletes)
                     }
                 )
                 .environmentObject(athleteViewModel) // Pass the ViewModel for the sheet

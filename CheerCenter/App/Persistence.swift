@@ -108,7 +108,7 @@ class PersistenceController {
 
     let container: NSPersistentContainer
     private var didSeedData = false
-    // Store completion handler to keep self alive during async store loading
+    // Store completion handler to keep self alive during async store loading.
     private var initializationCompletion: ((PersistenceController) -> Void)?
     
     private static let testAccessFatalMessage = """
@@ -118,7 +118,7 @@ class PersistenceController {
     init(inMemory: Bool = false, skipInitialization: Bool = false, completion: ((PersistenceController) -> Void)? = nil) {
         Logger.coreData("PersistenceController.init starting (inMemory: \(inMemory), skipInitialization: \(skipInitialization))", level: .info)
         container = NSPersistentContainer(name: "CheerCenter")
-        
+
         // Store completion handler to keep self alive during async operations
         self.initializationCompletion = completion
         
@@ -267,8 +267,6 @@ class PersistenceController {
         Logger.coreData("Calling loadPersistentStores (async)...", level: .info)
         let loadStartTime = Date()
         
-        // Capture self strongly - the PersistenceController must stay alive until store loading completes
-        // The caller (CheerCenterApp) keeps a reference to ensure this
         container.loadPersistentStores { [self] _, error in
             
             let loadDuration = Date().timeIntervalSince(loadStartTime)

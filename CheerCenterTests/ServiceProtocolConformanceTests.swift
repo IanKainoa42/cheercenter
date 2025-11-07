@@ -220,19 +220,19 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     
     // MARK: - ScoringServiceProtocol Tests
     
-    func testCalculateRoutineScore() throws {
+    func testCalculateRoutineScore() async throws {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: "Junior")
         
-        let score = try scoringService.calculateRoutineScore(for: team)
+        let score = try await scoringService.calculateRoutineScore(for: team)
         
         // Should return nil for team with no routine
         XCTAssertNil(score, "Score should be nil for team with no routine")
     }
     
-    func testGenerateScoringGuidance() throws {
+    func testGenerateScoringGuidance() async throws {
         let team = try teamService.createTeam(name: "Test Team", level: 2, division: "Senior")
         
-        let guidance = try scoringService.generateScoringGuidance(for: team)
+        let guidance = try await scoringService.generateScoringGuidance(for: team)
         
         XCTAssertFalse(guidance.isEmpty, "Should generate guidance")
         XCTAssertTrue(guidance.contains { $0.category == "General" })

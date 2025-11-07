@@ -7,6 +7,9 @@ struct EnhancedAthleteRowView: View {
     let skillStats: AthleteSkillStats
     let groupedSkills: [EnhancedAthleteSkillSection]
     var onEdit: ((Athlete) -> Void)?
+    var isMultiSelectMode: Bool = false
+    var isSelected: Bool = false
+    var onToggleSelection: (() -> Void)?
 
     @State private var isExpanded = false
     @State private var showingAddSkill = false
@@ -14,16 +17,30 @@ struct EnhancedAthleteRowView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            AthleteRowHeader(
-                athlete: athlete,
-                skillStats: skillStats,
-                isExpanded: $isExpanded,
-                onEdit: {
-                    if let onEdit { onEdit(athlete) }
-                },
-                onAddSkill: { showingAddSkill = true },
-                onViewAnalytics: { showingAnalytics = true }
-            )
+            HStack(spacing: 12) {
+                // Selection indicator
+                if isMultiSelectMode {
+                    Button(action: {
+                        onToggleSelection?()
+                    }) {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundColor(isSelected ? .blue : .gray)
+                    }
+                    .buttonStyle(.plain)
+                }
+                
+                AthleteRowHeader(
+                    athlete: athlete,
+                    skillStats: skillStats,
+                    isExpanded: $isExpanded,
+                    onEdit: {
+                        if let onEdit { onEdit(athlete) }
+                    },
+                    onAddSkill: { showingAddSkill = true },
+                    onViewAnalytics: { showingAnalytics = true }
+                )
+            }
             
             // Expanded skill details
             if isExpanded && skillStats.hasSkills {
@@ -33,8 +50,12 @@ struct EnhancedAthleteRowView: View {
             }
         }
         .contentShape(Rectangle())
+        .background(isSelected && isMultiSelectMode ? Color.blue.opacity(0.1) : Color.clear)
+        .cornerRadius(8)
         .onTapGesture {
-            if skillStats.hasSkills {
+            if isMultiSelectMode {
+                onToggleSelection?()
+            } else if skillStats.hasSkills {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     isExpanded.toggle()
                 }

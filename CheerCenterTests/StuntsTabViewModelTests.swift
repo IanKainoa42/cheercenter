@@ -2,8 +2,8 @@ import XCTest
 import CoreData
 @testable import CheerCenter
 
-/// A mock NSFetchedResultsController that can be configured to throw an error.
-class MockErrorFRC<T: NSFetchRequestResult>: NSFetchedResultsController<T> {
+/// A mock NSFetchedResultsController for StuntGroup that can be configured to throw an error.
+class MockErrorStuntGroupFRC: NSFetchedResultsController<StuntGroup> {
     var shouldThrowError = false
     var mockError = NSError(domain: "MockFRCError", code: 123, userInfo: [NSLocalizedDescriptionKey: "Simulated fetch error."])
 
@@ -73,10 +73,10 @@ final class StuntsTabViewModelTests: XCTestCase {
         coreDataStack = TestCoreDataStack()
         context = coreDataStack.context
 
-        team = Team(context: viewContext)
+        team = Team(context: context)
         team.name = "Test Team"
         
-        routine = Routine(context: viewContext)
+        routine = Routine(context: context)
         team.routine = routine
 
         // Use the mock SkillViewModel
@@ -96,7 +96,7 @@ final class StuntsTabViewModelTests: XCTestCase {
     }
 
     private func createSkill(name: String, sectionName: String, sectionOrder: Int16) {
-        let skill = Skill(context: viewContext)
+        let skill = Skill(context: context)
         skill.name = name
         skill.sectionName = sectionName
         skill.sectionOrder = sectionOrder
@@ -136,7 +136,7 @@ final class StuntsTabViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.sections.count, 2, "There should be 2 sections containing stunt/toss skills.")
     }
 
-    func test_toggleGroupAssignment_togglesAssignmentState() {
+    func test_toggleGroupAssignment_togglesAssignmentState() async {
         // ARRANGE
         mockSkillViewModel.stuntSkillNames = ["Switch Up"]
         createSkill(name: "Switch Up", sectionName: "Stunts", sectionOrder: 1)
@@ -152,33 +152,38 @@ final class StuntsTabViewModelTests: XCTestCase {
             return
         }
 
-        XCTAssertFalse(viewModel.isGroup(group, assignedTo: skill), "Group should start unassigned.")
+        // Check assignment state by examining the relationship
+        let isAssignedBefore = (skill.stuntGroups as? Set<StuntGroup>)?.contains(group) ?? false
+        XCTAssertFalse(isAssignedBefore, "Group should start unassigned.")
 
         // ACT: Toggle ON
-        viewModel.toggleGroupAssignment(for: group, skill: skill)
+        await viewModel.toggleGroupAssignment(for: group, skill: skill)
+        try! context.save()
+        
+        // Refresh skill to see updated relationship
+        context.refresh(skill, mergeChanges: true)
 
-        // ASSERT: Check that the mock's 'assign' method was called
-        XCTAssertTrue(viewModel.isGroup(group, assignedTo: skill), "Group should be assigned after toggling on.")
-        XCTAssertEqual(mockSkillViewModel.assignGroupCallCount, 1, "assignStuntGroup should have been called once.")
-        XCTAssertEqual(mockSkillViewModel.unassignGroupCallCount, 0, "unassignStuntGroup should not have been called.")
-        XCTAssertEqual(mockSkillViewModel.lastAssignedGroup?.group, group)
-        XCTAssertEqual(mockSkillViewModel.lastAssignedGroup?.skill, skill)
+        // ASSERT: Check that the group is now assigned
+        let isAssignedAfter = (skill.stuntGroups as? Set<StuntGroup>)?.contains(group) ?? false
+        XCTAssertTrue(isAssignedAfter, "Group should be assigned after toggling on.")
 
         // ACT: Toggle OFF
-        viewModel.toggleGroupAssignment(for: group, skill: skill)
+        await viewModel.toggleGroupAssignment(for: group, skill: skill)
+        try! context.save()
+        
+        // Refresh skill to see updated relationship
+        context.refresh(skill, mergeChanges: true)
 
-        // ASSERT: Check that the mock's 'unassign' method was called
-        XCTAssertFalse(viewModel.isGroup(group, assignedTo: skill), "Group should be unassigned after toggling off.")
-        XCTAssertEqual(mockSkillViewModel.assignGroupCallCount, 1, "assignStuntGroup call count should remain 1.")
-        XCTAssertEqual(mockSkillViewModel.unassignGroupCallCount, 1, "unassignStuntGroup should have been called once.")
-        XCTAssertEqual(mockSkillViewModel.lastUnassignedGroup?.group, group)
-        XCTAssertEqual(mockSkillViewModel.lastUnassignedGroup?.skill, skill)
+        // ASSERT: Check that the group is now unassigned
+        let isAssignedAfterOff = (skill.stuntGroups as? Set<StuntGroup>)?.contains(group) ?? false
+        XCTAssertFalse(isAssignedAfterOff, "Group should be unassigned after toggling off.")
     }
 
     func test_fetchData_whenFRCThrowsError_handlesGracefully() {
-        // ARRANGE: Create mock FRCs that will throw errors
-        let mockStuntGroupsFRC = MockErrorFRC<StuntGroup>(
-            fetchRequest: StuntGroup.fetchRequest(),
+        // ARRANGE: Create mock FRC that will throw errors
+        let fetchRequest = StuntGroup.fetchRequest()
+        let mockStuntGroupsFRC = MockErrorStuntGroupFRC(
+            fetchRequest: fetchRequest,
             managedObjectContext: context,
             sectionNameKeyPath: nil,
             cacheName: nil

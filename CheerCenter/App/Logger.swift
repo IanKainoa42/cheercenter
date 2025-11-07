@@ -47,6 +47,7 @@ public struct Logger {
         case analytics = "Analytics"
         case scoring = "Scoring"
         case test = "Test"
+        case performance = "Performance"
         case general = "General"
         
         var subsystem: String {
@@ -119,10 +120,6 @@ public struct Logger {
         let osLog = OSLog(subsystem: category.subsystem, category: category.rawValue)
         os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
         
-        // Also print to console in debug builds for immediate feedback
-        #if DEBUG
-        print(formattedMessage)
-        #endif
     }
 }
 
@@ -191,6 +188,17 @@ extension Logger {
         case .warning: warning(message, category: .test, file: file, function: function, line: line)
         case .error: error(message, category: .test, file: file, function: function, line: line)
         case .critical: critical(message, category: .test, file: file, function: function, line: line)
+        }
+    }
+    
+    /// Log performance measurements
+    public static func performance(_ message: String, level: Level = .debug, file: String = #file, function: String = #function, line: Int = #line) {
+        switch level {
+        case .debug: debug(message, category: .performance, file: file, function: function, line: line)
+        case .info: info(message, category: .performance, file: file, function: function, line: line)
+        case .warning: warning(message, category: .performance, file: file, function: function, line: line)
+        case .error: error(message, category: .performance, file: file, function: function, line: line)
+        case .critical: critical(message, category: .performance, file: file, function: function, line: line)
         }
     }
 }

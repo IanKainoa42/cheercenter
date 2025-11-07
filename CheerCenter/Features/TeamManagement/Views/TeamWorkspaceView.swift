@@ -67,6 +67,7 @@ struct TeamWorkspaceView: View {
     @ViewBuilder
     private var athletesTab: some View {
         TeamAthletesTab(team: team, onSwitchTeam: handleSwitchTeam, athleteViewModel: viewModel.athleteViewModel)
+            .environmentObject(viewModel.skillViewModel)
             .tabItem {
                 Label("Athletes", systemImage: "person.3")
                     .accessibilityLabel("Team Athletes")

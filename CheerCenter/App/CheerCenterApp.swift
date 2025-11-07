@@ -111,32 +111,20 @@ struct CheerCenterApp: App {
     
     private func initializeCoreData() {
         os_signpost(.begin, log: Self.signpostLog, name: "Core Data Initialization")
-        // Use Task instead of Task.detached to better manage lifecycle and keep controller alive
-        Task(priority: .high) {
-            // Create controller - it will be kept alive by:
-            // 1. This Task keeping the local variable alive
-            // 2. The loadPersistentStores completion handler using [self] (strong capture)
-            let controller = PersistenceController(inMemory: false) { initializedController in
-                // Make this controller the global shared instance so any services that
-                // rely on PersistenceController.shared reuse the same container.
-                PersistenceController.configureSharedInstance(initializedController)
-                
-                Task { @MainActor in
-                    os_signpost(.end, log: Self.signpostLog, name: "Core Data Initialization")
-                    self.persistenceController = initializedController
-                    self.appStateManager.configure(using: initializedController)
-                    self.isCoreDataReady = true
-                    self.startInitialization(using: initializedController)
-                }
+        
+        // Create the controller and store it immediately.
+        // The UI will show a loading state while the store loads in the background.
+        let controller = PersistenceController(inMemory: false) { [self] initializedController in
+            // This completion is called when the store is ready.
+            PersistenceController.configureSharedInstance(initializedController)
+            Task { @MainActor in
+                os_signpost(.end, log: Self.signpostLog, name: "Core Data Initialization")
+                self.appStateManager.configure(using: initializedController)
+                self.isCoreDataReady = true // This will trigger the UI update
+                self.startInitialization(using: initializedController)
             }
-            // Intentionally reference to silence 'unused' warning while keeping the controller alive in this Task's scope
-            _ = controller
-            // Controller stays alive because:
-            // - This Task continues running (even though it's waiting for async Core Data)
-            // - The loadPersistentStores completion handler captures self strongly
-            // Once the completion handler runs and we store it in self.persistenceController,
-            // this Task can complete and the local reference will be released
         }
+        self.persistenceController = controller
     }
     
     /// Starts the app initialization process using the dedicated service
@@ -196,4 +184,3 @@ struct CheerCenterApp: App {
     
     private static let loadingAnimationDuration: Double = 0.3
 }
-

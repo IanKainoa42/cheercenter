@@ -7,39 +7,20 @@ struct AddSequenceView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var sequenceName = ""
-    @State private var selectedSectionName: String
+    @State private var selectedSectionName: String = "Stunts"
+    @State private var sectionNames: [String] = ["Stunts"]
     @State private var errorMessage: String?
     @State private var allStuntSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
-    @State private var selectedLevelFilter: Int? = nil // nil means "All Levels"
-
-    private let sectionNames: [String]
     
     // Common quick options that aren't necessarily in official skills
     private let commonQuickOptions = [
         "Coed Elite", "Coed Max", "Coed 2-man", "Elite", "Max", "Open Coed"
     ]
-    
-    private var filteredSkills: [OfficialSkill] {
-        if let level = selectedLevelFilter {
-            return allStuntSkills.filter { $0.level == level }
-        }
-        return allStuntSkills
-    }
-    
-    private var skillsByLevel: [Int: [OfficialSkill]] {
-        Dictionary(grouping: filteredSkills) { $0.level }
-    }
 
     init(routine: Routine, onComplete: @escaping (String, String) -> Void) {
         self.routine = routine
         self.onComplete = onComplete
-        
-        // Fetch available section names for the picker
-        let skillService = SkillManagementService(context: routine.managedObjectContext!)
-        let allSectionNames = skillService.getSectionNames(for: routine)
-        self.sectionNames = allSectionNames.isEmpty ? ["Stunts"] : allSectionNames
-        self._selectedSectionName = State(initialValue: allSectionNames.first ?? "Stunts")
     }
     
     var body: some View {
@@ -77,42 +58,12 @@ struct AddSequenceView: View {
                 
                 if isLoadingSkills {
                     SwiftUI.Section {
-                        HStack {
-                            ProgressView()
-                            Text("Loading stunt skills from all levels...")
-                                .foregroundColor(.secondary)
-                        }
+                        ProgressView("Loading Level \(Int(routine.team?.level ?? 1)) Stunt Skills...")
                     }
                 } else if !allStuntSkills.isEmpty {
-                    SwiftUI.Section {
-                        Picker("Filter by Level", selection: $selectedLevelFilter) {
-                            Text("All Levels").tag(nil as Int?)
-                            ForEach(1...6, id: \.self) { level in
-                                Text("Level \(level)").tag(level as Int?)
-                            }
-                        }
-                    }
-                    
-                    if filteredSkills.isEmpty {
-                        SwiftUI.Section {
-                            Text("No skills found for selected filter")
-                                .foregroundColor(.secondary)
-                        }
-                    } else {
-                        if selectedLevelFilter == nil {
-                            // Group by level when showing all levels
-                            ForEach(Array(skillsByLevel.keys.sorted()), id: \.self) { level in
-                                SwiftUI.Section("Level \(level) Skills") {
-                                    ForEach(skillsByLevel[level] ?? [], id: \.id) { skill in
-                                        skillRow(skill)
-                                    }
-                                }
-                            }
-                        } else {
-                            // Single list when filtered to one level
-                            ForEach(filteredSkills, id: \.id) { skill in
-                                skillRow(skill)
-                            }
+                    SwiftUI.Section("Level \(Int(routine.team?.level ?? 1)) Stunt Suggestions") {
+                        ForEach(allStuntSkills, id: \.id) { skill in
+                            skillRow(skill)
                         }
                     }
                 }
@@ -124,6 +75,7 @@ struct AddSequenceView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("New Stunt Sequence")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -136,7 +88,8 @@ struct AddSequenceView: View {
                 }
             }
             .task {
-                await loadAllStuntSkills()
+                await loadSectionNames()
+                await loadStuntSkillsForTeamLevel()
             }
         }
     }
@@ -165,55 +118,52 @@ struct AddSequenceView: View {
         }
     }
     
-    private func loadAllStuntSkills() async {
+    private func loadSectionNames() async {
+        guard let context = routine.managedObjectContext else { return }
+        
+        // Perform Core Data work - view context is thread-safe for reads on main thread
+        let sectionNames = await MainActor.run {
+            let skillService = SkillManagementService(context: context)
+            return skillService.getSectionNames(for: routine)
+        }
+        
+        await MainActor.run {
+            self.sectionNames = sectionNames.isEmpty ? ["Stunts"] : sectionNames
+            if self.selectedSectionName == "Stunts" && !sectionNames.isEmpty {
+                self.selectedSectionName = sectionNames.first ?? "Stunts"
+            }
+        }
+    }
+    
+    private func loadStuntSkillsForTeamLevel() async {
         await MainActor.run {
             isLoadingSkills = true
+            errorMessage = nil
         }
-        
-        // Load skills from all levels (1-6) in parallel
-        let levels = Array(1...6)
-        var allSkills: [OfficialSkill] = []
-        var errors: [Error] = []
-        
-        await withTaskGroup(of: Result<[OfficialSkill], Error>.self) { group in
-            for level in levels {
-                group.addTask {
-                    await withCheckedContinuation { continuation in
-                        OfficialSkillsData.shared.getSkillsForLevel(level) { result in
-                            continuation.resume(returning: result)
-                        }
+
+        guard let team = routine.team else {
+            await MainActor.run {
+                errorMessage = "Team not found for this routine."
+                isLoadingSkills = false
+            }
+            return
+        }
+
+        let teamLevel = Int(team.level)
+
+        await withCheckedContinuation { continuation in
+            OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
+                Task { @MainActor in
+                    switch result {
+                    case .success(let skills):
+                        self.allStuntSkills = skills.filter { $0.category.hasPrefix("Stunts") || $0.category == "Stunts" }.sorted { $0.name < $1.name }
+                    case .failure(let error):
+                        self.errorMessage = "Failed to load skills: \(error.localizedDescription)"
                     }
+                    self.isLoadingSkills = false
+                    continuation.resume()
                 }
             }
-            
-            for await result in group {
-                switch result {
-                case .success(let skills):
-                    allSkills.append(contentsOf: skills)
-                case .failure(let error):
-                    errors.append(error)
-                }
-            }
-        }
-        
-        await MainActor.run {
-            // Filter to stunt skills only and sort
-            self.allStuntSkills = allSkills.filter { skill in
-                skill.category.hasPrefix("Stunts") || skill.category == "Stunts"
-            }
-            .sorted { skill1, skill2 in
-                // Sort by level first, then by name
-                if skill1.level != skill2.level {
-                    return skill1.level < skill2.level
-                }
-                return skill1.name < skill2.name
-            }
-            
-            if !errors.isEmpty {
-                print("Some errors loading skills: \(errors)")
-            }
-            
-            self.isLoadingSkills = false
         }
     }
 

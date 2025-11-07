@@ -1,0 +1,79 @@
+import Foundation
+
+/// A lightweight representation of the section planner rows that can be persisted in UserDefaults.
+struct RoutineScriptSection: Identifiable, Codable, Equatable {
+    var id: UUID
+    var title: String
+    var notes: String
+    var counts: [String: Int]
+
+    init(id: UUID = UUID(), title: String, notes: String = "", counts: [String: Int] = [:]) {
+        self.id = id
+        self.title = title
+        self.notes = notes
+        self.counts = counts
+    }
+
+    /// Aggregate the counts in the section.
+    var totalCount: Int {
+        counts.values.reduce(0, +)
+    }
+}
+
+// MARK: - Normalization Helpers
+
+extension Array where Element == RoutineScriptSection {
+    /// Ensures every section contains entries for all provided category names.
+    func ensuringCategories(_ categoryNames: [String]) -> [RoutineScriptSection] {
+        map { section in
+            var updated = section
+            for name in categoryNames where updated.counts[name] == nil {
+                updated.counts[name] = 0
+            }
+            return updated
+        }
+    }
+}
+
+// MARK: - Persistence Store
+
+/// Persists scripted sections per team so coaches can sketch plans without touching Core Data.
+final class RoutineScriptStore {
+    static let shared = RoutineScriptStore()
+
+    private let defaults: UserDefaults
+    private let encoder = JSONEncoder()
+    private let decoder = JSONDecoder()
+    private let keyPrefix = "routineScript."
+
+    init(userDefaults: UserDefaults = .standard) {
+        self.defaults = userDefaults
+    }
+
+    func loadSections(for teamIdentifier: String) -> [RoutineScriptSection] {
+        let key = keyPrefix + teamIdentifier
+        guard let data = defaults.data(forKey: key) else {
+            return []
+        }
+
+        do {
+            return try decoder.decode([RoutineScriptSection].self, from: data)
+        } catch {
+            print("RoutineScriptStore: Failed decoding for \(teamIdentifier) - \(error)")
+            return []
+        }
+    }
+
+    func save(_ sections: [RoutineScriptSection], for teamIdentifier: String) {
+        let key = keyPrefix + teamIdentifier
+        do {
+            let data = try encoder.encode(sections)
+            defaults.set(data, forKey: key)
+            // Synchronize to ensure data is written immediately
+            defaults.synchronize()
+        } catch {
+            print("RoutineScriptStore: Failed encoding for \(teamIdentifier) - \(error)")
+            // In production, consider logging to a crash reporting service
+        }
+    }
+}
