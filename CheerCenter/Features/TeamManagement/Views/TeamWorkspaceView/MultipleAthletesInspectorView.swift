@@ -42,8 +42,8 @@ struct MultipleAthletesInspectorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Done") {
-                        dismiss()
+                    Button(action: { dismiss() }) {
+                        Text("Done")
                     }
                 }
             }
@@ -51,7 +51,7 @@ struct MultipleAthletesInspectorView: View {
                 loadAggregatedSkills()
             }
             .alert("Remove Skills", isPresented: $showingDeleteConfirmation) {
-                Button("Cancel", role: .cancel)
+                Button("Cancel", role: .cancel, action: {})
                 Button("Remove", role: .destructive) {
                     removeSelectedSkills()
                 }

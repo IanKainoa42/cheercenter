@@ -9,7 +9,38 @@ struct UnifiedSkillRowView: View {
     let onTap: () -> Void
     let onToggleSelection: () -> Void
     
+    // Action callbacks for skill interactions
+    let onEdit: ((Skill) -> Void)?
+    let onDelete: ((Skill) -> Void)?
+    let onReplace: ((Skill) -> Void)?
+    let onAssign: ((Skill) -> Void)?
+    let onDuplicate: ((Skill) -> Void)?
+    
     @EnvironmentObject var skillViewModel: SkillViewModel
+    
+    init(
+        skill: Skill,
+        isSelected: Bool,
+        isMultiSelectMode: Bool,
+        onTap: @escaping () -> Void,
+        onToggleSelection: @escaping () -> Void,
+        onEdit: ((Skill) -> Void)? = nil,
+        onDelete: ((Skill) -> Void)? = nil,
+        onReplace: ((Skill) -> Void)? = nil,
+        onAssign: ((Skill) -> Void)? = nil,
+        onDuplicate: ((Skill) -> Void)? = nil
+    ) {
+        self.skill = skill
+        self.isSelected = isSelected
+        self.isMultiSelectMode = isMultiSelectMode
+        self.onTap = onTap
+        self.onToggleSelection = onToggleSelection
+        self.onEdit = onEdit
+        self.onDelete = onDelete
+        self.onReplace = onReplace
+        self.onAssign = onAssign
+        self.onDuplicate = onDuplicate
+    }
     
     private var isAssigned: Bool {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
@@ -86,6 +117,9 @@ struct UnifiedSkillRowView: View {
                 onTap()
             }
         }
+        .contextMenu {
+            skillContextMenu
+        }
     }
     
     private var assignmentText: String {
@@ -120,6 +154,71 @@ struct UnifiedSkillRowView: View {
                 return "1 athlete"
             } else {
                 return "\(skillInstanceCount) athletes"
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var skillContextMenu: some View {
+        // Edit skill option
+        if let onEdit = onEdit {
+            Button(action: {
+                onEdit(skill)
+            }) {
+                Label("Edit Skill", systemImage: "pencil")
+            }
+        }
+        
+        // Assign skill option
+        if let onAssign = onAssign {
+            Button(action: {
+                onAssign(skill)
+            }) {
+                Label(
+                    skillViewModel.isStuntOrTossSkill(skill) ? "Assign Stunt Groups" : "Assign Athletes",
+                    systemImage: skillViewModel.isStuntOrTossSkill(skill) ? "person.3.fill" : "person.fill"
+                )
+            }
+        }
+        
+        // Replace/Change skill option
+        if let onReplace = onReplace {
+            Button(action: {
+                onReplace(skill)
+            }) {
+                Label("Replace Skill", systemImage: "arrow.triangle.2.circlepath")
+            }
+            
+            Button(action: {
+                onReplace(skill)
+            }) {
+                Label("Change Skill", systemImage: "arrow.triangle.swap")
+            }
+        }
+        
+        // Duplicate/Add skill option
+        if let onDuplicate = onDuplicate {
+            Button(action: {
+                onDuplicate(skill)
+            }) {
+                Label("Duplicate Skill", systemImage: "doc.on.doc")
+            }
+            
+            Button(action: {
+                onDuplicate(skill)
+            }) {
+                Label("Add Similar Skill", systemImage: "plus.square.on.square")
+            }
+        }
+        
+        Divider()
+        
+        // Delete skill option
+        if let onDelete = onDelete {
+            Button(role: .destructive, action: {
+                onDelete(skill)
+            }) {
+                Label("Delete Skill", systemImage: "trash")
             }
         }
     }

@@ -45,6 +45,7 @@ final class RoutineScriptStore {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     private let keyPrefix = "routineScript."
+    private let difficultyKeyPrefix = "routineScriptDifficulty."
 
     init(userDefaults: UserDefaults = .standard) {
         self.defaults = userDefaults
@@ -74,6 +75,33 @@ final class RoutineScriptStore {
         } catch {
             print("RoutineScriptStore: Failed encoding for \(teamIdentifier) - \(error)")
             // In production, consider logging to a crash reporting service
+        }
+    }
+
+    // MARK: - Difficulty Checklist Persistence
+
+    func loadDifficultyCategories(for teamIdentifier: String) -> [RoutineDifficultyCategoryPlan] {
+        let key = difficultyKeyPrefix + teamIdentifier
+        guard let data = defaults.data(forKey: key) else {
+            return []
+        }
+
+        do {
+            return try decoder.decode([RoutineDifficultyCategoryPlan].self, from: data)
+        } catch {
+            print("RoutineScriptStore: Failed decoding difficulty plan for \(teamIdentifier) - \(error)")
+            return []
+        }
+    }
+
+    func saveDifficultyCategories(_ categories: [RoutineDifficultyCategoryPlan], for teamIdentifier: String) {
+        let key = difficultyKeyPrefix + teamIdentifier
+        do {
+            let data = try encoder.encode(categories)
+            defaults.set(data, forKey: key)
+            defaults.synchronize()
+        } catch {
+            print("RoutineScriptStore: Failed encoding difficulty plan for \(teamIdentifier) - \(error)")
         }
     }
 }

@@ -3,6 +3,7 @@ import CoreData
 @testable import CheerCenter
 
 /// Integration tests for complete team workflow scenarios
+@MainActor
 final class TeamWorkflowIntegrationTests: XCTestCase {
     var context: NSManagedObjectContext!
     var mockFactory: MockDataFactory!

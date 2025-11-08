@@ -12,6 +12,7 @@ struct SkillsListPanel: View {
     let onBulkAction: (BulkAction) -> Void
     
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.managedObjectContext)
     private var viewContext
     
@@ -20,6 +21,16 @@ struct SkillsListPanel: View {
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
     @State private var showingCreateSequence = false
+    
+    // Skill action sheet states
+    @State private var skillToEdit: Skill?
+    @State private var showingEditSkill = false
+    @State private var skillToAssign: Skill?
+    @State private var showingAssignSkill = false
+    @State private var skillToReplace: Skill?
+    @State private var showingReplaceSkill = false
+    @State private var skillToDelete: Skill?
+    @State private var showingDeleteConfirmation = false
     
     // Memoized section order to prevent redundant calculations
     private let sectionOrder: [Int16]
@@ -175,6 +186,46 @@ struct SkillsListPanel: View {
                 }
             )
             .environmentObject(skillViewModel)
+        }
+        .sheet(isPresented: $showingEditSkill) {
+            if let skill = skillToEdit {
+                EditSkillView(skill: skill) {
+                    skillToEdit = nil
+                    showingEditSkill = false
+                }
+                .environmentObject(skillViewModel)
+            }
+        }
+        .sheet(isPresented: $showingAssignSkill) {
+            if let skill = skillToAssign {
+                SkillAssignmentView(
+                    skill: skill,
+                    forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+                )
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
+            }
+        }
+        .sheet(isPresented: $showingReplaceSkill) {
+            if let skill = skillToReplace {
+                SkillReplacementView(skill: skill)
+                    .environmentObject(skillViewModel)
+            }
+        }
+        .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
+            Button("Cancel", role: .cancel) {
+                skillToDelete = nil
+            }
+            Button("Delete", role: .destructive) {
+                if let skill = skillToDelete {
+                    deleteSkill(skill)
+                }
+                skillToDelete = nil
+            }
+        } message: {
+            if let skill = skillToDelete {
+                Text("Are you sure you want to delete '\(skill.name ?? "this skill")'? This action cannot be undone.")
+            }
         }
     }
     
@@ -339,6 +390,25 @@ struct SkillsListPanel: View {
                         },
                         onToggleSelection: {
                             toggleSkillSelection(skill)
+                        },
+                        onEdit: { skill in
+                            skillToEdit = skill
+                            showingEditSkill = true
+                        },
+                        onDelete: { skill in
+                            skillToDelete = skill
+                            showingDeleteConfirmation = true
+                        },
+                        onReplace: { skill in
+                            skillToReplace = skill
+                            showingReplaceSkill = true
+                        },
+                        onAssign: { skill in
+                            skillToAssign = skill
+                            showingAssignSkill = true
+                        },
+                        onDuplicate: { skill in
+                            duplicateSkill(skill)
                         }
                     )
                     .environmentObject(skillViewModel)
@@ -378,5 +448,61 @@ struct SkillsListPanel: View {
         
         // Update the order in Core Data if needed
         // This is a simplified implementation
+    }
+    
+    private func deleteSkill(_ skill: Skill) {
+        skillViewModel.deleteSkill(skill, context: viewContext)
+        
+        // Save context and notify of changes
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            print("Error deleting skill: \(error)")
+        }
+    }
+    
+    private func duplicateSkill(_ skill: Skill) {
+        let skillService = SkillManagementService(context: viewContext)
+        
+        // Create a duplicate with a modified name
+        let duplicateName = "\(skill.name ?? "Skill") (Copy)"
+        
+        if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+            guard let routine = skill.routine else {
+                print("Error: Cannot duplicate skill - routine is nil")
+                return
+            }
+            _ = skillService.addSkill(
+                to: routine,
+                name: duplicateName,
+                difficulty: skill.difficulty ?? "Level Appropriate",
+                sectionName: skill.sectionName ?? "Section 1",
+                sectionNumber: skill.sectionOrder,
+                isSequence: true,
+                sequenceSkills: sequenceSkills,
+                categoryName: (skill.category?.value(forKey: "name") as? String)
+            )
+        } else {
+            guard let routine = skill.routine else {
+                print("Error: Cannot duplicate skill - routine is nil")
+                return
+            }
+            _ = skillService.addSkill(
+                to: routine,
+                name: duplicateName,
+                difficulty: skill.difficulty ?? "Level Appropriate",
+                sectionName: skill.sectionName ?? "Section 1",
+                sectionNumber: skill.sectionOrder,
+                categoryName: (skill.category?.value(forKey: "name") as? String)
+            )
+        }
+        
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            print("Error duplicating skill: \(error)")
+        }
     }
 }

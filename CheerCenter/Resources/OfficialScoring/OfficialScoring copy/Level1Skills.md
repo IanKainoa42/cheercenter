@@ -114,6 +114,76 @@
 - FWO - CW - BWO SWITCH LEG
 - HANDSTAND - FORWARD ROLL - CARTWHEEL BWO/BWO SERIES
 
+## PYRAMID
+
+### STRUCTURES & CONNECTIONS
+
+#### LEVEL SKILLS
+- Connected two-high pyramid (per USASF L1 allowances) with double-base bracers holding hand-to-hand
+- Sandwich line where center prep is supported by shoulder-sit bracers that maintain two points of contact
+- Prep-level thigh-stand sequence that marches from squish to prep while staying linked through forearm grips
+
+#### ADVANCED SKILLS
+- Rippled thigh-stand to prep hitch using two shoulder-sit bracers for constant contact
+- Prep-level body position change (lib to arabesque) that stays two-high while both bracers maintain grips
+- Over/under prep connection where outside preps face opposite directions yet remain connected through bracers
+
+#### ELITE SKILLS
+- Connected prep-level front stretch sequence that rotates facing while two bracers remain attached
+- Prep-level pyramid that momentarily opens to straddle-sit table before reconnecting into lib variations
+- Sequential two-high structure that leans/presses (per United creativity notes) while bracers control pace
+
+### RELEASES & BRACED TRANSITIONS
+
+#### LEVEL SKILLS
+- Braced load-in from ground to prep stunt with two shoulder-sit bracers providing constant support
+- Assisted hop from thigh stand to prep two-leg where bracers never release grips
+- Braced switch-up from squish to prep-level lib using double-base connection per USASF L1 release rules
+
+#### ADVANCED SKILLS
+- Braced quarter-turn release (≤ ¼ twist) from prep two-leg to matching prep body position
+- Braced release passing through straddle sit before returning to prep-level two-leg stunt
+- Braced step-over where the top steps through connected arms to regrip in the next prep
+
+#### ELITE SKILLS
+- Double-braced switch-up that changes body position mid-air but lands in prep-level stunt
+- Braced hop-over that travels from center prep to outside prep while holding both bracers
+- Braced assisted stretch where the top rotates facing while bracers redirect grips mid-air
+
+### INVERSIONS & TWISTING
+
+#### LEVEL SKILLS
+- Ground-level bracers performing forward roll to immediate brace while the top stands into prep
+- Supported handstand bracer that provides an extra connection for prep-level flyers per USASF L1
+- Braced walk-in where a bracer dips to loading position then rises back to waist-level connection
+
+#### ADVANCED SKILLS
+- Bracer-controlled inversion (handstand to bridge) that maintains contact while the top moves into body position
+- Braced quarter-turn transition where an inside bracer rotates at waist level to redirect the flyer to prep hitch
+- Assisted wrap-around entry where the bracer swings through straddle sit before reconnecting at prep
+
+#### ELITE SKILLS
+- Cascading bracer inversion where a ground-level athlete inverts then re-establishes grips for the next prep
+- Braced low-to-high inversion creating a waterfall visual while the top remains upright per L1 restrictions
+- Braced torque entry where two bracers counter-rotate to feed the top into a single-leg prep
+
+### DISMOUNTS & EXITS
+
+#### LEVEL SKILLS
+- Straight cradle from braced prep pyramid with minimum two catchers and active bracer assist
+- Braced pop-off to cradle returning to ground through front-spot support
+- Assisted step-down through thigh stand maintaining hand-to-hand grip per United guidelines
+
+#### ADVANCED SKILLS
+- Braced quarter-turn (≤ ¼) dismount from prep-level lib to cradle
+- Braced reload combo where the top cradles, sets in front, and immediately reloads through the bracer
+- Braced pop-through exit that travels from prep to shoulder-sit before dismounting
+
+#### ELITE SKILLS
+- Braced ripple cradle sequence that exits center then outsides for creativity credit
+- Braced swing-through cradle immediately transitioning into the next pyramid section
+- Braced body-position dismount where the top holds arabesque while popping to cradle with bracer timing
+
 ---
 
 **Note:** Each skill separated by a bullet will be considered a "different skill" and will not receive credit more than once, even if multiple skills or variations are listed in that bullet.

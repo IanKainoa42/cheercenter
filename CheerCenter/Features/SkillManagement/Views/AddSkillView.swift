@@ -120,8 +120,7 @@ struct AddSkillView: View {
                     // Jump skills aren't in official skills data, so return empty
                     return false
                 case "Pyramid":
-                    // Pyramid skills aren't in official skills data, so return empty
-                    return false
+                    return skill.category == "Pyramid"
                 default:
                     return skill.category == categoryName
                 }

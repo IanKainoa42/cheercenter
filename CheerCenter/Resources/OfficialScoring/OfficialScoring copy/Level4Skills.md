@@ -178,6 +178,76 @@
 - FRONT HANDSPRING - PF STEP OUT - RO - TO - LAYOUT
 - FRONT HANDSPRING - PF STEP OUT - RO - TO - WHIP / TUCK - TO - LAYOUT
 
+## PYRAMID
+
+### STRUCTURES & CONNECTIONS
+
+#### LEVEL SKILLS
+- Extended pyramid with single-leg tops connected by prep or shoulder-sit bracers per USASF L4
+- Prep-level hitch to extended stretch where bracers maintain opposing grips for stability
+- Extended pyramid that rotates body positions (arabesque to scale) while bracers trade levels
+
+#### ADVANCED SKILLS
+- Connected braced lib that swings through to heel stretch before returning to hitch
+- Extended over/under pyramid where the center top dives to stretch as outsides rise to body positions
+- Traveling high-to-high sequence that drags the center stunt across the line using alternating bracers
+
+#### ELITE SKILLS
+- Extended pyramid incorporating lean-and-press visuals highlighted in the United rubric
+- Multi-layer pyramid where bracers climb from prep to extended while keeping continuous grips
+- Extended single-leg pyramid that pulses through body positions with synchronized bracer opposition
+
+### RELEASES & BRACED TRANSITIONS
+
+#### LEVEL SKILLS
+- Braced switch-up from load to extended lib with double bracer contact
+- Braced hop from prep stretch to extended scale landing while bracers slide up the arms
+- Braced tic toc between opposite-facing libs with ≤ ½ twist
+
+#### ADVANCED SKILLS
+- Braced full-up (≤ 1 twist) to extended single-leg structure using dual bracers
+- Braced release passing through arabesque-to-arabesque over the center of the pyramid
+- Braced switch-up where the top travels from outside to center pod while airborne
+
+#### ELITE SKILLS
+- Braced 1 twisting release from ground to extended stretch compliant with L4 release caps
+- Braced release that inverts during flight (supported by two bracers) before hitting extended position
+- Braced release combo that rotates body position mid-air then immediately tic tocs to the next stunt
+
+### INVERSIONS & TWISTING
+
+#### LEVEL SKILLS
+- Braced handstand entry pressing to extended two-leg
+- Braced inversion from ground to extended lib with secondary base support
+- Braced walk-in inversion feeding directly into a pyramid body position change
+
+#### ADVANCED SKILLS
+- Braced inside-half inversion that rises to extended lib while maintaining two points of contact
+- Braced traveling inversion where the flyer swings under the center pod before pressing up
+- Braced inversion passing through low-to-high handstand with ½ twist to stretch
+
+#### ELITE SKILLS
+- Braced assisted flip (non-release) from handstand to extended single-leg using two bracers for control
+- Braced inversion that rotates ≤ 1 twist before landing extended hitch per USASF L4 allowances
+- Braced rewind-style entry (anchored by bracers) landing in extended two-leg formation
+
+### DISMOUNTS & EXITS
+
+#### LEVEL SKILLS
+- Straight cradle from extended lib with bracer contact until release
+- Braced pop-through to prone/flat back before rolling out
+- Braced body-position exit that steps down through prep into choreography
+
+#### ADVANCED SKILLS
+- Braced 1 twisting dismount from extended two-leg to cradle with two spotters
+- Braced dismount to prone then immediate reload via bracer walk-in
+- Braced kick-full cradle sequence highlighting United pace/continuity notes
+
+#### ELITE SKILLS
+- Braced 1¼ twist dismount from extended single-leg with double coverage (meets USASF cap)
+- Braced cradle that immediately inverts through a reload for seamless transitions
+- Braced ripple exit alternating full and ½ twisting cradles for visual variety
+
 ---
 
 **Note:** Each skill separated by a bullet will be considered a "different skill" and will not receive credit more than once, even if multiple skills or variations are listed in that bullet.

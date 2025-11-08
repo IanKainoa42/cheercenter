@@ -88,8 +88,7 @@ struct BulkAddSkillsView: View {
                     // Jump skills aren't in official skills data, so return empty
                     return false
                 case "Pyramid":
-                    // Pyramid skills aren't in official skills data, so return empty
-                    return false
+                    return skill.category == "Pyramid"
                 default:
                     return skill.category == categoryName
                 }
@@ -147,7 +146,7 @@ struct BulkAddSkillsView: View {
             loadSkills()
         }
         .alert("Confirm Skill Addition", isPresented: $showingSaveConfirmation) {
-            Button("Cancel", role: .cancel)
+            Button("Cancel", role: .cancel) { }
             Button("Add \(selectedOfficialSkills.count) Skills", role: .destructive) {
                 addSelectedSkills()
             }
@@ -171,8 +170,9 @@ struct BulkAddSkillsView: View {
             selectedCategory: $selectedCategory,
             availableCategories: availableCategories,
             searchText: $searchText,
-            teamLevel: teamLevel
-        )            { /* Optional: provide haptic or logging */ }
+            teamLevel: teamLevel,
+            onSearchTap: { /* Optional: provide haptic or logging */ }
+        )
     }
 
     @ViewBuilder
@@ -252,8 +252,9 @@ struct BulkAddSkillsView: View {
                     List(skillsForSelectedTab, id: \.id) { skill in
                         SelectableSkillRow(
                             skill: skill,
-                            isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill))
-                        )                            { toggleSelection(for: skill) }
+                            isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
+                            onToggle: { toggleSelection(for: skill) }
+                        )
                         .listRowBackground(
                             selectedSkillKeys.contains(Self.skillKey(for: skill))
                             ? Color.blue.opacity(0.08)

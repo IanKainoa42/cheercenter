@@ -71,7 +71,7 @@ final class RoutineScriptPersistenceTests: XCTestCase {
     private func clearTestUserDefaults(_ defaults: UserDefaults) {
         let dictionary = defaults.dictionaryRepresentation()
         for key in dictionary.keys {
-            if key.hasPrefix("routineScript.") {
+            if key.hasPrefix("routineScript.") || key.hasPrefix("routineScriptDifficulty.") {
                 defaults.removeObject(forKey: key)
             }
         }
@@ -127,6 +127,7 @@ final class RoutineScriptPersistenceTests: XCTestCase {
             section1.counts["Stunts"] = 10
             viewModel1.sections[0] = section1
         }
+        let expectedCountTeam1 = viewModel1.sections.count
         
         viewModel2.addSection()
         if !viewModel2.sections.isEmpty {
@@ -135,17 +136,18 @@ final class RoutineScriptPersistenceTests: XCTestCase {
             section2.counts["Stunts"] = 20
             viewModel2.sections[0] = section2
         }
+        let expectedCountTeam2 = viewModel2.sections.count
         
         // Create new view models (simulating app restart)
         let newViewModel1 = RoutineScriptViewModel(team: team1, store: testStore)
         let newViewModel2 = RoutineScriptViewModel(team: team2, store: testStore)
         
         // Then: Each team's data should be isolated
-        XCTAssertEqual(newViewModel1.sections.count, 1, "Team 1 should have 1 section")
+        XCTAssertEqual(newViewModel1.sections.count, expectedCountTeam1, "Team 1 section count should persist")
         XCTAssertEqual(newViewModel1.sections[0].title, "Team 1 Section", "Team 1 section title should persist")
         XCTAssertEqual(newViewModel1.sections[0].counts["Stunts"], 10, "Team 1 stunt count should persist")
         
-        XCTAssertEqual(newViewModel2.sections.count, 1, "Team 2 should have 1 section")
+        XCTAssertEqual(newViewModel2.sections.count, expectedCountTeam2, "Team 2 section count should persist")
         XCTAssertEqual(newViewModel2.sections[0].title, "Team 2 Section", "Team 2 section title should persist")
         XCTAssertEqual(newViewModel2.sections[0].counts["Stunts"], 20, "Team 2 stunt count should persist")
     }
@@ -210,15 +212,124 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         // When: Insert section between existing sections
         viewModel.addSection(after: viewModel.sections[0].id)
         viewModel.sections[1].title = "Second"
+        let expectedCount = viewModel.sections.count
         
         // Create new view model (simulating app restart)
         let newViewModel = RoutineScriptViewModel(team: team1, store: testStore)
         
         // Then: Insertion should persist
-        XCTAssertEqual(newViewModel.sections.count, 3, "Should have 3 sections")
+        XCTAssertEqual(newViewModel.sections.count, expectedCount, "Section count should persist")
         XCTAssertEqual(newViewModel.sections[0].title, "First", "First section should remain first")
         XCTAssertEqual(newViewModel.sections[1].title, "Second", "Inserted section should be second")
         XCTAssertEqual(newViewModel.sections[2].title, "Third", "Third section should be third")
+    }
+
+    // MARK: - Difficulty Checklist Tests
+
+    func test_GivenNewViewModel_WhenDifficultyPlanLoads_ThenTemplateOrderIsPreserved() {
+        // Given
+        let viewModel = RoutineScriptViewModel(team: team1, store: testStore)
+
+        // When
+        let loadedTypes = viewModel.difficultyCategories.map(\.type)
+        let expectedTypes = RoutineDifficultyCategoryType.allCases
+
+        // Then
+        XCTAssertEqual(loadedTypes, expectedTypes, "Difficulty categories should follow the template order")
+        XCTAssertFalse(viewModel.difficultyCategories.isEmpty, "Difficulty categories should not be empty")
+
+        // Sanity check skill slots align with template
+        let template = UnitedDifficultyTemplate.defaultCategories()
+        XCTAssertEqual(viewModel.difficultyCategories.first?.skillSlots.count, template.first?.skillSlots.count)
+    }
+
+    func test_GivenChecklistIsEdited_WhenReloaded_ThenDifficultyPlanPersists() {
+        // Given
+        var viewModel = RoutineScriptViewModel(team: team1, store: testStore)
+        XCTAssertFalse(viewModel.difficultyCategories.isEmpty, "Difficulty categories should exist for editing")
+
+        // When: update slot + participation driver
+        if var firstCategory = viewModel.difficultyCategories.first {
+            if !firstCategory.skillSlots.isEmpty {
+                firstCategory.skillSlots[0].skillName = "Inverted to Immediate Stretch"
+            }
+            if var driver = firstCategory.participationDriver {
+                driver.selectedRequirement = .most
+                driver.skillName = "Elite Ball-Up Tick-Tock"
+                firstCategory.participationDriver = driver
+            }
+            viewModel.difficultyCategories[0] = firstCategory
+        }
+
+        // Simulate reload
+        viewModel = RoutineScriptViewModel(team: team1, store: testStore)
+
+        // Then
+        guard let persistedCategory = viewModel.difficultyCategories.first else {
+            return XCTFail("Expected persisted category")
+        }
+
+        XCTAssertEqual(
+            persistedCategory.skillSlots.first?.skillName,
+            "Inverted to Immediate Stretch",
+            "Skill slot text should persist"
+        )
+        XCTAssertEqual(
+            persistedCategory.participationDriver?.selectedRequirement,
+            .most,
+            "Participation selection should persist"
+        )
+        XCTAssertEqual(
+            persistedCategory.participationDriver?.skillName,
+            "Elite Ball-Up Tick-Tock",
+            "Driver skill text should persist"
+        )
+    }
+
+    func test_GivenDifficultyTemplate_WhenInspectingStunts_ThenUnitedRequirementsAreRepresented() {
+        // Given
+        let template = UnitedDifficultyTemplate.defaultCategories()
+
+        // When
+        guard let stunts = template.first(where: { $0.type == .stunts }) else {
+            return XCTFail("Expected stunts category in template")
+        }
+
+        // Then
+        XCTAssertEqual(stunts.skillSlots.count, 4, "Stunts should track four elite/advanced slots")
+        XCTAssertEqual(stunts.skillSlots.filter { $0.requiredTier == .elite }.count, 3, "Three elite slots are expected")
+        XCTAssertEqual(stunts.skillSlots.filter { $0.requiredTier == .advanced }.count, 1, "One advanced slot is expected")
+        XCTAssertTrue(stunts.skillSlots.allSatisfy { $0.requiredParticipation == .most }, "Stunts slots require MOST participation")
+
+        XCTAssertNotNil(stunts.participationDriver, "Stunts require a max-participation driver")
+        XCTAssertEqual(stunts.participationDriver?.selectedRequirement, .max, "Driver defaults to MAX participation")
+        XCTAssertEqual(stunts.participationDriver?.label, "Max Participation Skill")
+    }
+
+    func test_GivenDifficultyTemplate_WhenInspectingTumblingBuckets_ThenChecklistMatchesScoreSheet() {
+        // Given
+        let template = UnitedDifficultyTemplate.defaultCategories()
+
+        guard let standing = template.first(where: { $0.type == .standingTumbling }) else {
+            return XCTFail("Expected standing tumbling category")
+        }
+        guard let running = template.first(where: { $0.type == .runningTumbling }) else {
+            return XCTFail("Expected running tumbling category")
+        }
+
+        // Standing tumbling expectations
+        XCTAssertEqual(standing.skillSlots.count, 2, "Standing tumbling should capture two DoD buckets")
+        XCTAssertEqual(standing.skillSlots.first?.requiredParticipation, .most, "Bucket A targets MOST participation")
+        XCTAssertEqual(standing.skillSlots.last?.requiredParticipation, .majority, "Bucket B targets MAJORITY participation")
+        XCTAssertEqual(standing.participationDriver?.label, "Standing MPD Skill")
+        XCTAssertEqual(standing.participationDriver?.selectedRequirement, .max, "MPD should target MAX participation by default")
+
+        // Running tumbling expectations
+        XCTAssertEqual(running.skillSlots.count, 2, "Running tumbling should capture two elite passes")
+        XCTAssertEqual(running.skillSlots.first?.requiredParticipation, .most)
+        XCTAssertEqual(running.skillSlots.last?.requiredParticipation, .majority)
+        XCTAssertEqual(running.participationDriver?.label, "Running MPD Skill")
+        XCTAssertEqual(running.participationDriver?.selectedRequirement, .max)
     }
     
     // MARK: - Category Normalization Tests
@@ -487,12 +598,13 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         
         let viewModel = RoutineScriptViewModel(team: team, store: testStore)
         viewModel.addSection()
+        let expectedCount = viewModel.sections.count
         
         // When: Load data using same team
         let newViewModel = RoutineScriptViewModel(team: team, store: testStore)
         
         // Then: Data should be accessible
-        XCTAssertEqual(newViewModel.sections.count, 1, "Data should be accessible using UUID identifier")
+        XCTAssertEqual(newViewModel.sections.count, expectedCount, "Data should be accessible using UUID identifier")
     }
     
     func test_GivenTeamWithoutID_WhenDataIsSaved_ThenIdentifierUsesObjectID() {
@@ -506,12 +618,12 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         
         let viewModel = RoutineScriptViewModel(team: team, store: testStore)
         viewModel.addSection()
+        let expectedCount = viewModel.sections.count
         
         // When: Load data using same team
         let newViewModel = RoutineScriptViewModel(team: team, store: testStore)
         
         // Then: Data should be accessible using objectID
-        XCTAssertEqual(newViewModel.sections.count, 1, "Data should be accessible using objectID identifier")
+        XCTAssertEqual(newViewModel.sections.count, expectedCount, "Data should be accessible using objectID identifier")
     }
 }
-

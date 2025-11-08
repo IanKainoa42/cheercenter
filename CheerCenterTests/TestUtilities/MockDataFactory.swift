@@ -101,4 +101,46 @@ final class MockDataFactory {
         saveContext()
         return team
     }
+
+    /// Generates practice sessions and performances to simulate real analytics data.
+    @discardableResult
+    func createPerformanceData(
+        for team: Team,
+        sessionCount: Int,
+        performancesPerSession: Int
+    ) -> [PracticeSession] {
+        guard sessionCount > 0, performancesPerSession > 0 else { return [] }
+
+        let athletes = (team.athletes?.allObjects as? [Athlete]) ?? []
+        let skills = (team.routine?.skills?.allObjects as? [Skill]) ?? []
+        guard !athletes.isEmpty, !skills.isEmpty else { return [] }
+
+        var sessions: [PracticeSession] = []
+
+        for index in 0..<sessionCount {
+            let sessionDate = Calendar.current.date(byAdding: .day, value: -index, to: Date()) ?? Date()
+            let focus = index.isMultiple(of: 2) ? "Stunts" : "Tumbling"
+            let session = createPracticeSession(date: sessionDate, focus: focus, team: team)
+
+            for performanceIndex in 0..<performancesPerSession {
+                let athlete = athletes[performanceIndex % athletes.count]
+                let skill = skills[performanceIndex % skills.count]
+                let hit = (performanceIndex + index).isMultiple(of: 3) ? false : true
+                let status = hit ? "Hit" : "Building Fall"
+                let deduction = hit ? 0.0 : 0.25
+                _ = createSkillPerformance(
+                    status: status,
+                    deductionValue: deduction,
+                    session: session,
+                    skill: skill,
+                    athlete: athlete
+                )
+            }
+
+            sessions.append(session)
+        }
+
+        saveContext()
+        return sessions
+    }
 }

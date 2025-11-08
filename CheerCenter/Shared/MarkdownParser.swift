@@ -7,6 +7,7 @@ enum SkillSection: String {
     case tosses = "TOSSES"
     case standingTumbling = "STANDING TUMBLING"
     case runningTumbling = "RUNNING TUMBLING"
+    case pyramid = "PYRAMID"
 }
 
 struct MarkdownParser {
@@ -29,6 +30,8 @@ struct MarkdownParser {
             return "Standing Tumbling"
         case SkillSection.runningTumbling.rawValue:
             return "Running Tumbling"
+        case SkillSection.pyramid.rawValue:
+            return "Pyramid"
         default:
             return nil
         }
@@ -70,6 +73,14 @@ struct MarkdownParser {
             return []
         }
         
+        return parseSkills(from: contents, level: level)
+    }
+}
+
+extension MarkdownParser {
+    /// Parses markdown text into official skills. Used internally and in unit tests to validate
+    /// new sections (e.g., Pyramid) without needing bundle files.
+    static func parseSkills(from contents: String, level: Int) -> [OfficialSkill] {
         var skills: [OfficialSkill] = []
         var currentSection: String?
         var currentSubcategory: String?
@@ -77,37 +88,32 @@ struct MarkdownParser {
         
         contents.enumerateLines { raw, _ in
             let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { return }
             
-            // Skip empty lines
-            if line.isEmpty { return }
-            
-            // Check for section headers (##)
             if line.hasPrefix("## ") {
                 currentSection = String(line.dropFirst(3))
                 currentSubcategory = nil
+                currentDifficulty = nil
                 return
             }
             
-            // Check for subcategory headers (###)
             if line.hasPrefix("### ") {
                 currentSubcategory = String(line.dropFirst(4))
                 return
             }
             
-            // Check for difficulty headers (####)
             if line.hasPrefix("#### ") {
                 currentDifficulty = mapDifficulty(String(line.dropFirst(5)))
                 return
             }
             
-            // Check for skill lines (starting with -)
             if line.hasPrefix("- ") {
                 let skillName = String(line.dropFirst(2)).trimmingCharacters(in: .whitespacesAndNewlines)
-                if !skillName.isEmpty {
-                    let category = mapCategory(section: currentSection, subcategory: currentSubcategory) ?? "Unknown"
-                    let difficulty = currentDifficulty ?? "Level Appropriate"
-                    
-                    let skill = OfficialSkill(
+                guard !skillName.isEmpty else { return }
+                let category = mapCategory(section: currentSection, subcategory: currentSubcategory) ?? "Unknown"
+                let difficulty = currentDifficulty ?? "Level Appropriate"
+                skills.append(
+                    OfficialSkill(
                         name: skillName,
                         difficulty: difficulty,
                         isSequence: false,
@@ -115,8 +121,7 @@ struct MarkdownParser {
                         category: category,
                         level: level
                     )
-                    skills.append(skill)
-                }
+                )
             }
         }
         

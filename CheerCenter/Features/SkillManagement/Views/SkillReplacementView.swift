@@ -172,7 +172,7 @@ struct SkillReplacementView: View {
             .environmentObject(skillViewModel)
         }
         .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
-            Button("Cancel", role: .cancel)
+            Button("Cancel", role: .cancel) { }
             Button("Delete", role: .destructive) {
                 deleteSkill()
             }

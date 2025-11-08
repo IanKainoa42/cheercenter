@@ -171,6 +171,78 @@
 - RO - TO - DOUBLE FULL - WHIP - DOUBLE FULL
 - PF STEP OUT - RO - ARABIAN - RO - TO - WHIP - DOUBLE FULL
 
+
+## PYRAMID
+
+### STRUCTURES & CONNECTIONS
+
+#### LEVEL SKILLS
+- Extended pyramid with single-leg tops braced by prep/shoulder-sit lines per USASF L6 Junior allowances
+- Traveling high-to-high pyramid where center stretch glides across the formation while bracers trade grips
+- Extended hitch-to-stretch progression that uses opposite-facing bracers for visual variety
+
+#### ADVANCED SKILLS
+- Extended pyramid layering leans, hinges, and pulls highlighted on the United difficulty rubric
+- Multi-layer build where outside libs press to scorpion as the center stunt dips to torch then rises again
+- Bracer-on-bracer connection (stacked bracers) supporting a floating center stunt for sustained control
+
+#### ELITE SKILLS
+- Extended pyramid integrating release body-position waves (stretch to scale to arabesque) with braced timing
+- Traveling pyramid where tops pass over/under each other while bracers stay linked for safety
+- Extended sequence that alternates between two and three connected tops to show max structures credit
+
+### RELEASES & BRACED TRANSITIONS
+
+#### LEVEL SKILLS
+- Braced switch-up from load to extended lib using two bracers throughout the release
+- Braced hop-over traveling from outside stretch to center lib without breaking contact
+- Braced tic toc between opposite-facing single legs with ≤ 1 twist
+
+#### ADVANCED SKILLS
+- Braced full-up (≤ 1½ twists) to extended single leg landing with dual bracer guidance
+- Braced release that passes through arabesque-to-arabesque over the center stunt
+- Braced release combo where the top launches from one pod and lands extended on another
+
+#### ELITE SKILLS
+- Braced rewind (flipping release) to extended single leg that maintains two bracers in contact per Junior L6 limits
+- Braced release that inverts through layout before locking in a body position
+- Braced release chain hitting back-to-back full-ups across the pyramid for max rubric credit
+
+### INVERSIONS & TWISTING
+
+#### LEVEL SKILLS
+- Braced inversion from ground to extended two-leg with spotter support
+- Braced handstand press to heel stretch while bracers maintain opposing grips
+- Braced walk-in inversion feeding directly into a traveling hitch-to-stretch combo
+
+#### ADVANCED SKILLS
+- Braced assisted flip (non-release) from handstand to extended single leg using two bracers
+- Braced low-to-high inversion featuring ½ twist before locking into position
+- Braced inversion sequence where two flyers trade places through bracer-supported swing-throughs
+
+#### ELITE SKILLS
+- Braced rewind that inverts through handstand before landing extended lib (single flip with dual connections)
+- Braced inversion threading through a needle variation prior to locking into scorpion
+- Braced double-up inversion that immediately feeds the next release element
+
+### DISMOUNTS & EXITS
+
+#### LEVEL SKILLS
+- Straight cradle from extended lib with bracers guarding the release
+- Braced pop-through to prone/flat back before rolling forward to choreography
+- Braced body-position exit stepping through prep into a visual pose
+
+#### ADVANCED SKILLS
+- Braced double down (≤ double twist) from extended single-leg to cradle with two spotters
+- Braced dismount to prone that immediately inverts through a reload for continuity
+- Braced ripple of kick-full cradles across the pyramid as noted on the rubric
+
+#### ELITE SKILLS
+- Braced double down combo where the center stunt performs double-double and outsides throw kick-fulls
+- Braced dismount that rotates 1½ then regrips into the next sequence mid-air
+- Braced cascading exit linking double downs, prone catches, and immediate reloads for max difficulty
+
+
 ---
 
 **Note:** Each skill separated by a bullet will be considered a "different skill" and will not receive credit more than once, even if multiple skills or variations are listed in that bullet.

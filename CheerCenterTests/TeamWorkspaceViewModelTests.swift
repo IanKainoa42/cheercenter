@@ -41,7 +41,6 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         // Initialize the SUT
         sut = TeamWorkspaceViewModel(
             team: team,
-            coreDataService: coreDataService,
             athleteViewModel: athleteVM,
             stuntGroupViewModel: stuntGroupVM,
             skillViewModel: skillVM,
