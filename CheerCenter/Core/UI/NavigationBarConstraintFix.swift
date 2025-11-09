@@ -16,44 +16,107 @@ import UIKit
 extension View {
     /// Fixes Auto Layout constraint violations in navigation bar buttons
     /// by ensuring proper sizing and avoiding conflicting constraints
+    /// 
+    /// Simplified version that targets the specific constraint conflict:
+    /// - ItemWrapperView with zero width conflicting with button content constraints
+    /// 
+    /// This lightweight version only fixes constraints when the view appears,
+    /// avoiding launch freeze issues from global fixes.
     func fixNavigationBarConstraints() -> some View {
         self
             .onAppear {
-                // Apply immediate fix
-                applyImmediateConstraintFix()
-                
-                // Apply multiple delayed fixes to catch constraints set up at different times
-                DispatchQueue.main.async {
-                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let window = windowScene.windows.first {
-                        fixNavigationBarConstraints(in: window)
-                    }
-                }
-                
-                // Additional delayed fixes for constraints that appear later
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let window = windowScene.windows.first {
-                        fixNavigationBarConstraints(in: window)
-                    }
-                }
-                
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let window = windowScene.windows.first {
-                        fixNavigationBarConstraints(in: window)
-                    }
+                // Apply fix after a short delay to ensure views are laid out
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+                    fixNavigationBarConstraintsLightweight()
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                // Re-apply fix when app becomes active (handles orientation changes, etc.)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let window = windowScene.windows.first {
-                        fixNavigationBarConstraints(in: window)
-                    }
+    }
+    
+    /// Lightweight constraint fix that targets the specific zero-width ItemWrapperView issue
+    /// 
+    /// This version is optimized to avoid launch freezes by:
+    /// 1. Only fixing constraints when views are actually laid out
+    /// 2. Using a targeted approach that doesn't recursively scan the entire view hierarchy
+    /// 3. Focusing specifically on navigation bar button wrapper views
+    private func fixNavigationBarConstraintsLightweight() {
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let window = windowScene.windows.first else {
+            return
+        }
+        
+        // Find navigation bars specifically to avoid scanning entire hierarchy
+        func findNavigationBars(in view: UIView, result: inout [UIView]) {
+            // Check if this is a navigation bar or contains navigation bar components
+            let className = String(describing: type(of: view))
+            
+            if className.contains("UINavigationBar") || className.contains("NavigationButtonBar") {
+                result.append(view)
+            }
+            
+            // Only recurse into subviews if we haven't found navigation bars yet
+            // This limits the search scope
+            if result.isEmpty || className.contains("Navigation") {
+                for subview in view.subviews {
+                    findNavigationBars(in: subview, result: &result)
                 }
             }
+        }
+        
+        var navigationBars: [UIView] = []
+        findNavigationBars(in: window, result: &navigationBars)
+        
+        // Fix constraints only in navigation bar areas
+        func fixConstraints(in view: UIView) {
+            let className = String(describing: type(of: view))
+            
+            // Target ItemWrapperView with zero-width constraint
+            // The NSAutoresizingMaskLayoutConstraint creates width == 0, which conflicts with button content
+            if className.contains("ItemWrapperView") {
+                // Disable autoresizing mask to prevent zero-width constraint
+                view.translatesAutoresizingMaskIntoConstraints = false
+                
+                // Find and remove zero-width constraints from self and superview
+                let zeroWidthConstraints = view.constraints.filter { constraint in
+                    constraint.firstAttribute == .width && constraint.constant == 0
+                }
+                
+                var superviewZeroWidthConstraints: [NSLayoutConstraint] = []
+                if let superview = view.superview {
+                    superviewZeroWidthConstraints = superview.constraints.filter { constraint in
+                        (constraint.firstItem === view || constraint.secondItem === view) &&
+                        constraint.firstAttribute == .width &&
+                        constraint.constant == 0
+                    }
+                }
+                
+                // Remove all zero-width constraints
+                (zeroWidthConstraints + superviewZeroWidthConstraints).forEach { constraint in
+                    constraint.isActive = false
+                }
+                
+                // Ensure minimum width based on content (low priority)
+                let hasPositiveWidthConstraint = view.constraints.contains { constraint in
+                    constraint.firstAttribute == .width && constraint.constant > 0
+                }
+                
+                if !hasPositiveWidthConstraint {
+                    let minWidth = view.widthAnchor.constraint(greaterThanOrEqualToConstant: 1)
+                    minWidth.priority = .defaultLow
+                    minWidth.isActive = true
+                }
+            }
+            
+            // Recursively fix subviews (but only in navigation bar context)
+            for subview in view.subviews {
+                fixConstraints(in: subview)
+            }
+        }
+        
+        // Apply fixes only to navigation bar areas
+        for navBar in navigationBars {
+            fixConstraints(in: navBar)
+        }
     }
     
     /// Applies immediate constraint fixes using method swizzling approach
@@ -108,6 +171,17 @@ extension View {
                         constraint.isActive = false
                     }
                     
+                    // Also remove width constraints from superview that affect this view
+                    if let superview = subview.superview {
+                        let superviewWidthConstraints = superview.constraints.filter { constraint in
+                            (constraint.firstItem === subview || constraint.secondItem === subview) &&
+                            constraint.firstAttribute == .width
+                        }
+                        superviewWidthConstraints.forEach { constraint in
+                            constraint.isActive = false
+                        }
+                    }
+                    
                     // Set minimum width to prevent zero-width issues
                     subview.widthAnchor.constraint(greaterThanOrEqualToConstant: 1).isActive = true
                     
@@ -117,6 +191,32 @@ extension View {
                     }
                     heightConstraints.forEach { constraint in
                         constraint.isActive = false
+                    }
+                    
+                    // Fix button constraints inside wrapper that cause conflicts
+                    for buttonSubview in subview.subviews {
+                        let buttonClassName = String(describing: type(of: buttonSubview))
+                        if buttonClassName.contains("_UIModernBarButton") || buttonClassName.contains("_UIButtonBarButton") {
+                            // Remove trailing constraints that conflict with zero-width wrapper
+                            let trailingConstraints = buttonSubview.constraints.filter { constraint in
+                                constraint.firstAttribute == .trailing && (constraint.constant == 2 || constraint.constant == 7)
+                            }
+                            trailingConstraints.forEach { constraint in
+                                constraint.isActive = false
+                            }
+                            
+                            // Also check superview constraints
+                            if let buttonSuperview = buttonSubview.superview {
+                                let superviewTrailingConstraints = buttonSuperview.constraints.filter { constraint in
+                                    (constraint.firstItem === buttonSubview || constraint.secondItem === buttonSubview) &&
+                                    constraint.firstAttribute == .trailing &&
+                                    (constraint.constant == 2 || constraint.constant == 7)
+                                }
+                                superviewTrailingConstraints.forEach { constraint in
+                                    constraint.isActive = false
+                                }
+                            }
+                        }
                     }
                 }
                 
@@ -136,6 +236,26 @@ extension View {
                 // Fix modern bar button issues - more aggressive
                 if subview.isKind(of: NSClassFromString("_UIModernBarButton") ?? UIView.self) {
                     subview.translatesAutoresizingMaskIntoConstraints = false
+                    
+                    // Remove conflicting trailing constraints (both 2 and 7 point constants)
+                    let trailingConstraints = subview.constraints.filter { constraint in
+                        constraint.firstAttribute == .trailing && (constraint.constant == 2 || constraint.constant == 7)
+                    }
+                    trailingConstraints.forEach { constraint in
+                        constraint.isActive = false
+                    }
+                    
+                    // Also check superview constraints that might conflict
+                    if let superview = subview.superview {
+                        let superviewTrailingConstraints = superview.constraints.filter { constraint in
+                            (constraint.firstItem === subview || constraint.secondItem === subview) &&
+                            constraint.firstAttribute == .trailing &&
+                            (constraint.constant == 2 || constraint.constant == 7)
+                        }
+                        superviewTrailingConstraints.forEach { constraint in
+                            constraint.isActive = false
+                        }
+                    }
                     
                     // Ensure proper content hugging and compression resistance
                     subview.setContentHuggingPriority(.required, for: .horizontal)
@@ -293,12 +413,24 @@ extension View {
                     if className.contains("_UIModernBarButton") {
                         subview.translatesAutoresizingMaskIntoConstraints = false
                         
-                        // Remove conflicting trailing constraints that cause the specific error
+                        // Remove conflicting trailing constraints (both 2 and 7 point constants)
                         let trailingConstraints = subview.constraints.filter { constraint in
-                            constraint.firstAttribute == .trailing && constraint.constant == 2
+                            constraint.firstAttribute == .trailing && (constraint.constant == 2 || constraint.constant == 7)
                         }
                         trailingConstraints.forEach { constraint in
                             constraint.isActive = false
+                        }
+                        
+                        // Also check superview constraints
+                        if let superview = subview.superview {
+                            let superviewTrailingConstraints = superview.constraints.filter { constraint in
+                                (constraint.firstItem === subview || constraint.secondItem === subview) &&
+                                constraint.firstAttribute == .trailing &&
+                                (constraint.constant == 2 || constraint.constant == 7)
+                            }
+                            superviewTrailingConstraints.forEach { constraint in
+                                constraint.isActive = false
+                            }
                         }
                     }
                     
@@ -420,12 +552,24 @@ class ConstraintPreventionManager {
             if className.contains("_UIModernBarButton") {
                 view.translatesAutoresizingMaskIntoConstraints = false
                 
-                // Remove conflicting trailing constraints
+                // Remove conflicting trailing constraints (both 2 and 7 point constants)
                 let trailingConstraints = view.constraints.filter { constraint in
-                    constraint.firstAttribute == .trailing && constraint.constant == 2
+                    constraint.firstAttribute == .trailing && (constraint.constant == 2 || constraint.constant == 7)
                 }
                 trailingConstraints.forEach { constraint in
                     constraint.isActive = false
+                }
+                
+                // Also check superview constraints
+                if let superview = view.superview {
+                    let superviewTrailingConstraints = superview.constraints.filter { constraint in
+                        (constraint.firstItem === view || constraint.secondItem === view) &&
+                        constraint.firstAttribute == .trailing &&
+                        (constraint.constant == 2 || constraint.constant == 7)
+                    }
+                    superviewTrailingConstraints.forEach { constraint in
+                        constraint.isActive = false
+                    }
                 }
             }
             
@@ -437,3 +581,4 @@ class ConstraintPreventionManager {
         preventConflicts(in: window)
     }
 }
+

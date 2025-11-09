@@ -17,5 +17,18 @@
     "geminicodeassist.languages": [
         "*",
         "swift"
+    ],
+    "cSpell.words": [
+        "checkmark",
+        "cheercenter",
+        "cheerleading",
+        "herkie",
+        "magnifyingglass",
+        "officialskills",
+        "refreshable",
+        "roundoff",
+        "subheadline",
+        "Subviews",
+        "uppercased"
     ]
 }

@@ -46,6 +46,17 @@ struct UnifiedRoutineEditorView: View {
     @State private var sectionOrder: [Int16] = []
     @State private var selectedSkillsArray: [Skill] = []
     @State private var refreshTrigger = UUID()
+    @State private var isInitialLoad = true
+    
+    // MARK: - Supporting Types
+    
+    /// Lightweight snapshot of skill data for background processing
+    /// Extracted from Core Data objects to minimize faulting and enable off-main-thread processing
+    private struct SkillSnapshot {
+        let objectID: NSManagedObjectID
+        let sectionOrder: Int16
+        let hasParentSequence: Bool
+    }
     
     init(routine: Routine) {
         self.routine = routine
@@ -54,29 +65,107 @@ struct UnifiedRoutineEditorView: View {
     
     // MARK: - Performance Optimized Computed Properties
     
+    /// Updates cached properties asynchronously to prevent blocking the main thread
+    /// Heavy operations are performed off the main thread, with UI updates on MainActor
+    @MainActor
     private func updateCachedProperties() {
-        // Filter out child skills (skills that belong to a sequence)
-        // These should only appear nested within their parent sequence
-        // But DO include sequences themselves - they should appear in sections
-        let topLevelSkills = skills.filter { skill in
-            skill.parentSequence == nil // Include sequences (they have parentSequence = nil) but exclude their children
+        // Extract value types from Core Data objects on main thread (required for Core Data access)
+        // This creates a lightweight snapshot that can be processed off the main thread
+        // IMPORTANT: Access properties in a way that minimizes Core Data faulting
+        
+        // Process skills in batches to avoid blocking the main thread with large datasets
+        // Access only primitive properties to minimize Core Data faulting
+        let skillsCount = skills.count
+        let batchSize = 100 // Process 100 skills at a time
+        
+        // If there are many skills, process asynchronously in batches
+        guard skillsCount > 0 else {
+            groupedSkills = [:]
+            sectionOrder = []
+            return
         }
         
-        let newGroupedSkills = Dictionary(grouping: topLevelSkills) { skill in
-            skill.sectionOrder
+        // For small datasets, process immediately
+        if skillsCount <= batchSize {
+            let skillsSnapshot: [SkillSnapshot] = skills.map { skill in
+                SkillSnapshot(
+                    objectID: skill.objectID,
+                    sectionOrder: skill.sectionOrder,
+                    hasParentSequence: skill.parentSequence != nil
+                )
+            }
+            processSnapshot(skillsSnapshot, selectedSkills: selectedSkills)
+        } else {
+            // For large datasets, process in background batches
+            Task.detached(priority: .userInitiated) {
+                // Capture immutable values needed for batching on the main actor
+                let snapshots: [SkillSnapshot] = await MainActor.run {
+                    var collected: [SkillSnapshot] = []
+                    for i in stride(from: 0, to: skillsCount, by: batchSize) {
+                        let endIndex = min(i + batchSize, skillsCount)
+                        let batch = Array(self.skills[i..<endIndex])
+                        let batchSnapshots = batch.map { skill in
+                            SkillSnapshot(
+                                objectID: skill.objectID,
+                                sectionOrder: skill.sectionOrder,
+                                hasParentSequence: skill.parentSequence != nil
+                            )
+                        }
+                        collected.append(contentsOf: batchSnapshots)
+                    }
+                    return collected
+                }
+
+                // Process the complete snapshot off the main thread using value types
+                // Then hop back to the main actor to update UI state
+                await MainActor.run {
+                    self.processSnapshot(snapshots, selectedSkills: self.selectedSkills)
+                }
+            }
         }
-        
-        if groupedSkills != newGroupedSkills {
-            groupedSkills = newGroupedSkills
-            sectionOrder = newGroupedSkills.keys.sorted()
-        }
-        
-        let newSelectedSkillsArray = selectedSkills.compactMap { objectID in
-            viewContext.object(with: objectID) as? Skill
-        }
-        
-        if selectedSkillsArray != newSelectedSkillsArray {
-            selectedSkillsArray = newSelectedSkillsArray
+    }
+    
+    /// Process skill snapshot and update cached properties
+    @MainActor
+    private func processSnapshot(_ skillsSnapshot: [SkillSnapshot], selectedSkills: Set<NSManagedObjectID>) {
+        // Perform heavy computation off the main thread using value types, then update UI on main
+        Task.detached(priority: .userInitiated) {
+            // Filter out child skills (skills that belong to a sequence)
+            let topLevelSkills = skillsSnapshot.filter { snapshot in
+                !snapshot.hasParentSequence
+            }
+
+            // Group by section order using value types
+            let groupedBySection = Dictionary(grouping: topLevelSkills) { snapshot in
+                snapshot.sectionOrder
+            }
+
+            let sortedSectionOrder = groupedBySection.keys.sorted()
+
+            // Hop back to main actor to map snapshots back to Core Data objects and update state
+            await MainActor.run {
+                // Map back to Core Data objects on main thread
+                let newGroupedSkills: [Int16: [Skill]] = groupedBySection.reduce(into: [:]) { result, pair in
+                    let sectionOrder = pair.key
+                    let skillIDs = pair.value.map { $0.objectID }
+                    let skills = skillIDs.compactMap { self.viewContext.object(with: $0) as? Skill }
+                    result[sectionOrder] = skills
+                }
+
+                if self.groupedSkills != newGroupedSkills {
+                    self.groupedSkills = newGroupedSkills
+                    self.sectionOrder = sortedSectionOrder
+                }
+
+                // Update selected skills array (Core Data access must be on main thread)
+                let newSelectedSkillsArray = selectedSkills.compactMap { objectID in
+                    self.viewContext.object(with: objectID) as? Skill
+                }
+
+                if self.selectedSkillsArray != newSelectedSkillsArray {
+                    self.selectedSkillsArray = newSelectedSkillsArray
+                }
+            }
         }
     }
     
@@ -85,13 +174,32 @@ struct UnifiedRoutineEditorView: View {
             if UIDevice.current.userInterfaceIdiom == .pad { iPadSplitView } else { iPhoneStack }
         }
         .onAppear {
-            updateCachedProperties()
+            // Delay initial load to prevent blocking gesture recognition
+            // This allows the view to appear and gestures to be recognized before heavy work begins
+            if isInitialLoad {
+                isInitialLoad = false
+                // Small delay to let the view appear and gestures register
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 50_000_000) // 50ms delay
+                    updateCachedProperties()
+                }
+            }
         }
         .onChange(of: skills.count) { _ in
-            updateCachedProperties()
+            // Debounce rapid changes to prevent gesture blocking
+            uiDebouncer.debounce {
+                Task { @MainActor in
+                    updateCachedProperties()
+                }
+            }
         }
         .onChange(of: selectedSkills) { _ in
-            updateCachedProperties()
+            // Debounce rapid selection changes
+            uiDebouncer.debounce {
+                Task { @MainActor in
+                    updateCachedProperties()
+                }
+            }
         }
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
@@ -112,9 +220,13 @@ struct UnifiedRoutineEditorView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
-            // Force refresh when skill assignments change
+            // Force refresh when skill assignments change - debounce to prevent blocking
             refreshTrigger = UUID()
-            updateCachedProperties()
+            uiDebouncer.debounce {
+                Task { @MainActor in
+                    updateCachedProperties()
+                }
+            }
         }
         .onAppear {
             // Select first section by default
@@ -224,7 +336,12 @@ private extension UnifiedRoutineEditorView {
                     skillViewModel: skillViewModel,
                     onModeChanged: { newMode in inspectorMode = newMode },
                     onSkillUpdated: {
-                        updateCachedProperties()
+                        // Debounce to prevent blocking gestures during rapid updates
+                        uiDebouncer.debounce {
+                            Task { @MainActor in
+                                updateCachedProperties()
+                            }
+                        }
                     },
                     onDismiss: {
                         // Clear selection state to dismiss inspector and allow skill list to expand
@@ -558,3 +675,4 @@ private struct SectionSelectorButton: View {
         .accessibilityHint(isSelected ? "Currently selected section" : "Tap to select this section")
     }
 }
+

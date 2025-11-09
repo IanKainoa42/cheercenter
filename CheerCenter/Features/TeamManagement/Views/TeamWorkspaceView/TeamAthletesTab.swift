@@ -2,6 +2,13 @@ import CoreData
 import Foundation
 import SwiftUI
 
+/// A data structure to hold pre-calculated data for each athlete row, improving list performance.
+private struct AthleteRowData {
+    let athlete: Athlete
+    let skillStats: AthleteSkillStats
+    let groupedSkills: [EnhancedAthleteSkillSection]
+}
+
 struct TeamAthletesTab: View {
     let team: Team
     @ObservedObject var athleteViewModel: AthleteViewModel
@@ -35,16 +42,27 @@ struct TeamAthletesTab: View {
         }
     }
     
+    /// Prepares the data for each athlete row once, avoiding expensive calculations inside the ForEach loop.
+    private var athleteRowData: [AthleteRowData] {
+        filteredAthletes.map { athlete in
+            let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
+            let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
+            let groupedSkills = groupSkills(skillAssignments)
+            return AthleteRowData(athlete: athlete, skillStats: skillStats, groupedSkills: groupedSkills)
+        }
+    }
+    
     var body: some View {
         Group {
             if filteredAthletes.isEmpty {
-                emptyState
+                TeamAthletesEmptyStateView(searchText: searchText, onAddAthlete: startAddAthleteFlow)
             } else {
                 AthleteListView(
-                    athletes: filteredAthletes,
-                    athleteViewModel: athleteViewModel,
+                    // Pass the pre-calculated data to the list view.
+                    athletesData: athleteRowData,
                     isMultiSelectMode: isMultiSelectMode,
                     selectedAthletes: $selectedAthletes,
+                    athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
                     onDelete: deleteAthletes,
                     onSelectionChanged: { selectedAthletes in
@@ -70,14 +88,15 @@ struct TeamAthletesTab: View {
                         showingInspector = false
                     }
                 }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
-                        Text(isMultiSelectMode ? "Done" : "Select")
-                    }
+                    Label(
+                        isMultiSelectMode ? "Done" : "Select",
+                        systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
+                    )
                     .font(.caption)
                 }
             }
         }
+        .fixNavigationBarConstraints()
         .refreshable {
             await refreshAthletes()
         }
@@ -107,35 +126,6 @@ struct TeamAthletesTab: View {
 
     // MARK: - Subviews
 
-    private var emptyState: some View {
-        // Using a List to contain the EmptyStateView ensures consistent background and styling.
-        List {
-            if !searchText.isEmpty {
-                EmptyStateView(
-                    systemImage: "magnifyingglass",
-                    title: "No matches found",
-                    message: "No athletes match '\(searchText)'",
-                    actionTitle: nil,
-                    action: nil
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } else {
-                EmptyStateView(
-                    systemImage: "person.3",
-                    title: "No athletes yet",
-                    message: "Add athletes to build your roster",
-                    actionTitle: "Add Athlete",
-                    action: {
-                        startAddAthleteFlow()
-                    }
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
-        }
-    }
-
     // MARK: - Private Methods
     private func startAddAthleteFlow() {
         athleteViewModel.prepareForAddAthlete()
@@ -143,7 +133,7 @@ struct TeamAthletesTab: View {
     }
 
     private func deleteAthletes(offsets: IndexSet) {
-        offsets.map { athletes[$0] }.forEach { athlete in
+        offsets.map { filteredAthletes[$0] }.forEach { athlete in
             Task { await athleteViewModel.deleteAthlete(athlete) }
         }
     }
@@ -160,42 +150,46 @@ struct TeamAthletesTab: View {
         // Also refresh the view model's data
         athleteViewModel.setTeam(team)
     }
+    
+    /// Helper to group skill assignments by section name. Moved from AthleteListView.
+    private func groupSkills(_ assignments: [SkillAssignment]) -> [EnhancedAthleteSkillSection] {
+        let grouped = Dictionary(grouping: assignments) { $0.sectionName }
+        return grouped.map { sectionName, skills in
+            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+        }.sorted { $0.sectionName < $1.sectionName }
+    }
 }
 
 // MARK: - Extracted Subviews
 
 private struct AthleteListView: View {
-    let athletes: [Athlete]
-    @ObservedObject var athleteViewModel: AthleteViewModel
+    let athletesData: [AthleteRowData]
     let isMultiSelectMode: Bool
     @Binding var selectedAthletes: Set<NSManagedObjectID>
+    @ObservedObject var athleteViewModel: AthleteViewModel
     let onEdit: (Athlete) -> Void
     let onDelete: (IndexSet) -> Void
     let onSelectionChanged: (Set<NSManagedObjectID>) -> Void
 
     var body: some View {
         List {
-            ForEach(athletes, id: \.objectID) { athlete in
-                // Calculate the data here in the parent view
-                let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
-                let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
-                let groupedSkills = groupSkills(skillAssignments)
-                let isSelected = selectedAthletes.contains(athlete.objectID)
+            ForEach(athletesData, id: \.athlete.objectID) { data in
+                let isSelected = selectedAthletes.contains(data.athlete.objectID)
                 
                 EnhancedAthleteRowView(
-                    athlete: athlete,
-                    skillStats: skillStats,
-                    groupedSkills: groupedSkills,
+                    athlete: data.athlete,
+                    skillStats: data.skillStats,
+                    groupedSkills: data.groupedSkills,
                     onEdit: { selectedAthlete in
                         onEdit(selectedAthlete)
                     },
                     isMultiSelectMode: isMultiSelectMode,
                     isSelected: isSelected,
                     onToggleSelection: {
-                        if selectedAthletes.contains(athlete.objectID) {
-                            selectedAthletes.remove(athlete.objectID)
+                        if selectedAthletes.contains(data.athlete.objectID) {
+                            selectedAthletes.remove(data.athlete.objectID)
                         } else {
-                            selectedAthletes.insert(athlete.objectID)
+                            selectedAthletes.insert(data.athlete.objectID)
                         }
                         onSelectionChanged(selectedAthletes)
                     }
@@ -204,13 +198,6 @@ private struct AthleteListView: View {
             }
             .onDelete(perform: onDelete)
         }
-    }
-    
-    private func groupSkills(_ assignments: [SkillAssignment]) -> [EnhancedAthleteSkillSection] {
-        let grouped = Dictionary(grouping: assignments) { $0.sectionName }
-        return grouped.map { sectionName, skills in
-            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
-        }.sorted { $0.sectionName < $1.sectionName }
     }
 }
 

@@ -7,7 +7,6 @@ struct RoutineTab: View {
     private var routine: Routine? { team.routine }
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var routineViewModel: RoutineViewModel
-    let onSwitchTeam: () -> Void
 
     var body: some View {
         Group {
@@ -89,8 +88,7 @@ private struct RoutineTabPreviewWrapper: View {
     
     var body: some View {
         RoutineTab(
-            team: preview.team,
-            onSwitchTeam: {}
+            team: preview.team
         )
         .environment(\.managedObjectContext, preview.context)
         .environmentObject(preview.skillViewModel)

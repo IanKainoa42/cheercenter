@@ -22,6 +22,8 @@ class TeamManager: ObservableObject {
     // MARK: - Private Properties
     private var teamDataCache: [NSManagedObjectID: TeamData] = [:]
     private var coreDataObserver: NSObjectProtocol?
+    private var refreshTask: Task<Void, Never>?
+    private let refreshDebounceInterval: TimeInterval = 0.3 // Debounce rapid changes
     
     private init() {
         // Delay Core Data observer setup to prevent crashes during initialization
@@ -31,6 +33,7 @@ class TeamManager: ObservableObject {
     }
     
     deinit {
+        refreshTask?.cancel()
         if let observer = coreDataObserver {
             NotificationCenter.default.removeObserver(observer)
             coreDataObserver = nil
@@ -203,17 +206,29 @@ class TeamManager: ObservableObject {
         }
         
         if shouldRefresh {
-            // Clear cached data for the current team to force refresh
-            if let team = selectedTeam {
-                teamDataCache.removeValue(forKey: team.objectID)
-            }
+            // Cancel any pending refresh task to debounce rapid changes
+            refreshTask?.cancel()
             
-            // Defer UI update to avoid modifying state during view updates
-            DispatchQueue.main.async { [weak self] in
-                self?.objectWillChange.send()
+            // Schedule a debounced refresh to batch multiple rapid changes
+            refreshTask = Task { @MainActor [weak self] in
+                // Wait for debounce interval to allow batching of rapid changes
+                try? await Task.sleep(nanoseconds: UInt64(self?.refreshDebounceInterval ?? 0 * 1_000_000_000))
+                
+                // Check if task was cancelled (meaning another change occurred)
+                guard !Task.isCancelled else { return }
+                
+                guard let self = self else { return }
+                
+                // Clear cached data for the current team to force refresh
+                if let team = self.selectedTeam {
+                    self.teamDataCache.removeValue(forKey: team.objectID)
+                }
+                
+                // Trigger UI update
+                self.objectWillChange.send()
+                
+                print("🔄 TeamManager: Core Data changes detected, refreshing team data")
             }
-            
-            print("🔄 TeamManager: Core Data changes detected, refreshing team data")
         }
     }
     
@@ -267,3 +282,4 @@ extension EnvironmentValues {
         set { self[TeamContextKey.self] = newValue }
     }
 }
+

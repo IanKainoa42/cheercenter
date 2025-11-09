@@ -95,8 +95,7 @@ struct TeamWorkspaceView: View {
     @ViewBuilder
     private var routineTab: some View {
         RoutineTab(
-            team: team,
-            onSwitchTeam: handleSwitchTeam
+            team: team
         )
         .environmentObject(viewModel.skillViewModel)
         .environmentObject(viewModel.routineViewModel)

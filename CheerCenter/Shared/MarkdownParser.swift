@@ -82,6 +82,7 @@ extension MarkdownParser {
     /// new sections (e.g., Pyramid) without needing bundle files.
     static func parseSkills(from contents: String, level: Int) -> [OfficialSkill] {
         var skills: [OfficialSkill] = []
+        var seenIds = Set<String>()
         var currentSection: String?
         var currentSubcategory: String?
         var currentDifficulty: String?
@@ -112,16 +113,21 @@ extension MarkdownParser {
                 guard !skillName.isEmpty else { return }
                 let category = mapCategory(section: currentSection, subcategory: currentSubcategory) ?? "Unknown"
                 let difficulty = currentDifficulty ?? "Level Appropriate"
-                skills.append(
-                    OfficialSkill(
-                        name: skillName,
-                        difficulty: difficulty,
-                        isSequence: false,
-                        sequenceSkills: nil as String?,
-                        category: category,
-                        level: level
-                    )
+                
+                let skill = OfficialSkill(
+                    name: skillName,
+                    difficulty: difficulty,
+                    isSequence: false,
+                    sequenceSkills: nil as String?,
+                    category: category,
+                    level: level
                 )
+                
+                // Only add if we haven't seen this ID before (deduplication)
+                if !seenIds.contains(skill.id) {
+                    seenIds.insert(skill.id)
+                    skills.append(skill)
+                }
             }
         }
         

@@ -14,6 +14,8 @@ struct RoutineScoringView: View {
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
     @State private var currentTeamID: NSManagedObjectID?
+    @State private var difficultySnapshots: [RoutineDifficultySnapshot] = []
+    @State private var difficultyLastSynced: Date?
     
     private var teamSize: Int {
         team.athletes?.count ?? 12
@@ -26,7 +28,13 @@ struct RoutineScoringView: View {
                     // Overall Score Summary (Compact)
                     if let score = scoringEngine.currentScore {
                         CompactScoreSummary(score: score)
+                        CategoryBreakdownView(score: score, teamSize: teamSize)
                     }
+                    
+                    RoutineDifficultyRundownView(
+                        snapshots: difficultySnapshots,
+                        lastSynced: difficultyLastSynced
+                    )
                     
                     // Coaching Guidance
                     CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
@@ -41,10 +49,10 @@ struct RoutineScoringView: View {
             }
             .task(id: team.objectID) {
                 // Recompute when the injected team changes
-                refreshScoringForCurrentTeam()
+                refreshScoringForCurrentTeam(force: true)
             }
             .refreshable {
-                refreshScoringForCurrentTeam()
+                refreshScoringForCurrentTeam(force: true)
             }
         } else {
             VStack(spacing: 20) {
@@ -60,15 +68,26 @@ struct RoutineScoringView: View {
         }
     }
     
-    private func refreshScoringForCurrentTeam() {
+    private func refreshScoringForCurrentTeam(force: Bool = false) {
         // Use the injected team directly
         let currentTeam = team
         
-        // Only refresh if the team has actually changed
-        if currentTeamID != currentTeam.objectID {
+        // Only refresh the scoring engine if the team has actually changed or a force-refresh was requested
+        if currentTeamID != currentTeam.objectID || force {
             currentTeamID = currentTeam.objectID
             scoringEngine.scoreRoutine(for: currentTeam)
         }
+        
+        loadDifficultySummary(for: currentTeam)
+    }
+    
+    private func loadDifficultySummary(for team: Team) {
+        let identifier = RoutineScriptViewModel.identifier(for: team)
+        let store = RoutineScriptStore.shared
+        let plans = store.loadDifficultyCategories(for: identifier)
+        let resolvedPlans = plans.isEmpty ? UnitedDifficultyTemplate.defaultCategories() : plans
+        difficultySnapshots = RoutineDifficultySnapshotBuilder.build(from: resolvedPlans)
+        difficultyLastSynced = Date()
     }
 }
 

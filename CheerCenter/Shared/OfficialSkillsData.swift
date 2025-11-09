@@ -45,7 +45,15 @@ public class OfficialSkillsData {
         // Don't load skills on init - use lazy loading instead
     }
 
-    // MARK: - Public API
+    /// Clears all cached skills data, forcing a reload on next access
+    /// Useful when skill data structure changes (e.g., ID format updates)
+    public func clearCache() {
+        cacheQueue.async(flags: .barrier) {
+            self.allCachedSkills = nil
+            self.levelCache.removeAll()
+            self.isDataReady = false
+        }
+    }
     
     /// Retrieves all official skills asynchronously with completion handler
     /// - Parameter completion: Completion handler that receives the skills array or an error
@@ -283,9 +291,9 @@ public class OfficialSkillsData {
             let juniorSkills = MarkdownParser.loadSkillsFromMarkdown(file: "Level6JuniorSkills", level: level)
             allSkills.append(contentsOf: juniorSkills)
             
-            // Try to load Worlds level 6 skills
+            // Try to load Worlds level 6 skills and merge to avoid duplicates
             let worldsSkills = MarkdownParser.loadSkillsFromMarkdown(file: "Level6WorldsSkills", level: level)
-            allSkills.append(contentsOf: worldsSkills)
+            allSkills = mergeUnique(allSkills, worldsSkills)
             
             guard !allSkills.isEmpty else {
                 throw SkillsDataError.noSkillsFound(level: level)

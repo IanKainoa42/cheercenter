@@ -1,33 +1,46 @@
 import CoreData
 import Foundation
+import Combine
 import SwiftUI
 
 // MARK: - Category Metadata
 
-struct RoutineScriptCategory: Identifiable, Equatable {
-    let id: String
-    let name: String
-    let shortName: String
-    let symbolName: String
-    let accentColor: Color
-
-    init(name: String, shortName: String, symbolName: String, accentColor: Color) {
-        self.id = name
-        self.name = name
-        self.shortName = shortName
-        self.symbolName = symbolName
-        self.accentColor = accentColor
+/// Wrapper around RoutineDifficultyCategoryType that provides UI-specific metadata
+/// Consolidates category information to avoid duplication with RoutineDifficultyCategoryType+Display
+struct RoutineScriptCategory: Identifiable {
+    let type: CheerCenter.RoutineDifficultyCategoryType
+    
+    var id: String { type.id }
+    
+    /// Display name for the category (matches RoutineDifficultyCategoryType.displayName)
+    var name: String { type.displayName }
+    
+    /// Short name for compact displays
+    var shortName: String {
+        switch type {
+        case .runningTumbling:
+            return "RT"
+        case .standingTumbling:
+            return "ST"
+        default:
+            return type.displayName
+        }
     }
-
+    
+    /// SF Symbol name for the category icon
+    var symbolName: String { type.iconName }
+    
+    /// Accent color for the category
+    var accentColor: Color { type.accentColor }
+    
+    init(type: RoutineDifficultyCategoryType) {
+        self.type = type
+    }
+    
     /// Default set of categories that mirrors the user's tab sketch.
-    static let defaultSet: [RoutineScriptCategory] = [
-        .init(name: "Stunts", shortName: "Stunts", symbolName: "figure.2.and.child.holdinghands", accentColor: .purple),
-        .init(name: "Pyramid", shortName: "Pyramid", symbolName: "triangle", accentColor: .pink),
-        .init(name: "Tosses", shortName: "Tosses", symbolName: "arrow.triangle.2.circlepath.camera", accentColor: .orange),
-        .init(name: "Running Tumbling", shortName: "RT", symbolName: "hare.fill", accentColor: .teal),
-        .init(name: "Standing Tumbling", shortName: "ST", symbolName: "figure.stand.line.dotted.figure.stand", accentColor: .blue),
-        .init(name: "Jumps", shortName: "Jumps", symbolName: "arrow.up.right", accentColor: .cyan),
-    ]
+    /// Uses all available RoutineDifficultyCategoryType cases to ensure consistency.
+    static let defaultSet: [RoutineScriptCategory] = 
+        RoutineDifficultyCategoryType.allCases.map { RoutineScriptCategory(type: $0) }
 }
 
 struct RoutineScriptCategoryTotal: Identifiable {
@@ -42,14 +55,10 @@ struct RoutineScriptCategoryTotal: Identifiable {
 @MainActor
 final class RoutineScriptViewModel: ObservableObject {
     @Published var sections: [RoutineScriptSection] {
-        didSet {
-            persistSectionsIfNeeded()
-        }
+        didSet { persistAndSync() }
     }
     @Published var difficultyCategories: [RoutineDifficultyCategoryPlan] {
-        didSet {
-            persistDifficultyCategoriesIfNeeded()
-        }
+        didSet { persistAndSync() }
     }
 
     let categories: [RoutineScriptCategory]
@@ -57,33 +66,52 @@ final class RoutineScriptViewModel: ObservableObject {
 
     var totalsByCategory: [RoutineScriptCategoryTotal] {
         categories.map { category in
-            let sum = sections.reduce(0) { partial, section in
-                partial + (section.counts[category.name] ?? 0)
-            }
-            return RoutineScriptCategoryTotal(category: category, total: sum)
+            // Calculate totals from difficulty categories (skill groups) instead of sections
+            let categoryType = category.type
+            let total = difficultyCategories
+                .first { $0.type == categoryType }
+                .map { difficultyCategory in
+                    // Sum up group counts from skill groups
+                    difficultyCategory.skillGroups.reduce(0) { $0 + $1.groupCount }
+                } ?? 0
+            
+            return RoutineScriptCategoryTotal(category: category, total: total)
         }
     }
 
     var totalPlannedSkills: Int {
-        sections.reduce(0) { $0 + $1.totalCount }
+        // Calculate total from difficulty categories (skill groups) instead of sections
+        difficultyCategories.reduce(0) { total, category in
+            total + category.skillGroups.reduce(0) { $0 + $1.groupCount }
+        }
     }
 
-    private let store: RoutineScriptStore
+    private let storeService: RoutineScriptStoreService
+    private let syncService: RoutineScriptSyncService
     private let teamIdentifier: String
     private var isBootstrapping = false
+    private var cancellables = Set<AnyCancellable>()
 
     init(
         team: Team,
         store: RoutineScriptStore = .shared,
-        categories: [RoutineScriptCategory] = RoutineScriptCategory.defaultSet
+        categories: [RoutineScriptCategory] = RoutineScriptCategory.defaultSet,
+        coreDataService: BaseCoreDataService? = nil
     ) {
-        self.store = store
         self.categories = categories
         self.teamLevel = Int(team.level)
         self.sections = []
         self.difficultyCategories = []
         self.teamIdentifier = RoutineScriptViewModel.identifier(for: team)
+
+        let context = coreDataService?.context ?? team.managedObjectContext ?? PersistenceController.shared.container.viewContext
+        let effectiveCoreDataService = coreDataService ?? BaseCoreDataService(context: context)
+
+        self.storeService = RoutineScriptStoreService(store: store)
+        self.syncService = RoutineScriptSyncService(team: team, coreDataService: effectiveCoreDataService)
+
         loadInitialData()
+        setupBindings()
     }
 
     // MARK: - Section Management
@@ -116,104 +144,46 @@ final class RoutineScriptViewModel: ObservableObject {
         sections.swapAt(index, index + 1)
     }
 
+    /// Resets sections and difficulty categories to default values.
+    /// Primarily used for testing. In production, users should manually adjust sections.
     func resetToDefaults() {
         sections = RoutineScriptViewModel.defaultSections(for: categories)
         difficultyCategories = UnitedDifficultyTemplate.defaultCategories()
+    }
+
+    /// Forces persistence of the current state.
+    /// This is useful when nested property mutations don't trigger didSet on the array.
+    func forcePersistence() {
+        guard !isBootstrapping else { return }
+        persistAndSync()
     }
 
     // MARK: - Private Helpers
 
     private func loadInitialData() {
         isBootstrapping = true
-        sections = loadStoredSections()
-        difficultyCategories = loadStoredDifficultyCategories()
+        sections = storeService.loadStoredSections(for: teamIdentifier, defaultCategories: categories)
+        difficultyCategories = storeService.loadStoredDifficultyCategories(for: teamIdentifier)
         isBootstrapping = false
     }
 
-    private func loadStoredSections() -> [RoutineScriptSection] {
-        let storedSections = store.loadSections(for: teamIdentifier)
-        if storedSections.isEmpty {
-            return RoutineScriptViewModel.defaultSections(for: categories)
-        } else {
-            return storedSections.ensuringCategories(categories.map(\.name))
-        }
-    }
-
-    private func loadStoredDifficultyCategories() -> [RoutineDifficultyCategoryPlan] {
-        let storedCategories = store.loadDifficultyCategories(for: teamIdentifier)
-        if storedCategories.isEmpty {
-            return UnitedDifficultyTemplate.defaultCategories()
-        } else {
-            // Migrate old categories to new structure
-            let migratedCategories = storedCategories.map { category -> RoutineDifficultyCategoryPlan in
-                // Handle stunts, tosses, pyramid, standing tumbling, running tumbling, and jumps - migrate to skillGroups
-                if (category.type == .stunts || category.type == .tosses || category.type == .pyramid ||
-                    category.type == .standingTumbling || category.type == .runningTumbling || category.type == .jumps) {
-                    // Check if already using skillGroups
-                    if !category.skillGroups.isEmpty {
-                        return category
-                    }
-                    
-                    // Migrate from old structures
-                    var skillGroups: [SkillGroupEntry] = []
-                    
-                    // Try migrating from skillSlots
-                    if !category.skillSlots.isEmpty {
-                        for slot in category.skillSlots {
-                            skillGroups.append(SkillGroupEntry(
-                                skillName: slot.skillName,
-                                groupCount: 0
-                            ))
-                        }
-                    }
-                    
-                    // Ensure minimum entries based on category type
-                    let minEntries: Int
-                    switch category.type {
-                    case .stunts:
-                        minEntries = 4
-                    case .tosses:
-                        minEntries = 2
-                    case .pyramid:
-                        minEntries = 4
-                    case .standingTumbling, .runningTumbling, .jumps:
-                        minEntries = 2
-                    }
-                    
-                    while skillGroups.count < minEntries {
-                        skillGroups.append(SkillGroupEntry(skillName: "", groupCount: 0))
-                    }
-                    
-                    return RoutineDifficultyCategoryPlan(
-                        id: category.id,
-                        type: category.type,
-                        overview: category.overview,
-                        skillSlots: [],
-                        participationDriver: nil,
-                        notes: category.notes,
-                        skillGroups: skillGroups
-                    )
-                } else {
-                    // Other categories, return as-is
-                    return category
-                }
+    private func setupBindings() {
+        syncService.scriptDidUpdate
+            .sink { [weak self] updatedSections, updatedCategories in
+                guard let self = self else { return }
+                self.isBootstrapping = true
+                self.sections = updatedSections
+                self.difficultyCategories = updatedCategories
+                self.isBootstrapping = false
             }
-            
-            return migratedCategories.sorted { lhs, rhs in
-                RoutineDifficultyCategoryType.allCases.firstIndex(of: lhs.type) ?? 0 <
-                RoutineDifficultyCategoryType.allCases.firstIndex(of: rhs.type) ?? 0
-            }
-        }
+            .store(in: &cancellables)
     }
 
-    private func persistSectionsIfNeeded() {
+    private func persistAndSync() {
         guard !isBootstrapping else { return }
-        store.save(sections, for: teamIdentifier)
-    }
-
-    private func persistDifficultyCategoriesIfNeeded() {
-        guard !isBootstrapping else { return }
-        store.saveDifficultyCategories(difficultyCategories, for: teamIdentifier)
+        storeService.save(sections: sections, for: teamIdentifier)
+        storeService.save(categories: difficultyCategories, for: teamIdentifier)
+        syncService.syncToCoreData(sections: sections, categories: difficultyCategories)
     }
 
     private func defaultCountsDictionary() -> [String: Int] {
@@ -237,11 +207,10 @@ final class RoutineScriptViewModel: ObservableObject {
         }
     }
 
-    private static func identifier(for team: Team) -> String {
+    static func identifier(for team: Team) -> String {
         if let explicitID = team.id?.uuidString {
             return explicitID
         }
         return team.objectID.uriRepresentation().absoluteString
     }
 }
-

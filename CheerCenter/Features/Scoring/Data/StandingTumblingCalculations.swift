@@ -4,15 +4,16 @@ import Foundation
 
 struct StandingTumblingCalculations {
     /// Calculate standing tumbling difficulty score
-    static func standingTumblingDifficulty(teamSize: Int, countAttemptingLevelPass: Int) -> DifficultyScore {
+    /// Based on maximum participant count performing level appropriate skills
+    static func standingTumblingDifficulty(teamSize: Int, maxLevelAppropriateParticipants: Int) -> DifficultyScore {
         let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
         
-        if countAttemptingLevelPass >= thresholds.most {
-            return .high  // 3.0
-        } else if countAttemptingLevelPass >= thresholds.majority {
-            return .mid   // 2.5
+        if maxLevelAppropriateParticipants >= thresholds.most {
+            return .high  // 3.0 - MOST performs Level Appropriate Skill
+        } else if maxLevelAppropriateParticipants >= thresholds.majority {
+            return .mid   // 2.5 - MAJORITY performs Level Appropriate Skills
         } else {
-            return .base  // 1.5
+            return .low  // 2.0 - Less than MAJORITY performs Level Appropriate skills
         }
     }
     
@@ -25,10 +26,13 @@ struct StandingTumblingCalculations {
     }
 
     /// Calculate standing tumbling degree of difficulty
+    /// Skill A: MAJORITY performs Level Appropriate = 0.2 OR Advanced/Elite = 0.4
+    /// Skill B: MOST performs Advanced = 0.4 OR Elite = 0.6
+    /// Maximum total: 1.0 point
     static func standingDoD(teamSize: Int, passes: [StandingPass]) -> Double {
         let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
         
-        // Group passes by skill ID and find best participation for each
+        // Group passes by skill ID and find best participation for each skill
         let bestBySkill = Dictionary(grouping: passes) { $0.skillId }
             .compactMapValues { (group: [StandingPass]) -> StandingPass? in
                 group.max { a, b in
@@ -48,42 +52,72 @@ struct StandingTumblingCalculations {
                 }
             }
         
-        var totalDoD = 0.0
+        var skillAScore = 0.0
+        var skillBScore = 0.0
         
-        // Check majority passes
+        // Skill A: Find best skill where MAJORITY performs it
         let majorityPasses = bestBySkill.values.filter { pass in
             Self.participationBand(for: pass.participants, thresholds: thresholds) == .majority
         }
         
-        if majorityPasses.count >= 2 {
-            totalDoD += 0.5
+        if let bestMajorityPass = majorityPasses.max(by: { a, b in
+            // Prefer Advanced/Elite over Level Appropriate for higher score
+            if a.tier == .level && (b.tier == .advanced || b.tier == .elite) {
+                return true
+            }
+            if (a.tier == .advanced || a.tier == .elite) && b.tier == .level {
+                return false
+            }
+            // If same tier, prefer higher participation
+            return a.participants < b.participants
+        }) {
+            // Skill A scoring: Level Appropriate = 0.2, Advanced/Elite = 0.4
+            if bestMajorityPass.tier == .level {
+                skillAScore = 0.2
+            } else if bestMajorityPass.tier == .advanced || bestMajorityPass.tier == .elite {
+                skillAScore = 0.4
+            }
         }
         
-        // Check most passes
+        // Skill B: Find best skill where MOST performs it (must be Advanced or Elite)
         let mostPasses = bestBySkill.values.filter { pass in
-            Self.participationBand(for: pass.participants, thresholds: thresholds) == .most
+            Self.participationBand(for: pass.participants, thresholds: thresholds) == .most &&
+            (pass.tier == .advanced || pass.tier == .elite)
         }
         
-        if mostPasses.count >= 2 {
-            totalDoD += 0.5
+        if let bestMostPass = mostPasses.max(by: { a, b in
+            // Prefer Elite over Advanced for higher score
+            if a.tier == .advanced && b.tier == .elite {
+                return true
+            }
+            if a.tier == .elite && b.tier == .advanced {
+                return false
+            }
+            // If same tier, prefer higher participation
+            return a.participants < b.participants
+        }) {
+            // Skill B scoring: Advanced = 0.4, Elite = 0.6
+            if bestMostPass.tier == .advanced {
+                skillBScore = 0.4
+            } else if bestMostPass.tier == .elite {
+                skillBScore = 0.6
+            }
         }
         
-        // Check max passes
-        let maxPasses = bestBySkill.values.filter { pass in
-            Self.participationBand(for: pass.participants, thresholds: thresholds) == .max
-        }
-        
-        if maxPasses.count >= 1 {
-            totalDoD += 0.5
-        }
-        
-        return min(totalDoD, 1.5) // Cap at 1.5
+        let totalDoD = skillAScore + skillBScore
+        return min(totalDoD, 1.0) // Cap at 1.0
     }
 
     /// Calculate complete standing tumbling score
     static func calculateStandingTumblingScore(passes: [StandingPass], teamSize: Int) -> CategoryScore {
-        let countAttemptingLevelPass = passes.filter { $0.isLevelAppropriate }.count
-        let difficultyScore = Self.standingTumblingDifficulty(teamSize: teamSize, countAttemptingLevelPass: countAttemptingLevelPass)
+        // Find maximum participant count among level appropriate skills
+        let levelAppropriatePasses = passes.filter { $0.isLevelAppropriate }
+        let maxLevelAppropriateParticipants = levelAppropriatePasses.map { $0.participants }.max() ?? 0
+        
+        let difficultyScore = Self.standingTumblingDifficulty(
+            teamSize: teamSize,
+            maxLevelAppropriateParticipants: maxLevelAppropriateParticipants
+        )
         let difficulty = difficultyScore.rawValue
         let degreeOfDifficulty = Self.standingDoD(teamSize: teamSize, passes: passes)
         
@@ -91,7 +125,7 @@ struct StandingTumblingCalculations {
             difficulty: difficulty,
             degreeOfDifficulty: degreeOfDifficulty,
             maxDifficulty: ScoringConstants.maxStandingDifficulty,
-            maxDegreeOfDifficulty: 1.5
+            maxDegreeOfDifficulty: 1.0  // Updated from 1.5 to 1.0
         )
     }
 }
