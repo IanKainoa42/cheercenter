@@ -224,7 +224,38 @@ enum UnitedDifficultyTemplate {
         RoutineDifficultyCategoryType.allCases.map { type in
             switch type {
             case .stunts:
-                // Stunts: skills with group counts (no participation driver)
+                // Stunts: four elite/advanced slots with MOST participation requirement
+                let skillSlots = [
+                    RoutineDifficultySkillSlot(
+                        label: "Elite Slot 1",
+                        requiredTier: .elite,
+                        requiredParticipation: .most,
+                        skillName: ""
+                    ),
+                    RoutineDifficultySkillSlot(
+                        label: "Elite Slot 2",
+                        requiredTier: .elite,
+                        requiredParticipation: .most,
+                        skillName: ""
+                    ),
+                    RoutineDifficultySkillSlot(
+                        label: "Elite Slot 3",
+                        requiredTier: .elite,
+                        requiredParticipation: .most,
+                        skillName: ""
+                    ),
+                    RoutineDifficultySkillSlot(
+                        label: "Advanced Slot",
+                        requiredTier: .advanced,
+                        requiredParticipation: .most,
+                        skillName: ""
+                    )
+                ]
+                let participationDriver = DifficultyParticipationDriver(
+                    label: "Max Participation Skill",
+                    selectedRequirement: .max,
+                    skillName: ""
+                )
                 let skillGroups = [
                     SkillGroupEntry(skillName: "", groupCount: 0),
                     SkillGroupEntry(skillName: "", groupCount: 0),
@@ -234,10 +265,31 @@ enum UnitedDifficultyTemplate {
                 return RoutineDifficultyCategoryPlan(
                     type: type,
                     overview: type.guidance,
+                    skillSlots: skillSlots,
+                    participationDriver: participationDriver,
                     skillGroups: skillGroups
                 )
             case .standingTumbling:
-                // Standing Tumbling: skills with participant counts
+                // Standing Tumbling: two DoD buckets with participation requirements
+                let skillSlots = [
+                    RoutineDifficultySkillSlot(
+                        label: "Bucket A",
+                        requiredTier: .levelAppropriate,
+                        requiredParticipation: .most,
+                        skillName: ""
+                    ),
+                    RoutineDifficultySkillSlot(
+                        label: "Bucket B",
+                        requiredTier: .levelAppropriate,
+                        requiredParticipation: .majority,
+                        skillName: ""
+                    )
+                ]
+                let participationDriver = DifficultyParticipationDriver(
+                    label: "Standing MPD Skill",
+                    selectedRequirement: .max,
+                    skillName: ""
+                )
                 let skillGroups = [
                     SkillGroupEntry(skillName: "", groupCount: 0),
                     SkillGroupEntry(skillName: "", groupCount: 0)
@@ -245,10 +297,31 @@ enum UnitedDifficultyTemplate {
                 return RoutineDifficultyCategoryPlan(
                     type: type,
                     overview: type.guidance,
+                    skillSlots: skillSlots,
+                    participationDriver: participationDriver,
                     skillGroups: skillGroups
                 )
             case .runningTumbling:
-                // Running Tumbling: skills with participant counts
+                // Running Tumbling: two elite passes with participation requirements
+                let skillSlots = [
+                    RoutineDifficultySkillSlot(
+                        label: "Elite Pass 1",
+                        requiredTier: .elite,
+                        requiredParticipation: .most,
+                        skillName: ""
+                    ),
+                    RoutineDifficultySkillSlot(
+                        label: "Elite Pass 2",
+                        requiredTier: .elite,
+                        requiredParticipation: .majority,
+                        skillName: ""
+                    )
+                ]
+                let participationDriver = DifficultyParticipationDriver(
+                    label: "Running MPD Skill",
+                    selectedRequirement: .max,
+                    skillName: ""
+                )
                 let skillGroups = [
                     SkillGroupEntry(skillName: "", groupCount: 0),
                     SkillGroupEntry(skillName: "", groupCount: 0)
@@ -256,6 +329,8 @@ enum UnitedDifficultyTemplate {
                 return RoutineDifficultyCategoryPlan(
                     type: type,
                     overview: type.guidance,
+                    skillSlots: skillSlots,
+                    participationDriver: participationDriver,
                     skillGroups: skillGroups
                 )
             case .pyramid:

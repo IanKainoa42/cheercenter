@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RoutineDifficultyCategoryCard: View {
     @Binding var category: RoutineDifficultyCategoryPlan
+    let forcePersistence: () -> Void
     let teamLevel: Int
 
     private var skillGroupCategoryTypes: Set<RoutineDifficultyCategoryType> {
@@ -29,7 +30,7 @@ struct RoutineDifficultyCategoryCard: View {
             }
 
             if skillGroupCategoryTypes.contains(category.type) {
-                SkillGroupListView(category: $category, teamLevel: teamLevel)
+                SkillGroupListView(category: $category, teamLevel: teamLevel, forcePersistence: forcePersistence)
             } else {
                 SkillSlotListView(category: $category, teamLevel: teamLevel)
             }
@@ -70,14 +71,7 @@ struct RoutineDifficultyCategoryCard: View {
     private var notesField: some View {
         TextField(
             "Add notes (counts, formations, etc.)",
-            text: Binding(
-                get: { category.notes },
-                set: { newValue in
-                    var updatedCategory = category
-                    updatedCategory.notes = newValue
-                    category = updatedCategory
-                }
-            )
+            text: $category.notes
         )
         .textFieldStyle(.roundedBorder)
         .font(.caption)
@@ -89,6 +83,7 @@ struct RoutineDifficultyCategoryCard: View {
 private struct SkillGroupListView: View {
     @Binding var category: RoutineDifficultyCategoryPlan
     let teamLevel: Int
+    let forcePersistence: () -> Void
 
     var body: some View {
         VStack(spacing: 8) {
@@ -99,10 +94,8 @@ private struct SkillGroupListView: View {
                             category.skillGroups.first(where: { $0.id == skillGroup.id }) ?? skillGroup
                         },
                         set: { newValue in
-                            var updatedCategory = category
-                            if let index = updatedCategory.skillGroups.firstIndex(where: { $0.id == skillGroup.id }) {
-                                updatedCategory.skillGroups[index] = newValue
-                                category = updatedCategory
+                            if let index = category.skillGroups.firstIndex(where: { $0.id == newValue.id }) {
+                                category.skillGroups[index] = newValue
                             }
                         }
                     ),
@@ -122,9 +115,8 @@ private struct SkillGroupListView: View {
     }
 
     private func addSkillGroup() {
-        var updatedCategory = category
-        updatedCategory.skillGroups.append(SkillGroupEntry(skillName: "", groupCount: 0))
-        category = updatedCategory
+        category.skillGroups.append(SkillGroupEntry(skillName: "", groupCount: 1)) // Default to 1 to make it a valid work item
+        forcePersistence() // Explicitly trigger a save
     }
 }
 
@@ -141,10 +133,8 @@ private struct SkillSlotListView: View {
                             category.skillSlots.first(where: { $0.id == slot.id }) ?? slot
                         },
                         set: { newValue in
-                            var updatedCategory = category
-                            if let index = updatedCategory.skillSlots.firstIndex(where: { $0.id == slot.id }) {
-                                updatedCategory.skillSlots[index] = newValue
-                                category = updatedCategory
+                            if let index = category.skillSlots.firstIndex(where: { $0.id == newValue.id }) {
+                                category.skillSlots[index] = newValue
                             }
                         }
                     ),

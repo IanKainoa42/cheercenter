@@ -536,20 +536,27 @@ final class RoutineScriptPersistenceTests: XCTestCase {
     // MARK: - Totals Calculation Tests
     
     func test_GivenSectionsWithCounts_WhenTotalsAreCalculated_ThenTotalsAreCorrect() {
-        // Given: View model with sections and counts
+        // Given: View model with skill groups set
         let viewModel = RoutineScriptViewModel(team: team1, store: testStore)
-        viewModel.addSection()
-        viewModel.addSection()
         
-        // Set counts
-        if viewModel.sections.count >= 2 {
-            var section1 = viewModel.sections[0]
-            section1.counts["Stunts"] = 5
-            viewModel.sections[0] = section1
-            
-            var section2 = viewModel.sections[1]
-            section2.counts["Stunts"] = 3
-            viewModel.sections[1] = section2
+        // Set skill group counts for stunts category
+        if var stuntsCategory = viewModel.difficultyCategories.first(where: { $0.type == .stunts }) {
+            // Update skill groups with new counts
+            var updatedSkillGroups = stuntsCategory.skillGroups
+            if updatedSkillGroups.count >= 2 {
+                updatedSkillGroups[0] = SkillGroupEntry(skillName: updatedSkillGroups[0].skillName, groupCount: 5)
+                updatedSkillGroups[1] = SkillGroupEntry(skillName: updatedSkillGroups[1].skillName, groupCount: 3)
+            } else {
+                // Ensure we have at least 2 skill groups
+                updatedSkillGroups = [
+                    SkillGroupEntry(skillName: "", groupCount: 5),
+                    SkillGroupEntry(skillName: "", groupCount: 3)
+                ]
+            }
+            stuntsCategory.skillGroups = updatedSkillGroups
+            if let index = viewModel.difficultyCategories.firstIndex(where: { $0.type == .stunts }) {
+                viewModel.difficultyCategories[index] = stuntsCategory
+            }
         }
         
         // When: Calculate totals

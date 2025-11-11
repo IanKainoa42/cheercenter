@@ -1,119 +1,185 @@
 import CoreData
-import Combine
 import Foundation
 
 /// A service that synchronizes the `RoutineScriptViewModel` state with Core Data entities (`Routine`, `Skill`, `Section`).
 @MainActor
 final class RoutineScriptSyncService {
-    /// Publishes updates when Core Data changes require the script to be reloaded.
-    let scriptDidUpdate = PassthroughSubject<([RoutineScriptSection], [RoutineDifficultyCategoryPlan]), Never>()
+    /// Stream of updates when Core Data changes require the script to be reloaded.
+    let scriptDidUpdate: AsyncStream<([RoutineScriptSection], [RoutineDifficultyCategoryPlan])>
+    
+    // MARK: - Core Data Entity Name Constants
+    private enum EntityName {
+        static let category = "Category"
+        static let skill = "Skill"
+        static let section = "Section"
+    }
+    
+    private enum AttributeName {
+        static let name = "name"
+        static let category = "category"
+    }
 
     private let team: Team
     private let coreDataService: BaseCoreDataService
-    private var coreDataObserver: NSObjectProtocol?
-    private var skillAssignmentObserver: NSObjectProtocol?
+    private let mainContext: NSManagedObjectContext
     private var isSyncing = false
     private var isSyncingToCoreData = false
-
+    private var debounceTask: Task<Void, Never>?
+    private var continuation: AsyncStream<([RoutineScriptSection], [RoutineDifficultyCategoryPlan])>.Continuation?
+    
     private static let skillGroupCategoryTypes: Set<RoutineDifficultyCategoryType> = [
         .stunts, .tosses, .pyramid, .standingTumbling, .runningTumbling, .jumps
     ]
+    
+    private static let syncDebounceInterval: UInt64 = 500_000_000 // 500ms
+    private static let syncCompletionDelay: UInt64 = 100_000_000 // 100ms
 
-    init(team: Team, coreDataService: BaseCoreDataService) {
+    init(team: Team, coreDataService: BaseCoreDataService, mainContext: NSManagedObjectContext) {
         self.team = team
         self.coreDataService = coreDataService
+        self.mainContext = mainContext
+        
+        // Create AsyncStream for script updates
+        var continuation: AsyncStream<([RoutineScriptSection], [RoutineDifficultyCategoryPlan])>.Continuation?
+        self.scriptDidUpdate = AsyncStream { continuation = $0 }
+        self.continuation = continuation
+        
         setupCoreDataObservers()
     }
 
     deinit {
-        if let observer = coreDataObserver { NotificationCenter.default.removeObserver(observer) }
-        if let observer = skillAssignmentObserver { NotificationCenter.default.removeObserver(observer) }
+        debounceTask?.cancel()
+        continuation?.finish()
+    }
+
+    // MARK: - Sync Control
+    
+    /// Temporarily disable reverse sync to prevent observers from syncing back during bulk operations.
+    /// Call `enableReverseSync()` when the operation is complete.
+    func disableReverseSync() {
+        isSyncingToCoreData = true
+    }
+    
+    /// Re-enable reverse sync after a bulk operation completes.
+    func enableReverseSync() {
+        isSyncingToCoreData = false
     }
 
     // MARK: - Sync to Core Data
 
-    func syncToCoreData(sections: [RoutineScriptSection], categories: [RoutineDifficultyCategoryPlan]) {
-        guard !isSyncing else { return }
+    func syncToCoreData(sections: [RoutineScriptSection], categories: [RoutineDifficultyCategoryPlan]) async -> NSManagedObjectContext? {
+        guard !isSyncing else { return nil }
         isSyncing = true
-        isSyncingToCoreData = true
-
-        Task {
-            do {
-                try await coreDataService.performInBackgroundAndSave { [weak self] (backgroundContext: NSManagedObjectContext) -> Void in
-                    guard let self = self else { return }
-                    guard let teamInContext = try? backgroundContext.existingObject(with: self.team.objectID) as? Team else {
-                        print("RoutineScriptSyncService: Failed to fetch team in background context")
-                        return
-                    }
-
-                    let routine = self.ensureRoutineExists(for: teamInContext, in: backgroundContext)
-                    // Sync sections first to ensure they exist before creating skills
-                    let sectionMap = self.syncSectionsToRoutine(routine: routine, sections: sections, context: backgroundContext)
-                    // Then sync skills, which will reference the sections
-                    self.syncDifficultyCategoriesToSkills(routine: routine, team: teamInContext, categories: categories, sections: sections, sectionMap: sectionMap, context: backgroundContext)
+        isSyncingToCoreData = true // Disable reverse sync before starting
+        
+        var usedContext: NSManagedObjectContext?
+        do {
+            try await coreDataService.performInBackgroundAndSave { [weak self] (context: NSManagedObjectContext) in
+                usedContext = context // Capture the context
+                guard let self = self, let teamInContext = try context.existingObject(with: self.team.objectID) as? Team else {
+                    throw NSError(domain: "RoutineScriptSyncService", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to fetch team in background context"])
                 }
-            } catch {
-                let nsError = error as NSError
-                print("Failed to sync routine script to Core Data: \(error.localizedDescription)")
-                if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
-                    for detailedError in detailedErrors {
-                        print("  - \(detailedError.localizedDescription)")
-                        if let object = detailedError.userInfo[NSValidationObjectErrorKey] {
-                            print("    Object: \(object)")
-                        }
-                        if let key = detailedError.userInfo[NSValidationKeyErrorKey] as? String {
-                            print("    Key: \(key)")
-                        }
-                        if let value = detailedError.userInfo[NSValidationValueErrorKey] {
-                            print("    Value: \(value)")
-                        }
-                    }
-                } else {
-                    if let object = nsError.userInfo[NSValidationObjectErrorKey] {
-                        print("  Object: \(object)")
-                    }
-                    if let key = nsError.userInfo[NSValidationKeyErrorKey] as? String {
-                        print("  Key: \(key)")
-                    }
-                    if let value = nsError.userInfo[NSValidationValueErrorKey] {
-                        print("  Value: \(value)")
-                    }
-                }
+                let routine = self.ensureRoutineExists(for: teamInContext, in: context)
+                let sectionMap = self.syncSectionsToRoutine(routine: routine, sections: sections, context: context)
+                self.syncDifficultyCategoriesToSkills(routine: routine, team: teamInContext, categories: categories, sections: sections, sectionMap: sectionMap, context: context)
             }
-            // Add a small delay before allowing reverse sync to prevent race conditions
-            try? await Task.sleep(nanoseconds: 100_000_000) // 100ms delay
-            await MainActor.run {
-                self.isSyncingToCoreData = false
-                self.isSyncing = false
-            }
+        } catch { CoreDataErrorLogger.log(error, context: "syncToCoreData") }
+        // Clean up state after the async operation is complete.
+        // This replaces the problematic defer block.
+        do {
+            try await Task.sleep(nanoseconds: Self.syncCompletionDelay)
+        } catch {
+            // Task was cancelled, which is fine.
         }
+        isSyncingToCoreData = false
+        isSyncing = false
+        
+        return usedContext
     }
 
     private func ensureRoutineExists(for team: Team, in context: NSManagedObjectContext) -> Routine {
-        if let existingRoutine = team.routine {
-            return existingRoutine
-        } else {
-            let newRoutine = Routine(context: context)
-            newRoutine.id = UUID()
-            newRoutine.createdDate = Date()
-            newRoutine.team = team
-            return newRoutine
+        if let existingRoutine = team.routine,
+           let routineInContext = try? context.existingObject(with: existingRoutine.objectID) as? Routine {
+            return routineInContext
         }
+        
+        // Create a new routine if none exists or if existing one couldn't be fetched
+        let newRoutine = Routine(context: context)
+        newRoutine.id = UUID()
+        newRoutine.createdDate = Date()
+        newRoutine.team = team
+        return newRoutine
     }
 
     private func syncDifficultyCategoriesToSkills(routine: Routine, team: Team, categories: [RoutineDifficultyCategoryPlan], sections: [RoutineScriptSection], sectionMap: [String: Section], context: NSManagedObjectContext) {
-        // Fetch existing skills in this context
-        let existingSkills = (routine.skills as? Set<Skill> ?? []).compactMap { skill -> Skill? in
+        // Fetch existing skills and categories
+        let existingSkills = fetchExistingSkills(for: routine, in: context)
+        let categoryMap = fetchCategoriesMap(for: categories, in: context)
+        
+        // Build expected skill counts
+        let expectedSkillCounts = buildExpectedSkillCounts(from: categories)
+        
+        // Group and match existing skills
+        let existingSkillsByKey = groupSkillsByKey(existingSkills)
+        let (matchedSkillsByKey, unmatchedSkills) = matchSkillsToExpected(
+            existingSkillsByKey: existingSkillsByKey,
+            expectedSkillCounts: expectedSkillCounts,
+            allExistingSkills: existingSkills
+        )
+        
+        // Remove unmatched skills
+        removeUnmatchedSkills(unmatchedSkills, in: context)
+        
+        // Remove excess skills (more matched than expected)
+        removeExcessSkills(
+            matchedSkillsByKey: matchedSkillsByKey,
+            expectedSkillCounts: expectedSkillCounts,
+            in: context
+        )
+        
+        // Reconcile counts and create missing skills
+        let skillsToCreate = calculateSkillsToCreate(
+            matchedSkillsByKey: matchedSkillsByKey,
+            expectedSkillCounts: expectedSkillCounts,
+            categoryMap: categoryMap,
+            sections: sections
+        )
+        
+        // Create new skills with proper section assignment
+        createSkills(
+            skillsToCreate: skillsToCreate,
+            routine: routine,
+            teamLevel: Int(team.level),
+            sections: sections,
+            sectionMap: sectionMap,
+            context: context
+        )
+    }
+    
+    // MARK: - Skill Sync Helper Functions
+    
+    private func fetchExistingSkills(for routine: Routine, in context: NSManagedObjectContext) -> [Skill] {
+        (routine.skills as? Set<Skill> ?? []).compactMap { skill -> Skill? in
             try? context.existingObject(with: skill.objectID) as? Skill
         }
-        
-        // Build expected skill counts by key (name|category)
+    }
+    
+    private func fetchCategoriesMap(for categories: [RoutineDifficultyCategoryPlan], in context: NSManagedObjectContext) -> [String: NSManagedObject] {
+        let allCategoryNames = categories.map { $0.type.displayName }
+        let categoryRequest = NSFetchRequest<NSManagedObject>(entityName: EntityName.category)
+        categoryRequest.predicate = NSPredicate(format: "\(AttributeName.name) IN %@", allCategoryNames)
+        let allCategories = (try? context.fetch(categoryRequest)) ?? []
+        return Dictionary(allCategories.compactMap { category -> (String, NSManagedObject)? in
+            guard let name = category.value(forKey: AttributeName.name) as? String else { return nil }
+            return (name, category)
+        }, uniquingKeysWith: { (first, _) in first })
+    }
+    
+    private func buildExpectedSkillCounts(from categories: [RoutineDifficultyCategoryPlan]) -> [String: Int] {
         var expectedSkillCounts: [String: Int] = [:]
-        var skillsToCreate: [(name: String, categoryName: String, category: NSManagedObject?)] = []
         
         for categoryPlan in categories {
             let categoryName = categoryPlan.type.displayName
-            _ = try? fetchCategory(named: categoryName, in: context)
 
             // Handle skill groups (stunts, tosses, pyramid, etc.)
             for skillGroup in categoryPlan.skillGroups where !skillGroup.skillName.isEmpty && skillGroup.groupCount > 0 {
@@ -128,68 +194,146 @@ final class RoutineScriptSyncService {
             }
         }
         
-        // Group existing skills by key
+        return expectedSkillCounts
+    }
+    
+    private func groupSkillsByKey(_ skills: [Skill]) -> [String: [Skill]] {
+        // Note: Skills have a UUID `id` attribute, but since we're syncing FROM the view model TO Core Data,
+        // we don't have UUID tracking in the view model. Therefore, we rely on key-based matching.
+        // LIMITATION: If a skill's name changes, it will be treated as a new skill and the old one deleted.
+        // This is a known limitation of the current reconciliation approach. To use UUID-based matching,
+        // the view model would need to track skill UUIDs, which would require architectural changes.
         var existingSkillsByKey: [String: [Skill]] = [:]
-        for skill in existingSkills {
+        
+        for skill in skills {
             let skillKey = "\(skill.name ?? "")|\(skill.category?.name ?? "")"
             existingSkillsByKey[skillKey, default: []].append(skill)
         }
         
-        // Remove excess skills and create missing ones
+        return existingSkillsByKey
+    }
+    
+    private func matchSkillsToExpected(
+        existingSkillsByKey: [String: [Skill]],
+        expectedSkillCounts: [String: Int],
+        allExistingSkills: [Skill]
+    ) -> (matched: [String: [Skill]], unmatched: Set<Skill>) {
+        var matchedSkillsByKey: [String: [Skill]] = [:]
+        var unmatchedSkills: Set<Skill> = Set(allExistingSkills)
+        
+        // Match existing skills by key (name|category)
         for (skillKey, expectedCount) in expectedSkillCounts {
-            let existing = existingSkillsByKey[skillKey] ?? []
-            let existingCount = existing.count
+            var matched: [Skill] = []
             
-            if existingCount > expectedCount {
-                // Remove excess skills
-                let excessCount = existingCount - expectedCount
-                for i in 0..<excessCount {
-                    context.delete(existing[i])
+            // Find existing skills that match this key
+            if let candidates = existingSkillsByKey[skillKey] {
+                // Take up to expectedCount skills
+                let toMatch = min(expectedCount, candidates.count)
+                matched = Array(candidates.prefix(toMatch))
+                
+                // Remove matched skills from unmatched set
+                for skill in matched {
+                    unmatchedSkills.remove(skill)
                 }
-            } else if expectedCount > existingCount {
+            }
+            
+            matchedSkillsByKey[skillKey] = matched
+        }
+        
+        return (matchedSkillsByKey, unmatchedSkills)
+    }
+    
+    private func removeUnmatchedSkills(_ unmatchedSkills: Set<Skill>, in context: NSManagedObjectContext) {
+        for unmatchedSkill in unmatchedSkills {
+            context.delete(unmatchedSkill)
+        }
+    }
+    
+    private func calculateSkillsToCreate(
+        matchedSkillsByKey: [String: [Skill]],
+        expectedSkillCounts: [String: Int],
+        categoryMap: [String: NSManagedObject],
+        sections: [RoutineScriptSection]
+    ) -> [(name: String, category: NSManagedObject?, sectionIndex: Int)] {
+        var skillsToCreate: [(name: String, category: NSManagedObject?, sectionIndex: Int)] = []
+        var sectionIndexCounter = 0
+        
+        for (skillKey, expectedCount) in expectedSkillCounts {
+            let matched = matchedSkillsByKey[skillKey] ?? []
+            let matchedCount = matched.count
+            
+            if matchedCount > expectedCount {
+                // Excess skills will be removed by the caller
+                continue
+            } else if expectedCount > matchedCount {
                 // Create missing skills
-                let neededCount = expectedCount - existingCount
+                let neededCount = expectedCount - matchedCount
                 let components = skillKey.split(separator: "|")
                 guard components.count == 2 else { continue }
                 let skillName = String(components[0])
                 let categoryName = String(components[1])
-                let category = try? fetchCategory(named: categoryName, in: context)
+                let category = categoryMap[categoryName]
                 
                 for _ in 0..<neededCount {
-                    skillsToCreate.append((name: skillName, categoryName: categoryName, category: category))
+                    // Distribute skills across sections using round-robin
+                    let sectionIndex = sectionIndexCounter % max(sections.count, 1)
+                    skillsToCreate.append((name: skillName, category: category, sectionIndex: sectionIndex))
+                    sectionIndexCounter += 1
                 }
             }
         }
         
-        // Remove skills that aren't in the expected set at all
-        for (skillKey, skills) in existingSkillsByKey {
-            if expectedSkillCounts[skillKey] == nil {
-                for skill in skills {
-                    context.delete(skill)
-                }
-            }
-        }
-        
-        // Create new skills
+        return skillsToCreate
+    }
+    
+    private func createSkills(
+        skillsToCreate: [(name: String, category: NSManagedObject?, sectionIndex: Int)],
+        routine: Routine,
+        teamLevel: Int,
+        sections: [RoutineScriptSection],
+        sectionMap: [String: Section],
+        context: NSManagedObjectContext
+    ) {
         for skillInfo in skillsToCreate {
+            let sectionIndex = min(skillInfo.sectionIndex, sections.count - 1)
+            let targetSection = sections.isEmpty ? nil : sections[max(0, sectionIndex)]
+            
             createSkill(
                 name: skillInfo.name,
                 routine: routine,
-                team: team,
+                teamLevel: teamLevel,
                 category: skillInfo.category,
-                sections: sections,
+                section: targetSection,
                 sectionMap: sectionMap,
                 context: context
             )
+        }
+    }
+    
+    private func removeExcessSkills(
+        matchedSkillsByKey: [String: [Skill]],
+        expectedSkillCounts: [String: Int],
+        in context: NSManagedObjectContext
+    ) {
+        for (skillKey, expectedCount) in expectedSkillCounts {
+            let matched = matchedSkillsByKey[skillKey] ?? []
+            let matchedCount = matched.count
+            
+            if matchedCount > expectedCount {
+                let excessCount = matchedCount - expectedCount
+                for i in 0..<excessCount {
+                    context.delete(matched[i])
+                }
+            }
         }
     }
 
     private func createSkill(
         name: String,
         routine: Routine,
-        team: Team,
+        teamLevel: Int,
         category: NSManagedObject?,
-        sections: [RoutineScriptSection],
+        section: RoutineScriptSection?,
         sectionMap: [String: Section],
         context: NSManagedObjectContext
     ) {
@@ -198,25 +342,28 @@ final class RoutineScriptSyncService {
         let skill = Skill(context: context)
         skill.id = UUID()
         skill.name = name
-        skill.difficulty = "Level \(team.level)"
+        skill.difficulty = "Level \(teamLevel)"
         skill.routine = routine
         skill.isSequence = false
         skill.isSpecialized = false
         
-        // Use the first section or default to "Section 1"
-        let sectionName = sections.first?.title ?? "Section 1"
+        // Use the provided section or default to "Section 1"
+        let sectionName = section?.title ?? "Section 1"
         skill.sectionName = sectionName
-        skill.sectionOrder = Int16(sections.firstIndex(where: { $0.title == sectionName }) ?? 0) + 1
         
-        // Link to section if it exists
-        if let section = sectionMap[sectionName] {
-            skill.section = section
-            skill.sectionOrder = section.order
+        // Link to section if it exists in the map
+        if let sectionEntity = sectionMap[sectionName] {
+            skill.section = sectionEntity
+            skill.sectionOrder = sectionEntity.order
+        } else {
+            // Fallback: use section order based on position in sections array
+            // This should rarely happen if sections are synced before skills
+            skill.sectionOrder = 1
         }
         
         // Set category if provided
         if let category = category {
-            skill.setValue(category, forKey: "category")
+            skill.setValue(category, forKey: AttributeName.category)
         }
     }
 
@@ -268,38 +415,92 @@ final class RoutineScriptSyncService {
         return sectionMap
     }
 
-    private func fetchCategory(named name: String, in context: NSManagedObjectContext) throws -> NSManagedObject? {
-        let request = NSFetchRequest<NSManagedObject>(entityName: "Category")
-        request.predicate = NSPredicate(format: "name == %@", name)
-        return try context.fetch(request).first
-    }
-
     // MARK: - Sync from Core Data
 
     private func setupCoreDataObservers() {
+        Task { [weak self] in
+            guard let self = self else { return }
+            await self.observeAndProcessCoreDataChanges()
+        }
+    }
+
+    /// Observes and processes merged Core Data notifications.
+    private func observeAndProcessCoreDataChanges() async {
         guard !TestConfig.kIsRunningTests else { return }
 
-        // Capture coordinator before closure to avoid MainActor isolation issues
-        let coordinator = coreDataService.context.persistentStoreCoordinator
+        let saveNotifications = NotificationCenter.default.notifications(named: .NSManagedObjectContextDidSave)
+        let assignmentNotifications = NotificationCenter.default.notifications(named: .skillAssignmentChanged)
 
-        let handler: (Notification) async -> Void = { [weak self] _ in
-            guard let self = self else { return }
-            // Don't sync back if we're currently syncing TO Core Data (prevents overwriting user changes)
-            guard !self.isSyncingToCoreData else { return }
-            try? await Task.sleep(nanoseconds: 500_000_000) // 500ms debounce
-            // Double-check after debounce that we're still not syncing to Core Data
-            guard !self.isSyncingToCoreData else { return }
+        for await notification in merge(saveNotifications, assignmentNotifications) {
+            handleCoreDataNotification(notification)
+        }
+    }
+
+    /// Filters a notification and, if valid, triggers a debounced sync.
+    private func handleCoreDataNotification(_ notification: Notification) {
+        // 1. Filter out irrelevant notifications.
+        guard shouldProcessNotification(notification) else { return }
+
+        // 2. Trigger a debounced sync operation.
+        debounceSyncFromCoreData()
+    }
+
+    /// Determines if a notification should trigger a sync operation.
+    private func shouldProcessNotification(_ notification: Notification) -> Bool {
+        // Don't sync if we are currently writing to Core Data.
+        guard !isSyncingToCoreData else { return false }
+
+        // For save notifications, ensure they come from our persistent store.
+        if notification.name == .NSManagedObjectContextDidSave {
+            guard let context = notification.object as? NSManagedObjectContext,
+                  context.persistentStoreCoordinator == coreDataService.context.persistentStoreCoordinator else {
+                return false
+            }
+        }
+
+        return true
+    }
+
+    /// Schedules a `syncFromCoreData` call after a short delay, cancelling any previously scheduled sync.
+    private func debounceSyncFromCoreData() {
+        debounceTask?.cancel()
+
+        debounceTask = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: Self.syncDebounceInterval)
+            } catch {
+                return // Task was cancelled, which is expected.
+            }
+
+            // Double-check after the delay that we are still clear to sync.
+            guard let self = self, !self.isSyncingToCoreData else { return }
+
             await self.syncFromCoreData()
         }
-
-        coreDataObserver = NotificationCenter.default.addObserver(forName: .NSManagedObjectContextDidSave, object: nil, queue: .main) { notification in
-            guard let context = notification.object as? NSManagedObjectContext,
-                  context.persistentStoreCoordinator == coordinator else { return }
-            Task { await handler(notification) }
-        }
-
-        skillAssignmentObserver = NotificationCenter.default.addObserver(forName: .skillAssignmentChanged, object: nil, queue: .main) { notification in
-            Task { await handler(notification) }
+    }
+    
+    /// Merge two async sequences into one AsyncStream
+    private func merge(
+        _ sequence1: NotificationCenter.Notifications,
+        _ sequence2: NotificationCenter.Notifications
+    ) -> AsyncStream<Notification> {
+        AsyncStream { continuation in
+            let task1 = Task {
+                for await notification in sequence1 {
+                    continuation.yield(notification)
+                }
+            }
+            
+            let task2 = Task {
+                for await notification in sequence2 {
+                    continuation.yield(notification)
+                }
+            }
+            
+            continuation.onTermination = { @Sendable _ in
+                task1.cancel()
+                task2.cancel()
+            }
         }
     }
 
@@ -310,25 +511,15 @@ final class RoutineScriptSyncService {
         do {
             let skillData = try await fetchSkillData()
             let (updatedSections, updatedCategories) = processSkillData(skillData)
-            scriptDidUpdate.send((updatedSections, updatedCategories))
+            continuation?.yield((updatedSections, updatedCategories))
         } catch {
-            print("Failed to sync from Core Data to script: \(error.localizedDescription)")
+            CoreDataErrorLogger.log(error, context: "Sync from Core Data")
         }
         isSyncing = false
     }
 
     private func fetchSkillData() async throws -> [Skill] {
-        // Determine the main context from the team's context or fall back to the app's persistence controller
-        let mainContext: NSManagedObjectContext
-        if let teamContext = team.managedObjectContext {
-            mainContext = teamContext
-        } else if TestConfig.kIsRunningTests {
-            mainContext = PersistenceController.preview.container.viewContext
-        } else {
-            mainContext = PersistenceController.shared.container.viewContext
-        }
-
-        // Create a local service bound to the correct coordinator/context so background work is safe
+        // Use the injected main context instead of guessing at runtime
         let service = BaseCoreDataService(context: mainContext)
 
         // Fetch skill object IDs in a background context to avoid crossing contexts with managed objects
@@ -337,7 +528,7 @@ final class RoutineScriptSyncService {
                   let teamInContext = try? backgroundContext.existingObject(with: self.team.objectID) as? Team,
                   let routine = teamInContext.routine else { return [] }
 
-            let request = NSFetchRequest<Skill>(entityName: "Skill")
+            let request = NSFetchRequest<Skill>(entityName: EntityName.skill)
             request.predicate = NSPredicate(format: "routine == %@", routine)
             request.returnsObjectsAsFaults = false
 
@@ -351,9 +542,16 @@ final class RoutineScriptSyncService {
     }
 
     private func processSkillData(_ skills: [Skill]) -> ([RoutineScriptSection], [RoutineDifficultyCategoryPlan]) {
-        // Update Sections
+        let updatedSections = buildSectionsFromSkills(skills)
+        let updatedCategories = buildCategoriesFromSkills(skills)
+        return (updatedSections, updatedCategories)
+    }
+    
+    // MARK: - Process Skill Data Helper Functions
+    
+    private func buildSectionsFromSkills(_ skills: [Skill]) -> [RoutineScriptSection] {
         let sectionsByOrder = Dictionary(grouping: skills, by: { $0.sectionOrder })
-        let updatedSections: [RoutineScriptSection] = sectionsByOrder.keys.sorted().compactMap { order in
+        return sectionsByOrder.keys.sorted().compactMap { order in
             guard let sectionSkills = sectionsByOrder[order] else { return nil }
             let sectionName = sectionSkills.first?.sectionName ?? "Section \(order)"
             var counts: [String: Int] = [:]
@@ -364,34 +562,43 @@ final class RoutineScriptSyncService {
             }
             return RoutineScriptSection(title: sectionName, counts: counts)
         }
-
-        // Update Difficulty Categories
+    }
+    
+    private func buildCategoriesFromSkills(_ skills: [Skill]) -> [RoutineDifficultyCategoryPlan] {
         let skillsByCategory = Dictionary(grouping: skills, by: { $0.category?.name ?? "Unknown" })
-        let updatedCategories: [RoutineDifficultyCategoryPlan] = UnitedDifficultyTemplate.defaultCategories().map { categoryPlan in
+        return UnitedDifficultyTemplate.defaultCategories().map { categoryPlan in
             var mutablePlan = categoryPlan
             let categorySkills = skillsByCategory[categoryPlan.type.displayName] ?? []
 
             if Self.skillGroupCategoryTypes.contains(categoryPlan.type) {
-                let skillGroups = Dictionary(grouping: categorySkills, by: { $0.name ?? "" })
-                    .mapValues { $0.count }
-                    .filter { !$0.key.isEmpty }
-
-                var groupEntries = skillGroups.map { SkillGroupEntry(skillName: $0.key, groupCount: $0.value) }
-                    .sorted { $0.skillName < $1.skillName }
-
-                let minEntries: Int
-                switch categoryPlan.type {
-                case .stunts, .pyramid: minEntries = 4
-                case .tosses, .standingTumbling, .runningTumbling, .jumps: minEntries = 2
-                }
-                while groupEntries.count < minEntries {
-                    groupEntries.append(SkillGroupEntry(skillName: "", groupCount: 0))
-                }
-                mutablePlan.skillGroups = groupEntries
+                mutablePlan.skillGroups = buildSkillGroups(
+                    from: categorySkills,
+                    minEntries: getMinEntries(for: categoryPlan.type)
+                )
             }
             return mutablePlan
         }
+    }
+    
+    private func buildSkillGroups(from skills: [Skill], minEntries: Int) -> [SkillGroupEntry] {
+        let skillGroups = Dictionary(grouping: skills, by: { $0.name ?? "" })
+            .mapValues { $0.count }
+            .filter { !$0.key.isEmpty }
 
-        return (updatedSections, updatedCategories)
+        var groupEntries = skillGroups.map { SkillGroupEntry(skillName: $0.key, groupCount: $0.value) }
+            .sorted { $0.skillName < $1.skillName }
+
+        while groupEntries.count < minEntries {
+            groupEntries.append(SkillGroupEntry(skillName: "", groupCount: 0))
+        }
+        
+        return groupEntries
+    }
+    
+    private func getMinEntries(for categoryType: RoutineDifficultyCategoryType) -> Int {
+        switch categoryType {
+        case .stunts, .pyramid: return 4
+        case .tosses, .standingTumbling, .runningTumbling, .jumps: return 2
+        }
     }
 }

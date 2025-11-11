@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RoutineDifficultyChecklistView: View {
     @Binding var categories: [RoutineDifficultyCategoryPlan]
+    let forcePersistence: () -> Void
     let teamLevel: Int
 
     var body: some View {
@@ -21,6 +22,7 @@ struct RoutineDifficultyChecklistView: View {
                                 }
                             }
                         ),
+                        forcePersistence: forcePersistence,
                         teamLevel: teamLevel
                     )
                 }

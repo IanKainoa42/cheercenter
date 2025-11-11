@@ -207,6 +207,67 @@ class DefaultErrorLogger: ErrorLogging {
     }
 }
 
+// MARK: - Core Data Error Logger
+/// Specialized error logger for Core Data errors with detailed validation information
+struct CoreDataErrorLogger {
+    /// Log a Core Data error with detailed validation information
+    /// - Parameters:
+    ///   - error: The error to log
+    ///   - context: Context string describing where the error occurred
+    static func log(_ error: Error, context: String) {
+        let nsError = error as NSError
+        
+        Logger.coreData("\(context): Error occurred - \(error.localizedDescription)", level: .error)
+        Logger.coreData("\(context): Error domain: \(nsError.domain), code: \(nsError.code)", level: .error)
+        Logger.coreData("\(context): User info: \(nsError.userInfo)", level: .error)
+        
+        // Print detailed validation errors
+        if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
+            Logger.coreData("\(context): Found \(detailedErrors.count) detailed validation errors:", level: .error)
+            for (index, detailedError) in detailedErrors.enumerated() {
+                Logger.coreData("\(context): Error \(index + 1):", level: .error)
+                Logger.coreData("\(context):   Description: \(detailedError.localizedDescription)", level: .error)
+                Logger.coreData("\(context):   Domain: \(detailedError.domain), Code: \(detailedError.code)", level: .error)
+                
+                if let object = detailedError.userInfo[NSValidationObjectErrorKey] {
+                    Logger.coreData("\(context):   Object: \(object)", level: .error)
+                    if let entity = (object as? NSManagedObject)?.entity {
+                        Logger.coreData("\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
+                    }
+                }
+                
+                if let key = detailedError.userInfo[NSValidationKeyErrorKey] as? String {
+                    Logger.coreData("\(context):   Key: \(key)", level: .error)
+                }
+                
+                if let value = detailedError.userInfo[NSValidationValueErrorKey] {
+                    Logger.coreData("\(context):   Value: \(value)", level: .error)
+                }
+                
+                Logger.coreData("\(context):   Full userInfo: \(detailedError.userInfo)", level: .error)
+            }
+        } else {
+            // Single error
+            Logger.coreData("\(context): Single error details:", level: .error)
+            
+            if let object = nsError.userInfo[NSValidationObjectErrorKey] {
+                Logger.coreData("\(context):   Object: \(object)", level: .error)
+                if let entity = (object as? NSManagedObject)?.entity {
+                    Logger.coreData("\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
+                }
+            }
+            
+            if let key = nsError.userInfo[NSValidationKeyErrorKey] as? String {
+                Logger.coreData("\(context):   Key: \(key)", level: .error)
+            }
+            
+            if let value = nsError.userInfo[NSValidationValueErrorKey] {
+                Logger.coreData("\(context):   Value: \(value)", level: .error)
+            }
+        }
+    }
+}
+
 // MARK: - Result Extensions
 extension Result {
     func mapError<T: Error>(_ transform: (Failure) -> T) -> Result<Success, T> {

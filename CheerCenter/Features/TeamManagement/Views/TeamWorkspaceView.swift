@@ -162,14 +162,14 @@ extension TeamWorkspaceView {
         }
 
         // --- Trailing Items (Tab-Specific) ---
-        switch viewModel.selectedTab {
-        case .athletes:
+        // Only create trailing items when needed to avoid constraint conflicts
+        if viewModel.selectedTab == .athletes {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Add Athlete") {
                     viewModel.activeSheet = .addAthlete
                 }
             }
-        case .stunts:
+        } else if viewModel.selectedTab == .stunts {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button(action: { viewModel.activeSheet = .addStuntGroup }) {
@@ -196,17 +196,8 @@ extension TeamWorkspaceView {
                         .font(.title3)
                 }
             }
-        default:
-            // Produce no trailing toolbar items for other tabs
-            EmptyToolbarContent()
         }
-    }
-}
-
-private struct EmptyToolbarContent: ToolbarContent {
-    var body: some ToolbarContent {
-        // Intentionally produce no toolbar items
-        ToolbarItem(placement: .automatic) { EmptyView().hidden() }
+        // No trailing items for other tabs - avoids creating empty wrapper views
     }
 }
 

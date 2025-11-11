@@ -228,26 +228,20 @@ class PersistenceController {
                     let fileSize = attributes[.size] as? Int64 ?? 0
                     Logger.coreData("Store file exists. Size: \(fileSize) bytes", level: .info)
                     
-                    // Check for WAL/SHM files (can cause hangs if corrupted)
-                    var hasWalOrShm = false
+                    // WAL/SHM files are part of Core Data's standard operation in WAL mode.
+                    // Deleting them manually can lead to data loss.
+                    // Core Data will handle recovery from these files automatically if needed.
                     if fileManager.fileExists(atPath: walFile) {
                         Logger.coreData("WAL file exists: \(walFile)", level: .info)
-                        hasWalOrShm = true
                     }
                     if fileManager.fileExists(atPath: shmFile) {
                         Logger.coreData("SHM file exists: \(shmFile)", level: .info)
-                        hasWalOrShm = true
                     }
                     
                     // If file is suspiciously small or zero, it might be corrupted
                     if fileSize == 0 {
                         Logger.coreData("WARNING: Store file is 0 bytes - deleting corrupted files!", level: .warning)
                         try Self.deleteStoreFiles(at: storeURL)
-                    } else if hasWalOrShm {
-                        // WAL/SHM files can cause hangs if the database wasn't properly closed
-                        // Try to delete them to force a clean state
-                        Logger.coreData("WARNING: WAL/SHM files detected. These can cause hangs. Deleting...", level: .warning)
-                        try Self.deleteWALAndSHMFiles(at: storeURL)
                     }
                 } catch {
                     Logger.coreData("Store file exists but couldn't read size: \(error.localizedDescription)", level: .warning)

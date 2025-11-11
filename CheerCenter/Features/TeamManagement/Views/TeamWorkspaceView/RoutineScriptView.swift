@@ -2,14 +2,42 @@ import SwiftUI
 
 struct RoutineScriptView: View {
     @ObservedObject var viewModel: RoutineScriptViewModel
+    @State private var isAutoFilling = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             RoutineScriptHeader(totalPlannedSkills: viewModel.totalPlannedSkills)
 
-            RoutineDifficultyChecklistView(categories: $viewModel.difficultyCategories, teamLevel: viewModel.teamLevel)
+            RoutineDifficultyChecklistView(
+                categories: $viewModel.difficultyCategories,
+                forcePersistence: { viewModel.forcePersistence() },
+                teamLevel: viewModel.teamLevel
+            )
 
             RoutineScriptCategorySummaryRow(totals: viewModel.totalsByCategory)
+            
+            #if DEBUG
+            // Temporary development feature: Auto-fill routine
+            Button(action: {
+                Task {
+                    isAutoFilling = true
+                    await viewModel.autoFillRoutine()
+                    isAutoFilling = false
+                }
+            }) {
+                HStack {
+                    if isAutoFilling {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                    }
+                    Text(isAutoFilling ? "Auto-filling..." : "Auto-Fill Routine (Dev)")
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                }
+            }
+            .disabled(isAutoFilling)
+            .padding(.top, 8)
+            #endif
         }
         .padding()
         .background(

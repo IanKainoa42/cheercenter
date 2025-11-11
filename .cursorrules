@@ -84,6 +84,7 @@
 
 ## General Preferences
 
+- Minimize responses to minimal unless asked for an explanation. Only provide detailed explanations when explicitly requested
 - Avoid emojis in responses and code (except in markdown documentation where they add value)
 - Always ask for clarification before proceeding on steps that affect the functionality of the app
 - When context window is near capacity, provide instructions for the next chat session and suggest starting a new chat

@@ -25,16 +25,7 @@ struct DifficultyParticipationDriverView: View {
 
     private var requirementPicker: some View {
         Picker(
-            "Participation Requirement",
-            selection: Binding(
-                get: { driver.selectedRequirement },
-                set: { newValue in
-                    var updatedDriver = driver
-                    updatedDriver.selectedRequirement = newValue
-                    driver = updatedDriver
-                }
-            )
-        ) {
+            "Participation Requirement", selection: $driver.selectedRequirement) {
             ForEach(driver.requirementOptions) { option in
                 Text(option.displayName).tag(option)
             }
@@ -67,15 +58,8 @@ struct DifficultyParticipationDriverView: View {
             RoutineScriptSkillPickerView(
                 teamLevel: teamLevel,
                 categoryType: categoryType,
-                requiredTier: nil, // Participation drivers don't have tier restrictions
-                selectedSkillName: Binding(
-                    get: { driver.skillName },
-                    set: { newValue in
-                        var updatedDriver = driver
-                        updatedDriver.skillName = newValue
-                        driver = updatedDriver
-                    }
-                )
+                requiredTier: nil,
+                selectedSkillName: $driver.skillName
             )
         }
     }
