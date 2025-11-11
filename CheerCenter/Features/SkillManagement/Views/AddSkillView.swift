@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 struct AddSkillView: View {
@@ -16,9 +15,7 @@ struct AddSkillView: View {
     @State private var isShowingConfirmation = false
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
-    @State private var isScoringOverlayVisible = false
     @State private var availableCategories: [NSManagedObject] = []
-    @State private var buttonRefreshID = UUID()
     @State private var selectedTab: Int = 0
     
     // Computed property to ensure button state is always current
@@ -38,100 +35,22 @@ struct AddSkillView: View {
         self._selectedCategory = State(initialValue: nil)
     }
     
-    private func getDefaultCategory(for sectionName: String) -> NSManagedObject? {
-        let name = sectionName.lowercased()
-        
-        if name.contains("running tumbling") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Running Tumbling" }
-        } else if name.contains("standing tumbling") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Standing Tumbling" }
-        } else if name.contains("stunt") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Stunt" }
-        } else if name.contains("toss") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Toss" }
-        } else if name.contains("jump") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Jump" }
-        } else if name.contains("pyramid") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Pyramid" }
-        }
-        
-        return nil
-    }
-    
     private var teamLevel: Int {
         Int(routine.team?.level ?? 1)
     }
     
-    private var mainCategories: [String] {
-        SkillCategoryConstants.mainCategories
-    }
-    
     private var skillsForSelectedTab: [OfficialSkill] {
-        let categoryName = mainCategories[selectedTab]
-        
-        if categoryName == "All" {
-            return filteredSkills
-        }
-        
-        return filteredSkills.filter { skill in
-            switch categoryName {
-            case "Stunts":
-                return skill.category.hasPrefix("Stunts")
-            case "Tosses":
-                return skill.category == "Tosses"
-            case "Standing Tumbling":
-                return skill.category == "Standing Tumbling"
-            case "Running Tumbling":
-                return skill.category == "Running Tumbling"
-            case "Jumps":
-                return skill.category == "Jumps"
-            case "Pyramid":
-                return skill.category == "Pyramid"
-            default:
-                return true
-            }
-        }
+        let categoryName = SkillCategoryConstants.mainCategories[selectedTab]
+        return SkillFilteringHelpers.filterSkillsForTab(filteredSkills, categoryName: categoryName)
     }
     
     private var filteredSkills: [OfficialSkill] {
-        var filtered = allSkills
-
-        // If we're filtering to stunt skills only, apply that filter first
-        if filterToStuntSkillsOnly {
-            filtered = filtered.filter { skill in
-                skill.category.hasPrefix("Stunts") || skill.category == "Stunts"
-            }
-        }
-
-        if let selectedCategory = selectedCategory,
-           let categoryName = selectedCategory.value(forKey: "name") as? String {
-            // Handle category name mapping for filtering
-            filtered = filtered.filter { skill in
-                switch categoryName {
-                case "Stunt":
-                    return skill.category.hasPrefix("Stunts")
-                case "Toss":
-                    return skill.category == "Tosses"
-                case "Standing Tumbling":
-                    return skill.category == "Standing Tumbling"
-                case "Running Tumbling":
-                    return skill.category == "Running Tumbling"
-                case "Jump":
-                    // Jump skills aren't in official skills data, so return empty
-                    return false
-                case "Pyramid":
-                    return skill.category == "Pyramid"
-                default:
-                    return skill.category == categoryName
-                }
-            }
-        }
-
-        if !searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-        }
-
-        return filtered
+        SkillFilteringHelpers.filterSkills(
+            allSkills,
+            category: selectedCategory,
+            searchText: searchText,
+            filterToStuntSkillsOnly: filterToStuntSkillsOnly
+        )
     }
 
     private func loadSkills() {
@@ -148,7 +67,10 @@ struct AddSkillView: View {
     private func loadCategories() {
         availableCategories = CategoryService.shared.getAllCategories()
         if selectedCategory == nil {
-            selectedCategory = getDefaultCategory(for: sectionName)
+            selectedCategory = SkillFilteringHelpers.getDefaultCategoryObject(
+                for: sectionName,
+                from: availableCategories
+            )
         }
     }
     
@@ -217,9 +139,6 @@ struct AddSkillView: View {
                         TextField("Search skills...", text: $searchText)
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
-                            .onTapGestureWithHaptic(.light) {
-                                // Search bar tapped - haptic feedback provided
-                            }
                     }
                     .padding()
                     #if os(iOS)
@@ -254,7 +173,7 @@ struct AddSkillView: View {
                         // Category Tabs
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 0) {
-                                ForEach(Array(mainCategories.enumerated()), id: \.offset) { index, category in
+                                ForEach(Array(SkillCategoryConstants.mainCategories.enumerated()), id: \.offset) { index, category in
                                     Button(action: {
                                         selectedTab = index
                                     }) {
@@ -283,7 +202,6 @@ struct AddSkillView: View {
                                 skill: skill,
                                 onTap: {
                                     selectedSkill = skill
-                                    buttonRefreshID = UUID()
                                 },
                                 isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
                             )
@@ -305,36 +223,22 @@ struct AddSkillView: View {
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Force Exit") {
-                        dismiss()
-                    }
-                    .foregroundColor(.red)
-                }
             }
             .safeAreaInset(edge: .bottom) {
-                // Move the button inside the sheet content as a safe area inset
-                Button(action: {
-                    isShowingConfirmation = true
-                }) {
-                    HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text("Confirm Selection")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(buttonBackgroundColor)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-                .disabled(!isButtonEnabled)
-                .id(buttonRefreshID)
+                ActionButtonView(
+                    title: "Confirm Selection",
+                    action: {
+                        isShowingConfirmation = true
+                    },
+                    style: .primary,
+                    isLoading: false,
+                    isDisabled: !isButtonEnabled,
+                    iconName: "checkmark.circle.fill"
+                )
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-                .background(Color.white)
             }
             .onAppear {
-                isScoringOverlayVisible = false
                 loadCategories()
                 loadSkills()
             }
@@ -419,29 +323,24 @@ struct SkillConfirmationView: View {
                 }
                 .padding(.horizontal)
 
-                Button(action: {
-                    let skillService = SkillManagementService(context: viewContext)
-                    let categoryName = selectedCategory?.value(forKey: "name") as? String ?? skill.category
-                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, categoryName: categoryName)
-                    } else {
-                        _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, categoryName: categoryName)
-                    }
-                    // Notify parent that skill was added
-                    onSkillAdded()
-                }) {
-                    HStack {
-                        Image(systemName: "plus.circle.fill")
-                        Text("Add Skill to Section")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.green)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                }
+                ActionButtonView(
+                    title: "Add Skill to Section",
+                    action: {
+                        let skillService = SkillManagementService(context: viewContext)
+                        let categoryName = selectedCategory?.value(forKey: "name") as? String ?? skill.category
+                        if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                            _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, categoryName: categoryName)
+                        } else {
+                            _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, categoryName: categoryName)
+                        }
+                        // Notify parent that skill was added
+                        onSkillAdded()
+                    },
+                    style: .primary,
+                    isLoading: false,
+                    isDisabled: false,
+                    iconName: "plus.circle.fill"
+                )
                 .padding(.horizontal)
 
                 Spacer()

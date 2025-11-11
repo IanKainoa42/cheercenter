@@ -10,7 +10,7 @@ struct DifficultyParticipationDriverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             driverLabel
-            requirementPicker
+            // Participation requirement picker removed - majority, most, and max tabs are not displayed
             skillPickerButton
         }
     }
@@ -23,23 +23,13 @@ struct DifficultyParticipationDriverView: View {
             .foregroundStyle(accentColor)
     }
 
-    private var requirementPicker: some View {
-        Picker(
-            "Participation Requirement", selection: $driver.selectedRequirement) {
-            ForEach(driver.requirementOptions) { option in
-                Text(option.displayName).tag(option)
-            }
-        }
-        .pickerStyle(.segmented)
-    }
-
     private var skillPickerButton: some View {
         Button(action: {
             showingSkillPicker = true
         }) {
             HStack {
                 Text(driver.skillName.isEmpty
-                     ? "Select skill for \(driver.selectedRequirement.displayName)"
+                     ? "Select skill"
                      : driver.skillName)
                     .font(.subheadline)
                     .foregroundColor(driver.skillName.isEmpty ? .secondary : .primary)

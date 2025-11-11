@@ -55,6 +55,7 @@ struct EnhancedSkillRowView: View {
                 .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
         )
         .contentShape(Rectangle())
+        // Tap gesture only active in multi-select mode to avoid conflicts with button actions
         .onTapGesture {
             if isMultiSelectMode {
                 onToggleSelection()

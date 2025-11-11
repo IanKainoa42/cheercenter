@@ -6,23 +6,27 @@ struct SkillRowView: View {
     let onTap: () -> Void
     let isSelected: Bool
     let isInRoutine: Bool
+    let isSelectable: Bool
     
-    init(skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false, isInRoutine: Bool = false) {
+    init(skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false, isInRoutine: Bool = false, isSelectable: Bool = true) {
         self.skill = skill
         self.onTap = onTap
         self.isSelected = isSelected
         self.isInRoutine = isInRoutine
+        self.isSelectable = isSelectable
     }
     
     var body: some View {
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 12) {
                 // Selection indicator
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(isSelected ? .blue : .gray)
-                    .imageScale(.large)
-                    .frame(width: 24, height: 24)
-                
+                if isSelectable {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(isSelected ? .blue : .gray)
+                        .imageScale(.large)
+                        .frame(width: 24, height: 24)
+                }
+
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         HStack(spacing: 8) {

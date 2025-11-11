@@ -1,13 +1,22 @@
+//
+//  ActionButtonView.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/4/25.
+//
+
 import SwiftUI
 
 // MARK: - Action Button View
 
+/// Reusable button component with consistent styling, loading states, and optional icons
 struct ActionButtonView: View {
     let title: String
     let action: () -> Void
     let style: ButtonStyle
     let isLoading: Bool
     let isDisabled: Bool
+    let iconName: String?
     
     enum ButtonStyle {
         case primary
@@ -20,13 +29,15 @@ struct ActionButtonView: View {
         action: @escaping () -> Void,
         style: ButtonStyle = .primary,
         isLoading: Bool = false,
-        isDisabled: Bool = false
+        isDisabled: Bool = false,
+        iconName: String? = nil
     ) {
         self.title = title
         self.action = action
         self.style = style
         self.isLoading = isLoading
         self.isDisabled = isDisabled
+        self.iconName = iconName
     }
     
     var body: some View {
@@ -36,6 +47,8 @@ struct ActionButtonView: View {
                     ProgressView()
                         .scaleEffect(0.8)
                         .progressViewStyle(CircularProgressViewStyle(tint: textColor))
+                } else if let iconName = iconName {
+                    Image(systemName: iconName)
                 }
                 
                 Text(isLoading ? "Loading..." : title)
@@ -72,5 +85,3 @@ struct ActionButtonView: View {
     }
 }
 
-
-// Removed Preview section to avoid no-op actions and dead UI skeleton.
