@@ -176,7 +176,9 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"$(SRCROOT)/CheerCenter/**/*.swift",
+				"$(SRCROOT)/.swiftlint.yml",
+				"$(SRCROOT)/CheerCenter",
+				"$(SRCROOT)/CheerCenterTests",
 			);
 			name = SwiftLint;
 			outputFileListPaths = (
@@ -186,7 +188,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "   if which swiftlint >/dev/null; then\n     swiftlint > \"${DERIVED_FILE_DIR}/swiftlint.log\" 2>&1\n   else\n     echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\n   fi\n";
+			shellScript = "   if which swiftlint >/dev/null; then\n     cd \"${SRCROOT}\" && swiftlint lint --config \"${SRCROOT}/.swiftlint.yml\" CheerCenter CheerCenterTests > \"${DERIVED_FILE_DIR}/swiftlint.log\" 2>&1\n   else\n     echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\n   fi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

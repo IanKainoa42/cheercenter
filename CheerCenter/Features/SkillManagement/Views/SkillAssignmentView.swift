@@ -243,76 +243,61 @@ struct SkillAssignmentView: View {
     private var assignmentActionsView: some View {
         VStack(spacing: 12) {
             if isStuntSkill {
-                Button(action: {
-                    if hasAssignments, let context = existingGroupContext() {
-                        openStuntGroupAssignment(with: context.assignment, editingGroup: context.group)
-                    } else {
-                        openStuntGroupAssignment()
-                    }
-                }) {
-                    HStack {
-                        Image(systemName: "person.3.fill")
-                        Text(hasAssignments ? "Modify Stunt Group" : "Create Stunt Group")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-                .disabled(isAssigning)
-                
-                if hasIndividualAssignments && !hasAssignments {
-                    Button(action: {
-                        if let suggestion = suggestionFromIndividualAssignments() {
-                            openStuntGroupAssignment(with: suggestion)
+                ActionButtonView(
+                    title: hasAssignments ? "Modify Stunt Group" : "Create Stunt Group",
+                    action: {
+                        if hasAssignments, let context = existingGroupContext() {
+                            openStuntGroupAssignment(with: context.assignment, editingGroup: context.group)
                         } else {
                             openStuntGroupAssignment()
                         }
-                    }) {
-                        HStack {
-                            Image(systemName: "person.fill.badge.plus")
-                            Text("Convert Athlete Assignment")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.orange)
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
-                    }
-                    .disabled(isAssigning)
+                    },
+                    style: .primary,
+                    isLoading: isAssigning,
+                    isDisabled: isAssigning,
+                    iconName: "person.3.fill"
+                )
+                
+                if hasIndividualAssignments && !hasAssignments {
+                    ActionButtonView(
+                        title: "Convert Athlete Assignment",
+                        action: {
+                            if let suggestion = suggestionFromIndividualAssignments() {
+                                openStuntGroupAssignment(with: suggestion)
+                            } else {
+                                openStuntGroupAssignment()
+                            }
+                        },
+                        style: .secondary,
+                        isLoading: isAssigning,
+                        isDisabled: isAssigning,
+                        iconName: "person.fill.badge.plus"
+                    )
                 }
             } else {
-                Button(action: {
-                    showingAthleteSelection = true
-                }) {
-                    HStack {
-                        Image(systemName: "person.fill")
-                        Text(hasAssignments ? "Modify Athletes" : "Assign Athletes")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
+                ActionButtonView(
+                    title: hasAssignments ? "Modify Athletes" : "Assign Athletes",
+                    action: {
+                        showingAthleteSelection = true
+                    },
+                    style: .primary,
+                    isLoading: isAssigning,
+                    isDisabled: isAssigning,
+                    iconName: "person.fill"
+                )
             }
             
             if hasAssignments {
-                Button(action: {
-                    clearAllAssignments()
-                }) {
-                    HStack {
-                        Image(systemName: "trash")
-                        Text("Clear All Assignments")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.red)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-                .disabled(isAssigning)
+                ActionButtonView(
+                    title: "Clear All Assignments",
+                    action: {
+                        clearAllAssignments()
+                    },
+                    style: .destructive,
+                    isLoading: isAssigning,
+                    isDisabled: isAssigning,
+                    iconName: "trash"
+                )
             }
         }
     }

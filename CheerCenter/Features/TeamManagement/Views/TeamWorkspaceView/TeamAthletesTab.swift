@@ -96,7 +96,6 @@ struct TeamAthletesTab: View {
                 }
             }
         }
-        .fixNavigationBarConstraints()
         .refreshable {
             await refreshAthletes()
         }

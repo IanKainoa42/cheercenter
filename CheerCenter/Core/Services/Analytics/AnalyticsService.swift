@@ -6,7 +6,6 @@
 //
 
 import CoreData
-import Foundation
 
 /// Concrete implementation of AnalyticsServiceProtocol
 /// Provides analytics and performance analysis functionality by delegating to AthleteAnalyticsService

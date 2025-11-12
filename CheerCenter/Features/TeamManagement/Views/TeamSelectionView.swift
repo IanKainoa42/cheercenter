@@ -53,7 +53,6 @@ struct TeamSelectionView: View {
                 Button("Add Team") { activeSheet = .addTeam }
             }
         }
-        .fixNavigationBarConstraints()
         .sheet(item: $activeSheet) { sheetType in
             switch sheetType {
             case .addTeam:

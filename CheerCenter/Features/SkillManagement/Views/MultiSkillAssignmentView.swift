@@ -74,31 +74,41 @@ struct MultiSkillAssignmentView: View {
                         selectedAthletes: $selectedAthletes
                     )
                 }
+                
+                // Validation message
+                if selectedAthletes.isEmpty {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundColor(.orange)
+                        Text("Please select at least one athlete to assign skills")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding()
+                    .background(Color.orange.opacity(0.1))
+                    .cornerRadius(8)
+                }
 
                 Spacer()
-
-                // Assignment Button
-                Button(action: performAssignment) {
-                    HStack {
-                        if isAssigning {
-                            ProgressView()
-                                .scaleEffect(0.8)
-                        }
-                        Text("Assign Skills")
-                    }
-                }
-                .disabled(
-                    selectedAthletes.isEmpty || isAssigning
-                )
-                .buttonStyle(.borderedProminent)
-                .padding()
             }
+            .padding()
             .navigationTitle("Assign Multiple Skills")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") { dismiss() }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                ActionButtonView(
+                    title: "Assign Skills",
+                    action: performAssignment,
+                    style: .primary,
+                    isLoading: isAssigning,
+                    isDisabled: selectedAthletes.isEmpty || isAssigning
+                )
+                .padding(.horizontal)
+                .padding(.bottom, 8)
             }
         }
     }

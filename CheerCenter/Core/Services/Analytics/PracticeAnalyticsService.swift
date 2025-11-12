@@ -1,4 +1,3 @@
-import Foundation
 
 /// A service dedicated to calculating practice analytics from session data.
 struct PracticeAnalyticsService {

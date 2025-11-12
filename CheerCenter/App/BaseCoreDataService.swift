@@ -6,7 +6,6 @@
 //
 
 @preconcurrency import CoreData
-import Foundation
 
 // MARK: - Supporting Types
 

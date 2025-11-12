@@ -1,6 +1,5 @@
 import CoreData
 import SwiftUI
-import Foundation
 
 struct SkillReplacementView: View {
     let skill: Skill
@@ -56,13 +55,10 @@ struct SkillReplacementView: View {
     }
     
     private static func getDefaultCategory(for sectionName: String?) -> String {
-        guard let sectionName = sectionName?.lowercased() else {
+        guard let sectionName = sectionName else {
             return AppConfiguration.Constants.DefaultCategories.all
         }
-        
-        return AppConfiguration.Constants.DefaultCategories.categoryMapping
-            .first { sectionName.contains($0.key) }?.value
-            ?? AppConfiguration.Constants.DefaultCategories.all
+        return SkillFilteringHelpers.getDefaultCategoryName(for: sectionName)
     }
     
     init(skill: Skill) {
@@ -75,16 +71,21 @@ struct SkillReplacementView: View {
         isLoadingSkills = true
         skillLoadingError = nil
         
-        OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { result in
-            DispatchQueue.main.async {
-                self.isLoadingSkills = false
-                switch result {
-                case .success(let skills):
-                    self.availableSkills = skills
-                    self.skillLoadingError = nil
-                case .failure(let error):
-                    self.availableSkills = []
-                    self.skillLoadingError = error.localizedDescription
+        Task {
+            await withCheckedContinuation { continuation in
+                OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { result in
+                    Task { @MainActor in
+                        self.isLoadingSkills = false
+                        switch result {
+                        case .success(let skills):
+                            self.availableSkills = skills
+                            self.skillLoadingError = nil
+                        case .failure(let error):
+                            self.availableSkills = []
+                            self.skillLoadingError = error.localizedDescription
+                        }
+                        continuation.resume()
+                    }
                 }
             }
         }
@@ -128,7 +129,7 @@ struct SkillReplacementView: View {
                             skillLoadingError = nil
                             loadSkills()
                         }
-                        .buttonStyle(PrimaryButtonStyle())
+                        .buttonStyle(.borderedProminent)
                     }
                     .padding()
                 } else {
@@ -150,18 +151,10 @@ struct SkillReplacementView: View {
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack(spacing: 16) {
-                        Button(NSLocalizedString("Change Skill", comment: "Change skill button")) {
-                            // Show skill selection by focusing search field
-                            isSearchFieldFocused = true
-                        }
-                        .foregroundColor(.blue)
-                        
-                        Button(NSLocalizedString("Delete", comment: "Delete skill button")) {
-                            showingDeleteConfirmation = true
-                        }
-                        .foregroundColor(.red)
+                    Button(NSLocalizedString("Delete", comment: "Delete skill button")) {
+                        showingDeleteConfirmation = true
                     }
+                    .foregroundColor(.red)
                 }
             }
         }

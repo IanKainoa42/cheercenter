@@ -7,12 +7,30 @@ included:
   - CheerCenterTests
 
 excluded:
+  # Source directories that shouldn't be linted
   - CheerCenter/Resources
+  # Build and dependency directories
   - Pods
   - Carthage
   - .build
+  - build
   - DerivedData
+  # Configuration and tool directories
   - scripts
+  - .cursor
+  - .github
+  - .git
+  - .vscode
+  - mcp-server
+  - ObsidianVault
+  # Xcode project files
+  - CheerCenter.xcodeproj
+  # Root-level directories that aren't part of the main source
+  - Core  # Root-level Core directory (not CheerCenter/Core)
+  # Test output and temporary files
+  - "*.trace"
+  - "*.atrc"
+  - test_output.log
 
 # Reporter type (default is 'xcode')
 reporter: "xcode"
@@ -79,8 +97,6 @@ opt_in_rules:
   - trailing_closure
   - unneeded_parentheses_in_closure_argument
   - untyped_error_in_catch
-  - unused_declaration
-  - unused_import
   - vertical_parameter_alignment_on_call
   - vertical_whitespace_closing_braces
   - vertical_whitespace_opening_braces
@@ -90,8 +106,6 @@ opt_in_rules:
 # Disabled Rules
 disabled_rules:
   - todo # Allow TODO comments for development
-  - line_length # Handled separately with custom configuration
-  - cyclomatic_complexity # Handled separately for gradual refactoring
 
 # Custom Rule Configurations
 
@@ -130,9 +144,6 @@ nesting:
   type_level:
     warning: 2
     error: 3
-  statement_level:
-    warning: 5
-    error: 7
 
 # Identifier naming
 identifier_name:
@@ -217,8 +228,7 @@ multiline_arguments:
   only_enforce_after_first_closure_on_first_line: true
 
 # Multiline parameters
-multiline_parameters:
-  allowsSingleLine: true
+multiline_parameters: {}
 
 # Trailing comma in array/dictionary
 trailing_comma:

@@ -59,8 +59,6 @@ struct CheerCenterApp: App {
                         ContentView()
                             .environment(\.managedObjectContext, persistenceController.container.viewContext)
                             .environmentObject(appStateManager)
-                            // .fixNavigationBarConstraints()    // TEMPORARILY REMOVED: Freeze investigation
-                            // .fixToolbarConstraints()          // TEMPORARILY REMOVED: Freeze investigation
                             .onAppear {
                                 progressObserverTask?.cancel()
 #if DEBUG

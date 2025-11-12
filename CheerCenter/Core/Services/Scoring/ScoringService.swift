@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 /// Concrete implementation of ScoringServiceProtocol

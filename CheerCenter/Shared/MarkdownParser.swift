@@ -48,9 +48,9 @@ struct MarkdownParser {
     }
     
     static func loadSkillsFromMarkdown(file name: String, level: Int) -> [OfficialSkill] {
-        // Try to find the file in a folder reference named "OfficialScoring copy"
+        // Try to find the file in OfficialScoring folder reference
         var contents: String?
-        if let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: "OfficialScoring copy"),
+        if let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: "OfficialScoring"),
            let text = try? String(contentsOf: url, encoding: .utf8) {
             contents = text
         }

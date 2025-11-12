@@ -46,7 +46,6 @@ struct TeamWorkspaceView: View {
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
-            .fixNavigationBarConstraints()
         }
     }
     

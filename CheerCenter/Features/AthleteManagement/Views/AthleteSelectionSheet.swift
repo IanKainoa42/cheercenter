@@ -110,7 +110,6 @@ struct AthleteSelectionSheet: View {
                     }
                 }
             }
-            .fixNavigationBarConstraints()
         }
     }
     

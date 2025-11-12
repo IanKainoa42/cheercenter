@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 import SwiftUI
 
 public struct BulkAddSkillsHeaderView: View {
@@ -67,18 +66,7 @@ public struct BulkAddSkillsHeaderView: View {
 
 struct BulkAddSkillsHelpers {
     static func getDefaultCategory(for sectionName: String) -> String {
-        let lowered = sectionName.lowercased()
-        if lowered.contains("running tumbling") {
-            return "Running Tumbling"
-        } else if lowered.contains("standing tumbling") {
-            return "Standing Tumbling"
-        } else if lowered.contains("stunt") {
-            return "Stunts - Combination/Other"
-        } else if lowered.contains("toss") {
-            return "Tosses"
-        } else {
-            return "All"
-        }
+        SkillFilteringHelpers.getDefaultCategoryName(for: sectionName)
     }
     
     static func skillKey(for skill: OfficialSkill) -> String {

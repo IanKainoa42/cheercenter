@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 
 /// Service for counting skills across categories and difficulty levels
 class SkillCountingService: ObservableObject {

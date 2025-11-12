@@ -37,96 +37,28 @@ struct BulkAddSkillsView: View {
         Int(routine.team?.level ?? 1)
     }
     
-    private var mainCategories: [String] {
-        SkillCategoryConstants.mainCategories
-    }
-    
     private var skillsForSelectedTab: [OfficialSkill] {
-        let categoryName = mainCategories[selectedTab]
-        
-        if categoryName == "All" {
-            return filteredSkills
-        }
-        
-        return filteredSkills.filter { skill in
-            switch categoryName {
-            case "Stunts":
-                return skill.category.hasPrefix("Stunts")
-            case "Tosses":
-                return skill.category == "Tosses"
-            case "Standing Tumbling":
-                return skill.category == "Standing Tumbling"
-            case "Running Tumbling":
-                return skill.category == "Running Tumbling"
-            case "Jumps":
-                return skill.category == "Jumps"
-            case "Pyramid":
-                return skill.category == "Pyramid"
-            default:
-                return true
-            }
-        }
+        let categoryName = SkillCategoryConstants.mainCategories[selectedTab]
+        return SkillFilteringHelpers.filterSkillsForTab(filteredSkills, categoryName: categoryName)
     }
 
     private var filteredSkills: [OfficialSkill] {
-        var filtered = allSkills
-
-        if let selectedCategory = selectedCategory,
-           let categoryName = selectedCategory.value(forKey: "name") as? String {
-            // Handle category name mapping for filtering
-            filtered = filtered.filter { skill in
-                switch categoryName {
-                case "Stunt":
-                    return skill.category.hasPrefix("Stunts")
-                case "Toss":
-                    return skill.category == "Tosses"
-                case "Standing Tumbling":
-                    return skill.category == "Standing Tumbling"
-                case "Running Tumbling":
-                    return skill.category == "Running Tumbling"
-                case "Jump":
-                    // Jump skills aren't in official skills data, so return empty
-                    return false
-                case "Pyramid":
-                    return skill.category == "Pyramid"
-                default:
-                    return skill.category == categoryName
-                }
-            }
-        }
-
-        if !searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-        }
-
-        return filtered
+        SkillFilteringHelpers.filterSkills(
+            allSkills,
+            category: selectedCategory,
+            searchText: searchText,
+            filterToStuntSkillsOnly: false
+        )
     }
     
     private func loadCategories() {
         availableCategories = CategoryService.shared.getAllCategories()
         if selectedCategory == nil {
-            selectedCategory = getDefaultCategory(for: sectionName)
+            selectedCategory = SkillFilteringHelpers.getDefaultCategoryObject(
+                for: sectionName,
+                from: availableCategories
+            )
         }
-    }
-    
-    private func getDefaultCategory(for sectionName: String) -> NSManagedObject? {
-        let name = sectionName.lowercased()
-        
-        if name.contains("running tumbling") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Running Tumbling" }
-        } else if name.contains("standing tumbling") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Standing Tumbling" }
-        } else if name.contains("stunt") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Stunt" }
-        } else if name.contains("toss") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Toss" }
-        } else if name.contains("jump") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Jump" }
-        } else if name.contains("pyramid") {
-            return availableCategories.first { ($0.value(forKey: "name") as? String) == "Pyramid" }
-        }
-        
-        return nil
     }
 
     private var selectedOfficialSkills: [OfficialSkill] {
@@ -171,7 +103,7 @@ struct BulkAddSkillsView: View {
             availableCategories: availableCategories,
             searchText: $searchText,
             teamLevel: teamLevel,
-            onSearchTap: { /* Optional: provide haptic or logging */ }
+            onSearchTap: nil
         )
     }
 
@@ -225,7 +157,7 @@ struct BulkAddSkillsView: View {
                     // Category Tabs
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 0) {
-                            ForEach(Array(mainCategories.enumerated()), id: \.offset) { index, category in
+                            ForEach(Array(SkillCategoryConstants.mainCategories.enumerated()), id: \.offset) { index, category in
                                 Button(action: {
                                     selectedTab = index
                                 }) {
@@ -250,10 +182,11 @@ struct BulkAddSkillsView: View {
                     
                     // Skills List for Selected Tab
                     List(skillsForSelectedTab, id: \.id) { skill in
-                        SelectableSkillRow(
+                        SkillRowView(
                             skill: skill,
+                            onTap: { toggleSelection(for: skill) },
                             isSelected: selectedSkillKeys.contains(Self.skillKey(for: skill)),
-                            onToggle: { toggleSelection(for: skill) }
+                            isSelectable: true
                         )
                         .listRowBackground(
                             selectedSkillKeys.contains(Self.skillKey(for: skill))
@@ -331,24 +264,9 @@ struct BulkAddSkillsView: View {
         }
         
         ToolbarItem(placement: .navigationBarTrailing) {
-            HStack(spacing: 12) {
-                if !selectedOfficialSkills.isEmpty {
-                    Button("Clear All") {
-                        selectedSkillKeys.removeAll()
-                    }
-                    .foregroundColor(.red)
-                    .font(.caption)
-                }
-                
-                Button("Add Skills (\(selectedOfficialSkills.count))") {
-                    showingSaveConfirmation = true
-                }
-                    .disabled(selectedOfficialSkills.isEmpty)
-                    .foregroundColor(selectedOfficialSkills.isEmpty ? .gray : .blue)
-                    .fontWeight(selectedOfficialSkills.isEmpty ? .regular : .semibold)
-                
-                Button("Force Exit") {
-                    dismiss()
+            if !selectedOfficialSkills.isEmpty {
+                Button("Clear All") {
+                    selectedSkillKeys.removeAll()
                 }
                 .foregroundColor(.red)
                 .font(.caption)
@@ -433,6 +351,3 @@ struct BulkAddSkillsView: View {
         "\(skill.name)|\(skill.difficulty)|\(skill.category)"
     }
 }
-
-// MARK: SPLIT CANDIDATE: Reusable Row/Chip Subviews (extract SelectableSkillRow)
-// extracted to SelectableSkillRow.swift

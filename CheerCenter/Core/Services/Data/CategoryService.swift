@@ -1,5 +1,4 @@
 import CoreData
-import Foundation
 
 /// Centralized service for category management operations
 @MainActor
