@@ -5,25 +5,28 @@ import SwiftUI
 struct AthleteAnalyticsRowView: View {
     let athlete: Athlete
     @ObservedObject var athleteViewModel: AthleteViewModel
-    @StateObject private var rowViewModel: AthleteAnalyticsRowViewModel
+    @ObservedObject var rowViewModel: AthleteAnalyticsRowViewModel
     @State private var isExpanded = false
     @State private var showingFullAnalytics = false
-    
-    init(athlete: Athlete, athleteViewModel: AthleteViewModel) {
+
+    init(
+        athlete: Athlete, athleteViewModel: AthleteViewModel,
+        rowViewModel: AthleteAnalyticsRowViewModel
+    ) {
         self.athlete = athlete
         self.athleteViewModel = athleteViewModel
-        self._rowViewModel = StateObject(wrappedValue: AthleteAnalyticsRowViewModel(athlete: athlete, athleteViewModel: athleteViewModel))
+        self.rowViewModel = rowViewModel
     }
-    
+
     private var athleteName: String {
         AthleteNameFormatter.shortName(for: athlete)
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Main athlete info row with analytics preview
             mainAthleteRow
-            
+
             // Expanded analytics details
             if isExpanded {
                 expandedAnalyticsView
@@ -53,13 +56,13 @@ struct AthleteAnalyticsRowView: View {
                     Text("Full Analytics for \(athleteName)")
                         .font(.title)
                         .padding()
-                    
+
                     Text("This would show the complete AthleteAnalyticsView")
                         .foregroundColor(.secondary)
                         .padding()
-                    
+
                     Spacer()
-                    
+
                     Button("Close") {
                         showingFullAnalytics = false
                     }
@@ -71,9 +74,9 @@ struct AthleteAnalyticsRowView: View {
             }
         }
     }
-    
+
     // MARK: - Main Row
-    
+
     private var mainAthleteRow: some View {
         HStack(spacing: 12) {
             // Athlete avatar with performance indicator
@@ -81,21 +84,21 @@ struct AthleteAnalyticsRowView: View {
                 Circle()
                     .fill(performanceGradient)
                     .frame(width: 50, height: 50)
-                
+
                 Text(String(athleteName.prefix(1).uppercased()))
                     .font(.title3.weight(.bold))
                     .foregroundColor(.white)
             }
-            
+
             // Athlete info and quick stats
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(athleteName)
                         .font(.headline)
                         .foregroundColor(.primary)
-                    
+
                     Spacer()
-                    
+
                     // Performance grade badge
                     Text(performanceGrade)
                         .font(.caption.weight(.bold))
@@ -105,28 +108,31 @@ struct AthleteAnalyticsRowView: View {
                         .foregroundColor(.white)
                         .clipShape(Capsule())
                 }
-                
+
                 // Role and quick metrics
                 HStack(spacing: 16) {
                     Label(rowViewModel.primaryRole, systemImage: roleIcon(rowViewModel.primaryRole))
                         .font(.caption)
                         .foregroundColor(.blue)
-                    
+
                     if rowViewModel.quickStats.totalAttempts > 0 {
                         Label(rowViewModel.quickStats.hitRatePercentage, systemImage: "target")
                             .font(.caption)
                             .foregroundColor(hitRateColor(rowViewModel.quickStats.hitRate))
                     }
-                    
+
                     if rowViewModel.workloadIntensity > 0 {
-                        Label("Load: \(Int(rowViewModel.workloadIntensity * 100))%", systemImage: "gauge")
-                            .font(.caption)
-                            .foregroundColor(workloadColor(rowViewModel.workloadIntensity))
+                        Label(
+                            "Load: \(Int(rowViewModel.workloadIntensity * 100))%",
+                            systemImage: "gauge"
+                        )
+                        .font(.caption)
+                        .foregroundColor(workloadColor(rowViewModel.workloadIntensity))
                     }
-                    
+
                     Spacer()
                 }
-                
+
                 // Quick performance indicators
                 if rowViewModel.quickStats.totalAttempts > 0 {
                     HStack(spacing: 12) {
@@ -138,7 +144,7 @@ struct AthleteAnalyticsRowView: View {
                                 .font(.caption.weight(.medium))
                                 .foregroundColor(formColor(rowViewModel.quickStats.recentForm))
                         }
-                        
+
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Attempts")
                                 .font(.caption2)
@@ -147,21 +153,22 @@ struct AthleteAnalyticsRowView: View {
                                 .font(.caption.weight(.medium))
                                 .foregroundColor(.primary)
                         }
-                        
+
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Avg Deduction")
                                 .font(.caption2)
                                 .foregroundColor(.secondary)
                             Text(rowViewModel.quickStats.formattedDeduction)
                                 .font(.caption.weight(.medium))
-                                .foregroundColor(deductionColor(rowViewModel.quickStats.averageDeduction))
+                                .foregroundColor(
+                                    deductionColor(rowViewModel.quickStats.averageDeduction))
                         }
-                        
+
                         Spacer()
                     }
                 }
             }
-            
+
             // Expand indicator and analytics button
             VStack(spacing: 8) {
                 Button(action: {
@@ -171,7 +178,7 @@ struct AthleteAnalyticsRowView: View {
                         .font(.title3)
                         .foregroundColor(.blue)
                 }
-                
+
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -180,48 +187,48 @@ struct AthleteAnalyticsRowView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
-    
+
     // MARK: - Expanded Analytics View
-    
+
     private var expandedAnalyticsView: some View {
         VStack(alignment: .leading, spacing: 16) {
             Divider()
                 .padding(.horizontal, 16)
-            
+
             // Performance highlights
             VStack(alignment: .leading, spacing: 12) {
                 Text("Performance Highlights")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.primary)
                     .padding(.horizontal, 16)
-                
+
                 if !rowViewModel.topSkills.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Top Performing Skills")
                             .font(.caption.weight(.medium))
                             .foregroundColor(.green)
                             .padding(.horizontal, 16)
-                        
+
                         ForEach(rowViewModel.topSkills) { skill in
                             skillPerformanceRow(skill, color: .green)
                         }
                     }
                 }
-                
+
                 if !rowViewModel.improvementSkills.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Needs Improvement")
                             .font(.caption.weight(.medium))
                             .foregroundColor(.orange)
                             .padding(.horizontal, 16)
-                        
+
                         ForEach(rowViewModel.improvementSkills) { skill in
                             skillPerformanceRow(skill, color: .orange)
                         }
                     }
                 }
             }
-            
+
             // Workload breakdown
             if rowViewModel.skillStats.hasSkills {
                 VStack(alignment: .leading, spacing: 12) {
@@ -229,8 +236,10 @@ struct AthleteAnalyticsRowView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
                         .padding(.horizontal, 16)
-                    
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
+
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8
+                    ) {
                         workloadCard("Stunts", stuntCount, .purple)
                         workloadCard("Tumbling", tumblingCount, .orange)
                         workloadCard("Jumps", jumpCount, .cyan)
@@ -238,7 +247,7 @@ struct AthleteAnalyticsRowView: View {
                     .padding(.horizontal, 16)
                 }
             }
-            
+
             // Traditional skill details for backward compatibility
             if rowViewModel.skillStats.hasSkills {
                 VStack(alignment: .leading, spacing: 8) {
@@ -246,7 +255,7 @@ struct AthleteAnalyticsRowView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
                         .padding(.horizontal, 16)
-                    
+
                     ForEach(groupedSkills, id: \.sectionName) { section in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(section.sectionName)
@@ -257,24 +266,26 @@ struct AthleteAnalyticsRowView: View {
                                 .background(Color.blue.opacity(0.1))
                                 .cornerRadius(4)
                                 .padding(.horizontal, 16)
-                            
+
                             ForEach(section.skills) { skill in
                                 HStack {
                                     Text(skill.skillName)
                                         .font(.caption)
                                         .foregroundColor(.primary)
-                                    
+
                                     Spacer()
-                                    
+
                                     HStack(spacing: 4) {
                                         Text(skill.difficulty)
                                             .font(.caption2)
                                             .padding(.horizontal, 4)
                                             .padding(.vertical, 2)
-                                            .background(DifficultyColorHelper.color(for: skill.difficulty))
+                                            .background(
+                                                DifficultyColorHelper.color(for: skill.difficulty)
+                                            )
                                             .foregroundColor(.white)
                                             .cornerRadius(3)
-                                        
+
                                         if skill.isSequence {
                                             Image(systemName: "arrow.triangle.2.circlepath")
                                                 .font(.caption2)
@@ -291,38 +302,38 @@ struct AthleteAnalyticsRowView: View {
         }
         .padding(.bottom, 16)
     }
-    
+
     // MARK: - Helper Views
-    
+
     private func skillPerformanceRow(_ skill: TopSkillPerformance, color: Color) -> some View {
         HStack {
             Circle()
                 .fill(color)
                 .frame(width: 6, height: 6)
-            
+
             Text(skill.skillName)
                 .font(.caption)
                 .foregroundColor(.primary)
-            
+
             Spacer()
-            
+
             Text(skill.hitRatePercentage)
                 .font(.caption.weight(.medium))
                 .foregroundColor(color)
-            
+
             Text("(\(skill.hits)/\(skill.attempts))")
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
         .padding(.horizontal, 16)
     }
-    
+
     private func workloadCard(_ title: String, _ count: Int, _ color: Color) -> some View {
         VStack(spacing: 4) {
             Text("\(count)")
                 .font(.title3.weight(.bold))
                 .foregroundColor(color)
-            
+
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -334,9 +345,9 @@ struct AthleteAnalyticsRowView: View {
                 .fill(color.opacity(0.1))
         )
     }
-    
+
     // MARK: - Computed Properties and Helpers
-    
+
     private var performanceGradient: LinearGradient {
         let colors: [Color]
         switch rowViewModel.quickStats.recentForm {
@@ -348,7 +359,7 @@ struct AthleteAnalyticsRowView: View {
         }
         return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
-    
+
     private var performanceGrade: String {
         let hitRate = rowViewModel.quickStats.hitRate
         switch hitRate {
@@ -363,7 +374,7 @@ struct AthleteAnalyticsRowView: View {
         default: return "F"
         }
     }
-    
+
     private var gradeColor: Color {
         switch performanceGrade.prefix(1) {
         case "A": return .green
@@ -373,23 +384,28 @@ struct AthleteAnalyticsRowView: View {
         default: return .purple
         }
     }
-    
+
     private var athleteSkillCount: Int {
         rowViewModel.skillStats.totalSkills
     }
-    
+
     private var stuntCount: Int {
-        rowViewModel.skillAssignments.filter { OfficialSkillsData.shared.isStuntSkill($0.skillName) }.count
+        rowViewModel.skillAssignments.filter {
+            OfficialSkillsData.shared.isStuntSkill($0.skillName)
+        }.count
     }
-    
+
     private var tumblingCount: Int {
-        rowViewModel.skillAssignments.filter { OfficialSkillsData.shared.isTumblingSkill($0.skillName) }.count
+        rowViewModel.skillAssignments.filter {
+            OfficialSkillsData.shared.isTumblingSkill($0.skillName)
+        }.count
     }
-    
+
     private var jumpCount: Int {
-        rowViewModel.skillAssignments.filter { OfficialSkillsData.shared.isJumpSkill($0.skillName) }.count
+        rowViewModel.skillAssignments.filter { OfficialSkillsData.shared.isJumpSkill($0.skillName) }
+            .count
     }
-    
+
     private func roleIcon(_ role: String) -> String {
         switch role {
         case "Stunt Specialist": return "person.2.fill"
@@ -398,14 +414,16 @@ struct AthleteAnalyticsRowView: View {
         default: return "star.fill"
         }
     }
-    
+
     private var groupedSkills: [AthleteSkillSection] {
         let grouped = Dictionary(grouping: rowViewModel.skillAssignments) { $0.sectionName }
         return grouped.map { sectionName, skills in
-            AthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+            AthleteSkillSection(
+                sectionName: sectionName,
+                skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
     }
-    
+
     private func hitRateColor(_ hitRate: Double) -> Color {
         switch hitRate {
         case 0.9...: return .green
@@ -414,7 +432,7 @@ struct AthleteAnalyticsRowView: View {
         default: return .red
         }
     }
-    
+
     private func workloadColor(_ intensity: Double) -> Color {
         switch intensity {
         case 0.8...: return .red
@@ -423,7 +441,7 @@ struct AthleteAnalyticsRowView: View {
         default: return .green
         }
     }
-    
+
     private func formColor(_ form: String) -> Color {
         switch form {
         case "Excellent": return .green
@@ -433,7 +451,7 @@ struct AthleteAnalyticsRowView: View {
         default: return .purple
         }
     }
-    
+
     private func deductionColor(_ deduction: Double) -> Color {
         switch deduction {
         case 0.0..<0.1: return .green
@@ -441,7 +459,7 @@ struct AthleteAnalyticsRowView: View {
         default: return .red
         }
     }
-    
+
 }
 
 // MARK: - Supporting Structures
@@ -458,12 +476,18 @@ struct AthleteAnalyticsRowView_Previews: PreviewProvider {
         let context = PersistenceController.preview.container.viewContext
         let athlete = Athlete(context: context)
         athlete.name = "Sarah Johnson"
-        
+
         let viewModel = AthleteViewModel()
-        
+
         return VStack(spacing: 16) {
-            AthleteAnalyticsRowView(athlete: athlete, athleteViewModel: viewModel)
-            AthleteAnalyticsRowView(athlete: athlete, athleteViewModel: viewModel)
+            AthleteAnalyticsRowView(
+                athlete: athlete, athleteViewModel: viewModel,
+                rowViewModel: AthleteAnalyticsRowViewModel(
+                    athlete: athlete, athleteViewModel: viewModel))
+            AthleteAnalyticsRowView(
+                athlete: athlete, athleteViewModel: viewModel,
+                rowViewModel: AthleteAnalyticsRowViewModel(
+                    athlete: athlete, athleteViewModel: viewModel))
         }
         .padding()
         .background(Color.gray.opacity(0.1))
