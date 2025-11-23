@@ -15,7 +15,7 @@ struct StuntSectionsListView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: 20) {
                 // Header with add section button
                 HStack {
                     Text("Routine Sections")

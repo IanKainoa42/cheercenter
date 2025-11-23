@@ -222,7 +222,17 @@ struct StuntGroupCardActions: View {
 
     @MainActor
     private struct StuntGroupCardPreview: View {
+        // swiftlint:disable:next mainactor_context_access
         private let previewData = createPreviewData()
+
+        struct PreviewData {
+            let stuntGroup: StuntGroup
+            let routine: Routine
+            let assignedSkills: [Skill]
+            let memberCount: Int
+            let context: NSManagedObjectContext
+            let stuntGroupViewModel: StuntGroupViewModel
+        }
 
         var body: some View {
             StuntGroupCard(
@@ -241,10 +251,7 @@ struct StuntGroupCardActions: View {
         }
 
         @MainActor
-        private static func createPreviewData() -> (
-            stuntGroup: StuntGroup, routine: Routine, assignedSkills: [Skill], memberCount: Int,
-            context: NSManagedObjectContext, stuntGroupViewModel: StuntGroupViewModel
-        ) {
+        private static func createPreviewData() -> PreviewData {
             let controller = PersistenceController(inMemory: true)
             let context = controller.container.viewContext
 
@@ -305,7 +312,7 @@ struct StuntGroupCardActions: View {
             let stuntGroupViewModel = StuntGroupViewModel(
                 coreDataService: BaseCoreDataService(context: context))
 
-            return (
+            return PreviewData(
                 stuntGroup: stuntGroup,
                 routine: routine,
                 assignedSkills: [skill1, skill2],

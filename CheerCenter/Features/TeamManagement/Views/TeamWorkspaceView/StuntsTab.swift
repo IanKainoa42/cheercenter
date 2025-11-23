@@ -1,3 +1,7 @@
+// swiftlint:disable weak_self_async
+// swiftlint:disable trailing_closure
+// swiftlint:disable mainactor_context_access
+
 import Combine
 import CoreData
 import Foundation
@@ -11,7 +15,8 @@ struct StuntsTab: View {
 
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
-    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.managedObjectContext)
+    private var viewContext
 
     private var team: Team { viewModel.team }
     private var routine: Routine? { viewModel.routine }
@@ -34,6 +39,7 @@ struct StuntsTab: View {
             )
             .environmentObject(stuntGroupViewModel)
         }
+        .edgesIgnoringSafeArea([])  // Respect all safe areas
         .onAppear {
             // Ensure data is loaded when view appears
             if viewModel.routine != nil {
@@ -71,10 +77,13 @@ struct StuntsTab: View {
                                 // Automatically create a placeholder skill to establish the new section
                                 let skillService = SkillManagementService(context: viewContext)
                                 _ = skillService.addSkill(
-                                    to: routine, name: "New Skill", difficulty: "Level Appropriate",
+                                    to: routine,
+                                    name: "New Skill",
+                                    difficulty: "Level Appropriate",
                                     sectionName: sectionName,
                                     sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
-                                    categoryName: "Stunts")
+                                    categoryName: "Stunts"
+                                )
                                 // Refresh data after creating section
                                 viewModel.fetchData()
                             }
@@ -107,10 +116,10 @@ struct StuntsTab: View {
                             sequence.routine = routine
 
                             // Link to section if Section entity exists
-                            if let sections = routine.sections?.allObjects as? [Section],
-                                let section = sections.first(where: { $0.name == sectionName })
-                            {
-                                sequence.section = section
+                            if let sections = routine.sections?.allObjects as? [Section] {
+                                if let section = sections.first(where: { $0.name == sectionName }) {
+                                    sequence.section = section
+                                }
                             }
 
                             do {
@@ -215,16 +224,16 @@ struct StuntsTab: View {
             stuntGroups: viewModel.stuntGroups,
             routine: viewModel.routine,
             team: viewModel.team,
-            onAddGroup: { viewModel.activeSheet = .addStuntGroup }
+            onAddGroup: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addStuntGroup }
         )
     }
 
     static func stuntSkillsView(viewModel: StuntsTabViewModel) -> some View {
         SkillListView(
             skills: viewModel.stuntSkills,
-            onAddSkill: { viewModel.activeSheet = .addStuntSkill },
+            onAddSkill: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addStuntSkill },
             onManageAssignments: { skill in
-                viewModel.activeSheet = .manageSkillAssignments(skill)
+                viewModel.activeSheet = StuntsTabViewModel.SheetType.manageSkillAssignments(skill)
             },
             emptyStateTitle: "No Stunt Skills",
             emptyStateMessage: "Add stunt skills to your routine from the Routine tab",
@@ -239,9 +248,9 @@ struct StuntsTab: View {
     static func tossSkillsView(viewModel: StuntsTabViewModel) -> some View {
         SkillListView(
             skills: viewModel.tossSkills,
-            onAddSkill: { viewModel.activeSheet = .addStuntSkill },
+            onAddSkill: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addStuntSkill },
             onManageAssignments: { skill in
-                viewModel.activeSheet = .manageSkillAssignments(skill)
+                viewModel.activeSheet = StuntsTabViewModel.SheetType.manageSkillAssignments(skill)
             },
             emptyStateTitle: "No Toss Skills",
             emptyStateMessage: "Add toss skills to your routine from the Routine tab",
@@ -257,9 +266,9 @@ struct StuntsTab: View {
         StuntSequencesListView(
             sequences: viewModel.sequences,
             stuntGroups: viewModel.stuntGroups,
-            onAddSection: { viewModel.activeSheet = .addSequence },
+            onAddSection: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addSequence },
             onAddSkill: { sequence in
-                viewModel.activeSheet = .addSkillToSequence(sequence)
+                viewModel.activeSheet = StuntsTabViewModel.SheetType.addSkillToSequence(sequence)
             },
             onMoveSkill: { source, destination, sequence in
                 Task { await viewModel.moveSkill(from: source, to: destination, in: sequence) }
@@ -273,10 +282,21 @@ struct StuntsTab: View {
             onToggleStuntAssignment: { skill, group in
                 Task { await viewModel.toggleGroupAssignment(for: group, skill: skill) }
             },
-            onAddGroup: { viewModel.activeSheet = .addStuntGroup }
+            onAddGroup: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addStuntGroup }
         )
     }
 
+    static func stuntSectionsView(viewModel: StuntsTabViewModel) -> some View {
+        StuntSectionsListView(
+            sections: viewModel.sections,
+            stuntGroups: viewModel.stuntGroups,
+            onAddSection: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addSection },
+            onAddSkill: { sectionName in
+                viewModel.activeSheet = StuntsTabViewModel.SheetType.addSkillForSection(sectionName)
+            },
+            onAddGroup: { viewModel.activeSheet = StuntsTabViewModel.SheetType.addStuntGroup }
+        )
+    }
 }
 
 // MARK: - Extracted Subviews
@@ -287,6 +307,7 @@ private struct StuntViewModePicker: View {
     var body: some View {
         Picker("View", selection: $selectedView) {
             Text("Sequences").tag(StuntViewMode.sequences)
+            Text("Sections").tag(StuntViewMode.sections)
             Text("Groups").tag(StuntViewMode.groups)
             Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
             Text("Toss Skills").tag(StuntViewMode.tossSkills)
@@ -312,6 +333,8 @@ private struct StuntsTabContentView: View {
                 switch viewModel.selectedView {
                 case .sequences:
                     StuntsTab.stuntSequencesView(viewModel: viewModel)
+                case .sections:
+                    StuntsTab.stuntSectionsView(viewModel: viewModel)
                 case .groups:
                     StuntsTab.stuntGroupsView(viewModel: viewModel)
                 case .stuntSkills:
@@ -337,6 +360,7 @@ private struct StuntsTabContentView: View {
 
 enum StuntViewMode: String {
     case sequences
+    case sections
     case groups
     case stuntSkills
     case tossSkills
@@ -390,13 +414,18 @@ enum StuntViewMode: String {
             let skillViewModel = SkillViewModel(coreDataService: coreDataService)
             let stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
             let stuntsTabViewModel = StuntsTabViewModel(
-                team: team, routine: routine, viewContext: context, skillViewModel: skillViewModel,
-                stuntGroupViewModel: stuntGroupViewModel)
+                team: team,
+                routine: routine,
+                viewContext: context,
+                skillViewModel: skillViewModel,
+                stuntGroupViewModel: stuntGroupViewModel
+            )
 
             return StuntsTab(
-                viewModel: stuntsTabViewModel,
-                onShowRoutineTab: {}
-            )
+                viewModel: stuntsTabViewModel
+            ) {
+                // onShowRoutineTab
+            }
             .environment(\.managedObjectContext, context)
             .environmentObject(stuntGroupViewModel)
             .environmentObject(skillViewModel)
@@ -404,3 +433,7 @@ enum StuntViewMode: String {
         return makePreview()
     }
 #endif
+
+// swiftlint:enable weak_self_async
+// swiftlint:enable trailing_closure
+// swiftlint:enable mainactor_context_access

@@ -1,7 +1,6 @@
 import CoreData
 import SwiftUI
 
-
 // MARK: - Sequence Matrix View
 
 /// Displays a matrix view for a stunt sequence, showing assignment of stunt groups to skills.
@@ -11,8 +10,8 @@ import SwiftUI
 /// When sequence children are properly modeled, this computed property should be updated to
 /// fetch the actual child skills associated with this sequence.
 struct SequenceMatrixView: View {
-    @ObservedObject var sequence: Skill // sequence skill (isSequence == true)
-    
+    @ObservedObject var sequence: Skill  // sequence skill (isSequence == true)
+
     /// Fetches the skills associated with this sequence.
     ///
     /// Returns the child skills that belong to this sequence.
@@ -30,26 +29,52 @@ struct SequenceMatrixView: View {
         }
         return []
     }
-    
+
+    private var assignmentStats: (assigned: Int, total: Int) {
+        let total = skills.count * groups.count
+        let assigned = skills.reduce(0) { count, skill in
+            let skillGroups = skill.stuntGroups as? Set<StuntGroup> ?? []
+            // Count how many of the displayed groups are assigned to this skill
+            let relevantAssignments = skillGroups.filter { group in
+                groups.contains { $0.objectID == group.objectID }
+            }
+            return count + relevantAssignments.count
+        }
+        return (assigned, total)
+    }
+
     @State private var showingDeleteConfirmation = false
     @State private var errorMessage: String?
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
-    let onAddSkill: () -> Void // Called with the sequence already captured in closure
+    let onAddSkill: () -> Void  // Called with the sequence already captured in closure
     let onMoveSkill: (IndexSet, Int) -> Void
     let onDeleteSkill: (IndexSet) -> Void
     let onDeleteSequence: () -> Void
     let onToggleAssignment: (Skill, StuntGroup) -> Void
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(sequence.name ?? "Unnamed Sequence")
                     .font(.headline)
-                
+
                 Spacer()
-                
+
+                let stats = assignmentStats
+                HStack(spacing: 4) {
+                    Image(
+                        systemName: stats.assigned == stats.total
+                            ? "checkmark.circle.fill" : "exclamationmark.circle"
+                    )
+                    .foregroundColor(stats.assigned == stats.total ? .green : .orange)
+                    Text("\(stats.assigned)/\(stats.total) Assigned")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.trailing, 8)
+
                 Button(action: onAddSkill) {
                     HStack {
                         Image(systemName: "plus.circle.fill")
@@ -58,10 +83,10 @@ struct SequenceMatrixView: View {
                     .font(.caption)
                 }
                 .buttonStyle(.bordered)
-                
+
                 // EditButton is disabled until sequence children modeling is implemented
                 // EditButton()
-                
+
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
                 } label: {
@@ -71,7 +96,7 @@ struct SequenceMatrixView: View {
                 .controlSize(.small)
             }
             .padding(.horizontal)
-            
+
             if skills.isEmpty {
                 // Empty state shown because sequence children are not yet modeled in Core Data
                 // See documentation on the `skills` computed property above
@@ -79,16 +104,16 @@ struct SequenceMatrixView: View {
                     Image(systemName: "star.circle")
                         .font(.system(size: 48))
                         .foregroundColor(.secondary)
-                    
+
                     Text("No Skills in Sequence")
                         .font(.headline)
-                    
+
                     Text("Add stunt skills to this sequence to assign stunt groups to them.")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
-                    
+
                     Button(action: onAddSkill) {
                         HStack {
                             Image(systemName: "plus.circle.fill")
@@ -103,7 +128,7 @@ struct SequenceMatrixView: View {
                 ScrollView([.horizontal, .vertical]) {
                     VStack(alignment: .leading, spacing: 8) {
                         StuntSequencesHeaderRow(groups: groups)
-                        
+
                         ForEach(skills, id: \.objectID) { skill in
                             StuntSequencesRow(
                                 skill: skill,
@@ -128,23 +153,32 @@ struct SequenceMatrixView: View {
         .confirmationDialog(
             "Delete '\(sequence.name ?? "Sequence")'?",
             isPresented: $showingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Delete Sequence", role: .destructive) {
-                onDeleteSequence()
+            titleVisibility: .visible,
+            actions: {
+                Button("Delete Sequence", role: .destructive) {
+                    onDeleteSequence()
+                }
+            },
+            message: {
+                let skillCount = skills.count
+                let skillText = skillCount == 1 ? "1 skill" : "\(skillCount) skills"
+                Text(
+                    "This will permanently delete the sequence and all \(skillText) within it. This action cannot be undone."
+                )
             }
-        } message: {
-            let skillCount = skills.count
-            let skillText = skillCount == 1 ? "1 skill" : "\(skillCount) skills"
-            Text("This will permanently delete the sequence and all \(skillText) within it. This action cannot be undone.")
-        }
-        .alert("Error", isPresented: .constant(errorMessage != nil), actions: {
-            Button("OK") {
-                errorMessage = nil
+        )
+        .alert(
+            "Error",
+            isPresented: .constant(errorMessage != nil),
+            actions: {
+                Button("OK") {
+                    errorMessage = nil
+                }
+            },
+            message: {
+                Text(errorMessage ?? "An unknown error occurred. Please try again.")
             }
-        }) {
-            Text(errorMessage ?? "An unknown error occurred. Please try again.")
-        }
+        )
     }
 }
 
@@ -205,45 +239,57 @@ private struct StuntAssignmentToggle: View {
     let viewContext: NSManagedObjectContext
     let onToggleAssignment: (Skill, StuntGroup) -> Void
     @State private var isAssigned: Bool
-    @State private var isLoading: Bool = false // Kept for potential future use, but not used in optimistic update
+    @State private var isLoading: Bool = false  // Kept for potential future use, but not used in optimistic update
 
-    init(skill: Skill, group: StuntGroup, skillViewModel: SkillViewModel, viewContext: NSManagedObjectContext, onToggleAssignment: @escaping (Skill, StuntGroup) -> Void) {
+    init(
+        skill: Skill,
+        group: StuntGroup,
+        skillViewModel: SkillViewModel,
+        viewContext: NSManagedObjectContext,
+        onToggleAssignment: @escaping (Skill, StuntGroup) -> Void
+    ) {
         self.skill = skill
         self.group = group
         self.skillViewModel = skillViewModel
         self.viewContext = viewContext
         self.onToggleAssignment = onToggleAssignment
         // Initialize the state from the model once
-        _isAssigned = State(initialValue: (skill.stuntGroups as? Set<StuntGroup> ?? []).contains(group))
+        _isAssigned = State(
+            initialValue: (skill.stuntGroups as? Set<StuntGroup> ?? []).contains(group))
     }
 
     var body: some View {
-        Button(action: {
-            // Optimistically update the UI
-            isAssigned.toggle()
-            // Trigger the background save
-            onToggleAssignment(skill, group)
-        }) {
-            ZStack{
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(isAssigned ? Color.accentColor : Color.gray.opacity(0.4), lineWidth: 1)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(isAssigned ? Color.accentColor : Color.clear)
-                    )
-                    .frame(width: 44, height:44)
+        Button(
+            action: {
+                // Optimistically update the UI
+                isAssigned.toggle()
+                // Trigger the background save
+                onToggleAssignment(skill, group)
+            },
+            label: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(
+                            isAssigned ? Color.accentColor : Color.gray.opacity(0.4), lineWidth: 1
+                        )
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(isAssigned ? Color.accentColor : Color.clear)
+                        )
+                        .frame(width: 44, height: 44)
 
-                if isLoading {
-                    ProgressView()
-                        .scaleEffect(0.75)
-                } else {
-                    if isAssigned {
-                        Image(systemName: "checkmark")
-                            .foregroundColor(.white)
+                    if isLoading {
+                        ProgressView()
+                            .scaleEffect(0.75)
+                    } else {
+                        if isAssigned {
+                            Image(systemName: "checkmark")
+                                .foregroundColor(.white)
+                        }
                     }
                 }
             }
-        }
+        )
         .buttonStyle(.plain)
         .accessibilityLabel("\(group.name ?? "Group") assigned to \(skill.name ?? "Skill")")
         .accessibilityValue(isAssigned ? "Assigned" : "Not Assigned")

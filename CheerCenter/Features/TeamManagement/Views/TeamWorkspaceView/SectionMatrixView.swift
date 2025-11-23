@@ -10,13 +10,41 @@ struct SectionMatrixView: View {
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
     let onAddSkill: () -> Void
-    
+
+    private var assignmentStats: (assigned: Int, total: Int) {
+        let total = skills.count * groups.count
+        let assigned = skills.reduce(0) { count, skill in
+            let skillGroups = skill.stuntGroups as? Set<StuntGroup> ?? []
+            // Count how many of the displayed groups are assigned to this skill
+            let relevantAssignments = skillGroups.filter { group in
+                groups.contains { $0.objectID == group.objectID }
+            }
+            return count + relevantAssignments.count
+        }
+        return (assigned, total)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(sectionName)
                     .font(.headline)
+
                 Spacer()
+
+                let stats = assignmentStats
+                HStack(spacing: 4) {
+                    Image(
+                        systemName: stats.assigned == stats.total
+                            ? "checkmark.circle.fill" : "exclamationmark.circle"
+                    )
+                    .foregroundColor(stats.assigned == stats.total ? .green : .orange)
+                    Text("\(stats.assigned)/\(stats.total) Assigned")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.trailing, 8)
+
                 Button(action: onAddSkill) {
                     HStack {
                         Image(systemName: "plus.circle.fill")
@@ -27,7 +55,7 @@ struct SectionMatrixView: View {
                 .buttonStyle(.bordered)
             }
             .padding(.horizontal)
-            
+
             if skills.isEmpty {
                 EmptyStateView(
                     systemImage: "star.circle",
@@ -42,7 +70,7 @@ struct SectionMatrixView: View {
                 ScrollView([.horizontal, .vertical]) {
                     VStack(alignment: .leading, spacing: 8) {
                         StuntSectionsHeaderRow(groups: groups)
-                        
+
                         ForEach(skills, id: \.objectID) { skill in
                             StuntSectionsRow(
                                 skill: skill,
