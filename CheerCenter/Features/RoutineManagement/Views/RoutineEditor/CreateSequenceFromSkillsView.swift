@@ -213,10 +213,10 @@ struct CreateSequenceFromSkillsView: View {
             sectionName: "Stunts",
             sectionOrder: 1,
             onSequenceCreated: {
-                Logger.ui("Sequence created", level: .debug)
+                AppLogger.ui("Sequence created", level: .debug)
             },
             onCancel: {
-                Logger.ui("Cancelled", level: .debug)
+                AppLogger.ui("Cancelled", level: .debug)
             }
         )
         .environment(\.managedObjectContext, context)

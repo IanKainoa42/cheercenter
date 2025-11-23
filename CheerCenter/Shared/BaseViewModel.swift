@@ -1,4 +1,3 @@
-
 //
 //  BaseViewModel.swift
 //  CheerCenter
@@ -10,7 +9,7 @@ import SwiftUI
 
 /// Base protocol for ViewModels that utilize a shared ViewState for loading and error handling.
 @MainActor
-protocol BaseViewModel: ObservableObject {
+public protocol BaseViewModel: ObservableObject {
     var viewState: ViewState { get }
 }
 
@@ -29,7 +28,7 @@ extension BaseViewModel {
         onError: @escaping (Error) -> Void = { _ in }
     ) async {
         viewState.setLoading(true)
-        
+
         do {
             let result = try await operation()
             await MainActor.run {
@@ -44,4 +43,3 @@ extension BaseViewModel {
         }
     }
 }
-

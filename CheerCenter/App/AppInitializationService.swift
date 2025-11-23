@@ -76,16 +76,16 @@ class AppInitializationService: ObservableObject {
         isInitializing = true
         startTime = Date()
         let overallStartTime = Date()
-        Logger.performance("AppInitializationService.initializeApp started.", level: .info)
+        AppLogger.performance("AppInitializationService.initializeApp started.", level: .info)
         
         // Start loading official skills in a detached, low-priority task immediately.
         // The app's startup will not wait for this to complete.
         Task.detached(priority: .utility) {
             do {
                 _ = try await OfficialSkillsData.shared.getAllSkills()
-                Logger.coreData("Official skills data loaded in the background.", level: .info)
+                AppLogger.coreData("Official skills data loaded in the background.", level: .info)
             } catch {
-                Logger.coreData("Failed to load official skills in background: \(error.localizedDescription)", level: .warning)
+                AppLogger.coreData("Failed to load official skills in background: \(error.localizedDescription)", level: .warning)
             }
         }
         
@@ -107,13 +107,13 @@ class AppInitializationService: ObservableObject {
                 stepName: "Warning",
                 details: String(format: "Completed in %.1f seconds. \(error.localizedDescription)", elapsedTime)
             )
-            Logger.coreData("App initialization warning: \(error.localizedDescription)", level: .warning)
+            AppLogger.coreData("App initialization warning: \(error.localizedDescription)", level: .warning)
         }
         
         isInitializing = false
         
         let totalElapsedTime = Date().timeIntervalSince(overallStartTime)
-        Logger.performance("AppInitializationService.initializeApp finished in \(String(format: "%.2f", totalElapsedTime)) seconds.", level: .info)
+        AppLogger.performance("AppInitializationService.initializeApp finished in \(String(format: "%.2f", totalElapsedTime)) seconds.", level: .info)
     }
     
     // MARK: - Private Methods

@@ -5,10 +5,11 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import Combine
 import CoreData
 import Foundation
 import SwiftUI
-import Combine
+import UIKit
 
 /// Unified routine editor that replaces FlexibleRoutineView with a single place to assign, edit, and rearrange skills/sections
 /// iPad: 3-column NavigationSplitView (Sections | Skills | Inspector)
@@ -19,37 +20,37 @@ struct UnifiedRoutineEditorView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.managedObjectContext)
     private var viewContext
-    
+
     // Selection state
     @State private var selectedSection: Int16?
     @State private var selectedSkill: Skill?
     @State private var selectedSkills: Set<NSManagedObjectID> = []
     @State private var isMultiSelectMode = false
-    
+
     // Inspector state
     @State private var inspectorMode: InspectorMode = .none
     @State private var showingInspector = false
-    
+
     // Sheet states
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
     @State private var showingRoutineScoring = false
     @State private var showingSectionManagement = false
-    
+
     // Performance optimization
     private let uiDebouncer = Debouncer.shared
-    
+
     @FetchRequest private var skills: FetchedResults<Skill>
-    
+
     // Cached computed properties for better performance
     @State private var groupedSkills: [Int16: [Skill]] = [:]
     @State private var sectionOrder: [Int16] = []
     @State private var selectedSkillsArray: [Skill] = []
     @State private var refreshTrigger = UUID()
     @State private var isInitialLoad = true
-    
+
     // MARK: - Supporting Types
-    
+
     /// Lightweight snapshot of skill data for background processing
     /// Extracted from Core Data objects to minimize faulting and enable off-main-thread processing
     private struct SkillSnapshot {
@@ -57,14 +58,14 @@ struct UnifiedRoutineEditorView: View {
         let sectionOrder: Int16
         let hasParentSequence: Bool
     }
-    
+
     init(routine: Routine) {
         self.routine = routine
         self._skills = CoreDataRequestBuilder.createSkillFetchRequestWithCustomSort(for: routine)
     }
-    
+
     // MARK: - Performance Optimized Computed Properties
-    
+
     /// Updates cached properties asynchronously to prevent blocking the main thread
     /// Heavy operations are performed off the main thread, with UI updates on MainActor
     @MainActor
@@ -72,19 +73,19 @@ struct UnifiedRoutineEditorView: View {
         // Extract value types from Core Data objects on main thread (required for Core Data access)
         // This creates a lightweight snapshot that can be processed off the main thread
         // IMPORTANT: Access properties in a way that minimizes Core Data faulting
-        
+
         // Process skills in batches to avoid blocking the main thread with large datasets
         // Access only primitive properties to minimize Core Data faulting
         let skillsCount = skills.count
-        let batchSize = 100 // Process 100 skills at a time
-        
+        let batchSize = 100  // Process 100 skills at a time
+
         // If there are many skills, process asynchronously in batches
         guard skillsCount > 0 else {
             groupedSkills = [:]
             sectionOrder = []
             return
         }
-        
+
         // For small datasets, process immediately
         if skillsCount <= batchSize {
             let skillsSnapshot: [SkillSnapshot] = skills.map { skill in
@@ -124,10 +125,12 @@ struct UnifiedRoutineEditorView: View {
             }
         }
     }
-    
+
     /// Process skill snapshot and update cached properties
     @MainActor
-    private func processSnapshot(_ skillsSnapshot: [SkillSnapshot], selectedSkills: Set<NSManagedObjectID>) {
+    private func processSnapshot(
+        _ skillsSnapshot: [SkillSnapshot], selectedSkills: Set<NSManagedObjectID>
+    ) {
         // Perform heavy computation off the main thread using value types, then update UI on main
         Task.detached(priority: .userInitiated) {
             // Filter out child skills (skills that belong to a sequence)
@@ -145,7 +148,8 @@ struct UnifiedRoutineEditorView: View {
             // Hop back to main actor to map snapshots back to Core Data objects and update state
             await MainActor.run {
                 // Map back to Core Data objects on main thread
-                let newGroupedSkills: [Int16: [Skill]] = groupedBySection.reduce(into: [:]) { result, pair in
+                let newGroupedSkills: [Int16: [Skill]] = groupedBySection.reduce(into: [:]) {
+                    result, pair in
                     let sectionOrder = pair.key
                     let skillIDs = pair.value.map { $0.objectID }
                     let skills = skillIDs.compactMap { self.viewContext.object(with: $0) as? Skill }
@@ -168,70 +172,38 @@ struct UnifiedRoutineEditorView: View {
             }
         }
     }
-    
+
     var body: some View {
+        baseView
+            .modifier(
+                SheetModifiers(
+                    showingAddSkill: $showingAddSkill,
+                    showingBulkAdd: $showingBulkAdd,
+                    showingRoutineScoring: $showingRoutineScoring,
+                    selectedSection: selectedSection,
+                    routine: routine,
+                    skillViewModel: skillViewModel
+                )
+            )
+            .modifier(
+                LifecycleModifiers(
+                    isInitialLoad: $isInitialLoad,
+                    skillsCount: skills.count,
+                    selectedSkills: selectedSkills,
+                    sectionOrder: sectionOrder,
+                    selectedSection: $selectedSection,
+                    refreshTrigger: $refreshTrigger,
+                    uiDebouncer: uiDebouncer,
+                    updateCachedProperties: updateCachedProperties
+                ))
+    }
+
+    private var baseView: some View {
         Group {
-            if UIDevice.current.userInterfaceIdiom == .pad { iPadSplitView } else { iPhoneStack }
-        }
-        .onAppear {
-            // Delay initial load to prevent blocking gesture recognition
-            // This allows the view to appear and gestures to be recognized before heavy work begins
-            if isInitialLoad {
-                isInitialLoad = false
-                // Small delay to let the view appear and gestures register
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 50_000_000) // 50ms delay
-                    updateCachedProperties()
-                }
-            }
-        }
-        .onChange(of: skills.count) { _ in
-            // Debounce rapid changes to prevent gesture blocking
-            uiDebouncer.debounce {
-                Task { @MainActor in
-                    updateCachedProperties()
-                }
-            }
-        }
-        .onChange(of: selectedSkills) { _ in
-            // Debounce rapid selection changes
-            uiDebouncer.debounce {
-                Task { @MainActor in
-                    updateCachedProperties()
-                }
-            }
-        }
-        .sheet(isPresented: $showingAddSkill) {
-            if let section = selectedSection {
-                AddSkillView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
-                    .environmentObject(skillViewModel)
-            }
-        }
-        .sheet(isPresented: $showingBulkAdd) {
-            if let section = selectedSection {
-                BulkAddSkillsView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
-                    .environmentObject(skillViewModel)
-            }
-        }
-        .sheet(isPresented: $showingRoutineScoring) {
-            if let team = routine.team {
-                RoutineScoringView(team: team)
-                    .environmentObject(skillViewModel)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
-            // Force refresh when skill assignments change - debounce to prevent blocking
-            refreshTrigger = UUID()
-            uiDebouncer.debounce {
-                Task { @MainActor in
-                    updateCachedProperties()
-                }
-            }
-        }
-        .onAppear {
-            // Select first section by default
-            if selectedSection == nil && !sectionOrder.isEmpty {
-                selectedSection = sectionOrder.first
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                iPadSplitView
+            } else {
+                iPhoneStack
             }
         }
     }
@@ -239,9 +211,9 @@ struct UnifiedRoutineEditorView: View {
 
 // MARK: - Toolbar and Layout
 
-private extension UnifiedRoutineEditorView {
+extension UnifiedRoutineEditorView {
     @ToolbarContentBuilder
-    func editorToolbar() -> some ToolbarContent {
+    fileprivate func editorToolbar() -> some ToolbarContent {
         // Primary actions - always visible
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu(
@@ -288,7 +260,7 @@ private extension UnifiedRoutineEditorView {
                 }
                 .accessibilityLabel("Exit Multi-Select Mode")
             }
-            
+
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Select All") {
                     let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
@@ -310,19 +282,19 @@ private extension UnifiedRoutineEditorView {
         }
     }
 
-    var iPadSplitView: some View {
+    fileprivate var iPadSplitView: some View {
         NavigationSplitView {
             SectionsSidebarView(
                 routine: routine,
                 sectionOrder: sectionOrder,
                 groupedSkills: groupedSkills,
                 selectedSection: $selectedSection
-            )                { section in
-                    selectedSection = section
-                    selectedSkill = nil
-                    selectedSkills.removeAll()
-                    inspectorMode = .none
-                }
+            ) { section in
+                selectedSection = section
+                selectedSkill = nil
+                selectedSkills.removeAll()
+                inspectorMode = .none
+            }
             .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 300)
         } content: {
             iPadContentColumn
@@ -357,7 +329,7 @@ private extension UnifiedRoutineEditorView {
                     Image(systemName: "sidebar.right")
                         .font(.system(size: 48))
                         .foregroundColor(.secondary.opacity(0.3))
-                    
+
                     Text("Select a skill to edit")
                         .font(.headline)
                         .foregroundColor(.secondary)
@@ -368,7 +340,7 @@ private extension UnifiedRoutineEditorView {
         }
     }
 
-    var iPhoneStack: some View {
+    fileprivate var iPhoneStack: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
@@ -399,8 +371,8 @@ private extension UnifiedRoutineEditorView {
 
 // MARK: - Content and Helpers
 
-private extension UnifiedRoutineEditorView {
-    var iPhoneContentView: some View {
+extension UnifiedRoutineEditorView {
+    fileprivate var iPhoneContentView: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
@@ -409,12 +381,12 @@ private extension UnifiedRoutineEditorView {
                             sectionNumber: sectionNumber,
                             skillCount: groupedSkills[sectionNumber]?.count ?? 0,
                             isSelected: selectedSection == sectionNumber
-                        )                            {
-                                selectedSection = sectionNumber
-                                selectedSkill = nil
-                                selectedSkills.removeAll()
-                                inspectorMode = .none
-                            }
+                        ) {
+                            selectedSection = sectionNumber
+                            selectedSkill = nil
+                            selectedSkills.removeAll()
+                            inspectorMode = .none
+                        }
                     }
                 }
                 .padding(.horizontal)
@@ -433,9 +405,10 @@ private extension UnifiedRoutineEditorView {
         }
     }
 
-    func toggleSkillSelection(_ skill: Skill) {
+    fileprivate func toggleSkillSelection(_ skill: Skill) {
         #if DEBUG
-        Logger.ui("toggleSkillSelection called for skill: \(skill.name ?? "Unknown")", level: .debug)
+            AppLogger.ui(
+                "toggleSkillSelection called for skill: \(skill.name ?? "Unknown")", level: .debug)
         #endif
         uiDebouncer.debounce {
             if selectedSkills.contains(skill.objectID) {
@@ -457,7 +430,7 @@ private extension UnifiedRoutineEditorView {
         }
     }
 
-    func handleBulkAction(_ action: BulkAction) {
+    fileprivate func handleBulkAction(_ action: BulkAction) {
         switch action {
         case .assign:
             inspectorMode = .bulk
@@ -474,7 +447,7 @@ private extension UnifiedRoutineEditorView {
         }
     }
 
-    func moveSelectedSkillsToSection(_ targetSection: Int16) {
+    fileprivate func moveSelectedSkillsToSection(_ targetSection: Int16) {
         for skill in selectedSkillsArray { skill.sectionOrder = targetSection }
 
         do {
@@ -483,11 +456,11 @@ private extension UnifiedRoutineEditorView {
             selectedSkills.removeAll()
             inspectorMode = .none
         } catch {
-            Logger.coreData("Error moving skills: \(error.localizedDescription)", level: .error)
+            AppLogger.coreData("Error moving skills: \(error.localizedDescription)", level: .error)
         }
     }
 
-    func renumberAllSections() {
+    fileprivate func renumberAllSections() {
         let allSkills = routine.skills?.allObjects as? [Skill] ?? []
         let currentGroupedSkills = Dictionary(grouping: allSkills) { $0.sectionOrder }
         let sortedSections = currentGroupedSkills.keys.sorted()
@@ -497,21 +470,22 @@ private extension UnifiedRoutineEditorView {
             for skill in skills { skill.sectionOrder = Int16(newIndex + 1) }
         }
 
-        do { 
-            try viewContext.save() 
-        } catch { 
-            Logger.coreData("Error renumbering sections: \(error.localizedDescription)", level: .error)
+        do {
+            try viewContext.save()
+        } catch {
+            AppLogger.coreData(
+                "Error renumbering sections: \(error.localizedDescription)", level: .error)
         }
     }
 
-    func deleteSelectedSkills() {
+    fileprivate func deleteSelectedSkills() {
         for skill in selectedSkillsArray { skillViewModel.deleteSkill(skill, context: viewContext) }
         renumberAllSections()
         selectedSkills.removeAll()
         inspectorMode = .none
     }
 
-    var emptyStateView: some View {
+    fileprivate var emptyStateView: some View {
         VStack(spacing: 24) {
             Image(systemName: "star.circle")
                 .font(.system(size: 64))
@@ -575,8 +549,8 @@ private extension UnifiedRoutineEditorView {
 
 // MARK: - Panels
 
-private extension UnifiedRoutineEditorView {
-    var iPadContentColumn: some View {
+extension UnifiedRoutineEditorView {
+    fileprivate var iPadContentColumn: some View {
         let skills: [Skill] = selectedSection.flatMap { groupedSkills[$0] } ?? []
         return SkillsListPanel(
             routine: routine,
@@ -598,7 +572,7 @@ private extension UnifiedRoutineEditorView {
         )
     }
 
-    func iPhoneSkillsPanel(for section: Int16) -> some View {
+    fileprivate func iPhoneSkillsPanel(for section: Int16) -> some View {
         SkillsListPanel(
             routine: routine,
             selectedSection: section,
@@ -637,19 +611,19 @@ private struct SectionSelectorButton: View {
     let skillCount: Int
     let isSelected: Bool
     let onTap: () -> Void
-    
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 6) {
                 Text("Section \(sectionNumber)")
                     .font(.headline)
                     .fontWeight(.semibold)
-                
+
                 HStack(spacing: 8) {
                     Label("\(skillCount)", systemImage: "star.fill")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    
+
                     if skillCount > 0 {
                         Text("skills")
                             .font(.caption2)
@@ -675,3 +649,101 @@ private struct SectionSelectorButton: View {
     }
 }
 
+// MARK: - View Modifiers for Type-Checker Optimization
+
+/// Encapsulates sheet presentation logic to reduce type-checker complexity
+private struct SheetModifiers: ViewModifier {
+    @Binding var showingAddSkill: Bool
+    @Binding var showingBulkAdd: Bool
+    @Binding var showingRoutineScoring: Bool
+    let selectedSection: Int16?
+    let routine: Routine
+    let skillViewModel: SkillViewModel
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showingAddSkill) {
+                if let section = selectedSection {
+                    AddSkillView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section
+                    )
+                    .environmentObject(skillViewModel)
+                }
+            }
+            .sheet(isPresented: $showingBulkAdd) {
+                if let section = selectedSection {
+                    BulkAddSkillsView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section
+                    )
+                    .environmentObject(skillViewModel)
+                }
+            }
+            .sheet(isPresented: $showingRoutineScoring) {
+                if let team = routine.team {
+                    RoutineScoringView(team: team)
+                        .environmentObject(skillViewModel)
+                }
+            }
+    }
+}
+
+/// Encapsulates lifecycle event handlers to reduce type-checker complexity
+private struct LifecycleModifiers: ViewModifier {
+    @Binding var isInitialLoad: Bool
+    let skillsCount: Int
+    let selectedSkills: Set<NSManagedObjectID>
+    let sectionOrder: [Int16]
+    @Binding var selectedSection: Int16?
+    @Binding var refreshTrigger: UUID
+    let uiDebouncer: Debouncer
+    let updateCachedProperties: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                // Delay initial load to prevent blocking gesture recognition
+                if isInitialLoad {
+                    isInitialLoad = false
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 50_000_000)  // 50ms delay
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onChange(of: skillsCount) { _ in
+                // Debounce rapid changes to prevent gesture blocking
+                uiDebouncer.debounce {
+                    Task { @MainActor in
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onChange(of: selectedSkills) { _ in
+                // Debounce rapid selection changes
+                uiDebouncer.debounce {
+                    Task { @MainActor in
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+                // Force refresh when skill assignments change
+                refreshTrigger = UUID()
+                uiDebouncer.debounce {
+                    Task { @MainActor in
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onAppear {
+                // Select first section by default
+                if selectedSection == nil && !sectionOrder.isEmpty {
+                    selectedSection = sectionOrder.first
+                }
+            }
+    }
+}

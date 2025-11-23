@@ -21,28 +21,29 @@ import os.signpost
 @main
 struct CheerCenterApp: App {
     // MARK: - Properties
-    
+
     // Instruments profiling support
-    private static let signpostLog = OSLog(subsystem: "com.cheercenter.app", category: .pointsOfInterest)
-    
+    private static let signpostLog = OSLog(
+        subsystem: "com.cheercenter.app", category: .pointsOfInterest)
+
     // Lazy initialization: Only create PersistenceController when NOT running tests
     // This prevents Core Data model conflicts between app and test environments
     @State private var persistenceController: PersistenceController?
-    
+
     @State private var isAppReady = false
     @State private var loadingProgress: Double = 0.0
     @State private var loadingMessage = "Starting up..."
     @State private var loadingStepName: String?
     @State private var loadingStepDetails: String?
     @State private var loadingStartTime: Date?
-    
+
     @State private var isCoreDataReady = false
-    
+
     @StateObject private var appStateManager = AppStateManager()
     @State private var progressObserverTask: Task<Void, Never>?
-    
+
     // MARK: - Scene Body
-    
+
     var body: some Scene {
         WindowGroup {
             // Test isolation: Don't initialize UI during XCTest runs
@@ -55,15 +56,19 @@ struct CheerCenterApp: App {
                     }
             } else {
                 Group {
-                    if isAppReady && isCoreDataReady, let persistenceController = persistenceController {
+                    if isAppReady && isCoreDataReady,
+                        let persistenceController = persistenceController
+                    {
                         ContentView()
-                            .environment(\.managedObjectContext, persistenceController.container.viewContext)
+                            .environment(
+                                \.managedObjectContext, persistenceController.container.viewContext
+                            )
                             .environmentObject(appStateManager)
                             .onAppear {
                                 progressObserverTask?.cancel()
-#if DEBUG
-                                Logger.ui("App UI appeared at: \(Date())", level: .debug)
-#endif
+                                #if DEBUG
+                                    AppLogger.ui("App UI appeared at: \(Date())", level: .debug)
+                                #endif
                             }
                     } else {
                         AppLoadingView(
@@ -73,27 +78,30 @@ struct CheerCenterApp: App {
                             stepDetails: $loadingStepDetails,
                             startTime: $loadingStartTime
                         )
-                            .onAppear {
-                                os_signpost(.event, log: Self.signpostLog, name: "App Launch Started")
-                                loadingStartTime = Date()
-                                setupProgressNotificationObserver()
-                                initializeCoreData()
-                            }
+                        .onAppear {
+                            os_signpost(.event, log: Self.signpostLog, name: "App Launch Started")
+                            loadingStartTime = Date()
+                            setupProgressNotificationObserver()
+                            initializeCoreData()
+                        }
                     }
                 }
             }
         }
     }
-    
+
     private func setupProgressNotificationObserver() {
         progressObserverTask = Task {
-            for await notification in NotificationCenter.default.notifications(named: .dataSeedingProgress) {
+            for await notification in NotificationCenter.default.notifications(
+                named: .dataSeedingProgress)
+            {
                 guard let userInfo = notification.userInfo,
-                      let progress = userInfo["progress"] as? Double,
-                      let message = userInfo["message"] as? String else {
+                    let progress = userInfo["progress"] as? Double,
+                    let message = userInfo["message"] as? String
+                else {
                     continue
                 }
-                
+
                 await MainActor.run {
                     // This is guaranteed to be on the main actor
                     self.loadingProgress = progress
@@ -104,12 +112,12 @@ struct CheerCenterApp: App {
             }
         }
     }
-    
+
     // MARK: - Initialization
-    
+
     private func initializeCoreData() {
         os_signpost(.begin, log: Self.signpostLog, name: "Core Data Initialization")
-        
+
         // Create the controller and store it immediately.
         // The UI will show a loading state while the store loads in the background.
         let controller = PersistenceController(inMemory: false) { [self] initializedController in
@@ -118,27 +126,28 @@ struct CheerCenterApp: App {
             Task { @MainActor in
                 os_signpost(.end, log: Self.signpostLog, name: "Core Data Initialization")
                 self.appStateManager.configure(using: initializedController)
-                self.isCoreDataReady = true // This will trigger the UI update
+                self.isCoreDataReady = true  // This will trigger the UI update
                 self.startInitialization(using: initializedController)
             }
         }
         self.persistenceController = controller
     }
-    
+
     /// Starts the app initialization process using the dedicated service
     private func startInitialization(using persistenceController: PersistenceController) {
         os_signpost(.begin, log: Self.signpostLog, name: "App Initialization Service")
         Task {
-            let coreDataService = BaseCoreDataService(context: persistenceController.container.viewContext)
+            let coreDataService = BaseCoreDataService(
+                context: persistenceController.container.viewContext)
             let initializationService = AppInitializationService(coreDataService: coreDataService)
-            
+
             // Connect progress updates to UI
             initializationService.setProgressCallback { progress, message, stepName, details in
                 Task { @MainActor in
                     self.updateLoading(progress, message, stepName, details)
                 }
             }
-            
+
             // Observe published properties as well for reactive updates
             let progressTask = Task { @MainActor in
                 for await _ in initializationService.$initializationProgress.values {
@@ -150,10 +159,10 @@ struct CheerCenterApp: App {
                     )
                 }
             }
-            
+
             await initializationService.initializeApp()
             progressTask.cancel()
-            
+
             await MainActor.run {
                 os_signpost(.end, log: Self.signpostLog, name: "App Initialization Service")
                 os_signpost(.event, log: Self.signpostLog, name: "App Ready")
@@ -161,7 +170,7 @@ struct CheerCenterApp: App {
             }
         }
     }
-    
+
     /// Updates loading progress with smooth animation
     /// - Parameters:
     ///   - progress: Progress value between 0.0 and 1.0
@@ -169,7 +178,9 @@ struct CheerCenterApp: App {
     ///   - stepName: Optional name of the current step
     ///   - details: Optional details about the current step
     @MainActor
-    private func updateLoading(_ progress: Double, _ message: String, _ stepName: String?, _ details: String?) {
+    private func updateLoading(
+        _ progress: Double, _ message: String, _ stepName: String?, _ details: String?
+    ) {
         withAnimation(.easeInOut(duration: Self.loadingAnimationDuration)) {
             loadingProgress = progress
             loadingMessage = message
@@ -177,8 +188,8 @@ struct CheerCenterApp: App {
             loadingStepDetails = details
         }
     }
-    
+
     // MARK: - Constants
-    
+
     private static let loadingAnimationDuration: Double = 0.3
 }

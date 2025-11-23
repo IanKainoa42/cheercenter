@@ -15,26 +15,26 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     @Published var routineSkills: [OfficialSkill] = []
     @Published var isLoadingSkills = true
     @Published var availableSections: [String] = []
-    
+
     private let athlete: Athlete
     private let viewContext: NSManagedObjectContext
     private let appState: AppStateManager
-    
+
     init(athlete: Athlete, viewContext: NSManagedObjectContext, appState: AppStateManager) {
         self.athlete = athlete
         self.viewContext = viewContext
         self.appState = appState
     }
-    
+
     var teamLevel: Int {
         Int(athlete.team?.level ?? 1)
     }
-    
+
     func loadData() {
         loadSkills()
         loadSections()
     }
-    
+
     private func loadSkills() {
         OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
             Task { @MainActor in
@@ -51,17 +51,18 @@ class AthleteSkillSelectionViewModel: ObservableObject {
             }
         }
     }
-    
+
     private func loadRoutineSkills(from allSkills: [OfficialSkill]) {
         guard let team = athlete.team,
-              let routine = team.routine else {
+            let routine = team.routine
+        else {
             routineSkills = []
             return
         }
-        
+
         let request: NSFetchRequest<Skill> = NSFetchRequest(entityName: "Skill")
         request.predicate = NSPredicate(format: "routine == %@", routine)
-        
+
         do {
             let skills = try viewContext.fetch(request)
             let routineSkillNames = Set(skills.compactMap { $0.name })
@@ -71,30 +72,32 @@ class AthleteSkillSelectionViewModel: ObservableObject {
             routineSkills = []
         }
     }
-    
+
     private func loadSections() {
         guard let team = athlete.team, CoreDataSafetyUtils.isValidObject(team),
-              let routine = team.routine, CoreDataSafetyUtils.isValidObject(routine) else {
+            let routine = team.routine, CoreDataSafetyUtils.isValidObject(routine)
+        else {
             availableSections = []
             return
         }
-        
+
         let skillService = SkillManagementService(context: viewContext)
         availableSections = skillService.getSectionNames(for: routine)
-        
+
         if availableSections.isEmpty {
             availableSections = ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"]
         }
     }
-    
+
     func createSkill(selectedSkill: OfficialSkill, selectedSection: String) -> Skill? {
         guard !selectedSection.isEmpty,
-              let team = athlete.team,
-              let routine = team.routine else { return nil }
-        
+            let team = athlete.team,
+            let routine = team.routine
+        else { return nil }
+
         let skillService = SkillManagementService(context: viewContext)
         let sectionOrder = skillService.getNextSectionOrder(for: routine)
-        
+
         if selectedSkill.isSequence, let sequenceSkills = selectedSkill.sequenceSkills {
             return skillService.addSkill(
                 to: routine,
@@ -117,21 +120,28 @@ class AthleteSkillSelectionViewModel: ObservableObject {
             )
         }
     }
-    
+
     func assignAthleteToSkill(skillName: String, sectionName: String) async {
         let request: NSFetchRequest<Skill> = NSFetchRequest(entityName: "Skill")
-        request.predicate = NSPredicate(format: "name == %@ AND sectionName == %@", skillName, sectionName)
-        
+        request.predicate = NSPredicate(
+            format: "name == %@ AND sectionName == %@", skillName, sectionName)
+
         do {
             let skills = try viewContext.fetch(request)
             if let skill = skills.first {
+                // Ensure skillViewModel is available
+                guard let skillVM = appState.skillViewModel else {
+                    print("⚠️ SkillViewModel not available")
+                    return
+                }
+
                 // Validate that this is not a stunt/toss skill before allowing individual athlete assignment
-                if appState.skillViewModel.isStuntOrTossSkill(skill) {
+                if skillVM.isStuntOrTossSkill(skill) {
                     print("🚫 Cannot assign individual athlete to stunt/toss skill: \(skillName)")
                     return
                 }
-                
-                appState.skillViewModel.assignAthlete(athlete, to: skill, context: viewContext)
+
+                skillVM.assignAthlete(athlete, to: skill, context: viewContext)
                 // Note: Notification will be posted by the parent ViewModel after successful assignment
             }
         } catch {

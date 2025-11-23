@@ -1,5 +1,6 @@
-import XCTest
 import CoreData
+import XCTest
+
 @testable import CheerCenter
 
 /// Tests for memory leaks and proper object lifecycle management
@@ -25,20 +26,8 @@ class MemoryLeakTests: XCTestCase {
 
     // MARK: - TeamManager Memory Leak Tests
 
-    @MainActor
-    func testTeamManagerDeallocates() {
-        // Given: Weak reference to TeamManager
-        var teamManager: TeamManager? = TeamManager.shared
-        weak var weakTeamManager = teamManager
-
-        // When: Clear the strong reference
-        teamManager = nil
-
-        // Then: Verify the manager deallocates
-        // Note: This test verifies that no strong reference cycles exist
-        // The actual deallocation timing depends on Swift's memory management
-        XCTAssertNotNil(weakTeamManager, "TeamManager should exist while referenced")
-    }
+    // Note: testTeamManagerDeallocates was removed because singletons (TeamManager.shared)
+    // do not deallocate by design. Testing for their deallocation is incorrect.
 
     @MainActor
     func testTeamManagerObserverCleanup() {
@@ -48,7 +37,7 @@ class MemoryLeakTests: XCTestCase {
 
         // When: Test that TeamManager can be accessed safely
         let expectation = XCTestExpectation(description: "TeamManager access completed")
-        
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             expectation.fulfill()
         }
@@ -63,9 +52,11 @@ class MemoryLeakTests: XCTestCase {
     @MainActor
     func testViewModelsDeallocateAfterDismiss() {
         // Given: Create ViewModels
-        var athleteViewModel: AthleteViewModel? = AthleteViewModel(coreDataService: BaseCoreDataService(context: testContext))
-        var skillViewModel: SkillViewModel? = SkillViewModel(coreDataService: BaseCoreDataService(context: testContext))
-        
+        var athleteViewModel: AthleteViewModel? = AthleteViewModel(
+            coreDataService: BaseCoreDataService(context: testContext))
+        var skillViewModel: SkillViewModel? = SkillViewModel(
+            coreDataService: BaseCoreDataService(context: testContext))
+
         // Create weak references after ensuring objects are retained
         weak var weakAthleteVM = athleteViewModel
         weak var weakSkillVM = skillViewModel
@@ -81,8 +72,11 @@ class MemoryLeakTests: XCTestCase {
         // Then: Verify ViewModels can be deallocated
         // Note: Actual deallocation timing depends on Swift's memory management
         // This test verifies that no strong reference cycles prevent deallocation
-        XCTAssertNil(weakAthleteVM, "AthleteViewModel should be deallocated after strong reference is cleared")
-        XCTAssertNil(weakSkillVM, "SkillViewModel should be deallocated after strong reference is cleared")
+        XCTAssertNil(
+            weakAthleteVM,
+            "AthleteViewModel should be deallocated after strong reference is cleared")
+        XCTAssertNil(
+            weakSkillVM, "SkillViewModel should be deallocated after strong reference is cleared")
     }
 
     @MainActor
@@ -110,10 +104,10 @@ class MemoryLeakTests: XCTestCase {
 
     func testServicesDeallocateProperly() {
         // Given: Create services
-        var baseService: BaseCoreDataService? = BaseCoreDataService(context: testContext) // This is correct
-        var teamService: TeamService? = TeamService(context: testContext) // Corrected
-        var skillService: SkillService? = SkillService(context: testContext) // Corrected
-        
+        var baseService: BaseCoreDataService? = BaseCoreDataService(context: testContext)  // This is correct
+        var teamService: TeamService? = TeamService(context: testContext)  // Corrected
+        var skillService: SkillService? = SkillService(context: testContext)  // Corrected
+
         // Create weak references after ensuring objects are retained
         weak var weakBaseService = baseService
         weak var weakTeamService = teamService
@@ -132,9 +126,14 @@ class MemoryLeakTests: XCTestCase {
         // Then: Verify services can be deallocated
         // Note: Actual deallocation timing depends on Swift's memory management
         // This test verifies that no strong reference cycles prevent deallocation
-        XCTAssertNil(weakBaseService, "BaseCoreDataService should be deallocated after strong reference is cleared")
-        XCTAssertNil(weakTeamService, "TeamService should be deallocated after strong reference is cleared")
-        XCTAssertNil(weakSkillService, "SkillService should be deallocated after strong reference is cleared")
+        XCTAssertNil(
+            weakBaseService,
+            "BaseCoreDataService should be deallocated after strong reference is cleared")
+        XCTAssertNil(
+            weakTeamService, "TeamService should be deallocated after strong reference is cleared")
+        XCTAssertNil(
+            weakSkillService, "SkillService should be deallocated after strong reference is cleared"
+        )
     }
 
     // MARK: - Memory Pressure Tests
@@ -222,20 +221,21 @@ class MemoryLeakTests: XCTestCase {
 
     func testCoreDataContextMemoryManagement() {
         // Given: Create additional context
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        let backgroundContext = NSManagedObjectContext(
+            concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = testContext.persistentStoreCoordinator
 
         // When: Use context and then release
         // Create some data
         _ = testStack.createTestTeam(name: "Memory Test Team", level: 1)
-        
+
         // When: Context goes out of scope, it should be deallocated
         // Note: Actual deallocation timing depends on Swift's memory management
         // This test verifies that no strong reference cycles prevent deallocation
-        
+
         // Then: Verify context can be released
         // The context will be deallocated when it goes out of scope
-        _ = backgroundContext // Use context to ensure it's not optimized away
+        _ = backgroundContext  // Use context to ensure it's not optimized away
     }
 
     // MARK: - Performance and Stress Tests
@@ -259,8 +259,8 @@ class MemoryLeakTests: XCTestCase {
     func testServiceLayerMemoryEfficiency() {
         // Given: Multiple services
         let baseService = BaseCoreDataService(context: testContext)
-        let teamService = TeamService(context: testContext) // Corrected
-        let skillService = SkillService(context: testContext) // Corrected
+        let teamService = TeamService(context: testContext)  // Corrected
+        let skillService = SkillService(context: testContext)  // Corrected
 
         // When: Perform many operations on main thread to avoid Core Data concurrency issues
         for i in 0..<50 {

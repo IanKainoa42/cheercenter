@@ -8,7 +8,7 @@ enum CheerCenterError: LocalizedError, Equatable {
     case validationError(String)
     case businessLogicError(String)
     case unknownError(String)
-    
+
     var errorDescription: String? {
         switch self {
         case .coreDataError(let message):
@@ -23,7 +23,7 @@ enum CheerCenterError: LocalizedError, Equatable {
             return "Unknown Error: \(message)"
         }
     }
-    
+
     var recoverySuggestion: String? {
         switch self {
         case .coreDataError:
@@ -78,7 +78,7 @@ class DefaultErrorHandler: ErrorHandling {
             )
         }
     }
-    
+
     private func handleCheerCenterError(_ error: CheerCenterError) -> ErrorHandlingResult {
         switch error {
         case .coreDataError(let message):
@@ -118,7 +118,7 @@ class DefaultErrorHandler: ErrorHandling {
             )
         }
     }
-    
+
     private func handleNSError(_ error: NSError) -> ErrorHandlingResult {
         switch error.domain {
         case NSCocoaErrorDomain:
@@ -134,7 +134,7 @@ class DefaultErrorHandler: ErrorHandling {
             )
         }
     }
-    
+
     private func handleCoreDataError(_ error: NSError) -> ErrorHandlingResult {
         switch error.code {
         case NSManagedObjectContextLockingError:
@@ -160,7 +160,7 @@ class DefaultErrorHandler: ErrorHandling {
             )
         }
     }
-    
+
     private func handleNetworkError(_ error: NSError) -> ErrorHandlingResult {
         switch error.code {
         case NSURLErrorNotConnectedToInternet:
@@ -196,12 +196,13 @@ protocol ErrorLogging {
 class DefaultErrorLogger: ErrorLogging {
     func logError(_ error: Error, context: String?, additionalInfo: [String: Any]?) {
         let contextString = context ?? "Unknown"
-        let additionalInfoString = additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
-        
-        Logger.error("Context: \(contextString)")
-        Logger.error("Error: \(error.localizedDescription)")
-        Logger.error("Additional Info: \(additionalInfoString)")
-        
+        let additionalInfoString =
+            additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
+
+        AppLogger.error("Context: \(contextString)")
+        AppLogger.error("Error: \(error.localizedDescription)")
+        AppLogger.error("Additional Info: \(additionalInfoString)")
+
         // In a production app, you would send this to a logging service like Crashlytics
         // Crashlytics.crashlytics().record(error: error)
     }
@@ -216,53 +217,64 @@ struct CoreDataErrorLogger {
     ///   - context: Context string describing where the error occurred
     static func log(_ error: Error, context: String) {
         let nsError = error as NSError
-        
-        Logger.coreData("\(context): Error occurred - \(error.localizedDescription)", level: .error)
-        Logger.coreData("\(context): Error domain: \(nsError.domain), code: \(nsError.code)", level: .error)
-        Logger.coreData("\(context): User info: \(nsError.userInfo)", level: .error)
-        
+
+        AppLogger.coreData(
+            "\(context): Error occurred - \(error.localizedDescription)", level: .error)
+        AppLogger.coreData(
+            "\(context): Error domain: \(nsError.domain), code: \(nsError.code)", level: .error)
+        AppLogger.coreData("\(context): User info: \(nsError.userInfo)", level: .error)
+
         // Print detailed validation errors
         if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
-            Logger.coreData("\(context): Found \(detailedErrors.count) detailed validation errors:", level: .error)
+            AppLogger.coreData(
+                "\(context): Found \(detailedErrors.count) detailed validation errors:",
+                level: .error)
             for (index, detailedError) in detailedErrors.enumerated() {
-                Logger.coreData("\(context): Error \(index + 1):", level: .error)
-                Logger.coreData("\(context):   Description: \(detailedError.localizedDescription)", level: .error)
-                Logger.coreData("\(context):   Domain: \(detailedError.domain), Code: \(detailedError.code)", level: .error)
-                
+                AppLogger.coreData("\(context): Error \(index + 1):", level: .error)
+                AppLogger.coreData(
+                    "\(context):   Description: \(detailedError.localizedDescription)",
+                    level: .error)
+                AppLogger.coreData(
+                    "\(context):   Domain: \(detailedError.domain), Code: \(detailedError.code)",
+                    level: .error)
+
                 if let object = detailedError.userInfo[NSValidationObjectErrorKey] {
-                    Logger.coreData("\(context):   Object: \(object)", level: .error)
+                    AppLogger.coreData("\(context):   Object: \(object)", level: .error)
                     if let entity = (object as? NSManagedObject)?.entity {
-                        Logger.coreData("\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
+                        AppLogger.coreData(
+                            "\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
                     }
                 }
-                
+
                 if let key = detailedError.userInfo[NSValidationKeyErrorKey] as? String {
-                    Logger.coreData("\(context):   Key: \(key)", level: .error)
+                    AppLogger.coreData("\(context):   Key: \(key)", level: .error)
                 }
-                
+
                 if let value = detailedError.userInfo[NSValidationValueErrorKey] {
-                    Logger.coreData("\(context):   Value: \(value)", level: .error)
+                    AppLogger.coreData("\(context):   Value: \(value)", level: .error)
                 }
-                
-                Logger.coreData("\(context):   Full userInfo: \(detailedError.userInfo)", level: .error)
+
+                AppLogger.coreData(
+                    "\(context):   Full userInfo: \(detailedError.userInfo)", level: .error)
             }
         } else {
             // Single error
-            Logger.coreData("\(context): Single error details:", level: .error)
-            
+            AppLogger.coreData("\(context): Single error details:", level: .error)
+
             if let object = nsError.userInfo[NSValidationObjectErrorKey] {
-                Logger.coreData("\(context):   Object: \(object)", level: .error)
+                AppLogger.coreData("\(context):   Object: \(object)", level: .error)
                 if let entity = (object as? NSManagedObject)?.entity {
-                    Logger.coreData("\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
+                    AppLogger.coreData(
+                        "\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
                 }
             }
-            
+
             if let key = nsError.userInfo[NSValidationKeyErrorKey] as? String {
-                Logger.coreData("\(context):   Key: \(key)", level: .error)
+                AppLogger.coreData("\(context):   Key: \(key)", level: .error)
             }
-            
+
             if let value = nsError.userInfo[NSValidationValueErrorKey] {
-                Logger.coreData("\(context):   Value: \(value)", level: .error)
+                AppLogger.coreData("\(context):   Value: \(value)", level: .error)
             }
         }
     }
@@ -278,8 +290,9 @@ extension Result {
             return .failure(transform(error))
         }
     }
-    
-    func flatMapError<T: Error>(_ transform: (Failure) -> Result<Success, T>) -> Result<Success, T> {
+
+    func flatMapError<T: Error>(_ transform: (Failure) -> Result<Success, T>) -> Result<Success, T>
+    {
         switch self {
         case .success(let value):
             return .success(value)

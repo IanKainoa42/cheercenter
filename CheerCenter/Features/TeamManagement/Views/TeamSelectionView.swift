@@ -200,7 +200,7 @@ private struct TeamSelectionRowView: View {
         _ = try? context.save()
 
         return TeamSelectionView(onTeamSelected: { _ in
-            Logger.ui("Team selected in preview", level: .debug)
+            AppLogger.ui("Team selected in preview", level: .debug)
         })
         .environment(\.managedObjectContext, context)
     }

@@ -14,7 +14,9 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
-            fatalError("SkillStuntAssignmentService convenience initializer should not be used during tests. Use init(context:) instead.")
+            fatalError(
+                "SkillStuntAssignmentService convenience initializer should not be used during tests. Use init(context:) instead."
+            )
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
@@ -26,21 +28,19 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         let normalized = skillName.lowercased()
 
         // Use the official skills data service for accurate classification
-        if OfficialSkillsData.shared.isStuntSkill(skillName) ||
-            OfficialSkillsData.shared.isTossSkill(skillName) {
+        if OfficialSkillsData.shared.isStuntSkill(skillName)
+            || OfficialSkillsData.shared.isTossSkill(skillName)
+        {
             return true
         }
 
         // Manual heuristics for user-defined names
-        if normalized.contains("stunt") ||
-            normalized.contains("pyramid") ||
-            normalized.contains("liberty") ||
-            normalized.contains("cupie") ||
-            normalized.contains("rewind") ||
-            normalized.contains("full up") ||
-            normalized.contains("basket") ||
-            normalized.contains("toss") ||
-            normalized.contains("ball up") {
+        if normalized.contains("stunt") || normalized.contains("pyramid")
+            || normalized.contains("liberty") || normalized.contains("cupie")
+            || normalized.contains("rewind") || normalized.contains("full up")
+            || normalized.contains("basket") || normalized.contains("toss")
+            || normalized.contains("ball up")
+        {
             return true
         }
 
@@ -50,27 +50,32 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Automatically assign a stunt group to a stunt/toss skill
     func assignStuntGroupToSkill(_ skill: Skill, in routine: Routine) {
         guard let team = routine.team else {
-            Logger.business("No team found for routine", level: .warning)
+            AppLogger.business("No team found for routine", level: .warning)
             return
         }
 
         // Check if skill already has a stunt group assigned
         if let existingGroups = skill.stuntGroups, existingGroups.count > 0 {
-            Logger.business("Skill '\(skill.name ?? "Unknown")' already has stunt group assigned", level: .info)
-            return // Already has a stunt group
+            AppLogger.business(
+                "Skill '\(skill.name ?? "Unknown")' already has stunt group assigned", level: .info)
+            return  // Already has a stunt group
         }
 
-        Logger.business("Assigning stunt group to skill: '\(skill.name ?? "Unknown")'", level: .info)
+        AppLogger.business(
+            "Assigning stunt group to skill: '\(skill.name ?? "Unknown")'", level: .info)
 
         // Find or create an available stunt group for this skill
         if let availableGroup = findAvailableStuntGroup(for: skill, in: team) {
             // Assign existing group
             skill.addToStuntGroups(availableGroup)
-            Logger.business("Assigned existing stunt group '\(availableGroup.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'", level: .info)
+            AppLogger.business(
+                "Assigned existing stunt group '\(availableGroup.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'",
+                level: .info)
         } else {
             // Create new stunt group
             createStuntGroupForSkill(skill, in: team)
-            Logger.business("Created new stunt group for skill '\(skill.name ?? "Unknown")'", level: .info)
+            AppLogger.business(
+                "Created new stunt group for skill '\(skill.name ?? "Unknown")'", level: .info)
         }
     }
 
@@ -117,14 +122,16 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Assign stunt groups to all existing stunt/toss skills in a routine that don't have them
     func assignStuntGroupsToExistingSkills(in routine: Routine) {
         guard let skills = routine.skills as? Set<Skill> else {
-            Logger.business("No skills found in routine", level: .warning)
+            AppLogger.business("No skills found in routine", level: .warning)
             return
         }
 
-        Logger.business("Checking \(skills.count) skills for stunt group assignment", level: .info)
+        AppLogger.business(
+            "Checking \(skills.count) skills for stunt group assignment", level: .info)
 
         let stuntSkills = skills.filter { isStuntOrTossSkill($0.name ?? "") }
-        Logger.business("Found \(stuntSkills.count) stunt/toss skills that need stunt groups", level: .info)
+        AppLogger.business(
+            "Found \(stuntSkills.count) stunt/toss skills that need stunt groups", level: .info)
 
         for skill in stuntSkills {
             assignStuntGroupToSkill(skill, in: routine)

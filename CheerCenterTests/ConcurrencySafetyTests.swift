@@ -5,23 +5,25 @@
 //  Created by Ian Richardson on 1/27/25.
 //
 
-import XCTest
 import CoreData
+import Foundation
+import XCTest
+
 @testable import CheerCenter
 
 /// Tests to ensure concurrency patterns are consistent and safe
 final class ConcurrencySafetyTests: XCTestCase {
-    
+
     private var testContext: NSManagedObjectContext!
-    
+
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
-        
+
         // Clear any existing data from previous tests
         try? SharedTestCoreDataStack.shared.clearAllData()
     }
-    
+
     override func tearDown() {
         try? SharedTestCoreDataStack.shared.clearAllData()
         testContext?.reset()
@@ -31,7 +33,6 @@ final class ConcurrencySafetyTests: XCTestCase {
     // MARK: - Removed Fake Tests
     // Previous tests (testNoDispatchQueueUsage, testAsyncAwaitPatterns, etc.) were removed
     // because they were not actually testing any logic (asserting true).
-
 
     // MARK: - New Concurrency Safety Tests (Phase 5.3)
 
@@ -83,10 +84,11 @@ final class ConcurrencySafetyTests: XCTestCase {
         let baseService = BaseCoreDataService(context: testContext)
         let teamService = TeamService(context: testContext)
         let skillService = SkillService(context: testContext)
-        
+
         // When: Make concurrent calls to different services.
         let backgroundFetch = try await baseService.fetchInBackground(entityName: "Team")
-        let teamCreation = try teamService.createTeam(name: "Concurrent Team", level: 1, division: nil)
+        let teamCreation = try teamService.createTeam(
+            name: "Concurrent Team", level: 1, division: nil)
         let skillFetch = try skillService.fetchSkills(for: nil)
 
         let results = (backgroundFetch, teamCreation, skillFetch)
@@ -97,14 +99,15 @@ final class ConcurrencySafetyTests: XCTestCase {
 
         // Verify no shared state corruption
         let teamsAfter = try await baseService.fetchInBackground(entityName: "Team")
-        XCTAssertTrue(teamsAfter.count >= 0, "Team count should be valid after concurrent operations")
+        XCTAssertTrue(
+            teamsAfter.count >= 0, "Team count should be valid after concurrent operations")
     }
 
     // MARK: - Actor Isolation Tests
 
     func testActorIsolationBoundaries() async {
         // Given: Services with different actor contexts
-        let nonIsolatedService = BaseCoreDataService(context: testContext) // nonisolated methods
+        let nonIsolatedService = BaseCoreDataService(context: testContext)  // nonisolated methods
 
         // When: Test that actor boundaries are respected
         let expectation = XCTestExpectation(description: "Actor boundaries respected")
@@ -112,7 +115,8 @@ final class ConcurrencySafetyTests: XCTestCase {
         Task { @MainActor in
             // This should work on main actor
             let team = SharedTestCoreDataStack.shared.createTestTeam(name: "Test Team")
-            let athlete = SharedTestCoreDataStack.shared.createTestAthlete(name: "Test Athlete", team: team)
+            let athlete = SharedTestCoreDataStack.shared.createTestAthlete(
+                name: "Test Athlete", team: team)
             try? self.testContext.save()
             // Create service on main actor (no await needed since we're already on MainActor)
             let mainActorService = AthleteAnalyticsService(context: self.testContext)
@@ -160,7 +164,7 @@ final class ConcurrencySafetyTests: XCTestCase {
     func testTaskCancellation() async {
         // When: Start a long-running operation and cancel it
         let task = Task {
-            try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+            try await Task.sleep(nanoseconds: 2_000_000_000)  // 2 seconds
             // Use a simple operation that doesn't involve NSManagedObject
             return "cancelled"
         }

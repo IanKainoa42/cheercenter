@@ -1,4 +1,5 @@
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Concrete implementation of ScoringServiceProtocol
@@ -63,8 +64,7 @@ actor ScoringService {
         let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
 
         // Use pure calculation functions from PureScoringCalculations
-        // Assuming calculateRoutineScore returns RoutineScore
-        return calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+        return CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
     }
 
     func generateScoringGuidance(for team: Team) async throws -> [ScoringGuidance] {
@@ -92,11 +92,11 @@ actor ScoringService {
         let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
 
         // Calculate scores first
-        let score = calculateRoutineScore(
+        let score = CheerCenter.calculateRoutineScore(
             teamSnapshot: teamSnapshot, classifier: classifier)
 
         // Generate guidance based on actual scores
-        return generateScoringGuidance(
+        return CheerCenter.generateScoringGuidance(
             standingScore: score.standingTumbling,
             runningScore: score.runningTumbling,
             stuntsScore: score.stunts,

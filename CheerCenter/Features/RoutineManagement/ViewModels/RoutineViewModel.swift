@@ -5,21 +5,21 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import Combine
 import CoreData
 import Foundation
-import Combine
 
 @MainActor
-final class RoutineViewModel: BaseViewModel {
-    let viewState = ViewState()
+public final class RoutineViewModel: ObservableObject, BaseViewModel {
+    public let viewState = ViewState()
     @Published var showingAddRoutine = false
-    
+
     // MARK: - Dependencies
     private let categoryService: CategoryService
-    private let routineCRUDService: RoutineCRUDService // New Dependency
-    
+    private let routineCRUDService: RoutineCRUDService  // New Dependency
+
     // MARK: - Initialization
-    
+
     // Updated initializer
     init(
         coreDataService: BaseCoreDataService,
@@ -31,70 +31,75 @@ final class RoutineViewModel: BaseViewModel {
         self.categoryService = categoryService
         self.routineCRUDService = routineCRUDService
     }
-    
+
     // MARK: - Computed Properties
-    
+
     // (no computed properties currently in use)
-    
+
     // MARK: - Section/Category Logic
-    
+
     // MARK: - Category Management
-    
+
+    // MARK: - Category Management
+
     /// Get all categories for a routine
-    func getCategoriesForRoutine(_ routine: NSManagedObject) -> [NSManagedObject] {
-        categoryService.getCategoriesForRoutine(routine)
+    func getCategoriesForRoutine(_ routine: Routine) -> [Category] {
+        categoryService.getCategoriesForRoutine(routine) as? [Category] ?? []
     }
-    
+
     /// Add a category to a routine
-    func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
+    func addCategoryToRoutine(_ category: Category, routine: Routine) {
         categoryService.addCategoryToRoutine(category, routine: routine)
     }
-    
+
     /// Remove a category from a routine
-    func removeCategoryFromRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
+    func removeCategoryFromRoutine(_ category: Category, routine: Routine) {
         categoryService.removeCategoryFromRoutine(category, routine: routine)
     }
-    
+
     /// Get all available categories
-    func getAllCategories() -> [NSManagedObject] {
-        categoryService.getAllCategories()
+    func getAllCategories() -> [Category] {
+        categoryService.getAllCategories() as? [Category] ?? []
     }
-    
+
     /// Get skills for a specific category in a routine
-    func getSkillsForCategory(_ category: NSManagedObject, in routine: NSManagedObject) -> [NSManagedObject] {
-        categoryService.getSkillsForCategory(category, in: routine)
+    func getSkillsForCategory(_ category: Category, in routine: Routine)
+        -> [Skill]
+    {
+        categoryService.getSkillsForCategory(category, in: routine) as? [Skill] ?? []
     }
-    
+
     // MARK: - Helper Methods
-    
-    func getRoutineTeam(_ routine: NSManagedObject) -> NSManagedObject? {
-        routine.value(forKey: "team") as? NSManagedObject
+
+    func getRoutineTeam(_ routine: Routine) -> Team? {
+        routine.team
     }
-    
-    func getRoutineSections(_ routine: NSManagedObject) -> [String] {
+
+    func getRoutineSections(_ routine: Routine) -> [String] {
         // Extract unique, non-empty section names from routine's skills
-        guard let skills = routine.value(forKey: "skills") as? Set<NSManagedObject>, !skills.isEmpty else {
+        guard let skills = routine.skills as? Set<Skill>, !skills.isEmpty else {
             return []
         }
-        let uniqueSections = Set(skills.compactMap { $0.value(forKey: "section") as? String }.filter { !$0.isEmpty })
+        let uniqueSections = Set(
+            skills.compactMap { $0.sectionName }.filter { !$0.isEmpty })
         return uniqueSections.sorted()
     }
-    
-    func getSkills(for sectionName: String, in routine: NSManagedObject) -> [NSManagedObject] {
+
+    func getSkills(for sectionName: String, in routine: Routine) -> [Skill] {
         // Filter routine's skills by section and sort by name
-        guard let skills = routine.value(forKey: "skills") as? Set<NSManagedObject>, !skills.isEmpty else {
+        guard let skills = routine.skills as? Set<Skill>, !skills.isEmpty else {
             return []
         }
-        let filtered = skills.filter { ($0.value(forKey: "section") as? String) == sectionName }
+        let filtered = skills.filter { $0.sectionName == sectionName }
         return filtered.sorted { lhs, rhs in
-            let lhsName = lhs.value(forKey: "name") as? String ?? ""
-            let rhsName = rhs.value(forKey: "name") as? String ?? ""
+            let lhsName = lhs.name ?? ""
+            let rhsName = rhs.name ?? ""
             return lhsName < rhsName
         }
     }
-    
+
     // MARK: - Form Management
-    
+
     func resetRoutineForm() {
         viewState.clearError()
         viewState.setLoading(false)

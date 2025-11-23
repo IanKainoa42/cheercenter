@@ -13,7 +13,7 @@ enum StuntGroupError: LocalizedError {
     case validationFailed(String)
     case coreDataError(Error)
     case objectNotFound(String)
-    
+
     var errorDescription: String? {
         switch self {
         case .noTeamSelected:
@@ -29,16 +29,16 @@ enum StuntGroupError: LocalizedError {
 }
 
 @MainActor
-class StuntGroupViewModel: ObservableObject, BaseViewModel {
-    @Published var viewState = ViewState()
-    
+public final class StuntGroupViewModel: ObservableObject, BaseViewModel {
+    @Published public var viewState = ViewState()
+
     // MARK: - Published Properties
     @Published var stuntGroups: [StuntGroup] = []
     @Published var isDataLoaded = false
-    
+
     // Cached data to avoid repeated fetches
     @Published var athletes: [Athlete] = []
-    
+
     // MARK: - Properties
     private(set) var team: Team?
     private var lastTeamID: UUID?
@@ -46,53 +46,57 @@ class StuntGroupViewModel: ObservableObject, BaseViewModel {
     private let cacheValidityDuration: TimeInterval = 30.0
     private var loadingTask: Task<Void, Never>?
     private let coreDataService: BaseCoreDataService
-    
+
     // MARK: - Initialization
-    
+
     init(coreDataService: BaseCoreDataService? = nil) {
         self.coreDataService = coreDataService ?? BaseCoreDataService()
     }
-    
+
     func setTeam(_ team: Team) {
         self.team = team
-        
+
         if lastTeamID != team.id || shouldRefreshCache() {
             loadDataForTeam(team)
         }
     }
-    
+
     // MARK: - Computed Properties
-    
+
     /// Computed property to provide compatibility with views expecting 'items'
     var items: [StuntGroup] {
         stuntGroups
     }
-    
+
     /// Forces a data refresh, ignoring the cache.
     func forceRefresh() {
         guard let team = team else { return }
-        cacheTimestamp = nil // Invalidate cache
+        cacheTimestamp = nil  // Invalidate cache
         loadDataForTeam(team)
     }
-    
+
     // MARK: - Data Loading
-    
+
     private func shouldRefreshCache() -> Bool {
         guard let timestamp = cacheTimestamp else { return true }
         return Date().timeIntervalSince(timestamp) > cacheValidityDuration
     }
-    
+
     private func loadDataForTeam(_ team: Team) {
         // Cancel any existing loading task to prevent race conditions.
         loadingTask?.cancel()
-        
+
         loadingTask = Task {
             await withLoading(
                 operation: {
-                    async let stuntGroups: [StuntGroup] = try self.coreDataService.fetchForTeamInBackground(
-                        entityName: "StuntGroup", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
-                    async let athletes: [Athlete] = try self.coreDataService.fetchForTeamInBackground(
-                        entityName: "Athlete", team: team, sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                    async let stuntGroups: [StuntGroup] = try self.coreDataService
+                        .fetchForTeamInBackground(
+                            entityName: "StuntGroup", team: team,
+                            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                    async let athletes: [Athlete] = try self.coreDataService
+                        .fetchForTeamInBackground(
+                            entityName: "Athlete", team: team,
+                            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
                     return try await (stuntGroups, athletes)
                 },
                 onSuccess: { (stuntGroups, athletes) in
@@ -106,7 +110,7 @@ class StuntGroupViewModel: ObservableObject, BaseViewModel {
             )
         }
     }
-    
+
     /// Add a new stunt group with the specified positions
     /// - Parameters:
     ///   - flyer: Optional flyer athlete
@@ -129,68 +133,85 @@ class StuntGroupViewModel: ObservableObject, BaseViewModel {
         guard let team = team else {
             throw StuntGroupError.noTeamSelected
         }
-        
-        await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave { context in
-                let teamInContext = context.object(with: team.objectID) as? Team
-                let finalGroupName: String
-                if let providedName = groupName, !providedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    finalGroupName = providedName
-                } else if let skill = skill {
-                    finalGroupName = StuntGroupNamingUtils.generateName(for: skill, team: teamInContext, context: context)
-                } else {
-                    finalGroupName = StuntGroupNamingUtils.generateName(for: "Stunt", team: teamInContext, context: context)
+
+        await withLoading(
+            operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
+                    let teamInContext = context.object(with: team.objectID) as? Team
+                    let finalGroupName: String
+                    if let providedName = groupName,
+                        !providedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    {
+                        finalGroupName = providedName
+                    } else if let skill = skill {
+                        finalGroupName = StuntGroupNamingUtils.generateName(
+                            for: skill, team: teamInContext, context: context)
+                    } else {
+                        finalGroupName = StuntGroupNamingUtils.generateName(
+                            for: "Stunt", team: teamInContext, context: context)
+                    }
+
+                    if let validationError = ValidationUtils.validateNotEmpty(
+                        finalGroupName, fieldName: "Stunt group name")
+                    {
+                        throw StuntGroupError.validationFailed(validationError)
+                    }
+
+                    let stuntGroup = StuntGroup(context: context)
+                    stuntGroup.id = UUID()
+                    stuntGroup.name = finalGroupName
+                    stuntGroup.createdDate = Date()
+                    stuntGroup.team = teamInContext
+
+                    // Assign athletes to positions
+                    self.setPositions(
+                        stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase,
+                        sideBase: sideBase, frontSpot: frontSpot, in: context)
+
+                    // If a skill is provided, associate it
+                    if let skill,
+                        let skillInContext = context.object(with: skill.objectID) as? Skill
+                    {
+                        skillInContext.addToStuntGroups(stuntGroup)
+                    }
+
+                    return stuntGroup
                 }
-                
-                if let validationError = ValidationUtils.validateNotEmpty(finalGroupName, fieldName: "Stunt group name") {
-                    throw StuntGroupError.validationFailed(validationError)
-                }
-                
-                let stuntGroup = StuntGroup(context: context)
-                stuntGroup.id = UUID()
-                stuntGroup.name = finalGroupName
-                stuntGroup.createdDate = Date()
-                stuntGroup.team = teamInContext
-                
-                // Assign athletes to positions
-                self.setPositions(stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
-                
-                // If a skill is provided, associate it
-                if let skill, let skillInContext = context.object(with: skill.objectID) as? Skill {
-                    skillInContext.addToStuntGroups(stuntGroup)
-                }
-                
-                return stuntGroup
-            }
-        }, onSuccess: { (_: StuntGroup) in
-            self.forceRefresh()
-        })
+            },
+            onSuccess: { (_: StuntGroup) in
+                self.forceRefresh()
+            })
     }
-    
+
     /// Delete a stunt group
     /// - Parameter stuntGroup: The stunt group to delete
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async throws {
         let stuntGroupName = stuntGroup.name ?? "Unknown"
         print("Attempting to delete stunt group: \(stuntGroupName)")
-        
-        await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave { context in
-                print("Deleting stunt group in background context")
-                guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
-                    print("ERROR: Could not find stunt group in context")
-                    throw StuntGroupError.objectNotFound("stunt group")
+
+        await withLoading(
+            operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
+                    print("Deleting stunt group in background context")
+                    guard
+                        let stuntGroupInContext = context.object(with: stuntGroup.objectID)
+                            as? StuntGroup
+                    else {
+                        print("ERROR: Could not find stunt group in context")
+                        throw StuntGroupError.objectNotFound("stunt group")
+                    }
+                    print("Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")")
+                    context.delete(stuntGroupInContext)
+                    return ()
                 }
-                print("Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")")
-                context.delete(stuntGroupInContext)
-                return ()
-            }
-        }, onSuccess: { [weak self] _ in
-            print("Successfully deleted stunt group: \(stuntGroupName)")
-            // The `onSuccess` closure is already on the main actor.
-            self?.forceRefresh()
-        })
+            },
+            onSuccess: { [weak self] _ in
+                print("Successfully deleted stunt group: \(stuntGroupName)")
+                // The `onSuccess` closure is already on the main actor.
+                self?.forceRefresh()
+            })
     }
-    
+
     /// Update a stunt group's athlete positions
     /// Note: Names are auto-generated and cannot be edited
     /// - Parameters:
@@ -203,35 +224,46 @@ class StuntGroupViewModel: ObservableObject, BaseViewModel {
     ///   - frontSpot: New front spot athlete (nil to clear)
     /// - Throws: StuntGroupError if the stunt group cannot be found
     // swiftlint:disable:next function_parameter_count
-    func updateStuntGroup(_ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?, mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?) async throws { // swiftlint:disable:this function_body_length
-        await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave { context in
-                guard let stuntGroupInContext = context.object(with: stuntGroup.objectID) as? StuntGroup else {
-                    throw StuntGroupError.objectNotFound("stunt group")
+    func updateStuntGroup(
+        _ stuntGroup: StuntGroup, name: String, flyer: Athlete?, spotter: Athlete?,
+        mainBase: Athlete?, sideBase: Athlete?, frontSpot: Athlete?
+    ) async throws {  // swiftlint:disable:this function_body_length
+        await withLoading(
+            operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
+                    guard
+                        let stuntGroupInContext = context.object(with: stuntGroup.objectID)
+                            as? StuntGroup
+                    else {
+                        throw StuntGroupError.objectNotFound("stunt group")
+                    }
+
+                    // Names are auto-generated and cannot be edited - keep the existing name
+                    // The name parameter is kept for API compatibility but is ignored
+
+                    // Use helper method to set positions
+                    self.setPositions(
+                        stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase,
+                        sideBase: sideBase, frontSpot: frontSpot, in: context)
+
+                    return stuntGroupInContext
                 }
-                
-                // Names are auto-generated and cannot be edited - keep the existing name
-                // The name parameter is kept for API compatibility but is ignored
-                
-                // Use helper method to set positions
-                self.setPositions(stuntGroupInContext, flyer: flyer, spotter: spotter, mainBase: mainBase, sideBase: sideBase, frontSpot: frontSpot, in: context)
-                
-                return stuntGroupInContext
-            }
-        }, onSuccess: { _ in
-            // The `onSuccess` closure is already on the main actor.
-            self.forceRefresh()
-        })
+            },
+            onSuccess: { _ in
+                // The `onSuccess` closure is already on the main actor.
+                self.forceRefresh()
+            })
     }
-    
+
     // MARK: - Helper Methods
-    
+
     /// Safely resolves a managed object in the given context.
-    private func resolve<T: NSManagedObject>(_ object: T?, in context: NSManagedObjectContext) -> T? {
+    private func resolve<T: NSManagedObject>(_ object: T?, in context: NSManagedObjectContext) -> T?
+    {
         guard let object = object else { return nil }
         return context.object(with: object.objectID) as? T
     }
-    
+
     /// Set all position assignments for a stunt group
     /// - Parameters:
     ///   - stuntGroup: The stunt group to update
@@ -256,9 +288,9 @@ class StuntGroupViewModel: ObservableObject, BaseViewModel {
         stuntGroup.sideBase = resolve(sideBase, in: context)
         stuntGroup.frontSpot = resolve(frontSpot, in: context)
     }
-    
+
     // MARK: - Dynamic Stunt Group Creation
-    
+
     /// Create a stunt group dynamically for a skill with automatic name generation
     /// - Parameters:
     ///   - skill: The skill to create the group for

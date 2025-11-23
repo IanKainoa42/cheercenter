@@ -171,7 +171,7 @@ struct StuntSkillCardActions: View {
             skill: skill,
             assignedGroups: assignedGroups,
             onManageAssignments: { skill in
-                Logger.ui("Manage assignments for \(skill.name ?? "Unknown")", level: .debug)
+                AppLogger.ui("Manage assignments for \(skill.name ?? "Unknown")", level: .debug)
             }
         )
         .padding()

@@ -1,8 +1,7 @@
+import Combine
 import CoreData
 import Foundation
 import SwiftUI
-import Combine
-
 
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
 /// Includes stunt groups, stunt skills, toss skills, and sequences
@@ -21,17 +20,19 @@ struct StuntsTab: View {
         self._viewModel = ObservedObject(wrappedValue: viewModel)
         self.onShowRoutineTab = onShowRoutineTab
     }
-    
+
     var body: some View {
         VStack(spacing: 0) {
             StuntViewModePicker(selectedView: $viewModel.selectedView)
-            
+
             Divider()
-            
-            StuntsTabContentView(viewModel: viewModel, 
-                                 routine: routine,
-                                 onShowRoutineTab: onShowRoutineTab)
-                .environmentObject(stuntGroupViewModel)
+
+            StuntsTabContentView(
+                viewModel: viewModel,
+                routine: routine,
+                onShowRoutineTab: onShowRoutineTab
+            )
+            .environmentObject(stuntGroupViewModel)
         }
         .onAppear {
             // Ensure data is loaded when view appears
@@ -69,7 +70,11 @@ struct StuntsTab: View {
                             onComplete: { sectionName in
                                 // Automatically create a placeholder skill to establish the new section
                                 let skillService = SkillManagementService(context: viewContext)
-                                _ = skillService.addSkill(to: routine, name: "New Skill", difficulty: "Level Appropriate", sectionName: sectionName, sectionNumber: Int16((routine.skills?.count ?? 0) + 1), categoryName: "Stunts")
+                                _ = skillService.addSkill(
+                                    to: routine, name: "New Skill", difficulty: "Level Appropriate",
+                                    sectionName: sectionName,
+                                    sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                                    categoryName: "Stunts")
                                 // Refresh data after creating section
                                 viewModel.fetchData()
                             }
@@ -82,12 +87,16 @@ struct StuntsTab: View {
                     if let routine = viewModel.routine {
                         AddSequenceView(routine: routine) { sequenceName, sectionName in
                             // Create a Skill flagged as a sequence within the specified section
-                            
+
                             // Get existing skills in this section to determine sectionOrder
                             let existingSkills = (routine.skills?.allObjects as? [Skill] ?? [])
-                                .filter { $0.sectionName == sectionName && $0.isSequence == false && $0.parentSequence == nil }
-                            let nextOrder = Int16((existingSkills.map { $0.sectionOrder }.max() ?? 0) + 1)
-                            
+                                .filter {
+                                    $0.sectionName == sectionName && $0.isSequence == false
+                                        && $0.parentSequence == nil
+                                }
+                            let nextOrder = Int16(
+                                (existingSkills.map { $0.sectionOrder }.max() ?? 0) + 1)
+
                             // Create the sequence as a Skill with isSequence = true
                             let sequence = Skill(context: viewContext)
                             sequence.id = UUID()
@@ -96,13 +105,14 @@ struct StuntsTab: View {
                             sequence.sectionOrder = nextOrder
                             sequence.isSequence = true
                             sequence.routine = routine
-                            
+
                             // Link to section if Section entity exists
                             if let sections = routine.sections?.allObjects as? [Section],
-                               let section = sections.first(where: { $0.name == sectionName }) {
+                                let section = sections.first(where: { $0.name == sectionName })
+                            {
                                 sequence.section = section
                             }
-                            
+
                             do {
                                 try viewContext.save()
                                 // Refresh data immediately after creating sequence
@@ -110,7 +120,9 @@ struct StuntsTab: View {
                                     viewModel.fetchData()
                                 }
                             } catch {
-                                Logger.coreData("Error saving sequence: \(error.localizedDescription)", level: .error)
+                                AppLogger.coreData(
+                                    "Error saving sequence: \(error.localizedDescription)",
+                                    level: .error)
                             }
                         }
                         .onDisappear {
@@ -158,36 +170,36 @@ struct StuntsTab: View {
         }
         .alert("Error Loading Data", isPresented: .constant(viewModel.errorMessage != nil)) {
             Button("OK") {
-                viewModel.errorMessage = nil // Clear the error
+                viewModel.errorMessage = nil  // Clear the error
             }
         } message: {
             Text(viewModel.errorMessage ?? "An unknown error occurred. Please try again.")
         }
     }
-    
+
     @MainActor
     static func refreshStuntsData(viewModel: StuntsTabViewModel) async {
         viewModel.fetchData()
     }
-    
+
     // MARK: - Static Subviews
-    
+
     static func noRoutineView(onShowRoutineTab: @escaping () -> Void) -> some View {
         VStack(spacing: 24) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 64))
                 .foregroundColor(.orange)
-            
+
             Text("No Routine Created")
                 .font(.title2)
                 .fontWeight(.semibold)
-            
+
             Text("Create a routine first to manage stunt skills and groups")
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
-            
+
             Button("Go to Routine Tab") {
                 onShowRoutineTab()
             }
@@ -197,7 +209,7 @@ struct StuntsTab: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    
+
     static func stuntGroupsView(viewModel: StuntsTabViewModel) -> some View {
         StuntGroupsListView(
             stuntGroups: viewModel.stuntGroups,
@@ -206,7 +218,7 @@ struct StuntsTab: View {
             onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
     }
-    
+
     static func stuntSkillsView(viewModel: StuntsTabViewModel) -> some View {
         SkillListView(
             skills: viewModel.stuntSkills,
@@ -223,7 +235,7 @@ struct StuntsTab: View {
             }
         )
     }
-    
+
     static func tossSkillsView(viewModel: StuntsTabViewModel) -> some View {
         SkillListView(
             skills: viewModel.tossSkills,
@@ -240,7 +252,7 @@ struct StuntsTab: View {
             }
         )
     }
-    
+
     static func stuntSequencesView(viewModel: StuntsTabViewModel) -> some View {
         StuntSequencesListView(
             sequences: viewModel.sequences,
@@ -248,19 +260,23 @@ struct StuntsTab: View {
             onAddSection: { viewModel.activeSheet = .addSequence },
             onAddSkill: { sequence in
                 viewModel.activeSheet = .addSkillToSequence(sequence)
-            }, onMoveSkill: { source, destination, sequence in
+            },
+            onMoveSkill: { source, destination, sequence in
                 Task { await viewModel.moveSkill(from: source, to: destination, in: sequence) }
-            }, onDeleteSkill: { indexSet, sequence in
+            },
+            onDeleteSkill: { indexSet, sequence in
                 Task { await viewModel.deleteSkill(at: indexSet, from: sequence) }
-            }, onDeleteSequence: { sequence in
+            },
+            onDeleteSequence: { sequence in
                 Task { await viewModel.deleteSequence(sequence) }
-            }, onToggleStuntAssignment: { skill, group in
+            },
+            onToggleStuntAssignment: { skill, group in
                 Task { await viewModel.toggleGroupAssignment(for: group, skill: skill) }
             },
             onAddGroup: { viewModel.activeSheet = .addStuntGroup }
         )
     }
-    
+
 }
 
 // MARK: - Extracted Subviews
@@ -309,7 +325,7 @@ private struct StuntsTabContentView: View {
             await refreshStuntsData()
         }
     }
-    
+
     @MainActor
     private func refreshStuntsData() async {
         viewModel.fetchData()
@@ -327,62 +343,64 @@ enum StuntViewMode: String {
 }
 
 #if DEBUG
-#Preview {
-    @MainActor
-    func makePreview() -> some View {
-        let controller = PersistenceController(inMemory: true)
-        let context = controller.container.viewContext
-        
-        let team = Team(context: context)
-        team.id = UUID()
-        team.name = "Preview Team"
-        team.level = 1
-        team.createdDate = Date()
-        
-        let routine = Routine(context: context)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-        
-        // Create some sample skills
-        for i in 1...5 {
-            let skill = Skill(context: context)
-            skill.id = UUID()
-            skill.name = "Skill \(i)"
-            skill.difficulty = "Level 1"
-            skill.sectionName = "Stunts"
-            skill.sectionOrder = Int16(i)
-            skill.routine = routine
+    #Preview {
+        @MainActor
+        func makePreview() -> some View {
+            let controller = PersistenceController(inMemory: true)
+            let context = controller.container.viewContext
+
+            let team = Team(context: context)
+            team.id = UUID()
+            team.name = "Preview Team"
+            team.level = 1
+            team.createdDate = Date()
+
+            let routine = Routine(context: context)
+            routine.id = UUID()
+            routine.createdDate = Date()
+            routine.team = team
+
+            // Create some sample skills
+            for i in 1...5 {
+                let skill = Skill(context: context)
+                skill.id = UUID()
+                skill.name = "Skill \(i)"
+                skill.difficulty = "Level 1"
+                skill.sectionName = "Stunts"
+                skill.sectionOrder = Int16(i)
+                skill.routine = routine
+            }
+
+            // Create stunt groups
+            let group1 = StuntGroup(context: context)
+            group1.id = UUID()
+            group1.name = "Group 1"
+            group1.team = team
+            group1.createdDate = Date()
+
+            let group2 = StuntGroup(context: context)
+            group2.id = UUID()
+            group2.name = "Group 2"
+            group2.team = team
+            group2.createdDate = Date()
+
+            _ = try? context.save()
+
+            let coreDataService = BaseCoreDataService(context: context)
+            let skillViewModel = SkillViewModel(coreDataService: coreDataService)
+            let stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
+            let stuntsTabViewModel = StuntsTabViewModel(
+                team: team, routine: routine, viewContext: context, skillViewModel: skillViewModel,
+                stuntGroupViewModel: stuntGroupViewModel)
+
+            return StuntsTab(
+                viewModel: stuntsTabViewModel,
+                onShowRoutineTab: {}
+            )
+            .environment(\.managedObjectContext, context)
+            .environmentObject(stuntGroupViewModel)
+            .environmentObject(skillViewModel)
         }
-        
-        // Create stunt groups
-        let group1 = StuntGroup(context: context)
-        group1.id = UUID()
-        group1.name = "Group 1"
-        group1.team = team
-        group1.createdDate = Date()
-        
-        let group2 = StuntGroup(context: context)
-        group2.id = UUID()
-        group2.name = "Group 2"
-        group2.team = team
-        group2.createdDate = Date()
-        
-        _ = try? context.save()
-        
-        let coreDataService = BaseCoreDataService(context: context)
-        let skillViewModel = SkillViewModel(coreDataService: coreDataService)
-        let stuntGroupViewModel = StuntGroupViewModel(coreDataService: coreDataService)
-        let stuntsTabViewModel = StuntsTabViewModel(team: team, routine: routine, viewContext: context, skillViewModel: skillViewModel, stuntGroupViewModel: stuntGroupViewModel)
-        
-        return StuntsTab(
-            viewModel: stuntsTabViewModel,
-            onShowRoutineTab: {}
-        )
-        .environment(\.managedObjectContext, context)
-        .environmentObject(stuntGroupViewModel)
-        .environmentObject(skillViewModel)
+        return makePreview()
     }
-    return makePreview()
-}
 #endif

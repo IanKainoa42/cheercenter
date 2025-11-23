@@ -6,357 +6,304 @@ struct AddSkillView: View {
     let sectionName: String
     let sectionNumber: Int16
     let filterToStuntSkillsOnly: Bool
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var selectedCategory: NSManagedObject?
+
     @State private var searchText = ""
-    @State private var selectedSkill: OfficialSkill?
-    @State private var isShowingConfirmation = false
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
-    @State private var availableCategories: [NSManagedObject] = []
-    @State private var selectedTab: Int = 0
-    
-    // Computed property to ensure button state is always current
-    private var isButtonEnabled: Bool {
-        selectedSkill != nil
-    }
-    
-    private var buttonBackgroundColor: Color {
-        selectedSkill == nil ? Color.gray.opacity(0.6) : Color.blue
-    }
+    @State private var showingSuccessBanner = false
+    @State private var lastAddedSkillName = ""
 
-    init(routine: Routine, sectionName: String, sectionNumber: Int16, filterToStuntSkillsOnly: Bool = false) {
+    init(
+        routine: Routine, sectionName: String, sectionNumber: Int16,
+        filterToStuntSkillsOnly: Bool = false
+    ) {
         self.routine = routine
         self.sectionName = sectionName
         self.sectionNumber = sectionNumber
         self.filterToStuntSkillsOnly = filterToStuntSkillsOnly
-        self._selectedCategory = State(initialValue: nil)
     }
-    
+
     private var teamLevel: Int {
         Int(routine.team?.level ?? 1)
     }
-    
-    private var skillsForSelectedTab: [OfficialSkill] {
-        let categoryName = SkillCategoryConstants.mainCategories[selectedTab]
-        return SkillFilteringHelpers.filterSkillsForTab(filteredSkills, categoryName: categoryName)
-    }
-    
+
+    // Filter skills based on search and stunt filter
     private var filteredSkills: [OfficialSkill] {
-        SkillFilteringHelpers.filterSkills(
-            allSkills,
-            category: selectedCategory,
-            searchText: searchText,
-            filterToStuntSkillsOnly: filterToStuntSkillsOnly
-        )
+        var skills = allSkills
+
+        // Apply stunt filter if needed
+        if filterToStuntSkillsOnly {
+            skills = skills.filter { skill in
+                let name = skill.name.lowercased()
+                return name.contains("stunt") || name.contains("toss") || name.contains("lib")
+                    || name.contains("extension") || skill.category.lowercased().contains("stunt")
+            }
+        }
+
+        // Apply search filter
+        if !searchText.isEmpty {
+            skills = skills.filter { skill in
+                skill.name.localizedCaseInsensitiveContains(searchText)
+                    || skill.category.localizedCaseInsensitiveContains(searchText)
+                    || skill.difficulty.localizedCaseInsensitiveContains(searchText)
+            }
+        }
+
+        return skills
+    }
+
+    // Group skills by category
+    private var groupedSkills: [(category: String, skills: [OfficialSkill])] {
+        let grouped = Dictionary(grouping: filteredSkills) { $0.category }
+        return grouped.map { (category: $0.key, skills: $0.value.sorted { $0.name < $1.name }) }
+            .sorted { $0.category < $1.category }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                skillsList
+
+                // Success banner overlay
+                if showingSuccessBanner {
+                    VStack {
+                        HStack {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundColor(.green)
+                            Text("Added: \(lastAddedSkillName)")
+                                .fontWeight(.medium)
+                        }
+                        .padding()
+                        .background(Color(.systemBackground))
+                        .cornerRadius(12)
+                        .shadow(radius: 8)
+                        .padding()
+                        Spacer()
+                    }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .navigationTitle("Add Skill to \(sectionName)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    if isLoadingSkills {
+                        ProgressView()
+                    }
+                }
+            }
+            .searchable(text: $searchText, prompt: "Search skills...")
+            .onAppear {
+                loadSkills()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var skillsList: some View {
+        if isLoadingSkills {
+            VStack(spacing: 16) {
+                ProgressView()
+                    .scaleEffect(1.5)
+                Text("Loading Level \(teamLevel) Skills...")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if filteredSkills.isEmpty {
+            if #available(iOS 17.0, *) {
+                ContentUnavailableView {
+                    Label(
+                        searchText.isEmpty ? "No Skills Available" : "No Results",
+                        systemImage: "magnifyingglass")
+                } description: {
+                    if searchText.isEmpty {
+                        Text("No skills found for Level \(teamLevel)")
+                    } else {
+                        Text("Try a different search term")
+                    }
+                }
+            } else {
+                // Fallback for iOS < 17
+                VStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 40))
+                        .foregroundColor(.secondary)
+                    Text(searchText.isEmpty ? "No Skills Available" : "No Results")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    if searchText.isEmpty {
+                        Text("No skills found for Level \(teamLevel)")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    } else {
+                        Text("Try a different search term")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .multilineTextAlignment(.center)
+                .padding()
+            }
+        } else {
+            List {
+                ForEach(groupedSkills, id: \.category) { group in
+                    SwiftUI.Section {
+                        ForEach(group.skills, id: \.id) { skill in
+                            SkillRowButton(
+                                skill: skill,
+                                onTap: {
+                                    addSkillToRoutine(skill)
+                                })
+                        }
+                    } header: {
+                        Text(group.category)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+        }
     }
 
     private func loadSkills() {
-        let level = Int(routine.team?.level ?? 1)
-        Task {
-            let skills = OfficialSkillsData.shared.getSkillsForLevel(level)
-            await MainActor.run {
-                self.allSkills = skills
+        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let skills):
+                    self.allSkills = skills
+                case .failure(let error):
+                    print("Error loading skills: \(error.localizedDescription)")
+                    self.allSkills = []
+                }
                 self.isLoadingSkills = false
             }
         }
     }
-    
-    private func loadCategories() {
-        availableCategories = CategoryService.shared.getAllCategories()
-        if selectedCategory == nil {
-            selectedCategory = SkillFilteringHelpers.getDefaultCategoryObject(
-                for: sectionName,
-                from: availableCategories
+
+    private func addSkillToRoutine(_ skill: OfficialSkill) {
+        let skillService = SkillManagementService(context: viewContext)
+
+        if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+            _ = skillService.addSkill(
+                to: routine,
+                name: skill.name,
+                difficulty: skill.difficulty,
+                sectionName: sectionName,
+                sectionNumber: sectionNumber,
+                isSequence: true,
+                sequenceSkills: sequenceSkills,
+                categoryName: skill.category
+            )
+        } else {
+            _ = skillService.addSkill(
+                to: routine,
+                name: skill.name,
+                difficulty: skill.difficulty,
+                sectionName: sectionName,
+                sectionNumber: sectionNumber,
+                categoryName: skill.category
             )
         }
-    }
-    
-    var body: some View {
-        VStack(spacing: 0) {
-                // Header
-                VStack(spacing: 16) {
-                    Text("Add Official Skill")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                    
-                    Text("Level \(teamLevel) Skills")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal)
-                    
-                    // Selection status
-                    if let selectedSkill = selectedSkill {
-                        HStack {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundColor(.green)
-                            Text("Selected: \(selectedSkill.name)")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                            Spacer()
-                            Text("Tap 'Confirm Selection' below")
-                                .font(.caption)
-                                .foregroundColor(.blue)
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, 8)
-                        .background(Color.green.opacity(0.1))
-                        .cornerRadius(8)
-                        .padding(.horizontal)
-                    } else {
-                        HStack {
-                            Image(systemName: "exclamationmark.circle")
-                                .foregroundColor(.orange)
-                            Text("Select a skill from the list below")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, 8)
-                        .background(Color.orange.opacity(0.1))
-                        .cornerRadius(8)
-                        .padding(.horizontal)
-                    }
-                    
-                    // Category Picker
-                    Picker("Category", selection: $selectedCategory) {
-                        Text("All Categories")
-                            .tag(nil as NSManagedObject?)
-                        ForEach(availableCategories, id: \.objectID) { category in
-                            Text(category.value(forKey: "name") as? String ?? "Unknown")
-                                .tag(category as NSManagedObject?)
-                        }
-                    }
-                    .pickerStyle(MenuPickerStyle())
-                    .padding(.horizontal)
-                    
-                    // Search Bar
-                    HStack {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundColor(.secondary)
-                        TextField("Search skills...", text: $searchText)
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                    }
-                    .padding()
-                    #if os(iOS)
-                    .background(Color(UIColor.systemGray6))
-                    #else
-                    .background(Color.gray.opacity(0.12))
-                    #endif
-                    .cornerRadius(10)
-                    .padding(.horizontal)
-                }
-                .padding()
-                #if os(iOS)
-                .background(Color(UIColor.systemBackground))
-                #else
-                .background(Color.clear)
-                #endif
-                
-                Divider()
-                
-                // Skills List with Tabs
-                if isLoadingSkills {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .scaleEffect(1.5)
-                        Text("Loading skills...")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    VStack(spacing: 0) {
-                        // Category Tabs
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 0) {
-                                ForEach(Array(SkillCategoryConstants.mainCategories.enumerated()), id: \.offset) { index, category in
-                                    Button(action: {
-                                        selectedTab = index
-                                    }) {
-                                        Text(category)
-                                            .font(.subheadline)
-                                            .fontWeight(selectedTab == index ? .semibold : .regular)
-                                            .foregroundColor(selectedTab == index ? .white : .primary)
-                                            .padding(.horizontal, 16)
-                                            .padding(.vertical, 8)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 8)
-                                                    .fill(selectedTab == index ? Color.blue : Color.clear)
-                                            )
-                                    }
-                                    .padding(.horizontal, 2)
-                                }
-                            }
-                            .padding(.horizontal)
-                        }
-                        .padding(.vertical, 8)
-                        .background(Color.gray.opacity(0.1))
-                        
-                        // Skills List for Selected Tab
-                        List(skillsForSelectedTab, id: \.name) { skill in
-                            SkillRowView(
-                                skill: skill,
-                                onTap: {
-                                    selectedSkill = skill
-                                },
-                                isSelected: selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty
-                            )
-                            .listRowBackground(
-                                (selectedSkill?.name == skill.name && selectedSkill?.difficulty == skill.difficulty)
-                                ? Color.blue.opacity(0.1)
-                                : Color.clear
-                            )
-                        }
-                        .listStyle(PlainListStyle())
-                    }
-                }
-        }
-            .navigationTitle("Add Skill")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                ActionButtonView(
-                    title: "Confirm Selection",
-                    action: {
-                        isShowingConfirmation = true
-                    },
-                    style: .primary,
-                    isLoading: false,
-                    isDisabled: !isButtonEnabled,
-                    iconName: "checkmark.circle.fill"
-                )
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
-            .onAppear {
-                loadCategories()
-                loadSkills()
-            }
-            .sheet(isPresented: $isShowingConfirmation) {
-                if let skill = selectedSkill {
-                    SkillConfirmationView(skill: skill, routine: routine, sectionName: sectionName, sectionNumber: sectionNumber, selectedCategory: selectedCategory) {
-                        // Close confirmation and the AddSkillView after saving
-                        isShowingConfirmation = false
-                        dismiss()
-                    }
-                    .environmentObject(skillViewModel)
-                }
-            }
-            // Prevent accidental or programmatic swipe-to-dismiss while working in this sheet
-            .interactiveDismissDisabled(selectedSkill != nil)
-            .onDisappear { }
-        }
+
+        // Show success feedback
+        showSuccessFeedback(for: skill.name)
     }
 
-struct SkillConfirmationView: View {
-    let skill: OfficialSkill
-    let routine: Routine
-    let sectionName: String
-    let sectionNumber: Int16
-    let selectedCategory: NSManagedObject?
-    let onSkillAdded: () -> Void
-    
-    @EnvironmentObject var skillViewModel: SkillViewModel
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var viewContext
-    
-    init(skill: OfficialSkill, routine: Routine, sectionName: String, sectionNumber: Int16, selectedCategory: NSManagedObject?, onSkillAdded: @escaping () -> Void) {
-        self.skill = skill
-        self.routine = routine
-        self.sectionName = sectionName
-        self.sectionNumber = sectionNumber
-        self.selectedCategory = selectedCategory
-        self.onSkillAdded = onSkillAdded
-    }
-
-    var body: some View {
-        VStack(spacing: 20) {
-                Text("Confirm Skill Addition")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Skill: \(skill.name)")
-                        .font(.headline)
-
-                    Text("Difficulty: \(skill.difficulty)")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-
-                    Text("Category: \(skill.category)")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-
-                    if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                        Text("Sequence: \(sequenceSkills)")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(12)
-                
-                // Note about automatic quantity calculation
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "info.circle")
-                            .foregroundColor(.blue)
-                        Text("Quantity will be determined by athlete/stunt group assignments")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.blue.opacity(0.1))
-                    .cornerRadius(6)
-                }
-                .padding(.horizontal)
-
-                ActionButtonView(
-                    title: "Add Skill to Section",
-                    action: {
-                        let skillService = SkillManagementService(context: viewContext)
-                        let categoryName = selectedCategory?.value(forKey: "name") as? String ?? skill.category
-                        if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                            _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, isSequence: true, sequenceSkills: sequenceSkills, categoryName: categoryName)
-                        } else {
-                            _ = skillService.addSkill(to: routine, name: skill.name, difficulty: skill.difficulty, sectionName: sectionName, sectionNumber: sectionNumber, categoryName: categoryName)
-                        }
-                        // Notify parent that skill was added
-                        onSkillAdded()
-                    },
-                    style: .primary,
-                    isLoading: false,
-                    isDisabled: false,
-                    iconName: "plus.circle.fill"
-                )
-                .padding(.horizontal)
-
-                Spacer()
+    private func showSuccessFeedback(for skillName: String) {
+        lastAddedSkillName = skillName
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            showingSuccessBanner = true
         }
-            .padding()
-            .navigationTitle("Confirm")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
+
+        // Auto-hide after 1.5 seconds
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation {
+                showingSuccessBanner = false
             }
+        }
     }
 }
+
+// MARK: - Skill Row Button
+
+private struct SkillRowButton: View {
+    let skill: OfficialSkill
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(skill.name)
+                        .font(.body)
+                        .fontWeight(.medium)
+                        .foregroundColor(.primary)
+                        .multilineTextAlignment(.leading)
+
+                    HStack(spacing: 8) {
+                        DifficultyBadge(difficulty: skill.difficulty)
+
+                        if skill.isSequence {
+                            Label("Sequence", systemImage: "link")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+
+                Spacer()
+
+                Image(systemName: "plus.circle.fill")
+                    .foregroundColor(.blue)
+                    .imageScale(.large)
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Difficulty Badge
+
+private struct DifficultyBadge: View {
+    let difficulty: String
+
+    private var color: Color {
+        DifficultyColorHelper.color(
+            for: OfficialSkill(
+                name: "",
+                difficulty: difficulty,
+                isSequence: false,
+                sequenceSkills: nil,
+                category: "",
+                level: 1
+            ))
+    }
+
+    var body: some View {
+        Text(difficulty)
+            .font(.caption2)
+            .fontWeight(.semibold)
+            .foregroundColor(.white)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(color)
+            .cornerRadius(6)
+    }
+}
+
+// MARK: - Preview
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext
@@ -364,7 +311,9 @@ struct SkillConfirmationView: View {
     routine.id = UUID()
     routine.createdDate = Date()
 
-    return AddSkillView(routine: routine, sectionName: "Opening", sectionNumber: 1, filterToStuntSkillsOnly: false)
-        .environment(\.managedObjectContext, context)
-        .environmentObject(SkillViewModel())
+    return AddSkillView(
+        routine: routine, sectionName: "Opening", sectionNumber: 1, filterToStuntSkillsOnly: false
+    )
+    .environment(\.managedObjectContext, context)
+    .environmentObject(SkillViewModel())
 }

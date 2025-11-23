@@ -15,26 +15,26 @@ public struct TestConfig {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
             return true
         }
-        
+
         // Fallback: Check if XCTestCase class exists
         if NSClassFromString("XCTestCase") != nil {
             return true
         }
-        
+
         return false
     }()
-    
+
     /// Convenience alias for backward compatibility
     public static var kIsRunningTests: Bool {
         isRunningTests
     }
-    
+
     /// Helper to log test mode status (useful for debugging)
     public static func logTestModeStatus() {
         if kIsRunningTests {
-            Logger.test("Running in TEST mode - UI and FetchRequests are disabled")
+            AppLogger.test("Running in TEST mode - UI and FetchRequests are disabled")
         } else {
-            Logger.test("Running in PRODUCTION mode - Full UI enabled")
+            AppLogger.test("Running in PRODUCTION mode - Full UI enabled")
         }
     }
 }

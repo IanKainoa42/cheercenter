@@ -211,7 +211,7 @@ struct AddSequenceView: View {
         _ = try? context.save()
 
         return AddSequenceView(routine: routine) { seqName, secName in
-            Logger.ui("Sequence '\(seqName)' created in section '\(secName)'", level: .debug)
+            AppLogger.ui("Sequence '\(seqName)' created in section '\(secName)'", level: .debug)
         }
         .environment(\.managedObjectContext, context)
     }

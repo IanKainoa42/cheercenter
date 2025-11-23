@@ -1,4 +1,3 @@
-
 //
 //  ViewState.swift
 //  CheerCenter
@@ -6,12 +5,12 @@
 //  Created by Ian Richardson on 10/30/25.
 //
 
-import SwiftUI
 import Combine
+import SwiftUI
 
 /// An observable object to manage the loading and error states of a view or view model.
 @MainActor
-class ViewState: ObservableObject {
+public class ViewState: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var showingError = false

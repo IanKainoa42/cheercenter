@@ -5,9 +5,9 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import Combine
 import CoreData
 import Foundation
-import Combine
 
 /// Data model for the practice tracker overview section
 struct PracticeTrackerOverviewData {
@@ -34,7 +34,7 @@ struct GroupedSkillsData {
 @MainActor
 final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var viewState = ViewState()
-    
+
     // MARK: - Published Properties (from PracticeSessionViewModel)
     @Published var showingAddSession = false
     @Published var sessionDate = Date()
@@ -45,8 +45,8 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var selectedSections: Set<String> = []
     @Published var sessionsNeedRefresh = false
     @Published var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
-    @Published var isSavingSession = false // New property for saving state
-    @Published var shouldDismissAddSession = false // New property to signal dismissal
+    @Published var isSavingSession = false  // New property for saving state
+    @Published var shouldDismissAddSession = false  // New property to signal dismissal
     @Published var reportedMistakes: [MistakeReport] = []
     @Published var lastCreatedSessionID: NSManagedObjectID?
     // MARK: - Presentation State
@@ -60,25 +60,24 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var overviewData: PracticeTrackerOverviewData?
     @Published var detailAnalyticsCache = AnalyticsCache()
     @Published var detailGroupedSkills: [GroupedSkillsData] = []
-    
+
     // MARK: - Scoring Properties
     @Published var calculatedScore: Double?
     @Published var scoringGuidance: String?
     @Published var isCalculatingScore = false
 
-    
     // MARK: - Private State
     private var analyticsTask: Task<Void, Never>?
     var team: Team?
     private var cancellables = Set<AnyCancellable>()
     private let coreDataService: BaseCoreDataService
-    
+
     // MARK: - Computed Properties
-    
+
     var context: NSManagedObjectContext {
         coreDataService.context
     }
-    
+
     var teamAthletes: [Athlete] {
         guard let team = self.team else { return [] }
         return (team.athletes as? Set<Athlete> ?? []).sorted {
@@ -92,7 +91,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
             $0.name ?? "" < $1.name ?? ""
         }
     }
-    
+
     var availableSections: [String] {
         let names = allRoutineSkills.compactMap { skill in
             // Use direct property access for type safety.
@@ -101,9 +100,9 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         let unique = Array(Set(names.filter { !$0.isEmpty }))
         return unique.sorted()
     }
-    
+
     // MARK: - Constants
-    
+
     private static let maxFocusLength = 100
     private static let maxNotesLength = 500
 
@@ -114,104 +113,115 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     func setTeam(_ team: Team) {
         self.team = team
     }
-    
+
     // MARK: - Scoring Methods
-    
+
     func calculateScore() async {
         guard let team = self.team else { return }
-        
-        await withLoading(operation: {
-            let scoringService = ScoringService(context: self.context)
-            let score = try await scoringService.calculateRoutineScore(for: team)
-            let guidance = try await scoringService.generateScoringGuidance(for: team)
-            
-            await MainActor.run {
-                self.calculatedScore = score?.totalScore
-                self.scoringGuidance = guidance.first?.message ?? "No specific guidance available"
-            }
-        }, onError: { error in
-            self.scoringGuidance = "Error calculating score: \(error.localizedDescription)"
-        })
+
+        await withLoading(
+            operation: {
+                let scoringService = ScoringService(context: self.context)
+                let score = try await scoringService.calculateRoutineScore(for: team)
+                let guidance = try await scoringService.generateScoringGuidance(for: team)
+
+                await MainActor.run {
+                    self.calculatedScore = score?.totalScore
+                    self.scoringGuidance =
+                        guidance.first?.message ?? "No specific guidance available"
+                }
+            },
+            onError: { error in
+                self.scoringGuidance = "Error calculating score: \(error.localizedDescription)"
+            })
     }
-    
+
     func prepareForNewSession(defaultFocus: String? = nil) {
         sessionDate = Date()
         focus = defaultFocus ?? ""
         notes = ""
         viewState.clearError()
-        
+
         // Reset form-specific state
         runThruType = .fullOut
         selectedSections.removeAll()
         attendanceStatuses.removeAll()
         reportedMistakes.removeAll()
-        
+
         showingAddSession = true
-        initializeAttendanceStatuses() // Initialize attendance when preparing for a new session
+        initializeAttendanceStatuses()  // Initialize attendance when preparing for a new session
     }
-    
+
     /// Checks if the form is valid
     var isFormValid: Bool {
         validateForm().isEmpty
     }
-    
+
     /// Validates the current form data.
     /// - Returns: An array of validation error messages, empty if valid.
     func validateForm() -> [String] {
         var errors: [String] = []
-        
+
         if focus.count > Self.maxFocusLength {
             errors.append("Focus cannot exceed \(Self.maxFocusLength) characters")
         }
-        
+
         if notes.count > Self.maxNotesLength {
             errors.append("Notes cannot exceed \(Self.maxNotesLength) characters")
         }
-        
+
         // Add any other validation rules here in the future.
-        
+
         return errors
     }
 
     private func createSession(for team: Team) async throws {
-        await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave { [weak self] backgroundContext in
-                guard let self = self else { throw PracticeSessionError.sessionContextResolutionFailed }
-                
-                let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
-                    allRoutineSkills: self.allRoutineSkills,
-                    runThruType: self.runThruType,
-                    selectedSections: self.selectedSections,
-                    attendance: self.attendanceStatuses
-                )
-                
-                let mergedPerformances = PerformanceBuilderService.applyMistakes(allAttempted: allAttempted, mistakes: self.reportedMistakes)
+        await withLoading(
+            operation: {
+                try await self.coreDataService.performInBackgroundAndSave {
+                    [weak self] backgroundContext in
+                    guard let self = self else {
+                        throw PracticeSessionError.sessionContextResolutionFailed
+                    }
 
-                guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
-                    throw PracticeSessionError.teamContextResolutionFailed
+                    let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
+                        allRoutineSkills: self.allRoutineSkills,
+                        runThruType: self.runThruType,
+                        selectedSections: self.selectedSections,
+                        attendance: self.attendanceStatuses
+                    )
+
+                    let mergedPerformances = PerformanceBuilderService.applyMistakes(
+                        allAttempted: allAttempted, mistakes: self.reportedMistakes)
+
+                    guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team
+                    else {
+                        throw PracticeSessionError.teamContextResolutionFailed
+                    }
+
+                    let session = PracticeSession(context: backgroundContext)
+                    session.id = UUID()
+                    session.date = self.sessionDate
+                    session.focus = self.focus.isEmpty ? nil : self.focus
+                    session.notes = self.notes.isEmpty ? nil : self.notes
+
+                    session.team = teamInContext
+                    session.routine = teamInContext.routine
+
+                    // Create skill performance records for every attempted skill
+                    try self.createSkillPerformances(
+                        from: mergedPerformances, for: session, in: backgroundContext)
+
+                    return session
                 }
-
-                let session = PracticeSession(context: backgroundContext)
-                session.id = UUID()
-                session.date = self.sessionDate
-                session.focus = self.focus.isEmpty ? nil : self.focus
-                session.notes = self.notes.isEmpty ? nil : self.notes
-
-                session.team = teamInContext
-                session.routine = teamInContext.routine
-
-                // Create skill performance records for every attempted skill
-                try self.createSkillPerformances(from: mergedPerformances, for: session, in: backgroundContext)
-
-                return session
-            }
-        }, onSuccess: { (session: PracticeSession) in
-            self.lastCreatedSessionID = session.objectID
-            self.resetForm()
-            self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
-        })
+            },
+            onSuccess: { (session: PracticeSession) in
+                self.lastCreatedSessionID = session.objectID
+                self.resetForm()
+                self.sessionsNeedRefresh.toggle()  // Signal that the list needs to be refreshed.
+            })
     }
-    
+
     func resetForm() {
         sessionDate = Date()
         focus = ""
@@ -223,73 +233,83 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         showingAddSession = false
         viewState.clearError()
     }
-    
+
     // MARK: - Session Creation Helpers
-    
+
     /// Creates skill performance records from performance data
     /// - Parameters:
     ///   - skillPerformances: Array of performance data to create records from
     ///   - session: The practice session to associate performances with
     ///   - context: The Core Data context to create records in
     /// - Throws: PracticeSessionError for validation failures
-    private func createSkillPerformances(from skillPerformances: [SkillPerformanceData], for session: PracticeSession, in context: NSManagedObjectContext) throws {
-        for performanceData in skillPerformances { // swiftlint:disable:this function_body_length
+    private func createSkillPerformances(
+        from skillPerformances: [SkillPerformanceData], for session: PracticeSession,
+        in context: NSManagedObjectContext
+    ) throws {
+        for performanceData in skillPerformances {  // swiftlint:disable:this function_body_length
             // Validate performance data before processing
             guard performanceData.deduction >= 0 else {
                 throw PracticeSessionError.invalidDeduction(performanceData.deduction)
             }
-            
+
             // Validate required fields
             guard performanceData.skill.objectID.persistentStore != nil else {
                 throw PracticeSessionError.sessionContextResolutionFailed
             }
-            
+
             // Validate skill exists in context
             guard let skill = context.object(with: performanceData.skill.objectID) as? Skill else {
                 throw PracticeSessionError.sessionContextResolutionFailed
             }
-            
+
             let skillPerformance = SkillPerformance(context: context)
             skillPerformance.id = UUID()
             skillPerformance.status = performanceData.status.rawValue
             skillPerformance.deductionValue = performanceData.deduction
             skillPerformance.notes = performanceData.notes
             skillPerformance.skill = skill
-            
+
             if let athlete = performanceData.athlete {
                 skillPerformance.athlete = context.object(with: athlete.objectID) as? Athlete
             } else {
                 skillPerformance.athlete = nil
             }
-            
+
             if let stuntGroup = performanceData.stuntGroup {
-                skillPerformance.stuntGroup = context.object(with: stuntGroup.objectID) as? StuntGroup
+                skillPerformance.stuntGroup =
+                    context.object(with: stuntGroup.objectID) as? StuntGroup
             } else {
                 skillPerformance.stuntGroup = nil
             }
-            
-            skillPerformance.skillNameSnapshot = performanceData.skill.value(forKey: "name") as? String
+
+            skillPerformance.skillNameSnapshot =
+                performanceData.skill.value(forKey: "name") as? String
             skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
             skillPerformance.session = session
         }
     }
 
     func deleteSession(_ session: PracticeSession) async throws {
-        await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
-                guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
-                    // If the object doesn't exist, there's nothing to delete.
-                    return
+        await withLoading(
+            operation: {
+                try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
+                    guard
+                        let sessionInContext = backgroundContext.object(with: session.objectID)
+                            as? PracticeSession
+                    else {
+                        // If the object doesn't exist, there's nothing to delete.
+                        return
+                    }
+                    backgroundContext.delete(sessionInContext)
                 }
-                backgroundContext.delete(sessionInContext)
-            }
-        }, onSuccess: { _ in
-            self.sessionsNeedRefresh.toggle() // Signal that the list needs to be refreshed.
-        })
+            },
+            onSuccess: { _ in
+                self.sessionsNeedRefresh.toggle()  // Signal that the list needs to be refreshed.
+            })
     }
 
     // MARK: - Form Initialization and Validation
-    
+
     func initializeAttendanceStatuses() {
         var updated: [NSManagedObjectID: AttendanceStatus] = attendanceStatuses
         for athlete in teamAthletes {
@@ -303,50 +323,55 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     func removeMistake(_ mistake: MistakeReport) {
         reportedMistakes.removeAll { $0.id == mistake.id }
     }
-    
+
     func canAddMistake(_ newMistake: MistakeReport) -> Bool {
         !reportedMistakes.contains { existingMistake in
-            existingMistake.skill.objectID == newMistake.skill.objectID &&
-            existingMistake.athlete?.objectID == newMistake.athlete?.objectID &&
-            existingMistake.stuntGroup?.objectID == newMistake.stuntGroup?.objectID
+            existingMistake.skill.objectID == newMistake.skill.objectID
+                && existingMistake.athlete?.objectID == newMistake.athlete?.objectID
+                && existingMistake.stuntGroup?.objectID == newMistake.stuntGroup?.objectID
         }
     }
 
     // MARK: - Session Saving Orchestration
-    
+
     func saveNewSession() async {
         guard let team = self.team, team.routine != nil else {
             viewState.setError("Cannot save session: Team or routine not set.")
             return
         }
-        
+
         guard isFormValid else {
             viewState.setError(validateForm().joined(separator: "\n"))
             return
         }
 
-        await withLoading(operation: {
-            try await self.createSession(for: team)
-        }, onSuccess: { _ in
-            self.shouldDismissAddSession = true // Signal the view to dismiss
-        })
+        await withLoading(
+            operation: {
+                try await self.createSession(for: team)
+            },
+            onSuccess: { _ in
+                self.shouldDismissAddSession = true  // Signal the view to dismiss
+            })
     }
 
     // MARK: - Category Management
-    
+
     /// Get performance data by category for a session
-    func getPerformanceDataByCategory(for session: PracticeSession) -> [String: [SkillPerformance]] {
-        guard let performances = session.performances?.allObjects as? [SkillPerformance] else { return [:] }
-        
+    func getPerformanceDataByCategory(for session: PracticeSession) -> [String: [SkillPerformance]]
+    {
+        guard let performances = session.performances?.allObjects as? [SkillPerformance] else {
+            return [:]
+        }
+
         return Dictionary(grouping: performances) { performance in
             performance.skill?.category?.name ?? "Unknown"
         }
     }
-    
+
     /// Get hit rate by category for a session
     func getHitRateByCategory(for session: PracticeSession) -> [String: Double] {
         let categoryPerformances = getPerformanceDataByCategory(for: session)
-        
+
         var hitRates: [String: Double] = [:]
         for (categoryName, performances) in categoryPerformances {
             let hits = performances.filter { $0.statusValue.isHit }.count
@@ -355,13 +380,13 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         }
         return hitRates
     }
-    
+
     /// Get all available categories
     /// - Returns: Array of category objects, empty array if service fails
     func getAllCategories() -> [Category] {
         CategoryService.shared.getAllCategories() as? [Category] ?? []
     }
-    
+
     /// Seeds performance records for all skills in a session's routine
     /// Creates hit performances for each skill based on athlete assignments and stunt group configurations
     /// - Parameters:
@@ -370,67 +395,76 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     func seedPerformances(for session: PracticeSession) async {
         await withLoading(operation: {
             try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
-                guard let sessionInContext = backgroundContext.object(with: session.objectID) as? PracticeSession else {
+                guard
+                    let sessionInContext = backgroundContext.object(with: session.objectID)
+                        as? PracticeSession
+                else {
                     throw PracticeSessionError.sessionContextResolutionFailed
                 }
-                PerformanceSeedingService.seedPerformances(for: sessionInContext, in: backgroundContext)
+                PerformanceSeedingService.seedPerformances(
+                    for: sessionInContext, in: backgroundContext)
             }
         })
     }
-    
+
     // MARK: - Detail View Logic
-    
+
     /// Loads all necessary data for the `PracticeSessionDetailView`.
     /// - Parameter seedIfEmpty: If true, seeds default 'hit' performances if the session has none.
     func loadDataForDetailView(seedIfEmpty: Bool = false) async {
         guard let session = selectedSession else { return }
-        
-        if seedIfEmpty && (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self))?.isEmpty ?? true {
+
+        if seedIfEmpty
+            && (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self))?
+                .isEmpty ?? true
+        {
             await seedPerformances(for: session)
         }
 
         // Build grouped skills synchronously as it's fast.
         self.detailGroupedSkills = buildGroupedSkills(for: session)
-        
+
         // Load analytics asynchronously.
         await loadAnalyticsForDetailView(session: session)
     }
-    
+
     /// Triggers a refresh of the detail view data, including seeding.
     func refreshDataForDetailView() async {
         guard let session = selectedSession else { return }
         await seedPerformances(for: session)
         await loadDataForDetailView()
     }
-    
-    private func loadAnalyticsForDetailView(session: PracticeSession) async { // Make async
+
+    private func loadAnalyticsForDetailView(session: PracticeSession) async {  // Make async
         guard !detailAnalyticsCache.isLoading else { return }
         detailAnalyticsCache.isLoading = true
-        
+
         let records = await MemoryOptimizer.processInChunksAsync([session], chunkSize: 1) { chunk in
             chunk.compactMap { $0.performanceRecords() }
         }
-        
+
         let flattenedRecords = records.flatMap { $0 }
         let totals = PracticeAnalytics.totals(for: flattenedRecords)
-        let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50) { chunk in
+        let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50)
+        { chunk in
             PracticeAnalytics.summariesBySkill(for: chunk)
         }.compactMap { $0 }
-        
+
         guard !Task.isCancelled else { return }
-        
+
         self.detailAnalyticsCache.records = flattenedRecords
         self.detailAnalyticsCache.totals = totals
         self.detailAnalyticsCache.skillSummaries = summaries
         self.detailAnalyticsCache.isLoading = false
     }
-    
+
     private func buildGroupedSkills(for session: PracticeSession) -> [GroupedSkillsData] {
         guard let routine = session.routine ?? session.team?.routine,
-              let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self) else {
+            let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self)
+        else {
             return []
         }
-        
+
         let sorted = rawSkills.sorted { lhs, rhs in
             if lhs.sectionOrder != rhs.sectionOrder {
                 return lhs.sectionOrder < rhs.sectionOrder
@@ -448,14 +482,15 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         return groups.map { key, value in
             GroupedSkillsData(name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
         }.sorted { lhs, rhs in
-            (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0) ||
-            (lhs.skills.first?.sectionOrder == rhs.skills.first?.sectionOrder && lhs.name < rhs.name)
+            (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
+                || (lhs.skills.first?.sectionOrder == rhs.skills.first?.sectionOrder
+                    && lhs.name < rhs.name)
         }
     }
-    
+
     func showDetailForLastCreatedSession() -> Bool {
         guard let objectID = lastCreatedSessionID else { return false }
-        
+
         do {
             if let session = try context.existingObject(with: objectID) as? PracticeSession {
                 self.selectedSession = session
@@ -463,7 +498,8 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                 return true
             }
         } catch {
-            viewState.setError("Failed to fetch newly created session: \(error.localizedDescription)")
+            viewState.setError(
+                "Failed to fetch newly created session: \(error.localizedDescription)")
         }
         return false
     }
@@ -473,9 +509,11 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 extension PracticeTrackerViewModel {
     /// The calculated totals for the selected session's analytics.
     var detailTotals: PracticeAnalytics.Totals {
-        detailAnalyticsCache.totals ?? PracticeAnalytics.Totals(
-            attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0
-        )
+        detailAnalyticsCache.totals
+            ?? PracticeAnalytics.Totals(
+                attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0,
+                notAttempted: 0
+            )
     }
 
     /// The calculated skill summaries for the selected session's analytics.
@@ -486,11 +524,14 @@ extension PracticeTrackerViewModel {
     /// Returns the performance records for a specific skill, sorted by athlete name.
     func performances(for skill: Skill) -> [SkillPerformance] {
         guard let session = selectedSession,
-              let rawPerformances = CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self) else {
+            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
+                session.performances, as: SkillPerformance.self)
+        else {
             return []
         }
-        
-        return rawPerformances
+
+        return
+            rawPerformances
             .filter { $0.skill?.objectID == skill.objectID }
             .sorted { $0.displayAthleteName < $1.displayAthleteName }
     }
@@ -498,11 +539,14 @@ extension PracticeTrackerViewModel {
     /// Returns performances that are no longer linked to a skill (archived).
     var archivedPerformances: [SkillPerformance] {
         guard let session = selectedSession,
-              let rawPerformances = CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self) else {
+            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
+                session.performances, as: SkillPerformance.self)
+        else {
             return []
         }
-        
-        return rawPerformances
+
+        return
+            rawPerformances
             .filter { $0.skill == nil }
             .sorted { $0.displaySkillName < $1.displaySkillName }
     }
@@ -513,14 +557,15 @@ extension PracticeTrackerViewModel {
         do {
             try context.save()
         } catch {
-            viewState.setError("Failed to save changes in detail view: \(error.localizedDescription)")
+            viewState.setError(
+                "Failed to save changes in detail view: \(error.localizedDescription)")
         }
     }
-    
+
     /// Updates the session count and triggers analytics refresh
     func updateSessionCount(to newCount: Int) {
         // Note: Session count is derived from practiceSessions relationship count
         // This method exists for future extension if session count state tracking is needed
-        Logger.debug("Session count updated to: \(newCount)", category: .business)
+        AppLogger.debug("Session count updated to: \(newCount)", category: .business)
     }
 }

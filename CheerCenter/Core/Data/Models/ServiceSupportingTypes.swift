@@ -4,24 +4,24 @@ import Foundation
 // MARK: - Service Supporting Types
 
 /// Represents an athlete's ranking within a team based on performance metrics
-struct AthleteRanking: Identifiable {
-    let id = UUID()
-    let athlete: Athlete
-    let rank: Int
-    let metric: String
-    let value: Double
+public struct AthleteRanking: Identifiable {
+    public let id = UUID()
+    public let athlete: Athlete
+    public let rank: Int
+    public let metric: String
+    public let value: Double
 }
 
 /// Represents a compliance issue found during routine validation
-struct ComplianceIssue: Identifiable {
-    let id = UUID()
-    let issue: String
-    let severity: ComplianceSeverity
-    let suggestion: String
+public struct ComplianceIssue: Identifiable {
+    public let id = UUID()
+    public let issue: String
+    public let severity: ComplianceSeverity
+    public let suggestion: String
 }
 
 /// Severity levels for compliance issues
-enum ComplianceSeverity {
+public enum ComplianceSeverity {
     case low
     case medium
     case high
