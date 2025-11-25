@@ -265,6 +265,9 @@ public final class PracticeSessionViewModel: ObservableObject, BaseViewModel {
         for performanceData in skillPerformances {
             // Validate performance data before processing
             guard performanceData.deduction >= 0 else {
+                AppLogger.error(
+                    "PracticeSessionViewModel: Invalid deduction value \(performanceData.deduction) encountered.",
+                    category: .coreData)
                 throw PracticeSessionError.invalidDeduction(performanceData.deduction)
             }
 

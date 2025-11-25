@@ -251,7 +251,9 @@ struct AthleteSkillSelectionView: View {
                     frontSpot: assignment.frontSpot
                 )
             } catch {
-                print("⚠️ Failed to create dynamic stunt group: \(error.localizedDescription)")
+                AppLogger.error(
+                    "Failed to update skill assignment: \(error.localizedDescription)",
+                    category: .ui)
             }
 
             await MainActor.run {
@@ -273,9 +275,9 @@ struct AthleteSkillSelectionView: View {
             do {
                 try viewContext.save()
             } catch {
-                print(
-                    "⚠️ Failed to delete temporary skill after cancelling stunt group assignment: \(error)"
-                )
+                AppLogger.error(
+                    "Failed to delete temporary skill after cancelling stunt group assignment: \(error)",
+                    category: .ui)
             }
 
             NotificationCenter.default.post(

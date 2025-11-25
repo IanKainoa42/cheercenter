@@ -66,9 +66,10 @@ struct StuntSectionsListView: View {
                             skills: section.skills,
                             groups: stuntGroups,
                             skillViewModel: skillViewModel,
-                            viewContext: viewContext,
-                            onAddSkill: { onAddSkill(section.name) }
-                        )
+                            viewContext: viewContext
+                        ) {
+                            onAddSkill(section.name)
+                        }
                     }
                 }
             }

@@ -10,18 +10,18 @@ struct SkillsListPanel: View {
     @Binding var isMultiSelectMode: Bool
     let onSkillSelected: (Skill) -> Void
     let onBulkAction: (BulkAction) -> Void
-    
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.managedObjectContext)
     private var viewContext
-    
+
     @State private var showingMoveMenu = false
     @State private var targetSectionForMove: Int16?
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
     @State private var showingCreateSequence = false
-    
+
     // Skill action sheet states
     @State private var skillToEdit: Skill?
     @State private var showingEditSkill = false
@@ -31,19 +31,23 @@ struct SkillsListPanel: View {
     @State private var showingReplaceSkill = false
     @State private var skillToDelete: Skill?
     @State private var showingDeleteConfirmation = false
-    
+
     // Memoized section order to prevent redundant calculations
     private let sectionOrder: [Int16]
-    
+
     private var navigationTitleText: String {
         selectedSection.map { "Section \($0)" } ?? "Skills"
     }
-    
+
     private var headerTitleText: String {
         selectedSection.map { "Section \($0)" } ?? "All Skills"
     }
-    
-    init(routine: Routine, selectedSection: Int16?, skills: [Skill], selectedSkills: Binding<Set<NSManagedObjectID>>, isMultiSelectMode: Binding<Bool>, onSkillSelected: @escaping (Skill) -> Void, onBulkAction: @escaping (BulkAction) -> Void) {
+
+    init(
+        routine: Routine, selectedSection: Int16?, skills: [Skill],
+        selectedSkills: Binding<Set<NSManagedObjectID>>, isMultiSelectMode: Binding<Bool>,
+        onSkillSelected: @escaping (Skill) -> Void, onBulkAction: @escaping (BulkAction) -> Void
+    ) {
         self.routine = routine
         self.selectedSection = selectedSection
         self.skills = skills
@@ -51,19 +55,19 @@ struct SkillsListPanel: View {
         self._isMultiSelectMode = isMultiSelectMode
         self.onSkillSelected = onSkillSelected
         self.onBulkAction = onBulkAction
-        
+
         // Calculate section order once during initialization
         let allSkills = routine.skills?.allObjects as? [Skill] ?? []
         self.sectionOrder = Set(allSkills.map { $0.sectionOrder }).sorted()
     }
-    
+
     var body: some View {
         VStack(spacing: 0) {
             // Header with section info and actions
             headerView
-            
+
             Divider()
-            
+
             // Skills list
             if skills.isEmpty {
                 emptyStateView
@@ -98,7 +102,7 @@ struct SkillsListPanel: View {
                     }
                 )
             }
-            
+
             // Selection management
             if !selectedSkills.isEmpty {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -107,7 +111,7 @@ struct SkillsListPanel: View {
                     }
                     .accessibilityLabel("Clear Selection")
                 }
-                
+
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu(
                         content: {
@@ -119,15 +123,15 @@ struct SkillsListPanel: View {
                                     Label("Create Sequence", systemImage: "square.stack.3d.up.fill")
                                 }
                                 .accessibilityLabel("Create Sequence from Selected Skills")
-                                
+
                                 Divider()
                             }
-                            
+
                             Button("Assign Athletes") {
                                 onBulkAction(BulkAction.assign)
                             }
                             .accessibilityLabel("Assign Athletes to Selected Skills")
-                            
+
                             Menu("Move to Section") {
                                 ForEach(sectionOrder, id: \.self) { sectionNumber in
                                     if sectionNumber != selectedSection {
@@ -138,9 +142,9 @@ struct SkillsListPanel: View {
                                 }
                             }
                             .accessibilityLabel("Move Skills to Different Section")
-                            
+
                             Divider()
-                            
+
                             Button("Delete Skills", role: .destructive) {
                                 onBulkAction(.delete)
                             }
@@ -156,14 +160,18 @@ struct SkillsListPanel: View {
         }
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
-                AddSkillView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
-                    .environmentObject(skillViewModel)
+                AddSkillView(
+                    routine: routine, sectionName: "Section \(section)", sectionNumber: section
+                )
+                .environmentObject(skillViewModel)
             }
         }
         .sheet(isPresented: $showingBulkAdd) {
             if let section = selectedSection {
-                BulkAddSkillsView(routine: routine, sectionName: "Section \(section)", sectionNumber: section)
-                    .environmentObject(skillViewModel)
+                BulkAddSkillsView(
+                    routine: routine, sectionName: "Section \(section)", sectionNumber: section
+                )
+                .environmentObject(skillViewModel)
             }
         }
         .sheet(isPresented: $showingCreateSequence) {
@@ -224,45 +232,47 @@ struct SkillsListPanel: View {
             }
         } message: {
             if let skill = skillToDelete {
-                Text("Are you sure you want to delete '\(skill.name ?? "this skill")'? This action cannot be undone.")
+                Text(
+                    "Are you sure you want to delete '\(skill.name ?? "this skill")'? This action cannot be undone."
+                )
             }
         }
     }
-    
+
     // Check if selected skills can be used to create a sequence
     // Valid if: at least 2 skills, all are stunt/toss skills, all in same section, none are sequences or children
     private func canCreateSequence(from selectedObjectIDs: [NSManagedObjectID]) -> Bool {
         guard selectedObjectIDs.count >= 2 else { return false }
-        
+
         let selectedSkillsArray = selectedObjectIDs.compactMap { objectID in
             viewContext.object(with: objectID) as? Skill
         }
-        
+
         // Check all skills are valid
         guard selectedSkillsArray.count == selectedObjectIDs.count else { return false }
-        
+
         // All must be stunt or toss skills
         let allAreStuntToss = selectedSkillsArray.allSatisfy { skill in
             skillViewModel.isStuntOrTossSkill(skill)
         }
         guard allAreStuntToss else { return false }
-        
+
         // None can be sequences
         let noneAreSequences = selectedSkillsArray.allSatisfy { !$0.isSequence }
         guard noneAreSequences else { return false }
-        
+
         // None can be children of sequences
         let noneAreChildren = selectedSkillsArray.allSatisfy { $0.parentSequence == nil }
         guard noneAreChildren else { return false }
-        
+
         // All must be in the same section
         let firstSectionName = selectedSkillsArray.first?.sectionName
         let allSameSection = selectedSkillsArray.allSatisfy { $0.sectionName == firstSectionName }
         guard allSameSection else { return false }
-        
+
         return true
     }
-    
+
     private var headerView: some View {
         VStack(spacing: 8) {
             HStack {
@@ -270,14 +280,14 @@ struct SkillsListPanel: View {
                     Text(headerTitleText)
                         .font(.headline)
                         .fontWeight(.semibold)
-                    
+
                     Text("\(skills.count) skills")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
-                
+
                 Spacer()
-                
+
                 // Multi-select toggle
                 Button(
                     action: {
@@ -288,7 +298,8 @@ struct SkillsListPanel: View {
                     },
                     label: {
                         HStack(spacing: 4) {
-                            Image(systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
+                            Image(
+                                systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
                             Text(isMultiSelectMode ? "Multi-Select" : "Select")
                         }
                         .font(.caption)
@@ -296,23 +307,26 @@ struct SkillsListPanel: View {
                         .padding(.vertical, 4)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(isMultiSelectMode ? Color.accentColor.opacity(0.1) : Color.secondary.opacity(0.1))
+                                .fill(
+                                    isMultiSelectMode
+                                        ? Color.accentColor.opacity(0.1)
+                                        : Color.secondary.opacity(0.1))
                         )
                         .foregroundColor(isMultiSelectMode ? .accentColor : .secondary)
                     }
                 )
                 .buttonStyle(.plain)
             }
-            
+
             // Selection summary
             if !selectedSkills.isEmpty {
                 HStack {
                     Text("\(selectedSkills.count) selected")
                         .font(.caption)
                         .foregroundColor(.accentColor)
-                    
+
                     Spacer()
-                    
+
                     Button("Select All") {
                         selectedSkills = Set(skills.map { $0.objectID })
                     }
@@ -323,25 +337,25 @@ struct SkillsListPanel: View {
         }
         .padding()
     }
-    
+
     private var emptyStateView: some View {
         VStack(spacing: 20) {
             Image(systemName: "star.circle")
                 .font(.system(size: 64))
                 .foregroundColor(.secondary.opacity(0.7))
-            
+
             VStack(spacing: 8) {
                 Text("No Skills Yet")
                     .font(.title2)
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
-                
+
                 Text("Add skills to build this section")
                     .font(.body)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
             }
-            
+
             VStack(spacing: 12) {
                 Button("Add First Skill") {
                     showingAddSkill = true
@@ -349,7 +363,7 @@ struct SkillsListPanel: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
                 .accessibilityLabel("Add First Skill to Section")
-                
+
                 Button("Bulk Add Skills") {
                     showingBulkAdd = true
                 }
@@ -362,7 +376,7 @@ struct SkillsListPanel: View {
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    
+
     private var skillsListView: some View {
         List {
             ForEach(skills, id: \Skill.objectID) { skill in
@@ -418,7 +432,7 @@ struct SkillsListPanel: View {
         }
         .listStyle(.insetGrouped)
     }
-    
+
     // Helper to get child skills for a sequence
     private func childSkills(for sequence: Skill) -> [Skill] {
         if let childSkillsSet = sequence.childSkills as? Set<Skill> {
@@ -431,7 +445,7 @@ struct SkillsListPanel: View {
         }
         return []
     }
-    
+
     private func toggleSkillSelection(_ skill: Skill) {
         if selectedSkills.contains(skill.objectID) {
             selectedSkills.remove(skill.objectID)
@@ -439,38 +453,39 @@ struct SkillsListPanel: View {
             selectedSkills.insert(skill.objectID)
         }
     }
-    
+
     private func moveSkills(from source: IndexSet, to destination: Int) {
         // This would handle reordering skills within the section
         // For now, we'll implement basic reordering
         var updatedSkills = skills
         updatedSkills.move(fromOffsets: source, toOffset: destination)
-        
+
         // Update the order in Core Data if needed
         // This is a simplified implementation
     }
-    
+
     private func deleteSkill(_ skill: Skill) {
         skillViewModel.deleteSkill(skill, context: viewContext)
-        
+
         // Save context and notify of changes
         do {
             try viewContext.save()
             NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
         } catch {
-            print("Error deleting skill: \(error)")
+            AppLogger.error("Error deleting skill: \(error.localizedDescription)", category: .ui)
         }
     }
-    
+
     private func duplicateSkill(_ skill: Skill) {
         let skillService = SkillManagementService(context: viewContext)
-        
+
         // Create a duplicate with a modified name
         let duplicateName = "\(skill.name ?? "Skill") (Copy)"
-        
+
         if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
             guard let routine = skill.routine else {
-                print("Error: Cannot duplicate skill - routine is nil")
+                AppLogger.error(
+                    "Error: Cannot duplicate skill - routine is nil", category: .business)
                 return
             }
             _ = skillService.addSkill(
@@ -485,7 +500,8 @@ struct SkillsListPanel: View {
             )
         } else {
             guard let routine = skill.routine else {
-                print("Error: Cannot duplicate skill - routine is nil")
+                AppLogger.error(
+                    "Error: Cannot duplicate skill - routine is nil", category: .business)
                 return
             }
             _ = skillService.addSkill(
@@ -497,12 +513,12 @@ struct SkillsListPanel: View {
                 categoryName: (skill.category?.value(forKey: "name") as? String)
             )
         }
-        
+
         do {
             try viewContext.save()
             NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
         } catch {
-            print("Error duplicating skill: \(error)")
+            AppLogger.error("Error duplicating skill: \(error.localizedDescription)", category: .ui)
         }
     }
 }

@@ -187,26 +187,31 @@ public final class StuntGroupViewModel: ObservableObject, BaseViewModel {
     /// - Parameter stuntGroup: The stunt group to delete
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async throws {
         let stuntGroupName = stuntGroup.name ?? "Unknown"
-        print("Attempting to delete stunt group: \(stuntGroupName)")
+        AppLogger.info("Attempting to delete stunt group: \(stuntGroupName)", category: .business)
 
         await withLoading(
             operation: {
                 try await self.coreDataService.performInBackgroundAndSave { context in
-                    print("Deleting stunt group in background context")
+                    AppLogger.info(
+                        "Deleting stunt group in background context", category: .coreData)
                     guard
                         let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                             as? StuntGroup
                     else {
-                        print("ERROR: Could not find stunt group in context")
+                        AppLogger.error(
+                            "ERROR: Could not find stunt group in context", category: .coreData)
                         throw StuntGroupError.objectNotFound("stunt group")
                     }
-                    print("Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")")
+                    AppLogger.info(
+                        "Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")",
+                        category: .coreData)
                     context.delete(stuntGroupInContext)
                     return ()
                 }
             },
             onSuccess: { [weak self] _ in
-                print("Successfully deleted stunt group: \(stuntGroupName)")
+                AppLogger.info(
+                    "Successfully deleted stunt group: \(stuntGroupName)", category: .business)
                 // The `onSuccess` closure is already on the main actor.
                 self?.forceRefresh()
             })

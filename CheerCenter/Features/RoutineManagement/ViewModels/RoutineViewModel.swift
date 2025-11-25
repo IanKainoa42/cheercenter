@@ -11,7 +11,7 @@ import Foundation
 
 @MainActor
 public final class RoutineViewModel: ObservableObject, BaseViewModel {
-    public let viewState = ViewState()
+    @Published public var viewState = ViewState()
     @Published var showingAddRoutine = false
 
     // MARK: - Dependencies

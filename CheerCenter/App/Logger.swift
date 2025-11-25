@@ -49,6 +49,7 @@ public struct AppLogger {
         case test = "Test"
         case performance = "Performance"
         case general = "General"
+        case lifecycle = "Lifecycle"
 
         var subsystem: String {
             return "com.cheercenter.\(rawValue.lowercased())"
@@ -264,6 +265,24 @@ extension AppLogger {
             error(message, category: .performance, file: file, function: function, line: line)
         case .critical:
             critical(message, category: .performance, file: file, function: function, line: line)
+        }
+    }
+
+    /// Log lifecycle events
+    public static func lifecycle(
+        _ message: String, level: Level = .info, file: String = #file, function: String = #function,
+        line: Int = #line
+    ) {
+        switch level {
+        case .debug:
+            debug(message, category: .lifecycle, file: file, function: function, line: line)
+        case .info: info(message, category: .lifecycle, file: file, function: function, line: line)
+        case .warning:
+            warning(message, category: .lifecycle, file: file, function: function, line: line)
+        case .error:
+            error(message, category: .lifecycle, file: file, function: function, line: line)
+        case .critical:
+            critical(message, category: .lifecycle, file: file, function: function, line: line)
         }
     }
 }

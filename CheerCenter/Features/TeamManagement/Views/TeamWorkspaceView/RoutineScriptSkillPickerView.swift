@@ -16,17 +16,17 @@ struct RoutineScriptSkillPickerView: View {
     let requiredTier: SkillExpectation?
     @Binding var selectedSkillName: String
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoading = true
     @State private var searchText = ""
-    
+
     /// Skills organized by tier (Level, Advanced, Elite) - mirrors scoring rubric structure
     /// All skills are filtered by team level and category type
     private var skillsByTier: [SkillTierGroup] {
         // Skills are already filtered by team level via getSkillsForLevel(teamLevel)
         var filtered = allSkills
-        
+
         // Filter by category type (stunts, tosses, etc.)
         filtered = filtered.filter { skill in
             switch categoryType {
@@ -45,7 +45,7 @@ struct RoutineScriptSkillPickerView: View {
                 return false
             }
         }
-        
+
         // Filter by required tier if specified (for skill slots with tier requirements)
         if let requiredTier = requiredTier {
             filtered = filtered.filter { skill in
@@ -60,36 +60,36 @@ struct RoutineScriptSkillPickerView: View {
                 }
             }
         }
-        
+
         // Filter by search text (optional search within filtered results)
         if !searchText.isEmpty {
             filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
         }
-        
+
         // Group by tier for display
         var groups: [SkillTierGroup] = []
-        
+
         let levelSkills = filtered.filter { skillTierFromDifficulty($0.difficulty) == .level }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !levelSkills.isEmpty {
             groups.append(SkillTierGroup(tier: .level, skills: levelSkills))
         }
-        
+
         let advancedSkills = filtered.filter { skillTierFromDifficulty($0.difficulty) == .advanced }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !advancedSkills.isEmpty {
             groups.append(SkillTierGroup(tier: .advanced, skills: advancedSkills))
         }
-        
+
         let eliteSkills = filtered.filter { skillTierFromDifficulty($0.difficulty) == .elite }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !eliteSkills.isEmpty {
             groups.append(SkillTierGroup(tier: .elite, skills: eliteSkills))
         }
-        
+
         return groups
     }
-    
+
     /// Convert difficulty string to SkillTier
     private func skillTierFromDifficulty(_ difficulty: String) -> SkillTier {
         let lowercased = difficulty.lowercased()
@@ -101,7 +101,7 @@ struct RoutineScriptSkillPickerView: View {
             return .level
         }
     }
-    
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -115,7 +115,7 @@ struct RoutineScriptSkillPickerView: View {
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
-                
+
                 if isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
@@ -131,14 +131,16 @@ struct RoutineScriptSkillPickerView: View {
                             .foregroundColor(.secondary)
                         Text("No skills available")
                             .font(.headline)
-                        Text(categoryType == .jumps 
-                             ? "\(categoryType.displayName) skills are not in the official skills database"
-                             : requiredTier != nil
-                             ? "No \(requiredTier?.label ?? "") skills match your search"
-                             : "No skills match your search")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                        Text(
+                            categoryType == .jumps
+                                ? "\(categoryType.displayName) skills are not in the official skills database"
+                                : requiredTier != nil
+                                    ? "No \(requiredTier?.label ?? "") skills match your search"
+                                    : "No skills match your search"
+                        )
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding()
@@ -160,9 +162,9 @@ struct RoutineScriptSkillPickerView: View {
                                                     .font(.caption)
                                                     .foregroundColor(.secondary)
                                             }
-                                            
+
                                             Spacer()
-                                            
+
                                             Text(skill.difficulty)
                                                 .font(.caption)
                                                 .fontWeight(.medium)
@@ -207,7 +209,7 @@ struct RoutineScriptSkillPickerView: View {
             loadSkills()
         }
     }
-    
+
     private func loadSkills() {
         isLoading = true
         // Load skills filtered by team level - getSkillsForLevel ensures only level-appropriate skills are returned
@@ -219,7 +221,9 @@ struct RoutineScriptSkillPickerView: View {
                     self.allSkills = skills
                     self.isLoading = false
                 case .failure(let error):
-                    print("Error loading skills for level \(teamLevel): \(error)")
+                    AppLogger.error(
+                        "Error loading skills for level \(teamLevel): \(error.localizedDescription)",
+                        category: .coreData)
                     self.allSkills = []
                     self.isLoading = false
                 }
@@ -248,7 +252,7 @@ extension SkillTier {
             return "Elite"
         }
     }
-    
+
     var accentColor: Color {
         switch self {
         case .level:

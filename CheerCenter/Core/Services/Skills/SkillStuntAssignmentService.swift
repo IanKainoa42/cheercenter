@@ -185,4 +185,38 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return [] }
         return Array(stuntGroups).sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
+
+    // MARK: - Manual Assignment
+
+    /// Assign a specific stunt group to a skill
+    func assignStuntGroup(_ group: StuntGroup, to skill: Skill) {
+        // Check if already assigned
+        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
+        {
+            return
+        }
+
+        skill.addToStuntGroups(group)
+        AppLogger.business(
+            "Manually assigned stunt group '\(group.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'",
+            level: .info)
+    }
+
+    /// Unassign a specific stunt group from a skill
+    func unassignStuntGroup(_ group: StuntGroup, from skill: Skill) {
+        skill.removeFromStuntGroups(group)
+        AppLogger.business(
+            "Manually unassigned stunt group '\(group.name ?? "Unknown")' from skill '\(skill.name ?? "Unknown")'",
+            level: .info)
+    }
+
+    /// Toggle assignment of a stunt group to a skill
+    func toggleStuntGroupAssignment(group: StuntGroup, skill: Skill) {
+        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
+        {
+            unassignStuntGroup(group, from: skill)
+        } else {
+            assignStuntGroup(group, to: skill)
+        }
+    }
 }

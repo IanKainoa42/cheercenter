@@ -183,7 +183,8 @@ struct AddSkillView: View {
                 case .success(let skills):
                     self.allSkills = skills
                 case .failure(let error):
-                    print("Error loading skills: \(error.localizedDescription)")
+                    AppLogger.error(
+                        "Failed to add skill: \(error.localizedDescription)", category: .ui)
                     self.allSkills = []
                 }
                 self.isLoadingSkills = false

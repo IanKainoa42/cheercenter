@@ -36,7 +36,7 @@ struct MarkdownParser {
             return nil
         }
     }
-    
+
     static func mapDifficulty(_ header: String?) -> String? {
         guard let header = header?.uppercased() else { return nil }
         switch header {
@@ -46,12 +46,14 @@ struct MarkdownParser {
         default: return nil
         }
     }
-    
+
     static func loadSkillsFromMarkdown(file name: String, level: Int) -> [OfficialSkill] {
         // Try to find the file in OfficialScoring folder reference
         var contents: String?
-        if let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: "OfficialScoring"),
-           let text = try? String(contentsOf: url, encoding: .utf8) {
+        if let url = Bundle.main.url(
+            forResource: name, withExtension: "md", subdirectory: "OfficialScoring"),
+            let text = try? String(contentsOf: url, encoding: .utf8)
+        {
             contents = text
         }
         // Fallback: try without subdirectory if the folder isn't a folder reference
@@ -59,7 +61,9 @@ struct MarkdownParser {
             contents = try? String(contentsOf: url, encoding: .utf8)
         }
         // Fallback: search all markdown resources in bundle
-        if contents == nil, let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) {
+        if contents == nil,
+            let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil)
+        {
             for url in urls {
                 if url.lastPathComponent == "\(name).md" {
                     contents = try? String(contentsOf: url, encoding: .utf8)
@@ -67,12 +71,12 @@ struct MarkdownParser {
                 }
             }
         }
-        
+
         guard let contents = contents else {
-            print("Could not find or load \(name).md")
+            AppLogger.error("Error parsing markdown: \(name).md", category: .ui)
             return []
         }
-        
+
         return parseSkills(from: contents, level: level)
     }
 }
@@ -86,34 +90,37 @@ extension MarkdownParser {
         var currentSection: String?
         var currentSubcategory: String?
         var currentDifficulty: String?
-        
+
         contents.enumerateLines { raw, _ in
             let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !line.isEmpty else { return }
-            
+
             if line.hasPrefix("## ") {
                 currentSection = String(line.dropFirst(3))
                 currentSubcategory = nil
                 currentDifficulty = nil
                 return
             }
-            
+
             if line.hasPrefix("### ") {
                 currentSubcategory = String(line.dropFirst(4))
                 return
             }
-            
+
             if line.hasPrefix("#### ") {
                 currentDifficulty = mapDifficulty(String(line.dropFirst(5)))
                 return
             }
-            
+
             if line.hasPrefix("- ") {
-                let skillName = String(line.dropFirst(2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                let skillName = String(line.dropFirst(2)).trimmingCharacters(
+                    in: .whitespacesAndNewlines)
                 guard !skillName.isEmpty else { return }
-                let category = mapCategory(section: currentSection, subcategory: currentSubcategory) ?? "Unknown"
+                let category =
+                    mapCategory(section: currentSection, subcategory: currentSubcategory)
+                    ?? "Unknown"
                 let difficulty = currentDifficulty ?? "Level Appropriate"
-                
+
                 let skill = OfficialSkill(
                     name: skillName,
                     difficulty: difficulty,
@@ -122,7 +129,7 @@ extension MarkdownParser {
                     category: category,
                     level: level
                 )
-                
+
                 // Only add if we haven't seen this ID before (deduplication)
                 if !seenIds.contains(skill.id) {
                     seenIds.insert(skill.id)
@@ -130,7 +137,7 @@ extension MarkdownParser {
                 }
             }
         }
-        
+
         return skills
     }
 }

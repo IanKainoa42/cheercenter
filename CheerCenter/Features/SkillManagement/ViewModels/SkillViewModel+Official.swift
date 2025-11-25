@@ -9,25 +9,31 @@ import CoreData
 import Foundation
 
 extension SkillViewModel {
-    func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
+    func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext)
+    {
         Task {
             viewState.setLoading(true)
-            
+
             do {
                 let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
-                let addedCount = try await addOfficialSkillsInBackground(officialSkills, toSectionID: section.objectID)
-                
+                let addedCount = try await addOfficialSkillsInBackground(
+                    officialSkills, toSectionID: section.objectID)
+
                 await MainActor.run {
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
-                        self.viewState.setError("No new skills added - all Level \(level) skills already exist in this section")
+                        self.viewState.setError(
+                            "No new skills added - all Level \(level) skills already exist in this section"
+                        )
                     } else {
                         self.viewState.clearError()
                     }
                 }
             } catch {
                 await MainActor.run {
-                    self.viewState.setError("Failed to add official skills: \(error.localizedDescription)")
+                    AppLogger.error(
+                        "SkillViewModel: Failed to add official skills - \(error.localizedDescription)",
+                        category: .coreData)
                 }
             }
         }
@@ -36,22 +42,26 @@ extension SkillViewModel {
     func addAllOfficialSkills(to section: NSManagedObject, context: NSManagedObjectContext) {
         Task {
             viewState.setLoading(true)
-            
+
             do {
                 let allOfficialSkills = try await OfficialSkillsData.shared.getAllSkills()
-                let addedCount = try await addOfficialSkillsInBackground(allOfficialSkills, toSectionID: section.objectID)
-                
+                let addedCount = try await addOfficialSkillsInBackground(
+                    allOfficialSkills, toSectionID: section.objectID)
+
                 await MainActor.run {
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
-                        self.viewState.setError("No new skills added - all official skills already exist in this section")
+                        self.viewState.setError(
+                            "No new skills added - all official skills already exist in this section"
+                        )
                     } else {
                         self.viewState.clearError()
                     }
                 }
             } catch {
                 await MainActor.run {
-                    self.viewState.setError("Failed to add all official skills: \(error.localizedDescription)")
+                    self.viewState.setError(
+                        "Failed to add all official skills: \(error.localizedDescription)")
                 }
             }
         }
@@ -60,104 +70,135 @@ extension SkillViewModel {
     func getOfficialSkillsForLevel(_ level: Int) -> [OfficialSkill] {
         OfficialSkillsData.shared.getSkillsForLevel(level)
     }
-    
+
     func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
         OfficialSkillsData.shared.getAllSkills { result in
             switch result {
             case .success(let skills):
                 completion(skills)
             case .failure(let error):
-                print("Error loading all official skills: \(error)")
+                AppLogger.error(
+                    "SkillViewModel: Error loading all official skills - \(error.localizedDescription)",
+                    category: .coreData)
                 completion([])
             }
         }
     }
-    
-    func findOfficialSkill(name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void) {
+
+    func findOfficialSkill(
+        name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void
+    ) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let skill = OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty)
+            let skill = OfficialSkillsData.shared.findOfficialSkill(
+                name: name, difficulty: difficulty)
             DispatchQueue.main.async {
                 completion(skill)
             }
         }
     }
-    
+
     func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let skill = OfficialSkillsData.shared.findOfficialSkill(name: name, difficulty: difficulty)
+            let skill = OfficialSkillsData.shared.findOfficialSkill(
+                name: name, difficulty: difficulty)
             DispatchQueue.main.async {
                 completion(skill?.level)
             }
         }
     }
-    
-    func getOfficialSkillsByCategory(_ category: String, completion: @escaping ([OfficialSkill]) -> Void) {
+
+    func getOfficialSkillsByCategory(
+        _ category: String, completion: @escaping ([OfficialSkill]) -> Void
+    ) {
         OfficialSkillsData.shared.getAllSkills { result in
             switch result {
             case .success(let allSkills):
                 let filteredSkills = allSkills.filter { $0.category == category }
                 completion(filteredSkills)
             case .failure(let error):
-                print("Error loading skills by category: \(error)")
+                AppLogger.error(
+                    "SkillViewModel: Error loading skills by category: \(error.localizedDescription)",
+                    category: .coreData)
                 completion([])
             }
         }
     }
-    
-    func getOfficialSkillsByDifficulty(_ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void) {
+
+    func getOfficialSkillsByDifficulty(
+        _ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void
+    ) {
         OfficialSkillsData.shared.getAllSkills { result in
             switch result {
             case .success(let allSkills):
                 let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
                 completion(filteredSkills)
             case .failure(let error):
-                print("Error loading skills by difficulty: \(error)")
+                AppLogger.error(
+                    "SkillViewModel: Error loading skills by difficulty: \(error.localizedDescription)",
+                    category: .coreData)
                 completion([])
             }
         }
     }
 
     // MARK: - Background Helper
-    fileprivate func addOfficialSkillsInBackground(_ officialSkills: [OfficialSkill], toSectionID sectionID: NSManagedObjectID) async throws -> Int {
+    fileprivate func addOfficialSkillsInBackground(
+        _ officialSkills: [OfficialSkill], toSectionID sectionID: NSManagedObjectID
+    ) async throws -> Int {
         guard !officialSkills.isEmpty else { return 0 }
 
         let parentContext = PersistenceController.shared.container.viewContext
 
         return try await withCheckedThrowingContinuation { continuation in
-            let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            let backgroundContext = NSManagedObjectContext(
+                concurrencyType: .privateQueueConcurrencyType)
             backgroundContext.parent = parentContext
             backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
 
             backgroundContext.perform {
                 do {
                     let sectionInContext = backgroundContext.object(with: sectionID)
-                    guard let skillEntity = NSEntityDescription.entity(forEntityName: "Skill", in: backgroundContext) else {
-                        throw NSError(domain: "SkillCreation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
+                    guard
+                        let skillEntity = NSEntityDescription.entity(
+                            forEntityName: "Skill", in: backgroundContext)
+                    else {
+                        throw NSError(
+                            domain: "SkillCreation", code: 1,
+                            userInfo: [NSLocalizedDescriptionKey: "Failed to create Skill entity"])
                     }
 
                     let skills = sectionInContext.mutableSetValue(forKey: "skills")
                     var addedCount = 0
 
-                    var existingKeys = Set<String>(minimumCapacity: skills.count + officialSkills.count)
+                    var existingKeys = Set<String>(
+                        minimumCapacity: skills.count + officialSkills.count)
                     for case let existing as NSManagedObject in skills {
-                        guard let rawName = existing.value(forKey: "name") as? String else { continue }
+                        guard let rawName = existing.value(forKey: "name") as? String else {
+                            continue
+                        }
                         let normalizedName = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !normalizedName.isEmpty else { continue }
                         let rawDifficulty = (existing.value(forKey: "difficulty") as? String) ?? ""
-                        let normalizedDifficulty = rawDifficulty.trimmingCharacters(in: .whitespacesAndNewlines)
-                        existingKeys.insert("\(normalizedName.lowercased())|\(normalizedDifficulty.lowercased())")
+                        let normalizedDifficulty = rawDifficulty.trimmingCharacters(
+                            in: .whitespacesAndNewlines)
+                        existingKeys.insert(
+                            "\(normalizedName.lowercased())|\(normalizedDifficulty.lowercased())")
                     }
 
                     for officialSkill in officialSkills {
-                        let normalizedName = officialSkill.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let normalizedName = officialSkill.name.trimmingCharacters(
+                            in: .whitespacesAndNewlines)
                         guard !normalizedName.isEmpty else { continue }
 
-                        let normalizedDifficulty = officialSkill.difficulty.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let key = "\(normalizedName.lowercased())|\(normalizedDifficulty.lowercased())"
+                        let normalizedDifficulty = officialSkill.difficulty.trimmingCharacters(
+                            in: .whitespacesAndNewlines)
+                        let key =
+                            "\(normalizedName.lowercased())|\(normalizedDifficulty.lowercased())"
                         guard !existingKeys.contains(key) else { continue }
                         existingKeys.insert(key)
 
-                        let skill = NSManagedObject(entity: skillEntity, insertInto: backgroundContext)
+                        let skill = NSManagedObject(
+                            entity: skillEntity, insertInto: backgroundContext)
                         skill.setValue(UUID(), forKey: "id")
                         skill.setValue(normalizedName, forKey: "name")
                         skill.setValue(normalizedDifficulty, forKey: "difficulty")

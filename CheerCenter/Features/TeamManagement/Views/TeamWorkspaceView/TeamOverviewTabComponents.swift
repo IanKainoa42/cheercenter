@@ -41,9 +41,9 @@ struct TeamHeaderSection: View {
     let team: Team
     @State private var athleteCount: Int = 0
     @State private var sessionCount: Int = 0
-    
+
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
@@ -53,7 +53,7 @@ struct TeamHeaderSection: View {
                 Spacer()
                 LevelBadge(level: Int(team.level))
             }
-            
+
             // Use a flexible grid to accommodate more stats gracefully
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))], spacing: 16) {
                 ForEach(stats) { stat in
@@ -96,43 +96,48 @@ struct TeamHeaderSection: View {
                 value: team.routine != nil ? "Created" : "None",
                 icon: "list.bullet.rectangle.fill",
                 color: team.routine != nil ? .orange : .gray
-            )
+            ),
         ]
-        
+
         // Add Tier if it exists
         if let tier = team.tier, !tier.isEmpty {
-            allStats.append(TeamStat(
-                title: "Tier",
-                value: tier,
-                icon: "rosette",
-                color: .purple
-            ))
+            allStats.append(
+                TeamStat(
+                    title: "Tier",
+                    value: tier,
+                    icon: "rosette",
+                    color: .purple
+                ))
         }
-        
+
         // Add Division if it exists
         if let division = team.division, !division.isEmpty {
-            allStats.append(TeamStat(
-                title: "Division",
-                value: division,
-                icon: "shield.lefthalf.filled",
-                color: .cyan
-            ))
+            allStats.append(
+                TeamStat(
+                    title: "Division",
+                    value: division,
+                    icon: "shield.lefthalf.filled",
+                    color: .cyan
+                ))
         }
-        
+
         return allStats
     }
-    
+
     private func loadCounts() {
         Task {
             let service = BaseCoreDataService(context: viewContext)
             do {
                 let athletes = try await service.countForTeam(entityName: "Athlete", team: team)
-                let sessions = try await service.countForTeam(entityName: "PracticeSession", team: team)
-                
+                let sessions = try await service.countForTeam(
+                    entityName: "PracticeSession", team: team)
+
                 self.athleteCount = athletes
                 self.sessionCount = sessions
             } catch {
-                print("Failed to load team counts: \(error)")
+                AppLogger.error(
+                    "Failed to load team counts: \(error.localizedDescription)", category: .coreData
+                )
             }
         }
     }
@@ -148,16 +153,18 @@ struct QuickActionsSection: View {
         self.team = team
         self._workspaceViewModel = ObservedObject(wrappedValue: workspaceViewModel)
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Quick Actions")
                 .font(.headline)
                 .padding(.horizontal)
-            LazyVGrid(columns: [
-                GridItem(.flexible()),
-                GridItem(.flexible()),
-            ], spacing: 12) {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible()),
+                ], spacing: 12
+            ) {
                 QuickActionCard(
                     title: "Team Details",
                     icon: "info.circle",
@@ -165,7 +172,7 @@ struct QuickActionsSection: View {
                     destination: TeamDetailsView(team: team),
                     isEnabled: true
                 )
-                
+
                 QuickActionCard(
                     title: "Practice Tracker",
                     icon: "chart.bar.doc.horizontal",
@@ -176,7 +183,7 @@ struct QuickActionsSection: View {
                         .environmentObject(workspaceViewModel.stuntGroupViewModel),
                     isEnabled: true
                 )
-                
+
                 QuickActionCard(
                     title: "Add Athletes",
                     icon: "person.badge.plus",
@@ -184,7 +191,7 @@ struct QuickActionsSection: View {
                     destination: AddAthleteView(team: team),
                     isEnabled: true
                 )
-                
+
                 QuickActionCard(
                     title: "Routine Scoring",
                     icon: "star.circle",

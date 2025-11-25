@@ -46,7 +46,7 @@ extension SkillViewModel {
             })
         }
     }
-
+    
     /// Bulk assign athletes to skills with strong typing
     func bulkAssignAthletes(_ athletes: [Athlete], to skills: [Skill], context: NSManagedObjectContext) {
         // Convert to NSManagedObject arrays for internal use
@@ -68,11 +68,10 @@ extension SkillViewModel {
                 guard let skillObject = skill as? Skill else { return false }
                 return isStuntOrTossSkill(skillObject)
             }
-            print("🚫 Skipping stunt/toss skills in bulk assignment: \(stuntTossSkills.map { $0.value(forKey: "name") ?? "Unknown" })")
+            AppLogger.info("SkillViewModel: Bulk adding \(skills.count) skills in bulk assignment: \(stuntTossSkills.map { $0.value(forKey: "name") ?? "Unknown" })", category: .business)
         }
         
         guard !individualSkills.isEmpty else {
-            print("🚫 No individual skills to assign athletes to")
             return
         }
         

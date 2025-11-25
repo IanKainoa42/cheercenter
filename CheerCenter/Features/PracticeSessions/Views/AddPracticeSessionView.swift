@@ -11,8 +11,11 @@ struct SkillPerformanceData: Identifiable {
     var status: PerformanceStatus
     var notes: String
     var deduction: Double
-    
-    init(skill: NSManagedObject, athlete: Athlete? = nil, stuntGroup: StuntGroup? = nil, status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = "") {
+
+    init(
+        skill: NSManagedObject, athlete: Athlete? = nil, stuntGroup: StuntGroup? = nil,
+        status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = ""
+    ) {
         self.skill = skill
         self.athlete = athlete
         self.stuntGroup = stuntGroup
@@ -48,17 +51,20 @@ enum AttendanceStatus: String, CaseIterable, Identifiable {
 struct MistakeReport: Identifiable {
     let id = UUID()
     let skill: NSManagedObject
-    let mistakeType: PerformanceStatus // Should be specific to mistake type, not general PerformanceStatus
+    let mistakeType: PerformanceStatus  // Should be specific to mistake type, not general PerformanceStatus
     let athlete: Athlete?
     let stuntGroup: StuntGroup?
     let deduction: Double
     let timestamp: Date
-    
-    init(skill: NSManagedObject, mistakeType: PerformanceStatus, athlete: Athlete?, stuntGroup: StuntGroup? = nil) {
+
+    init(
+        skill: NSManagedObject, mistakeType: PerformanceStatus, athlete: Athlete?,
+        stuntGroup: StuntGroup? = nil
+    ) {
         self.skill = skill
         self.mistakeType = mistakeType
         self.athlete = athlete
-        self.stuntGroup = stuntGroup // Should be StuntGroup type
+        self.stuntGroup = stuntGroup  // Should be StuntGroup type
         self.deduction = mistakeType.recommendedDeduction
         self.timestamp = Date()
     }
@@ -87,23 +93,36 @@ enum RunThruType: String, CaseIterable, Identifiable {
 // SkillType enum should be moved to a more central location if used by other features.
 enum SkillType {
     case tumbling, stunting, jumping, dancing, other
-    
+
     static func type(for skill: NSManagedObject) -> SkillType {
         let sectionName = skill.value(forKey: "sectionName") as? String ?? ""
         let skillName = skill.value(forKey: "name") as? String ?? ""
-        
-        if sectionName.lowercased().contains("tumbling") || sectionName.lowercased().contains("tumble") ||
-           skillName.lowercased().contains("tumbling") || skillName.lowercased().contains("tumble") ||
-           skillName.lowercased().contains("roundoff") || skillName.lowercased().contains("handspring") ||
-           skillName.lowercased().contains("tuck") || skillName.lowercased().contains("walkover") ||
-           skillName.lowercased().contains("cartwheel") || skillName.lowercased().contains("aerial") ||
-           skillName.lowercased().contains("standing") || skillName.lowercased().contains("running") {
+
+        if sectionName.lowercased().contains("tumbling")
+            || sectionName.lowercased().contains("tumble")
+            || skillName.lowercased().contains("tumbling")
+            || skillName.lowercased().contains("tumble")
+            || skillName.lowercased().contains("roundoff")
+            || skillName.lowercased().contains("handspring")
+            || skillName.lowercased().contains("tuck")
+            || skillName.lowercased().contains("walkover")
+            || skillName.lowercased().contains("cartwheel")
+            || skillName.lowercased().contains("aerial")
+            || skillName.lowercased().contains("standing")
+            || skillName.lowercased().contains("running")
+        {
             return .tumbling
-        } else if sectionName.lowercased().contains("stunt") || sectionName.lowercased().contains("pyramid") {
+        } else if sectionName.lowercased().contains("stunt")
+            || sectionName.lowercased().contains("pyramid")
+        {
             return .stunting
-        } else if sectionName.lowercased().contains("jump") || sectionName.lowercased().contains("leap") {
+        } else if sectionName.lowercased().contains("jump")
+            || sectionName.lowercased().contains("leap")
+        {
             return .jumping
-        } else if sectionName.lowercased().contains("dance") || sectionName.lowercased().contains("motion") {
+        } else if sectionName.lowercased().contains("dance")
+            || sectionName.lowercased().contains("motion")
+        {
             return .dancing
         } else {
             return .other
@@ -133,7 +152,7 @@ struct AddPracticeSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showingScoringPreview = false
-    
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -157,19 +176,22 @@ struct AddPracticeSessionView: View {
                             if viewModel.canAddMistake(mistake) {
                                 viewModel.reportedMistakes.append(mistake)
                             } else {
-                                viewModel.viewState.setError("This mistake has already been reported for this skill/athlete combination.")
+                                viewModel.viewState.setError(
+                                    "This mistake has already been reported for this skill/athlete combination."
+                                )
                             }
                         }
                         AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: viewModel.reportedMistakes // This is already a @Published property
+                            reportedMistakes: viewModel.reportedMistakes  // This is already a @Published property
                         ) { mistake in
                             viewModel.removeMistake(mistake)
                         }
-                        
+
                         if showingScoringPreview {
                             AddPracticeSessionViewScoringPreview(
                                 score: viewModel.calculatedScore ?? 0.0,
-                                guidance: viewModel.scoringGuidance ?? "Calculating scoring guidance..."
+                                guidance: viewModel.scoringGuidance
+                                    ?? "Calculating scoring guidance..."
                             )
                         }
                     } else {
@@ -179,16 +201,16 @@ struct AddPracticeSessionView: View {
                 .padding()
             }
             .navigationTitle("Log Run-thru")
-#if os(iOS)
-            .navigationBarTitleDisplayMode(.large)
-#endif
+            #if os(iOS)
+                .navigationBarTitleDisplayMode(.large)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Button("Save Run-thru") {
                         Task { await viewModel.saveNewSession() }
@@ -227,10 +249,10 @@ struct AddPracticeSessionView: View {
     team.name = "Sample Team"
     team.level = 1
     team.createdDate = Date()
-    
+
     let viewModel = PracticeTrackerViewModel(coreDataService: BaseCoreDataService(context: context))
     viewModel.setTeam(team)
-    
+
     return AddPracticeSessionView(viewModel: viewModel)
         .environment(\.managedObjectContext, context)
 }

@@ -60,7 +60,9 @@ final class RoutineScriptStore {
         do {
             return try decoder.decode([RoutineScriptSection].self, from: data)
         } catch {
-            print("RoutineScriptStore: Failed decoding for \(teamIdentifier) - \(error)")
+            AppLogger.error(
+                "RoutineScriptStore: Failed decoding for \(teamIdentifier) - \(error.localizedDescription)",
+                category: .coreData)
             return []
         }
     }
@@ -73,7 +75,9 @@ final class RoutineScriptStore {
             // Synchronize to ensure data is written immediately
             defaults.synchronize()
         } catch {
-            print("RoutineScriptStore: Failed encoding for \(teamIdentifier) - \(error)")
+            AppLogger.error(
+                "RoutineScriptStore: Failed encoding for \(teamIdentifier) - \(error.localizedDescription)",
+                category: .coreData)
             // In production, consider logging to a crash reporting service
         }
     }
@@ -89,19 +93,25 @@ final class RoutineScriptStore {
         do {
             return try decoder.decode([RoutineDifficultyCategoryPlan].self, from: data)
         } catch {
-            print("RoutineScriptStore: Failed decoding difficulty plan for \(teamIdentifier) - \(error)")
+            AppLogger.error(
+                "RoutineScriptStore: Failed decoding difficulty plan for \(teamIdentifier) - \(error.localizedDescription)",
+                category: .coreData)
             return []
         }
     }
 
-    func saveDifficultyCategories(_ categories: [RoutineDifficultyCategoryPlan], for teamIdentifier: String) {
+    func saveDifficultyCategories(
+        _ categories: [RoutineDifficultyCategoryPlan], for teamIdentifier: String
+    ) {
         let key = difficultyKeyPrefix + teamIdentifier
         do {
             let data = try encoder.encode(categories)
             defaults.set(data, forKey: key)
             defaults.synchronize()
         } catch {
-            print("RoutineScriptStore: Failed encoding difficulty plan for \(teamIdentifier) - \(error)")
+            AppLogger.error(
+                "RoutineScriptStore: Failed encoding difficulty plan for \(teamIdentifier) - \(error.localizedDescription)",
+                category: .coreData)
         }
     }
 }

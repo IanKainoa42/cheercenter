@@ -14,13 +14,14 @@ struct RoutineScoringView: View {
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
     @State private var currentTeamID: NSManagedObjectID?
+    @Environment(\.dismiss) private var dismiss
     @State private var difficultySnapshots: [RoutineDifficultySnapshot] = []
     @State private var difficultyLastSynced: Date?
-    
+
     private var teamSize: Int {
         team.athletes?.count ?? 12
     }
-    
+
     var body: some View {
         if scoringEngine.isInitialized {
             ScrollView {
@@ -30,12 +31,12 @@ struct RoutineScoringView: View {
                         CompactScoreSummary(score: score)
                         CategoryBreakdownView(score: score, teamSize: teamSize)
                     }
-                    
+
                     RoutineDifficultyRundownView(
                         snapshots: difficultySnapshots,
                         lastSynced: difficultyLastSynced
                     )
-                    
+
                     // Coaching Guidance
                     CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
                 }
@@ -43,6 +44,13 @@ struct RoutineScoringView: View {
                 .environmentObject(scoringEngine)
             }
             .navigationTitle("Routine Scoring")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
             .task {
                 // Initial load and whenever the view appears
                 refreshScoringForCurrentTeam()
@@ -58,7 +66,7 @@ struct RoutineScoringView: View {
             VStack(spacing: 20) {
                 ProgressView()
                     .scaleEffect(1.5)
-                
+
                 Text("Loading scoring engine...")
                     .font(.headline)
                     .foregroundColor(.secondary)
@@ -67,20 +75,20 @@ struct RoutineScoringView: View {
             .navigationTitle("Routine Scoring")
         }
     }
-    
+
     private func refreshScoringForCurrentTeam(force: Bool = false) {
         // Use the injected team directly
         let currentTeam = team
-        
+
         // Only refresh the scoring engine if the team has actually changed or a force-refresh was requested
         if currentTeamID != currentTeam.objectID || force {
             currentTeamID = currentTeam.objectID
             scoringEngine.scoreRoutine(for: currentTeam)
         }
-        
+
         loadDifficultySummary(for: currentTeam)
     }
-    
+
     private func loadDifficultySummary(for team: Team) {
         let identifier = RoutineScriptViewModel.identifier(for: team)
         let store = RoutineScriptStore.shared

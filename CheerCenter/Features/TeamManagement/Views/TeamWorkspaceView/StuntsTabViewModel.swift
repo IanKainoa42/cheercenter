@@ -246,41 +246,66 @@ extension StuntsTabViewModel {
 
     func deleteSkill(at offsets: IndexSet, from sequence: Skill) async {
         await performBackgroundTask { context in
-            guard
-                let sequenceInContext = try? context.existingObject(with: sequence.objectID)
-                    as? Skill
-            else {
-                throw NSError(
-                    domain: "StuntsTab", code: 2,
-                    userInfo: [NSLocalizedDescriptionKey: "Sequence not found"])
-            }
-
-            // Get child skills sorted by sectionOrder
-            guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else { return }
-            let childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
-                if skill1.sectionOrder != skill2.sectionOrder {
-                    return skill1.sectionOrder < skill2.sectionOrder
-                }
-                return (skill1.name ?? "") < (skill2.name ?? "")
-            }
-
-            // Delete skills at specified offsets
-            for index in offsets {
-                guard index < childSkills.count else { continue }
-                let skillToDelete = childSkills[index]
+            do {
                 guard
-                    let skillInContext = try? context.existingObject(with: skillToDelete.objectID)
+                    let sequenceInContext = try? context.existingObject(with: sequence.objectID)
                         as? Skill
-                else { continue }
-                context.delete(skillInContext)
+                else {
+                    throw NSError(
+                        domain: "StuntsTab", code: 2,
+                        userInfo: [NSLocalizedDescriptionKey: "Sequence not found"])
+                }
+
+                // Get child skills sorted by sectionOrder
+                guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else {
+                    return
+                }
+                let childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
+                    if skill1.sectionOrder != skill2.sectionOrder {
+                        return skill1.sectionOrder < skill2.sectionOrder
+                    }
+                    return (skill1.name ?? "") < (skill2.name ?? "")
+                }
+
+                // Delete skills at specified offsets
+                for index in offsets {
+                    guard index < childSkills.count else { continue }
+                    let skillToDelete = childSkills[index]
+                    context.delete(skillToDelete)
+                }
+
+                // Post notification to trigger UI refresh
+                Task { @MainActor in
+                    NotificationCenter.default.post(
+                        name: .skillAssignmentChanged,
+                        object: nil
+                    )
+                }
+            } catch {
+                AppLogger.error(
+                    "Failed to delete skill from sequence: \(error.localizedDescription)",
+                    category: .coreData)
             }
         }
     }
 
     func deleteSequence(_ sequence: Skill) async {
         await performBackgroundTask { context in
-            let sequenceInContext = try context.existingObject(with: sequence.objectID)
-            context.delete(sequenceInContext)
+            do {
+                let sequenceInContext = try context.existingObject(with: sequence.objectID)
+                context.delete(sequenceInContext)
+
+                // Post notification to trigger UI refresh
+                Task { @MainActor in
+                    NotificationCenter.default.post(
+                        name: .skillAssignmentChanged,
+                        object: nil
+                    )
+                }
+            } catch {
+                AppLogger.error(
+                    "Failed to delete sequence: \(error.localizedDescription)", category: .coreData)
+            }
         }
     }
 
@@ -288,15 +313,16 @@ extension StuntsTabViewModel {
         await performBackgroundTask { [weak self] context in
             guard self != nil else { return }
 
-            let skillInContext = try context.existingObject(with: skill.objectID) as! Skill
-            let groupInContext = try context.existingObject(with: group.objectID) as! StuntGroup
+            guard let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill,
+                let groupInContext = try? context.existingObject(with: group.objectID)
+                    as? StuntGroup
+            else { return }
 
-            let skillGroups = skillInContext.mutableSetValue(forKey: "stuntGroups")
-            if skillGroups.contains(groupInContext) {
-                skillGroups.remove(groupInContext)
-            } else {
-                skillGroups.add(groupInContext)
-            }
+            // Use the shared service for assignment logic
+            // We need to create a new service instance for the background context
+            let backgroundService = SkillStuntAssignmentService(context: context)
+            backgroundService.toggleStuntGroupAssignment(
+                group: groupInContext, skill: skillInContext)
         }
     }
 

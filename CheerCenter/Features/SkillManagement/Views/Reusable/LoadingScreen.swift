@@ -4,9 +4,9 @@ struct LoadingScreen: View {
     @State private var progress: Double = 0.0
     @State private var loadingText: String = "Initializing..."
     @State private var isAnimating = false
-    
+
     let onComplete: () -> Void
-    
+
     private let loadingSteps = [
         "Initializing...",
         "Loading Core Data...",
@@ -14,7 +14,7 @@ struct LoadingScreen: View {
         "Preparing interface...",
         "Almost ready...",
     ]
-    
+
     var body: some View {
         ZStack {
             // Background gradient
@@ -27,7 +27,7 @@ struct LoadingScreen: View {
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
-            
+
             VStack(spacing: 30) {
                 // App Logo/Icon area
                 VStack(spacing: 20) {
@@ -40,13 +40,13 @@ struct LoadingScreen: View {
                                 .repeatForever(autoreverses: true),
                             value: isAnimating
                         )
-                    
+
                     Text("CheerCenter")
                         .font(.largeTitle)
                         .fontWeight(.bold)
                         .foregroundColor(.white)
                 }
-                
+
                 // Progress section
                 VStack(spacing: 20) {
                     // Progress bar
@@ -55,12 +55,12 @@ struct LoadingScreen: View {
                             .progressViewStyle(LinearProgressViewStyle(tint: .white))
                             .scaleEffect(x: 1, y: 2, anchor: .center)
                             .frame(width: 250)
-                        
+
                         Text("\(Int(progress * 100))%")
                             .font(.headline)
                             .foregroundColor(.white)
                     }
-                    
+
                     // Loading text
                     Text(loadingText)
                         .font(.subheadline)
@@ -68,7 +68,7 @@ struct LoadingScreen: View {
                         .multilineTextAlignment(.center)
                         .animation(.easeInOut(duration: 0.5), value: loadingText)
                 }
-                
+
                 // Spinning indicator
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
@@ -79,14 +79,14 @@ struct LoadingScreen: View {
             startLoadingSequence()
         }
     }
-    
+
     private func startLoadingSequence() {
         isAnimating = true
-        
+
         // Simulate loading steps with realistic timing
         let stepDuration: Double = 0.8
         let totalSteps = loadingSteps.count
-        
+
         for (index, step) in loadingSteps.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * stepDuration) {
                 withAnimation(.easeInOut(duration: 0.3)) {
@@ -95,14 +95,14 @@ struct LoadingScreen: View {
                 }
             }
         }
-        
+
         // Complete loading after all steps
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(totalSteps) * stepDuration + 0.5) {
             withAnimation(.easeInOut(duration: 0.5)) {
                 progress = 1.0
                 loadingText = "Ready!"
             }
-            
+
             // Call completion after a brief delay
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 onComplete()
@@ -111,11 +111,8 @@ struct LoadingScreen: View {
     }
 }
 
-// Preview
-struct LoadingScreen_Previews: PreviewProvider {
-    static var previews: some View {
-        LoadingScreen {
-            print("Loading complete!")
-        }
+#Preview {
+    LoadingScreen {
+        AppLogger.info("LoadingScreen onComplete triggered in preview", category: .ui)
     }
 }

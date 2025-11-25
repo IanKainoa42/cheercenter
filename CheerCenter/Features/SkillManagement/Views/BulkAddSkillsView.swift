@@ -229,7 +229,8 @@ struct BulkAddSkillsView: View {
                 case .success(let skills):
                     self.allSkills = skills
                 case .failure(let error):
-                    print("Error loading skills: \(error.localizedDescription)")
+                    AppLogger.error(
+                        "Failed to add skills: \(error.localizedDescription)", category: .ui)
                     self.allSkills = []
                 }
                 self.isLoadingSkills = false
@@ -373,4 +374,3 @@ private struct DifficultyBadge: View {
         .environment(\.managedObjectContext, context)
         .environmentObject(SkillViewModel())
 }
-

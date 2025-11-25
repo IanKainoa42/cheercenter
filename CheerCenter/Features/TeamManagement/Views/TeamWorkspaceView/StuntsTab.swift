@@ -168,12 +168,15 @@ struct StuntsTab: View {
                         }
                     }
                 case .manageSkillAssignments(let skill):
-                    SkillAssignmentView(skill: skill)
-                        .environmentObject(skillViewModel)
-                        .environmentObject(stuntGroupViewModel)
-                        .onDisappear {
-                            viewModel.fetchData()
-                        }
+                    SkillAssignmentView(
+                        skill: skill,
+                        forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+                    )
+                    .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
+                    .onDisappear {
+                        viewModel.fetchData()
+                    }
                 }
             }
         }

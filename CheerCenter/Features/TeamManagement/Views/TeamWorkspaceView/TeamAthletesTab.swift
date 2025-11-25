@@ -13,17 +13,17 @@ struct TeamAthletesTab: View {
     let team: Team
     @ObservedObject var athleteViewModel: AthleteViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
-    
+
     @FetchRequest private var athletes: FetchedResults<Athlete>
     @State private var showingEditSheet = false
     @State private var athleteToEdit: Athlete?
     @State private var searchText = ""
-    
+
     // Multi-selection state
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isMultiSelectMode = false
     @State private var showingInspector = false
-    
+
     init(team: Team, athleteViewModel: AthleteViewModel) {
         self.team = team
         self.athleteViewModel = athleteViewModel
@@ -32,7 +32,7 @@ struct TeamAthletesTab: View {
     }
 
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     private var filteredAthletes: [Athlete] {
         guard !searchText.isEmpty else {
             return Array(athletes)
@@ -41,21 +41,25 @@ struct TeamAthletesTab: View {
             (athlete.name ?? "").localizedCaseInsensitiveContains(searchText)
         }
     }
-    
+
     /// Prepares the data for each athlete row once, avoiding expensive calculations inside the ForEach loop.
     private var athleteRowData: [AthleteRowData] {
         filteredAthletes.map { athlete in
-            let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
-            let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
+            let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(
+                for: athlete)
+            let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(
+                for: athlete)
             let groupedSkills = groupSkills(skillAssignments)
-            return AthleteRowData(athlete: athlete, skillStats: skillStats, groupedSkills: groupedSkills)
+            return AthleteRowData(
+                athlete: athlete, skillStats: skillStats, groupedSkills: groupedSkills)
         }
     }
-    
+
     var body: some View {
         Group {
             if filteredAthletes.isEmpty {
-                TeamAthletesEmptyStateView(searchText: searchText, onAddAthlete: startAddAthleteFlow)
+                TeamAthletesEmptyStateView(
+                    searchText: searchText, onAddAthlete: startAddAthleteFlow)
             } else {
                 AthleteListView(
                     // Pass the pre-calculated data to the list view.
@@ -76,7 +80,6 @@ struct TeamAthletesTab: View {
             }
         }
         .searchable(text: $searchText, prompt: "Search athletes...")
-        .listStyle(.insetGrouped)
         .navigationTitle("Athletes (\(athletes.count))")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -99,7 +102,10 @@ struct TeamAthletesTab: View {
         .refreshable {
             await refreshAthletes()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name.athleteDataChanged, object: nil)) { _ in
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: NSNotification.Name.athleteDataChanged, object: nil)
+        ) { _ in
             // FetchRequest automatically reflects changes; no manual refresh needed
         }
         .sheet(isPresented: $showingEditSheet) {
@@ -136,12 +142,12 @@ struct TeamAthletesTab: View {
             Task { await athleteViewModel.deleteAthlete(athlete) }
         }
     }
-    
+
     private func handleEdit(athlete: Athlete) {
         athleteToEdit = athlete
         showingEditSheet = true
     }
-    
+
     @MainActor
     private func refreshAthletes() async {
         // Refresh Core Data context to pick up any external changes
@@ -149,12 +155,14 @@ struct TeamAthletesTab: View {
         // Also refresh the view model's data
         athleteViewModel.setTeam(team)
     }
-    
+
     /// Helper to group skill assignments by section name. Moved from AthleteListView.
     private func groupSkills(_ assignments: [SkillAssignment]) -> [EnhancedAthleteSkillSection] {
         let grouped = Dictionary(grouping: assignments) { $0.sectionName }
         return grouped.map { sectionName, skills in
-            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+            EnhancedAthleteSkillSection(
+                sectionName: sectionName,
+                skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
     }
 }
@@ -174,7 +182,7 @@ private struct AthleteListView: View {
         List {
             ForEach(athletesData, id: \.athlete.objectID) { data in
                 let isSelected = selectedAthletes.contains(data.athlete.objectID)
-                
+
                 EnhancedAthleteRowView(
                     athlete: data.athlete,
                     skillStats: data.skillStats,
@@ -193,7 +201,7 @@ private struct AthleteListView: View {
                         onSelectionChanged(selectedAthletes)
                     }
                 )
-                .environmentObject(athleteViewModel) // Pass the ViewModel for the sheet
+                .environmentObject(athleteViewModel)  // Pass the ViewModel for the sheet
             }
             .onDelete(perform: onDelete)
         }
@@ -209,42 +217,45 @@ private struct AthleteListView: View {
 @MainActor
 private struct TeamAthletesTabPreview: View {
     private let previewData = createPreviewData()
-    
+
     var body: some View {
         TeamAthletesTab(team: previewData.team, athleteViewModel: previewData.athleteViewModel)
             .environment(\.managedObjectContext, previewData.context)
     }
-    
+
     @MainActor
-    private static func createPreviewData() -> (team: Team, context: NSManagedObjectContext, athleteViewModel: AthleteViewModel) {
+    private static func createPreviewData() -> (
+        team: Team, context: NSManagedObjectContext, athleteViewModel: AthleteViewModel
+    ) {
         let controller = PersistenceController(inMemory: true)
         let context = controller.container.viewContext
-        
+
         let team = Team(context: context)
         team.id = UUID()
         team.name = "Preview Team"
         team.level = 1
         team.createdDate = Date()
-        
+
         let athlete1 = Athlete(context: context)
         athlete1.id = UUID()
         athlete1.name = "John Doe"
         athlete1.team = team
-        
+
         let athlete2 = Athlete(context: context)
         athlete2.id = UUID()
         athlete2.name = "Jane Smith"
         athlete2.team = team
-        
+
         let athlete3 = Athlete(context: context)
         athlete3.id = UUID()
         athlete3.name = "Alex Johnson"
         athlete3.team = team
-        
+
         _ = try? context.save()
-        
-        let athleteViewModel = AthleteViewModel(coreDataService: BaseCoreDataService(context: context))
-        
+
+        let athleteViewModel = AthleteViewModel(
+            coreDataService: BaseCoreDataService(context: context))
+
         return (team: team, context: context, athleteViewModel: athleteViewModel)
     }
 }

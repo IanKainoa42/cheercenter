@@ -11,71 +11,74 @@ enum ListManagerError: Error {
 @MainActor
 class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel {
     @Published var viewState = ViewState()
-    
+
     // MARK: - Published Properties
     @Published var items: [T] = []
     @Published var isDataLoaded = false
-    
+
     // MARK: - Properties
     private(set) var team: Team?
     private let entityName: String
     private let sortDescriptors: [NSSortDescriptor]
-    
+
     // MARK: - Dependencies
-    
+
     private let coreDataService: BaseCoreDataService
-    
+
     // MARK: - Cache Management
     private var lastTeamID: UUID?
     private var cacheTimestamp: Date?
     private let cacheValidityDuration: TimeInterval
     private var loadingTask: Task<Void, Never>?
-    
+
     // MARK: - Initialization
-    
+
     /// Initializes the ViewModel.
     /// - Parameters:
     ///   - entityName: The name of the Core Data entity to manage.
     ///   - sortDescriptors: An array of sort descriptors for fetching.
     ///   - cacheValidityDuration: The duration for which the cache is considered valid. Defaults to 30 seconds.
     ///   - coreDataService: The Core Data service to use. If nil, uses the default service.
-    init(entityName: String, sortDescriptors: [NSSortDescriptor], cacheValidityDuration: TimeInterval = 30.0, coreDataService: BaseCoreDataService? = nil) {
+    init(
+        entityName: String, sortDescriptors: [NSSortDescriptor],
+        cacheValidityDuration: TimeInterval = 30.0, coreDataService: BaseCoreDataService? = nil
+    ) {
         self.entityName = entityName
         self.sortDescriptors = sortDescriptors
         self.cacheValidityDuration = cacheValidityDuration
         self.coreDataService = coreDataService ?? BaseCoreDataService()
     }
-    
+
     // MARK: - Public API
-    
+
     /// Sets the team and triggers a data load if necessary.
     /// - Parameter team: The team to load data for.
     func setTeam(_ team: Team) {
         self.team = team
-        
+
         if lastTeamID != team.id || shouldRefreshCache() {
             loadDataForTeam(team)
         }
     }
-    
+
     /// Forces a data refresh, ignoring the cache.
     func forceRefresh() {
         guard let team = team else { return }
-        cacheTimestamp = nil // Invalidate cache
+        cacheTimestamp = nil  // Invalidate cache
         loadDataForTeam(team)
     }
-    
+
     // MARK: - Data Loading
-    
+
     private func shouldRefreshCache() -> Bool {
         guard let timestamp = cacheTimestamp else { return true }
         return Date().timeIntervalSince(timestamp) > cacheValidityDuration
     }
-    
+
     private func loadDataForTeam(_ team: Team) {
         // Cancel any existing loading task to prevent race conditions.
         loadingTask?.cancel()
-        
+
         loadingTask = Task {
             await withLoading(
                 operation: {
@@ -96,7 +99,9 @@ class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel 
                     guard !Task.isCancelled else { return }
                     self.items = []
                     self.isDataLoaded = false
-                    print("Error loading \(self.entityName): \(error.localizedDescription)")
+                    AppLogger.error(
+                        "Error loading \(self.entityName): \(error.localizedDescription)",
+                        category: .coreData)
                 }
             )
         }

@@ -1,3 +1,4 @@
+import Combine
 import CoreData
 import Foundation
 import SwiftUI
@@ -12,6 +13,9 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
     internal let skillAssignmentService: AthleteSkillAssignmentService
     internal let analyticsService: AthleteManagementAnalyticsService
 
+    // MARK: - Private Properties
+    private var cancellables = Set<AnyCancellable>()
+
     // MARK: - Initialization
 
     init(coreDataService: BaseCoreDataService? = nil) {
@@ -21,6 +25,23 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
         self.crudService = AthleteCRUDService(context: service.context)
         self.skillAssignmentService = AthleteSkillAssignmentService(context: service.context)
         self.analyticsService = AthleteManagementAnalyticsService()
+
+        // Propagate changes from child services to this ViewModel
+        setupChangePropagation()
+    }
+
+    private func setupChangePropagation() {
+        crudService.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        skillAssignmentService.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        analyticsService.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
     }
 
     // MARK: - Published Properties (delegated to services)
@@ -70,7 +91,10 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
 
     func addAthlete() async {
         await withLoading(operation: {
+            let name = self.crudService.newAthleteName
             _ = try await self.crudService.addAthlete()
+            AppLogger.info(
+                "AthleteViewModel: Successfully added athlete \(name)", category: .business)
             self.crudService.resetForm()
             self.notifyAthleteDataChanged()
         })
@@ -78,6 +102,9 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
 
     func deleteAthlete(_ athlete: Athlete) async {
         await withLoading(operation: {
+            AppLogger.info(
+                "AthleteViewModel: Deleting athlete \(athlete.name ?? "Unknown")",
+                category: .business)
             try await self.crudService.deleteAthlete(athlete)
             self.notifyAthleteDataChanged()
         })

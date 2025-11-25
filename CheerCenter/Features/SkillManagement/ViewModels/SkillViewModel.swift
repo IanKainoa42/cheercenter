@@ -17,11 +17,14 @@ extension Notification.Name {
 public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProtocol {
     @Published public var viewState = ViewState()
     internal let coreDataService: BaseCoreDataService
+    private let skillStuntAssignmentService: SkillStuntAssignmentService
 
     // MARK: - Initialization
 
     init(coreDataService: BaseCoreDataService? = nil) {
         self.coreDataService = coreDataService ?? BaseCoreDataService()
+        self.skillStuntAssignmentService = SkillStuntAssignmentService(
+            context: self.coreDataService.context)
         NotificationCenter.default.addObserver(
             self, selector: #selector(officialSkillsDidUpdate),
             name: OfficialSkillsData.skillsDidUpdateNotification, object: nil)
@@ -50,6 +53,8 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         configure: (T) -> Void
     ) throws -> T {
         guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
+            AppLogger.info(
+                "SkillViewModel: Failed to create \(entityName) entity", category: .business)
             throw NSError(
                 domain: "SkillViewModel", code: 1_001,
                 userInfo: [NSLocalizedDescriptionKey: "Failed to create \(entityName) entity"])
@@ -199,9 +204,9 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     ) {
         // Validate that this is not a stunt/toss skill before allowing individual athlete assignment
         if isStuntOrTossSkill(skill) {
-            print(
-                "🚫 Cannot assign individual athlete to stunt/toss skill: \(skill.name ?? "Unknown")"
-            )
+            AppLogger.info(
+                "SkillViewModel: Cannot assign individual athlete to stunt/toss skill: \(skill.name ?? "Unknown")",
+                category: .business)
             return
         }
 
@@ -379,7 +384,8 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                             return false
                         }
 
-                        skillInContext.addToStuntGroups(stuntGroupInContext)
+                        self.skillStuntAssignmentService.assignStuntGroup(
+                            stuntGroupInContext, to: skillInContext)
                         return true
                     }
                 },
@@ -402,7 +408,8 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                         else {
                             return false
                         }
-                        skillInContext.removeFromStuntGroups(stuntGroupInContext)
+                        self.skillStuntAssignmentService.unassignStuntGroup(
+                            stuntGroupInContext, from: skillInContext)
                         return true
                     }
                 },

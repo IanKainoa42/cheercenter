@@ -119,7 +119,7 @@ struct AddAthleteView: View {
             onSave()
             dismiss()
         } catch {
-            errorMessage = "Failed to save athlete: \(error.localizedDescription)"
+            AppLogger.error("Error saving athlete: \(error.localizedDescription)", category: .ui)
         }
 
         isLoading = false

@@ -47,7 +47,9 @@ class AppStateManager: ObservableObject {
     init() {
         // Skip ViewModel initialization during tests to prevent Core Data conflicts
         guard !TestConfig.kIsRunningTests else {
-            print("🧪 AppStateManager: Skipping ViewModel initialization (test mode)")
+            AppLogger.info(
+                "AppStateManager: Skipping ViewModel initialization (test mode)",
+                category: .lifecycle)
             return
         }
     }

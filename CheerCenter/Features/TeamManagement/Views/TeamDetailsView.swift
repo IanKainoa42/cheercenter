@@ -5,7 +5,7 @@ struct TeamDetailsView: View {
     let team: Team
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     @State private var teamName = ""
     @State private var selectedLevel = 1
     @State private var selectedDivision = ""
@@ -14,17 +14,25 @@ struct TeamDetailsView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @FocusState private var isTextFieldFocused: Bool
-    
+
     let availableLevels = Array(1...7)
-    let availableDivisions = ["Elite Club", "Elite International", "Prep", "Novice", "CheerABILITIES", "Worlds"]
+    let availableDivisions = [
+        "Elite Club", "Elite International", "Prep", "Novice", "CheerABILITIES", "Worlds",
+    ]
     let availableTiers = ["Elite", "Premier", "Worlds", "Open", "Other"]
-    let availableAgeDivisions = ["Tiny", "Mini", "Youth", "Youth Flex", "Junior", "Junior Flex", "Senior", "Senior Open", "Senior Open Coed", "U16", "U16 Coed", "U18", "U18 Coed", "International Open", "EA Novice", "EA Intermediate", "EA Elite", "Senior Coed", "U18 NT", "U18 Coed NT"] // Renamed to availableDivisions
-    let availableSizeClasses = ["XSmall (5–16)", "Small (17–22)", "Medium (23–30)", "Large (31–38)"]
-    
+    let availableAgeDivisions = [
+        "Tiny", "Mini", "Youth", "Youth Flex", "Junior", "Junior Flex", "Senior", "Senior Open",
+        "Senior Open Coed", "U16", "U16 Coed", "U18", "U18 Coed", "International Open", "EA Novice",
+        "EA Intermediate", "EA Elite", "Senior Coed", "U18 NT", "U18 Coed NT",
+    ]  // Renamed to availableDivisions
+    let availableSizeClasses = [
+        "XSmall (5–16)", "Small (17–22)", "Medium (23–30)", "Large (31–38)",
+    ]
+
     var canSubmit: Bool {
         !teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading
     }
-    
+
     var body: some View {
         NavigationStack {
             SwiftUI.Form {
@@ -42,7 +50,7 @@ struct TeamDetailsView: View {
                             }
                         }
                 }
-                
+
                 SwiftUI.Section("Competition Details") {
                     Picker("Level", selection: $selectedLevel) {
                         ForEach(availableLevels, id: \.self) { level in
@@ -50,7 +58,7 @@ struct TeamDetailsView: View {
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
-                    
+
                     Picker("Tier", selection: $selectedTier) {
                         Text("Select Tier").tag("")
                         ForEach(availableTiers, id: \.self) { tier in
@@ -58,7 +66,7 @@ struct TeamDetailsView: View {
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
-                    
+
                     Picker("Division", selection: $selectedDivision) {
                         Text("Select Age Division").tag("")
                         ForEach(availableAgeDivisions, id: \.self) { ageDivision in
@@ -66,7 +74,7 @@ struct TeamDetailsView: View {
                         }
                     }
                     .pickerStyle(MenuPickerStyle())
-                    
+
                     Picker("Size Class", selection: $selectedSizeClass) {
                         Text("Select Size Class").tag("")
                         ForEach(availableSizeClasses, id: \.self) { sizeClass in
@@ -75,7 +83,7 @@ struct TeamDetailsView: View {
                     }
                     .pickerStyle(MenuPickerStyle())
                 }
-                
+
                 SwiftUI.Section("Team Statistics") {
                     HStack {
                         Text("Athletes")
@@ -83,21 +91,21 @@ struct TeamDetailsView: View {
                         Text("\(team.athletes?.count ?? 0)")
                             .foregroundColor(.secondary)
                     }
-                    
+
                     HStack {
                         Text("Stunt Groups")
                         Spacer()
                         Text("\(team.stuntGroups?.count ?? 0)")
                             .foregroundColor(.secondary)
                     }
-                    
+
                     HStack {
                         Text("Practice Sessions")
                         Spacer()
                         Text("\(team.practiceSessions?.count ?? 0)")
                             .foregroundColor(.secondary)
                     }
-                    
+
                     HStack {
                         Text("Has Routine")
                         Spacer()
@@ -105,7 +113,7 @@ struct TeamDetailsView: View {
                             .foregroundColor(team.routine != nil ? .green : .secondary)
                     }
                 }
-                
+
                 if let createdDate = team.createdDate {
                     SwiftUI.Section("Created") {
                         HStack {
@@ -125,7 +133,7 @@ struct TeamDetailsView: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") {
                         Task {
@@ -149,7 +157,7 @@ struct TeamDetailsView: View {
             }
         }
     }
-    
+
     private func loadTeamData() {
         teamName = team.name ?? ""
         selectedLevel = Int(team.level)
@@ -157,55 +165,55 @@ struct TeamDetailsView: View {
         selectedDivision = team.division ?? ""
         selectedSizeClass = team.sizeClass ?? ""
     }
-    
+
     private func saveTeam() async {
         guard canSubmit else {
             errorMessage = "Please enter a team name"
             return
         }
-        
+
         isLoading = true
         errorMessage = nil
-        
+
         team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
         team.level = Int16(selectedLevel)
         team.tier = selectedTier.isEmpty ? nil : selectedTier
         team.division = selectedDivision.isEmpty ? nil : selectedDivision
         team.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
-        
+
         do {
             try viewContext.save()
             dismiss()
         } catch {
             // Handle save error if needed
-            print("Failed to save team: \(error)")
+            AppLogger.error("Failed to save team: \(error.localizedDescription)", category: .ui)
         }
-        
+
         isLoading = false
     }
 }
 
 #if DEBUG
-#Preview {
-    @MainActor
-    func makePreview() -> some View {
-        let controller = PersistenceController(inMemory: true)
-        let context = controller.container.viewContext
-        
-        let team = Team(context: context)
-        team.id = UUID()
-        team.name = "Chaos"
-        team.level = 1
-        team.createdDate = Date()
-        team.tier = "Elite"
-        team.division = "Senior Open Coed"
-        team.sizeClass = "Large (31–38)"
-        
-        _ = try? context.save()
-        
-        return TeamDetailsView(team: team)
-            .environment(\.managedObjectContext, context)
+    #Preview {
+        @MainActor
+        func makePreview() -> some View {
+            let controller = PersistenceController(inMemory: true)
+            let context = controller.container.viewContext
+
+            let team = Team(context: context)
+            team.id = UUID()
+            team.name = "Chaos"
+            team.level = 1
+            team.createdDate = Date()
+            team.tier = "Elite"
+            team.division = "Senior Open Coed"
+            team.sizeClass = "Large (31–38)"
+
+            _ = try? context.save()
+
+            return TeamDetailsView(team: team)
+                .environment(\.managedObjectContext, context)
+        }
+        return makePreview()
     }
-    return makePreview()
-}
 #endif

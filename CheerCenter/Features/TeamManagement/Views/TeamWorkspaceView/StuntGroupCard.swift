@@ -240,11 +240,10 @@ struct StuntGroupCardActions: View {
                 routine: previewData.routine,
                 assignedSkills: previewData.assignedSkills,
                 memberCount: previewData.memberCount,
-                stuntGroupViewModel: previewData.stuntGroupViewModel,
-                onDelete: {
-                    AppLogger.ui("Delete action triggered for preview", level: .debug)
-                }
-            )
+                stuntGroupViewModel: previewData.stuntGroupViewModel
+            ) {
+                AppLogger.ui("Delete action triggered for preview", level: .debug)
+            }
             .padding()
             .background(Color.gray.opacity(0.1))
             .environment(\.managedObjectContext, previewData.context)

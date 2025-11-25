@@ -70,6 +70,9 @@ class AthleteCRUDService: ObservableObject {
             throw AthleteError.duplicateName
         }
 
+        AppLogger.info(
+            "AthleteCRUDService: Adding athlete \(newAthleteName) to team \(team.name ?? "Unknown")",
+            category: .business)
         return try await performCoreDataOperationAndSave { context in
             let athlete = Athlete(context: context)
             athlete.id = UUID()
@@ -109,6 +112,8 @@ class AthleteCRUDService: ObservableObject {
     ) async throws -> T {
         // Create background context from same coordinator as service's context for test isolation
         guard let coordinator = await getCoordinator() else {
+            AppLogger.error(
+                "AthleteCRUDService: No persistent store coordinator found.", category: .coreData)
             throw NSError(
                 domain: "AthleteCRUDService", code: 1,
                 userInfo: [NSLocalizedDescriptionKey: "No persistent store coordinator"])

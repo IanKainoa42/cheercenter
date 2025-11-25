@@ -44,7 +44,9 @@ class AthleteSkillSelectionViewModel: ObservableObject {
                     self.loadRoutineSkills(from: skills)
                     self.isLoadingSkills = false
                 case .failure(let error):
-                    print("Error loading skills: \(error)")
+                    AppLogger.error(
+                        "AthleteSkillSelectionViewModel: Error loading skills: \(error.localizedDescription)",
+                        category: .coreData)
                     self.allSkills = []
                     self.isLoadingSkills = false
                 }
@@ -68,7 +70,9 @@ class AthleteSkillSelectionViewModel: ObservableObject {
             let routineSkillNames = Set(skills.compactMap { $0.name })
             routineSkills = allSkills.filter { routineSkillNames.contains($0.name) }
         } catch {
-            print("Error loading routine skills: \(error)")
+            AppLogger.error(
+                "AthleteSkillSelectionViewModel: Error loading routine skills: \(error.localizedDescription)",
+                category: .coreData)
             routineSkills = []
         }
     }
@@ -131,13 +135,17 @@ class AthleteSkillSelectionViewModel: ObservableObject {
             if let skill = skills.first {
                 // Ensure skillViewModel is available
                 guard let skillVM = appState.skillViewModel else {
-                    print("⚠️ SkillViewModel not available")
+                    AppLogger.error(
+                        "AthleteSkillSelectionViewModel: SkillViewModel not available",
+                        category: .business)
                     return
                 }
 
                 // Validate that this is not a stunt/toss skill before allowing individual athlete assignment
                 if skillVM.isStuntOrTossSkill(skill) {
-                    print("🚫 Cannot assign individual athlete to stunt/toss skill: \(skillName)")
+                    AppLogger.error(
+                        "Cannot assign individual athlete to stunt/toss skill: \(skillName)",
+                        category: .business)
                     return
                 }
 
@@ -145,7 +153,9 @@ class AthleteSkillSelectionViewModel: ObservableObject {
                 // Note: Notification will be posted by the parent ViewModel after successful assignment
             }
         } catch {
-            print("Error assigning athlete to skill: \(error)")
+            AppLogger.error(
+                "AthleteSkillSelectionViewModel: Failed to toggle skill - \(error.localizedDescription)",
+                category: .coreData)
         }
     }
 }

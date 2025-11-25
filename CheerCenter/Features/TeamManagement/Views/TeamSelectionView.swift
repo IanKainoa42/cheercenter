@@ -14,12 +14,12 @@ struct TeamSelectionView: View {
     @State private var activeSheet: SheetType?
     @State private var teamToDelete: Team?
     @State private var showingDeleteConfirmation = false
-    
+
     @FetchRequest private var teams: FetchedResults<Team>
-    
+
     init(onTeamSelected: @escaping (Team) -> Void) {
         self.onTeamSelected = onTeamSelected
-        
+
         // Guard against FetchRequest initialization during tests
         let request = TestConfig.kIsRunningTests ? NSPredicate(value: false) : nil
         self._teams = FetchRequest<Team>(
@@ -28,11 +28,11 @@ struct TeamSelectionView: View {
             predicate: request
         )
     }
-    
+
     private enum SheetType: Identifiable {
         case addTeam
         case editTeam(Team)
-        
+
         var id: String {
             switch self {
             case .addTeam:
@@ -42,49 +42,51 @@ struct TeamSelectionView: View {
             }
         }
     }
-    
+
     var body: some View {
         // The main content is wrapped in a NavigationStack with a toolbar
         NavigationStack { selectionContent }
-        .navigationTitle("Select Team")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Add Team") { activeSheet = .addTeam }
-            }
-        }
-        .sheet(item: $activeSheet) { sheetType in
-            switch sheetType {
-            case .addTeam:
-                AddTeamView.addTeam {
-                    activeSheet = nil
+            .navigationTitle("Select Team")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Add Team") { activeSheet = .addTeam }
                 }
-            case .editTeam(let team):
-                AddTeamView.editTeam(team: team) {
-                    activeSheet = nil
-                }
-                .environment(\.managedObjectContext, teamDataService.context)
             }
-        }
-        .confirmationDialog(
-            "Delete Team",
-            isPresented: $showingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Delete Team", role: .destructive) {
-                if let team = teamToDelete {
-                    Task {
-                        do {
-                            try teamDataService.deleteTeam(team)
-                        } catch {
-                            print("Error deleting team: \(error)")
+            .sheet(item: $activeSheet) { sheetType in
+                switch sheetType {
+                case .addTeam:
+                    AddTeamView.addTeam {
+                        activeSheet = nil
+                    }
+                case .editTeam(let team):
+                    AddTeamView.editTeam(team: team) {
+                        activeSheet = nil
+                    }
+                    .environment(\.managedObjectContext, teamDataService.context)
+                }
+            }
+            .confirmationDialog(
+                "Delete Team",
+                isPresented: $showingDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete Team", role: .destructive) {
+                    if let team = teamToDelete {
+                        Task {
+                            do {
+                                try teamDataService.deleteTeam(team)
+                            } catch {
+                                AppLogger.error(
+                                    "Error deleting team: \(error.localizedDescription)",
+                                    category: .ui)
+                            }
                         }
                     }
                 }
+            } message: {
+                Text("Are you sure you want to delete this team? This action cannot be undone.")
             }
-        } message: {
-            Text("Are you sure you want to delete this team? This action cannot be undone.")
-        }
     }
 
     @ViewBuilder private var selectionContent: some View {
@@ -130,7 +132,7 @@ struct TeamSelectionView: View {
 private struct TeamSelectionRowView: View {
     let team: Team
     let onSelect: () -> Void
-    
+
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 16) {
@@ -141,19 +143,19 @@ private struct TeamSelectionRowView: View {
                     .frame(width: 40, height: 40)
                     .background(Color.blue.opacity(0.1))
                     .clipShape(Circle())
-                
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(team.name ?? "Unnamed Team")
                         .font(.headline)
                         .foregroundColor(.primary)
-                    
+
                     Text("Tap to select team")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
-                
+
                 Spacer()
-                
+
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -172,38 +174,38 @@ private struct TeamSelectionRowView: View {
 }
 
 #if DEBUG
-#Preview {
-    @MainActor
-    func makePreview() -> some View {
-        let controller = PersistenceController(inMemory: true)
-        let context = controller.container.viewContext
-        
-        // Create some sample teams for the preview
-        let team1 = Team(context: context)
-        team1.id = UUID()
-        team1.name = "Chaos"
-        team1.level = 1
-        team1.createdDate = Date()
-        
-        let team2 = Team(context: context)
-        team2.id = UUID()
-        team2.name = "Rogue"
-        team2.level = 2
-        team2.createdDate = Date()
-        
-        let team3 = Team(context: context)
-        team3.id = UUID()
-        team3.name = "Senior Smack"
-        team3.level = 3
-        team3.createdDate = Date()
-        
-        _ = try? context.save()
+    #Preview {
+        @MainActor
+        func makePreview() -> some View {
+            let controller = PersistenceController(inMemory: true)
+            let context = controller.container.viewContext
 
-        return TeamSelectionView(onTeamSelected: { _ in
-            AppLogger.ui("Team selected in preview", level: .debug)
-        })
-        .environment(\.managedObjectContext, context)
+            // Create some sample teams for the preview
+            let team1 = Team(context: context)
+            team1.id = UUID()
+            team1.name = "Chaos"
+            team1.level = 1
+            team1.createdDate = Date()
+
+            let team2 = Team(context: context)
+            team2.id = UUID()
+            team2.name = "Rogue"
+            team2.level = 2
+            team2.createdDate = Date()
+
+            let team3 = Team(context: context)
+            team3.id = UUID()
+            team3.name = "Senior Smack"
+            team3.level = 3
+            team3.createdDate = Date()
+
+            _ = try? context.save()
+
+            return TeamSelectionView(onTeamSelected: { _ in
+                AppLogger.ui("Team selected in preview", level: .debug)
+            })
+            .environment(\.managedObjectContext, context)
+        }
+        return makePreview()
     }
-    return makePreview()
-}
 #endif

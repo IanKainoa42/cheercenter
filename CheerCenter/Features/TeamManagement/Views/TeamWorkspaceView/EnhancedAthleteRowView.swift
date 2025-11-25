@@ -14,7 +14,7 @@ struct EnhancedAthleteRowView: View {
     @State private var isExpanded = false
     @State private var showingAddSkill = false
     @State private var showingAnalytics = false
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
@@ -29,7 +29,7 @@ struct EnhancedAthleteRowView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                
+
                 AthleteRowHeader(
                     athlete: athlete,
                     skillStats: skillStats,
@@ -41,7 +41,7 @@ struct EnhancedAthleteRowView: View {
                     onViewAnalytics: { showingAnalytics = true }
                 )
             }
-            
+
             // Expanded skill details
             if isExpanded && skillStats.hasSkills {
                 SkillDetailsSection(
@@ -67,15 +67,15 @@ struct EnhancedAthleteRowView: View {
             }) {
                 Label("Edit Athlete", systemImage: "pencil")
             }
-            
+
             Button(action: {
                 showingAddSkill = true
             }) {
                 Label("Assign Skills", systemImage: "plus.circle")
             }
-            
+
             Divider()
-            
+
             Button(action: {
                 showingAnalytics = true
             }) {
@@ -85,13 +85,20 @@ struct EnhancedAthleteRowView: View {
         .sheet(isPresented: $showingAddSkill) {
             // The parent view is now responsible for providing the correct sheet content.
             // This makes EnhancedAthleteRowView more reusable.
-            AthleteSkillSelectionView(athlete: athlete) // ViewModel is injected by parent
+            AthleteSkillSelectionView(athlete: athlete)  // ViewModel is injected by parent
         }
         .sheet(isPresented: $showingAnalytics) {
             if let context = athlete.managedObjectContext {
                 NavigationStack {
                     AthleteAnalyticsView(athlete: athlete, context: context)
                 }
+            } else {
+                EmptyView()
+                    .onAppear {
+                        AppLogger.error(
+                            "Failed to retrieve managed object context for athlete analytics.",
+                            category: .ui)
+                    }
             }
         }
     }
@@ -107,7 +114,7 @@ struct AthleteRowHeader: View {
     let onEdit: () -> Void
     let onAddSkill: () -> Void
     let onViewAnalytics: () -> Void
-    
+
     var body: some View {
         HStack(spacing: 12) {
             // Athlete name
@@ -115,20 +122,22 @@ struct AthleteRowHeader: View {
                 Text(AthleteNameFormatter.shortName(for: athlete))
                     .font(.headline)
                     .foregroundColor(.primary)
-                
+
                 if skillStats.hasSkills {
-                    Text("\(skillStats.totalSkills) skill\(skillStats.totalSkills == 1 ? "" : "s") in \(skillStats.sectionCount) section\(skillStats.sectionCount == 1 ? "" : "s")")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    Text(
+                        "\(skillStats.totalSkills) skill\(skillStats.totalSkills == 1 ? "" : "s") in \(skillStats.sectionCount) section\(skillStats.sectionCount == 1 ? "" : "s")"
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                 } else {
                     Text("No skills assigned")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
             }
-            
+
             Spacer()
-            
+
             // Action buttons
             HStack(spacing: 8) {
                 Button(action: onViewAnalytics) {
@@ -136,21 +145,21 @@ struct AthleteRowHeader: View {
                         .foregroundColor(.blue)
                         .font(.body)
                 }
-                
+
                 Button(action: onAddSkill) {
                     Image(systemName: "plus.circle.fill")
                         .foregroundColor(.blue)
                         .font(.title3)
                 }
-                
+
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
                         .foregroundColor(.blue)
                         .font(.body)
                 }
-                
+
                 if skillStats.hasSkills {
-                    Button(action: { 
+                    Button(action: {
                         withAnimation(.easeInOut(duration: 0.3)) {
                             isExpanded.toggle()
                         }
@@ -169,7 +178,7 @@ struct AthleteRowHeader: View {
 /// Section showing detailed skill information grouped by section
 struct SkillDetailsSection: View {
     let groupedSkills: [EnhancedAthleteSkillSection]
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(groupedSkills) { section in
@@ -181,14 +190,14 @@ struct SkillDetailsSection: View {
                         .padding(.vertical, 4)
                         .background(Color.blue.opacity(0.1))
                         .cornerRadius(6)
-                    
+
                     ForEach(section.skills, id: \.id) { skillAssignment in
                         HStack {
                             Text(skillAssignment.skillName)
                                 .font(.subheadline)
-                            
+
                             Spacer()
-                            
+
                             if !skillAssignment.difficulty.isEmpty {
                                 Text(skillAssignment.difficulty)
                                     .font(.caption)
@@ -223,15 +232,15 @@ struct EnhancedAthleteSkillSection: Identifiable {
 // MARK: - Preview
 
 #if DEBUG
-#Preview {
-    EnhancedAthleteRowViewPreview()
-}
+    #Preview {
+        EnhancedAthleteRowViewPreview()
+    }
 #endif
 
 @MainActor
 private struct EnhancedAthleteRowViewPreview: View {
     private let previewData = createPreviewData()
-    
+
     var body: some View {
         EnhancedAthleteRowView(
             athlete: previewData.athlete,
@@ -241,9 +250,12 @@ private struct EnhancedAthleteRowViewPreview: View {
         .environment(\.managedObjectContext, previewData.context)
         .environmentObject(previewData.athleteViewModel)
     }
-    
+
     @MainActor
-    private static func createPreviewData() -> (athlete: Athlete, context: NSManagedObjectContext, athleteViewModel: AthleteViewModel, skillStats: AthleteSkillStats, groupedSkills: [EnhancedAthleteSkillSection]) {
+    private static func createPreviewData() -> (
+        athlete: Athlete, context: NSManagedObjectContext, athleteViewModel: AthleteViewModel,
+        skillStats: AthleteSkillStats, groupedSkills: [EnhancedAthleteSkillSection]
+    ) {
         let controller = PersistenceController(inMemory: true)
         let context = controller.container.viewContext
 
@@ -252,45 +264,52 @@ private struct EnhancedAthleteRowViewPreview: View {
         team.name = "Preview Team"
         team.level = 1
         team.createdDate = Date()
-        
+
         let routine = Routine(context: context)
         routine.id = UUID()
         routine.createdDate = Date()
         routine.team = team
-        
+
         let athlete = Athlete(context: context)
         athlete.id = UUID()
         athlete.name = "John Doe"
         athlete.team = team
-        
+
         let skill1 = Skill(context: context)
         skill1.id = UUID()
         skill1.name = "Back Handspring"
         skill1.sectionName = "Tumbling"
         skill1.sectionOrder = 1
         skill1.routine = routine
-        
+
         let skill2 = Skill(context: context)
         skill2.id = UUID()
         skill2.name = "Toe Touch"
         skill2.sectionName = "Jumps"
         skill2.sectionOrder = 1
         skill2.routine = routine
-        
+
         athlete.addToSkills(skill1)
         athlete.addToSkills(skill2)
-        
+
         _ = try? context.save()
 
         let coreDataService = BaseCoreDataService(context: context)
         let athleteViewModel = AthleteViewModel(coreDataService: coreDataService)
-        let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athlete)
-        let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(for: athlete)
+        let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(
+            for: athlete)
+        let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(
+            for: athlete)
         let grouped = Dictionary(grouping: skillAssignments) { $0.sectionName }
         let groupedSkills = grouped.map { sectionName, skills in
-            EnhancedAthleteSkillSection(sectionName: sectionName, skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
+            EnhancedAthleteSkillSection(
+                sectionName: sectionName,
+                skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
         }.sorted { $0.sectionName < $1.sectionName }
 
-        return (athlete: athlete, context: context, athleteViewModel: athleteViewModel, skillStats: skillStats, groupedSkills: groupedSkills)
+        return (
+            athlete: athlete, context: context, athleteViewModel: athleteViewModel,
+            skillStats: skillStats, groupedSkills: groupedSkills
+        )
     }
 }

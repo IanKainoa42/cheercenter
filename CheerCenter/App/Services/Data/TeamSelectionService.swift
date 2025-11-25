@@ -46,7 +46,7 @@ public class TeamManager: ObservableObject {
         if let team = team {
             // Validate the team object before setting it
             guard CoreDataSafetyUtils.isValidObject(team) else {
-                print("⚠️ Warning: Attempted to set invalid team object")
+                AppLogger.warning("Attempted to set invalid team object", category: .business)
                 selectedTeam = nil
                 return
             }
@@ -81,7 +81,7 @@ public class TeamManager: ObservableObject {
     /// Ensure all data operations are scoped to the current team
     func ensureTeamScopedOperation<T>(_ operation: @escaping (Team) -> T) -> T? {
         guard let team = selectedTeam else {
-            print("⚠️ TeamManager: No team selected for operation")
+            AppLogger.warning("TeamManager: No team selected for operation", category: .business)
             return nil
         }
         return operation(team)
@@ -108,7 +108,9 @@ public class TeamManager: ObservableObject {
     func refreshTeamContextValidation() {
         // If team is no longer valid, clear the selection to prevent ghost object usage
         if !isTeamContextValid {
-            print("⚠️ TeamManager: Selected team is no longer valid, clearing selection")
+            AppLogger.warning(
+                "TeamManager: Selected team is no longer valid, clearing selection",
+                category: .business)
             clearSelection()
         }
     }
@@ -119,7 +121,7 @@ public class TeamManager: ObservableObject {
     private func setupCoreDataObserver() {
         // Skip observer setup during tests to prevent conflicts
         guard !TestConfig.kIsRunningTests else {
-            print("🧪 TeamManager: Skipping Core Data observer setup during tests")
+            AppLogger.test("TeamManager: Skipping Core Data observer setup during tests")
             return
         }
 
@@ -233,7 +235,9 @@ public class TeamManager: ObservableObject {
                 // Trigger UI update
                 self.objectWillChange.send()
 
-                print("🔄 TeamManager: Core Data changes detected, refreshing team data")
+                AppLogger.info(
+                    "TeamManager: Core Data changes detected, refreshing team data",
+                    category: .coreData)
             }
         }
     }
