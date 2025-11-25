@@ -20,7 +20,7 @@ struct SkillCategoryConstants {
         "Jumps",
         "Pyramid",
     ]
-    
+
     /// Stunt-specific category names used in Core Data filtering
     /// These match the category names stored in the database
     struct StuntCategories {
@@ -28,18 +28,27 @@ struct SkillCategoryConstants {
         static let stunts = "Stunts"
         static let toss = "Toss"
         static let tosses = "Tosses"
+        static let pyramid = "Pyramid"
+        static let coed = "Coed"
     }
-    
+
     /// Helper function to get all stunt-related category names for filtering
     static var allStuntCategoryNames: [String] {
-        [StuntCategories.stunt, StuntCategories.stunts, StuntCategories.toss, StuntCategories.tosses]
+        [
+            StuntCategories.stunt,
+            StuntCategories.stunts,
+            StuntCategories.toss,
+            StuntCategories.tosses,
+            StuntCategories.pyramid,
+            StuntCategories.coed,
+        ]
     }
-    
+
     /// Helper function to check if a category name is stunt-related
     static func isStuntCategory(_ categoryName: String) -> Bool {
         allStuntCategoryNames.contains(categoryName)
     }
-    
+
     /// Helper function to check if a category name is toss-related
     static func isTossCategory(_ categoryName: String) -> Bool {
         [StuntCategories.toss, StuntCategories.tosses].contains(categoryName)
