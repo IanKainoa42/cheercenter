@@ -56,28 +56,9 @@ struct TeamAthletesTab: View {
     }
 
     var body: some View {
-        Group {
-            if filteredAthletes.isEmpty {
-                TeamAthletesEmptyStateView(
-                    searchText: searchText, onAddAthlete: startAddAthleteFlow)
-            } else {
-                AthleteListView(
-                    // Pass the pre-calculated data to the list view.
-                    athletesData: athleteRowData,
-                    isMultiSelectMode: isMultiSelectMode,
-                    selectedAthletes: $selectedAthletes,
-                    athleteViewModel: athleteViewModel,
-                    onEdit: handleEdit,
-                    onDelete: deleteAthletes,
-                    onSelectionChanged: { selectedAthletes in
-                        if !selectedAthletes.isEmpty {
-                            showingInspector = true
-                        } else {
-                            showingInspector = false
-                        }
-                    }
-                )
-            }
+        ZStack {
+            backgroundGradient
+            mainContent
         }
         .searchable(text: $searchText, prompt: "Search athletes...")
         .navigationTitle("Athletes (\(athletes.count))")
@@ -125,6 +106,43 @@ struct TeamAthletesTab: View {
                 )
                 .environmentObject(athleteViewModel)
                 .environmentObject(skillViewModel)
+            }
+        }
+    }
+
+    // MARK: - Subviews
+
+    private var backgroundGradient: some View {
+        LinearGradient(
+            colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+    }
+
+    private var mainContent: some View {
+        Group {
+            if filteredAthletes.isEmpty {
+                TeamAthletesEmptyStateView(
+                    searchText: searchText, onAddAthlete: startAddAthleteFlow)
+            } else {
+                AthleteListView(
+                    // Pass the pre-calculated data to the list view.
+                    athletesData: athleteRowData,
+                    isMultiSelectMode: isMultiSelectMode,
+                    selectedAthletes: $selectedAthletes,
+                    athleteViewModel: athleteViewModel,
+                    onEdit: handleEdit,
+                    onDelete: deleteAthletes,
+                    onSelectionChanged: { selectedAthletes in
+                        if !selectedAthletes.isEmpty {
+                            showingInspector = true
+                        } else {
+                            showingInspector = false
+                        }
+                    }
+                )
             }
         }
     }
@@ -183,13 +201,18 @@ private struct AthleteListView: View {
             ForEach(athletesData, id: \.athlete.objectID) { data in
                 let isSelected = selectedAthletes.contains(data.athlete.objectID)
 
-                EnhancedAthleteRowView(
+                // Create the row view model on the fly.
+                // Note: In a production app, this might be better handled by a parent ViewModel
+                // or a more persistent store to avoid recreation, but for this integration it's acceptable.
+                let rowViewModel = AthleteAnalyticsRowViewModel(
                     athlete: data.athlete,
-                    skillStats: data.skillStats,
-                    groupedSkills: data.groupedSkills,
-                    onEdit: { selectedAthlete in
-                        onEdit(selectedAthlete)
-                    },
+                    athleteViewModel: athleteViewModel
+                )
+
+                AthleteAnalyticsRowView(
+                    athlete: data.athlete,
+                    athleteViewModel: athleteViewModel,
+                    rowViewModel: rowViewModel,
                     isMultiSelectMode: isMultiSelectMode,
                     isSelected: isSelected,
                     onToggleSelection: {
@@ -199,12 +222,16 @@ private struct AthleteListView: View {
                             selectedAthletes.insert(data.athlete.objectID)
                         }
                         onSelectionChanged(selectedAthletes)
+                    },
+                    onEdit: { selectedAthlete in
+                        onEdit(selectedAthlete)
                     }
                 )
-                .environmentObject(athleteViewModel)  // Pass the ViewModel for the sheet
+                .environmentObject(athleteViewModel)
             }
             .onDelete(perform: onDelete)
         }
+        .scrollContentBackground(.hidden)
     }
 }
 

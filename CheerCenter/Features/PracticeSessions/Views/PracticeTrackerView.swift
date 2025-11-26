@@ -6,7 +6,7 @@ struct PracticeTrackerView: View {
     @State private var fetchErrorMessage: String?
     // Unify ViewModels into a single source of truth for this view.
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
-    
+
     // FetchRequest for sessions
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
@@ -15,27 +15,25 @@ struct PracticeTrackerView: View {
     private var sessions: FetchedResults<PracticeSession>
 
     var body: some View {
-        NavigationStack {
-            practiceTrackerList
-                .listStyle(.insetGrouped)
-                .navigationTitle("Run-thrus")
-                .toolbar {
-                    practiceTrackerToolbar
-                }
-                .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
-                    AddPracticeSessionView(viewModel: practiceTrackerViewModel)
-                }
-                .sheet(isPresented: $practiceTrackerViewModel.showingSessionDetail) {
-                    sessionDetailSheet
-                }
-                .modifier(PracticeTrackerAlerts())
-        }
+        practiceTrackerList
+            .listStyle(.insetGrouped)
+            .navigationTitle("Run-thrus")
+            .toolbar {
+                practiceTrackerToolbar
+            }
+            .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
+                AddPracticeSessionView(viewModel: practiceTrackerViewModel)
+            }
+            .sheet(isPresented: $practiceTrackerViewModel.showingSessionDetail) {
+                sessionDetailSheet
+            }
+            .modifier(PracticeTrackerAlerts())
     }
-    
+
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     // MARK: - List Content
-    
+
     private var practiceTrackerList: some View {
         List {
             if let overviewData = practiceTrackerViewModel.overviewData, !sessions.isEmpty {
@@ -74,16 +72,16 @@ struct PracticeTrackerView: View {
             await refreshPracticeSessions()
         }
     }
-    
+
     @MainActor
     private func refreshPracticeSessions() async {
         // Refresh Core Data context to pick up any external changes
         viewContext.refreshAllObjects()
         // The view model will automatically update when the FetchRequest detects changes
     }
-    
+
     // MARK: - Toolbar Content
-    
+
     @ToolbarContentBuilder
     private var practiceTrackerToolbar: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
@@ -94,9 +92,9 @@ struct PracticeTrackerView: View {
             }
         }
     }
-    
+
     // MARK: - Sheet Content
-    
+
     @ViewBuilder
     private var sessionDetailSheet: some View {
         if practiceTrackerViewModel.selectedSession != nil {
@@ -110,15 +108,26 @@ struct PracticeTrackerView: View {
 
 struct PracticeTrackerAlerts: ViewModifier {
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
-    
+
     func body(content: Content) -> some View {
         content
-            .alert("An Error Occurred", isPresented: .init(get: { practiceTrackerViewModel.viewState.errorMessage != nil }, set: { _ in practiceTrackerViewModel.viewState.clearError() }), actions: {
-                Button("OK") { practiceTrackerViewModel.viewState.clearError() }
-            }, message: {
-                Text(practiceTrackerViewModel.viewState.errorMessage ?? "Sorry, something went wrong.")
-            })
-            .alert("Delete this session?", isPresented: $practiceTrackerViewModel.showingDeleteAlert) {
+            .alert(
+                "An Error Occurred",
+                isPresented: .init(
+                    get: { practiceTrackerViewModel.viewState.errorMessage != nil },
+                    set: { _ in practiceTrackerViewModel.viewState.clearError() }),
+                actions: {
+                    Button("OK") { practiceTrackerViewModel.viewState.clearError() }
+                },
+                message: {
+                    Text(
+                        practiceTrackerViewModel.viewState.errorMessage
+                            ?? "Sorry, something went wrong.")
+                }
+            )
+            .alert(
+                "Delete this session?", isPresented: $practiceTrackerViewModel.showingDeleteAlert
+            ) {
                 Button("Delete", role: .destructive) {
                     Task { await handleConfirmDelete() }
                 }
@@ -127,13 +136,14 @@ struct PracticeTrackerAlerts: ViewModifier {
                 }
             }
     }
-    
+
     private func handleConfirmDelete() async {
         if let pending = practiceTrackerViewModel.sessionPendingDeletion {
             do {
                 try await practiceTrackerViewModel.deleteSession(pending)
             } catch {
-                practiceTrackerViewModel.viewState.setError("Failed to delete session: \(error.localizedDescription)")
+                practiceTrackerViewModel.viewState.setError(
+                    "Failed to delete session: \(error.localizedDescription)")
             }
             await MainActor.run {
                 practiceTrackerViewModel.sessionPendingDeletion = nil
@@ -142,12 +152,12 @@ struct PracticeTrackerAlerts: ViewModifier {
     }
 }
 
-
 // MARK: - Preview
 
 #Preview {
     PracticeTrackerView()
-        .environmentObject(PracticeTrackerViewModel(coreDataService: BaseCoreDataService(context: PersistenceController.preview.container.viewContext)))
+        .environmentObject(
+            PracticeTrackerViewModel(
+                coreDataService: BaseCoreDataService(
+                    context: PersistenceController.preview.container.viewContext)))
 }
-
-

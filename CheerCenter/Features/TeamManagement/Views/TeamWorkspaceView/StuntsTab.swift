@@ -39,7 +39,7 @@ struct StuntsTab: View {
             )
             .environmentObject(stuntGroupViewModel)
         }
-        .edgesIgnoringSafeArea([])  // Respect all safe areas
+
         .onAppear {
             // Ensure data is loaded when view appears
             if viewModel.routine != nil {

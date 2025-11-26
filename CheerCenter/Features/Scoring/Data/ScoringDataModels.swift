@@ -9,6 +9,7 @@ public struct SkillSnapshot: Sendable {
     let sectionName: String?
     let stuntGroupHasMembers: Bool
     let athleteCount: Int
+    let athleteIDs: Set<String>
 }
 
 /// Snapshot of team data for pure calculations
@@ -26,8 +27,11 @@ public struct StandingPass {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
-    
-    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+
+    public init(
+        skillId: String, skillName: String, tier: SkillTier, participants: Int,
+        isLevelAppropriate: Bool
+    ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
@@ -43,8 +47,11 @@ public struct RunningPass {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
-    
-    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+
+    public init(
+        skillId: String, skillName: String, tier: SkillTier, participants: Int,
+        isLevelAppropriate: Bool
+    ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
@@ -60,8 +67,11 @@ public struct StuntSkill {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
-    
-    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+
+    public init(
+        skillId: String, skillName: String, tier: SkillTier, participants: Int,
+        isLevelAppropriate: Bool
+    ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
@@ -78,8 +88,11 @@ public struct TossSkill {
     public let participants: Int
     public let isLevelAppropriate: Bool
     public let sectionName: String
-    
-    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool, sectionName: String) {
+
+    public init(
+        skillId: String, skillName: String, tier: SkillTier, participants: Int,
+        isLevelAppropriate: Bool, sectionName: String
+    ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
@@ -96,8 +109,11 @@ public struct JumpSkill {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
-    
-    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+
+    public init(
+        skillId: String, skillName: String, tier: SkillTier, participants: Int,
+        isLevelAppropriate: Bool
+    ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
@@ -113,12 +129,100 @@ public struct PyramidSkill {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
-    
-    public init(skillId: String, skillName: String, tier: SkillTier, participants: Int, isLevelAppropriate: Bool) {
+
+    public init(
+        skillId: String, skillName: String, tier: SkillTier, participants: Int,
+        isLevelAppropriate: Bool
+    ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
         self.participants = participants
         self.isLevelAppropriate = isLevelAppropriate
+    }
+}
+
+// MARK: - Readiness Models
+
+/// Status of a specific quantity metric (e.g., Stunt Quantity)
+public struct QuantityStatus: Sendable {
+    public let current: Int
+    public let required: Int
+    public let label: String  // e.g., "Majority", "Most", "Max"
+    public let isComplete: Bool
+    public let progress: Double
+
+    public init(current: Int, required: Int, label: String) {
+        self.current = current
+        self.required = required
+        self.label = label
+        self.isComplete = current >= required
+        self.progress = required > 0 ? min(Double(current) / Double(required), 1.0) : 0.0
+    }
+}
+
+/// Represents the readiness status for all scoring categories
+public struct ScoringReadiness: Sendable {
+    // Stunts
+    public let stuntQuantity: QuantityStatus
+
+    // Standing Tumbling
+    public let standingTumblingMajoritySync: QuantityStatus  // Majority performing same pass in same section
+    public let standingTumblingMost: QuantityStatus  // Most performing a pass in same section
+
+    // Running Tumbling
+    public let runningTumblingCumulative: QuantityStatus  // Max participation cumulative
+    public let runningTumblingMostSync: QuantityStatus  // Most performing same skill
+
+    // Tosses
+    public let tossQuantity: QuantityStatus
+
+    // Jumps
+    public let jumpQuantity: QuantityStatus
+
+    // Pyramids
+    public let pyramidSkillsCount: QuantityStatus  // Track 4 skills
+    public let pyramidStructuresCount: QuantityStatus  // Track 2 structures
+
+    public init(
+        stuntQuantity: QuantityStatus,
+        standingTumblingMajoritySync: QuantityStatus,
+        standingTumblingMost: QuantityStatus,
+        runningTumblingCumulative: QuantityStatus,
+        runningTumblingMostSync: QuantityStatus,
+        tossQuantity: QuantityStatus,
+        jumpQuantity: QuantityStatus,
+        pyramidSkillsCount: QuantityStatus,
+        pyramidStructuresCount: QuantityStatus
+    ) {
+        self.stuntQuantity = stuntQuantity
+        self.standingTumblingMajoritySync = standingTumblingMajoritySync
+        self.standingTumblingMost = standingTumblingMost
+        self.runningTumblingCumulative = runningTumblingCumulative
+        self.runningTumblingMostSync = runningTumblingMostSync
+        self.tossQuantity = tossQuantity
+        self.jumpQuantity = jumpQuantity
+        self.pyramidSkillsCount = pyramidSkillsCount
+        self.pyramidStructuresCount = pyramidStructuresCount
+    }
+
+    public var overallProgress: Double {
+        let metrics = [
+            stuntQuantity,
+            standingTumblingMajoritySync,
+            standingTumblingMost,
+            runningTumblingCumulative,
+            runningTumblingMostSync,
+            tossQuantity,
+            jumpQuantity,
+            pyramidSkillsCount,
+            pyramidStructuresCount,
+        ]
+        let totalProgress = metrics.reduce(0.0) { $0 + $1.progress }
+        return totalProgress / Double(metrics.count)
+    }
+
+    public var isFullyReady: Bool {
+        overallProgress >= 1.0
     }
 }

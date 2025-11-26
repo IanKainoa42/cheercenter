@@ -20,27 +20,28 @@ enum ActiveSheet: Identifiable {
 @MainActor
 final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     @Published var viewState = ViewState()
-    
+
     // MARK: - Published Properties
     @Published var selectedTab: TeamTab = .overview
     @Published var loadingMessage: String?
     @Published var activeSheet: ActiveSheet?
-    
+
     // MARK: - ViewModels
-    
+
     // MARK: - Dependencies
-    let team: Team // The specific team for this workspace instance.
-    
+    let team: Team  // The specific team for this workspace instance.
+
     // Child ViewModels are now injected, not created internally.
-    internal let athleteViewModel: AthleteViewModel
-    internal let stuntGroupViewModel: StuntGroupViewModel
-    internal let skillViewModel: SkillViewModel
-    internal let routineViewModel: RoutineViewModel
-    internal let practiceTrackerViewModel: PracticeTrackerViewModel
-    internal let stuntsTabViewModel: StuntsTabViewModel
-    
+    // Child ViewModels are now injected, not created internally.
+    internal var athleteViewModel: AthleteViewModel
+    internal var stuntGroupViewModel: StuntGroupViewModel
+    internal var skillViewModel: SkillViewModel
+    internal var routineViewModel: RoutineViewModel
+    internal var practiceTrackerViewModel: PracticeTrackerViewModel
+    internal var stuntsTabViewModel: StuntsTabViewModel
+
     // MARK: - Initialization
-    
+
     init(
         team: Team,
         athleteViewModel: AthleteViewModel,
@@ -58,10 +59,9 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
         self.practiceTrackerViewModel = practiceTrackerViewModel
         self.stuntsTabViewModel = stuntsTabViewModel
     }
-    
+
     // MARK: - Public Methods
-    
-    
+
     func onViewAppear() {
         Task { [weak self] in
             guard let self = self else { return }

@@ -9,13 +9,27 @@ struct AthleteAnalyticsRowView: View {
     @State private var isExpanded = false
     @State private var showingFullAnalytics = false
 
+    // Added for compatibility with TeamAthletesTab
+    var isMultiSelectMode: Bool = false
+    var isSelected: Bool = false
+    var onToggleSelection: (() -> Void)?
+    var onEdit: ((Athlete) -> Void)?
+
     init(
         athlete: Athlete, athleteViewModel: AthleteViewModel,
-        rowViewModel: AthleteAnalyticsRowViewModel
+        rowViewModel: AthleteAnalyticsRowViewModel,
+        isMultiSelectMode: Bool = false,
+        isSelected: Bool = false,
+        onToggleSelection: (() -> Void)? = nil,
+        onEdit: ((Athlete) -> Void)? = nil
     ) {
         self.athlete = athlete
         self.athleteViewModel = athleteViewModel
         self.rowViewModel = rowViewModel
+        self.isMultiSelectMode = isMultiSelectMode
+        self.isSelected = isSelected
+        self.onToggleSelection = onToggleSelection
+        self.onEdit = onEdit
     }
 
     private var athleteName: String {
@@ -35,12 +49,33 @@ struct AthleteAnalyticsRowView: View {
         .contentShape(Rectangle())
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.secondary.opacity(0.1))
+                .fill(
+                    isSelected && isMultiSelectMode
+                        ? Color.blue.opacity(0.1) : .clear
+                )
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
                 .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
         )
         .onTapGesture {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                isExpanded.toggle()
+            if isMultiSelectMode {
+                onToggleSelection?()
+            } else {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                    isExpanded.toggle()
+                }
+            }
+        }
+        .contextMenu {
+            Button(action: {
+                if let onEdit { onEdit(athlete) }
+            }) {
+                Label("Edit Athlete", systemImage: "pencil")
+            }
+
+            Button(action: {
+                showingFullAnalytics = true
+            }) {
+                Label("View Analytics", systemImage: "chart.bar")
             }
         }
         .onAppear {
@@ -50,28 +85,16 @@ struct AthleteAnalyticsRowView: View {
             rowViewModel.cancelLoading()
         }
         .sheet(isPresented: $showingFullAnalytics) {
-            // This would show the full AthleteAnalyticsView
             NavigationStack {
-                VStack {
-                    Text("Full Analytics for \(athleteName)")
-                        .font(.title)
-                        .padding()
-
-                    Text("This would show the complete AthleteAnalyticsView")
-                        .foregroundColor(.secondary)
-                        .padding()
-
-                    Spacer()
-
-                    Button("Close") {
-                        showingFullAnalytics = false
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding()
-                }
-                .navigationTitle("Analytics")
-                .navigationBarTitleDisplayMode(.inline)
+                AthleteAnalyticsView(
+                    athlete: athlete,
+                    context: athlete.managedObjectContext
+                        ?? PersistenceController.shared.container.viewContext
+                )
             }
+            .environment(
+                \.managedObjectContext,
+                athlete.managedObjectContext ?? PersistenceController.shared.container.viewContext)
         }
     }
 
@@ -79,6 +102,18 @@ struct AthleteAnalyticsRowView: View {
 
     private var mainAthleteRow: some View {
         HStack(spacing: 12) {
+            // Selection indicator
+            if isMultiSelectMode {
+                Button(action: {
+                    onToggleSelection?()
+                }) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(isSelected ? .blue : .gray)
+                }
+                .buttonStyle(.plain)
+            }
+
             // Athlete avatar with performance indicator
             ZStack {
                 Circle()
@@ -491,6 +526,7 @@ struct AthleteAnalyticsRowView_Previews: PreviewProvider {
         }
         .padding()
         .background(Color.gray.opacity(0.1))
+        .environment(\.managedObjectContext, context)
         .previewLayout(.sizeThatFits)
     }
 }

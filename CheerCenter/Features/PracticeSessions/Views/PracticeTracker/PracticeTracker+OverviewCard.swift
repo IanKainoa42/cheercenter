@@ -17,19 +17,19 @@ struct PracticeOverviewCard: View {
         .padding()
         .background(cardBackground)
     }
-    
+
     // MARK: - Subviews
-    
+
     private var headerSection: some View {
         HStack {
             deductionColumn
             Spacer()
-            majorFaultsColumn
+            hitRateColumn
             Spacer()
             runThrusColumn
         }
     }
-    
+
     private var deductionColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Total Deductions")
@@ -37,10 +37,25 @@ struct PracticeOverviewCard: View {
                 .foregroundColor(.secondary)
             Text(totals.totalDeduction, format: .number.precision(.fractionLength(2)))
                 .font(.title2.weight(.semibold))
-                .foregroundColor(AppConfiguration.Performance.color(forDeduction: totals.totalDeduction))
+                .foregroundColor(
+                    AppConfiguration.Performance.color(forDeduction: totals.totalDeduction))
         }
     }
-    
+
+    private var hitRateColumn: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Hit Rate")
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Text(totals.hitRate, format: .percent.precision(.fractionLength(0)))
+                .font(.title2.weight(.semibold))
+                .foregroundColor(AppConfiguration.Performance.color(forHitRate: totals.hitRate))
+            Text("\(totals.attempts) attempts")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+        }
+    }
+
     private var majorFaultsColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Major Faults")
@@ -48,10 +63,11 @@ struct PracticeOverviewCard: View {
                 .foregroundColor(.secondary)
             Text("\(totals.majorFaults)")
                 .font(.title2.weight(.semibold))
-                .foregroundColor(AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
+                .foregroundColor(
+                    AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
         }
     }
-    
+
     private var runThrusColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Run-thrus")
@@ -61,20 +77,20 @@ struct PracticeOverviewCard: View {
                 .font(.title2.weight(.semibold))
         }
     }
-    
+
     private var contentSection: some View {
         HStack(alignment: .top, spacing: 16) {
             problemSkillsColumn
             performanceIssuesColumn
         }
     }
-    
+
     private var problemSkillsColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Problem skills")
                 .font(.footnote.weight(.semibold))
                 .foregroundColor(.secondary)
-            
+
             if topSkillIssues.isEmpty {
                 Text("All skills clean")
                     .font(.caption)
@@ -86,51 +102,64 @@ struct PracticeOverviewCard: View {
             }
         }
     }
-    
+
     private var performanceIssuesColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Performance issues")
                 .font(.footnote.weight(.semibold))
                 .foregroundColor(.secondary)
-            
+
             VStack(alignment: .leading, spacing: 4) {
-                performanceIssueRow("No-throws:", value: "\(totals.notAttempted)", color: totals.notAttempted > 0 ? .orange : .green)
-                performanceIssueRow("Major faults:", value: "\(totals.majorFaults)", color: AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
+                performanceIssueRow(
+                    "No-throws:", value: "\(totals.notAttempted)",
+                    color: totals.notAttempted > 0 ? .orange : .green)
+                performanceIssueRow(
+                    "Major faults:", value: "\(totals.majorFaults)",
+                    color: AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
             }
         }
     }
-    
+
     private var teamStatusSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Team status")
                 .font(.footnote.weight(.semibold))
                 .foregroundColor(.secondary)
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 teamStatusRow("Absences:", value: "0", color: .green)
                 teamStatusRow("Injuries:", value: "0", color: .green)
             }
-            
+
             Text("Note: Absence and injury tracking features are planned for future release")
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .italic()
         }
     }
-    
+
     // MARK: - Helper Views
-    
+
     private func skillIssueRow(_ summary: PracticeAnalytics.SkillSummary) -> some View {
         HStack {
             Text(summary.skillName)
                 .font(.caption)
+                .lineLimit(1)
             Spacer()
-            Text(summary.averageDeduction, format: .number.precision(.fractionLength(2)))
-                .font(.caption)
-                .foregroundColor(.orange)
+
+            HStack(spacing: 4) {
+                Text(summary.hitRate, format: .percent.precision(.fractionLength(0)))
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(
+                        AppConfiguration.Performance.color(forHitRate: summary.hitRate))
+
+                Text("(\(summary.attempts))")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
         }
     }
-    
+
     private func performanceIssueRow(_ label: String, value: String, color: Color) -> some View {
         HStack {
             Text(label)
@@ -142,7 +171,7 @@ struct PracticeOverviewCard: View {
                 .foregroundColor(color)
         }
     }
-    
+
     private func teamStatusRow(_ label: String, value: String, color: Color) -> some View {
         HStack {
             Text(label)
@@ -154,7 +183,7 @@ struct PracticeOverviewCard: View {
                 .foregroundColor(color)
         }
     }
-    
+
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: 16, style: .continuous)
             .fill(Color.secondary.opacity(0.1))
@@ -172,7 +201,7 @@ struct PracticeOverviewCard: View {
         averageDeduction: 0.1,
         notAttempted: 2
     )
-    
+
     let sampleSkillIssues = [
         PracticeAnalytics.SkillSummary(
             skillName: "Standing Tuck",
@@ -182,10 +211,10 @@ struct PracticeOverviewCard: View {
             averageDeduction: 0.2,
             hitRate: 0.6,
             severity: 0.3
-        ),
+        )
     ]
-    
-    return PracticeOverviewCard( // Return the view
+
+    return PracticeOverviewCard(  // Return the view
         totals: sampleTotals,
         sessionCount: 8,
         topSkillIssues: sampleSkillIssues,

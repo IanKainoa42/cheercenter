@@ -78,18 +78,24 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     }
 
     private func loadSections() {
+        // Default sections to use if no routine or custom sections exist
+        let defaultSections = ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"]
+
         guard let team = athlete.team, CoreDataSafetyUtils.isValidObject(team),
             let routine = team.routine, CoreDataSafetyUtils.isValidObject(routine)
         else {
-            availableSections = []
+            // If no valid team or routine, use defaults
+            availableSections = defaultSections
             return
         }
 
         let skillService = SkillManagementService(context: viewContext)
-        availableSections = skillService.getSectionNames(for: routine)
+        let sections = skillService.getSectionNames(for: routine)
 
-        if availableSections.isEmpty {
-            availableSections = ["Opening", "Stunts", "Tumbling", "Pyramid", "Closing"]
+        if sections.isEmpty {
+            availableSections = defaultSections
+        } else {
+            availableSections = sections
         }
     }
 

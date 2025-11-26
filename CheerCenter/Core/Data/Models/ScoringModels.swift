@@ -8,13 +8,13 @@ public struct ScoringGuidance: Identifiable, Sendable {
     public let category: String
     public let message: String
     public let priority: Priority
-    
+
     public enum Priority: String, CaseIterable, Sendable {
         case high = "High"
         case medium = "Medium"
         case low = "Low"
     }
-    
+
     public init(category: String, message: String, priority: Priority) {
         self.category = category
         self.message = message
@@ -23,21 +23,32 @@ public struct ScoringGuidance: Identifiable, Sendable {
 }
 
 /// Represents the difficulty and degree of difficulty for a specific category
+/// Represents the difficulty and degree of difficulty for a specific category
 public struct CategoryScore: Sendable {
-    let difficulty: Double
-    let degreeOfDifficulty: Double
-    let maxDifficulty: Double
-    let maxDegreeOfDifficulty: Double
-    
-    var total: Double { difficulty + degreeOfDifficulty }
-    var maxTotal: Double { maxDifficulty + maxDegreeOfDifficulty }
-    var percentage: Double { maxTotal > 0 ? (total / maxTotal) * 100 : 0 }
-    
+    public let difficulty: Double
+    public let degreeOfDifficulty: Double
+    public let maxDifficulty: Double
+    public let maxDegreeOfDifficulty: Double
+
+    public init(
+        difficulty: Double, degreeOfDifficulty: Double, maxDifficulty: Double,
+        maxDegreeOfDifficulty: Double
+    ) {
+        self.difficulty = difficulty
+        self.degreeOfDifficulty = degreeOfDifficulty
+        self.maxDifficulty = maxDifficulty
+        self.maxDegreeOfDifficulty = maxDegreeOfDifficulty
+    }
+
+    public var total: Double { difficulty + degreeOfDifficulty }
+    public var maxTotal: Double { maxDifficulty + maxDegreeOfDifficulty }
+    public var percentage: Double { maxTotal > 0 ? (total / maxTotal) * 100 : 0 }
+
     // Performance analysis properties
-    var isMaximized: Bool { percentage >= 95.0 }
-    var needsImprovement: Bool { percentage < 70.0 }
-    
-    var status: String {
+    public var isMaximized: Bool { percentage >= 95.0 }
+    public var needsImprovement: Bool { percentage < 70.0 }
+
+    public var status: String {
         if isMaximized {
             return "Maximized"
         } else if needsImprovement {
@@ -50,22 +61,40 @@ public struct CategoryScore: Sendable {
 
 /// Represents the complete scoring breakdown for a routine
 public struct RoutineScore: Sendable {
-    let standingTumbling: CategoryScore
-    let runningTumbling: CategoryScore
-    let stunts: CategoryScore
-    let tosses: CategoryScore
-    let jumps: CategoryScore
-    let pyramid: CategoryScore
-    
-    var totalScore: Double {
-        standingTumbling.total + runningTumbling.total + stunts.total + tosses.total + jumps.total + pyramid.total
+    public let standingTumbling: CategoryScore
+    public let runningTumbling: CategoryScore
+    public let stunts: CategoryScore
+    public let tosses: CategoryScore
+    public let jumps: CategoryScore
+    public let pyramid: CategoryScore
+
+    public init(
+        standingTumbling: CategoryScore,
+        runningTumbling: CategoryScore,
+        stunts: CategoryScore,
+        tosses: CategoryScore,
+        jumps: CategoryScore,
+        pyramid: CategoryScore
+    ) {
+        self.standingTumbling = standingTumbling
+        self.runningTumbling = runningTumbling
+        self.stunts = stunts
+        self.tosses = tosses
+        self.jumps = jumps
+        self.pyramid = pyramid
     }
-    
-    var maxPossibleScore: Double {
-        standingTumbling.maxTotal + runningTumbling.maxTotal + stunts.maxTotal + tosses.maxTotal + jumps.maxTotal + pyramid.maxTotal
+
+    public var totalScore: Double {
+        standingTumbling.total + runningTumbling.total + stunts.total + tosses.total + jumps.total
+            + pyramid.total
     }
-    
-    var overallPercentage: Double {
+
+    public var maxPossibleScore: Double {
+        standingTumbling.maxTotal + runningTumbling.maxTotal + stunts.maxTotal + tosses.maxTotal
+            + jumps.maxTotal + pyramid.maxTotal
+    }
+
+    public var overallPercentage: Double {
         maxPossibleScore > 0 ? (totalScore / maxPossibleScore) * 100 : 0
     }
 }

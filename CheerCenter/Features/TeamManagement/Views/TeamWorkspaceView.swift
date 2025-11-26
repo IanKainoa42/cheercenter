@@ -1,16 +1,17 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct TeamWorkspaceView: View {
     let team: Team
     @EnvironmentObject private var appState: AppStateManager
     @StateObject var viewModel: TeamWorkspaceViewModel
-    
+
     init(team: Team) {
         self.team = team
-        self._viewModel = StateObject(wrappedValue: DependencyContainer.shared.createTeamWorkspaceViewModel(team: team))
+        self._viewModel = StateObject(
+            wrappedValue: DependencyContainer.shared.createTeamWorkspaceViewModel(team: team))
     }
-    
+
     /// Initializer for testing and previews, allowing injection of a view model.
     internal init(team: Team, viewModel: TeamWorkspaceViewModel) {
         self.team = team
@@ -46,9 +47,21 @@ struct TeamWorkspaceView: View {
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
+            .sheet(isPresented: $viewModel.athleteViewModel.showingAnalytics) {
+                if let selectedAthlete = viewModel.athleteViewModel.selectedAthleteForAnalytics {
+                    NavigationStack {
+                        AthleteAnalyticsView(
+                            athlete: selectedAthlete,
+                            context: selectedAthlete.managedObjectContext
+                                ?? PersistenceController.shared.container.viewContext
+                        )
+                    }
+                    .environmentObject(viewModel.athleteViewModel)
+                }
+            }
         }
     }
-    
+
     @ViewBuilder
     private var overviewTab: some View {
         TeamOverviewTab(
@@ -62,7 +75,7 @@ struct TeamWorkspaceView: View {
         }
         .tag(TeamTab.overview)
     }
-    
+
     @ViewBuilder
     private var athletesTab: some View {
         TeamAthletesTab(team: team, athleteViewModel: viewModel.athleteViewModel)
@@ -74,7 +87,7 @@ struct TeamWorkspaceView: View {
             }
             .tag(TeamTab.athletes)
     }
-    
+
     @ViewBuilder
     private var stuntsTab: some View {
         StuntsTab(
@@ -90,7 +103,7 @@ struct TeamWorkspaceView: View {
         }
         .tag(TeamTab.stunts)
     }
-    
+
     @ViewBuilder
     private var routineTab: some View {
         RoutineTab(
@@ -106,7 +119,7 @@ struct TeamWorkspaceView: View {
         }
         .tag(TeamTab.routine)
     }
-    
+
     @ViewBuilder
     private var practiceTab: some View {
         PracticeTrackerView()
@@ -120,7 +133,7 @@ struct TeamWorkspaceView: View {
             }
             .tag(TeamTab.practice)
     }
-    
+
     @ViewBuilder
     private func sheetContent(for sheet: ActiveSheet) -> some View {
         switch sheet {
@@ -131,8 +144,10 @@ struct TeamWorkspaceView: View {
             }
             .environmentObject(viewModel.athleteViewModel)
         case .addStuntGroup:
-            AddStuntGroupView(team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel)
-                .environmentObject(viewModel.stuntGroupViewModel)
+            AddStuntGroupView(
+                team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel
+            )
+            .environmentObject(viewModel.stuntGroupViewModel)
         case .addStuntSkill:
             if let routine = viewModel.team.routine {
                 AddSkillView(
@@ -143,7 +158,7 @@ struct TeamWorkspaceView: View {
                 )
                 .environmentObject(viewModel.skillViewModel)
             } else {
-                EmptyView() // Should not happen as button is disabled
+                EmptyView()  // Should not happen as button is disabled
             }
         }
     }
@@ -184,7 +199,8 @@ extension TeamWorkspaceView {
 
                         Button(action: {
                             Task {
-                                await viewModel.skillViewModel.assignStuntGroupsToRoutine(viewModel.team.routine!)
+                                await viewModel.skillViewModel.assignStuntGroupsToRoutine(
+                                    viewModel.team.routine!)
                             }
                         }) {
                             Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
@@ -203,99 +219,104 @@ extension TeamWorkspaceView {
 // MARK: - Preview
 
 #if DEBUG
-#Preview {
-    TeamWorkspaceViewPreview()
-}
-
-@MainActor
-private struct TeamWorkspaceViewPreview: View {
-    private let previewData = createPreviewData()
-    
-    var body: some View {
-        TeamWorkspaceView(team: previewData.team, viewModel: previewData.viewModel)
-            .environment(\.managedObjectContext, previewData.context)
+    #Preview {
+        TeamWorkspaceViewPreview()
     }
-    
+
     @MainActor
-    private static func createPreviewData() -> (team: Team, context: NSManagedObjectContext, viewModel: TeamWorkspaceViewModel) {
-        let controller = PersistenceController(inMemory: true)
-        let context = controller.container.viewContext
-        
-        let team = Team(context: context)
-        team.id = UUID()
-        team.name = "Preview Team"
-        team.level = 1
-        team.createdDate = Date()
-        
-        let routine = Routine(context: context)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-        
-        // Create some sample skills
-        let skill1 = Skill(context: context)
-        skill1.id = UUID()
-        skill1.name = "Skill 1"
-        skill1.difficulty = "Level 1"
-        skill1.sectionName = "Stunts"
-        skill1.sectionOrder = 1
-        skill1.routine = routine
-        
-        let skill2 = Skill(context: context)
-        skill2.id = UUID()
-        skill2.name = "Skill 2"
-        skill2.difficulty = "Level 1"
-        skill2.sectionName = "Stunts"
-        skill2.sectionOrder = 2
-        skill2.routine = routine
-        
-        let skill3 = Skill(context: context)
-        skill3.id = UUID()
-        skill3.name = "Skill 3"
-        skill3.difficulty = "Level 1"
-        skill3.sectionName = "Stunts"
-        skill3.sectionOrder = 3
-        skill3.routine = routine
-        
-        let skill4 = Skill(context: context)
-        skill4.id = UUID()
-        skill4.name = "Skill 4"
-        skill4.difficulty = "Level 1"
-        skill4.sectionName = "Stunts"
-        skill4.sectionOrder = 4
-        skill4.routine = routine
-        
-        let skill5 = Skill(context: context)
-        skill5.id = UUID()
-        skill5.name = "Skill 5"
-        skill5.difficulty = "Level 1"
-        skill5.sectionName = "Stunts"
-        skill5.sectionOrder = 5
-        skill5.routine = routine
-        
-        _ = try? context.save()
-        
-        // Create mock view models for the preview
-        let coreDataService = BaseCoreDataService(context: context)
-        let athleteVM = AthleteViewModel(coreDataService: coreDataService)
-        let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
-        let skillVM = SkillViewModel(coreDataService: coreDataService)
-        let routineVM = RoutineViewModel(coreDataService: coreDataService, categoryService: CategoryService.shared, routineCRUDService: RoutineCRUDService(context: context))
-        let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
-        let stuntsTabVM = StuntsTabViewModel(team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM, stuntGroupViewModel: stuntGroupVM)
-        
-        let workspaceVM = TeamWorkspaceViewModel(
-            team: team,
-            athleteViewModel: athleteVM,
-            stuntGroupViewModel: stuntGroupVM,
-            skillViewModel: skillVM,
-            routineViewModel: routineVM,
-            practiceTrackerViewModel: practiceTrackerVM,
-            stuntsTabViewModel: stuntsTabVM
-        )
-        
-        return (team: team, context: context, viewModel: workspaceVM)
-    }
-}
-#endif
+    private struct TeamWorkspaceViewPreview: View {
+        private let previewData = createPreviewData()
 
+        var body: some View {
+            TeamWorkspaceView(team: previewData.team, viewModel: previewData.viewModel)
+                .environment(\.managedObjectContext, previewData.context)
+        }
+
+        @MainActor
+        private static func createPreviewData() -> (
+            team: Team, context: NSManagedObjectContext, viewModel: TeamWorkspaceViewModel
+        ) {
+            let controller = PersistenceController(inMemory: true)
+            let context = controller.container.viewContext
+
+            let team = Team(context: context)
+            team.id = UUID()
+            team.name = "Preview Team"
+            team.level = 1
+            team.createdDate = Date()
+
+            let routine = Routine(context: context)
+            routine.id = UUID()
+            routine.createdDate = Date()
+            routine.team = team
+
+            // Create some sample skills
+            let skill1 = Skill(context: context)
+            skill1.id = UUID()
+            skill1.name = "Skill 1"
+            skill1.difficulty = "Level 1"
+            skill1.sectionName = "Stunts"
+            skill1.sectionOrder = 1
+            skill1.routine = routine
+
+            let skill2 = Skill(context: context)
+            skill2.id = UUID()
+            skill2.name = "Skill 2"
+            skill2.difficulty = "Level 1"
+            skill2.sectionName = "Stunts"
+            skill2.sectionOrder = 2
+            skill2.routine = routine
+
+            let skill3 = Skill(context: context)
+            skill3.id = UUID()
+            skill3.name = "Skill 3"
+            skill3.difficulty = "Level 1"
+            skill3.sectionName = "Stunts"
+            skill3.sectionOrder = 3
+            skill3.routine = routine
+
+            let skill4 = Skill(context: context)
+            skill4.id = UUID()
+            skill4.name = "Skill 4"
+            skill4.difficulty = "Level 1"
+            skill4.sectionName = "Stunts"
+            skill4.sectionOrder = 4
+            skill4.routine = routine
+
+            let skill5 = Skill(context: context)
+            skill5.id = UUID()
+            skill5.name = "Skill 5"
+            skill5.difficulty = "Level 1"
+            skill5.sectionName = "Stunts"
+            skill5.sectionOrder = 5
+            skill5.routine = routine
+
+            _ = try? context.save()
+
+            // Create mock view models for the preview
+            let coreDataService = BaseCoreDataService(context: context)
+            let athleteVM = AthleteViewModel(coreDataService: coreDataService)
+            let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
+            let skillVM = SkillViewModel(coreDataService: coreDataService)
+            let routineVM = RoutineViewModel(
+                coreDataService: coreDataService, categoryService: CategoryService.shared,
+                routineCRUDService: RoutineCRUDService(context: context))
+            let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
+            let stuntsTabVM = StuntsTabViewModel(
+                team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM,
+                stuntGroupViewModel: stuntGroupVM)
+
+            let workspaceVM = TeamWorkspaceViewModel(
+                team: team,
+                athleteViewModel: athleteVM,
+                stuntGroupViewModel: stuntGroupVM,
+                skillViewModel: skillVM,
+                routineViewModel: routineVM,
+                practiceTrackerViewModel: practiceTrackerVM,
+                stuntsTabViewModel: stuntsTabVM
+            )
+
+            return (team: team, context: context, viewModel: workspaceVM)
+        }
+    }
+#endif

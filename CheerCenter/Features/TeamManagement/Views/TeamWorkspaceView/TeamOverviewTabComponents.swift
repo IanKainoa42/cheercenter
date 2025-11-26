@@ -67,10 +67,7 @@ struct TeamHeaderSection: View {
             }
         }
         .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.gray.opacity(0.1))
-        )
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .onAppear {
             loadCounts()
         }

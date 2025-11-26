@@ -22,28 +22,26 @@ struct AthleteAnalyticsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                if isLoading {
-                    loadingView
-                } else if let profile = performanceProfile {
-                    analyticsContent(profile)
-                } else {
-                    errorView
+        ScrollView {
+            if isLoading {
+                loadingView
+            } else if let profile = performanceProfile {
+                analyticsContent(profile)
+            } else {
+                errorView
+            }
+        }
+        .navigationTitle("\(AthleteNameFormatter.shortName(for: athlete)) Analytics")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Done") {
+                    dismiss()
                 }
             }
-            .navigationTitle("\(AthleteNameFormatter.shortName(for: athlete)) Analytics")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
-            }
-            .task {
-                await loadAnalytics()
-            }
+        }
+        .task {
+            await loadAnalytics()
         }
     }
 

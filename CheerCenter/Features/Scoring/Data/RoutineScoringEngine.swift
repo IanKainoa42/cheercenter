@@ -10,6 +10,7 @@ import SwiftUI
 class RoutineScoringEngine: ObservableObject {
     @Published var currentScore: RoutineScore?
     @Published var scoringGuidance: [ScoringGuidance] = []
+    @Published var scoringReadiness: ScoringReadiness?
     @Published var pyramidSkills: [String] = []
     @Published var isInitialized = false
 
@@ -106,6 +107,7 @@ class RoutineScoringEngine: ObservableObject {
 
         guard team.routine != nil else {
             currentScore = nil
+            scoringReadiness = nil
             scoringGuidance = [
                 CheerCenter.ScoringGuidance(
                     category: "General", message: "No routine found for this team", priority: .high)
@@ -126,6 +128,7 @@ class RoutineScoringEngine: ObservableObject {
             guard !routineSkills.isEmpty else {
                 await MainActor.run {
                     self.currentScore = nil
+                    self.scoringReadiness = nil
                     self.scoringGuidance = [
                         CheerCenter.ScoringGuidance(
                             category: "General", message: "No skills found in routine",
@@ -144,28 +147,32 @@ class RoutineScoringEngine: ObservableObject {
             let teamSnapshot = TeamSnapshot(size: teamSize, skills: snapshots)
 
             // Compute off the main actor using a detached task with Sendable inputs
-            let scoringResult: (RoutineScore, [ScoringGuidance], [String]) = await Task.detached(
-                priority: .userInitiated
-            ) { [teamSnapshot, classifier] in
-                // Use pure calculation functions
-                let score = CheerCenter.calculateRoutineScore(
-                    teamSnapshot: teamSnapshot, classifier: classifier)
-                let guidance = CheerCenter.generateScoringGuidance(
-                    standingScore: score.standingTumbling,
-                    runningScore: score.runningTumbling,
-                    stuntsScore: score.stunts,
-                    teamSize: teamSnapshot.size
-                )
-                let pyramidSkills = CheerCenter.extractPyramidSkills(
-                    teamSnapshot: teamSnapshot, classifier: classifier)
+            let scoringResult: (RoutineScore, [ScoringGuidance], [String], ScoringReadiness) =
+                await Task.detached(
+                    priority: .userInitiated
+                ) { [teamSnapshot, classifier] in
+                    // Use pure calculation functions
+                    let score = CheerCenter.calculateRoutineScore(
+                        teamSnapshot: teamSnapshot, classifier: classifier)
+                    let guidance = CheerCenter.generateScoringGuidance(
+                        standingScore: score.standingTumbling,
+                        runningScore: score.runningTumbling,
+                        stuntsScore: score.stunts,
+                        teamSize: teamSnapshot.size
+                    )
+                    let pyramidSkills = CheerCenter.extractPyramidSkills(
+                        teamSnapshot: teamSnapshot, classifier: classifier)
+                    let readiness = CheerCenter.assessScoringReadiness(
+                        teamSnapshot: teamSnapshot, classifier: classifier)
 
-                return (score, guidance, pyramidSkills)
-            }.value
+                    return (score, guidance, pyramidSkills, readiness)
+                }.value
 
             // Update UI on the main actor
             self.currentScore = scoringResult.0
             self.scoringGuidance = scoringResult.1
             self.pyramidSkills = scoringResult.2
+            self.scoringReadiness = scoringResult.3
         }
     }
 
@@ -187,12 +194,19 @@ class RoutineScoringEngine: ObservableObject {
         // Process stunt groups with error handling
         let (_, stuntGroupHasMembers) = processStuntGroups(skill.stuntGroups)
 
+        // Extract athlete IDs safely
+        var athleteIDs = Set<String>()
+        if let athletes = skill.athletes as? Set<NSManagedObject> {
+            athletes.forEach { athleteIDs.insert($0.objectID.uriRepresentation().absoluteString) }
+        }
+
         return SkillSnapshot(
             name: name,
             difficulty: difficulty,
             sectionName: sectionName,
             stuntGroupHasMembers: stuntGroupHasMembers,
-            athleteCount: athleteCount
+            athleteCount: athleteCount,
+            athleteIDs: athleteIDs
         )
     }
 

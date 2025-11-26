@@ -227,22 +227,33 @@ actor ScoringService {
             let difficulty = skill.difficulty
             let sectionName = skill.sectionName
             var stuntGroupHasMembers = false
-
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                stuntGroupHasMembers = stuntGroups.contains { group in
-                    group.flyer != nil || group.spotter != nil || group.mainBase != nil
+                for group in stuntGroups {
+                    if group.flyer != nil || group.spotter != nil || group.mainBase != nil
                         || group.sideBase != nil || group.frontSpot != nil
+                    {
+                        stuntGroupHasMembers = true
+                        break
+                    }
                 }
             }
 
             let athleteCount = skill.athletes?.count ?? 0
+
+            var athleteIDs = Set<String>()
+            if let athletes = skill.athletes as? Set<NSManagedObject> {
+                athletes.forEach {
+                    athleteIDs.insert($0.objectID.uriRepresentation().absoluteString)
+                }
+            }
 
             return SkillSnapshot(
                 name: name,
                 difficulty: difficulty ?? "Level Appropriate",
                 sectionName: sectionName,
                 stuntGroupHasMembers: stuntGroupHasMembers,
-                athleteCount: athleteCount
+                athleteCount: athleteCount,
+                athleteIDs: athleteIDs
             )
         }
 

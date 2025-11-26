@@ -48,6 +48,8 @@ struct UnifiedRoutineEditorView: View {
     @State private var selectedSkillsArray: [Skill] = []
     @State private var refreshTrigger = UUID()
     @State private var isInitialLoad = true
+    @StateObject private var scoringEngine = RoutineScoringEngine()
+    @State private var isRoutineFullySetup = false
 
     // MARK: - Supporting Types
 
@@ -169,6 +171,20 @@ struct UnifiedRoutineEditorView: View {
                 if self.selectedSkillsArray != newSelectedSkillsArray {
                     self.selectedSkillsArray = newSelectedSkillsArray
                 }
+
+                // Update setup status
+                // Check if we have skills and if they all have athletes assigned
+                let allSkills = self.skills
+                if allSkills.isEmpty {
+                    self.isRoutineFullySetup = false
+                } else {
+                    let assignedCount = allSkills.filter { skill in
+                        let hasAthletes = (skill.athletes?.count ?? 0) > 0
+                        let hasStuntGroups = (skill.stuntGroups?.count ?? 0) > 0
+                        return hasAthletes || hasStuntGroups
+                    }.count
+                    self.isRoutineFullySetup = (assignedCount == allSkills.count)
+                }
             }
         }
     }
@@ -195,7 +211,18 @@ struct UnifiedRoutineEditorView: View {
                     refreshTrigger: $refreshTrigger,
                     uiDebouncer: uiDebouncer,
                     updateCachedProperties: updateCachedProperties
-                ))
+                )
+            )
+            .onAppear {
+                if let team = routine.team {
+                    scoringEngine.scoreRoutine(for: team)
+                }
+            }
+            .onChange(of: refreshTrigger) { _ in
+                if let team = routine.team {
+                    scoringEngine.scoreRoutine(for: team)
+                }
+            }
     }
 
     private var baseView: some View {
@@ -341,14 +368,12 @@ extension UnifiedRoutineEditorView {
     }
 
     fileprivate var iPhoneStack: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
-            }
-            .navigationTitle("Routine Editor")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar { editorToolbar() }
+        VStack(spacing: 0) {
+            if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
         }
+        .navigationTitle("Routine Editor")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar { editorToolbar() }
         .sheet(isPresented: $showingInspector) {
             SkillInspectorPanel(
                 mode: inspectorMode,
@@ -392,6 +417,12 @@ extension UnifiedRoutineEditorView {
                 .padding(.horizontal)
             }
             .padding(.vertical, 8)
+
+            if !isRoutineFullySetup {
+                RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+            }
 
             Divider()
 
@@ -552,24 +583,32 @@ extension UnifiedRoutineEditorView {
 extension UnifiedRoutineEditorView {
     fileprivate var iPadContentColumn: some View {
         let skills: [Skill] = selectedSection.flatMap { groupedSkills[$0] } ?? []
-        return SkillsListPanel(
-            routine: routine,
-            selectedSection: selectedSection,
-            skills: skills,
-            selectedSkills: $selectedSkills,
-            isMultiSelectMode: $isMultiSelectMode,
-            onSkillSelected: { skill in
-                if isMultiSelectMode {
-                    toggleSkillSelection(skill)
-                } else {
-                    selectedSkill = skill
-                    selectedSkills = [skill.objectID]
-                    inspectorMode = .edit
-                    showingInspector = true
-                }
-            },
-            onBulkAction: { action in handleBulkAction(action) }
-        )
+        return VStack(spacing: 0) {
+            if !isRoutineFullySetup {
+                RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
+                    .padding()
+                Divider()
+            }
+
+            SkillsListPanel(
+                routine: routine,
+                selectedSection: selectedSection,
+                skills: skills,
+                selectedSkills: $selectedSkills,
+                isMultiSelectMode: $isMultiSelectMode,
+                onSkillSelected: { skill in
+                    if isMultiSelectMode {
+                        toggleSkillSelection(skill)
+                    } else {
+                        selectedSkill = skill
+                        selectedSkills = [skill.objectID]
+                        inspectorMode = .edit
+                        showingInspector = true
+                    }
+                },
+                onBulkAction: { action in handleBulkAction(action) }
+            )
+        }
     }
 
     fileprivate func iPhoneSkillsPanel(for section: Int16) -> some View {

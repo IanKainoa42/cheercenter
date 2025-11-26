@@ -20,10 +20,7 @@ struct QuickActionCardContent: View {
         }
         .frame(height: 80)
         .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.gray.opacity(0.1))
-        )
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .opacity(isEnabled ? 1.0 : 0.6)
     }
 }
@@ -50,10 +47,7 @@ struct TeamStatCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous) // Use consistent corner radius
-                .fill(Color.gray.opacity(0.1))
-        )
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

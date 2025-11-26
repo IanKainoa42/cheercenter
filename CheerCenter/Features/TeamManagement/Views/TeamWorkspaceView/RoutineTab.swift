@@ -8,6 +8,8 @@ struct RoutineTab: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var routineViewModel: RoutineViewModel
 
+    @State private var showingRoutineWizard = false
+
     var body: some View {
         Group {
             if let routine = routine {
@@ -15,6 +17,11 @@ struct RoutineTab: View {
             } else {
                 noRoutineView
             }
+        }
+        .sheet(isPresented: $showingRoutineWizard) {
+            RoutineProgressionView(team: team)
+                .environmentObject(routineViewModel)
+                .environmentObject(skillViewModel)
         }
     }
 
@@ -25,16 +32,17 @@ struct RoutineTab: View {
             message: "Create a routine to start building your team's performance",
             actionTitle: "Create Routine"
         ) {
-            Task {
-                await routineViewModel.addRoutine(to: team)
-            }
+            showingRoutineWizard = true
         }
     }
 }
 
 private enum RoutineTab_Previews {
     @MainActor
-    static func makePreview() -> (context: NSManagedObjectContext, team: Team, skillViewModel: SkillViewModel, routineViewModel: RoutineViewModel) {
+    static func makePreview() -> (
+        context: NSManagedObjectContext, team: Team, skillViewModel: SkillViewModel,
+        routineViewModel: RoutineViewModel
+    ) {
         let controller = PersistenceController(inMemory: true)
         let context = controller.container.viewContext
 
@@ -78,21 +86,21 @@ private enum RoutineTab_Previews {
 // MARK: - Preview
 
 #if DEBUG
-#Preview("RoutineTab") {
-    RoutineTabPreviewWrapper()
-}
-
-@MainActor
-private struct RoutineTabPreviewWrapper: View {
-    private let preview = RoutineTab_Previews.makePreview()
-    
-    var body: some View {
-        RoutineTab(
-            team: preview.team
-        )
-        .environment(\.managedObjectContext, preview.context)
-        .environmentObject(preview.skillViewModel)
-        .environmentObject(preview.routineViewModel)
+    #Preview("RoutineTab") {
+        RoutineTabPreviewWrapper()
     }
-}
+
+    @MainActor
+    private struct RoutineTabPreviewWrapper: View {
+        private let preview = RoutineTab_Previews.makePreview()
+
+        var body: some View {
+            RoutineTab(
+                team: preview.team
+            )
+            .environment(\.managedObjectContext, preview.context)
+            .environmentObject(preview.skillViewModel)
+            .environmentObject(preview.routineViewModel)
+        }
+    }
 #endif
