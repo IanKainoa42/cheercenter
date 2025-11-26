@@ -165,6 +165,9 @@ public struct QuantityStatus: Sendable {
 public struct ScoringReadiness: Sendable {
     // Stunts
     public let stuntQuantity: QuantityStatus
+    public let stuntDifficultySkillsByMost: QuantityStatus
+    public let stuntDegreeOfDifficulty: QuantityStatus
+    public let stuntMaxParticipation: QuantityStatus
 
     // Standing Tumbling
     public let standingTumblingMajoritySync: QuantityStatus  // Majority performing same pass in same section
@@ -186,6 +189,9 @@ public struct ScoringReadiness: Sendable {
 
     public init(
         stuntQuantity: QuantityStatus,
+        stuntDifficultySkillsByMost: QuantityStatus,
+        stuntDegreeOfDifficulty: QuantityStatus,
+        stuntMaxParticipation: QuantityStatus,
         standingTumblingMajoritySync: QuantityStatus,
         standingTumblingMost: QuantityStatus,
         runningTumblingCumulative: QuantityStatus,
@@ -196,6 +202,9 @@ public struct ScoringReadiness: Sendable {
         pyramidStructuresCount: QuantityStatus
     ) {
         self.stuntQuantity = stuntQuantity
+        self.stuntDifficultySkillsByMost = stuntDifficultySkillsByMost
+        self.stuntDegreeOfDifficulty = stuntDegreeOfDifficulty
+        self.stuntMaxParticipation = stuntMaxParticipation
         self.standingTumblingMajoritySync = standingTumblingMajoritySync
         self.standingTumblingMost = standingTumblingMost
         self.runningTumblingCumulative = runningTumblingCumulative

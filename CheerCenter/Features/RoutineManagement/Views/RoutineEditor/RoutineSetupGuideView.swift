@@ -15,11 +15,28 @@ struct RoutineSetupGuideView: View {
                             .padding(.vertical, 4)
 
                         // 1. Stunt Quantity
-                        ReadinessRow(
-                            title: "Stunt Quantity",
-                            status: readiness.stuntQuantity,
-                            icon: "person.3.fill"
-                        )
+                        Group {
+                            ReadinessRow(
+                                title: "Stunt Quantity",
+                                status: readiness.stuntQuantity,
+                                icon: "person.3.fill"
+                            )
+                            ReadinessRow(
+                                title: "Stunt Difficulty (Skills by Most)",
+                                status: readiness.stuntDifficultySkillsByMost,
+                                icon: "star.fill"
+                            )
+                            ReadinessRow(
+                                title: "Stunt Degree of Difficulty",
+                                status: readiness.stuntDegreeOfDifficulty,
+                                icon: "chart.bar.fill"
+                            )
+                            ReadinessRow(
+                                title: "Stunt Max Participation",
+                                status: readiness.stuntMaxParticipation,
+                                icon: "person.3.sequence.fill"
+                            )
+                        }
 
                         // 2. Standing Tumbling
                         Group {
