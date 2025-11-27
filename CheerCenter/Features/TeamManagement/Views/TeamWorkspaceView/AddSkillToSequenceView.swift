@@ -97,7 +97,7 @@ struct AddSkillToSequenceView: View {
     private func loadSkills() {
         let level = Int(routine.team?.level ?? 1)
         Task {
-            let skills = OfficialSkillsData.shared.getSkillsForLevel(level)
+            let skills = await OfficialSkillsData.shared.getSkillsForLevel(level)
             await MainActor.run {
                 self.allSkills = skills
                 self.isLoadingSkills = false

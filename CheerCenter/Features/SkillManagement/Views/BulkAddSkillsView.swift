@@ -223,16 +223,10 @@ struct BulkAddSkillsView: View {
     }
 
     private func loadSkills() {
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let skills):
-                    self.allSkills = skills
-                case .failure(let error):
-                    AppLogger.error(
-                        "Failed to add skills: \(error.localizedDescription)", category: .ui)
-                    self.allSkills = []
-                }
+        Task {
+            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
+            await MainActor.run {
+                self.allSkills = skills
                 self.isLoadingSkills = false
             }
         }

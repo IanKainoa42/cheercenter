@@ -245,22 +245,43 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     }
 
     private func initializeCacheIfNeeded() {
-        guard !cacheInitialized, !cacheInitializing, OfficialSkillsData.shared.isDataReady else {
-            return
+        Task {
+            // Check if data is ready asynchronously
+            guard !cacheInitialized, !cacheInitializing, await OfficialSkillsData.shared.isDataReady
+            else {
+                return
+            }
+
+            cacheInitializing = true
+            cacheError = nil
+
+            // Use async method to get skills
+            do {
+                let allSkills = try await OfficialSkillsData.shared.getAllSkills()
+
+                // Process on background thread, then update on main actor
+                let stuntSkills = Set(
+                    allSkills.filter { OfficialSkillsData.shared.isStuntSkill($0.name) }.map {
+                        $0.name
+                    })
+                let tossSkills = Set(
+                    allSkills.filter { OfficialSkillsData.shared.isTossSkill($0.name) }.map {
+                        $0.name
+                    })
+
+                await MainActor.run {
+                    self.stuntSkillCache = stuntSkills
+                    self.tossSkillCache = tossSkills
+                    self.cacheInitialized = true
+                    self.cacheInitializing = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.cacheError = error.localizedDescription
+                    self.cacheInitializing = false
+                }
+            }
         }
-
-        cacheInitializing = true
-        cacheError = nil
-
-        // Use the synchronous, non-blocking methods now that we know the data is ready.
-        let allSkills = OfficialSkillsData.shared.getAllSkillsSync()
-
-        self.stuntSkillCache = Set(
-            allSkills.filter { OfficialSkillsData.shared.isStuntSkill($0.name) }.map { $0.name })
-        self.tossSkillCache = Set(
-            allSkills.filter { OfficialSkillsData.shared.isTossSkill($0.name) }.map { $0.name })
-        self.cacheInitialized = true
-        self.cacheInitializing = false
     }
 
     func isStuntSkill(_ skillName: String) -> Bool {

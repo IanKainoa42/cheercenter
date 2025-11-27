@@ -36,20 +36,12 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     }
 
     private func loadSkills() {
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
-            Task { @MainActor in
-                switch result {
-                case .success(let skills):
-                    self.allSkills = skills
-                    self.loadRoutineSkills(from: skills)
-                    self.isLoadingSkills = false
-                case .failure(let error):
-                    AppLogger.error(
-                        "AthleteSkillSelectionViewModel: Error loading skills: \(error.localizedDescription)",
-                        category: .coreData)
-                    self.allSkills = []
-                    self.isLoadingSkills = false
-                }
+        Task {
+            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
+            await MainActor.run {
+                self.allSkills = skills
+                self.loadRoutineSkills(from: skills)
+                self.isLoadingSkills = false
             }
         }
     }

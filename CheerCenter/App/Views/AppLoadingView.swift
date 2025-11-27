@@ -48,6 +48,7 @@ struct AppLoadingView: View {
             isAnimating = false
         }
         .onReceive(Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()) { _ in
+            guard isAnimating else { return }
             if let start = startTime {
                 elapsedTime = Date().timeIntervalSince(start)
             }

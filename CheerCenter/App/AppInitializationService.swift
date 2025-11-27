@@ -7,11 +7,16 @@
 
 import CoreData
 import Foundation
+import os.signpost
 
 /// Service responsible for initializing the app with necessary data
 /// Handles preloading of official skills and other startup tasks
 @MainActor
 class AppInitializationService: ObservableObject {
+
+    // Instruments profiling support
+    private static let signpostLog = OSLog(
+        subsystem: "com.cheercenter.app", category: .pointsOfInterest)
 
     // MARK: - Progress Update Structure
 
@@ -78,11 +83,18 @@ class AppInitializationService: ObservableObject {
         isInitializing = true
         startTime = Date()
         let overallStartTime = Date()
+
+        // SAFETY YIELD: Allow the UI run loop to cycle at least once before starting heavy work.
+        // This ensures the "Loading..." screen renders immediately, preventing "nil window" errors.
+        try? await Task.sleep(for: .milliseconds(100))
+
         AppLogger.performance("AppInitializationService.initializeApp started.", level: .info)
+        os_signpost(.begin, log: Self.signpostLog, name: "AppInitializationService.initializeApp")
 
         // Start loading official skills in a detached, low-priority task immediately.
         // The app's startup will not wait for this to complete.
         Task.detached(priority: .utility) {
+            AppLogger.performance("Starting background skill load task", level: .debug)
             do {
                 _ = try await OfficialSkillsData.shared.getAllSkills()
                 AppLogger.coreData("Official skills data loaded in the background.", level: .info)
@@ -105,6 +117,7 @@ class AppInitializationService: ObservableObject {
         AppLogger.performance(
             "AppInitializationService.initializeApp finished in \(String(format: "%.2f", totalElapsedTime)) seconds.",
             level: .info)
+        os_signpost(.end, log: Self.signpostLog, name: "AppInitializationService.initializeApp")
     }
 
     // MARK: - Private Methods

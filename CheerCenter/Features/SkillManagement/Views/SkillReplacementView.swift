@@ -11,12 +11,12 @@ struct SkillReplacementView: View {
     @State private var availableSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = false
     @FocusState private var isSearchFieldFocused: Bool
-    
+
     @State private var skillLoadingError: String?
     @State private var showingDeleteConfirmation = false
-    
+
     // MARK: - Computed Properties
-    
+
     private var categories: [String] {
         if availableSkills.isEmpty {
             return AppConfiguration.Constants.DefaultCategories.categories
@@ -24,7 +24,7 @@ struct SkillReplacementView: View {
         let allCategories = Set(availableSkills.map { $0.category })
         return [AppConfiguration.Constants.DefaultCategories.all] + allCategories.sorted()
     }
-    
+
     private var currentTeamLevel: Int {
         // Get team level from the skill's routine's team
         guard let team = skill.routine?.team else {
@@ -32,17 +32,18 @@ struct SkillReplacementView: View {
         }
         return Int(team.level)
     }
-    
+
     private var filteredSkills: [OfficialSkill] {
         availableSkills.filter { skill in
-            let categoryMatch = selectedCategory == AppConfiguration.Constants.DefaultCategories.all ||
-                               skill.category == selectedCategory
-            let searchMatch = searchText.isEmpty ||
-                             skill.name.localizedCaseInsensitiveContains(searchText)
+            let categoryMatch =
+                selectedCategory == AppConfiguration.Constants.DefaultCategories.all
+                || skill.category == selectedCategory
+            let searchMatch =
+                searchText.isEmpty || skill.name.localizedCaseInsensitiveContains(searchText)
             return categoryMatch && searchMatch
         }
     }
-    
+
     private var skillTypeInfo: SkillTypeInfo {
         let skillType = SkillTypeService.shared.determineSkillType(for: skill)
         let currentQuantity = SkillTypeService.shared.calculateCurrentQuantity(for: skill)
@@ -53,55 +54,47 @@ struct SkillReplacementView: View {
             quantityUnit: skillType.quantityUnit
         )
     }
-    
+
     private static func getDefaultCategory(for sectionName: String?) -> String {
         guard let sectionName = sectionName else {
             return AppConfiguration.Constants.DefaultCategories.all
         }
         return SkillFilteringHelpers.getDefaultCategoryName(for: sectionName)
     }
-    
+
     init(skill: Skill) {
         self.skill = skill
-        self._selectedCategory = State(initialValue: Self.getDefaultCategory(for: skill.sectionName))
+        self._selectedCategory = State(
+            initialValue: Self.getDefaultCategory(for: skill.sectionName))
     }
-    
+
     private func loadSkills() {
         guard !isLoadingSkills else { return }
         isLoadingSkills = true
         skillLoadingError = nil
-        
+
         Task {
-            await withCheckedContinuation { continuation in
-                OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel) { result in
-                    Task { @MainActor in
-                        self.isLoadingSkills = false
-                        switch result {
-                        case .success(let skills):
-                            self.availableSkills = skills
-                            self.skillLoadingError = nil
-                        case .failure(let error):
-                            self.availableSkills = []
-                            self.skillLoadingError = error.localizedDescription
-                        }
-                        continuation.resume()
-                    }
-                }
+            let skills = await OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel)
+            await MainActor.run {
+                self.isLoadingSkills = false
+                self.availableSkills = skills
+                self.skillLoadingError = nil
             }
         }
     }
-    
+
     private func deleteSkill() {
-        skillViewModel.deleteSkill(skill, context: PersistenceController.shared.container.viewContext)
+        skillViewModel.deleteSkill(
+            skill, context: PersistenceController.shared.container.viewContext)
         dismiss()
     }
-    
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 CurrentSkillInfoView(skill: skill, currentTeamLevel: currentTeamLevel)
                     .environmentObject(skillViewModel)
-                
+
                 SkillSelectionView(
                     currentTeamLevel: currentTeamLevel,
                     categories: categories,
@@ -109,23 +102,29 @@ struct SkillReplacementView: View {
                     searchText: $searchText,
                     isSearchFieldFocused: _isSearchFieldFocused
                 )
-                
+
                 if let error = skillLoadingError {
                     VStack(spacing: 16) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 50))
                             .foregroundColor(.red)
-                        
-                        Text(NSLocalizedString("Failed to Load Skills", comment: "Error title for skill loading failure"))
-                            .font(.headline)
-                            .foregroundColor(.red)
-                        
+
+                        Text(
+                            NSLocalizedString(
+                                "Failed to Load Skills",
+                                comment: "Error title for skill loading failure")
+                        )
+                        .font(.headline)
+                        .foregroundColor(.red)
+
                         Text(error)
                             .font(.body)
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
-                        
-                        Button(NSLocalizedString("Retry", comment: "Button to retry loading skills")) {
+
+                        Button(
+                            NSLocalizedString("Retry", comment: "Button to retry loading skills")
+                        ) {
                             skillLoadingError = nil
                             loadSkills()
                         }
@@ -141,7 +140,9 @@ struct SkillReplacementView: View {
                     )
                 }
             }
-            .navigationTitle(NSLocalizedString("Replace Skill", comment: "Navigation title for replacing skill"))
+            .navigationTitle(
+                NSLocalizedString("Replace Skill", comment: "Navigation title for replacing skill")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -149,7 +150,7 @@ struct SkillReplacementView: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(NSLocalizedString("Delete", comment: "Delete skill button")) {
                         showingDeleteConfirmation = true
@@ -165,7 +166,7 @@ struct SkillReplacementView: View {
             .environmentObject(skillViewModel)
         }
         .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
-            Button("Cancel", role: .cancel) { }
+            Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
                 deleteSkill()
             }

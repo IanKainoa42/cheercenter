@@ -386,23 +386,28 @@ final class DataSeeder {
     /// Checks if seeding is needed and performs it if necessary.
     /// - Parameter completion: Called when seeding is complete or skipped.
     func seedDataIfNeeded(completion: @escaping () -> Void) {
-        // Quick synchronous check on main context first
-        if !checkIfSeedingNeeded() {
-            AppLogger.coreData("Data seeding check complete (no seeding needed).", level: .info)
-            DispatchQueue.main.async {
-                completion()
-            }
-            return
-        }
+        // Perform check on background context to avoid blocking main thread
+        let backgroundContext = container.newBackgroundContext()
+        backgroundContext.perform { [weak self] in
+            guard let self = self else { return }
 
-        performSeeding(completion: completion)
+            if !self.checkIfSeedingNeeded(in: backgroundContext) {
+                AppLogger.coreData("Data seeding check complete (no seeding needed).", level: .info)
+                DispatchQueue.main.async {
+                    completion()
+                }
+                return
+            }
+
+            self.performSeeding(completion: completion)
+        }
     }
 
     // MARK: - Private Methods
 
-    /// Quick synchronous check on main context to see if seeding is needed
+    /// Check if seeding is needed using the provided context
     /// Returns true if no teams exist, false otherwise
-    private func checkIfSeedingNeeded() -> Bool {
+    private func checkIfSeedingNeeded(in context: NSManagedObjectContext) -> Bool {
         guard !didSeedData else {
             AppLogger.coreData("Already seeded, skipping check", level: .info)
             return false
@@ -413,14 +418,13 @@ final class DataSeeder {
         fetchRequest.resultType = .countResultType
 
         do {
-            let count = try container.viewContext.count(for: fetchRequest)
-            AppLogger.coreData("Quick check: Found \(count) existing teams", level: .info)
+            let count = try context.count(for: fetchRequest)
+            AppLogger.coreData("Seeding check: Found \(count) existing teams", level: .info)
             return count == 0
         } catch {
             AppLogger.coreData(
-                "Quick check failed: \(error.localizedDescription). Will attempt background check.",
+                "Seeding check failed: \(error.localizedDescription). Defaulting to true.",
                 level: .warning)
-            // If quick check fails, return true to trigger full background check
             return true
         }
     }

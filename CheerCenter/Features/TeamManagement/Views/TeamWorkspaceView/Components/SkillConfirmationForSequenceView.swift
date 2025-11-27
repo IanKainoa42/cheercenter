@@ -89,7 +89,16 @@ struct SkillConfirmationForSequenceView: View {
                         // Section exists and will be linked by the skill service
                     }
 
-                    try? viewContext.save()
+                    do {
+                        try viewContext.save()
+                        AppLogger.coreData(
+                            "Successfully added skill to sequence: \(sequence.name ?? "Unknown")",
+                            level: .info)
+                    } catch {
+                        AppLogger.coreData(
+                            "Failed to save skill to sequence: \(error.localizedDescription)",
+                            level: .error)
+                    }
 
                     // Post notification to trigger UI refresh
                     NotificationCenter.default.post(

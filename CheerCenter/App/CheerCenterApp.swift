@@ -139,7 +139,10 @@ struct CheerCenterApp: App {
         Task {
             let coreDataService = BaseCoreDataService(
                 context: persistenceController.container.viewContext)
+            AppLogger.performance("Created BaseCoreDataService for init", level: .debug)
+
             let initializationService = AppInitializationService(coreDataService: coreDataService)
+            AppLogger.performance("Created AppInitializationService", level: .debug)
 
             // Connect progress updates to UI
             initializationService.setProgressCallback { progress, message, stepName, details in

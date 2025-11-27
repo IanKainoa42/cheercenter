@@ -213,20 +213,11 @@ struct RoutineScriptSkillPickerView: View {
     private func loadSkills() {
         isLoading = true
         // Load skills filtered by team level - getSkillsForLevel ensures only level-appropriate skills are returned
-        OfficialSkillsData.shared.getSkillsForLevel(teamLevel) { result in
-            Task { @MainActor in
-                switch result {
-                case .success(let skills):
-                    // Skills are already filtered by team level
-                    self.allSkills = skills
-                    self.isLoading = false
-                case .failure(let error):
-                    AppLogger.error(
-                        "Error loading skills for level \(teamLevel): \(error.localizedDescription)",
-                        category: .coreData)
-                    self.allSkills = []
-                    self.isLoading = false
-                }
+        Task {
+            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
+            await MainActor.run {
+                self.allSkills = skills
+                self.isLoading = false
             }
         }
     }

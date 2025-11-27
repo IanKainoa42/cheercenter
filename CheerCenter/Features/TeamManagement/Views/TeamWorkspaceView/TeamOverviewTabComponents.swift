@@ -170,24 +170,31 @@ struct QuickActionsSection: View {
                     isEnabled: true
                 )
 
-                QuickActionCard(
-                    title: "Practice Tracker",
-                    icon: "chart.bar.doc.horizontal",
-                    color: .green,
-                    destination: PracticeTrackerView()
-                        .environmentObject(workspaceViewModel.practiceTrackerViewModel)
-                        .environmentObject(workspaceViewModel.skillViewModel)
-                        .environmentObject(workspaceViewModel.stuntGroupViewModel),
-                    isEnabled: true
-                )
+                // Switch to Practice Tab
+                Button(action: {
+                    workspaceViewModel.selectedTab = .practice
+                }) {
+                    QuickActionCardContent(
+                        title: "Practice Tracker",
+                        icon: "chart.bar.doc.horizontal",
+                        color: .green,
+                        isEnabled: true
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
 
-                QuickActionCard(
-                    title: "Add Athletes",
-                    icon: "person.badge.plus",
-                    color: .blue,
-                    destination: AddAthleteView(team: team),
-                    isEnabled: true
-                )
+                // Open Add Athlete Sheet
+                Button(action: {
+                    workspaceViewModel.activeSheet = .addAthlete
+                }) {
+                    QuickActionCardContent(
+                        title: "Add Athletes",
+                        icon: "person.badge.plus",
+                        color: .blue,
+                        isEnabled: true
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
 
                 QuickActionCard(
                     title: "Routine Scoring",

@@ -15,7 +15,7 @@ extension SkillViewModel {
             viewState.setLoading(true)
 
             do {
-                let officialSkills = OfficialSkillsData.shared.getSkillsForLevel(level)
+                let officialSkills = await OfficialSkillsData.shared.getSkillsForLevel(level)
                 let addedCount = try await addOfficialSkillsInBackground(
                     officialSkills, toSectionID: section.objectID)
 
@@ -67,8 +67,8 @@ extension SkillViewModel {
         }
     }
 
-    func getOfficialSkillsForLevel(_ level: Int) -> [OfficialSkill] {
-        OfficialSkillsData.shared.getSkillsForLevel(level)
+    func getOfficialSkillsForLevel(_ level: Int) async -> [OfficialSkill] {
+        await OfficialSkillsData.shared.getSkillsForLevel(level)
     }
 
     func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
@@ -88,20 +88,20 @@ extension SkillViewModel {
     func findOfficialSkill(
         name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void
     ) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let skill = OfficialSkillsData.shared.findOfficialSkill(
+        Task {
+            let skill = await OfficialSkillsData.shared.findOfficialSkill(
                 name: name, difficulty: difficulty)
-            DispatchQueue.main.async {
+            await MainActor.run {
                 completion(skill)
             }
         }
     }
 
     func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let skill = OfficialSkillsData.shared.findOfficialSkill(
+        Task {
+            let skill = await OfficialSkillsData.shared.findOfficialSkill(
                 name: name, difficulty: difficulty)
-            DispatchQueue.main.async {
+            await MainActor.run {
                 completion(skill?.level)
             }
         }
