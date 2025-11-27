@@ -16,14 +16,14 @@ struct AppLoadingView: View {
     @Binding var stepName: String?
     @Binding var stepDetails: String?
     @Binding var startTime: Date?
-    
+
     @State private var isAnimating = false
     @State private var elapsedTime: TimeInterval = 0
-    
+
     var body: some View {
         ZStack {
             LoadingBackgroundGradient()
-            
+
             ScrollView {
                 VStack(spacing: 30) {
                     LoadingAppIconSection(isAnimating: $isAnimating)
@@ -43,6 +43,9 @@ struct AppLoadingView: View {
         }
         .onAppear {
             isAnimating = true
+        }
+        .onDisappear {
+            isAnimating = false
         }
         .onReceive(Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()) { _ in
             if let start = startTime {
@@ -74,7 +77,10 @@ private enum LoadingConstants {
 private struct LoadingBackgroundGradient: View {
     var body: some View {
         LinearGradient(
-            colors: [AppConfiguration.Colors.info.opacity(0.1), AppConfiguration.Colors.accent.opacity(0.1)],
+            colors: [
+                AppConfiguration.Colors.info.opacity(0.1),
+                AppConfiguration.Colors.accent.opacity(0.1),
+            ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -87,7 +93,7 @@ private struct LoadingBackgroundGradient: View {
 /// App icon section with animated scaling
 private struct LoadingAppIconSection: View {
     @Binding var isAnimating: Bool
-    
+
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "person.3.fill")
@@ -100,7 +106,7 @@ private struct LoadingAppIconSection: View {
                     value: isAnimating
                 )
                 .accessibilityLabel("CheerCenter app icon")
-            
+
             Text("CheerCenter")
                 .font(.largeTitle)
                 .fontWeight(.bold)
@@ -118,7 +124,7 @@ private struct LoadingProgressSection: View {
     @Binding var stepName: String?
     @Binding var stepDetails: String?
     let elapsedTime: TimeInterval
-    
+
     var body: some View {
         VStack(spacing: 20) {
             // Elapsed time
@@ -130,22 +136,22 @@ private struct LoadingProgressSection: View {
                     .monospacedDigit()
             }
             .padding(.horizontal, LoadingConstants.horizontalPadding)
-            
+
             // Progress bar
             VStack(spacing: 8) {
                 HStack {
                     Text("Loading...")
                         .font(.headline)
                         .foregroundColor(AppConfiguration.Colors.text)
-                    
+
                     Spacer()
-                    
+
                     Text("\(Int(progress * 100))%")
                         .font(.subheadline)
                         .foregroundColor(AppConfiguration.Colors.secondaryText)
                         .monospacedDigit()
                 }
-                
+
                 ProgressView(value: progress)
                     .progressViewStyle(LinearProgressViewStyle(tint: AppConfiguration.Colors.info))
                     .scaleEffect(x: 1, y: LoadingConstants.progressBarScale, anchor: .center)
@@ -153,7 +159,7 @@ private struct LoadingProgressSection: View {
                     .accessibilityValue("\(Int(progress * 100)) percent complete")
             }
             .padding(.horizontal, LoadingConstants.horizontalPadding)
-            
+
             // Step information
             VStack(spacing: 12) {
                 // Current step name (if available)
@@ -170,7 +176,7 @@ private struct LoadingProgressSection: View {
                     }
                     .padding(.horizontal, LoadingConstants.horizontalPadding)
                 }
-                
+
                 // Current message
                 Text(message)
                     .font(.subheadline)
@@ -180,7 +186,7 @@ private struct LoadingProgressSection: View {
                     .padding(.horizontal, LoadingConstants.horizontalPadding)
                     .accessibilityLabel("Loading status")
                     .accessibilityValue(message)
-                
+
                 // Step details (if available)
                 if let details = stepDetails {
                     Text(details)
@@ -192,7 +198,7 @@ private struct LoadingProgressSection: View {
             }
         }
     }
-    
+
     private func formatElapsedTime(_ time: TimeInterval) -> String {
         if time < 1.0 {
             return String(format: "%.1fs", time)
@@ -207,7 +213,7 @@ private struct LoadingProgressSection: View {
 /// Animated loading indicator with three dots
 private struct LoadingIndicator: View {
     @Binding var isAnimating: Bool
-    
+
     var body: some View {
         HStack(spacing: LoadingConstants.dotSpacing) {
             ForEach(0..<LoadingConstants.dotCount, id: \.self) { index in
@@ -217,14 +223,14 @@ private struct LoadingIndicator: View {
                     .scaleEffect(isAnimating ? 1.0 : 0.5)
                     .animation(
                         .easeInOut(duration: LoadingConstants.animationDuration)
-                        .repeatForever(autoreverses: true)
-                        .delay(Double(index) * LoadingConstants.animationDelay),
+                            .repeatForever(autoreverses: true)
+                            .delay(Double(index) * LoadingConstants.animationDelay),
                         value: isAnimating
                     )
             }
         }
         .accessibilityLabel("Loading indicator")
-        .accessibilityHidden(true) // Hide from accessibility since it's decorative
+        .accessibilityHidden(true)  // Hide from accessibility since it's decorative
     }
 }
 

@@ -210,6 +210,14 @@ struct SkillAssignmentView: View {
 
                         Spacer()
 
+                        Button("Edit") {
+                            if let assignment = assignment(from: stuntGroup) {
+                                openStuntGroupAssignment(with: assignment, editingGroup: stuntGroup)
+                            }
+                        }
+                        .font(.caption)
+                        .foregroundColor(.blue)
+
                         Button("Remove") {
                             removeStuntGroup(stuntGroup)
                         }
@@ -248,19 +256,14 @@ struct SkillAssignmentView: View {
         VStack(spacing: 12) {
             if isStuntSkill {
                 ActionButtonView(
-                    title: hasAssignments ? "Modify Stunt Group" : "Create Stunt Group",
+                    title: hasAssignments ? "Add Another Group" : "Create Stunt Group",
                     action: {
-                        if hasAssignments, let context = existingGroupContext() {
-                            openStuntGroupAssignment(
-                                with: context.assignment, editingGroup: context.group)
-                        } else {
-                            openStuntGroupAssignment()
-                        }
+                        openStuntGroupAssignment()
                     },
                     style: .primary,
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
-                    iconName: "person.3.fill"
+                    iconName: hasAssignments ? "plus.circle.fill" : "person.3.fill"
                 )
 
                 if hasIndividualAssignments && !hasAssignments {
@@ -387,9 +390,8 @@ struct SkillAssignmentView: View {
         return stuntGroups.sorted { ($0.name ?? "") < ($1.name ?? "") }.first
     }
 
-    private func existingGroupContext() -> (assignment: StuntGroupAssignment, group: StuntGroup)? {
-        guard let group = primaryStuntGroup else { return nil }
-        let assignment = StuntGroupAssignment(
+    private func assignment(from group: StuntGroup) -> StuntGroupAssignment? {
+        return StuntGroupAssignment(
             flyer: group.flyer,
             spotter: group.spotter,
             mainBase: group.mainBase,
@@ -397,6 +399,11 @@ struct SkillAssignmentView: View {
             frontSpot: group.frontSpot,
             groupName: group.name
         )
+    }
+
+    private func existingGroupContext() -> (assignment: StuntGroupAssignment, group: StuntGroup)? {
+        guard let group = primaryStuntGroup else { return nil }
+        guard let assignment = assignment(from: group) else { return nil }
         return (assignment, group)
     }
 

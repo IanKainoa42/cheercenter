@@ -9,14 +9,14 @@ struct TossesAndJumpsCalculations {
         let levelTosses = tossSkills.filter { toss in
             toss.isLevelAppropriate
         }
-        
+
         if levelTosses.isEmpty {
             return .none
         }
-        
+
         // Check if level tosses are performed in same section
         let tossesBySection = Dictionary(grouping: levelTosses) { $0.sectionName }
-        
+
         // If all level tosses are in the same section and that section has at least 2 participants
         if tossesBySection.count == 1 {
             let sectionTossesArray = Array(tossesBySection.values)
@@ -29,15 +29,15 @@ struct TossesAndJumpsCalculations {
                 return .sameSection  // 2.0 points
             }
         }
-        
+
         // Level tosses performed anywhere in routine (not same section)
         return .anywhere  // 1.5 points
     }
-    
+
     /// Calculate complete tosses score
     static func calculateTossesScore(skills: [TossSkill], teamSize: Int) -> CategoryScore {
         let difficulty = Self.tossDifficulty(teamSize: teamSize, tossSkills: skills)
-        
+
         return CategoryScore(
             difficulty: difficulty.rawValue,
             degreeOfDifficulty: 0.0,
@@ -45,34 +45,36 @@ struct TossesAndJumpsCalculations {
             maxDegreeOfDifficulty: 0.0
         )
     }
-    
+
     // MARK: - Jumps Calculations
-    
+
     /// Calculate jump difficulty score
     static func jumpDifficulty(teamSize: Int, jumpSkills: [JumpSkill]) -> JumpDifficultyScore {
-        let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
-        
+        guard let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) else {
+            return .none
+        }
+
         // Count level-appropriate jumps performed by MAJORITY or higher
         let levelJumps = jumpSkills.filter { jump in
             jump.participants >= thresholds.majority && jump.isLevelAppropriate
         }
-        
+
         let uniqueJumpTypes = Set(levelJumps.map { $0.skillId })
-        
+
         switch uniqueJumpTypes.count {
         case 2...:
             return .twoOrMore  // 1.5 points
         case 1:
-            return .one        // 1.0 points
+            return .one  // 1.0 points
         default:
-            return .none       // 0.0 points
+            return .none  // 0.0 points
         }
     }
-    
+
     /// Calculate complete jumps score
     static func calculateJumpsScore(skills: [JumpSkill], teamSize: Int) -> CategoryScore {
         let difficulty = Self.jumpDifficulty(teamSize: teamSize, jumpSkills: skills)
-        
+
         return CategoryScore(
             difficulty: difficulty.rawValue,
             degreeOfDifficulty: 0.0,

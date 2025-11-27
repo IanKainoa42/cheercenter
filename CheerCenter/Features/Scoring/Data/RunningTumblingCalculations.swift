@@ -7,26 +7,28 @@ import Foundation
 /// MOST performs Elite Level Appropriate = 0.5
 /// If thresholds not met, returns 0.0
 func runningDoD(teamSize: Int, passes: [RunningPass]) -> Double {
-    let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
-    
+    guard let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) else {
+        return 0.0
+    }
+
     // Group passes by skill ID and find best participation for each skill
     let bestBySkill = Dictionary(grouping: passes) { $0.skillId }
         .compactMapValues { (group: [RunningPass]) -> RunningPass? in
             group.max { $0.participants < $1.participants }
         }
-    
+
     // Find best skill where MOST performs Advanced or Elite
     let mostPasses = bestBySkill.values.filter { pass in
         pass.participants >= thresholds.most && pass.tier.isAdvancedOrElite
     }
-    
+
     // Prefer Elite over Advanced for higher score
-    if mostPasses.contains(where: { $0.tier == .elite }) {
+    if mostPasses.contains(where: { $0.tier == SkillTier.elite }) {
         return 0.5  // Elite Level Appropriate by MOST
-    } else if mostPasses.contains(where: { $0.tier == .advanced }) {
+    } else if mostPasses.contains(where: { $0.tier == SkillTier.advanced }) {
         return 0.3  // Advanced Level Appropriate by MOST
     }
-    
+
     return 0.0  // No threshold met
 }
 
@@ -34,26 +36,28 @@ func runningDoD(teamSize: Int, passes: [RunningPass]) -> Double {
 /// MAX performs Level skill = 0.3
 /// MAX performs Advanced Level Appropriate = 0.5
 func runningMaxParticipation(teamSize: Int, passes: [RunningPass]) -> Double {
-    let thresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
-    
+    guard let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) else {
+        return 0.0
+    }
+
     // Group passes by skill ID and find best participation for each skill
     let bestBySkill = Dictionary(grouping: passes) { $0.skillId }
         .compactMapValues { (group: [RunningPass]) -> RunningPass? in
             group.max { $0.participants < $1.participants }
         }
-    
+
     // Find skills where MAX performs them
     let maxPasses = bestBySkill.values.filter { pass in
         pass.participants >= thresholds.max
     }
-    
+
     // Prefer Advanced/Elite over Level for higher score
-    if maxPasses.contains(where: { $0.tier == .advanced || $0.tier == .elite }) {
+    if maxPasses.contains(where: { $0.tier == SkillTier.advanced || $0.tier == SkillTier.elite }) {
         return 0.5  // Advanced Level Appropriate by MAX (Elite also qualifies)
-    } else if maxPasses.contains(where: { $0.tier == .level }) {
+    } else if maxPasses.contains(where: { $0.tier == SkillTier.level }) {
         return 0.3  // Level skill by MAX
     }
-    
+
     return 0.0  // No threshold met
 }
 
@@ -64,7 +68,7 @@ struct RunningTumblingResult {
     let maxParticipation: Double
     let maxDegreeOfDifficulty: Double = 0.5
     let maxMaxParticipation: Double = 0.5
-    
+
     var categoryScore: CategoryScore {
         CategoryScore(
             difficulty: difficulty.rawValue,
@@ -80,19 +84,19 @@ public func calculateRunningTumblingScore(passes: [RunningPass], teamSize: Int) 
     // Find maximum participant count among level appropriate skills
     let levelAppropriatePasses = passes.filter { $0.isLevelAppropriate }
     let maxLevelAppropriateParticipants = levelAppropriatePasses.map { $0.participants }.max() ?? 0
-    
+
     let difficultyScore = StandingTumblingCalculations.standingTumblingDifficulty(
         teamSize: teamSize,
         maxLevelAppropriateParticipants: maxLevelAppropriateParticipants
     )
     let degreeOfDifficulty = runningDoD(teamSize: teamSize, passes: passes)
     let maxParticipation = runningMaxParticipation(teamSize: teamSize, passes: passes)
-    
+
     let result = RunningTumblingResult(
         difficulty: difficultyScore,
         degreeOfDifficulty: degreeOfDifficulty,
         maxParticipation: maxParticipation
     )
-    
+
     return result.categoryScore
 }

@@ -418,12 +418,6 @@ extension UnifiedRoutineEditorView {
             }
             .padding(.vertical, 8)
 
-            if !isRoutineFullySetup {
-                RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-            }
-
             Divider()
 
             if let section = selectedSection {
@@ -584,11 +578,6 @@ extension UnifiedRoutineEditorView {
     fileprivate var iPadContentColumn: some View {
         let skills: [Skill] = selectedSection.flatMap { groupedSkills[$0] } ?? []
         return VStack(spacing: 0) {
-            if !isRoutineFullySetup {
-                RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
-                    .padding()
-                Divider()
-            }
 
             SkillsListPanel(
                 routine: routine,
@@ -606,7 +595,9 @@ extension UnifiedRoutineEditorView {
                         showingInspector = true
                     }
                 },
-                onBulkAction: { action in handleBulkAction(action) }
+                onBulkAction: { action in handleBulkAction(action) },
+                scoringEngine: scoringEngine,
+                isRoutineFullySetup: isRoutineFullySetup
             )
         }
     }
@@ -628,7 +619,9 @@ extension UnifiedRoutineEditorView {
                     showingInspector = true
                 }
             },
-            onBulkAction: { action in handleBulkAction(action) }
+            onBulkAction: { action in handleBulkAction(action) },
+            scoringEngine: scoringEngine,
+            isRoutineFullySetup: isRoutineFullySetup
         )
     }
 }
@@ -786,3 +779,4 @@ private struct LifecycleModifiers: ViewModifier {
             }
     }
 }
+

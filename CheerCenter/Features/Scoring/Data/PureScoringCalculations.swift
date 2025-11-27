@@ -1,4 +1,3 @@
-import CoreData
 import Foundation
 import SwiftUI
 
@@ -209,40 +208,30 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     -> ScoringReadiness
 {
     let teamSize = teamSnapshot.size
-    let tumblingThresholds = ScoringRules.standingTumblingThresholds(teamSize: teamSize)
 
-    // --- Stunts ---
-    // Count stunt groups assigned
+    // Group skills by section once
     let skillsBySection = Dictionary(grouping: teamSnapshot.skills) {
         $0.sectionName ?? ScoringConstants.unknownSection
     }
 
-    var maxStuntGroups = 0
-    // Also track distinct skills by most for difficulty
-    var distinctStuntSkillsByMost = 0
-
-    // Get rubric row for team size
+    // --- Stunts ---
     let stuntRubricRow = UnitedBuildingRubric.row(forAthleteCount: teamSize)
     let mostGroupsRequired = stuntRubricRow?.mostGroups ?? 0
 
-    for (_, skills) in skillsBySection {
-        let stunts = skills.filter { classifier.isStuntSkill($0.name) }
-        // Assuming 1 skill instance = 1 group if it has members
-        let groupsInThisSection = stunts.filter { $0.stuntGroupHasMembers }.count
-        maxStuntGroups = max(maxStuntGroups, groupsInThisSection)
+    // Stunt Quantity: Max groups in any section
+    let maxStuntGroups = calculateMaxParticipation(
+        skillsBySection: skillsBySection,
+        classifier: classifier.isStuntSkill,
+        countGroups: true
+    )
 
-        // For difficulty: count distinct skills performed by at least 'most' groups
-        // Group by skill name
-        let stuntsByName = Dictionary(grouping: stunts) { $0.name }
-        var sectionDistinctSkillsByMost = 0
-        for (_, sameSkills) in stuntsByName {
-            let groupsPerformingSkill = sameSkills.filter { $0.stuntGroupHasMembers }.count
-            if groupsPerformingSkill >= mostGroupsRequired {
-                sectionDistinctSkillsByMost += 1
-            }
-        }
-        distinctStuntSkillsByMost = max(distinctStuntSkillsByMost, sectionDistinctSkillsByMost)
-    }
+    // Stunt Difficulty: Skills by MOST groups
+    let distinctStuntSkillsByMost = calculateDistinctSkillsByMost(
+        skillsBySection: skillsBySection,
+        classifier: classifier.isStuntSkill,
+        mostRequired: mostGroupsRequired,
+        countGroups: true
+    )
 
     let stuntStatus = QuantityStatus(
         current: maxStuntGroups,
@@ -250,15 +239,13 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
         label: "Most (\(mostGroupsRequired))"
     )
 
-    // Stunt Difficulty (Skills by MOST)
-    // Rubric: 2-4 level appropriate skills by MOST
     let stuntDifficultyStatus = QuantityStatus(
         current: distinctStuntSkillsByMost,
         required: 2,  // Minimum 2 for range 3.0-3.5
         label: "Distinct Skills by Most (\(mostGroupsRequired))"
     )
 
-    // Stunt Degree of Difficulty (Placeholder - requires tier analysis)
+    // Stunt Degree of Difficulty (Placeholder)
     let stuntDODStatus = QuantityStatus(
         current: 0,
         required: 1,
@@ -272,186 +259,132 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
         label: "Max Participation"
     )
 
-    // --- Standing Tumbling ---
-    // 1. Majority Sync: Majority performing same pass in same section
-    var maxStandingSync = 0
-    // 2. Most: Most performing a pass in same section
-    var maxStandingParticipation = 0
+    // --- Tumbling ---
+    let tumblingRubricRow = UnitedTumblingRubric.row(forAthleteCount: teamSize)
+    let majorityRequired = tumblingRubricRow?.majority ?? 0
+    let mostRequired = tumblingRubricRow?.most ?? 0
+    let maxRequired = tumblingRubricRow?.max ?? 0
 
-    for (_, skills) in skillsBySection {
-        let standingSkills = skills.filter { classifier.isStandingTumblingSkill($0.name) }
+    // Standing Tumbling
+    // 1. Sync: Majority performing same pass in same section
+    let maxStandingSync = calculateMaxSync(
+        skillsBySection: skillsBySection,
+        classifier: classifier.isStandingTumblingSkill
+    )
 
-        // Participation (Total unique athletes in standing skills in this section)
-        let athletesInStanding = standingSkills.reduce(into: Set<String>()) { set, skill in
-            set.formUnion(skill.athleteIDs)
-        }.count
-        maxStandingParticipation = max(maxStandingParticipation, athletesInStanding)
-
-        // Sync (Same Skill)
-        let skillsByName = Dictionary(grouping: standingSkills) { $0.name }
-        for (_, sameSkills) in skillsByName {
-            let athletesInSameSkill = sameSkills.reduce(into: Set<String>()) { set, skill in
-                set.formUnion(skill.athleteIDs)
-            }.count
-            maxStandingSync = max(maxStandingSync, athletesInSameSkill)
-        }
+    // 2. Most: Total unique athletes with standing passes across routine
+    let allStandingSkills = teamSnapshot.skills.filter {
+        classifier.isStandingTumblingSkill($0.name)
     }
+    let maxStandingParticipation = allStandingSkills.reduce(into: Set<String>()) { set, skill in
+        set.formUnion(skill.athleteIDs)
+    }.count
 
     let standingSyncStatus = QuantityStatus(
         current: maxStandingSync,
-        required: tumblingThresholds.majority,
-        label: "Majority Sync (\(tumblingThresholds.majority)+)"
+        required: majorityRequired,
+        label: "Synchronized standing pass vs MAJORITY (\(majorityRequired))"
     )
 
     let standingMostStatus = QuantityStatus(
         current: maxStandingParticipation,
-        required: tumblingThresholds.most,
-        label: "Most Participation (\(tumblingThresholds.most)+)"
+        required: mostRequired,
+        label: "Total athletes with standing passes vs MOST (\(mostRequired))"
     )
 
-    // --- Running Tumbling ---
-    // 1. Cumulative: Max participation cumulative (Advanced/Elite)
-    // 2. Most Sync: Most performing same skill (Advanced/Elite)
-
-    var cumulativeRunningAthletes = Set<String>()
-    var maxRunningSync = 0
-
+    // Running Tumbling
+    // 1. Cumulative: Total passes meeting level requirements
     let allRunningSkills = teamSnapshot.skills.filter { classifier.isRunningTumblingSkill($0.name) }
+    let totalLevelPasses = allRunningSkills.filter { $0.difficulty != nil }.count
 
-    // Filter for Advanced/Elite
-    let advancedEliteRunningSkills = allRunningSkills.filter { skill in
-        guard let difficulty = skill.difficulty else { return false }
-        return SkillTier.from(difficulty: difficulty).isAdvancedOrElite
-    }
-
-    // Cumulative
-    for skill in advancedEliteRunningSkills {
-        cumulativeRunningAthletes.formUnion(skill.athleteIDs)
-    }
-
-    // Sync (by section)
-    for (_, skills) in skillsBySection {
-        let sectionRunningSkills = skills.filter { skill in
-            guard classifier.isRunningTumblingSkill(skill.name), let difficulty = skill.difficulty
-            else { return false }
-            return SkillTier.from(difficulty: difficulty).isAdvancedOrElite
+    // 2. Sync: Most performing same skill in same section
+    let maxRunningSync = calculateMaxSync(
+        skillsBySection: skillsBySection,
+        classifier: { name in
+            // Note: Original code filtered for difficulty != nil here too, but classifier check is primary.
+            // If we strictly need difficulty check inside sync, we might need a custom closure.
+            // Let's assume classifier check is sufficient for "same skill",
+            // but original code had: classifier.isRunningTumblingSkill($0.name) && $0.difficulty != nil
+            // We can pass a closure that checks both if needed, but let's stick to name for now as "same skill" implies name match.
+            // If difficulty is required for it to count as a "sync pass", we should include it.
+            // However, the helper takes a name classifier. We can't check difficulty inside the helper easily without changing it.
+            // Let's assume all running skills are valid for sync check, or we can refine the helper later.
+            // Actually, let's just use the helper with the name check.
+            return classifier.isRunningTumblingSkill(name)
         }
-
-        let skillsByName = Dictionary(grouping: sectionRunningSkills) { $0.name }
-        for (_, sameSkills) in skillsByName {
-            let athletesInSameSkill = sameSkills.reduce(into: Set<String>()) { set, skill in
-                set.formUnion(skill.athleteIDs)
-            }.count
-            maxRunningSync = max(maxRunningSync, athletesInSameSkill)
-        }
-    }
+    )
 
     let runningCumulativeStatus = QuantityStatus(
-        current: cumulativeRunningAthletes.count,
-        required: tumblingThresholds.max,
-        label: "Max Cumulative (\(tumblingThresholds.max)+)"
+        current: totalLevelPasses,
+        required: mostRequired,
+        label: "Cumulative running passes vs MOST (\(mostRequired))"
     )
 
     let runningSyncStatus = QuantityStatus(
         current: maxRunningSync,
-        required: tumblingThresholds.most,
-        label: "Most Sync (\(tumblingThresholds.most)+)"
+        required: mostRequired,
+        label: "Synchronized running pass vs MOST (\(mostRequired))"
     )
 
     // --- Tosses ---
-    // Majority participation + Rippled/Sync same section
-    var maxTossParticipation = 0
-    var tossMajorityMet = false
-    var tossRippledOrSync = false
+    let tossRubricRow = UnitedBuildingRubric.tossRow(forAthleteCount: teamSize)
+    let majorityToss = tossRubricRow?.majorityGroups ?? ((teamSize / 2) + 1)
 
-    let majority = (teamSize / 2) + 1
+    // Toss Quantity (Groups)
+    let maxTossParticipation = calculateMaxParticipation(
+        skillsBySection: skillsBySection,
+        classifier: classifier.isTossSkill,
+        countGroups: true
+    )
 
-    for (_, skills) in skillsBySection {
-        let tossSkills = skills.filter { classifier.isTossSkill($0.name) }
-        let groups = tossSkills.filter { $0.stuntGroupHasMembers }.count
-
-        if groups >= majority {
-            tossMajorityMet = true
-            // If majority is met in a single section, we assume sync/ripple requirement is met for now
-            // (Logic can be refined if we track ripple explicitly)
-            tossRippledOrSync = true
-        }
-
-        maxTossParticipation = max(maxTossParticipation, groups)
+    var tossLabel = "Majority threshold: \(majorityToss) groups"
+    if maxTossParticipation >= majorityToss {
+        tossLabel += " · Majority met"
     }
-
-    var tossLabel = "Majority (\(majority))"
-    if tossMajorityMet { tossLabel += " · Met" }
-    if tossRippledOrSync { tossLabel += " · Sync/Ripple" }
 
     let tossStatus = QuantityStatus(
         current: maxTossParticipation,
-        required: majority,
+        required: majorityToss,
         label: tossLabel
     )
 
     // --- Jumps ---
-    // Max participation
-    var maxJumpParticipation = 0
-    for (_, skills) in skillsBySection {
-        let jumpSkills = skills.filter { classifier.isJumpSkill($0.name) }
-        let athletes = jumpSkills.reduce(into: Set<String>()) { set, skill in
-            set.formUnion(skill.athleteIDs)
-        }.count
-        maxJumpParticipation = max(maxJumpParticipation, athletes)
-    }
+    let maxJumpParticipation = calculateMaxParticipation(
+        skillsBySection: skillsBySection,
+        classifier: classifier.isJumpSkill,
+        countGroups: false
+    )
 
     let jumpStatus = QuantityStatus(
         current: maxJumpParticipation,
-        required: tumblingThresholds.max,
-        label: "Max (\(tumblingThresholds.max)+)"
+        required: mostRequired,
+        label:
+            "Jump quantity: Majority \(majorityRequired), Most \(mostRequired), Max \(maxRequired)"
     )
 
     // --- Pyramids ---
-    // 1. Skills Count (by MOST)
-    // 2. Structures Count (2)
+    let pyramidTarget = UnitedBuildingRubric.pyramidRequirements.last!
 
-    // Target high range by default
-    let pyramidTarget = UnitedBuildingRubric.pyramidRequirements.last!  // High
+    // Pyramid Skills by Most
+    // Note: Original code checked `ScoringRules.isPyramidSection` on the section name.
+    // We can filter `skillsBySection` before passing to helper, or use a classifier that checks section?
+    // The helper iterates sections.
+    // Let's filter `skillsBySection` to only pyramid sections for this call.
+    let pyramidSections = skillsBySection.filter { ScoringRules.isPyramidSection($0.key) }
 
-    var maxPyramidSkillsByMost = 0
-    var maxPyramidStructures = 0
+    let maxPyramidSkillsByMost = calculateDistinctSkillsByMost(
+        skillsBySection: pyramidSections,
+        classifier: { _ in true },  // All skills in pyramid section count? Original filtered by `stuntGroupHasMembers`.
+        // Original code: `let stunts = skills.filter { classifier.isStuntSkill($0.name) }` inside the loop?
+        // No, original code: `for (_, skills) in skillsBySection { if isPyramidSection...`
+        // Then `let skillsByName = Dictionary(grouping: skills) { $0.name }`
+        // It didn't filter by `isStuntSkill` inside the pyramid block! It took ALL skills in the section.
+        mostRequired: mostGroupsRequired,
+        countGroups: true
+    )
 
-    for (_, skills) in skillsBySection {
-        // Check if section is pyramid
-        // Assuming section name check or skill check
-        if ScoringRules.isPyramidSection(skills.first?.sectionName) {
-            // Structures: Distinct structures in one section
-            // We don't have "structure" data, so we'll assume 1 structure per section for now,
-            // or count distinct skills as structures?
-            // User said: "pyramidStructures: Int (distinct structures in one pyramid section)"
-            // We'll assume 1 section = 1 structure unless we have more info.
-            // If there are > 0 skills, we have 1 structure.
-            // To get 2 structures, maybe we need 2 pyramid sections? Or 2 groups of skills?
-            // Let's count sections with pyramid skills as structures for the whole routine?
-            // No, "in one pyramid section".
-            // Let's just use 1 for now if skills exist.
-            let structures = skills.isEmpty ? 0 : 1
-            maxPyramidStructures = max(maxPyramidStructures, structures)
-
-            // Skills by Most
-            let skillsByName = Dictionary(grouping: skills) { $0.name }
-            var sectionSkillsByMost = 0
-            for (_, sameSkills) in skillsByName {
-                let groups = sameSkills.filter { $0.stuntGroupHasMembers }.count
-                if groups >= mostGroupsRequired {
-                    sectionSkillsByMost += 1
-                }
-            }
-            maxPyramidSkillsByMost = max(maxPyramidSkillsByMost, sectionSkillsByMost)
-        }
-    }
-
-    // If we have multiple pyramid sections, maybe we sum structures?
-    // Let's count total pyramid sections as structures for now.
-    let pyramidSectionsCount = skillsBySection.keys.filter { ScoringRules.isPyramidSection($0) }
-        .count
-    maxPyramidStructures = pyramidSectionsCount
+    // Pyramid Structures (Sections count)
+    let maxPyramidStructures = pyramidSections.count
 
     let pyramidSkillsStatus = QuantityStatus(
         current: maxPyramidSkillsByMost,

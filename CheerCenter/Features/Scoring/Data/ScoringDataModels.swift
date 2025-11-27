@@ -18,6 +18,33 @@ public struct TeamSnapshot: Sendable {
     let skills: [SkillSnapshot]
 }
 
+// MARK: - Skill Tiers
+
+/// Skill difficulty tiers
+public enum SkillTier: String, CaseIterable {
+    case level = "Level"
+    case advanced = "Advanced"
+    case elite = "Elite"
+
+    public var isAdvancedOrElite: Bool {
+        self == .advanced || self == .elite
+    }
+
+    /// Convert difficulty string to SkillTier
+    public static func from(difficulty: String) -> SkillTier {
+        switch difficulty.lowercased() {
+        case "level":
+            return .level
+        case "advanced":
+            return .advanced
+        case "elite":
+            return .elite
+        default:
+            return .level  // Default fallback
+        }
+    }
+}
+
 // MARK: - Scoring Data Models
 
 /// Standing tumbling pass with participation data

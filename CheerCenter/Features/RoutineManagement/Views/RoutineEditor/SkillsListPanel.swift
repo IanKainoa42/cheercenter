@@ -11,6 +11,10 @@ struct SkillsListPanel: View {
     let onSkillSelected: (Skill) -> Void
     let onBulkAction: (BulkAction) -> Void
 
+    // Scoring engine for setup guide
+    @ObservedObject var scoringEngine: RoutineScoringEngine
+    let isRoutineFullySetup: Bool
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.managedObjectContext)
@@ -46,7 +50,8 @@ struct SkillsListPanel: View {
     init(
         routine: Routine, selectedSection: Int16?, skills: [Skill],
         selectedSkills: Binding<Set<NSManagedObjectID>>, isMultiSelectMode: Binding<Bool>,
-        onSkillSelected: @escaping (Skill) -> Void, onBulkAction: @escaping (BulkAction) -> Void
+        onSkillSelected: @escaping (Skill) -> Void, onBulkAction: @escaping (BulkAction) -> Void,
+        scoringEngine: RoutineScoringEngine? = nil, isRoutineFullySetup: Bool = true
     ) {
         self.routine = routine
         self.selectedSection = selectedSection
@@ -55,6 +60,9 @@ struct SkillsListPanel: View {
         self._isMultiSelectMode = isMultiSelectMode
         self.onSkillSelected = onSkillSelected
         self.onBulkAction = onBulkAction
+        // Default to a new engine if none provided (though it should be provided)
+        self.scoringEngine = scoringEngine ?? RoutineScoringEngine()
+        self.isRoutineFullySetup = isRoutineFullySetup
 
         // Calculate section order once during initialization
         let allSkills = routine.skills?.allObjects as? [Skill] ?? []
@@ -379,6 +387,14 @@ struct SkillsListPanel: View {
 
     private var skillsListView: some View {
         List {
+            if !isRoutineFullySetup {
+                SwiftUI.Section {
+                    RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
+
             ForEach(skills, id: \Skill.objectID) { skill in
                 // Check if this is a sequence - if so, show it with nested children
                 if skill.isSequence {
