@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "App Interaction Diagram.md",
+                "file": "CheerCenter File Structure.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "App Interaction Diagram"
+              "title": "CheerCenter File Structure"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "App Interaction Diagram.md",
+                "file": "CheerCenter File Structure.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for App Interaction Diagram"
+              "title": "Backlinks for CheerCenter File Structure"
             }
           },
           {
@@ -155,7 +155,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 200,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -170,10 +171,10 @@
   },
   "active": "5b5fd6362362b2fc",
   "lastOpenFiles": [
+    "App Interaction Diagram.md",
     "App Architecture Overview.md",
     "Analytics System Architecture.md",
     "Untitled.canvas",
-    "App Interaction Diagram.md",
     "Athlete Management and Skill Assignment.md",
     "Skill Counting Logic.md",
     "View Layer Architecture.md",
