@@ -30,7 +30,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
     // Process skills into category-specific arrays
     let standingPasses = processAndAggregateSkills(
         from: teamSnapshot.skills,
-        classifier: classifier.isStandingTumblingSkill
+        classifier: classifier.isStandingTumblingSkill,
+        countSelector: { $0.athleteCount }
     ) { name, count, difficulty, _ in
         StandingPass(
             skillId: name,
@@ -43,7 +44,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
 
     let runningPasses = processAndAggregateSkills(
         from: teamSnapshot.skills,
-        classifier: classifier.isRunningTumblingSkill
+        classifier: classifier.isRunningTumblingSkill,
+        countSelector: { $0.athleteCount }
     ) { name, count, difficulty, _ in
         RunningPass(
             skillId: name,
@@ -56,7 +58,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
 
     let stuntSkills = processAndAggregateSkills(
         from: teamSnapshot.skills,
-        classifier: classifier.isStuntSkill
+        classifier: classifier.isStuntSkill,
+        countSelector: { $0.groupCount }
     ) { name, count, difficulty, _ in
         StuntSkill(
             skillId: name,
@@ -69,7 +72,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
 
     let tossSkills = processAndAggregateSkills(
         from: teamSnapshot.skills,
-        classifier: classifier.isTossSkill
+        classifier: classifier.isTossSkill,
+        countSelector: { $0.groupCount }
     ) { name, count, difficulty, sectionName in
         TossSkill(
             skillId: name,
@@ -83,7 +87,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
 
     let jumpSkills = processAndAggregateSkills(
         from: teamSnapshot.skills,
-        classifier: classifier.isJumpSkill
+        classifier: classifier.isJumpSkill,
+        countSelector: { $0.athleteCount }
     ) { name, count, difficulty, _ in
         JumpSkill(
             skillId: name,
@@ -101,7 +106,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
     // Aggregate pyramid skills by name
     let groupedPyramidSkills = Dictionary(grouping: rawPyramidSkills) { $0.name }
     let pyramidSkills = groupedPyramidSkills.map { (name, instances) -> PyramidSkill in
-        let totalParticipants = instances.reduce(0) { $0 + $1.athleteCount }
+        let totalParticipants = instances.reduce(0) { $0 + $1.groupCount }
         let first = instances.first!
         return PyramidSkill(
             skillId: name,
@@ -218,13 +223,13 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 
     // --- Stunts ---
     let stuntRubricRow = UnitedBuildingRubric.row(forAthleteCount: teamSize)
-    let mostGroupsRequired = (stuntRubricRow?.mostGroups ?? 0) * 4  // Convert groups to athletes (approx 4 per group)
+    let mostGroupsRequired = stuntRubricRow?.mostGroups ?? 0
 
     // Stunt Quantity: Max groups in any section
     let maxStuntGroups = calculateMaxParticipation(
         skillsBySection: skillsBySection,
         classifier: classifier.isStuntSkill,
-        countGroups: false  // Count athletes
+        countGroups: true  // Count groups
     )
 
     // Stunt Difficulty: Skills by MOST groups
@@ -232,19 +237,19 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
         skillsBySection: skillsBySection,
         classifier: classifier.isStuntSkill,
         mostRequired: mostGroupsRequired,
-        countGroups: false  // Count athletes
+        countGroups: true  // Count groups
     )
 
     let stuntStatus = QuantityStatus(
         current: maxStuntGroups,
         required: mostGroupsRequired,
-        label: "Most (\(mostGroupsRequired) athletes)"
+        label: "Most (\(mostGroupsRequired) groups)"
     )
 
     let stuntDifficultyStatus = QuantityStatus(
         current: distinctStuntSkillsByMost,
         required: 2,  // Minimum 2 for range 3.0-3.5
-        label: "Distinct Skills by Most (\(mostGroupsRequired) athletes)"
+        label: "Distinct Skills by Most (\(mostGroupsRequired) groups)"
     )
 
     // Stunt Degree of Difficulty (Placeholder)
@@ -303,15 +308,6 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     let maxRunningSync = calculateMaxSync(
         skillsBySection: skillsBySection,
         classifier: { name in
-            // Note: Original code filtered for difficulty != nil here too, but classifier check is primary.
-            // If we strictly need difficulty check inside sync, we might need a custom closure.
-            // Let's assume classifier check is sufficient for "same skill",
-            // but original code had: classifier.isRunningTumblingSkill($0.name) && $0.difficulty != nil
-            // We can pass a closure that checks both if needed, but let's stick to name for now as "same skill" implies name match.
-            // If difficulty is required for it to count as a "sync pass", we should include it.
-            // However, the helper takes a name classifier. We can't check difficulty inside the helper easily without changing it.
-            // Let's assume all running skills are valid for sync check, or we can refine the helper later.
-            // Actually, let's just use the helper with the name check.
             return classifier.isRunningTumblingSkill(name)
         }
     )
@@ -331,23 +327,22 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     // --- Tosses ---
     let tossRubricRow = UnitedBuildingRubric.tossRow(forAthleteCount: teamSize)
     let majorityTossGroups = tossRubricRow?.majorityGroups ?? ((teamSize / 2) + 1)
-    let majorityTossAthletes = majorityTossGroups * 5  // Convert groups to athletes (approx 5 per group)
 
     // Toss Quantity (Groups)
     let maxTossParticipation = calculateMaxParticipation(
         skillsBySection: skillsBySection,
         classifier: classifier.isTossSkill,
-        countGroups: false  // Count athletes
+        countGroups: true  // Count groups
     )
 
-    var tossLabel = "Majority threshold: \(majorityTossAthletes) athletes"
-    if maxTossParticipation >= majorityTossAthletes {
+    var tossLabel = "Majority threshold: \(majorityTossGroups) groups"
+    if maxTossParticipation >= majorityTossGroups {
         tossLabel += " · Majority met"
     }
 
     let tossStatus = QuantityStatus(
         current: maxTossParticipation,
-        required: majorityTossAthletes,
+        required: majorityTossGroups,
         label: tossLabel
     )
 
@@ -369,21 +364,13 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     let pyramidTarget = UnitedBuildingRubric.pyramidRequirements.last!
 
     // Pyramid Skills by Most
-    // Note: Original code checked `ScoringRules.isPyramidSection` on the section name.
-    // We can filter `skillsBySection` before passing to helper, or use a classifier that checks section?
-    // The helper iterates sections.
-    // Let's filter `skillsBySection` to only pyramid sections for this call.
     let pyramidSections = skillsBySection.filter { classifier.isPyramidSection($0.key) }
 
     let maxPyramidSkillsByMost = calculateDistinctSkillsByMost(
         skillsBySection: pyramidSections,
-        classifier: { _ in true },  // All skills in pyramid section count? Original filtered by `stuntGroupHasMembers`.
-        // Original code: `let stunts = skills.filter { classifier.isStuntSkill($0.name) }` inside the loop?
-        // No, original code: `for (_, skills) in skillsBySection { if isPyramidSection...`
-        // Then `let skillsByName = Dictionary(grouping: skills) { $0.name }`
-        // It didn't filter by `isStuntSkill` inside the pyramid block! It took ALL skills in the section.
-        mostRequired: mostGroupsRequired,  // Already multiplied by 4
-        countGroups: false  // Count athletes
+        classifier: { _ in true },
+        mostRequired: mostGroupsRequired,
+        countGroups: true  // Count groups
     )
 
     // Pyramid Structures (Sections count)
@@ -392,7 +379,7 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     let pyramidSkillsStatus = QuantityStatus(
         current: maxPyramidSkillsByMost,
         required: pyramidTarget.requiredSkills,
-        label: "Skills by Most (\(mostGroupsRequired) athletes)"
+        label: "Skills by Most (\(mostGroupsRequired) groups)"
     )
 
     let pyramidStructuresStatus = QuantityStatus(
@@ -423,13 +410,14 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 private func processAndAggregateSkills<T>(
     from skills: [SkillSnapshot],
     classifier: (String) -> Bool,
+    countSelector: (SkillSnapshot) -> Int,
     createSkill: (String, Int, String, String) -> T
 ) -> [T] {
     let filtered = skills.filter { !$0.name.isEmpty && classifier($0.name) }
     let grouped = Dictionary(grouping: filtered) { $0.name }
 
     return grouped.map { (name, instances) in
-        let totalParticipants = instances.reduce(0) { $0 + $1.athleteCount }
+        let totalParticipants = instances.reduce(0) { $0 + countSelector($1) }
         // Use the first instance's metadata.
         // Note: If a skill appears in multiple sections with different difficulties (unlikely for same name),
         // this takes the first one.

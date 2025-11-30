@@ -220,6 +220,7 @@ class RoutineScoringEngine: ObservableObject {
             sectionName: sectionName,
             stuntGroupHasMembers: stuntGroupHasMembers,
             athleteCount: finalCount,
+            groupCount: stuntGroupCount,
             athleteIDs: athleteIDs
         )
     }

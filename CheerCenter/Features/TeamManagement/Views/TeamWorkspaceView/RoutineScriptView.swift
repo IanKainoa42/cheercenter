@@ -15,29 +15,7 @@ struct RoutineScriptView: View {
             )
 
             RoutineScriptCategorySummaryRow(totals: viewModel.totalsByCategory)
-            
-            #if DEBUG
-            // Temporary development feature: Auto-fill routine
-            Button(action: {
-                Task {
-                    isAutoFilling = true
-                    await viewModel.autoFillRoutine()
-                    isAutoFilling = false
-                }
-            }) {
-                HStack {
-                    if isAutoFilling {
-                        ProgressView()
-                            .scaleEffect(0.8)
-                    }
-                    Text(isAutoFilling ? "Auto-filling..." : "Auto-Fill Routine (Dev)")
-                        .font(.caption)
-                        .foregroundColor(.blue)
-                }
-            }
-            .disabled(isAutoFilling)
-            .padding(.top, 8)
-            #endif
+
         }
         .padding()
         .background(
@@ -51,14 +29,22 @@ struct RoutineScriptView: View {
 // MARK: - Preview
 
 #Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Preview Team"
-    let viewModel = RoutineScriptViewModel(team: team)
+    RoutineScriptView_Preview()
+}
 
-    return ScrollView {
-        RoutineScriptView(viewModel: viewModel)
-            .padding()
+private struct RoutineScriptView_Preview: View {
+    var body: some View {
+        let context = PersistenceController.preview.container.viewContext
+        let team = Team(context: context)
+        let _ = {
+            team.id = UUID()
+            team.name = "Preview Team"
+        }()
+        let viewModel = RoutineScriptViewModel(team: team)
+
+        ScrollView {
+            RoutineScriptView(viewModel: viewModel)
+                .padding()
+        }
     }
 }

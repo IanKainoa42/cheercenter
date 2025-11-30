@@ -116,7 +116,7 @@ public func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> Categor
     }
 
     // Filter skills performed by MOST or higher
-    let mostGroups = thresholds.mostGroups
+    let mostGroups = thresholds.mostGroups * 4  // Convert groups to athletes
     let levelSkillsByMost = skills.filter { skill in
         skill.participants >= mostGroups && skill.isLevelAppropriate
     }

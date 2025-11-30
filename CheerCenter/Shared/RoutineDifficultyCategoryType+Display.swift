@@ -37,7 +37,12 @@ extension RoutineDifficultyCategoryType {
 
     /// Short label for inline pickers.
     var unitsLabel: String {
-        return "Athletes"
+        switch self {
+        case .stunts, .pyramid, .tosses:
+            return "Groups"
+        case .standingTumbling, .runningTumbling, .jumps:
+            return "Athletes"
+        }
     }
 
     /// Descriptive label used in summaries to reinforce United score sheet language.

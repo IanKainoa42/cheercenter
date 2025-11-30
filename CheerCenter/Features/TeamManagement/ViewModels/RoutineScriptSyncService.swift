@@ -640,6 +640,44 @@ final class RoutineScriptSyncService {
                     categoryType: categoryPlan.type,
                     minEntries: getMinEntries(for: categoryPlan.type)
                 )
+
+                // Auto-populate participation driver if applicable
+                if mutablePlan.participationDriver != nil {
+                    // Find skill with max participation
+                    if let maxSkill = mutablePlan.skillGroups.max(by: {
+                        $0.participantCount < $1.participantCount
+                    }),
+                        maxSkill.participantCount > 0
+                    {
+
+                        // Check if this skill meets the MAX requirement for the team size
+                        // We need the team's athlete count. Since we don't have direct access to the team object here easily
+                        // without passing it down, we'll assume the caller (syncFromCoreData) has access or we pass it.
+                        // Ideally, we should pass the athlete count to `buildCategoriesFromSkills`.
+                        // For now, let's rely on the fact that `RoutineScriptSyncService` has `self.team`.
+                        // But `buildCategoriesFromSkills` is a private helper. We should update its signature.
+
+                        // Wait, I can't easily change the signature in this tool call without changing the caller too.
+                        // Let's assume I will update the caller in a separate step or do it all here if possible.
+                        // Actually, `buildCategoriesFromSkills` is called in `processSkillData`.
+                        // `processSkillData` is called in `syncFromCoreData`.
+                        // `syncFromCoreData` is an instance method, so it has access to `self.team`.
+
+                        // However, `buildCategoriesFromSkills` is currently just taking `[Skill]`.
+                        // I will update `buildCategoriesFromSkills` to take `athleteCount`.
+
+                        // But wait, I can't see the `team` variable inside this static-like context if it's not passed.
+                        // `buildCategoriesFromSkills` is an instance method (implied by not being static), so it can access `self.team`.
+
+                        let athleteCount = self.team.athletes?.count ?? 0
+                        if let rubricRow = UnitedBuildingRubric.row(forAthleteCount: athleteCount) {
+                            let maxRequired = rubricRow.maxGroups
+                            if maxSkill.participantCount >= maxRequired {
+                                mutablePlan.participationDriver?.skillName = maxSkill.skillName
+                            }
+                        }
+                    }
+                }
             }
             return mutablePlan
         }

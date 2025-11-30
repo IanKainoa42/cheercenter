@@ -1,6 +1,5 @@
 import CoreData
 import Foundation
-import SwiftUI
 
 /// Service responsible for seeding fake data for testing purposes.
 @MainActor
@@ -15,16 +14,22 @@ public class SeedingService {
 
     /// Seeds a fake team with 20 athletes and a maxed-out routine.
     func seedFakeTeam() async throws {
-        try await performSeeding()
+        _ = try await performSeeding()
     }
 
     // Helper to fetch skills and then run the seeding
-    func performSeeding() async throws {
+    func performSeeding() async throws -> UUID {
         // Fetch Level 6 skills first
         let allSkills = await OfficialSkillsData.shared.getSkillsForLevel(6)
 
         // Filter for high difficulty skills
         let highDifficultySkills = filterHighDifficultySkills(allSkills)
+
+        // Separate Stunt skills from others to apply specific logic
+        let stuntSkills = highDifficultySkills.filter { $0.category.contains("Stunts") }
+        let otherSkills = highDifficultySkills.filter { !$0.category.contains("Stunts") }
+
+        var createdTeamID: UUID?
 
         do {
             try await coreDataService.performInBackgroundAndSave { backgroundContext in
@@ -34,6 +39,8 @@ public class SeedingService {
                 team.name = "Seeded Team \(Date().formatted(date: .abbreviated, time: .shortened))"
                 team.level = 6
                 team.createdDate = Date()
+
+                createdTeamID = team.id
 
                 // 2. Create 20 Athletes
                 var athletes: [Athlete] = []
@@ -100,12 +107,63 @@ public class SeedingService {
                 }
 
                 // 5. Assign Skills
-                // We'll add a few skills per category to make it "maxed out"
 
                 // Cache categories to avoid repeated fetches
                 var categoryCache: [String: Category] = [:]
 
-                for officialSkill in highDifficultySkills {
+                // 5a. Assign Stunt Skills (Specific Logic: 4 skills, 3x4 groups, 1x5 groups)
+                // We take up to 4 stunt skills
+                let selectedStuntSkills = Array(stuntSkills.prefix(4))
+
+                for (index, officialSkill) in selectedStuntSkills.enumerated() {
+                    let skill = self.createSkill(
+                        context: backgroundContext,
+                        officialSkill: officialSkill,
+                        routine: routine,
+                        categoryCache: &categoryCache,
+                        sectionCache: sectionCache,
+                        categoryToSectionName: categoryToSectionName
+                    )
+
+                    // Logic: 3 skills with 4 groups, 1 skill with 5 groups
+                    // We'll make the 4th skill (index 3) have 5 groups, others 4.
+                    let groupCount = (index == 3) ? 5 : 4
+                    let groupsToAssign = Array(stuntGroups.prefix(groupCount))
+
+                    for group in groupsToAssign {
+                        skill.addToStuntGroups(group)
+                    }
+                    AppLogger.info(
+                        "Seeding: Created Stunt skill '\(officialSkill.name)' with \(groupsToAssign.count) groups",
+                        category: .coreData)
+                }
+
+                // 5b. Assign Toss Skills (Specific Logic: 1 skill with 3 groups)
+                let tossSkills = highDifficultySkills.filter { $0.category.contains("Tosses") }
+                if let tossSkill = tossSkills.first {
+                    let skill = self.createSkill(
+                        context: backgroundContext,
+                        officialSkill: tossSkill,
+                        routine: routine,
+                        categoryCache: &categoryCache,
+                        sectionCache: sectionCache,
+                        categoryToSectionName: categoryToSectionName
+                    )
+
+                    // Assign 3 groups
+                    let groupsToAssign = Array(stuntGroups.prefix(3))
+                    for group in groupsToAssign {
+                        skill.addToStuntGroups(group)
+                    }
+                    AppLogger.info(
+                        "Seeding: Created Toss skill '\(tossSkill.name)' with \(groupsToAssign.count) groups",
+                        category: .coreData)
+                }
+
+                // 5c. Assign Other Skills (excluding Stunts and Tosses which are already handled)
+                let remainingSkills = otherSkills.filter { !$0.category.contains("Tosses") }
+
+                for officialSkill in remainingSkills {
                     // Determine participants based on category
                     let categoryName = officialSkill.category
                     let isStuntLike =
@@ -113,36 +171,38 @@ public class SeedingService {
                         || categoryName.contains("Tosses")
 
                     if isStuntLike {
-                        // Create one skill entity per stunt group
+                        // Create ONE skill entity for the stunt
+                        let skill = self.createSkill(
+                            context: backgroundContext,
+                            officialSkill: officialSkill,
+                            routine: routine,
+                            categoryCache: &categoryCache,
+                            sectionCache: sectionCache,
+                            categoryToSectionName: categoryToSectionName
+                        )
+                        // Assign ALL stunt groups to this single skill
                         for group in stuntGroups {
-                            let skill = self.createSkill(
-                                context: backgroundContext,
-                                officialSkill: officialSkill,
-                                routine: routine,
-                                categoryCache: &categoryCache,
-                                sectionCache: sectionCache,
-                                categoryToSectionName: categoryToSectionName
-                            )
                             skill.addToStuntGroups(group)
                         }
                         AppLogger.info(
-                            "Seeding: Created \(stuntGroups.count) skill instances for '\(officialSkill.name)' (Stunt-like)",
+                            "Seeding: Created 1 skill instance for '\(officialSkill.name)' with \(stuntGroups.count) groups",
                             category: .coreData)
                     } else {
-                        // Create one skill entity per athlete
+                        // Create ONE skill entity for the individual skill
+                        let skill = self.createSkill(
+                            context: backgroundContext,
+                            officialSkill: officialSkill,
+                            routine: routine,
+                            categoryCache: &categoryCache,
+                            sectionCache: sectionCache,
+                            categoryToSectionName: categoryToSectionName
+                        )
+                        // Assign ALL athletes to this single skill
                         for athlete in athletes {
-                            let skill = self.createSkill(
-                                context: backgroundContext,
-                                officialSkill: officialSkill,
-                                routine: routine,
-                                categoryCache: &categoryCache,
-                                sectionCache: sectionCache,
-                                categoryToSectionName: categoryToSectionName
-                            )
                             skill.addToAthletes(athlete)
                         }
                         AppLogger.info(
-                            "Seeding: Created \(athletes.count) skill instances for '\(officialSkill.name)' (Individual)",
+                            "Seeding: Created 1 skill instance for '\(officialSkill.name)' with \(athletes.count) athletes",
                             category: .coreData)
                     }
                 }
@@ -168,6 +228,13 @@ public class SeedingService {
             }
             throw error
         }
+
+        guard let id = createdTeamID else {
+            throw NSError(
+                domain: "SeedingService", code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "Failed to create team ID"])
+        }
+        return id
     }
 
     private func createSkill(

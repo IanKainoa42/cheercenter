@@ -25,8 +25,15 @@ struct TossesAndJumpsCalculations {
             }
             let sectionTosses = sectionTossesArray[0]
             let totalParticipants = sectionTosses.reduce(0) { max($0, $1.participants) }
-            // Assuming 2 groups required
-            if totalParticipants >= 2 {
+
+            // Use Rubric for Majority Groups
+            // Default to 2 groups if rubric lookup fails
+            var majorityGroups = 2
+            if let row = UnitedBuildingRubric.tossRow(forAthleteCount: teamSize) {
+                majorityGroups = row.majorityGroups
+            }
+
+            if totalParticipants >= majorityGroups {
                 return .sameSection  // 2.0 points
             }
         }

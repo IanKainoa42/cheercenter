@@ -30,7 +30,10 @@ struct CategoryScoreRow: View {
             // Score Breakdown
             HStack(spacing: 12) {
                 Text(String(format: "Diff: %.1f", score.difficulty))
-                Text(String(format: "DoD: %.1f", score.degreeOfDifficulty))
+
+                if score.maxDegreeOfDifficulty > 0 {
+                    Text(String(format: "DoD: %.1f", score.degreeOfDifficulty))
+                }
 
                 if score.maxParticipationBonus > 0 {
                     Text(String(format: "Max Part: %.1f", score.maxParticipationBonus))

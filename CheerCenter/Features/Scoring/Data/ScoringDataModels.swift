@@ -9,6 +9,7 @@ public struct SkillSnapshot: Sendable {
     let sectionName: String?
     let stuntGroupHasMembers: Bool
     let athleteCount: Int
+    let groupCount: Int
     let athleteIDs: Set<String>
 }
 

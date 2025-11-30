@@ -247,12 +247,19 @@ actor ScoringService {
                 }
             }
 
+            let groupCount: Int = {
+                if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                    return stuntGroups.count
+                }
+                return 0
+            }()
+
             return SkillSnapshot(
                 name: name,
                 difficulty: difficulty ?? "Level Appropriate",
                 sectionName: sectionName,
                 stuntGroupHasMembers: stuntGroupHasMembers,
-                athleteCount: athleteCount,
+                athleteCount: athleteCount, groupCount: groupCount,
                 athleteIDs: athleteIDs
             )
         }
