@@ -193,6 +193,102 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     private func processFetchedStuntSequences(_ sequences: [NSManagedObject]) {
         self.sequences = sequences.compactMap { $0 as? Skill }
+        updateSuggestedSequences()
+    }
+
+    // MARK: - Smart Suggestions
+
+    @Published var suggestedSequences: [(sectionName: String, skills: [Skill])] = []
+
+    private func updateSuggestedSequences() {
+        // Find sections that have multiple stunt/pyramid skills but no sequence
+        // This is a heuristic: if a section has > 1 stunt skill and they are not in a sequence, suggest grouping them.
+
+        let allStuntSkills = stuntSkills + tossSkills  // These are already filtered to be top-level (no parent sequence)
+
+        let skillsBySection = Dictionary(grouping: allStuntSkills) {
+            $0.sectionName ?? "Unassigned"
+        }
+
+        var suggestions: [(sectionName: String, skills: [Skill])] = []
+
+        for (sectionName, skills) in skillsBySection {
+            // Filter out "Unassigned" or empty sections
+            guard sectionName != "Unassigned" else { continue }
+
+            // If there are 2 or more skills in this section, suggest a sequence
+            if skills.count >= 2 {
+                // Check if there's already a sequence for this section?
+                // The user might want multiple sequences per section, so we just suggest based on loose skills.
+                // However, if there is ALREADY a sequence in this section, maybe we shouldn't suggest another one unless there are many loose skills?
+                // For now, simple logic: if > 1 loose skill, suggest.
+
+                let sortedSkills = skills.sorted { $0.sectionOrder < $1.sectionOrder }
+                suggestions.append((sectionName: sectionName, skills: sortedSkills))
+            }
+        }
+
+        self.suggestedSequences = suggestions.sorted { $0.sectionName < $1.sectionName }
+    }
+
+    func createSequenceFromSuggestion(sectionName: String, skills: [Skill]) {
+        Task {
+            await createSmartSequence(
+                name: "\(sectionName) Sequence",
+                sectionName: sectionName,
+                skillsToInclude: skills
+            )
+        }
+    }
+
+    func createSmartSequence(name: String, sectionName: String, skillsToInclude: [Skill]) async {
+        await performBackgroundTask { context in
+            guard
+                let routineInContext = try? context.existingObject(with: self.routine!.objectID)
+                    as? Routine
+            else { return }
+
+            // 1. Create Sequence Skill
+            let sequence = Skill(context: context)
+            sequence.id = UUID()
+            sequence.name = name
+            sequence.sectionName = sectionName
+            sequence.isSequence = true
+            sequence.routine = routineInContext
+            // Set required default values to pass validation
+            sequence.difficulty = "Level Appropriate"  // Default difficulty
+            sequence.isSpecialized = false  // Default specialized flag
+
+            // Set order to be the minimum of the included skills, or at the end
+            if !skillsToInclude.isEmpty {
+                sequence.sectionOrder = skillsToInclude.map { $0.sectionOrder }.min() ?? 0
+            } else {
+                // If no skills included, put at the end of the section
+                let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+                request.predicate = NSPredicate(
+                    format: "routine == %@ AND sectionName == %@", routineInContext, sectionName)
+                let count = (try? context.count(for: request)) ?? 0
+                sequence.sectionOrder = Int16(count)
+            }
+
+            // 2. Move skills into sequence
+            for (index, skill) in skillsToInclude.enumerated() {
+                guard
+                    let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
+                else { continue }
+                skillInContext.parentSequence = sequence
+                skillInContext.sectionOrder = Int16(index)  // Re-order inside sequence
+                skillInContext.sectionName = sectionName  // Ensure section name matches
+            }
+
+            // 3. Save
+            do {
+                try context.save()
+                // UI update will happen via FRC delegate
+            } catch {
+                AppLogger.error("Failed to create smart sequence: \(error)", category: .coreData)
+            }
+        }
     }
 
     // MARK: - NSFetchedResultsControllerDelegate

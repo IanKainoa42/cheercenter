@@ -17,7 +17,7 @@ extension RoutineDifficultyCategoryType {
             return "arrow.up.right"
         }
     }
-    
+
     var accentColor: Color {
         switch self {
         case .stunts:
@@ -34,24 +34,14 @@ extension RoutineDifficultyCategoryType {
             return .cyan
         }
     }
-    
+
     /// Short label for inline pickers.
     var unitsLabel: String {
-        switch self {
-        case .stunts, .tosses, .pyramid:
-            return "Groups"
-        case .standingTumbling, .runningTumbling, .jumps:
-            return "Quantity"
-        }
+        return "Athletes"
     }
-    
+
     /// Descriptive label used in summaries to reinforce United score sheet language.
     var descriptiveUnitsLabel: String {
-        switch self {
-        case .stunts, .tosses, .pyramid:
-            return "Groups"
-        case .standingTumbling, .runningTumbling, .jumps:
-            return "Athletes"
-        }
+        return "Athletes"
     }
 }

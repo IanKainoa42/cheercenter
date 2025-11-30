@@ -25,7 +25,8 @@ struct TossesAndJumpsCalculations {
             }
             let sectionTosses = sectionTossesArray[0]
             let totalParticipants = sectionTosses.reduce(0) { max($0, $1.participants) }
-            if totalParticipants >= 2 {
+            // Assuming 2 groups required = 10 athletes (5 per group)
+            if totalParticipants >= 10 {
                 return .sameSection  // 2.0 points
             }
         }

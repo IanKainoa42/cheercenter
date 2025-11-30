@@ -1,13 +1,13 @@
 import Foundation
 
 /// A lightweight representation of the section planner rows that can be persisted in UserDefaults.
-struct RoutineScriptSection: Identifiable, Codable, Equatable {
-    var id: UUID
-    var title: String
-    var notes: String
-    var counts: [String: Int]
+public struct RoutineScriptSection: Identifiable, Codable, Equatable {
+    public var id: UUID
+    public var title: String
+    public var notes: String
+    public var counts: [String: Int]
 
-    init(id: UUID = UUID(), title: String, notes: String = "", counts: [String: Int] = [:]) {
+    public init(id: UUID = UUID(), title: String, notes: String = "", counts: [String: Int] = [:]) {
         self.id = id
         self.title = title
         self.notes = notes

@@ -216,13 +216,13 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 
     // --- Stunts ---
     let stuntRubricRow = UnitedBuildingRubric.row(forAthleteCount: teamSize)
-    let mostGroupsRequired = stuntRubricRow?.mostGroups ?? 0
+    let mostGroupsRequired = (stuntRubricRow?.mostGroups ?? 0) * 4  // Convert groups to athletes (approx 4 per group)
 
     // Stunt Quantity: Max groups in any section
     let maxStuntGroups = calculateMaxParticipation(
         skillsBySection: skillsBySection,
         classifier: classifier.isStuntSkill,
-        countGroups: true
+        countGroups: false  // Count athletes
     )
 
     // Stunt Difficulty: Skills by MOST groups
@@ -230,19 +230,19 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
         skillsBySection: skillsBySection,
         classifier: classifier.isStuntSkill,
         mostRequired: mostGroupsRequired,
-        countGroups: true
+        countGroups: false  // Count athletes
     )
 
     let stuntStatus = QuantityStatus(
         current: maxStuntGroups,
         required: mostGroupsRequired,
-        label: "Most (\(mostGroupsRequired))"
+        label: "Most (\(mostGroupsRequired) athletes)"
     )
 
     let stuntDifficultyStatus = QuantityStatus(
         current: distinctStuntSkillsByMost,
         required: 2,  // Minimum 2 for range 3.0-3.5
-        label: "Distinct Skills by Most (\(mostGroupsRequired))"
+        label: "Distinct Skills by Most (\(mostGroupsRequired) athletes)"
     )
 
     // Stunt Degree of Difficulty (Placeholder)
@@ -328,23 +328,24 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 
     // --- Tosses ---
     let tossRubricRow = UnitedBuildingRubric.tossRow(forAthleteCount: teamSize)
-    let majorityToss = tossRubricRow?.majorityGroups ?? ((teamSize / 2) + 1)
+    let majorityTossGroups = tossRubricRow?.majorityGroups ?? ((teamSize / 2) + 1)
+    let majorityTossAthletes = majorityTossGroups * 5  // Convert groups to athletes (approx 5 per group)
 
     // Toss Quantity (Groups)
     let maxTossParticipation = calculateMaxParticipation(
         skillsBySection: skillsBySection,
         classifier: classifier.isTossSkill,
-        countGroups: true
+        countGroups: false  // Count athletes
     )
 
-    var tossLabel = "Majority threshold: \(majorityToss) groups"
-    if maxTossParticipation >= majorityToss {
+    var tossLabel = "Majority threshold: \(majorityTossAthletes) athletes"
+    if maxTossParticipation >= majorityTossAthletes {
         tossLabel += " · Majority met"
     }
 
     let tossStatus = QuantityStatus(
         current: maxTossParticipation,
-        required: majorityToss,
+        required: majorityTossAthletes,
         label: tossLabel
     )
 
@@ -370,7 +371,7 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     // We can filter `skillsBySection` before passing to helper, or use a classifier that checks section?
     // The helper iterates sections.
     // Let's filter `skillsBySection` to only pyramid sections for this call.
-    let pyramidSections = skillsBySection.filter { ScoringRules.isPyramidSection($0.key) }
+    let pyramidSections = skillsBySection.filter { classifier.isPyramidSection($0.key) }
 
     let maxPyramidSkillsByMost = calculateDistinctSkillsByMost(
         skillsBySection: pyramidSections,
@@ -379,8 +380,8 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
         // No, original code: `for (_, skills) in skillsBySection { if isPyramidSection...`
         // Then `let skillsByName = Dictionary(grouping: skills) { $0.name }`
         // It didn't filter by `isStuntSkill` inside the pyramid block! It took ALL skills in the section.
-        mostRequired: mostGroupsRequired,
-        countGroups: true
+        mostRequired: mostGroupsRequired,  // Already multiplied by 4
+        countGroups: false  // Count athletes
     )
 
     // Pyramid Structures (Sections count)
@@ -389,7 +390,7 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     let pyramidSkillsStatus = QuantityStatus(
         current: maxPyramidSkillsByMost,
         required: pyramidTarget.requiredSkills,
-        label: "Skills by Most (\(mostGroupsRequired))"
+        label: "Skills by Most (\(mostGroupsRequired) athletes)"
     )
 
     let pyramidStructuresStatus = QuantityStatus(

@@ -61,14 +61,58 @@ struct StuntSectionsListView: View {
                         .padding(.horizontal)
 
                     ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
-                        SectionMatrixView(
-                            sectionName: section.name,
-                            skills: section.skills,
-                            groups: stuntGroups,
-                            skillViewModel: skillViewModel,
-                            viewContext: viewContext
-                        ) {
-                            onAddSkill(section.name)
+                        let stunts = section.skills.filter { isStunt($0) }
+                        let pyramids = section.skills.filter { isPyramid($0) }
+                        let tosses = section.skills.filter { isToss($0) }
+                        
+                        if !stunts.isEmpty {
+                            SectionMatrixView(
+                                sectionName: "\(section.name) - Stunts",
+                                skills: stunts,
+                                groups: stuntGroups,
+                                skillViewModel: skillViewModel,
+                                viewContext: viewContext
+                            ) {
+                                onAddSkill(section.name)
+                            }
+                        }
+                        
+                        if !pyramids.isEmpty {
+                            SectionMatrixView(
+                                sectionName: "\(section.name) - Pyramids",
+                                skills: pyramids,
+                                groups: stuntGroups,
+                                skillViewModel: skillViewModel,
+                                viewContext: viewContext
+                            ) {
+                                onAddSkill(section.name)
+                            }
+                        }
+                        
+                        if !tosses.isEmpty {
+                            SectionMatrixView(
+                                sectionName: "\(section.name) - Tosses",
+                                skills: tosses,
+                                groups: stuntGroups,
+                                skillViewModel: skillViewModel,
+                                viewContext: viewContext
+                            ) {
+                                onAddSkill(section.name)
+                            }
+                        }
+                        
+                        // Fallback for skills that didn't match any category (should be rare if isStuntOrTossSkill works well)
+                        let others = section.skills.filter { !isStunt($0) && !isPyramid($0) && !isToss($0) }
+                        if !others.isEmpty {
+                             SectionMatrixView(
+                                sectionName: "\(section.name) - Other",
+                                skills: others,
+                                groups: stuntGroups,
+                                skillViewModel: skillViewModel,
+                                viewContext: viewContext
+                            ) {
+                                onAddSkill(section.name)
+                            }
                         }
                     }
                 }
@@ -76,4 +120,22 @@ struct StuntSectionsListView: View {
             .padding(.vertical)
         }
     }
+    
+    // MARK: - Helpers
+    
+    private func isPyramid(_ skill: Skill) -> Bool {
+        let name = (skill.name ?? "").lowercased()
+        let categoryName = (skill.category?.name ?? "").lowercased()
+        return name.contains("pyramid") || categoryName.contains("pyramid")
+    }
+
+    private func isToss(_ skill: Skill) -> Bool {
+        return skillViewModel.isTossSkill(skill.name ?? "") || (skill.category?.name ?? "").lowercased().contains("toss")
+    }
+
+    private func isStunt(_ skill: Skill) -> Bool {
+        // If it's a stunt/toss skill but not pyramid and not toss, assume it's a stunt
+        return skillViewModel.isStuntOrTossSkill(skill) && !isPyramid(skill) && !isToss(skill)
+    }
 }
+

@@ -90,12 +90,109 @@ struct RoutineScoringView: View {
     }
 
     private func loadDifficultySummary(for team: Team) {
+        // 1. Load the template (or existing manual plan)
         let identifier = RoutineScriptViewModel.identifier(for: team)
         let store = RoutineScriptStore.shared
         let plans = store.loadDifficultyCategories(for: identifier)
-        let resolvedPlans = plans.isEmpty ? UnitedDifficultyTemplate.defaultCategories() : plans
-        difficultySnapshots = RoutineDifficultySnapshotBuilder.build(from: resolvedPlans)
+        let basePlans = plans.isEmpty ? UnitedDifficultyTemplate.defaultCategories() : plans
+
+        // 2. Fetch actual skills from Core Data
+        let skills = team.routine?.skills?.allObjects as? [Skill] ?? []
+
+        // 3. Populate the plans with actual skills
+        let populatedPlans = populatePlans(basePlans, with: skills)
+
+        // 4. Build snapshots
+        difficultySnapshots = RoutineDifficultySnapshotBuilder.build(from: populatedPlans)
         difficultyLastSynced = Date()
+    }
+
+    private func populatePlans(_ plans: [RoutineDifficultyCategoryPlan], with skills: [Skill])
+        -> [RoutineDifficultyCategoryPlan]
+    {
+        var updatedPlans = plans
+
+        for i in 0..<updatedPlans.count {
+            var plan = updatedPlans[i]
+            let categorySkills = skills.filter { skillMatchesCategory($0, category: plan.type) }
+
+            // Sort skills by difficulty (descending) to fill elite slots first
+            let sortedSkills = categorySkills.sorted { s1, s2 in
+                let d1 = s1.difficulty ?? ""
+                let d2 = s2.difficulty ?? ""
+                // Simple heuristic: Elite > Advanced > Level Appropriate
+                if d1.contains("Elite") && !d2.contains("Elite") { return true }
+                if d1.contains("Advanced") && !d2.contains("Advanced") && !d2.contains("Elite") {
+                    return true
+                }
+                return false
+            }
+
+            // Fill Skill Slots
+            if !plan.skillSlots.isEmpty {
+                for j in 0..<plan.skillSlots.count {
+                    if j < sortedSkills.count {
+                        plan.skillSlots[j].skillName = sortedSkills[j].name ?? "Unknown Skill"
+                    }
+                }
+            }
+
+            // Fill Skill Groups
+            if !plan.skillGroups.isEmpty {
+                // For groups, we might want to list all skills or aggregate
+                // Here we just map 1-to-1 for simplicity, or use the remaining skills
+                let skillsToMap =
+                    plan.skillSlots.isEmpty
+                    ? sortedSkills : Array(sortedSkills.dropFirst(plan.skillSlots.count))
+
+                for j in 0..<plan.skillGroups.count {
+                    if j < skillsToMap.count {
+                        let skill = skillsToMap[j]
+                        plan.skillGroups[j].skillName = skill.name ?? "Unknown Skill"
+                        // Estimate group count based on stunt groups or athletes
+                        if let groups = skill.stuntGroups, groups.count > 0 {
+                            plan.skillGroups[j].participantCount = groups.count
+                        } else if let athletes = skill.athletes {
+                            plan.skillGroups[j].participantCount = athletes.count
+                        }
+                    }
+                }
+            }
+
+            // Update Participation Driver if needed
+            if var driver = plan.participationDriver, let bestSkill = sortedSkills.first {
+                driver.skillName = bestSkill.name ?? ""
+                plan.participationDriver = driver
+            }
+
+            updatedPlans[i] = plan
+        }
+
+        return updatedPlans
+    }
+
+    private func skillMatchesCategory(_ skill: Skill, category: RoutineDifficultyCategoryType)
+        -> Bool
+    {
+        guard let skillCategory = skill.category?.name else { return false }
+
+        switch category {
+        case .stunts:
+            return skillCategory.contains("Stunts")
+        case .pyramid:
+            return skillCategory.contains("Pyramid")
+        case .tosses:
+            return skillCategory.contains("Tosses")
+        case .standingTumbling:
+            return skillCategory.contains("Standing Tumbling")
+                || (skillCategory.contains("Jumps") && skill.name?.contains("Jump") == false)
+        case .runningTumbling:
+            return skillCategory.contains("Running Tumbling")
+        case .jumps:
+            return skillCategory.contains("Jumps")
+                || (skillCategory.contains("Standing Tumbling")
+                    && skill.name?.contains("Jump") == true)
+        }
     }
 }
 

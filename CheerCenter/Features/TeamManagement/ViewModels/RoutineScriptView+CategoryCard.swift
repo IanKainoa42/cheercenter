@@ -16,7 +16,9 @@ struct RoutineDifficultyCategoryCard: View {
             if category.participationDriver != nil {
                 DifficultyParticipationDriverView(
                     driver: Binding(
-                        get: { category.participationDriver ?? DifficultyParticipationDriver(label: "") },
+                        get: {
+                            category.participationDriver ?? DifficultyParticipationDriver(label: "")
+                        },
                         set: { newValue in
                             var updatedCategory = category
                             updatedCategory.participationDriver = newValue
@@ -30,7 +32,8 @@ struct RoutineDifficultyCategoryCard: View {
             }
 
             if skillGroupCategoryTypes.contains(category.type) {
-                SkillGroupListView(category: $category, teamLevel: teamLevel, forcePersistence: forcePersistence)
+                SkillGroupListView(
+                    category: $category, teamLevel: teamLevel, forcePersistence: forcePersistence)
             } else {
                 SkillSlotListView(category: $category, teamLevel: teamLevel)
             }
@@ -90,11 +93,14 @@ private struct SkillGroupListView: View {
             ForEach(category.skillGroups) { skillGroup in
                 SkillGroupRow(
                     skillGroup: Binding(
-                        get: { 
-                            category.skillGroups.first(where: { $0.id == skillGroup.id }) ?? skillGroup
+                        get: {
+                            category.skillGroups.first(where: { $0.id == skillGroup.id })
+                                ?? skillGroup
                         },
                         set: { newValue in
-                            if let index = category.skillGroups.firstIndex(where: { $0.id == newValue.id }) {
+                            if let index = category.skillGroups.firstIndex(where: {
+                                $0.id == newValue.id
+                            }) {
                                 category.skillGroups[index] = newValue
                             }
                         }
@@ -104,7 +110,7 @@ private struct SkillGroupListView: View {
                     teamLevel: teamLevel
                 )
             }
-            
+
             Button(action: addSkillGroup) {
                 Label("Add Skill", systemImage: "plus.circle")
                     .font(.subheadline)
@@ -115,8 +121,8 @@ private struct SkillGroupListView: View {
     }
 
     private func addSkillGroup() {
-        category.skillGroups.append(SkillGroupEntry(skillName: "", groupCount: 1)) // Default to 1 to make it a valid work item
-        forcePersistence() // Explicitly trigger a save
+        category.skillGroups.append(SkillGroupEntry(skillName: "", participantCount: 1))  // Default to 1 to make it a valid work item
+        forcePersistence()  // Explicitly trigger a save
     }
 }
 
@@ -133,7 +139,9 @@ private struct SkillSlotListView: View {
                             category.skillSlots.first(where: { $0.id == slot.id }) ?? slot
                         },
                         set: { newValue in
-                            if let index = category.skillSlots.firstIndex(where: { $0.id == newValue.id }) {
+                            if let index = category.skillSlots.firstIndex(where: {
+                                $0.id == newValue.id
+                            }) {
                                 category.skillSlots[index] = newValue
                             }
                         }

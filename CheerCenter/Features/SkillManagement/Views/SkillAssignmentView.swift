@@ -15,6 +15,7 @@ struct SkillAssignmentView: View {
     @State private var showingAthleteSelection = false
     @State private var pendingStuntGroupAssignment: StuntGroupAssignment?
     @State private var editingStuntGroup: StuntGroup?
+    @State private var showingExistingGroupSelection = false
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
 
@@ -112,6 +113,18 @@ struct SkillAssignmentView: View {
                 athletes: Array(athletes)
             )
             .environmentObject(skillViewModel)
+        }
+        .sheet(isPresented: $showingExistingGroupSelection) {
+            StuntGroupSelectionSheet(
+                stuntGroups: stuntGroupViewModel.stuntGroups,
+                onSelect: { group in
+                    showingExistingGroupSelection = false
+                    skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+                },
+                onCancel: {
+                    showingExistingGroupSelection = false
+                }
+            )
         }
     }
 
@@ -264,6 +277,17 @@ struct SkillAssignmentView: View {
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
                     iconName: hasAssignments ? "plus.circle.fill" : "person.3.fill"
+                )
+
+                ActionButtonView(
+                    title: "Assign Existing Group",
+                    action: {
+                        showingExistingGroupSelection = true
+                    },
+                    style: .secondary,
+                    isLoading: isAssigning,
+                    isDisabled: isAssigning,
+                    iconName: "person.3"
                 )
 
                 if hasIndividualAssignments && !hasAssignments {

@@ -9,14 +9,11 @@ func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDif
     }
 
     // Count different level-appropriate skills performed by MAJORITY or higher
-    // Note: Comparing participants (athletes) to majorityGroups (groups) might be semantically mismatched
-    // but preserving existing logic structure with new rubric values.
-    // Ideally, we should convert athletes to groups or vice versa, but sticking to direct replacement for now.
+    // Note: Comparing participants (athletes) to majorityGroups (groups) requires conversion.
+    // Assuming 4 athletes per group.
+    let majorityAthletes = thresholds.majorityGroups * 4
     let differentLevelSkills = levelSkillsByMost.filter { skill in
-        // Assuming participants here effectively proxies for groups if divided by 4-5?
-        // Or if the legacy code was just comparing raw numbers.
-        // For now, using majorityGroups as the threshold.
-        skill.participants >= thresholds.majorityGroups && skill.isLevelAppropriate
+        skill.participants >= majorityAthletes && skill.isLevelAppropriate
     }
 
     // Group by skill ID to ensure they're different
@@ -42,10 +39,13 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     }
 
     // Find skills performed by MAJORITY or MOST (but not MAX) that are Advanced/Elite
+    let majorityAthletes = thresholds.majorityGroups * 4
+    let maxAthletes = thresholds.maxGroups * 4
+
     let validSkills = skills.filter { skill in
         let isMajorityOrMost =
-            skill.participants >= thresholds.majorityGroups
-            && skill.participants < thresholds.maxGroups
+            skill.participants >= majorityAthletes
+            && skill.participants < maxAthletes
         return isMajorityOrMost && skill.tier.isAdvancedOrElite
     }
 
@@ -84,8 +84,9 @@ public func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> Categor
     }
 
     // Filter skills performed by MOST or higher
+    let mostAthletes = thresholds.mostGroups * 4
     let levelSkillsByMost = skills.filter { skill in
-        skill.participants >= thresholds.mostGroups && skill.isLevelAppropriate
+        skill.participants >= mostAthletes && skill.isLevelAppropriate
     }
 
     let difficultyScore = stuntDifficulty(teamSize: teamSize, levelSkillsByMost: levelSkillsByMost)

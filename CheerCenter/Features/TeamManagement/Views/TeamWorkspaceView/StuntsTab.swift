@@ -96,6 +96,13 @@ private struct StuntsTabContentView: View {
                 switch viewModel.selectedView {
                 case .sequences:
                     StuntSequencesListView(
+                        suggestedSequences: viewModel.suggestedSequences,
+                        onCreateSmartSequence: { name, sectionName, skills in
+                            Task {
+                                await viewModel.createSmartSequence(
+                                    name: name, sectionName: sectionName, skillsToInclude: skills)
+                            }
+                        },
                         sequences: viewModel.sequences,
                         stuntGroups: viewModel.stuntGroups,
                         onAddSection: { viewModel.activeSheet = .addSequence },
@@ -260,8 +267,10 @@ private struct StuntsTabSheetContent: View {
             case .addSequence:
                 if let routine = viewModel.routine {
                     AddSequenceView(routine: routine) { sequenceName, sectionName in
-                        createSequence(
-                            name: sequenceName, sectionName: sectionName, routine: routine)
+                        Task {
+                            await viewModel.createSmartSequence(
+                                name: sequenceName, sectionName: sectionName, skillsToInclude: [])
+                        }
                     }
                     .onDisappear {
                         Task { @MainActor in
@@ -307,40 +316,6 @@ private struct StuntsTabSheetContent: View {
         }
     }
 
-    private func createSequence(name: String, sectionName: String, routine: Routine) {
-        let existingSkills = (routine.skills?.allObjects as? [Skill] ?? [])
-            .filter {
-                $0.sectionName == sectionName && $0.isSequence == false
-                    && $0.parentSequence == nil
-            }
-        let nextOrder = Int16(
-            (existingSkills.map { $0.sectionOrder }.max() ?? 0) + 1)
-
-        let sequence = Skill(context: viewContext)
-        sequence.id = UUID()
-        sequence.name = name
-        sequence.sectionName = sectionName
-        sequence.sectionOrder = nextOrder
-        sequence.isSequence = true
-        sequence.routine = routine
-
-        if let sections = routine.sections?.allObjects as? [Section] {
-            if let section = sections.first(where: { $0.name == sectionName }) {
-                sequence.section = section
-            }
-        }
-
-        do {
-            try viewContext.save()
-            Task { @MainActor in
-                viewModel.fetchData()
-            }
-        } catch {
-            AppLogger.coreData(
-                "Error saving sequence: \(error.localizedDescription)",
-                level: .error)
-        }
-    }
 }
 
 // MARK: - Supporting Types

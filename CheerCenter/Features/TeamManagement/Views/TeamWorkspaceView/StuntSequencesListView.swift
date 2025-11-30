@@ -3,10 +3,12 @@ import SwiftUI
 
 /// A view that displays stunt sequences as a matrix of skills and stunt groups.
 struct StuntSequencesListView: View {
+    let suggestedSequences: [(sectionName: String, skills: [Skill])]
+    let onCreateSmartSequence: (String, String, [Skill]) -> Void
     let sequences: [Skill]
     let stuntGroups: [StuntGroup]
     let onAddSection: () -> Void
-    let onAddSkill: (Skill) -> Void // Pass the sequence Skill object
+    let onAddSkill: (Skill) -> Void  // Pass the sequence Skill object
     let onMoveSkill: (IndexSet, Int, Skill) -> Void
     let onDeleteSkill: (IndexSet, Skill) -> Void
     let onDeleteSequence: (Skill) -> Void
@@ -36,13 +38,43 @@ struct StuntSequencesListView: View {
                 }
                 .padding(.horizontal)
 
+                // Smart Suggestions
+                if !suggestedSequences.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Smart Suggestions")
+                            .font(.headline)
+                            .padding(.horizontal)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(suggestedSequences, id: \.sectionName) { suggestion in
+                                    SuggestionCard(
+                                        sectionName: suggestion.sectionName,
+                                        skills: suggestion.skills,
+                                        onCreate: {
+                                            onCreateSmartSequence(
+                                                "\(suggestion.sectionName) Sequence",
+                                                suggestion.sectionName,
+                                                suggestion.skills
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                    }
+                    .padding(.bottom, 8)
+                }
+
                 // Conditional content based on data availability
-                if sequences.isEmpty {
+                if sequences.isEmpty && suggestedSequences.isEmpty {
                     // Empty state when no sections exist
                     EmptyStateView(
                         systemImage: "square.grid.3x3.fill",
                         title: "No Stunt Sequences",
-                        message: "Create a sequence to start organizing your routine's stunt skills.",
+                        message:
+                            "Create a sequence to start organizing your routine's stunt skills.",
                         actionTitle: "Create Sequence",
                         action: onAddSection
                     )
@@ -60,47 +92,105 @@ struct StuntSequencesListView: View {
                 } else {
                     // Main content: instructions and the list of section matrices
                     VStack(alignment: .leading, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("How Sequences Work")
-                                .font(.headline)
+                        if sequences.isEmpty {
+                            Text("No active sequences. Use a suggestion above or create a new one.")
+                                .foregroundColor(.secondary)
                                 .padding(.horizontal)
-                            
-                            VStack(alignment: .leading, spacing: 6) {
-                                Label("Create a sequence to group related stunt skills", systemImage: "1.circle.fill")
-                                Label("Add skills to the sequence in order", systemImage: "2.circle.fill")
-                                Label("Assign stunt groups to each skill in the matrix", systemImage: "3.circle.fill")
-                            }
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal)
-                        }
-                        .padding(.vertical, 8)
-                        .background(Color(UIColor.secondarySystemBackground))
-                        .cornerRadius(8)
-                        .padding(.horizontal)
-                        
-                        Text("Tap a square to assign or unassign a stunt group to a skill.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal)
-                            .padding(.top, 4)
+                        } else {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("How Sequences Work")
+                                    .font(.headline)
+                                    .padding(.horizontal)
 
-                        ForEach(sequences, id: \.objectID) { sequence in
-                            SequenceMatrixView(
-                                sequence: sequence,
-                                groups: stuntGroups,
-                                skillViewModel: skillViewModel,
-                                viewContext: viewContext,
-                                onAddSkill: { onAddSkill(sequence) },
-                                onMoveSkill: { source, destination in onMoveSkill(source, destination, sequence) },
-                                onDeleteSkill: { indexSet in onDeleteSkill(indexSet, sequence) },
-                                onDeleteSequence: { onDeleteSequence(sequence) }, onToggleAssignment: onToggleStuntAssignment
-                            )
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Label(
+                                        "Create a sequence to group related stunt skills",
+                                        systemImage: "1.circle.fill")
+                                    Label(
+                                        "Add skills to the sequence in order",
+                                        systemImage: "2.circle.fill")
+                                    Label(
+                                        "Assign stunt groups to each skill in the matrix",
+                                        systemImage: "3.circle.fill")
+                                }
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal)
+                            }
+                            .padding(.vertical, 8)
+                            .background(Color(UIColor.secondarySystemBackground))
+                            .cornerRadius(8)
+                            .padding(.horizontal)
+
+                            Text("Tap a square to assign or unassign a stunt group to a skill.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal)
+                                .padding(.top, 4)
+
+                            ForEach(sequences, id: \.objectID) { sequence in
+                                SequenceMatrixView(
+                                    sequence: sequence,
+                                    groups: stuntGroups,
+                                    skillViewModel: skillViewModel,
+                                    viewContext: viewContext,
+                                    onAddSkill: { onAddSkill(sequence) },
+                                    onMoveSkill: { source, destination in
+                                        onMoveSkill(source, destination, sequence)
+                                    },
+                                    onDeleteSkill: { indexSet in onDeleteSkill(indexSet, sequence)
+                                    },
+                                    onDeleteSequence: { onDeleteSequence(sequence) },
+                                    onToggleAssignment: onToggleStuntAssignment
+                                )
+                            }
                         }
                     }
                 }
             }
             .padding(.vertical)
         }
+    }
+}
+
+private struct SuggestionCard: View {
+    let sectionName: String
+    let skills: [Skill]
+    let onCreate: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "wand.and.stars")
+                    .foregroundColor(.purple)
+                Text("Suggested Sequence")
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundColor(.purple)
+                    .textCase(.uppercase)
+            }
+
+            Text(sectionName)
+                .font(.headline)
+
+            Text("\(skills.count) skills found")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+
+            Button(action: onCreate) {
+                Text("Create Sequence")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.purple)
+        }
+        .padding()
+        .frame(width: 200)
+        .background(Color(UIColor.secondarySystemBackground))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.purple.opacity(0.3), lineWidth: 1)
+        )
     }
 }

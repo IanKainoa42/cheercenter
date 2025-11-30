@@ -45,48 +45,66 @@ struct TeamSelectionView: View {
 
     var body: some View {
         // The main content is wrapped in a NavigationStack with a toolbar
-        NavigationStack { selectionContent }
-            .navigationTitle("Select Team")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Add Team") { activeSheet = .addTeam }
-                }
-            }
-            .sheet(item: $activeSheet) { sheetType in
-                switch sheetType {
-                case .addTeam:
-                    AddTeamView.addTeam {
-                        activeSheet = nil
-                    }
-                case .editTeam(let team):
-                    AddTeamView.editTeam(team: team) {
-                        activeSheet = nil
-                    }
-                    .environment(\.managedObjectContext, teamDataService.context)
-                }
-            }
-            .confirmationDialog(
-                "Delete Team",
-                isPresented: $showingDeleteConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete Team", role: .destructive) {
-                    if let team = teamToDelete {
-                        Task {
-                            do {
-                                try teamDataService.deleteTeam(team)
-                            } catch {
-                                AppLogger.error(
-                                    "Error deleting team: \(error.localizedDescription)",
-                                    category: .ui)
+        NavigationStack {
+            selectionContent
+                .navigationTitle("Select Team")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        HStack {
+                            Button("Seed Data") {
+                                Task {
+                                    do {
+                                        let seeder = SeedingService(
+                                            context: teamDataService.context)
+                                        try await seeder.performSeeding()
+                                        AppLogger.ui("Seeding completed successfully", level: .info)
+                                    } catch {
+                                        AppLogger.error(
+                                            "Seeding failed: \(error.localizedDescription)",
+                                            category: .ui)
+                                    }
+                                }
                             }
+                            Button("Add Team") { activeSheet = .addTeam }
                         }
                     }
                 }
-            } message: {
-                Text("Are you sure you want to delete this team? This action cannot be undone.")
+        }
+        .sheet(item: $activeSheet) { sheetType in
+            switch sheetType {
+            case .addTeam:
+                AddTeamView.addTeam {
+                    activeSheet = nil
+                }
+            case .editTeam(let team):
+                AddTeamView.editTeam(team: team) {
+                    activeSheet = nil
+                }
+                .environment(\.managedObjectContext, teamDataService.context)
             }
+        }
+        .confirmationDialog(
+            "Delete Team",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Team", role: .destructive) {
+                if let team = teamToDelete {
+                    Task {
+                        do {
+                            try teamDataService.deleteTeam(team)
+                        } catch {
+                            AppLogger.error(
+                                "Error deleting team: \(error.localizedDescription)",
+                                category: .ui)
+                        }
+                    }
+                }
+            }
+        } message: {
+            Text("Are you sure you want to delete this team? This action cannot be undone.")
+        }
     }
 
     @ViewBuilder private var selectionContent: some View {

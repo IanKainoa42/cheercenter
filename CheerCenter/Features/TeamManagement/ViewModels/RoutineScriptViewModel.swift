@@ -73,7 +73,7 @@ final class RoutineScriptViewModel: ObservableObject {
                 .first { $0.type == categoryType }
                 .map { difficultyCategory in
                     // Sum up group counts from skill groups
-                    difficultyCategory.skillGroups.reduce(0) { $0 + $1.groupCount }
+                    difficultyCategory.skillGroups.reduce(0) { $0 + $1.participantCount }
                 } ?? 0
 
             return RoutineScriptCategoryTotal(category: category, total: total)
@@ -83,7 +83,7 @@ final class RoutineScriptViewModel: ObservableObject {
     var totalPlannedSkills: Int {
         // Calculate total from difficulty categories (skill groups) instead of sections
         difficultyCategories.reduce(0) { total, category in
-            total + category.skillGroups.reduce(0) { $0 + $1.groupCount }
+            total + category.skillGroups.reduce(0) { $0 + $1.participantCount }
         }
     }
 
@@ -267,7 +267,7 @@ final class RoutineScriptViewModel: ObservableObject {
                     for categoryPlan in difficultyCategoriesForBackground {
                         let categoryName = categoryPlan.type.displayName
                         for skillGroup in categoryPlan.skillGroups
-                        where !skillGroup.skillName.isEmpty && skillGroup.groupCount > 0 {
+                        where !skillGroup.skillName.isEmpty && skillGroup.participantCount > 0 {
                             workItems.append(
                                 (
                                     categoryPlan: categoryPlan, skillGroup: skillGroup,
@@ -651,6 +651,15 @@ final class RoutineScriptViewModel: ObservableObject {
             for: teamIdentifier, defaultCategories: categories)
         difficultyCategories = storeService.loadStoredDifficultyCategories(for: teamIdentifier)
         isBootstrapping = false
+
+        // If we have no sections (or just default empty ones) and no difficulty plan,
+        // try to sync from Core Data to catch any pre-seeded data.
+        let hasRealData = !sections.isEmpty && sections.contains { $0.totalCount > 0 }
+        if !hasRealData {
+            Task {
+                await syncService.syncFromCoreData()
+            }
+        }
     }
 
     private func setupBindings() {
@@ -731,7 +740,20 @@ final class RoutineScriptViewModel: ObservableObject {
         var existingSkillsForGroup = skillsByKey[skillKey] ?? []
         let category = categoryMap[workItem.categoryName]
 
-        while existingSkillsForGroup.count < workItem.skillGroup.groupCount {
+        // Adjust target count for stunts/tosses since participantCount represents total athletes, not groups
+        // For stunt/toss skills: participantCount is total athletes (e.g., 20 athletes)
+        // We need to convert to number of skill instances (groups): 20 athletes ÷ 4 athletes/group = 5 skills
+        var targetSkillCount = workItem.skillGroup.participantCount
+        if isStuntOrToss {
+            // Each stunt group typically has 4-5 athletes (flyer, main base, side base, spotter, front spot)
+            // Conservative estimate: 4 athletes per group ensures we have enough skills
+            targetSkillCount = max(1, targetSkillCount / 4)
+            AppLogger.info(
+                "Auto-fill: Converting \(workItem.skillGroup.participantCount) athletes to \(targetSkillCount) skill instances for '\(workItem.skillGroup.skillName)'",
+                category: .business)
+        }
+
+        while existingSkillsForGroup.count < targetSkillCount {
             let skill = createNewSkill(
                 for: workItem, routine: routine, category: category, sectionMap: sectionMap,
                 sections: sections, in: context)
@@ -740,9 +762,13 @@ final class RoutineScriptViewModel: ObservableObject {
                 createAndAssignStuntGroup(
                     for: skill, skillName: workItem.skillGroup.skillName, team: teamInContext,
                     athletes: athletes, stuntGroupIndex: &stuntGroupIndex, in: context)
+                AppLogger.info(
+                    "Auto-fill: Created stunt skill '\(workItem.skillGroup.skillName)' with stunt group",
+                    category: .business)
             } else {
                 assignAthletes(
-                    to: skill, groupCount: workItem.skillGroup.groupCount, athletes: athletes,
+                    to: skill, groupCount: workItem.skillGroup.participantCount,
+                    athletes: athletes,
                     athleteIndex: &athleteIndex, in: context)
             }
 
@@ -771,14 +797,21 @@ final class RoutineScriptViewModel: ObservableObject {
         for skill in skillsForGroup {
             if isStuntOrToss {
                 if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, stuntGroups.isEmpty {
+                    AppLogger.warning(
+                        "Auto-fill: Found stunt/toss skill '\(skill.name ?? "unknown")' with no stunt groups, adding one",
+                        category: .business)
                     createAndAssignStuntGroup(
                         for: skill, skillName: workItem.skillGroup.skillName, team: teamInContext,
                         athletes: athletes, stuntGroupIndex: &stuntGroupIndex, in: context)
                 }
             } else {
                 if let skillAthletes = skill.athletes as? Set<Athlete>, skillAthletes.isEmpty {
+                    AppLogger.warning(
+                        "Auto-fill: Found individual skill '\(skill.name ?? "unknown")' with no athletes, assigning",
+                        category: .business)
                     assignAthletes(
-                        to: skill, groupCount: workItem.skillGroup.groupCount, athletes: athletes,
+                        to: skill, groupCount: workItem.skillGroup.participantCount,
+                        athletes: athletes,
                         athleteIndex: &athleteIndex, in: context)
                 }
             }

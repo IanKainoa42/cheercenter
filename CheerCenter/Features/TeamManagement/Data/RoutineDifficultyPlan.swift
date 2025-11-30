@@ -1,14 +1,15 @@
 import Foundation
 
 /// United score sheet participation requirements
-enum ParticipationRequirement: String, CaseIterable, Codable, Identifiable {
+/// United score sheet participation requirements
+public enum ParticipationRequirement: String, CaseIterable, Codable, Identifiable {
     case majority
     case most
     case max
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .majority:
             return "Majority"
@@ -20,25 +21,25 @@ enum ParticipationRequirement: String, CaseIterable, Codable, Identifiable {
     }
 
     /// Short description that mirrors United score sheet terminology
-    var detail: String {
+    public var detail: String {
         switch self {
         case .majority:
-            return "50%+ athletes"
+            return "Majority (Rubric)"
         case .most:
-            return "60%+ athletes"
+            return "Most (Rubric)"
         case .max:
-            return "All athletes"
+            return "Max (Rubric)"
         }
     }
 }
 
 /// Expected skill tier for a checklist slot
-enum SkillExpectation: String, Codable {
+public enum SkillExpectation: String, Codable {
     case levelAppropriate
     case advanced
     case elite
 
-    var label: String {
+    public var label: String {
         switch self {
         case .levelAppropriate:
             return "Level Appropriate"
@@ -51,7 +52,7 @@ enum SkillExpectation: String, Codable {
 }
 
 /// Difficulty categories that map to the United score sheet
-enum RoutineDifficultyCategoryType: String, CaseIterable, Codable, Identifiable {
+public enum RoutineDifficultyCategoryType: String, CaseIterable, Codable, Identifiable {
     case stunts
     case pyramid
     case tosses
@@ -59,9 +60,9 @@ enum RoutineDifficultyCategoryType: String, CaseIterable, Codable, Identifiable 
     case runningTumbling
     case jumps
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .stunts:
             return "Stunts"
@@ -78,7 +79,7 @@ enum RoutineDifficultyCategoryType: String, CaseIterable, Codable, Identifiable 
         }
     }
 
-    var guidance: String {
+    public var guidance: String {
         switch self {
         case .stunts:
             return "List stunt skills with group counts."
@@ -96,14 +97,14 @@ enum RoutineDifficultyCategoryType: String, CaseIterable, Codable, Identifiable 
     }
 }
 
-struct RoutineDifficultySkillSlot: Identifiable, Codable, Equatable {
-    let id: UUID
-    var label: String
-    var requiredTier: SkillExpectation
-    var requiredParticipation: ParticipationRequirement?
-    var skillName: String
+public struct RoutineDifficultySkillSlot: Identifiable, Codable, Equatable {
+    public let id: UUID
+    public var label: String
+    public var requiredTier: SkillExpectation
+    public var requiredParticipation: ParticipationRequirement?
+    public var skillName: String
 
-    init(
+    public init(
         id: UUID = UUID(),
         label: String,
         requiredTier: SkillExpectation,
@@ -118,13 +119,13 @@ struct RoutineDifficultySkillSlot: Identifiable, Codable, Equatable {
     }
 }
 
-struct DifficultyParticipationDriver: Codable, Equatable {
-    var label: String
-    var requirementOptions: [ParticipationRequirement]
-    var selectedRequirement: ParticipationRequirement
-    var skillName: String
+public struct DifficultyParticipationDriver: Codable, Equatable {
+    public var label: String
+    public var requirementOptions: [ParticipationRequirement]
+    public var selectedRequirement: ParticipationRequirement
+    public var skillName: String
 
-    init(
+    public init(
         label: String,
         requirementOptions: [ParticipationRequirement] = ParticipationRequirement.allCases,
         selectedRequirement: ParticipationRequirement = .max,
@@ -137,17 +138,17 @@ struct DifficultyParticipationDriver: Codable, Equatable {
     }
 }
 
-struct RoutineDifficultyCategoryPlan: Identifiable, Codable, Equatable {
-    let id: UUID
-    var type: RoutineDifficultyCategoryType
-    var overview: String
-    var skillSlots: [RoutineDifficultySkillSlot]
-    var participationDriver: DifficultyParticipationDriver?
-    var notes: String
+public struct RoutineDifficultyCategoryPlan: Identifiable, Codable, Equatable {
+    public let id: UUID
+    public var type: RoutineDifficultyCategoryType
+    public var overview: String
+    public var skillSlots: [RoutineDifficultySkillSlot]
+    public var participationDriver: DifficultyParticipationDriver?
+    public var notes: String
     // Skills with group counts for stunts, tosses, and pyramid
-    var skillGroups: [SkillGroupEntry]
+    public var skillGroups: [SkillGroupEntry]
 
-    init(
+    public init(
         id: UUID = UUID(),
         type: RoutineDifficultyCategoryType,
         overview: String,
@@ -164,33 +165,39 @@ struct RoutineDifficultyCategoryPlan: Identifiable, Codable, Equatable {
         self.notes = notes
         self.skillGroups = skillGroups
     }
-    
+
     // Custom Codable for backward compatibility with pyramidSkills
     enum CodingKeys: String, CodingKey {
         case id, type, overview, skillSlots, participationDriver, notes, skillGroups
-        case pyramidSkills // Legacy key
+        case pyramidSkills  // Legacy key
     }
-    
-    init(from decoder: Decoder) throws {
+
+    public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         type = try container.decode(RoutineDifficultyCategoryType.self, forKey: .type)
         overview = try container.decode(String.self, forKey: .overview)
-        skillSlots = try container.decodeIfPresent([RoutineDifficultySkillSlot].self, forKey: .skillSlots) ?? []
-        participationDriver = try container.decodeIfPresent(DifficultyParticipationDriver.self, forKey: .participationDriver)
+        skillSlots =
+            try container.decodeIfPresent([RoutineDifficultySkillSlot].self, forKey: .skillSlots)
+            ?? []
+        participationDriver = try container.decodeIfPresent(
+            DifficultyParticipationDriver.self, forKey: .participationDriver)
         notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
-        
+
         // Try to decode skillGroups first, fall back to pyramidSkills for backward compatibility
-        if let groups = try? container.decodeIfPresent([SkillGroupEntry].self, forKey: .skillGroups) {
+        if let groups = try? container.decodeIfPresent([SkillGroupEntry].self, forKey: .skillGroups)
+        {
             skillGroups = groups
-        } else if let pyramidSkills = try? container.decodeIfPresent([SkillGroupEntry].self, forKey: .pyramidSkills) {
+        } else if let pyramidSkills = try? container.decodeIfPresent(
+            [SkillGroupEntry].self, forKey: .pyramidSkills)
+        {
             skillGroups = pyramidSkills
         } else {
             skillGroups = []
         }
     }
-    
-    func encode(to encoder: Encoder) throws {
+
+    public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(type, forKey: .type)
@@ -202,16 +209,21 @@ struct RoutineDifficultyCategoryPlan: Identifiable, Codable, Equatable {
     }
 }
 
-/// Simple entry for skills with group counts (used for stunts, tosses, pyramid)
-struct SkillGroupEntry: Identifiable, Codable, Equatable {
-    let id: UUID
-    var skillName: String
-    var groupCount: Int
-    
-    init(id: UUID = UUID(), skillName: String = "", groupCount: Int = 0) {
+/// Simple entry for skills with participant counts (used for stunts, tosses, pyramid)
+public struct SkillGroupEntry: Identifiable, Codable, Equatable {
+    public let id: UUID
+    public var skillName: String
+    public var participantCount: Int
+    public var unassignedCount: Int
+
+    public init(
+        id: UUID = UUID(), skillName: String = "", participantCount: Int = 0,
+        unassignedCount: Int = 0
+    ) {
         self.id = id
         self.skillName = skillName
-        self.groupCount = groupCount
+        self.participantCount = participantCount
+        self.unassignedCount = unassignedCount
     }
 }
 
@@ -249,7 +261,7 @@ enum UnitedDifficultyTemplate {
                         requiredTier: .advanced,
                         requiredParticipation: .most,
                         skillName: ""
-                    )
+                    ),
                 ]
                 let participationDriver = DifficultyParticipationDriver(
                     label: "Max Participation Skill",
@@ -257,10 +269,10 @@ enum UnitedDifficultyTemplate {
                     skillName: ""
                 )
                 let skillGroups = [
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0)
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
                 ]
                 return RoutineDifficultyCategoryPlan(
                     type: type,
@@ -283,7 +295,7 @@ enum UnitedDifficultyTemplate {
                         requiredTier: .levelAppropriate,
                         requiredParticipation: .majority,
                         skillName: ""
-                    )
+                    ),
                 ]
                 let participationDriver = DifficultyParticipationDriver(
                     label: "Standing MPD Skill",
@@ -291,8 +303,8 @@ enum UnitedDifficultyTemplate {
                     skillName: ""
                 )
                 let skillGroups = [
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0)
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
                 ]
                 return RoutineDifficultyCategoryPlan(
                     type: type,
@@ -315,7 +327,7 @@ enum UnitedDifficultyTemplate {
                         requiredTier: .elite,
                         requiredParticipation: .majority,
                         skillName: ""
-                    )
+                    ),
                 ]
                 let participationDriver = DifficultyParticipationDriver(
                     label: "Running MPD Skill",
@@ -323,8 +335,8 @@ enum UnitedDifficultyTemplate {
                     skillName: ""
                 )
                 let skillGroups = [
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0)
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
                 ]
                 return RoutineDifficultyCategoryPlan(
                     type: type,
@@ -334,12 +346,12 @@ enum UnitedDifficultyTemplate {
                     skillGroups: skillGroups
                 )
             case .pyramid:
-                // Pyramid: skills with group counts
+                // Pyramid: skills with participant counts
                 let skillGroups = [
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0)
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
                 ]
                 return RoutineDifficultyCategoryPlan(
                     type: type,
@@ -347,10 +359,10 @@ enum UnitedDifficultyTemplate {
                     skillGroups: skillGroups
                 )
             case .tosses:
-                // Tosses: skills with group counts
+                // Tosses: skills with participant counts
                 let skillGroups = [
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0)
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
                 ]
                 return RoutineDifficultyCategoryPlan(
                     type: type,
@@ -360,8 +372,8 @@ enum UnitedDifficultyTemplate {
             case .jumps:
                 // Jumps: skills with participant counts
                 let skillGroups = [
-                    SkillGroupEntry(skillName: "", groupCount: 0),
-                    SkillGroupEntry(skillName: "", groupCount: 0)
+                    SkillGroupEntry(skillName: "", participantCount: 0),
+                    SkillGroupEntry(skillName: "", participantCount: 0),
                 ]
                 return RoutineDifficultyCategoryPlan(
                     type: type,

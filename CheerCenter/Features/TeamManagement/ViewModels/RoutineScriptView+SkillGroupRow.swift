@@ -9,17 +9,31 @@ struct SkillGroupRow: View {
     let categoryType: RoutineDifficultyCategoryType
     let teamLevel: Int
     @State private var showingSkillPicker = false
-    
+
     var body: some View {
-        HStack(spacing: 12) {
-            skillPickerButton
-            groupCountStepper
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                skillPickerButton
+                groupCountStepper
+            }
+
+            if skillGroup.unassignedCount > 0 {
+                HStack(spacing: 4) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                    Text(
+                        "\(skillGroup.unassignedCount) unassigned - assign athletes or remove skill"
+                    )
+                }
+                .font(.caption)
+                .foregroundColor(.orange)
+                .padding(.leading, 4)
+            }
         }
         .sheet(isPresented: $showingSkillPicker) {
             RoutineScriptSkillPickerView(
                 teamLevel: teamLevel,
                 categoryType: categoryType,
-                requiredTier: nil, // No tier restriction for skill groups
+                requiredTier: nil,  // No tier restriction for skill groups
                 selectedSkillName: $skillGroup.skillName
             )
         }
@@ -53,9 +67,9 @@ struct SkillGroupRow: View {
             Text("\(categoryType.unitsLabel):")
                 .font(.caption)
                 .foregroundColor(.secondary)
-            
-            Stepper(value: $skillGroup.groupCount, in: 0...20) {
-                Text("\(skillGroup.groupCount)")
+
+            Stepper(value: $skillGroup.participantCount, in: 0...40) {
+                Text("\(skillGroup.participantCount)")
                     .font(.headline.monospacedDigit())
                     .foregroundColor(accentColor)
                     .frame(minWidth: 30)
