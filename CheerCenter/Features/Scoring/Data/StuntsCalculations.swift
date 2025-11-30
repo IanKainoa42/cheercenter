@@ -9,11 +9,10 @@ func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDif
     }
 
     // Count different level-appropriate skills performed by MAJORITY or higher
-    // Note: Comparing participants (athletes) to majorityGroups (groups) requires conversion.
-    // Assuming 4 athletes per group.
-    let majorityAthletes = thresholds.majorityGroups * 4
+    // Note: Participants now represents Group Count for Stunts
+    let majorityGroups = thresholds.majorityGroups
     let differentLevelSkills = levelSkillsByMost.filter { skill in
-        skill.participants >= majorityAthletes && skill.isLevelAppropriate
+        skill.participants >= majorityGroups && skill.isLevelAppropriate
     }
 
     // Group by skill ID to ensure they're different
@@ -38,14 +37,12 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
         return 0.0
     }
 
-    // Find skills performed by MAJORITY or MOST (but not MAX) that are Advanced/Elite
-    let majorityAthletes = thresholds.majorityGroups * 4
-    let maxAthletes = thresholds.maxGroups * 4
+    // Find skills performed by MAJORITY or MOST (including MAX) that are Advanced/Elite
+    let majorityGroups = thresholds.majorityGroups
+    // Removed maxAthletes upper bound check to allow MAX participation to count for DoD
 
     let validSkills = skills.filter { skill in
-        let isMajorityOrMost =
-            skill.participants >= majorityAthletes
-            && skill.participants < maxAthletes
+        let isMajorityOrMost = skill.participants >= majorityGroups
         return isMajorityOrMost && skill.tier.isAdvancedOrElite
     }
 
@@ -72,30 +69,68 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     return min(totalDoD, 0.8)  // Cap at 0.8
 }
 
+/// Calculate stunt max participation bonus (0.0 - 0.7)
+/// MAX performs Elite skill = 0.7
+/// MOST performs Elite skill = 0.5
+/// MAX performs Level skill = 0.3
+func stuntMaxParticipation(teamSize: Int, skills: [StuntSkill]) -> Double {
+    guard let thresholds = UnitedBuildingRubric.row(forAthleteCount: teamSize) else {
+        return 0.0
+    }
+
+    let maxGroups = thresholds.maxGroups
+    let mostGroups = thresholds.mostGroups
+
+    // Check for Elite skill by MAX (0.7)
+    let hasEliteMax = skills.contains { skill in
+        skill.participants >= maxGroups && skill.tier == .elite
+    }
+    if hasEliteMax { return 0.7 }
+
+    // Check for Elite skill by MOST (0.5)
+    let hasEliteMost = skills.contains { skill in
+        skill.participants >= mostGroups && skill.tier == .elite
+    }
+    if hasEliteMost { return 0.5 }
+
+    // Check for Level skill by MAX (0.3)
+    let hasLevelMax = skills.contains { skill in
+        skill.participants >= maxGroups && skill.isLevelAppropriate
+    }
+    if hasLevelMax { return 0.3 }
+
+    return 0.0
+}
+
 /// Calculate complete stunts score
 public func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> CategoryScore {
     guard let thresholds = UnitedBuildingRubric.row(forAthleteCount: teamSize) else {
         return CategoryScore(
             difficulty: StuntDifficultyScore.two.rawValue,
             degreeOfDifficulty: 0.0,
+            maxParticipationBonus: 0.0,
             maxDifficulty: ScoringConstants.maxStuntsDifficulty,
-            maxDegreeOfDifficulty: 0.8
+            maxDegreeOfDifficulty: 0.8,
+            maxParticipationBonusPossible: 0.7
         )
     }
 
     // Filter skills performed by MOST or higher
-    let mostAthletes = thresholds.mostGroups * 4
+    let mostGroups = thresholds.mostGroups
     let levelSkillsByMost = skills.filter { skill in
-        skill.participants >= mostAthletes && skill.isLevelAppropriate
+        skill.participants >= mostGroups && skill.isLevelAppropriate
     }
 
     let difficultyScore = stuntDifficulty(teamSize: teamSize, levelSkillsByMost: levelSkillsByMost)
     let degreeOfDifficulty = stuntDoD(teamSize: teamSize, skills: skills)
+    let maxParticipation = stuntMaxParticipation(teamSize: teamSize, skills: skills)
 
     return CategoryScore(
         difficulty: difficultyScore.rawValue,
         degreeOfDifficulty: degreeOfDifficulty,
+        maxParticipationBonus: maxParticipation,
         maxDifficulty: ScoringConstants.maxStuntsDifficulty,
-        maxDegreeOfDifficulty: 0.8
+        maxDegreeOfDifficulty: 0.8,
+        maxParticipationBonusPossible: 0.7
     )
 }

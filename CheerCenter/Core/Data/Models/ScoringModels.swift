@@ -27,21 +27,31 @@ public struct ScoringGuidance: Identifiable, Sendable {
 public struct CategoryScore: Sendable {
     public let difficulty: Double
     public let degreeOfDifficulty: Double
+    public let maxParticipationBonus: Double
     public let maxDifficulty: Double
     public let maxDegreeOfDifficulty: Double
+    public let maxParticipationBonusPossible: Double
 
     public init(
-        difficulty: Double, degreeOfDifficulty: Double, maxDifficulty: Double,
-        maxDegreeOfDifficulty: Double
+        difficulty: Double,
+        degreeOfDifficulty: Double,
+        maxParticipationBonus: Double = 0.0,
+        maxDifficulty: Double,
+        maxDegreeOfDifficulty: Double,
+        maxParticipationBonusPossible: Double = 0.0
     ) {
         self.difficulty = difficulty
         self.degreeOfDifficulty = degreeOfDifficulty
+        self.maxParticipationBonus = maxParticipationBonus
         self.maxDifficulty = maxDifficulty
         self.maxDegreeOfDifficulty = maxDegreeOfDifficulty
+        self.maxParticipationBonusPossible = maxParticipationBonusPossible
     }
 
-    public var total: Double { difficulty + degreeOfDifficulty }
-    public var maxTotal: Double { maxDifficulty + maxDegreeOfDifficulty }
+    public var total: Double { difficulty + degreeOfDifficulty + maxParticipationBonus }
+    public var maxTotal: Double {
+        maxDifficulty + maxDegreeOfDifficulty + maxParticipationBonusPossible
+    }
     public var percentage: Double { maxTotal > 0 ? (total / maxTotal) * 100 : 0 }
 
     // Performance analysis properties

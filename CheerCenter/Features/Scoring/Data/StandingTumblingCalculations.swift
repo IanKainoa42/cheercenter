@@ -135,8 +135,10 @@ struct StandingTumblingCalculations {
         return CategoryScore(
             difficulty: difficulty,
             degreeOfDifficulty: degreeOfDifficulty,
+            maxParticipationBonus: 0.0,
             maxDifficulty: ScoringConstants.maxStandingDifficulty,
-            maxDegreeOfDifficulty: 1.0  // Updated from 1.5 to 1.0
+            maxDegreeOfDifficulty: 1.0,  // Updated from 1.5 to 1.0
+            maxParticipationBonusPossible: 0.0
         )
     }
 }

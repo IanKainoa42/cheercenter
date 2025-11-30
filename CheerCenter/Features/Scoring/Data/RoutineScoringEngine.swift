@@ -192,7 +192,21 @@ class RoutineScoringEngine: ObservableObject {
         let athleteCount = skill.athletes?.count ?? 0
 
         // Process stunt groups with error handling
-        let (_, stuntGroupHasMembers) = processStuntGroups(skill.stuntGroups)
+        let (stuntGroupCount, stuntGroupHasMembers) = processStuntGroups(skill.stuntGroups)
+
+        // Determine final participation count based on category
+        // Stunts/Tosses/Pyramids -> Group Count
+        // Tumbling/Jumps -> Athlete Count
+        var finalCount = athleteCount
+        let categoryName = skill.category?.name?.uppercased() ?? ""
+
+        if categoryName.contains("STUNT") || categoryName.contains("TOSS")
+            || categoryName.contains("PYRAMID")
+        {
+            if stuntGroupCount > 0 {
+                finalCount = stuntGroupCount
+            }
+        }
 
         // Extract athlete IDs safely
         var athleteIDs = Set<String>()
@@ -205,7 +219,7 @@ class RoutineScoringEngine: ObservableObject {
             difficulty: difficulty,
             sectionName: sectionName,
             stuntGroupHasMembers: stuntGroupHasMembers,
-            athleteCount: athleteCount,
+            athleteCount: finalCount,
             athleteIDs: athleteIDs
         )
     }

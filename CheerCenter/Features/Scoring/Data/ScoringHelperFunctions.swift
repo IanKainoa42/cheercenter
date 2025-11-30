@@ -13,16 +13,6 @@ func processSkills<T>(
         .map(createSkill)
 }
 
-/// Calculate max participation points for guidance generation
-func calculateMaxParticipationPoints(currentDoD: Double) -> Double {
-    switch currentDoD {
-    case ...ScoringConstants.lowDoDThreshold: return ScoringConstants.lowDoDThreshold
-    case ...ScoringConstants.mediumDoDThreshold: return ScoringConstants.mediumDoDThreshold
-    case ...ScoringConstants.highDoDThreshold: return ScoringConstants.highDoDThreshold
-    default: return ScoringConstants.highDoDThreshold
-    }
-}
-
 /// Calculate remaining DoD points for guidance generation
 func calculateRemainingDoD(currentDoD: Double) -> Double {
     let baseDoD =

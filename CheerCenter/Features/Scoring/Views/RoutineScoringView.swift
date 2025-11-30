@@ -112,14 +112,36 @@ struct RoutineScoringView: View {
     {
         var updatedPlans = plans
 
+        // Helper struct for aggregation
+        struct AggregatedSkill {
+            let name: String
+            let difficulty: String
+            let participantCount: Int
+            let stuntGroupsCount: Int
+        }
+
         for i in 0..<updatedPlans.count {
             var plan = updatedPlans[i]
             let categorySkills = skills.filter { skillMatchesCategory($0, category: plan.type) }
 
+            // Aggregate skills by name
+            let grouped = Dictionary(grouping: categorySkills) { $0.name ?? "Unknown Skill" }
+            let aggregatedSkills = grouped.map { (name, instances) -> AggregatedSkill in
+                let first = instances.first!
+                let totalParticipants = instances.reduce(0) { $0 + ($1.athletes?.count ?? 0) }
+                let totalStuntGroups = instances.reduce(0) { $0 + ($1.stuntGroups?.count ?? 0) }
+                return AggregatedSkill(
+                    name: name,
+                    difficulty: first.difficulty ?? "",
+                    participantCount: totalParticipants,
+                    stuntGroupsCount: totalStuntGroups
+                )
+            }
+
             // Sort skills by difficulty (descending) to fill elite slots first
-            let sortedSkills = categorySkills.sorted { s1, s2 in
-                let d1 = s1.difficulty ?? ""
-                let d2 = s2.difficulty ?? ""
+            let sortedSkills = aggregatedSkills.sorted { s1, s2 in
+                let d1 = s1.difficulty
+                let d2 = s2.difficulty
                 // Simple heuristic: Elite > Advanced > Level Appropriate
                 if d1.contains("Elite") && !d2.contains("Elite") { return true }
                 if d1.contains("Advanced") && !d2.contains("Advanced") && !d2.contains("Elite") {
@@ -132,7 +154,7 @@ struct RoutineScoringView: View {
             if !plan.skillSlots.isEmpty {
                 for j in 0..<plan.skillSlots.count {
                     if j < sortedSkills.count {
-                        plan.skillSlots[j].skillName = sortedSkills[j].name ?? "Unknown Skill"
+                        plan.skillSlots[j].skillName = sortedSkills[j].name
                     }
                 }
             }
@@ -148,12 +170,12 @@ struct RoutineScoringView: View {
                 for j in 0..<plan.skillGroups.count {
                     if j < skillsToMap.count {
                         let skill = skillsToMap[j]
-                        plan.skillGroups[j].skillName = skill.name ?? "Unknown Skill"
+                        plan.skillGroups[j].skillName = skill.name
                         // Estimate group count based on stunt groups or athletes
-                        if let groups = skill.stuntGroups, groups.count > 0 {
-                            plan.skillGroups[j].participantCount = groups.count
-                        } else if let athletes = skill.athletes {
-                            plan.skillGroups[j].participantCount = athletes.count
+                        if skill.stuntGroupsCount > 0 {
+                            plan.skillGroups[j].participantCount = skill.stuntGroupsCount
+                        } else {
+                            plan.skillGroups[j].participantCount = skill.participantCount
                         }
                     }
                 }
@@ -161,7 +183,7 @@ struct RoutineScoringView: View {
 
             // Update Participation Driver if needed
             if var driver = plan.participationDriver, let bestSkill = sortedSkills.first {
-                driver.skillName = bestSkill.name ?? ""
+                driver.skillName = bestSkill.name
                 plan.participationDriver = driver
             }
 

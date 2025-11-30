@@ -27,89 +27,91 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
     -> RoutineScore
 {
     // Process skills into category-specific arrays
-    let standingPasses = processSkills(
+    // Process skills into category-specific arrays
+    let standingPasses = processAndAggregateSkills(
         from: teamSnapshot.skills,
         classifier: classifier.isStandingTumblingSkill
-    ) { skill in
+    ) { name, count, difficulty, _ in
         StandingPass(
-            skillId: skill.name,
-            skillName: skill.name,
-            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
-            participants: skill.athleteCount,
-            isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString)
-                == true
+            skillId: name,
+            skillName: name,
+            tier: SkillTier.from(difficulty: difficulty),
+            participants: count,
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString)
         )
     }
 
-    let runningPasses = processSkills(
+    let runningPasses = processAndAggregateSkills(
         from: teamSnapshot.skills,
         classifier: classifier.isRunningTumblingSkill
-    ) { skill in
+    ) { name, count, difficulty, _ in
         RunningPass(
-            skillId: skill.name,
-            skillName: skill.name,
-            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
-            participants: skill.athleteCount,
-            isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString)
-                == true
+            skillId: name,
+            skillName: name,
+            tier: SkillTier.from(difficulty: difficulty),
+            participants: count,
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString)
         )
     }
 
-    let stuntSkills = processSkills(
+    let stuntSkills = processAndAggregateSkills(
         from: teamSnapshot.skills,
         classifier: classifier.isStuntSkill
-    ) { skill in
+    ) { name, count, difficulty, _ in
         StuntSkill(
-            skillId: skill.name,
-            skillName: skill.name,
-            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
-            participants: skill.athleteCount,
-            isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString)
-                == true
+            skillId: name,
+            skillName: name,
+            tier: SkillTier.from(difficulty: difficulty),
+            participants: count,
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString)
         )
     }
 
-    let tossSkills = processSkills(
+    let tossSkills = processAndAggregateSkills(
         from: teamSnapshot.skills,
         classifier: classifier.isTossSkill
-    ) { skill in
+    ) { name, count, difficulty, sectionName in
         TossSkill(
-            skillId: skill.name,
-            skillName: skill.name,
-            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
-            participants: skill.athleteCount,
-            isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString)
-                == true,
-            sectionName: skill.sectionName ?? ScoringConstants.unknownSection
+            skillId: name,
+            skillName: name,
+            tier: SkillTier.from(difficulty: difficulty),
+            participants: count,
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString),
+            sectionName: sectionName
         )
     }
 
-    let jumpSkills = processSkills(
+    let jumpSkills = processAndAggregateSkills(
         from: teamSnapshot.skills,
         classifier: classifier.isJumpSkill
-    ) { skill in
+    ) { name, count, difficulty, _ in
         JumpSkill(
-            skillId: skill.name,
-            skillName: skill.name,
-            tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
-            participants: skill.athleteCount,
-            isLevelAppropriate: skill.difficulty?.contains(ScoringConstants.levelAppropriateString)
-                == true
+            skillId: name,
+            skillName: name,
+            tier: SkillTier.from(difficulty: difficulty),
+            participants: count,
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString)
         )
     }
 
-    let pyramidSkills = teamSnapshot.skills
+    // Pyramid skills need special handling since they are classified by section, not name
+    let rawPyramidSkills = teamSnapshot.skills
         .filter { skill in classifier.isPyramidSection(skill.sectionName) }
-        .map { skill in
-            PyramidSkill(
-                skillId: skill.name,
-                skillName: skill.name,
-                tier: SkillTier.from(difficulty: skill.difficulty ?? ""),
-                participants: skill.athleteCount,
-                isLevelAppropriate: skill.difficulty?.contains(
-                    ScoringConstants.levelAppropriateString) == true
-            )
-        }
+
+    // Aggregate pyramid skills by name
+    let groupedPyramidSkills = Dictionary(grouping: rawPyramidSkills) { $0.name }
+    let pyramidSkills = groupedPyramidSkills.map { (name, instances) -> PyramidSkill in
+        let totalParticipants = instances.reduce(0) { $0 + $1.athleteCount }
+        let first = instances.first!
+        return PyramidSkill(
+            skillId: name,
+            skillName: name,
+            tier: SkillTier.from(difficulty: first.difficulty ?? ""),
+            participants: totalParticipants,
+            isLevelAppropriate: (first.difficulty ?? "").contains(
+                ScoringConstants.levelAppropriateString)
+        )
+    }
 
     // Calculate scores for each category
     let standingScore = StandingTumblingCalculations.calculateStandingTumblingScore(
@@ -413,4 +415,25 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
         pyramidSkillsCount: pyramidSkillsStatus,
         pyramidStructuresCount: pyramidStructuresStatus
     )
+}
+
+// MARK: - Private Helpers
+
+/// Process skills by aggregating them by name and summing participant counts
+private func processAndAggregateSkills<T>(
+    from skills: [SkillSnapshot],
+    classifier: (String) -> Bool,
+    createSkill: (String, Int, String, String) -> T
+) -> [T] {
+    let filtered = skills.filter { !$0.name.isEmpty && classifier($0.name) }
+    let grouped = Dictionary(grouping: filtered) { $0.name }
+
+    return grouped.map { (name, instances) in
+        let totalParticipants = instances.reduce(0) { $0 + $1.athleteCount }
+        // Use the first instance's metadata.
+        // Note: If a skill appears in multiple sections with different difficulties (unlikely for same name),
+        // this takes the first one.
+        let first = instances.first!
+        return createSkill(name, totalParticipants, first.difficulty ?? "", first.sectionName ?? "")
+    }
 }

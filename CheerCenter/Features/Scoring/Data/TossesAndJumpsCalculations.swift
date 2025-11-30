@@ -25,8 +25,8 @@ struct TossesAndJumpsCalculations {
             }
             let sectionTosses = sectionTossesArray[0]
             let totalParticipants = sectionTosses.reduce(0) { max($0, $1.participants) }
-            // Assuming 2 groups required = 10 athletes (5 per group)
-            if totalParticipants >= 10 {
+            // Assuming 2 groups required
+            if totalParticipants >= 2 {
                 return .sameSection  // 2.0 points
             }
         }
@@ -42,8 +42,10 @@ struct TossesAndJumpsCalculations {
         return CategoryScore(
             difficulty: difficulty.rawValue,
             degreeOfDifficulty: 0.0,
+            maxParticipationBonus: 0.0,
             maxDifficulty: 2.0,
-            maxDegreeOfDifficulty: 0.0
+            maxDegreeOfDifficulty: 0.0,
+            maxParticipationBonusPossible: 0.0
         )
     }
 
@@ -79,8 +81,10 @@ struct TossesAndJumpsCalculations {
         return CategoryScore(
             difficulty: difficulty.rawValue,
             degreeOfDifficulty: 0.0,
+            maxParticipationBonus: 0.0,
             maxDifficulty: 1.5,
-            maxDegreeOfDifficulty: 0.0
+            maxDegreeOfDifficulty: 0.0,
+            maxParticipationBonusPossible: 0.0
         )
     }
 }

@@ -106,86 +106,49 @@ public class SeedingService {
                 var categoryCache: [String: Category] = [:]
 
                 for officialSkill in highDifficultySkills {
-                    let skill = Skill(context: backgroundContext)
-                    skill.id = UUID()
-                    skill.name = officialSkill.name
-                    skill.difficulty = officialSkill.difficulty
-
-                    // Set required scalar properties
-                    skill.isSequence = false
-                    skill.isSpecialized = false
-                    skill.sectionOrder = 0  // Default, will update if we track order within section
-
-                    // Handle Category Relationship
+                    // Determine participants based on category
                     let categoryName = officialSkill.category
-                    let category: Category
-
-                    if let cached = categoryCache[categoryName] {
-                        category = cached
-                    } else {
-                        // Try to fetch existing category
-                        let request: NSFetchRequest<Category> = Category.fetchRequest()
-                        request.predicate = NSPredicate(format: "name == %@", categoryName)
-
-                        if let existing = (try? backgroundContext.fetch(request))?.first {
-                            category = existing
-                        } else {
-                            // Create new category if not found
-                            let newCategory = Category(context: backgroundContext)
-                            newCategory.id = UUID()
-                            newCategory.name = categoryName
-                            newCategory.displayOrder = 0
-                            newCategory.isMainCategory = true  // Set required property
-                            category = newCategory
-                        }
-                        categoryCache[categoryName] = category
-                    }
-
-                    skill.category = category
-                    skill.routine = routine
-
-                    // Handle Section Relationship
-                    if let sectionName = categoryToSectionName[categoryName],
-                        let section = sectionCache[sectionName]
-                    {
-                        skill.section = section
-                        skill.sectionName = sectionName
-
-                        // Update section order for skill
-                        let currentCount = section.skills?.count ?? 0
-                        skill.sectionOrder = Int16(currentCount)
-                    } else {
-                        // Fallback if no specific section map
-                        skill.sectionName = "General"
-                    }
-
-                    // 6. Assign Participation
-                    // Stunts, Pyramids, Tosses -> Assign ALL Stunt Groups to create max participation
-                    // (Multiple groups can perform the same skill - e.g., 5 groups all doing "Double Up")
-                    // Tumbling, Jumps -> Assign All Athletes
-
                     let isStuntLike =
                         categoryName.contains("Stunts") || categoryName.contains("Pyramid")
                         || categoryName.contains("Tosses")
 
                     if isStuntLike {
-                        // Assign all stunt groups to this skill for maximum participation
-                        // For team of 20: 5 groups = max participation, 4 groups = most participation
+                        // Create one skill entity per stunt group
                         for group in stuntGroups {
+                            let skill = self.createSkill(
+                                context: backgroundContext,
+                                officialSkill: officialSkill,
+                                routine: routine,
+                                categoryCache: &categoryCache,
+                                sectionCache: sectionCache,
+                                categoryToSectionName: categoryToSectionName
+                            )
                             skill.addToStuntGroups(group)
                         }
                         AppLogger.info(
-                            "Seeding: Assigned \(stuntGroups.count) stunt groups to '\(skill.name ?? "unknown")'",
+                            "Seeding: Created \(stuntGroups.count) skill instances for '\(officialSkill.name)' (Stunt-like)",
                             category: .coreData)
                     } else {
+                        // Create one skill entity per athlete
                         for athlete in athletes {
+                            let skill = self.createSkill(
+                                context: backgroundContext,
+                                officialSkill: officialSkill,
+                                routine: routine,
+                                categoryCache: &categoryCache,
+                                sectionCache: sectionCache,
+                                categoryToSectionName: categoryToSectionName
+                            )
                             skill.addToAthletes(athlete)
                         }
+                        AppLogger.info(
+                            "Seeding: Created \(athletes.count) skill instances for '\(officialSkill.name)' (Individual)",
+                            category: .coreData)
                     }
                 }
             }
         } catch {
-            // Log detailed validation errors
+            // ... (error handling remains same)
             let nsError = error as NSError
             if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
                 for detailedError in detailedErrors {
@@ -205,6 +168,70 @@ public class SeedingService {
             }
             throw error
         }
+    }
+
+    private func createSkill(
+        context: NSManagedObjectContext,
+        officialSkill: OfficialSkill,
+        routine: Routine,
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section],
+        categoryToSectionName: [String: String]
+    ) -> Skill {
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        skill.name = officialSkill.name
+        skill.difficulty = officialSkill.difficulty
+
+        // Set required scalar properties
+        skill.isSequence = false
+        skill.isSpecialized = false
+        skill.sectionOrder = 0
+
+        // Handle Category Relationship
+        let categoryName = officialSkill.category
+        let category: Category
+
+        if let cached = categoryCache[categoryName] {
+            category = cached
+        } else {
+            // Try to fetch existing category
+            let request: NSFetchRequest<Category> = Category.fetchRequest()
+            request.predicate = NSPredicate(format: "name == %@", categoryName)
+
+            if let existing = (try? context.fetch(request))?.first {
+                category = existing
+            } else {
+                // Create new category if not found
+                let newCategory = Category(context: context)
+                newCategory.id = UUID()
+                newCategory.name = categoryName
+                newCategory.displayOrder = 0
+                newCategory.isMainCategory = true
+                category = newCategory
+            }
+            categoryCache[categoryName] = category
+        }
+
+        skill.category = category
+        skill.routine = routine
+
+        // Handle Section Relationship
+        if let sectionName = categoryToSectionName[categoryName],
+            let section = sectionCache[sectionName]
+        {
+            skill.section = section
+            skill.sectionName = sectionName
+
+            // Update section order for skill
+            let currentCount = section.skills?.count ?? 0
+            skill.sectionOrder = Int16(currentCount)
+        } else {
+            // Fallback if no specific section map
+            skill.sectionName = "General"
+        }
+
+        return skill
     }
 
     private func filterHighDifficultySkills(_ skills: [OfficialSkill]) -> [OfficialSkill] {
@@ -243,31 +270,47 @@ public class SeedingService {
                 pool = pool.filter { $0.name.localizedCaseInsensitiveContains("Jump") }
             }
 
-            // Filter for Elite/Advanced
+            // Filter for Elite and Advanced separately
             let eliteSkills = pool.filter {
                 $0.difficulty.localizedCaseInsensitiveContains("Elite")
-                    || $0.difficulty.localizedCaseInsensitiveContains("Advanced")  // Fallback to Advanced if Elite is scarce
+            }
+            let advancedSkills = pool.filter {
+                $0.difficulty.localizedCaseInsensitiveContains("Advanced")
             }
 
-            // Prefer Elite, but take Advanced if needed to fill the count
-            let sourceSkills = eliteSkills.isEmpty ? pool : eliteSkills
+            // Determine how many skills to take
+            // Stunts need at least 4 unique Elite skills for max DoD. We take 8 to be safe.
+            // Tumbling needs variety.
+            let takeCount = (broadCategory == "Stunts" || broadCategory == "Tumbling") ? 8 : 4
 
-            // Select skills
-            let count = sourceSkills.count
-            if count > 0 {
-                // Take more skills for Stunts/Tumbling to ensure coverage
-                let takeCount = (broadCategory == "Stunts" || broadCategory == "Tumbling") ? 8 : 4
-                let take = min(takeCount, count)
-                let shuffled = sourceSkills.shuffled()
-                selectedSkills.append(contentsOf: shuffled.prefix(take))
+            var categorySelected: [OfficialSkill] = []
 
-                AppLogger.info(
-                    "Selected \(take) skills for \(broadCategory) from pool of \(count)",
-                    category: .coreData)
-            } else {
-                AppLogger.warning(
-                    "No skills found for category: \(broadCategory)", category: .coreData)
+            // 1. Fill with Elite skills first
+            let shuffledElite = eliteSkills.shuffled()
+            categorySelected.append(contentsOf: shuffledElite.prefix(takeCount))
+
+            // 2. If we need more, fill with Advanced skills
+            if categorySelected.count < takeCount {
+                let remainingNeeded = takeCount - categorySelected.count
+                let shuffledAdvanced = advancedSkills.shuffled()
+                categorySelected.append(contentsOf: shuffledAdvanced.prefix(remainingNeeded))
             }
+
+            // 3. If still need more (e.g. Tosses might only have Level Appropriate), fill with whatever is left
+            if categorySelected.count < takeCount {
+                let remainingNeeded = takeCount - categorySelected.count
+                let remainingPool = pool.filter { skill in
+                    !categorySelected.contains(where: { $0.id == skill.id })
+                }
+                let shuffledRemaining = remainingPool.shuffled()
+                categorySelected.append(contentsOf: shuffledRemaining.prefix(remainingNeeded))
+            }
+
+            selectedSkills.append(contentsOf: categorySelected)
+
+            AppLogger.info(
+                "Selected \(categorySelected.count) skills for \(broadCategory) (Elite: \(eliteSkills.count), Advanced: \(advancedSkills.count))",
+                category: .coreData)
         }
 
         return selectedSkills

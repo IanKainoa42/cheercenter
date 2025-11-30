@@ -9,7 +9,7 @@ import SwiftUI
 
 struct CategoryScoreRow: View {
     let title: String
-    let score: Double
+    let score: CategoryScore
     let teamSize: Int
 
     var body: some View {
@@ -18,12 +18,26 @@ struct CategoryScoreRow: View {
                 Text(title)
                     .font(.headline)
                 Spacer()
-                Text(String(format: "%.2f", score))
+                Text(String(format: "%.2f", score.total))
                     .font(.headline)
                     .fontWeight(.bold)
             }
-            ProgressView(value: score, total: Double(teamSize) * 10)
+
+            // Progress bar using maxTotal as the scale
+            ProgressView(value: score.total, total: score.maxTotal)
                 .progressViewStyle(LinearProgressViewStyle(tint: .accentColor))
+
+            // Score Breakdown
+            HStack(spacing: 12) {
+                Text(String(format: "Diff: %.1f", score.difficulty))
+                Text(String(format: "DoD: %.1f", score.degreeOfDifficulty))
+
+                if score.maxParticipationBonus > 0 {
+                    Text(String(format: "Max Part: %.1f", score.maxParticipationBonus))
+                }
+            }
+            .font(.caption)
+            .foregroundColor(.secondary)
         }
     }
 }

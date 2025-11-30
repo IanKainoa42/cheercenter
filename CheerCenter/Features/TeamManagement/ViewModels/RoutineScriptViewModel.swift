@@ -650,15 +650,19 @@ final class RoutineScriptViewModel: ObservableObject {
         sections = storeService.loadStoredSections(
             for: teamIdentifier, defaultCategories: categories)
         difficultyCategories = storeService.loadStoredDifficultyCategories(for: teamIdentifier)
-        isBootstrapping = false
 
         // If we have no sections (or just default empty ones) and no difficulty plan,
         // try to sync from Core Data to catch any pre-seeded data.
         let hasRealData = !sections.isEmpty && sections.contains { $0.totalCount > 0 }
+
         if !hasRealData {
             Task {
+                // Keep isBootstrapping = true while syncing to prevent persistAndSync from overwriting Core Data
                 await syncService.syncFromCoreData()
+                self.isBootstrapping = false
             }
+        } else {
+            isBootstrapping = false
         }
     }
 

@@ -72,9 +72,11 @@ struct RunningTumblingResult {
     var categoryScore: CategoryScore {
         CategoryScore(
             difficulty: difficulty.rawValue,
-            degreeOfDifficulty: degreeOfDifficulty + maxParticipation,
+            degreeOfDifficulty: degreeOfDifficulty,
+            maxParticipationBonus: maxParticipation,
             maxDifficulty: ScoringConstants.maxRunningDifficulty,
-            maxDegreeOfDifficulty: maxDegreeOfDifficulty + maxMaxParticipation
+            maxDegreeOfDifficulty: maxDegreeOfDifficulty,
+            maxParticipationBonusPossible: maxMaxParticipation
         )
     }
 }
