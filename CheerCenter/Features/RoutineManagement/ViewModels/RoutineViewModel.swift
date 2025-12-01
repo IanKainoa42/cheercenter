@@ -22,12 +22,10 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
 
     // Updated initializer
     init(
-        coreDataService: BaseCoreDataService,
         categoryService: CategoryService,
         routineCRUDService: RoutineCRUDService
     ) {
         // Preserve initializer shape for DI compatibility. CoreData service is not used here.
-        _ = coreDataService
         self.categoryService = categoryService
         self.routineCRUDService = routineCRUDService
     }

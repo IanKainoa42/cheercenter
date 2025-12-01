@@ -8,13 +8,13 @@ struct AddRoutineView: View {
     @State private var selectedSections: Set<String> = ["Opening"]
     @State private var customSectionName = ""
     @State private var showingCustomSection = false
-    
+
     private let commonSections = [
         "Opening", "Standing Tumbling 1", "Standing Tumbling 2",
         "Running Tumbling 1", "Running Tumbling 2", "Tosses",
         "Jumps", "Stunts", "Max Stunt", "Pyramid 1", "Pyramid 2", "Dance",
     ]
-    
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -23,15 +23,19 @@ struct AddRoutineView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Select Initial Sections")
                             .font(.headline)
-                        
-                        Text("Choose which sections to include in your routine. You can add more later.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        
-                        LazyVGrid(columns: [
-                            GridItem(.flexible()),
-                            GridItem(.flexible()),
-                        ], spacing: 8) {
+
+                        Text(
+                            "Choose which sections to include in your routine. You can add more later."
+                        )
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.flexible()),
+                                GridItem(.flexible()),
+                            ], spacing: 8
+                        ) {
                             ForEach(commonSections, id: \.self) { section in
                                 SectionToggleView(
                                     sectionName: section,
@@ -45,7 +49,7 @@ struct AddRoutineView: View {
                                 }
                             }
                         }
-                        
+
                         Button("Add Custom Section") {
                             showingCustomSection = true
                         }
@@ -53,18 +57,18 @@ struct AddRoutineView: View {
                         .controlSize(.small)
                     }
                     .padding(.horizontal)
-                    
+
                     // Preview
                     if !selectedSections.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Routine Preview")
                                 .font(.headline)
-                            
+
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Your routine will include:")
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
-                                
+
                                 ForEach(Array(selectedSections).sorted(), id: \.self) { section in
                                     HStack {
                                         Image(systemName: "checkmark.circle.fill")
@@ -82,7 +86,7 @@ struct AddRoutineView: View {
                         }
                         .padding(.horizontal)
                     }
-                    
+
                     Spacer(minLength: 20)
                 }
                 .padding(.vertical)
@@ -98,7 +102,8 @@ struct AddRoutineView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Create") {
                         Task {
-                            await routineViewModel.addRoutine(to: team, initialSections: selectedSections)
+                            await routineViewModel.addRoutine(
+                                to: team, initialSections: selectedSections)
                             dismiss()
                         }
                     }
@@ -119,7 +124,7 @@ struct SectionToggleView: View {
     let sectionName: String
     let isSelected: Bool
     let onToggle: () -> Void
-    
+
     @ViewBuilder
     var body: some View {
         if isSelected {
@@ -128,9 +133,9 @@ struct SectionToggleView: View {
                     Text(sectionName)
                         .font(.caption)
                         .lineLimit(1)
-                    
+
                     Spacer()
-                    
+
                     Image(systemName: "checkmark")
                         .font(.caption)
                         .foregroundColor(.white)
@@ -146,7 +151,7 @@ struct SectionToggleView: View {
                     Text(sectionName)
                         .font(.caption)
                         .lineLimit(1)
-                    
+
                     Spacer()
                 }
                 .padding(.horizontal, 12)
@@ -163,14 +168,14 @@ struct CustomSectionSheet: View {
     @Binding var selectedSections: Set<String>
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isTextFieldFocused: Bool
-    
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Custom Section Name")
                         .font(.headline)
-                    
+
                     TextField("Enter section name", text: $customSectionName)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
                         .submitLabel(.done)
@@ -180,7 +185,7 @@ struct CustomSectionSheet: View {
                         }
                 }
                 .padding()
-                
+
                 Spacer()
             }
             .navigationTitle("Add Custom Section")
@@ -195,7 +200,8 @@ struct CustomSectionSheet: View {
                     Button("Add") {
                         addCustomSection()
                     }
-                    .disabled(customSectionName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(
+                        customSectionName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -206,7 +212,7 @@ struct CustomSectionSheet: View {
             isTextFieldFocused = false
         }
     }
-    
+
     private func addCustomSection() {
         let trimmedName = customSectionName.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedName.isEmpty {
@@ -226,7 +232,10 @@ struct CustomSectionSheet: View {
         team.name = "Sample Team"
         team.createdDate = Date()
         return AddRoutineView(team: team)
-            .environmentObject(RoutineViewModel(coreDataService: BaseCoreDataService(context: context), categoryService: CategoryService.shared, routineCRUDService: RoutineCRUDService(context: context)))
+            .environmentObject(
+                RoutineViewModel(
+                    categoryService: CategoryService.shared,
+                    routineCRUDService: RoutineCRUDService(context: context)))
     }
     return makePreview()
 }

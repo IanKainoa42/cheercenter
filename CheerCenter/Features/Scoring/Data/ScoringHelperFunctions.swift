@@ -79,6 +79,11 @@ func calculateDistinctSkillsByMost(
         let skillsByName = Dictionary(grouping: categorySkills) { $0.name }
         var sectionDistinctSkills = 0
         for (_, sameSkills) in skillsByName {
+            // Determine counting rule based on classifier/category
+            // Note: Since we only have the skill name here, we rely on the classifier passed in.
+            // Ideally, we would know the category type directly.
+            // For now, we infer based on the countGroups flag which aligns with the rules.
+
             let count: Int
             if countGroups {
                 count = sameSkills.filter { $0.stuntGroupHasMembers }.count

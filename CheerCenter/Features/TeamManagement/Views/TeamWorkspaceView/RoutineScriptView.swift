@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RoutineScriptView: View {
     @ObservedObject var viewModel: RoutineScriptViewModel
-    @State private var isAutoFilling = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {

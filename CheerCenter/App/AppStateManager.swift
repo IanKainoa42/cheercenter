@@ -74,10 +74,9 @@ class AppStateManager: ObservableObject {
 
         let routineCoreDataService = makeService()
         let routineCRUD = RoutineCRUDService(context: routineCoreDataService.context)
-        routineViewModel = RoutineViewModel(
-            coreDataService: routineCoreDataService,
+        self.routineViewModel = RoutineViewModel(
             categoryService: CategoryService.shared,
-            routineCRUDService: routineCRUD
+            routineCRUDService: RoutineCRUDService(context: viewContext)
         )
 
         stuntGroupViewModel = StuntGroupViewModel(coreDataService: makeService())

@@ -1,5 +1,6 @@
-import XCTest
 import CoreData
+import XCTest
+
 @testable import CheerCenter
 
 // MARK: - Test Class
@@ -34,9 +35,13 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         athleteVM = AthleteViewModel(coreDataService: coreDataService)
         stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
         skillVM = SkillViewModel(coreDataService: coreDataService)
-        routineVM = RoutineViewModel(coreDataService: coreDataService, categoryService: CategoryService.shared, routineCRUDService: RoutineCRUDService(context: testContext))
+        routineVM = RoutineViewModel(
+            categoryService: CategoryService.shared,
+            routineCRUDService: RoutineCRUDService(context: testContext))
         practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
-        stuntsTabVM = StuntsTabViewModel(team: team, routine: team.routine, viewContext: testContext, skillViewModel: skillVM, stuntGroupViewModel: stuntGroupVM)
+        stuntsTabVM = StuntsTabViewModel(
+            team: team, routine: team.routine, viewContext: testContext, skillViewModel: skillVM,
+            stuntGroupViewModel: stuntGroupVM)
 
         // Initialize the SUT
         sut = TeamWorkspaceViewModel(
@@ -53,7 +58,7 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
     func test_onViewAppear_setsTeamOnChildViewModelsAndFetchesData() {
         // When: The `onViewAppear` method is called
         sut.onViewAppear()
-        
+
         // Wait a bit for async operations
         let expectation = XCTestExpectation(description: "Async operations complete")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
@@ -64,7 +69,7 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         // Then: Verify the team was set (checking internal state through behavior)
         // Since we can't access private properties, we verify through observable behavior
         XCTAssertEqual(sut.team.objectID, team.objectID, "Team should be set correctly")
-        
+
         // Verify stuntsTabViewModel fetched data (it should have initialized FRCs if routine exists)
         if team.routine != nil {
             XCTAssertNotNil(stuntsTabVM.stuntGroupsFRC, "Stunt groups FRC should be initialized")

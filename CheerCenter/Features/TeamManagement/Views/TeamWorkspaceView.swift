@@ -299,7 +299,7 @@ extension TeamWorkspaceView {
             let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
             let skillVM = SkillViewModel(coreDataService: coreDataService)
             let routineVM = RoutineViewModel(
-                coreDataService: coreDataService, categoryService: CategoryService.shared,
+                categoryService: CategoryService.shared,
                 routineCRUDService: RoutineCRUDService(context: context))
             let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
             let stuntsTabVM = StuntsTabViewModel(

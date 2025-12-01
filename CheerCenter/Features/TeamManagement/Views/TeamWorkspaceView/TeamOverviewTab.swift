@@ -67,18 +67,21 @@ struct TeamOverviewTab: View {
 
 #Preview {
     let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
+    let team: Team = {
+        let t = Team(context: context)
+        t.id = UUID()
+        t.name = "Sample Team"
+        t.level = 1
+        t.createdDate = Date()
+        return t
+    }()
 
     let coreDataService = BaseCoreDataService(context: context)
     let athleteVM = AthleteViewModel(coreDataService: coreDataService)
     let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
     let skillVM = SkillViewModel(coreDataService: coreDataService)
     let routineVM = RoutineViewModel(
-        coreDataService: coreDataService, categoryService: CategoryService.shared,
+        categoryService: CategoryService.shared,
         routineCRUDService: RoutineCRUDService(context: context))
     let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
     let stuntsTabVM = StuntsTabViewModel(
@@ -95,7 +98,7 @@ struct TeamOverviewTab: View {
         stuntsTabViewModel: stuntsTabVM
     )
 
-    return TeamOverviewTab(
+    TeamOverviewTab(
         team: team,
         workspaceViewModel: workspaceVM
     )

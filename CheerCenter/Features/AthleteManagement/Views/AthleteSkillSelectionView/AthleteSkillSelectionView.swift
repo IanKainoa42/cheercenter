@@ -48,21 +48,6 @@ struct AthleteSkillSelectionView: View {
         SkillCategoryConstants.mainCategories
     }
 
-    private var filteredSkills: [OfficialSkill] {
-        var filtered = viewModel.allSkills
-
-        if !searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-        }
-
-        // Separate routine skills from other skills
-        let routineSkillNames = Set(viewModel.routineSkills.map { $0.name })
-        let routineSkillsInFiltered = filtered.filter { routineSkillNames.contains($0.name) }
-        let otherSkillsInFiltered = filtered.filter { !routineSkillNames.contains($0.name) }
-
-        return routineSkillsInFiltered + otherSkillsInFiltered
-    }
-
     private var skillsForSelectedTab: [OfficialSkill] {
         let categoryName = mainCategories[selectedTab]
 
@@ -90,231 +75,238 @@ struct AthleteSkillSelectionView: View {
         }
     }
 
-    private var canAssignSkill: Bool {
-        selectedSkill != nil && !selectedSection.isEmpty
-    }
-
-    private var isStuntOrTossSkill: Bool {
-        guard let skill = selectedSkill else { return false }
-        return OfficialSkillsData.shared.isStuntSkill(skill.name)
-            || OfficialSkillsData.shared.isTossSkill(skill.name)
-    }
-
-    private var teamAthletes: [Athlete] {
-        guard let team = athlete.team,
-            let roster = team.athletes as? Set<Athlete>
-        else { return [] }
-        return roster.sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-
-    private var createdSkill: Skill? {
-        guard let skillID = createdSkillID else { return nil }
-        return viewContext.object(with: skillID) as? Skill
-    }
-
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Header
-                AthleteSkillSelectionHeader(
-                    athlete: athlete,
-                    selectedSection: $selectedSection,
-                    searchText: $searchText,
-                    availableSections: viewModel.availableSections,
-                    teamLevel: viewModel.teamLevel
-                )
+                // Search Bar
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
+                    TextField("Search skills...", text: $searchText)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                    if !searchText.isEmpty {
+                        Button(action: { searchText = "" }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .padding()
+                .background(Color(UIColor.systemBackground))
 
-                Divider()
+                // Filter Tabs
+                Picker("Category", selection: $selectedTab) {
+                    Text("All").tag(0)
+                    Text("Standing").tag(1)
+                    Text("Running").tag(2)
+                    Text("Stunts").tag(3)
+                }
+                .pickerStyle(SegmentedPickerStyle())
+                .padding(.horizontal)
+                .padding(.bottom)
 
-                // Skills List with Tabs
-                VStack(spacing: 0) {
-                    // Category Tabs
-                    AthleteSkillSelectionCategoryTabs(
-                        selectedTab: $selectedTab,
-                        mainCategories: mainCategories
-                    )
-
-                    // Skills List for Selected Tab
-                    AthleteSkillSelectionSkillsList(
-                        skills: skillsForSelectedTab,
-                        isLoading: viewModel.isLoadingSkills,
-                        selectedSkill: $selectedSkill,
-                        routineSkills: viewModel.routineSkills
-                    ) { skill in
-                        selectedSkill = skill
+                // Skills List
+                AthleteSkillSelectionSkillsList(
+                    skills: filteredSkills,
+                    isLoading: viewModel.isLoadingSkills,
+                    selectedSkill: $viewModel.assignmentState.selectedSkill,
+                    routineSkills: viewModel.routineSkills
+                ) { skill in
+                    if viewModel.assignmentState.selectedSkill?.id == skill.id {
+                        viewModel.assignmentState.selectedSkill = nil
+                    } else {
+                        viewModel.assignmentState.selectedSkill = skill
                     }
                 }
             }
-            .navigationTitle("Add Skill")
+            .navigationTitle("Select Skill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
-                    if let errorMessage = errorMessage {
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundColor(.red)
-                            .padding(.horizontal)
-                    }
 
-                    AthleteSkillSelectionActionBar(
-                        canAssignSkill: canAssignSkill && !isAssigning,
-                        isStuntOrTossSkill: isStuntOrTossSkill
-                    ) {
-                        showingSaveConfirmation = true
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add Skill") {
+                        if isStuntOrTossSkill {
+                            createSkillAndShowStuntGroupAssignment()
+                        } else {
+                            viewModel.assignmentState.showingSaveConfirmation = true
+                        }
+                    }
+                    .disabled(!canAssignSkill)
+                }
+
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        // Analytics action
+                    } label: {
+                        Image(systemName: "chart.bar")
                     }
                 }
             }
             .onAppear {
                 viewModel.loadData()
             }
-            .modifier(
-                AthleteSkillSelectionAlerts(
-                    showingSaveConfirmation: $showingSaveConfirmation,
-                    showingStuntGroupAssignment: $showingStuntGroupAssignment,
-                    selectedSkill: selectedSkill,
-                    athlete: athlete,
-                    createdSkill: createdSkill,
-                    availableAthletes: teamAthletes,
-                    initialStuntAssignment: initialStuntGroupAssignment,
-                    onConfirmAssignment: {
-                        if isStuntOrTossSkill {
-                            createSkillAndShowStuntGroupAssignment()
-                        } else {
-                            assignSkillToAthlete()
-                        }
-                    },
-                    onStuntGroupAssignment: { assignment in
-                        handleStuntGroupAssignment(assignment)
-                    },
-                    onCancelStuntGroupAssignment: {
-                        showingStuntGroupAssignment = false
-                        initialStuntGroupAssignment = nil
-                    },
-                    onDismiss: {
-                        // Handle any cleanup when the sheet is dismissed
+            // Section Selection Alert
+            .alert(
+                "Select Section", isPresented: $viewModel.assignmentState.showingSaveConfirmation
+            ) {
+                ForEach(viewModel.availableSections, id: \.self) { section in
+                    Button(section) {
+                        viewModel.assignmentState.selectedSection = section
+                        assignSkillToAthlete()
                     }
-                ))
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Choose which section of the routine this skill belongs to.")
+            }
+            // Stunt Group Assignment Sheet
+            .sheet(isPresented: $viewModel.assignmentState.showingStuntGroupAssignment) {
+                if let assignment = viewModel.assignmentState.initialStuntGroupAssignment,
+                    let stuntGroupVM = appState.stuntGroupViewModel
+                {
+                    UnifiedStuntPositionView(
+                        athletes: stuntGroupVM.athletes,
+                        initialAssignment: assignment,
+                        onSave: { newAssignment in
+                            viewModel.assignmentState.initialStuntGroupAssignment = newAssignment
+                            viewModel.assignmentState.showingStuntGroupAssignment = false
+                        },
+                        onCancel: {
+                            viewModel.assignmentState.showingStuntGroupAssignment = false
+                        }
+                    )
+                }
+
+            }
+
+            // Error Alert
+            .alert(
+                "Error",
+                isPresented: Binding<Bool>(
+                    get: { viewModel.assignmentState.errorMessage != nil },
+                    set: { if !$0 { viewModel.assignmentState.errorMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                if let errorMessage = viewModel.assignmentState.errorMessage {
+                    Text(errorMessage)
+                }
+            }
+            .overlay {
+                if viewModel.assignmentState.isAssigning {
+                    ZStack {
+                        Color.black.opacity(0.4)
+                            .edgesIgnoringSafeArea(.all)
+                        ProgressView("Assigning...")
+                            .padding()
+                            .background(Color(UIColor.systemBackground))
+                            .cornerRadius(8)
+                    }
+                }
+            }
         }
+    }
+
+    private var filteredSkills: [OfficialSkill] {
+        var skills = viewModel.allSkills
+
+        // Filter by search text
+        if !searchText.isEmpty {
+            skills = skills.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        }
+
+        // Filter by tab
+        switch selectedTab {
+        case 1:  // Standing
+            skills = skills.filter { $0.category.contains("Standing") }
+        case 2:  // Running
+            skills = skills.filter { $0.category.contains("Running") }
+        case 3:  // Stunts
+            skills = skills.filter {
+                OfficialSkillsData.shared.isStuntSkill($0.name)
+                    || OfficialSkillsData.shared.isTossSkill($0.name)
+            }
+        default:
+            break
+        }
+
+        return skills
+    }
+
+    private var canAssignSkill: Bool {
+        viewModel.assignmentState.selectedSkill != nil
+    }
+
+    private var isStuntOrTossSkill: Bool {
+        guard let skill = viewModel.assignmentState.selectedSkill else { return false }
+        return OfficialSkillsData.shared.isStuntSkill(skill.name)
+            || OfficialSkillsData.shared.isTossSkill(skill.name)
     }
 
     private func createSkillAndShowStuntGroupAssignment() {
-        guard let skill = selectedSkill else { return }
-        // Store the ID of the created skill
-        if let skill = viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection)
-        {
-            createdSkillID = skill.objectID
-            initialStuntGroupAssignment = StuntGroupAssignment(
-                flyer: athlete,
-                groupName: skill.name
-            )
-            // Ensure team is set on stuntGroupViewModel
-            if let team = athlete.team,
-                let stuntGroupVM = appState.stuntGroupViewModel
-            {
-                stuntGroupVM.setTeam(team)
-            }
-            showingStuntGroupAssignment = true
-            // Defer notification to avoid state modification during view updates
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(
-                    name: NSNotification.Name("AthleteDataChanged"), object: nil)
-            }
-        }
+        // For stunt/toss skills, we need to select a section first
+        viewModel.assignmentState.showingSaveConfirmation = true
     }
 
-    private func handleStuntGroupAssignment(_ assignment: StuntGroupAssignment) {
-        guard let skill = createdSkill,
-            let team = athlete.team
-        else { return }
-
-        Task {
-            do {
-                guard let stuntGroupVM = appState.stuntGroupViewModel else {
-                    throw NSError(
-                        domain: "AthleteSkillSelection", code: 1,
-                        userInfo: [NSLocalizedDescriptionKey: "StuntGroupViewModel not available"])
-                }
-                try await stuntGroupVM.createDynamicStuntGroup(
-                    for: skill,
-                    team: team,
-                    flyer: assignment.flyer,
-                    spotter: assignment.spotter,
-                    mainBase: assignment.mainBase,
-                    sideBase: assignment.sideBase,
-                    frontSpot: assignment.frontSpot
-                )
-            } catch {
-                AppLogger.error(
-                    "Failed to update skill assignment: \(error.localizedDescription)",
-                    category: .ui)
-            }
-
-            await MainActor.run {
-                NotificationCenter.default.post(
-                    name: NSNotification.Name("AthleteDataChanged"), object: nil)
-                showingStuntGroupAssignment = false
-                initialStuntGroupAssignment = nil  // Clear initial assignment
-                createdSkillID = nil  // Clear created skill ID
-            }
-        }
-    }
-
-    private func cancelStuntGroupAssignment() {
-        showingStuntGroupAssignment = false  // Dismiss sheet
-        initialStuntGroupAssignment = nil
-
-        if let skill = createdSkill {
-            viewContext.delete(skill)
-            do {
-                try viewContext.save()
-            } catch {
-                AppLogger.error(
-                    "Failed to delete temporary skill after cancelling stunt group assignment: \(error)",
-                    category: .ui)
-            }
-
-            NotificationCenter.default.post(
-                name: NSNotification.Name("AthleteDataChanged"), object: nil)
-        }
-
-        createdSkillID = nil  // Clear created skill ID
-    }
-
+    // This function is now called after section selection for ALL skills
+    // But for stunt skills, it should trigger the sheet instead of direct assignment
     private func assignSkillToAthlete() {
-        guard let skill = selectedSkill else { return }
+        guard let skill = viewModel.assignmentState.selectedSkill else { return }
 
-        Task {
-            isAssigning = true
-            errorMessage = nil
-
-            defer { isAssigning = false }
-
+        if isStuntOrTossSkill {
             // Create the skill first
-            guard
-                viewModel.createSkill(selectedSkill: skill, selectedSection: selectedSection) != nil
-            else {
-                errorMessage = "Failed to create skill. Please try again."
-                return
+            if let createdSkill = viewModel.createSkill() {
+                viewModel.assignmentState.createdSkillID = createdSkill.objectID
+                viewModel.assignmentState.initialStuntGroupAssignment = StuntGroupAssignment(
+                    flyer: viewModel.athlete,  // Access athlete from ViewModel
+                    groupName: skill.name
+                )
+                // Ensure team is set on stuntGroupViewModel
+                if let team = viewModel.athlete.team,  // Access athlete from ViewModel
+                    let stuntGroupVM = appState.stuntGroupViewModel
+                {
+                    stuntGroupVM.setTeam(team)
+                }
+                viewModel.assignmentState.showingStuntGroupAssignment = true
+
+                // Defer notification
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name("AthleteDataChanged"), object: nil)
+                }
             }
+        } else {
+            Task {
+                viewModel.assignmentState.isAssigning = true
+                viewModel.assignmentState.errorMessage = nil
 
-            // Assign athlete to the skill
-            await viewModel.assignAthleteToSkill(
-                skillName: skill.name, sectionName: selectedSection)
+                defer { viewModel.assignmentState.isAssigning = false }
 
-            // Defer notification to avoid state modification during view updates
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(
-                    name: NSNotification.Name("AthleteDataChanged"), object: nil)
+                // Create the skill first
+                guard viewModel.createSkill() != nil else {
+                    viewModel.assignmentState.errorMessage =
+                        "Failed to create skill. Please try again."
+                    return
+                }
+
+                // Assign athlete to the skill
+                await viewModel.assignAthleteToSkill(
+                    skillName: skill.name, sectionName: viewModel.assignmentState.selectedSection)
+
+                // Defer notification
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name("AthleteDataChanged"), object: nil)
+                }
+
+                dismiss()
             }
-
-            dismiss()
         }
     }
 }

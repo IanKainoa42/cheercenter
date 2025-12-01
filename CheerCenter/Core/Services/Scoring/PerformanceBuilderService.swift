@@ -2,26 +2,34 @@ import CoreData
 
 enum AttemptKey: Hashable {
     case team(NSManagedObjectID)
-    case athlete(NSManagedObjectID, NSManagedObjectID) // skill, athlete
-    case group(NSManagedObjectID, NSManagedObjectID)   // skill, stuntGroup
+    case athlete(NSManagedObjectID, NSManagedObjectID)  // skill, athlete
+    case group(NSManagedObjectID, NSManagedObjectID)  // skill, stuntGroup
 }
 
 /// A service responsible for building skill performance data for a practice session.
 struct PerformanceBuilderService {
-    
+
     /// Builds a list of all attempted performances based on routine skills, run-thru type, and attendance. // swiftlint:disable:this function_body_length
     static func buildAttemptedPerformances(
         allRoutineSkills: [NSManagedObject],
         runThruType: RunThruType,
         selectedSections: Set<String>,
-        attendance: [NSManagedObjectID: AttendanceStatus]
+        attendance: [NSManagedObjectID: AttendanceStatus],
+        excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
     ) -> [AttemptKey: SkillPerformanceData] {
-        
+
         func isIncluded(_ skill: NSManagedObject) -> Bool {
+            // Check for specific exclusion first
+            if let athletesExclusions = excludedSkills.first(where: { _ in true }) {  // This logic is wrong, we need to check per athlete
+                // We can't check per-athlete exclusion here easily because this function iterates skills first.
+                // We need to check exclusion when creating the performance record for a specific athlete.
+            }
+
+            // Base inclusion logic
             switch runThruType {
-            case .fullOut: return true // All skills are included
-            case .tumblingOnly: return SkillType.type(for: skill as! Skill) == .tumbling // Only tumbling skills
-            case .stuntsOnly: return isBuildingSkill(skill as! Skill) // Only stunt/toss skills
+            case .fullOut: return true
+            case .tumblingOnly: return SkillType.type(for: skill as! Skill) == .tumbling
+            case .stuntsOnly: return isBuildingSkill(skill as! Skill)
             case .sectionsSelect:
                 let section = (skill as! Skill).sectionName ?? ""
                 return selectedSections.contains(section)
@@ -38,7 +46,7 @@ struct PerformanceBuilderService {
             // Assuming getStuntGroupMembers is updated to return [Athlete]
             getStuntGroupMembers(group as! StuntGroup).allSatisfy { athleteIsPresent($0) }
         }
-        
+
         var result: [AttemptKey: SkillPerformanceData] = [:]
         for skill in allRoutineSkills where isIncluded(skill) {
             if isBuildingSkill(skill as! Skill) {
@@ -54,6 +62,13 @@ struct PerformanceBuilderService {
             } else {
                 if let athletes = (skill as! Skill).athletes as? Set<Athlete>, !athletes.isEmpty {
                     for athlete in athletes where athleteIsPresent(athlete) {
+                        // Check if this specific skill is excluded for this athlete
+                        if let exclusions = excludedSkills[athlete.objectID],
+                            exclusions.contains(skill.objectID)
+                        {
+                            continue
+                        }
+
                         let key = AttemptKey.athlete(skill.objectID, athlete.objectID)
                         result[key] = SkillPerformanceData(skill: skill, athlete: athlete)
                     }
@@ -67,11 +82,16 @@ struct PerformanceBuilderService {
     }
 
     /// Applies mistake reports to the set of attempted performances.
-    static func applyMistakes(allAttempted: [AttemptKey: SkillPerformanceData], mistakes: [MistakeReport]) -> [SkillPerformanceData] {
+    static func applyMistakes(
+        allAttempted: [AttemptKey: SkillPerformanceData], mistakes: [MistakeReport]
+    ) -> [SkillPerformanceData] {
         var merged = allAttempted
         for mistake in mistakes {
             let key = mistake.attemptKey
-            var updated = merged[key] ?? SkillPerformanceData(skill: mistake.skill, athlete: mistake.athlete, stuntGroup: mistake.stuntGroup)
+            var updated =
+                merged[key]
+                ?? SkillPerformanceData(
+                    skill: mistake.skill, athlete: mistake.athlete, stuntGroup: mistake.stuntGroup)
             updated.status = mistake.mistakeType
             updated.deduction = mistake.deduction
             merged[key] = updated

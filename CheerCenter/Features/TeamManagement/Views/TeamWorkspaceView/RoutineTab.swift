@@ -74,7 +74,6 @@ private enum RoutineTab_Previews {
         let skillViewModel = SkillViewModel(coreDataService: coreDataService)
         let routineCRUD = RoutineCRUDService(context: context)
         let routineViewModel = RoutineViewModel(
-            coreDataService: coreDataService,
             categoryService: CategoryService.shared,
             routineCRUDService: routineCRUD
         )

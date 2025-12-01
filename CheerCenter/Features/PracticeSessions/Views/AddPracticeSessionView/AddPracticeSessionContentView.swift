@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 // MARK: - Add Practice Session Content View
 
@@ -8,19 +8,20 @@ struct AddPracticeSessionContentView: View {
     let teamAthletes: [NSManagedObject]
     let allRoutineSkills: [NSManagedObject]
     let availableSections: [String]
-    
+
     @Binding var sessionDate: Date
     @Binding var runThruType: RunThruType
     @Binding var selectedSections: Set<String>
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    @Binding var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
     @Binding var reportedMistakes: [MistakeReport]
     @Binding var showingScoringPreview: Bool
-    
+
     let onAddMistake: (MistakeReport) -> Void
     let onRemoveMistake: (MistakeReport) -> Void
     let scoringEngine: RoutineScoringEngine
     let dismiss: () -> Void
-    
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -34,7 +35,9 @@ struct AddPracticeSessionContentView: View {
                         )
                         AddPracticeSessionViewAttendance(
                             athletes: teamAthletes,
-                            attendanceStatuses: $attendanceStatuses
+                            attendanceStatuses: $attendanceStatuses,
+                            excludedSkills: $excludedSkills,
+                            allSkills: allRoutineSkills as? [Skill] ?? []
                         )
                         AddPracticeSessionViewMistakeReporting(
                             allSkills: allRoutineSkills,
@@ -45,11 +48,12 @@ struct AddPracticeSessionContentView: View {
                             reportedMistakes: reportedMistakes,
                             onRemove: onRemoveMistake
                         )
-                        
+
                         if showingScoringPreview {
                             AddPracticeSessionViewScoringPreview(
                                 score: scoringEngine.currentScore?.totalScore ?? 0.0,
-                                guidance: scoringEngine.scoringGuidance.first?.message ?? "No guidance available"
+                                guidance: scoringEngine.scoringGuidance.first?.message
+                                    ?? "No guidance available"
                             )
                         }
                     } else {

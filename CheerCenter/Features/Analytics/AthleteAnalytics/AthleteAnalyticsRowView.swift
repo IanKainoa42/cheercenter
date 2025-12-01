@@ -214,6 +214,14 @@ struct AthleteAnalyticsRowView: View {
                         .foregroundColor(.blue)
                 }
 
+                Button(action: {
+                    showingAddSkill = true
+                }) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                        .foregroundColor(.blue)
+                }
+
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -221,7 +229,14 @@ struct AthleteAnalyticsRowView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .sheet(isPresented: $showingAddSkill) {
+            AthleteSkillSelectionView(athlete: athlete)
+        }
     }
+
+    @State private var showingAddSkill = false
 
     // MARK: - Expanded Analytics View
 

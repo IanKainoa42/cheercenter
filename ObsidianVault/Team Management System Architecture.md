@@ -757,3 +757,7 @@ enum TeamDataServiceError: LocalizedError {
 - [[Practice Sessions]] - Practice tracking system
 - [[Analytics System]] - Performance analytics integration
 - [[Stunt Group Management]] - Stunt group organization
+### UI Components
+- **Reusable Views**: Check `Features/SkillManagement/Views/Reusable` for existing components (e.g., `SkillRowView`) before creating new ones to avoid duplication.
+- **Skill Selection**: `AthleteSkillSelectionView` handles individual athlete skill assignment.
+- **Routine Script**: `RoutineScriptView` manages the team's routine difficulty checklist.

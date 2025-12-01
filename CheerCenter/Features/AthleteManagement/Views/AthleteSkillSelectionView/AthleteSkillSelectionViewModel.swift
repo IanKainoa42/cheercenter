@@ -16,7 +16,22 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     @Published var isLoadingSkills = true
     @Published var availableSections: [String] = []
 
-    private let athlete: Athlete
+    // MARK: - Assignment State
+
+    struct SkillAssignmentState {
+        var selectedSkill: OfficialSkill?
+        var selectedSection: String = ""
+        var createdSkillID: NSManagedObjectID?
+        var initialStuntGroupAssignment: StuntGroupAssignment?
+        var isAssigning: Bool = false
+        var errorMessage: String?
+        var showingStuntGroupAssignment: Bool = false
+        var showingSaveConfirmation: Bool = false
+    }
+
+    @Published var assignmentState = SkillAssignmentState()
+
+    let athlete: Athlete
     private let viewContext: NSManagedObjectContext
     private let appState: AppStateManager
 
@@ -91,8 +106,9 @@ class AthleteSkillSelectionViewModel: ObservableObject {
         }
     }
 
-    func createSkill(selectedSkill: OfficialSkill, selectedSection: String) -> Skill? {
-        guard !selectedSection.isEmpty,
+    func createSkill() -> Skill? {
+        guard let selectedSkill = assignmentState.selectedSkill,
+            !assignmentState.selectedSection.isEmpty,
             let team = athlete.team,
             let routine = team.routine
         else { return nil }
@@ -105,7 +121,7 @@ class AthleteSkillSelectionViewModel: ObservableObject {
                 to: routine,
                 name: selectedSkill.name,
                 difficulty: selectedSkill.difficulty,
-                sectionName: selectedSection,
+                sectionName: assignmentState.selectedSection,
                 sectionNumber: sectionOrder,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
@@ -116,7 +132,7 @@ class AthleteSkillSelectionViewModel: ObservableObject {
                 to: routine,
                 name: selectedSkill.name,
                 difficulty: selectedSkill.difficulty,
-                sectionName: selectedSection,
+                sectionName: assignmentState.selectedSection,
                 sectionNumber: sectionOrder,
                 categoryName: selectedSkill.category
             )

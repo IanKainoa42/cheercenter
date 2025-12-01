@@ -167,7 +167,9 @@ struct AddPracticeSessionView: View {
                         )
                         AddPracticeSessionViewAttendance(
                             athletes: viewModel.teamAthletes,
-                            attendanceStatuses: $viewModel.attendanceStatuses
+                            attendanceStatuses: $viewModel.attendanceStatuses,
+                            excludedSkills: $viewModel.excludedSkills,
+                            allSkills: viewModel.allRoutineSkills
                         )
                         AddPracticeSessionViewMistakeReporting(
                             allSkills: viewModel.allRoutineSkills,

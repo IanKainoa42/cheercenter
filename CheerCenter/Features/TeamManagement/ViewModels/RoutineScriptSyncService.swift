@@ -627,7 +627,7 @@ final class RoutineScriptSyncService {
         let skillsByCategory = Dictionary(
             grouping: skills,
             by: { skill -> RoutineDifficultyCategoryType? in
-                mapSkillToCategoryType(skill)
+                skill.derivedCategoryType
             })
 
         return UnitedDifficultyTemplate.defaultCategories().map { categoryPlan in
@@ -649,25 +649,6 @@ final class RoutineScriptSyncService {
                     }),
                         maxSkill.participantCount > 0
                     {
-
-                        // Check if this skill meets the MAX requirement for the team size
-                        // We need the team's athlete count. Since we don't have direct access to the team object here easily
-                        // without passing it down, we'll assume the caller (syncFromCoreData) has access or we pass it.
-                        // Ideally, we should pass the athlete count to `buildCategoriesFromSkills`.
-                        // For now, let's rely on the fact that `RoutineScriptSyncService` has `self.team`.
-                        // But `buildCategoriesFromSkills` is a private helper. We should update its signature.
-
-                        // Wait, I can't easily change the signature in this tool call without changing the caller too.
-                        // Let's assume I will update the caller in a separate step or do it all here if possible.
-                        // Actually, `buildCategoriesFromSkills` is called in `processSkillData`.
-                        // `processSkillData` is called in `syncFromCoreData`.
-                        // `syncFromCoreData` is an instance method, so it has access to `self.team`.
-
-                        // However, `buildCategoriesFromSkills` is currently just taking `[Skill]`.
-                        // I will update `buildCategoriesFromSkills` to take `athleteCount`.
-
-                        // But wait, I can't see the `team` variable inside this static-like context if it's not passed.
-                        // `buildCategoriesFromSkills` is an instance method (implied by not being static), so it can access `self.team`.
 
                         let athleteCount = self.team.athletes?.count ?? 0
                         if let rubricRow = UnitedBuildingRubric.row(forAthleteCount: athleteCount) {
@@ -716,10 +697,10 @@ final class RoutineScriptSyncService {
         let skillGroups = groupedSkills.mapValues {
             skills -> (groupCount: Int, unassignedCount: Int) in
             let assignedCount = skills.reduce(0) { total, skill in
-                total + calculateParticipationCount(for: skill, categoryType: categoryType)
+                total + skill.participationCount(for: categoryType)
             }
             let unassignedCount = skills.filter { skill in
-                calculateParticipationCount(for: skill, categoryType: categoryType) == 0
+                skill.participationCount(for: categoryType) == 0
             }.count
             return (assignedCount, unassignedCount)
         }
@@ -744,26 +725,7 @@ final class RoutineScriptSyncService {
         return groupEntries
     }
 
-    private func calculateParticipationCount(
-        for skill: Skill, categoryType: RoutineDifficultyCategoryType
-    ) -> Int {
-        // For stunt/toss/pyramid skills, count the number of STUNT GROUPS, not individual athletes
-        // For tumbling/jump skills, count the number of ATHLETES
-        switch categoryType {
-        case .stunts, .tosses, .pyramid:
-            // Return the count of stunt groups assigned to this skill
-            // A skill can have multiple groups performing it (e.g., all 5 groups doing "Double Up")
-            return skill.stuntGroups?.count ?? 0
-        case .standingTumbling, .runningTumbling, .jumps:
-            // Return the count of individual athletes assigned to this skill
-            return skill.athletes?.count ?? 0
-        }
-    }
-
     private func getMinEntries(for categoryType: RoutineDifficultyCategoryType) -> Int {
-        switch categoryType {
-        case .stunts, .pyramid: return 4
-        case .tosses, .standingTumbling, .runningTumbling, .jumps: return 2
-        }
+        return ScoringParticipationRules.minEntries(for: categoryType)
     }
 }

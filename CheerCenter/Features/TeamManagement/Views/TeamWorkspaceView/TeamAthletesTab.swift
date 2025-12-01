@@ -9,14 +9,18 @@ private struct AthleteRowData {
     let groupedSkills: [EnhancedAthleteSkillSection]
 }
 
+private struct AthleteEditorConfig: Identifiable {
+    var id: NSManagedObjectID { athlete.objectID }
+    let athlete: Athlete
+}
+
 struct TeamAthletesTab: View {
     let team: Team
     @ObservedObject var athleteViewModel: AthleteViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
-    @State private var showingEditSheet = false
-    @State private var athleteToEdit: Athlete?
+    @State private var athleteEditorConfig: AthleteEditorConfig?
     @State private var searchText = ""
 
     // Multi-selection state
@@ -89,13 +93,9 @@ struct TeamAthletesTab: View {
         ) { _ in
             // FetchRequest automatically reflects changes; no manual refresh needed
         }
-        .sheet(isPresented: $showingEditSheet) {
-            if let athleteToEdit = self.athleteToEdit {
-                // Re-use AddAthleteView for editing by calling the editAthlete static method
-                AddAthleteView.editAthlete(team: team, athlete: athleteToEdit) {
-                    showingEditSheet = false
-                    self.athleteToEdit = nil
-                }
+        .sheet(item: $athleteEditorConfig) { config in
+            AddAthleteView.editAthlete(team: team, athlete: config.athlete) {
+                athleteEditorConfig = nil
             }
         }
         .sheet(isPresented: $showingInspector) {
@@ -162,8 +162,7 @@ struct TeamAthletesTab: View {
     }
 
     private func handleEdit(athlete: Athlete) {
-        athleteToEdit = athlete
-        showingEditSheet = true
+        athleteEditorConfig = AthleteEditorConfig(athlete: athlete)
     }
 
     @MainActor

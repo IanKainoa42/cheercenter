@@ -69,6 +69,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
             // For example, setting the team on view models that need it
             self.athleteViewModel.setTeam(team)
             self.stuntGroupViewModel.setTeam(team)
+            self.practiceTrackerViewModel.setTeam(team)
             self.stuntsTabViewModel.fetchData()
             // SkillViewModel manages skills independently and doesn't need setTeam
         }

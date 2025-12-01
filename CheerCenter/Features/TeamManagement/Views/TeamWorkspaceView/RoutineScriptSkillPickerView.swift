@@ -49,7 +49,7 @@ struct RoutineScriptSkillPickerView: View {
         // Filter by required tier if specified (for skill slots with tier requirements)
         if let requiredTier = requiredTier {
             filtered = filtered.filter { skill in
-                let skillTier = skillTierFromDifficulty(skill.difficulty)
+                let skillTier = SkillTier.from(difficulty: skill.difficulty)
                 switch requiredTier {
                 case .levelAppropriate:
                     return skillTier == .level
@@ -69,37 +69,27 @@ struct RoutineScriptSkillPickerView: View {
         // Group by tier for display
         var groups: [SkillTierGroup] = []
 
-        let levelSkills = filtered.filter { skillTierFromDifficulty($0.difficulty) == .level }
+        let levelSkills = filtered.filter { SkillTier.from(difficulty: $0.difficulty) == .level }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !levelSkills.isEmpty {
             groups.append(SkillTierGroup(tier: .level, skills: levelSkills))
         }
 
-        let advancedSkills = filtered.filter { skillTierFromDifficulty($0.difficulty) == .advanced }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let advancedSkills = filtered.filter {
+            SkillTier.from(difficulty: $0.difficulty) == .advanced
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !advancedSkills.isEmpty {
             groups.append(SkillTierGroup(tier: .advanced, skills: advancedSkills))
         }
 
-        let eliteSkills = filtered.filter { skillTierFromDifficulty($0.difficulty) == .elite }
+        let eliteSkills = filtered.filter { SkillTier.from(difficulty: $0.difficulty) == .elite }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !eliteSkills.isEmpty {
             groups.append(SkillTierGroup(tier: .elite, skills: eliteSkills))
         }
 
         return groups
-    }
-
-    /// Convert difficulty string to SkillTier
-    private func skillTierFromDifficulty(_ difficulty: String) -> SkillTier {
-        let lowercased = difficulty.lowercased()
-        if lowercased.contains("elite") {
-            return .elite
-        } else if lowercased.contains("advanced") {
-            return .advanced
-        } else {
-            return .level
-        }
     }
 
     var body: some View {
@@ -230,28 +220,4 @@ struct SkillTierGroup: Identifiable {
     let id = UUID()
     let tier: SkillTier
     let skills: [OfficialSkill]
-}
-
-extension SkillTier {
-    var displayName: String {
-        switch self {
-        case .level:
-            return "Level Appropriate"
-        case .advanced:
-            return "Advanced"
-        case .elite:
-            return "Elite"
-        }
-    }
-
-    var accentColor: Color {
-        switch self {
-        case .level:
-            return .green
-        case .advanced:
-            return .orange
-        case .elite:
-            return .red
-        }
-    }
 }
