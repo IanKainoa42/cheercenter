@@ -214,6 +214,19 @@ public actor OfficialSkillsData {
                 file: "Level6WorldsSkills", level: level)
             allSkills = mergeUnique(allSkills, worldsSkills)
 
+            // Check if we have Standing Tumbling skills. If not, or if list is empty, use fallback.
+            let hasStandingTumbling = allSkills.contains {
+                $0.category.contains("Standing Tumbling")
+            }
+
+            if allSkills.isEmpty || !hasStandingTumbling {
+                // Fallback to hardcoded data if markdown files are missing/empty or incomplete
+                let fallbackSkills =
+                    OfficialSkillsData.level6JuniorSkillsFallback
+                    + OfficialSkillsData.level6WorldsSkillsFallback
+                allSkills = mergeUnique(allSkills, fallbackSkills)
+            }
+
             guard !allSkills.isEmpty else {
                 throw SkillsDataError.noSkillsFound(level: level)
             }

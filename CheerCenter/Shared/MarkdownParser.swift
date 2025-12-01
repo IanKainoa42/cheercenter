@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 // MARK: - Markdown Parsing Helpers
 
@@ -103,7 +104,16 @@ extension MarkdownParser {
             }
 
             if line.hasPrefix("### ") {
-                currentSubcategory = String(line.dropFirst(4))
+                let text = String(line.dropFirst(4))
+                // Check if this Level 3 header is actually a difficulty header (e.g. in Standing Tumbling)
+                if let difficulty = mapDifficulty(text) {
+                    currentDifficulty = difficulty
+                    // We don't treat it as a subcategory if it's a difficulty
+                } else {
+                    currentSubcategory = text
+                    // Reset difficulty when entering a new subcategory
+                    currentDifficulty = nil
+                }
                 return
             }
 
