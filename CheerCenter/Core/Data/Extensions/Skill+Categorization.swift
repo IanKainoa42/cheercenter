@@ -1,4 +1,3 @@
-import CoreData
 import Foundation
 
 extension Skill {
@@ -8,25 +7,37 @@ extension Skill {
         let skillName = self.name ?? ""
         let sectionName = self.sectionName ?? ""
 
+        // Constants for category matching
+        let stuntsKey = "Stunts"
+        let pyramidKey = "Pyramid"
+        let tossesKey = "Tosses"
+        let standingTumblingKey = "Standing Tumbling"
+        let runningTumblingKey = "Running Tumbling"
+        let jumpKey = "Jump"
+
+        // Check for Stunts, Pyramids, and Tosses first to avoid false positives
+        if categoryName.localizedCaseInsensitiveContains(stuntsKey) { return .stunts }
+
+        // Match Engine Logic: Pyramids identified by section name or category name
+        if sectionName.localizedCaseInsensitiveContains(pyramidKey) { return .pyramid }
+        if categoryName.localizedCaseInsensitiveContains(pyramidKey) { return .pyramid }
+
+        if categoryName.localizedCaseInsensitiveContains(tossesKey) { return .tosses }
+
         // Jumps often appear under Standing Tumbling but should be categorized as Jumps
-        if skillName.localizedCaseInsensitiveContains("Jump") {
+        // Checked AFTER stunts/pyramids/tosses to avoid "Jump to Stunt" issues
+        if skillName.localizedCaseInsensitiveContains(jumpKey) {
             return .jumps
         }
 
-        if categoryName.contains("Stunts") { return .stunts }
-
-        // Match Engine Logic: Pyramids identified by section name
-        if sectionName.localizedCaseInsensitiveContains("Pyramid") { return .pyramid }
-        if categoryName.contains("Pyramid") { return .pyramid }
-
-        if categoryName.contains("Tosses") { return .tosses }
-        if categoryName.contains("Standing Tumbling") { return .standingTumbling }
-        if categoryName.contains("Running Tumbling") { return .runningTumbling }
-
-        // Fallback for exact matches if simple contains didn't catch it (though unlikely)
-        return RoutineDifficultyCategoryType.allCases.first { type in
-            categoryName == type.displayName
+        if categoryName.localizedCaseInsensitiveContains(standingTumblingKey) {
+            return .standingTumbling
         }
+        if categoryName.localizedCaseInsensitiveContains(runningTumblingKey) {
+            return .runningTumbling
+        }
+
+        return nil
     }
 
     /// Calculates participation count based on category type (Groups vs Athletes)

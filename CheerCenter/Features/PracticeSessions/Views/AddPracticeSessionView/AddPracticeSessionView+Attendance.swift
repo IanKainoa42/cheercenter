@@ -1,4 +1,5 @@
 import CoreData
+import Foundation
 import SwiftUI
 
 struct AddPracticeSessionViewAttendance: View {
@@ -14,41 +15,59 @@ struct AddPracticeSessionViewAttendance: View {
             Text("Attendance")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            ForEach(athletes, id: \.objectID) { athlete in
-                HStack {
-                    Text(athlete.value(forKey: "name") as? String ?? "Unknown")
-                    Spacer()
-                    Picker(
-                        "Status",
-                        selection: Binding(
-                            get: { attendanceStatuses[athlete.objectID] ?? .present },
-                            set: { attendanceStatuses[athlete.objectID] = $0 }
-                        )
-                    ) {
-                        ForEach(AttendanceStatus.allCases) { status in
-                            Text(status.rawValue).tag(status)
+            ForEach(athletes, id: \.objectID) { (athlete: NSManagedObject) in
+                AttendanceRowView(
+                    athlete: athlete,
+                    status: Binding(
+                        get: { attendanceStatuses[athlete.objectID] ?? .present },
+                        set: { attendanceStatuses[athlete.objectID] = $0 }
+                    ),
+                    onSettingsTapped: {
+                        if let athlete = athlete as? Athlete {
+                            selectedAthleteForParticipation = athlete
                         }
                     }
-                    .pickerStyle(MenuPickerStyle())
-                    .pickerStyle(MenuPickerStyle())
-
-                    if attendanceStatuses[athlete.objectID] == .present {
-                        Button(action: {
-                            selectedAthleteForParticipation = athlete as? Athlete
-                        }) {
-                            Image(systemName: "gear")
-                                .foregroundColor(.blue)
-                        }
-                    }
-                }
+                )
             }
         }
         .sheet(item: $selectedAthleteForParticipation) { athlete in
-            AthleteParticipationView(
-                athlete: athlete,
-                allSkills: allSkills,
-                excludedSkills: $excludedSkills
-            )
+            if let participationView = AnyView(
+                AthleteParticipationView(
+                    athlete: athlete,
+                    allSkills: allSkills,
+                    excludedSkills: $excludedSkills
+                )
+            ) as? AnyView {
+                participationView
+            } else {
+                Text("Error loading view")
+            }
+        }
+    }
+}
+
+struct AttendanceRowView: View {
+    let athlete: NSManagedObject
+    @Binding var status: AttendanceStatus
+    let onSettingsTapped: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(athlete.value(forKey: "name") as? String ?? "Unknown")
+            Spacer()
+            Picker("Status", selection: $status) {
+                ForEach(AttendanceStatus.allCases) { status in
+                    Text(status.rawValue).tag(status)
+                }
+            }
+            .pickerStyle(MenuPickerStyle())
+
+            if status == .present {
+                Button(action: onSettingsTapped) {
+                    Image(systemName: "gear")
+                        .foregroundColor(.blue)
+                }
+            }
         }
     }
 }
