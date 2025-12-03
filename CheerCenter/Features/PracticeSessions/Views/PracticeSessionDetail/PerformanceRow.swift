@@ -36,7 +36,8 @@ struct PerformanceRow: View {
         Binding {
             performance.notes ?? ""
         } set: { newValue in
-            performance.notes = newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : newValue
+            performance.notes =
+                newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : newValue
             saveAction()
         }
     }
@@ -67,20 +68,38 @@ struct PerformanceRow: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .frame(width: 60, alignment: .leading)
-                    TextField("0.0", value: deductionBinding, format: .number.precision(.fractionLength(0...2)))
-                        .keyboardType(.decimalPad)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 80)
-                    
+                    TextField(
+                        "0.0", value: deductionBinding,
+                        format: .number.precision(.fractionLength(0...2))
+                    )
+                    .keyboardType(.decimalPad)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 80)
+
                     Spacer()
+
+                    if performance.deductionValue > 0 {
+                        Button(action: clearDeduction) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(6)
+                                .background(Color.secondary.opacity(0.1))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .transition(.scale.combined(with: .opacity))
+                    }
                 }
-                
+
                 // Quick deduction buttons in organized grid
-                LazyVGrid(columns: [
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                ], spacing: 6) {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible()),
+                        GridItem(.flexible()),
+                        GridItem(.flexible()),
+                    ], spacing: 6
+                ) {
                     // Athlete Falls
                     Group {
                         Button("0.15") {
@@ -93,7 +112,7 @@ struct PerformanceRow: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
-                    
+
                     // Building Deductions
                     Group {
                         Button("0.25") {
@@ -106,7 +125,7 @@ struct PerformanceRow: View {
                             applyDeduction(1.25)
                         }
                     }
-                    
+
                     // Rule Violations
                     Group {
                         Button("0.05") {
@@ -119,7 +138,7 @@ struct PerformanceRow: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
-                    
+
                     // Special Status
                     Group {
                         Button("Not Attempted") {
@@ -157,29 +176,51 @@ struct PerformanceRow: View {
                 .fill(backgroundColorForPerformance(performance))
         )
     }
-    
+
     private func applyDeduction(_ deduction: Double) {
         withAnimation(.easeInOut(duration: 0.15)) {
-            performance.deductionValue = deduction
-            updateStatusFromDeduction(deduction)
+            // Additive logic: Add to existing deduction
+            let currentDeduction = performance.deductionValue
+            let newDeduction = currentDeduction + deduction
+            performance.deductionValue = newDeduction
+
+            updateStatusFromDeduction(newDeduction)
+            saveAction()
+        }
+    }
+
+    private func clearDeduction() {
+        withAnimation(.easeInOut(duration: 0.15)) {
+            performance.deductionValue = 0
+            performance.status = PerformanceStatus.hit.rawValue
             saveAction()
         }
     }
 
     private func updateStatusFromDeduction(_ deduction: Double) {
-        let newStatus: PerformanceStatus
+        var newStatus: PerformanceStatus
+
+        // Check for exact matches first
         switch deduction {
         case 0:
             newStatus = .hit
         case 0.01:
             newStatus = .imagePolicyUniform
         case 0.05:
+            // Ambiguous: could be boundary, time, or general rules. Default to boundary for now or keep existing logic.
+            // If current status matches one of the 0.05 ones, keep it?
+            // For now, simple mapping:
             newStatus = .boundaryViolation
         case 0.10:
             newStatus = .usasfBuildingOutOfLevel
         case 0.15:
             newStatus = .athleteFall
         case 0.25:
+            // Ambiguous: major athlete fall, building bobble, image policy APS.
+            // Default to building bobble as it's common? Or major athlete fall?
+            // Let's stick to existing logic or default to "Multiple Issues" if it's a sum?
+            // Actually, if I click 0.25 button, it sets 0.25.
+            // If I click 0.15 + 0.15 = 0.30.
             newStatus = .buildingBobble
         case 0.50:
             newStatus = .usasfAllLevelRules
@@ -202,7 +243,11 @@ struct PerformanceRow: View {
             } else if deduction <= 0.2 {
                 newStatus = .athleteFall
             } else if deduction <= 0.375 {
-                newStatus = .buildingBobble
+                // 0.30 falls here.
+                // If it's exactly 0.30 (2 falls), we might want "Multiple Issues"
+                // But the range logic below overrides exact matches if not careful.
+                // Let's use "Multiple Issues" for non-standard values.
+                newStatus = .multipleIssues
             } else if deduction <= 0.625 {
                 newStatus = .usasfAllLevelRules
             } else if deduction <= 1.0 {
@@ -213,14 +258,22 @@ struct PerformanceRow: View {
                 newStatus = .divisionViolation
             }
         }
+
+        // Override for specific sums if needed, e.g. 0.30
+        if abs(deduction - 0.30) < 0.001 {
+            newStatus = .multipleIssues
+        }
+
         performance.status = newStatus.rawValue
     }
 
-    private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool {
+    private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool
+    {
         let tolerance = 0.05
-        return performance.deductionValue <= tolerance || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
+        return performance.deductionValue <= tolerance
+            || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
     }
-    
+
     private func backgroundColorForPerformance(_ performance: SkillPerformance) -> Color {
         let status = performance.statusValue
         switch status {
@@ -238,8 +291,11 @@ struct PerformanceRow: View {
             return Color.blue.opacity(0.1)
         case .divisionViolation:
             return Color.purple.opacity(0.1)
-        case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel, .usasfAllLevelRules:
+        case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel,
+            .usasfAllLevelRules:
             return Color(.systemCyan).opacity(0.1)
+        case .multipleIssues:
+            return Color.orange.opacity(0.1)
         }
     }
 }

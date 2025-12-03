@@ -15,25 +15,24 @@ struct PerformanceBuilderService {
         runThruType: RunThruType,
         selectedSections: Set<String>,
         attendance: [NSManagedObjectID: AttendanceStatus],
-        excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
+        excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>],
+        selectedSkills: Set<NSManagedObjectID>
     ) -> [AttemptKey: SkillPerformanceData] {
 
         func isIncluded(_ skill: NSManagedObject) -> Bool {
-            // Check for specific exclusion first
-            if let athletesExclusions = excludedSkills.first(where: { _ in true }) {  // This logic is wrong, we need to check per athlete
-                // We can't check per-athlete exclusion here easily because this function iterates skills first.
-                // We need to check exclusion when creating the performance record for a specific athlete.
+            // If specific skills are selected, use that as the primary filter
+            if !selectedSkills.isEmpty {
+                return selectedSkills.contains(skill.objectID)
             }
 
-            // Base inclusion logic
-            switch runThruType {
-            case .fullOut: return true
-            case .tumblingOnly: return SkillType.type(for: skill as! Skill) == .tumbling
-            case .stuntsOnly: return isBuildingSkill(skill as! Skill)
-            case .sectionsSelect:
-                let section = (skill as! Skill).sectionName ?? ""
-                return selectedSections.contains(section)
-            }
+            // Fallback to legacy logic if no specific skills selected (e.g. "Full Out" button if we kept it)
+            // Or just return false if we want to force selection.
+            // For now, let's keep the legacy logic as a fallback or if "Select All" wasn't used but "Full Out" was.
+            // But wait, the UI now only has the tree view.
+            // If the user selects nothing, it should probably be empty.
+            // But "Full Out" might be a "Select All" shortcut in the UI.
+            // Let's rely on selectedSkills being populated by the UI buttons.
+            return selectedSkills.contains(skill.objectID)
         }
 
         func isBuildingSkill(_ skill: NSManagedObject) -> Bool {

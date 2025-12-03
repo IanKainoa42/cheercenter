@@ -14,6 +14,20 @@ struct PracticeTrackerView: View {
     )
     private var sessions: FetchedResults<PracticeSession>
 
+    private struct SessionGroup: Identifiable {
+        let id = UUID()
+        let date: Date
+        let sessions: [PracticeSession]
+    }
+
+    private var groupedSessions: [SessionGroup] {
+        let grouped = Dictionary(grouping: sessions) { session in
+            Calendar.current.startOfDay(for: session.date ?? Date())
+        }
+        return grouped.map { SessionGroup(date: $0.key, sessions: $0.value) }
+            .sorted { $0.date > $1.date }
+    }
+
     var body: some View {
         practiceTrackerList
             .listStyle(.insetGrouped)
@@ -49,23 +63,43 @@ struct PracticeTrackerView: View {
                     Text("Overview")
                 }
             }
-            SwiftUI.Section {
-                PracticeTrackerSessionsSection(
-                    sessions: Array(sessions),
-                    onSessionSelected: { session in
-                        practiceTrackerViewModel.selectedSession = session
-                        practiceTrackerViewModel.showingSessionDetail = true
-                    },
-                    onDeleteSession: { session in
-                        practiceTrackerViewModel.sessionPendingDeletion = session
-                        practiceTrackerViewModel.showingDeleteAlert = true
-                    },
-                    onAddSession: {
-                        practiceTrackerViewModel.prepareForNewSession()
+
+            if groupedSessions.isEmpty {
+                SwiftUI.Section {
+                    VStack(spacing: 16) {
+                        Image(systemName: "chart.bar.doc.horizontal")
+                            .font(.system(size: 48))
+                            .foregroundColor(.secondary)
+                        Text("No Run-thrus Yet")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                        Text("Tap the + button to log your first run-thru")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
                     }
-                )
-            } header: {
-                Text("Run-thru History")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+                }
+            } else {
+                ForEach(groupedSessions, id: \.date) { group in
+                    SwiftUI.Section(header: Text(group.date, style: .date)) {
+                        PracticeTrackerSessionsSection(
+                            sessions: group.sessions,
+                            onSessionSelected: { session in
+                                practiceTrackerViewModel.selectedSession = session
+                                practiceTrackerViewModel.showingSessionDetail = true
+                            },
+                            onDeleteSession: { session in
+                                practiceTrackerViewModel.sessionPendingDeletion = session
+                                practiceTrackerViewModel.showingDeleteAlert = true
+                            },
+                            onAddSession: {
+                                practiceTrackerViewModel.prepareForNewSession()
+                            }
+                        )
+                    }
+                }
             }
         }
         .refreshable {
@@ -84,7 +118,7 @@ struct PracticeTrackerView: View {
 
     @ToolbarContentBuilder
     private var practiceTrackerToolbar: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .topBarTrailing) {
             Button {
                 practiceTrackerViewModel.prepareForNewSession()
             } label: {

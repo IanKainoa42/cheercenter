@@ -49,6 +49,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var shouldDismissAddSession = false  // New property to signal dismissal
     @Published var reportedMistakes: [MistakeReport] = []
     @Published var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>] = [:]  // AthleteID -> Set<SkillID>
+    @Published var selectedSkills: Set<NSManagedObjectID> = []  // New: For granular skill selection
     @Published var lastCreatedSessionID: NSManagedObjectID?
     // MARK: - Presentation State
     @Published var selectedSession: PracticeSession?
@@ -149,6 +150,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         attendanceStatuses.removeAll()
         reportedMistakes.removeAll()
         excludedSkills.removeAll()
+        selectedSkills.removeAll()
 
         showingAddSession = true
         initializeAttendanceStatuses()  // Initialize attendance when preparing for a new session
@@ -191,7 +193,8 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                         runThruType: self.runThruType,
                         selectedSections: self.selectedSections,
                         attendance: self.attendanceStatuses,
-                        excludedSkills: self.excludedSkills
+                        excludedSkills: self.excludedSkills,
+                        selectedSkills: self.selectedSkills
                     )
 
                     let mergedPerformances = PerformanceBuilderService.applyMistakes(
@@ -234,6 +237,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         attendanceStatuses.removeAll()
         reportedMistakes.removeAll()
         excludedSkills.removeAll()
+        selectedSkills.removeAll()
         showingAddSession = false
         viewState.clearError()
     }
