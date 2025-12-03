@@ -84,10 +84,6 @@ class AppInitializationService: ObservableObject {
         startTime = Date()
         let overallStartTime = Date()
 
-        // SAFETY YIELD: Allow the UI run loop to cycle at least once before starting heavy work.
-        // This ensures the "Loading..." screen renders immediately, preventing "nil window" errors.
-        try? await Task.sleep(for: .milliseconds(100))
-
         AppLogger.performance("AppInitializationService.initializeApp started.", level: .info)
         os_signpost(.begin, log: Self.signpostLog, name: "AppInitializationService.initializeApp")
 

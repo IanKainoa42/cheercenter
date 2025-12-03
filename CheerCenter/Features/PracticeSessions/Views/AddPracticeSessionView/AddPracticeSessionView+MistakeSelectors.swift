@@ -15,7 +15,7 @@ struct MistakeTypeSelector: View {
             Text("Type of mistake:")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            
+
             Picker("Mistake Type", selection: $selectedMistakeType) {
                 Text("Choose mistake type...").tag(nil as PerformanceStatus?)
                 ForEach(mistakeTypes, id: \.self) { mistakeType in
@@ -42,14 +42,14 @@ struct SkillSelector: View {
     @Binding var selectedSkill: NSManagedObject?
 
     private var filteredSkills: [NSManagedObject] {
-        guard let mistakeType = selectedMistakeType else { return [] }
-        if mistakeType == .athleteFall || mistakeType == .majorAthleteFall {
-            return allSkills.filter { skill in
-                let skillType = SkillType.type(for: skill)
-                return skillType == .tumbling
-            }
+        guard let mistakeType = selectedMistakeType else { return allSkills }
+
+        let applicableTypes = mistakeType.applicableSkillTypes
+
+        return allSkills.filter { skill in
+            let skillType = SkillType.type(for: skill)
+            return applicableTypes.contains(skillType)
         }
-        return allSkills
     }
 
     var body: some View {
@@ -57,7 +57,7 @@ struct SkillSelector: View {
             Text("Skill with mistake:")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            
+
             Picker("Select Skill", selection: $selectedSkill) {
                 Text("Choose a skill...").tag(nil as NSManagedObject?)
                 ForEach(filteredSkills, id: \.objectID) { skill in
@@ -67,6 +67,14 @@ struct SkillSelector: View {
             }
             .pickerStyle(MenuPickerStyle())
             .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
+            .onChange(of: selectedMistakeType) { _ in
+                // Clear selected skill if it's no longer in the filtered list
+                if let skill = selectedSkill,
+                    !filteredSkills.contains(where: { $0.objectID == skill.objectID })
+                {
+                    selectedSkill = nil
+                }
+            }
         }
     }
 }

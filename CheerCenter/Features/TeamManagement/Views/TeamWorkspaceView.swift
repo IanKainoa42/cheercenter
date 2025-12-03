@@ -168,51 +168,85 @@ struct TeamWorkspaceView: View {
 extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var dynamicToolbar: some ToolbarContent {
-        // --- Leading Items ---
+        leadingToolbarItem
+        trailingToolbarItems
+    }
+
+    @ToolbarContentBuilder
+    private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             Button("Switch Team") {
                 handleSwitchTeam()
             }
         }
+    }
 
-        // --- Trailing Items (Tab-Specific) ---
-        // Only create trailing items when needed to avoid constraint conflicts
+    @ToolbarContentBuilder
+    private var trailingToolbarItems: some ToolbarContent {
         if viewModel.selectedTab == .athletes {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Add Athlete") {
-                    viewModel.activeSheet = .addAthlete
-                }
-            }
-        } else if viewModel.selectedTab == .stunts {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    Button(action: { viewModel.activeSheet = .addStuntGroup }) {
-                        Label("Add Stunt Group", systemImage: "person.3.fill")
-                    }
+            athletesToolbarItem
+        }
+        if viewModel.selectedTab == .stunts {
+            stuntsToolbarItem
+        }
+        if viewModel.selectedTab == .practice {
+            practiceToolbarItem
+        }
+    }
 
-                    if viewModel.stuntsTabViewModel.routine != nil {
-                        Button(action: { viewModel.activeSheet = .addStuntSkill }) {
-                            Label("Add Stunt Skill", systemImage: "star.fill")
-                        }
-
-                        Divider()
-
-                        Button(action: {
-                            Task {
-                                await viewModel.skillViewModel.assignStuntGroupsToRoutine(
-                                    viewModel.team.routine!)
-                            }
-                        }) {
-                            Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
-                        }
-                    }
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                }
+    @ToolbarContentBuilder
+    private var athletesToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button("Add Athlete") {
+                viewModel.activeSheet l= .addAthlete
             }
         }
-        // No trailing items for other tabs - avoids creating empty wrapper views
+    }
+
+    @ToolbarContentBuilder
+    private var stuntsToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            stuntsMenu
+        }
+    }
+
+    private var stuntsMenu: some View {
+        Menu {
+            Button(action: { viewModel.activeSheet = .addStuntGroup }) {
+                Label("Add Stunt Group", systemImage: "person.3.fill")
+            }
+
+            if viewModel.stuntsTabViewModel.routine != nil {
+                Button(action: { viewModel.activeSheet = .addStuntSkill }) {
+                    Label("Add Stunt Skill", systemImage: "star.fill")
+                }
+
+                Divider()
+
+                Button(action: {
+                    Task {
+                        await viewModel.skillViewModel.assignStuntGroupsToRoutine(
+                            viewModel.team.routine!)
+                    }
+                }) {
+                    Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
+                }
+            }
+        } label: {
+            Image(systemName: "plus.circle.fill")
+                .font(.title3)
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var practiceToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.practiceTrackerViewModel.prepareForNewSession()
+            } label: {
+                Label("Add Run-thru", systemImage: "plus")
+            }
+        }
     }
 }
 

@@ -10,6 +10,17 @@ struct AddPracticeSessionViewAttendance: View {
 
     @State private var selectedAthleteForParticipation: Athlete?
 
+    init(
+        athletes: [NSManagedObject],
+        attendanceStatuses: Binding<[NSManagedObjectID: AttendanceStatus]>,
+        excludedSkills: Binding<[NSManagedObjectID: Set<NSManagedObjectID>]>, allSkills: [Skill]
+    ) {
+        self.athletes = athletes
+        self._attendanceStatuses = attendanceStatuses
+        self._excludedSkills = excludedSkills
+        self.allSkills = allSkills
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Attendance")
@@ -31,17 +42,11 @@ struct AddPracticeSessionViewAttendance: View {
             }
         }
         .sheet(item: $selectedAthleteForParticipation) { athlete in
-            if let participationView = AnyView(
-                AthleteParticipationView(
-                    athlete: athlete,
-                    allSkills: allSkills,
-                    excludedSkills: $excludedSkills
-                )
-            ) as? AnyView {
-                participationView
-            } else {
-                Text("Error loading view")
-            }
+            AthleteParticipationView(
+                athlete: athlete,
+                allSkills: allSkills,
+                excludedSkills: $excludedSkills
+            )
         }
     }
 }

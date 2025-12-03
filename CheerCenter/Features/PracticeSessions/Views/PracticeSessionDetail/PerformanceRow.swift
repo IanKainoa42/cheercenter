@@ -36,7 +36,8 @@ struct PerformanceRow: View {
         Binding {
             performance.notes ?? ""
         } set: { newValue in
-            performance.notes = newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : newValue
+            performance.notes =
+                newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : newValue
             saveAction()
         }
     }
@@ -67,20 +68,38 @@ struct PerformanceRow: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .frame(width: 60, alignment: .leading)
-                    TextField("0.0", value: deductionBinding, format: .number.precision(.fractionLength(0...2)))
-                        .keyboardType(.decimalPad)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 80)
-                    
+                    TextField(
+                        "0.0", value: deductionBinding,
+                        format: .number.precision(.fractionLength(0...2))
+                    )
+                    .keyboardType(.decimalPad)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 80)
+
                     Spacer()
+
+                    if performance.deductionValue > 0 {
+                        Button(action: clearDeduction) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(6)
+                                .background(Color.secondary.opacity(0.1))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .transition(.scale.combined(with: .opacity))
+                    }
                 }
-                
+
                 // Quick deduction buttons in organized grid
-                LazyVGrid(columns: [
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                ], spacing: 6) {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible()),
+                        GridItem(.flexible()),
+                        GridItem(.flexible()),
+                    ], spacing: 6
+                ) {
                     // Athlete Falls
                     Group {
                         Button("0.15") {
@@ -93,7 +112,7 @@ struct PerformanceRow: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
-                    
+
                     // Building Deductions
                     Group {
                         Button("0.25") {
@@ -106,20 +125,10 @@ struct PerformanceRow: View {
                             applyDeduction(1.25)
                         }
                     }
-                    
-                    // Rule Violations
-                    Group {
-                        Button("0.05") {
-                            applyDeduction(0.05)
-                        }
-                        Button("5.0") {
-                            applyDeduction(5.0)
-                        }
-                        Text("Rule Violations")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                    
+                    Text("Building")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+
                     // Special Status
                     Group {
                         Button("Not Attempted") {
@@ -127,7 +136,11 @@ struct PerformanceRow: View {
                             performance.deductionValue = 0
                             saveAction()
                         }
-                        Spacer()
+                        Button("Missed Skill") {
+                            performance.status = PerformanceStatus.missedSkill.rawValue
+                            performance.deductionValue = 0
+                            saveAction()
+                        }
                         Text("Special")
                             .font(.caption2)
                             .foregroundColor(.secondary)
@@ -157,76 +170,79 @@ struct PerformanceRow: View {
                 .fill(backgroundColorForPerformance(performance))
         )
     }
-    
+
     private func applyDeduction(_ deduction: Double) {
         withAnimation(.easeInOut(duration: 0.15)) {
-            performance.deductionValue = deduction
-            updateStatusFromDeduction(deduction)
+            // Additive logic: Add to existing deduction
+            let currentDeduction = performance.deductionValue
+            let newDeduction = currentDeduction + deduction
+            performance.deductionValue = newDeduction
+
+            updateStatusFromDeduction(newDeduction)
+            saveAction()
+        }
+    }
+
+    private func clearDeduction() {
+        withAnimation(.easeInOut(duration: 0.15)) {
+            performance.deductionValue = 0
+            performance.status = PerformanceStatus.hit.rawValue
             saveAction()
         }
     }
 
     private func updateStatusFromDeduction(_ deduction: Double) {
-        let newStatus: PerformanceStatus
+        var newStatus: PerformanceStatus
+
+        // Check for exact matches first
         switch deduction {
         case 0:
             newStatus = .hit
-        case 0.01:
-            newStatus = .imagePolicyUniform
-        case 0.05:
-            newStatus = .boundaryViolation
-        case 0.10:
-            newStatus = .usasfBuildingOutOfLevel
         case 0.15:
             newStatus = .athleteFall
         case 0.25:
+            // Ambiguous: major athlete fall or building bobble
             newStatus = .buildingBobble
-        case 0.50:
-            newStatus = .usasfAllLevelRules
         case 0.75:
             newStatus = .buildingFall
         case 1.25:
             newStatus = .majorBuildingFall
-        case 5.0:
-            newStatus = .divisionViolation
         default:
             // For custom deduction values, determine closest status
             if deduction <= 0.005 {
                 newStatus = .hit
-            } else if deduction <= 0.02 {
-                newStatus = .imagePolicyUniform
-            } else if deduction <= 0.075 {
-                newStatus = .boundaryViolation
-            } else if deduction <= 0.125 {
-                newStatus = .usasfBuildingOutOfLevel
             } else if deduction <= 0.2 {
                 newStatus = .athleteFall
-            } else if deduction <= 0.375 {
+            } else if deduction <= 0.5 {
                 newStatus = .buildingBobble
-            } else if deduction <= 0.625 {
-                newStatus = .usasfAllLevelRules
             } else if deduction <= 1.0 {
                 newStatus = .buildingFall
-            } else if deduction <= 3.0 {
-                newStatus = .majorBuildingFall
             } else {
-                newStatus = .divisionViolation
+                newStatus = .majorBuildingFall
             }
         }
+
+        // Override for specific sums if needed, e.g. 0.30 (two athlete falls)
+        if abs(deduction - 0.30) < 0.001 {
+            newStatus = .multipleIssues
+        }
+
         performance.status = newStatus.rawValue
     }
 
-    private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool {
+    private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool
+    {
         let tolerance = 0.05
-        return performance.deductionValue <= tolerance || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
+        return performance.deductionValue <= tolerance
+            || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
     }
-    
+
     private func backgroundColorForPerformance(_ performance: SkillPerformance) -> Color {
         let status = performance.statusValue
         switch status {
         case .hit:
             return Color.green.opacity(0.1)
-        case .notAttempted:
+        case .missedSkill, .notAttempted:
             return Color.gray.opacity(0.1)
         case .athleteFall, .majorAthleteFall:
             return Color.yellow.opacity(0.1)
@@ -234,12 +250,8 @@ struct PerformanceRow: View {
             return Color.orange.opacity(0.1)
         case .buildingFall, .majorBuildingFall:
             return Color.red.opacity(0.1)
-        case .boundaryViolation, .timeLimitViolation:
-            return Color.blue.opacity(0.1)
-        case .divisionViolation:
-            return Color.purple.opacity(0.1)
-        case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel, .usasfAllLevelRules:
-            return Color(.systemCyan).opacity(0.1)
+        case .multipleIssues:
+            return Color.orange.opacity(0.1)
         }
     }
 }

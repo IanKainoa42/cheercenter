@@ -375,6 +375,9 @@ final class DataSeeder {
         subsystem: "com.cheercenter.persistence", category: .pointsOfInterest)
     private var didSeedData = false
 
+    // UserDefaults key for tracking seeding completion
+    private static let seedingCompletedKey = "DataSeederCompletedInitialSeeding"
+
     // MARK: - Initialization
 
     init(container: NSPersistentContainer) {
@@ -409,7 +412,14 @@ final class DataSeeder {
     /// Returns true if no teams exist, false otherwise
     private func checkIfSeedingNeeded(in context: NSManagedObjectContext) -> Bool {
         guard !didSeedData else {
-            AppLogger.coreData("Already seeded, skipping check", level: .info)
+            AppLogger.coreData("Already seeded this session, skipping check", level: .info)
+            return false
+        }
+
+        // Fast path: Check UserDefaults first to avoid Core Data query
+        if UserDefaults.standard.bool(forKey: Self.seedingCompletedKey) {
+            AppLogger.coreData(
+                "Seeding completed in previous session (cached), skipping check", level: .info)
             return false
         }
 
@@ -420,6 +430,10 @@ final class DataSeeder {
         do {
             let count = try context.count(for: fetchRequest)
             AppLogger.coreData("Seeding check: Found \(count) existing teams", level: .info)
+            if count > 0 {
+                // Mark as completed so we skip the DB query next time
+                UserDefaults.standard.set(true, forKey: Self.seedingCompletedKey)
+            }
             return count == 0
         } catch {
             AppLogger.coreData(
@@ -459,6 +473,10 @@ final class DataSeeder {
 
                 os_signpost(.end, log: Self.signpostLog, name: "Data Seeding")
                 self.didSeedData = true
+
+                // Cache completion status to skip DB query on next launch
+                UserDefaults.standard.set(true, forKey: Self.seedingCompletedKey)
+
                 AppLogger.coreData("Data seeding completed successfully.", level: .info)
             } catch {
                 AppLogger.coreData(

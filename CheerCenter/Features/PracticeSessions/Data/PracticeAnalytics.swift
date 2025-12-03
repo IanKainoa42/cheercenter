@@ -9,21 +9,11 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
     case buildingBobble = "Building Bobble"
     case buildingFall = "Building Fall"
     case majorBuildingFall = "Major Building Fall"
-    
-    // Rule Violations
-    case boundaryViolation = "Boundary Violation"
-    case timeLimitViolation = "Time Limit Violation"
-    case divisionViolation = "Division Violation"
-    
-    // Legality Infractions
-    case imagePolicyUniform = "Image Policy - Uniform"
-    case imagePolicyAPS = "Image Policy - APS"
-    case usasfGeneralRules = "USASF General Rules"
-    case usasfBuildingOutOfLevel = "USASF Building Out of Level"
-    case usasfAllLevelRules = "USASF All Level Rules"
-    
+
     // Special Status
+    case missedSkill = "Missed Skill"
     case notAttempted = "Not Attempted"
+    case multipleIssues = "Multiple Issues"
 
     var id: String { rawValue }
 
@@ -41,29 +31,13 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
             return 0.75
         case .majorBuildingFall:
             return 1.25
-            
-        // Rule Violations
-        case .boundaryViolation:
-            return 0.05
-        case .timeLimitViolation:
-            return 0.05
-        case .divisionViolation:
-            return 5.0
-            
-        // Legality Infractions
-        case .imagePolicyUniform:
-            return 0.01
-        case .imagePolicyAPS:
-            return 0.25
-        case .usasfGeneralRules:
-            return 0.05
-        case .usasfBuildingOutOfLevel:
-            return 0.10
-        case .usasfAllLevelRules:
-            return 0.50
-            
+
         // Special Status
+        case .missedSkill:
+            return 0
         case .notAttempted:
+            return 0
+        case .multipleIssues:
             return 0
         }
     }
@@ -82,42 +56,26 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
             return 0.8
         case .majorBuildingFall:
             return 1.0
-            
-        // Rule Violations
-        case .boundaryViolation:
-            return 0.1
-        case .timeLimitViolation:
-            return 0.1
-        case .divisionViolation:
-            return 1.0
-            
-        // Legality Infractions
-        case .imagePolicyUniform:
-            return 0.05
-        case .imagePolicyAPS:
-            return 0.3
-        case .usasfGeneralRules:
-            return 0.1
-        case .usasfBuildingOutOfLevel:
-            return 0.2
-        case .usasfAllLevelRules:
-            return 0.6
-            
+
         // Special Status
+        case .missedSkill:
+            return 0
         case .notAttempted:
             return 0
+        case .multipleIssues:
+            return 0.7
         }
     }
 
     var isMajorFault: Bool {
         switch self {
-        case .buildingFall, .majorBuildingFall, .divisionViolation, .usasfAllLevelRules:
+        case .buildingFall, .majorBuildingFall:
             return true
         default:
             return false
         }
     }
-    
+
     var color: Color {
         switch self {
         case .hit: return .green
@@ -126,26 +84,39 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
         case .buildingBobble: return .yellow
         case .buildingFall: return .red
         case .majorBuildingFall: return .purple
-            
-        // Rule Violations
-        case .boundaryViolation: return .blue
-        case .timeLimitViolation: return .blue
-        case .divisionViolation: return .purple
-            
-        // Legality Infractions
-        case .imagePolicyUniform: return .cyan
-        case .imagePolicyAPS: return .cyan
-        case .usasfGeneralRules: return .cyan
-        case .usasfBuildingOutOfLevel: return .cyan
-        case .usasfAllLevelRules: return .purple
-            
+
         // Special Status
+        case .missedSkill: return .gray
         case .notAttempted: return .gray
+        case .multipleIssues: return .orange
         }
     }
 
     var isHit: Bool {
         self == .hit
+    }
+
+    /// Returns true if this is a missed skill (attempted but not thrown)
+    /// Missed skills count as attempts but don't count as hits and don't affect difficulty scoring
+    var isMissedSkill: Bool {
+        self == .missedSkill
+    }
+
+    /// Returns the set of skill types this mistake type can apply to
+    var applicableSkillTypes: Set<SkillType> {
+        switch self {
+        // Athlete falls only apply to tumbling skills
+        case .athleteFall, .majorAthleteFall:
+            return [.tumbling]
+
+        // Building mistakes only apply to stunting skills (stunts, pyramids, tosses)
+        case .buildingBobble, .buildingFall, .majorBuildingFall:
+            return [.stunting]
+
+        // Special statuses apply to all skill types
+        case .hit, .missedSkill, .notAttempted, .multipleIssues:
+            return [.tumbling, .stunting, .jumping, .dancing, .other]
+        }
     }
 }
 
@@ -189,7 +160,9 @@ struct PracticeAnalytics {
 
     static func totals(for records: [SkillPerformanceRecord]) -> Totals {
         guard !records.isEmpty else {
-            return Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0)
+            return Totals(
+                attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0,
+                notAttempted: 0)
         }
 
         // Single pass through records to calculate all metrics at once
@@ -199,7 +172,7 @@ struct PracticeAnalytics {
         var hitCount: Int = 0
         var attemptedCount: Int = 0
         var notAttemptedCount: Int = 0
-        
+
         for record in records {
             if record.status == .notAttempted {
                 notAttemptedCount += 1
@@ -229,8 +202,10 @@ struct PracticeAnalytics {
         guard !records.isEmpty else { return [] }
 
         // Use a more efficient data structure with pre-allocated capacity
-        var storage: [String: (attempts: Int, deduction: Double, majors: Int, hits: Int, severity: Double)] = [:]
-        storage.reserveCapacity(min(records.count / 4, 50)) // Estimate capacity
+        var storage:
+            [String: (attempts: Int, deduction: Double, majors: Int, hits: Int, severity: Double)] =
+                [:]
+        storage.reserveCapacity(min(records.count / 4, 50))  // Estimate capacity
 
         for record in records {
             // Skip non-attempts for analytics rollups
@@ -256,15 +231,16 @@ struct PracticeAnalytics {
             let hitRate = attempts > 0 ? Double(value.hits) / Double(attempts) : 0
             let severity = attempts > 0 ? value.severity / Double(attempts) : 0
 
-            results.append(SkillSummary(
-                skillName: key,
-                attempts: attempts,
-                totalDeduction: totalDeduction,
-                majorFaults: value.majors,
-                averageDeduction: averageDeduction,
-                hitRate: hitRate,
-                severity: severity
-            ))
+            results.append(
+                SkillSummary(
+                    skillName: key,
+                    attempts: attempts,
+                    totalDeduction: totalDeduction,
+                    majorFaults: value.majors,
+                    averageDeduction: averageDeduction,
+                    hitRate: hitRate,
+                    severity: severity
+                ))
         }
 
         // Sort in place for better performance
@@ -286,7 +262,7 @@ struct PracticeAnalytics {
 
         // Pre-allocate storage with estimated capacity
         var storage: [String: (attempts: Int, deduction: Double, majors: Int)] = [:]
-        storage.reserveCapacity(min(records.count / 8, 20)) // Estimate capacity
+        storage.reserveCapacity(min(records.count / 8, 20))  // Estimate capacity
 
         for record in records {
             // Skip non-attempts
@@ -304,12 +280,13 @@ struct PracticeAnalytics {
         results.reserveCapacity(storage.count)
 
         for (key, value) in storage {
-            results.append(AthleteSummary(
-                athleteName: key,
-                attempts: value.attempts,
-                totalDeduction: value.deduction,
-                majorFaults: value.majors
-            ))
+            results.append(
+                AthleteSummary(
+                    athleteName: key,
+                    attempts: value.attempts,
+                    totalDeduction: value.deduction,
+                    majorFaults: value.majors
+                ))
         }
 
         // Sort in place for better performance

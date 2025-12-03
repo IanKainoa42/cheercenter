@@ -15,6 +15,22 @@ struct SkillsGroupsView: View {
                     Text(group.name)
                         .font(.title3.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    
+                    ForEach(group.skills, id: \.objectID) { skill in
+                        SkillPerformanceEditor(
+                            skill: skill,
+                            performances: performances(skill),
+                            saveAction: saveAction,
+                            openAssignment: {
+                                selectedSkillForAssignment = skill
+                                showingAssignmentSheet = true
+                            }
+                        )
+                        
+                        if skill != group.skills.last {
+                            Divider()
+                        }
+                    }
                 }
                 .padding()
                 .background(
