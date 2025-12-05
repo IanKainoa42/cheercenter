@@ -198,7 +198,7 @@ extension TeamWorkspaceView {
     private var athletesToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
             Button("Add Athlete") {
-                viewModel.activeSheet l= .addAthlete
+                viewModel.activeSheet = .addAthlete
             }
         }
     }

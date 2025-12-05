@@ -10,6 +10,18 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
     case buildingFall = "Building Fall"
     case majorBuildingFall = "Major Building Fall"
 
+    // Rule Violations
+    case boundaryViolation = "Boundary Violation"
+    case timeLimitViolation = "Time Limit Violation"
+    case divisionViolation = "Division Violation"
+
+    // Legality Infractions
+    case imagePolicyUniform = "Image Policy - Uniform"
+    case imagePolicyAPS = "Image Policy - APS"
+    case usasfGeneralRules = "USASF General Rules"
+    case usasfBuildingOutOfLevel = "USASF Building Out of Level"
+    case usasfAllLevelRules = "USASF All Level Rules"
+
     // Special Status
     case missedSkill = "Missed Skill"
     case notAttempted = "Not Attempted"
@@ -31,6 +43,26 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
             return 0.75
         case .majorBuildingFall:
             return 1.25
+
+        // Rule Violations
+        case .boundaryViolation:
+            return 0.05
+        case .timeLimitViolation:
+            return 0.05
+        case .divisionViolation:
+            return 5.0
+
+        // Legality Infractions
+        case .imagePolicyUniform:
+            return 0.01
+        case .imagePolicyAPS:
+            return 0.25
+        case .usasfGeneralRules:
+            return 0.05
+        case .usasfBuildingOutOfLevel:
+            return 0.10
+        case .usasfAllLevelRules:
+            return 0.50
 
         // Special Status
         case .missedSkill:
@@ -56,6 +88,26 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
             return 0.8
         case .majorBuildingFall:
             return 1.0
+
+        // Rule Violations
+        case .boundaryViolation:
+            return 0.1
+        case .timeLimitViolation:
+            return 0.1
+        case .divisionViolation:
+            return 1.0
+
+        // Legality Infractions
+        case .imagePolicyUniform:
+            return 0.05
+        case .imagePolicyAPS:
+            return 0.3
+        case .usasfGeneralRules:
+            return 0.1
+        case .usasfBuildingOutOfLevel:
+            return 0.2
+        case .usasfAllLevelRules:
+            return 0.6
 
         // Special Status
         case .missedSkill:
@@ -85,6 +137,18 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
         case .buildingFall: return .red
         case .majorBuildingFall: return .purple
 
+        // Rule Violations
+        case .boundaryViolation: return .blue
+        case .timeLimitViolation: return .blue
+        case .divisionViolation: return .purple
+
+        // Legality Infractions
+        case .imagePolicyUniform: return .cyan
+        case .imagePolicyAPS: return .cyan
+        case .usasfGeneralRules: return .cyan
+        case .usasfBuildingOutOfLevel: return .cyan
+        case .usasfAllLevelRules: return .purple
+
         // Special Status
         case .missedSkill: return .gray
         case .notAttempted: return .gray
@@ -112,6 +176,12 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
         // Building mistakes only apply to stunting skills (stunts, pyramids, tosses)
         case .buildingBobble, .buildingFall, .majorBuildingFall:
             return [.stunting]
+
+        // Rule violations and legality infractions apply to all skill types
+        case .boundaryViolation, .timeLimitViolation, .divisionViolation,
+            .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules,
+            .usasfBuildingOutOfLevel, .usasfAllLevelRules:
+            return [.tumbling, .stunting, .jumping, .dancing, .other]
 
         // Special statuses apply to all skill types
         case .hit, .missedSkill, .notAttempted, .multipleIssues:

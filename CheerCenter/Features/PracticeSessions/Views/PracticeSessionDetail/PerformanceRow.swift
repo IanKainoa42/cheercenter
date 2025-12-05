@@ -129,6 +129,19 @@ struct PerformanceRow: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
 
+                    // Rule Violations
+                    Group {
+                        Button("0.05") {
+                            applyDeduction(0.05)
+                        }
+                        Button("5.0") {
+                            applyDeduction(5.0)
+                        }
+                        Text("Rule Violations")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+
                     // Special Status
                     Group {
                         Button("Not Attempted") {
@@ -198,10 +211,15 @@ struct PerformanceRow: View {
         switch deduction {
         case 0:
             newStatus = .hit
+        case 0.01:
+            newStatus = .imagePolicyUniform
+        case 0.05:
+            newStatus = .boundaryViolation
+        case 0.10:
+            newStatus = .usasfBuildingOutOfLevel
         case 0.15:
             newStatus = .athleteFall
         case 0.25:
-            // Ambiguous: major athlete fall or building bobble
             newStatus = .buildingBobble
         case 0.75:
             newStatus = .buildingFall
@@ -213,8 +231,10 @@ struct PerformanceRow: View {
                 newStatus = .hit
             } else if deduction <= 0.2 {
                 newStatus = .athleteFall
-            } else if deduction <= 0.5 {
-                newStatus = .buildingBobble
+            } else if deduction <= 0.375 {
+                newStatus = .multipleIssues
+            } else if deduction <= 0.625 {
+                newStatus = .usasfAllLevelRules
             } else if deduction <= 1.0 {
                 newStatus = .buildingFall
             } else {
@@ -222,7 +242,7 @@ struct PerformanceRow: View {
             }
         }
 
-        // Override for specific sums if needed, e.g. 0.30 (two athlete falls)
+        // Override for specific sums if needed, e.g. 0.30
         if abs(deduction - 0.30) < 0.001 {
             newStatus = .multipleIssues
         }
@@ -250,6 +270,13 @@ struct PerformanceRow: View {
             return Color.orange.opacity(0.1)
         case .buildingFall, .majorBuildingFall:
             return Color.red.opacity(0.1)
+        case .boundaryViolation, .timeLimitViolation:
+            return Color.blue.opacity(0.1)
+        case .divisionViolation:
+            return Color.purple.opacity(0.1)
+        case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel,
+            .usasfAllLevelRules:
+            return Color(.systemCyan).opacity(0.1)
         case .multipleIssues:
             return Color.orange.opacity(0.1)
         }
