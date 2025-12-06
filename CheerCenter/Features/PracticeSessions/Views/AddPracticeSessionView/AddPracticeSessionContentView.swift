@@ -14,11 +14,11 @@ struct AddPracticeSessionContentView: View {
     @Binding var selectedSections: Set<String>
     @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
     @Binding var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
-    @Binding var reportedMistakes: [MistakeReport]
+    @Binding var reportedMistakes: [PartialMistakeReport]
     @Binding var showingScoringPreview: Bool
 
-    let onAddMistake: (MistakeReport) -> Void
-    let onRemoveMistake: (MistakeReport) -> Void
+    let onAddMistake: (PartialMistakeReport) -> Void
+    let onRemoveMistake: (PartialMistakeReport) -> Void
     let scoringEngine: RoutineScoringEngine
     let dismiss: () -> Void
 
@@ -42,11 +42,28 @@ struct AddPracticeSessionContentView: View {
                         AddPracticeSessionViewMistakeReporting(
                             allSkills: allRoutineSkills,
                             attendanceStatuses: $attendanceStatuses,
-                            onAdd: onAddMistake
+                            onAdd: { mistake in
+                                // Convert MistakeReport to PartialMistakeReport
+                                if let skill = mistake.skill as? Skill {
+                                    var partial = PartialMistakeReport(skill: skill)
+                                    partial.mistakeType = mistake.mistakeType
+                                    partial.athlete = mistake.athlete
+                                    partial.stuntGroup = mistake.stuntGroup
+                                    onAddMistake(partial)
+                                }
+                            }
                         )
                         AddPracticeSessionViewReportedMistakes(
                             reportedMistakes: reportedMistakes,
-                            onRemove: onRemoveMistake
+                            attendanceStatuses: attendanceStatuses,
+                            onRemove: onRemoveMistake,
+                            onUpdate: { updatedMistake in
+                                if let index = reportedMistakes.firstIndex(where: {
+                                    $0.id == updatedMistake.id
+                                }) {
+                                    reportedMistakes[index] = updatedMistake
+                                }
+                            }
                         )
 
                         if showingScoringPreview {

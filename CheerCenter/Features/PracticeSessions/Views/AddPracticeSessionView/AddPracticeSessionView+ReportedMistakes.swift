@@ -2,22 +2,27 @@ import CoreData
 import SwiftUI
 
 struct AddPracticeSessionViewReportedMistakes: View {
-    let reportedMistakes: [MistakeReport]
-    let onRemove: (MistakeReport) -> Void
-    
+    let reportedMistakes: [PartialMistakeReport]
+    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let onRemove: (PartialMistakeReport) -> Void
+    let onUpdate: (PartialMistakeReport) -> Void
+
+    @State private var expandedMistakeID: UUID?
+
     private var totalDeduction: Double {
-        reportedMistakes.reduce(0) { $0 + $1.deduction }
+        // Only count complete mistakes for deduction
+        reportedMistakes.compactMap { $0.toMistakeReport() }.reduce(0) { $0 + $1.deduction }
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Reported Mistakes")
                     .font(.subheadline)
                     .fontWeight(.medium)
-                
+
                 Spacer()
-                
+
                 if !reportedMistakes.isEmpty {
                     Text("Total: \(totalDeduction, specifier: "%.2f") pts")
                         .font(.caption)
@@ -25,7 +30,7 @@ struct AddPracticeSessionViewReportedMistakes: View {
                         .fontWeight(.semibold)
                 }
             }
-            
+
             if reportedMistakes.isEmpty {
                 Text("No mistakes reported")
                     .font(.caption)
@@ -33,9 +38,24 @@ struct AddPracticeSessionViewReportedMistakes: View {
                     .italic()
             } else {
                 ForEach(reportedMistakes) { mistake in
-                    AddPracticeSessionViewMistakeRow(mistake: mistake) {
-                        onRemove(mistake)
-                    }
+                    AddPracticeSessionViewMistakeRow(
+                        mistake: mistake,
+                        isExpanded: Binding(
+                            get: { expandedMistakeID == mistake.id },
+                            set: { isExpanded in
+                                if isExpanded {
+                                    expandedMistakeID = mistake.id
+                                } else if expandedMistakeID == mistake.id {
+                                    expandedMistakeID = nil
+                                }
+                            }
+                        ),
+                        attendanceStatuses: attendanceStatuses,
+                        onRemove: { onRemove(mistake) },
+                        onUpdate: { updatedMistake in
+                            onUpdate(updatedMistake)
+                        }
+                    )
                 }
             }
         }

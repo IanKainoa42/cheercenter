@@ -19,10 +19,12 @@ extension BaseViewModel {
     /// and handling any errors by setting the `errorMessage`.
     ///
     /// - Parameters:
+    ///   - operationName: Human-readable name of the operation (e.g., "fetch athletes", "save team"). Used in error messages.
     ///   - operation: The asynchronous throwing operation to execute.
     ///   - onSuccess: An optional closure to be called on successful execution.
     ///   - onError: An optional closure to handle any errors.
     func withLoading<T>(
+        operationName: String = "perform operation",
         operation: @escaping () async throws -> T,
         onSuccess: @escaping (T) -> Void = { _ in },
         onError: @escaping (Error) -> Void = { _ in }
@@ -37,7 +39,7 @@ extension BaseViewModel {
             }
         } catch {
             await MainActor.run {
-                self.viewState.setError("Operation failed: \(error.localizedDescription)")
+                self.viewState.setError("Failed to \(operationName): \(error.localizedDescription)")
                 onError(error)
             }
         }

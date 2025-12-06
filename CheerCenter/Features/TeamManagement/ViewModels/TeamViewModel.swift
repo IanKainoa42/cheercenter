@@ -38,6 +38,7 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
 
         Task { [weak self] in
             await self?.withLoading(
+                operationName: "load team data",
                 operation: {
                     let coreDataService = self?.coreDataService
                     async let athletesResult = try coreDataService?.fetchForTeamInBackground(
@@ -72,6 +73,7 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
         guard let team = team else { return }
 
         await withLoading(
+            operationName: "update team",
             operation: {
                 try await self.coreDataService.performInBackgroundAndSave { context in
                     guard let teamInContext = context.object(with: team.objectID) as? Team else {

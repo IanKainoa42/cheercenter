@@ -103,8 +103,8 @@ struct AddPracticeSessionViewMistakeReporting: View {
             athlete: selectedAthlete as? Athlete,
             stuntGroup: selectedStuntGroup as? StuntGroup
         )
-
         onAdd(mistake)
+
         resetSelection()
     }
 

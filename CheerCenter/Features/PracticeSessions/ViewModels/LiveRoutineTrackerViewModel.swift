@@ -13,7 +13,7 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Called when a skill button is tapped
     /// Creates a partial mistake and expands the inline form
-    func skillTapped(_ skill: NSManagedObject) {
+    func skillTapped(_ skill: Skill) {
         // Create partial mistake
         let partial = PartialMistakeReport(skill: skill)
         partialMistakes.append(partial)
@@ -25,29 +25,31 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     // MARK: - Expansion State
 
     /// Returns true if the skill's inline form is expanded
-    func isSkillExpanded(_ skill: NSManagedObject) -> Bool {
+    func isSkillExpanded(_ skill: Skill) -> Bool {
         return expandedSkillIDs.contains(skill.objectID)
     }
 
     /// Returns the most recent mistake for this skill (the one being edited)
-    func latestMistake(for skill: NSManagedObject) -> PartialMistakeReport? {
+    func latestMistake(for skill: Skill) -> PartialMistakeReport? {
         return partialMistakes.last { $0.skill.objectID == skill.objectID }
+    }
+
+    /// Manually collapse a skill's form
+    func collapseSkill(_ skill: Skill) {
+        expandedSkillIDs.remove(skill.objectID)
     }
 
     // MARK: - Mistake Management
 
-    /// Updates a mistake with details and collapses the form
+    /// Updates a mistake with details. Does NOT auto-collapse to allow partial entry.
     func updateMistake(
-        _ mistake: PartialMistakeReport, type: PerformanceStatus, athlete: Athlete?,
+        _ mistake: PartialMistakeReport, type: PerformanceStatus?, athlete: Athlete?,
         group: StuntGroup?
     ) {
         if let index = partialMistakes.firstIndex(where: { $0.id == mistake.id }) {
             partialMistakes[index].mistakeType = type
             partialMistakes[index].athlete = athlete
             partialMistakes[index].stuntGroup = group
-
-            // Collapse the skill's inline form
-            expandedSkillIDs.remove(mistake.skill.objectID)
         }
     }
 
@@ -71,8 +73,14 @@ class LiveRoutineTrackerViewModel: ObservableObject {
         return partialMistakes.compactMap { $0.toMistakeReport() }
     }
 
+    /// Returns ALL mistakes including incomplete ones (for logging)
+    /// Incomplete mistakes will appear in log as "Details pending"
+    func allMistakes() -> [PartialMistakeReport] {
+        return partialMistakes
+    }
+
     /// Returns count of mistakes for a specific skill
-    func mistakeCount(for skill: NSManagedObject) -> Int {
+    func mistakeCount(for skill: Skill) -> Int {
         return partialMistakes.filter { $0.skill.objectID == skill.objectID }.count
     }
 }

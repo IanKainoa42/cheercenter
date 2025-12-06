@@ -70,21 +70,42 @@ struct AddPracticeSessionView: View {
 
                         AddPracticeSessionViewMistakeReporting(
                             allSkills: viewModel.allRoutineSkills,
-                            attendanceStatuses: $viewModel.attendanceStatuses
-                        ) { mistake in
-                            if viewModel.canAddMistake(mistake) {
-                                viewModel.reportedMistakes.append(mistake)
-                            } else {
-                                viewModel.viewState.setError(
-                                    "This mistake has already been reported for this skill/athlete combination."
+                            attendanceStatuses: $viewModel.attendanceStatuses,
+                            onAdd: { mistake in
+                                // Convert MistakeReport to PartialMistakeReport
+                                let partial = PartialMistakeReport(
+                                    skill: mistake.skill as! Skill,
+                                    timestamp: Date()
                                 )
+                                // Set the details since this is from manual reporting (already complete)
+                                var mutablePartial = partial
+                                mutablePartial.mistakeType = mistake.mistakeType
+                                mutablePartial.athlete = mistake.athlete
+                                mutablePartial.stuntGroup = mistake.stuntGroup
+
+                                if viewModel.canAddMistake(mutablePartial) {
+                                    viewModel.reportedMistakes.append(mutablePartial)
+                                } else {
+                                    viewModel.viewState.setError(
+                                        "This mistake has already been reported for this skill/athlete combination."
+                                    )
+                                }
                             }
-                        }
+                        )
                         AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: viewModel.reportedMistakes  // This is already a @Published property
-                        ) { mistake in
-                            viewModel.removeMistake(mistake)
-                        }
+                            reportedMistakes: viewModel.reportedMistakes,
+                            attendanceStatuses: viewModel.attendanceStatuses,
+                            onRemove: { mistake in
+                                viewModel.removeMistake(mistake)
+                            },
+                            onUpdate: { updatedMistake in
+                                if let index = viewModel.reportedMistakes.firstIndex(where: {
+                                    $0.id == updatedMistake.id
+                                }) {
+                                    viewModel.reportedMistakes[index] = updatedMistake
+                                }
+                            }
+                        )
 
                         if showingScoringPreview {
                             AddPracticeSessionViewScoringPreview(
@@ -142,8 +163,11 @@ struct AddPracticeSessionView: View {
                     LiveRoutineControlBoardView(
                         routine: routine,
                         attendanceStatuses: viewModel.attendanceStatuses
-                    ) { mistakes in
-                        viewModel.reportedMistakes.append(contentsOf: mistakes)
+                    ) { partialMistakes in
+                        // Add ALL mistakes including incomplete ones
+                        // Complete mistakes will have full details
+                        // Incomplete mistakes will show as "Details pending" in the log
+                        viewModel.reportedMistakes.append(contentsOf: partialMistakes)
                     }
                 }
             }

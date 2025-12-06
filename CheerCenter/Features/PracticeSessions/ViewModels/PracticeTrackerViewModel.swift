@@ -47,7 +47,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
     @Published var isSavingSession = false  // New property for saving state
     @Published var shouldDismissAddSession = false  // New property to signal dismissal
-    @Published var reportedMistakes: [MistakeReport] = []
+    @Published var reportedMistakes: [PartialMistakeReport] = []  // Changed: now stores ALL mistakes including incomplete
     @Published var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>] = [:]  // AthleteID -> Set<SkillID>
     @Published var selectedSkills: Set<NSManagedObjectID> = []  // New: For granular skill selection
     @Published var lastCreatedSessionID: NSManagedObjectID?
@@ -197,8 +197,14 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                         selectedSkills: self.selectedSkills
                     )
 
+                    // Convert PartialMistakeReport to MistakeReport (only complete ones)
+                    let completedMistakes = self.reportedMistakes.compactMap {
+                        $0.toMistakeReport()
+                    }
+
                     let mergedPerformances = PerformanceBuilderService.applyMistakes(
-                        allAttempted: allAttempted, mistakes: self.reportedMistakes)
+                        allAttempted: allAttempted,
+                        mistakes: completedMistakes)
 
                     guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team
                     else {
@@ -328,11 +334,11 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         attendanceStatuses = updated
     }
 
-    func removeMistake(_ mistake: MistakeReport) {
+    func removeMistake(_ mistake: PartialMistakeReport) {
         reportedMistakes.removeAll { $0.id == mistake.id }
     }
 
-    func canAddMistake(_ newMistake: MistakeReport) -> Bool {
+    func canAddMistake(_ newMistake: PartialMistakeReport) -> Bool {
         !reportedMistakes.contains { existingMistake in
             existingMistake.skill.objectID == newMistake.skill.objectID
                 && existingMistake.athlete?.objectID == newMistake.athlete?.objectID

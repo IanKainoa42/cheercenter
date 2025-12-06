@@ -5,13 +5,13 @@ import Foundation
 /// Used to store mistakes that have been flagged but not fully detailed yet
 struct PartialMistakeReport: Identifiable {
     let id = UUID()
-    let skill: NSManagedObject
+    let skill: Skill  // ← FIXED: Now using typed Skill instead of NSManagedObject
     let timestamp: Date
     var mistakeType: PerformanceStatus?
     var athlete: Athlete?
     var stuntGroup: StuntGroup?
 
-    init(skill: NSManagedObject, timestamp: Date = Date()) {
+    init(skill: Skill, timestamp: Date = Date()) {
         self.skill = skill
         self.timestamp = timestamp
     }
@@ -34,6 +34,6 @@ struct PartialMistakeReport: Identifiable {
 
     /// Returns a display name for the skill
     var skillName: String {
-        skill.value(forKey: "name") as? String ?? "Unknown Skill"
+        skill.name ?? "Unknown Skill"  // ← FIXED: Direct property access instead of value(forKey:)
     }
 }

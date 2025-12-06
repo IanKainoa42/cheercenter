@@ -4,61 +4,146 @@ import SwiftUI
 
 /// A view that displays a reported mistake with details and removal option
 struct AddPracticeSessionViewMistakeRow: View {
-    let mistake: MistakeReport
+    let mistake: PartialMistakeReport
+    @Binding var isExpanded: Bool
+    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
     let onRemove: () -> Void
-    
+    let onUpdate: (PartialMistakeReport) -> Void
+
+    private var isComplete: Bool {
+        mistake.toMistakeReport() != nil
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(mistake.skill.value(forKey: "name") as? String ?? "Unknown Skill")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                
-                Text(mistake.mistakeType.rawValue)
-                    .font(.caption)
-                    .foregroundColor(mistake.mistakeType.color)
-                
-                if let athlete = mistake.athlete {
-                    Text(AthleteNameFormatter.shortName(for: athlete))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                } else if let group = mistake.stuntGroup {
-                    Text(group.value(forKey: "name") as? String ?? "Group")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-            }
-            
-            Spacer()
-            
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("\(mistake.deduction, specifier: "%.2f") pts")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.red)
-                
-                Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.red)
-                        .font(.title3)
-                }
-                .accessibilityLabel("Remove mistake")
+        VStack(spacing: 0) {
+            rowContent
+
+            if isExpanded {
+                InlineMistakeDetailForm(
+                    mistake: mistake,
+                    attendanceStatuses: attendanceStatuses,
+                    onSave: { type, athlete, group in
+                        var updated = mistake
+                        updated.mistakeType = type
+                        updated.athlete = athlete
+                        updated.stuntGroup = group
+                        onUpdate(updated)
+                    },
+                    onDelete: onRemove,
+                    onCollapse: { isExpanded = false }
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor.tertiarySystemBackground))
-        )
+        .animation(.easeInOut(duration: 0.2), value: isExpanded)
+    }
+
+    private var rowContent: some View {
+        Button(action: { isExpanded.toggle() }) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(mistake.skill.name ?? "Unknown Skill")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        if !isComplete {
+                            Text("•")
+                                .foregroundColor(.orange)
+                            Text("Incomplete")
+                                .font(.caption2)
+                                .foregroundColor(.orange)
+                                .fontWeight(.medium)
+                        }
+                    }
+
+                    if let mistakeType = mistake.mistakeType {
+                        Text(mistakeType.rawValue)
+                            .font(.caption)
+                            .foregroundColor(mistakeType.color)
+                    } else {
+                        Text("Details pending")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .italic()
+                    }
+
+                    if let athlete = mistake.athlete {
+                        Text(AthleteNameFormatter.shortName(for: athlete))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    } else if let group = mistake.stuntGroup {
+                        Text(group.name ?? "Group")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    if let completeMistake = mistake.toMistakeReport() {
+                        Text("\(completeMistake.deduction, specifier: "%.2f") pts")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.red)
+                    } else {
+                        Text("-")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+
+                    Button(action: onRemove) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.red)
+                            .font(.title3)
+                    }
+                    .accessibilityLabel("Remove mistake")
+                }
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(
+                        isComplete
+                            ? Color(UIColor.tertiarySystemBackground) : Color.orange.opacity(0.1)
+                    )
+            )
+        }
     }
 }
 
-#Preview("Mistake Row") {
+#Preview("Mistake Row - Complete") {
     let context = PersistenceController.preview.container.viewContext
     let skill = Skill(context: context)
     skill.name = "Standing Tuck"
-    let mistake = MistakeReport(skill: skill, mistakeType: .athleteFall, athlete: nil)
-    return AddPracticeSessionViewMistakeRow(mistake: mistake) {}
-        .environment(\.managedObjectContext, context)
-        .padding()
+    var partial = PartialMistakeReport(skill: skill, timestamp: Date())
+    partial.mistakeType = .athleteFall
+
+    return AddPracticeSessionViewMistakeRow(
+        mistake: partial,
+        isExpanded: .constant(false),
+        attendanceStatuses: [:],
+        onRemove: {},
+        onUpdate: { _ in }
+    )
+    .environment(\.managedObjectContext, context)
+    .padding()
+}
+
+#Preview("Mistake Row - Incomplete") {
+    let context = PersistenceController.preview.container.viewContext
+    let skill = Skill(context: context)
+    skill.name = "Standing Tuck"
+    let partial = PartialMistakeReport(skill: skill, timestamp: Date())
+
+    return AddPracticeSessionViewMistakeRow(
+        mistake: partial,
+        isExpanded: .constant(false),
+        attendanceStatuses: [:],
+        onRemove: {},
+        onUpdate: { _ in }
+    )
+    .environment(\.managedObjectContext, context)
+    .padding()
 }

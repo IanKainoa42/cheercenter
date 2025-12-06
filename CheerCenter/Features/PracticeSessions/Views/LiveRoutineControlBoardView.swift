@@ -7,11 +7,11 @@ struct LiveRoutineControlBoardView: View {
 
     let routine: Routine
     let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-    let onComplete: ([MistakeReport]) -> Void
+    let onComplete: ([PartialMistakeReport]) -> Void  // Changed: now receives ALL mistakes including incomplete
 
     private var sections: [Section] {
         (routine.sections?.allObjects as? [Section] ?? [])
-            .sorted { ($0.order ?? 0) < ($1.order ?? 0) }
+            .sorted { ($0.order) < ($1.order) }
     }
 
     var body: some View {
@@ -49,8 +49,8 @@ struct LiveRoutineControlBoardView: View {
                 .foregroundColor(.secondary)
 
             Button("Done") {
-                let completed = viewModel.completedMistakes()
-                onComplete(completed)
+                let allMistakes = viewModel.allMistakes()  // Changed: returns ALL mistakes
+                onComplete(allMistakes)
                 dismiss()
             }
             .buttonStyle(.borderedProminent)
@@ -66,12 +66,10 @@ struct SectionSkillsView: View {
     @ObservedObject var viewModel: LiveRoutineTrackerViewModel
     let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
 
-    private var skills: [NSManagedObject] {
-        (section.skills?.allObjects as? [NSManagedObject] ?? [])
+    private var skills: [Skill] {
+        (section.skills?.allObjects as? [Skill] ?? [])
             .sorted { skill1, skill2 in
-                let name1 = skill1.value(forKey: "name") as? String ?? ""
-                let name2 = skill2.value(forKey: "name") as? String ?? ""
-                return name1 < name2
+                (skill1.name ?? "") < (skill2.name ?? "")
             }
     }
 
@@ -99,7 +97,7 @@ struct SectionSkillsView: View {
                     if viewModel.isSkillExpanded(skill),
                         let latestMistake = viewModel.latestMistake(for: skill)
                     {
-                        InlineDetailForm(
+                        InlineMistakeDetailForm(
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
                             onSave: { type, athlete, group in
@@ -108,6 +106,9 @@ struct SectionSkillsView: View {
                             },
                             onDelete: {
                                 viewModel.deleteMistake(latestMistake)
+                            },
+                            onCollapse: {
+                                viewModel.collapseSkill(skill)
                             }
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -122,13 +123,13 @@ struct SectionSkillsView: View {
 // MARK: - Skill Button Row
 
 struct SkillButtonRow: View {
-    let skill: NSManagedObject
+    let skill: Skill
     let mistakeCount: Int
     let isExpanded: Bool
     let onTap: () -> Void
 
     private var skillName: String {
-        skill.value(forKey: "name") as? String ?? "Unknown"
+        skill.name ?? "Unknown"
     }
 
     private var backgroundColor: Color {
@@ -184,152 +185,3 @@ struct SkillButtonRow: View {
 }
 
 // MARK: - Inline Detail Form
-
-struct InlineDetailForm: View {
-    let mistake: PartialMistakeReport
-    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-    let onSave: (PerformanceStatus, Athlete?, StuntGroup?) -> Void
-    let onDelete: () -> Void
-
-    @State private var selectedMistakeType: PerformanceStatus?
-    @State private var selectedAthlete: Athlete?
-    @State private var selectedStuntGroup: StuntGroup?
-
-    private var skillType: SkillType {
-        SkillType.type(for: mistake.skill)
-    }
-
-    private var availableMistakeTypes: [PerformanceStatus] {
-        PerformanceStatus.allCases.filter { status in
-            status != .hit && status != .notAttempted
-                && status.applicableSkillTypes.contains(skillType)
-        }
-    }
-
-    private var availableAthletes: [Athlete] {
-        guard let athletesSet = mistake.skill.value(forKey: "athletes") as? NSSet else {
-            return []
-        }
-        return (athletesSet.allObjects as? [Athlete] ?? [])
-            .filter { attendanceStatuses[$0.objectID] == .present }
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-
-    private var availableStuntGroups: [StuntGroup] {
-        guard let groupsSet = mistake.skill.value(forKey: "stuntGroups") as? NSSet else {
-            return []
-        }
-        return (groupsSet.allObjects as? [StuntGroup] ?? [])
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Add Details")
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.secondary)
-
-                Spacer()
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundColor(.red)
-                }
-                .buttonStyle(.plain)
-            }
-
-            // Mistake type buttons
-            Text("Type:")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(availableMistakeTypes, id: \.self) { type in
-                        Button(action: {
-                            selectedMistakeType = type
-                            saveIfComplete()
-                        }) {
-                            Text(type.rawValue)
-                                .font(.caption)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(
-                                    selectedMistakeType == type
-                                        ? Color.blue : Color.gray.opacity(0.2)
-                                )
-                                .foregroundColor(selectedMistakeType == type ? .white : .primary)
-                                .cornerRadius(16)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            // Athlete/Group selector
-            if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
-                athleteSelector
-            } else if skillType == .stunting {
-                stuntGroupSelector
-            }
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(8)
-        .padding(.top, 4)
-        .onAppear {
-            selectedMistakeType = mistake.mistakeType
-            selectedAthlete = mistake.athlete
-            selectedStuntGroup = mistake.stuntGroup
-        }
-    }
-
-    private var athleteSelector: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Athlete:")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            Picker("Select Athlete", selection: $selectedAthlete) {
-                Text("Choose...").tag(nil as Athlete?)
-                ForEach(availableAthletes) { athlete in
-                    Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
-                }
-            }
-            .pickerStyle(.menu)
-            .onChange(of: selectedAthlete) { _ in
-                saveIfComplete()
-            }
-        }
-    }
-
-    private var stuntGroupSelector: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Group:")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            Picker("Select Group", selection: $selectedStuntGroup) {
-                Text("Choose...").tag(nil as StuntGroup?)
-                ForEach(availableStuntGroups) { group in
-                    Text(group.name ?? "Unknown").tag(group as StuntGroup?)
-                }
-            }
-            .pickerStyle(.menu)
-            .onChange(of: selectedStuntGroup) { _ in
-                saveIfComplete()
-            }
-        }
-    }
-
-    private func saveIfComplete() {
-        if let type = selectedMistakeType,
-            selectedAthlete != nil || selectedStuntGroup != nil
-        {
-            onSave(type, selectedAthlete, selectedStuntGroup)
-        }
-    }
-}
