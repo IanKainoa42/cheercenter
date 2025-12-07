@@ -39,6 +39,7 @@ final class DependencyContainer: ObservableObject {
     private var _stuntGroupViewModel: StuntGroupViewModel?
     private var _routineViewModel: RoutineViewModel?
     private var _practiceTrackerViewModel: PracticeTrackerViewModel?
+    private var _competitionViewModel: CompetitionViewModel?
 
     // MARK: - Initialization
 
@@ -197,6 +198,16 @@ final class DependencyContainer: ObservableObject {
         return viewModel
     }
 
+    var competitionViewModel: CompetitionViewModel {
+        if let viewModel = _competitionViewModel {
+            return viewModel
+        }
+
+        let viewModel = CompetitionViewModel(coreDataService: coreDataService)
+        _competitionViewModel = viewModel
+        return viewModel
+    }
+
     /// Create a TeamWorkspaceViewModel for a specific team
     /// Note: This is not cached because it requires team-specific context
     func createTeamWorkspaceViewModel(team: Team) -> TeamWorkspaceViewModel {
@@ -211,7 +222,8 @@ final class DependencyContainer: ObservableObject {
             skillViewModel: self.skillViewModel,
             routineViewModel: self.routineViewModel,
             practiceTrackerViewModel: self.practiceTrackerViewModel,
-            stuntsTabViewModel: stuntsTabVM
+            stuntsTabViewModel: stuntsTabVM,
+            competitionViewModel: self.competitionViewModel
         )
 
         return workspaceVM
@@ -247,6 +259,7 @@ final class DependencyContainer: ObservableObject {
         _stuntGroupViewModel = nil
         _routineViewModel = nil
         _practiceTrackerViewModel = nil
+        _competitionViewModel = nil
     }
 
     /// Inject specific dependencies (useful for testing)
@@ -266,6 +279,7 @@ final class DependencyContainer: ObservableObject {
         _stuntGroupViewModel = nil
         _routineViewModel = nil
         _practiceTrackerViewModel = nil
+        _competitionViewModel = nil
     }
 }
 

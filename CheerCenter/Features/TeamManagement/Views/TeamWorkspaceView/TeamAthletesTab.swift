@@ -10,7 +10,7 @@ private struct AthleteRowData {
 }
 
 private struct AthleteEditorConfig: Identifiable {
-    var id: NSManagedObjectID { athlete.objectID }
+    var id: UUID { athlete.id ?? UUID() }
     let athlete: Athlete
 }
 
@@ -24,7 +24,7 @@ struct TeamAthletesTab: View {
     @State private var searchText = ""
 
     // Multi-selection state
-    @State private var selectedAthletes: Set<NSManagedObjectID> = []
+    @State private var selectedAthletes: Set<UUID> = []
     @State private var isMultiSelectMode = false
     @State private var showingInspector = false
 
@@ -189,16 +189,16 @@ struct TeamAthletesTab: View {
 private struct AthleteListView: View {
     let athletesData: [AthleteRowData]
     let isMultiSelectMode: Bool
-    @Binding var selectedAthletes: Set<NSManagedObjectID>
+    @Binding var selectedAthletes: Set<UUID>
     @ObservedObject var athleteViewModel: AthleteViewModel
     let onEdit: (Athlete) -> Void
     let onDelete: (IndexSet) -> Void
-    let onSelectionChanged: (Set<NSManagedObjectID>) -> Void
+    let onSelectionChanged: (Set<UUID>) -> Void
 
     var body: some View {
         List {
-            ForEach(athletesData, id: \.athlete.objectID) { data in
-                let isSelected = selectedAthletes.contains(data.athlete.objectID)
+            ForEach(athletesData, id: \.athlete.id) { data in
+                let isSelected = selectedAthletes.contains(data.athlete.id ?? UUID())
 
                 // Create the row view model on the fly.
                 // Note: In a production app, this might be better handled by a parent ViewModel
@@ -215,10 +215,10 @@ private struct AthleteListView: View {
                     isMultiSelectMode: isMultiSelectMode,
                     isSelected: isSelected,
                     onToggleSelection: {
-                        if selectedAthletes.contains(data.athlete.objectID) {
-                            selectedAthletes.remove(data.athlete.objectID)
+                        if selectedAthletes.contains(data.athlete.id ?? UUID()) {
+                            selectedAthletes.remove(data.athlete.id ?? UUID())
                         } else {
-                            selectedAthletes.insert(data.athlete.objectID)
+                            selectedAthletes.insert(data.athlete.id ?? UUID())
                         }
                         onSelectionChanged(selectedAthletes)
                     },

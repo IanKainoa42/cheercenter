@@ -12,35 +12,33 @@ import Foundation
 
 /// Represents the current state of stunt group assignments
 struct StuntGroupAssignmentState {
-    var flyerId: NSManagedObjectID?
-    var spotterId: NSManagedObjectID?
-    var mainBaseId: NSManagedObjectID?
-    var sideBaseId: NSManagedObjectID?
-    var frontSpotId: NSManagedObjectID?
+    var flyerId: UUID?
+    var spotterId: UUID?
+    var mainBaseId: UUID?
+    var sideBaseId: UUID?
+    var frontSpotId: UUID?
     var groupName: String = "Select a Flyer"
-    
+
     // MARK: - Computed Properties
-    
+
     var hasAnyAssignments: Bool {
-        flyerId != nil ||
-        spotterId != nil ||
-        mainBaseId != nil ||
-        sideBaseId != nil ||
-        frontSpotId != nil
+        flyerId != nil || spotterId != nil || mainBaseId != nil || sideBaseId != nil
+            || frontSpotId != nil
     }
-    
-    var allSelectedIds: Set<NSManagedObjectID> {
-        Set([
-            flyerId,
-            spotterId,
-            mainBaseId,
-            sideBaseId,
-            frontSpotId,
-        ].compactMap { $0 })
+
+    var allSelectedIds: Set<UUID> {
+        Set(
+            [
+                flyerId,
+                spotterId,
+                mainBaseId,
+                sideBaseId,
+                frontSpotId,
+            ].compactMap { $0 })
     }
-    
+
     // MARK: - Methods
-    
+
     mutating func clearAllSelections() {
         flyerId = nil
         spotterId = nil
@@ -49,10 +47,10 @@ struct StuntGroupAssignmentState {
         frontSpotId = nil
         groupName = "Select a Flyer"
     }
-    
-    func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, forRole role: StuntRole) -> Bool {
-        guard let athleteId = athleteId, !athleteId.isTemporaryID else { return false }
-        
+
+    func isAthleteSelectedInOtherPosition(_ athleteId: UUID?, forRole role: StuntRole) -> Bool {
+        guard let athleteId = athleteId else { return false }
+
         switch role {
         case .flyer:
             return [spotterId, mainBaseId, sideBaseId, frontSpotId].contains { $0 == athleteId }
@@ -66,11 +64,12 @@ struct StuntGroupAssignmentState {
             return [flyerId, spotterId, mainBaseId, sideBaseId].contains { $0 == athleteId }
         }
     }
-    
+
     mutating func updateGroupName(from flyer: Athlete?) {
         if let flyer = flyer {
             if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !name.isEmpty {
+                !name.isEmpty
+            {
                 groupName = name
             } else {
                 groupName = "Unknown Flyer"
@@ -91,32 +90,32 @@ struct StuntGroupAssignment {
     let sideBase: Athlete?
     let frontSpot: Athlete?
     let groupName: String?
-    
+
     // MARK: - Computed Properties
-    
+
     var hasAnyAssignments: Bool {
         flyer != nil || spotter != nil || mainBase != nil || sideBase != nil || frontSpot != nil
     }
-    
+
     var allAthletes: [Athlete] {
         [flyer, spotter, mainBase, sideBase, frontSpot].compactMap { $0 }
     }
-    
+
     // MARK: - Conversion Methods
-    
+
     /// Convert to string-based assignment for validation purposes
     var stringIds: StuntGroupStringAssignment {
         StuntGroupStringAssignment(
-            selectedFlyerId: flyer?.objectID.uriRepresentation().absoluteString,
-            selectedSpotterId: spotter?.objectID.uriRepresentation().absoluteString,
-            selectedMainBaseId: mainBase?.objectID.uriRepresentation().absoluteString,
-            selectedSideBaseId: sideBase?.objectID.uriRepresentation().absoluteString,
-            selectedFrontSpotId: frontSpot?.objectID.uriRepresentation().absoluteString
+            selectedFlyerId: flyer?.id?.uuidString,
+            selectedSpotterId: spotter?.id?.uuidString,
+            selectedMainBaseId: mainBase?.id?.uuidString,
+            selectedSideBaseId: sideBase?.id?.uuidString,
+            selectedFrontSpotId: frontSpot?.id?.uuidString
         )
     }
-    
+
     // MARK: - Initialization
-    
+
     init(
         flyer: Athlete? = nil,
         spotter: Athlete? = nil,
@@ -143,13 +142,16 @@ struct StuntGroupStringAssignment {
     let selectedMainBaseId: String?
     let selectedSideBaseId: String?
     let selectedFrontSpotId: String?
-    
+
     /// All assigned IDs as an array, excluding nil and empty values
     var assignedIDs: [String] {
-        [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId]
-            .compactMap { $0 }
+        [
+            selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId,
+            selectedFrontSpotId,
+        ]
+        .compactMap { $0 }
     }
-    
+
     var hasAnyAssignments: Bool {
         !assignedIDs.isEmpty
     }

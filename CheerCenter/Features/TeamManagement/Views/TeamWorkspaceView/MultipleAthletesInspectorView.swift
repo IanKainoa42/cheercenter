@@ -10,7 +10,7 @@ import SwiftUI
 
 /// Inspector view for multiple selected athletes showing aggregated skills and bulk actions
 struct MultipleAthletesInspectorView: View {
-    let selectedAthleteIDs: Set<NSManagedObjectID>
+    let selectedAthleteIDs: Set<UUID>
     let team: Team
 
     @Environment(\.dismiss) private var dismiss
@@ -19,13 +19,14 @@ struct MultipleAthletesInspectorView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
 
     @State private var aggregatedSkills: [AggregatedSkill] = []
-    @State private var selectedSkills: Set<NSManagedObjectID> = []
+    @State private var selectedSkills: Set<UUID> = []
     @State private var showingDeleteConfirmation = false
     @State private var isProcessing = false
 
     private var selectedAthletes: [Athlete] {
-        selectedAthleteIDs.compactMap { objectID in
-            try? viewContext.existingObject(with: objectID) as? Athlete
+        guard let teamAthletes = team.athletes as? Set<Athlete> else { return [] }
+        return selectedAthleteIDs.compactMap { athleteID in
+            teamAthletes.first { $0.id == athleteID }
         }
     }
 
@@ -106,7 +107,7 @@ struct MultipleAthletesInspectorView: View {
                             if selectedSkills.count == aggregatedSkills.count {
                                 selectedSkills.removeAll()
                             } else {
-                                selectedSkills = Set(aggregatedSkills.map { $0.skill.objectID })
+                                selectedSkills = Set(aggregatedSkills.compactMap { $0.skill.id })
                             }
                         }
                         .font(.caption)
@@ -171,12 +172,13 @@ struct MultipleAthletesInspectorView: View {
                         ForEach(aggregatedSkills, id: \.skill.objectID) { aggregatedSkill in
                             AggregatedSkillRowView(
                                 aggregatedSkill: aggregatedSkill,
-                                isSelected: selectedSkills.contains(aggregatedSkill.skill.objectID),
+                                isSelected: selectedSkills.contains(
+                                    aggregatedSkill.skill.id ?? UUID()),
                                 onToggle: {
-                                    if selectedSkills.contains(aggregatedSkill.skill.objectID) {
-                                        selectedSkills.remove(aggregatedSkill.skill.objectID)
+                                    if selectedSkills.contains(aggregatedSkill.skill.id ?? UUID()) {
+                                        selectedSkills.remove(aggregatedSkill.skill.id ?? UUID())
                                     } else {
-                                        selectedSkills.insert(aggregatedSkill.skill.objectID)
+                                        selectedSkills.insert(aggregatedSkill.skill.id ?? UUID())
                                     }
                                 }
                             )
@@ -189,7 +191,7 @@ struct MultipleAthletesInspectorView: View {
     }
 
     private func loadAggregatedSkills() {
-        var aggregatedMap: [NSManagedObjectID: AggregatedSkill] = [:]
+        var aggregatedMap: [UUID: AggregatedSkill] = [:]
 
         for athlete in selectedAthletes {
             let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(
@@ -201,15 +203,16 @@ struct MultipleAthletesInspectorView: View {
                 request.predicate = NSPredicate(format: "id == %@", assignment.skillId as CVarArg)
                 request.fetchLimit = 1
 
-                guard let skill = try? viewContext.fetch(request).first else { continue }
-                let skillID = skill.objectID
+                guard let skill = try? viewContext.fetch(request).first,
+                    let skillUUID = skill.id
+                else { continue }
 
-                if var existing = aggregatedMap[skillID] {
+                if var existing = aggregatedMap[skillUUID] {
                     existing.athleteCount += 1
                     existing.athletes.append(athlete)
-                    aggregatedMap[skillID] = existing
+                    aggregatedMap[skillUUID] = existing
                 } else {
-                    aggregatedMap[skillID] = AggregatedSkill(
+                    aggregatedMap[skillUUID] = AggregatedSkill(
                         skill: skill,
                         sectionName: assignment.sectionName,
                         sectionOrder: assignment.sectionOrder,
@@ -235,8 +238,8 @@ struct MultipleAthletesInspectorView: View {
         isProcessing = true
 
         Task {
-            let selectedSkillObjects = selectedSkills.compactMap { objectID in
-                try? viewContext.existingObject(with: objectID) as? Skill
+            let selectedSkillObjects = selectedSkills.compactMap { skillUUID in
+                aggregatedSkills.first { $0.skill.id == skillUUID }?.skill
             }
 
             // Create a task group to wait for all unassignments

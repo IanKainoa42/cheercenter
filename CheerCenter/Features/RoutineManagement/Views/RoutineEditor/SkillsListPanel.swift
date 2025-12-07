@@ -6,7 +6,7 @@ struct SkillsListPanel: View {
     let routine: Routine
     let selectedSection: Int16?
     let skills: [Skill]
-    @Binding var selectedSkills: Set<NSManagedObjectID>
+    @Binding var selectedSkills: Set<Skill>
     @Binding var isMultiSelectMode: Bool
     let onSkillSelected: (Skill) -> Void
     let onBulkAction: (BulkAction) -> Void
@@ -49,7 +49,7 @@ struct SkillsListPanel: View {
 
     init(
         routine: Routine, selectedSection: Int16?, skills: [Skill],
-        selectedSkills: Binding<Set<NSManagedObjectID>>, isMultiSelectMode: Binding<Bool>,
+        selectedSkills: Binding<Set<Skill>>, isMultiSelectMode: Binding<Bool>,
         onSkillSelected: @escaping (Skill) -> Void, onBulkAction: @escaping (BulkAction) -> Void,
         scoringEngine: RoutineScoringEngine? = nil, isRoutineFullySetup: Bool = true
     ) {
@@ -183,9 +183,7 @@ struct SkillsListPanel: View {
             }
         }
         .sheet(isPresented: $showingCreateSequence) {
-            let selectedSkillsArray = Array(selectedSkills).compactMap { objectID in
-                viewContext.object(with: objectID) as? Skill
-            }
+            let selectedSkillsArray = Array(selectedSkills)
             // Use the sectionName from the skills, not "Section X"
             let sectionName = selectedSkillsArray.first?.sectionName ?? "Unknown"
             CreateSequenceFromSkillsView(
@@ -249,15 +247,8 @@ struct SkillsListPanel: View {
 
     // Check if selected skills can be used to create a sequence
     // Valid if: at least 2 skills, all are stunt/toss skills, all in same section, none are sequences or children
-    private func canCreateSequence(from selectedObjectIDs: [NSManagedObjectID]) -> Bool {
-        guard selectedObjectIDs.count >= 2 else { return false }
-
-        let selectedSkillsArray = selectedObjectIDs.compactMap { objectID in
-            viewContext.object(with: objectID) as? Skill
-        }
-
-        // Check all skills are valid
-        guard selectedSkillsArray.count == selectedObjectIDs.count else { return false }
+    private func canCreateSequence(from selectedSkillsArray: [Skill]) -> Bool {
+        guard selectedSkillsArray.count >= 2 else { return false }
 
         // All must be stunt or toss skills
         let allAreStuntToss = selectedSkillsArray.allSatisfy { skill in
@@ -336,7 +327,7 @@ struct SkillsListPanel: View {
                     Spacer()
 
                     Button("Select All") {
-                        selectedSkills = Set(skills.map { $0.objectID })
+                        selectedSkills = Set(skills)
                     }
                     .font(.caption)
                     .foregroundColor(.accentColor)
@@ -400,7 +391,7 @@ struct SkillsListPanel: View {
                 if skill.isSequence {
                     SequenceRowView(
                         sequence: skill,
-                        isSelected: selectedSkills.contains(skill.objectID),
+                        isSelected: selectedSkills.contains(skill),
                         isMultiSelectMode: isMultiSelectMode,
                         onTap: {
                             onSkillSelected(skill)
@@ -413,7 +404,7 @@ struct SkillsListPanel: View {
                 } else {
                     UnifiedSkillRowView(
                         skill: skill,
-                        isSelected: selectedSkills.contains(skill.objectID),
+                        isSelected: selectedSkills.contains(skill),
                         isMultiSelectMode: isMultiSelectMode,
                         onTap: {
                             onSkillSelected(skill)
@@ -463,10 +454,10 @@ struct SkillsListPanel: View {
     }
 
     private func toggleSkillSelection(_ skill: Skill) {
-        if selectedSkills.contains(skill.objectID) {
-            selectedSkills.remove(skill.objectID)
+        if selectedSkills.contains(skill) {
+            selectedSkills.remove(skill)
         } else {
-            selectedSkills.insert(skill.objectID)
+            selectedSkills.insert(skill)
         }
     }
 

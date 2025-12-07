@@ -84,6 +84,7 @@ struct TeamOverviewTab: View {
         categoryService: CategoryService.shared,
         routineCRUDService: RoutineCRUDService(context: context))
     let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
+    let competitionVM = CompetitionViewModel(coreDataService: coreDataService)
     let stuntsTabVM = StuntsTabViewModel(
         team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM,
         stuntGroupViewModel: stuntGroupVM)
@@ -95,7 +96,8 @@ struct TeamOverviewTab: View {
         skillViewModel: skillVM,
         routineViewModel: routineVM,
         practiceTrackerViewModel: practiceTrackerVM,
-        stuntsTabViewModel: stuntsTabVM
+        stuntsTabViewModel: stuntsTabVM,
+        competitionViewModel: competitionVM
     )
 
     TeamOverviewTab(

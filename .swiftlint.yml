@@ -281,9 +281,13 @@ custom_rules:
     match_kinds:
       - identifier
       - typeidentifier
-    message: "Avoid using NSManagedObjectID in ViewModels. Use strong types (Athlete, Skill, etc.) instead."
+    message: "Avoid using NSManagedObjectID in ViewModels. Use strong types (Athlete, Skill, etc.) or UUID instead."
     severity: warning
     included: ".*ViewModel.swift"
+    excluded:
+      - ".*Service.swift"
+      - ".*SyncService.swift"
+      - ".*AnalyticsService.swift"
 
 
 # Analyzer rules (requires compilation)

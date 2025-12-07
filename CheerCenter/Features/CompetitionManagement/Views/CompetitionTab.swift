@@ -1,0 +1,324 @@
+import CoreData
+import SwiftUI
+
+struct CompetitionTab: View {
+    @EnvironmentObject private var competitionViewModel: CompetitionViewModel
+
+    // FetchRequest for competitions
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
+        animation: .default
+    )
+    private var competitions: FetchedResults<Competition>
+
+    private struct CompetitionGroup: Identifiable {
+        let id = UUID()
+        let year: Int
+        let competitions: [Competition]
+    }
+
+    private var groupedCompetitions: [CompetitionGroup] {
+        let filteredCompetitions = competitions.filter {
+            $0.team == competitionViewModel.team
+        }
+        let grouped = Dictionary(grouping: filteredCompetitions) { competition in
+            Calendar.current.component(.year, from: competition.date ?? Date())
+        }
+        return grouped.map { CompetitionGroup(year: $0.key, competitions: $0.value) }
+            .sorted { $0.year > $1.year }
+    }
+
+    var body: some View {
+        competitionList
+            .listStyle(.insetGrouped)
+            .navigationTitle("Competitions")
+            .toolbar {
+                competitionToolbar
+            }
+            .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
+                AddCompetitionView()
+                    .environmentObject(competitionViewModel)
+            }
+            .sheet(isPresented: $competitionViewModel.showingCompetitionDetail) {
+                competitionDetailSheet
+            }
+            .modifier(CompetitionAlerts())
+    }
+
+    // MARK: - List Content
+
+    private var competitionList: some View {
+        List {
+            if !groupedCompetitions.isEmpty {
+                overviewSection
+            }
+
+            if groupedCompetitions.isEmpty {
+                emptyStateSection
+            } else {
+                ForEach(groupedCompetitions) { group in
+                    Section(header: Text(String(group.year))) {
+                        ForEach(group.competitions) { competition in
+                            CompetitionRowView(competition: competition)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    competitionViewModel.selectedCompetition = competition
+                                    competitionViewModel.showingCompetitionDetail = true
+                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        competitionViewModel.competitionPendingDeletion =
+                                            competition
+                                        competitionViewModel.showingDeleteAlert = true
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+
+                                    Button {
+                                        competitionViewModel.prepareForEdit(competition)
+                                    } label: {
+                                        Label("Edit", systemImage: "pencil")
+                                    }
+                                    .tint(.blue)
+                                }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var overviewSection: some View {
+        Section {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Total Competitions")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("\(groupedCompetitions.flatMap { $0.competitions }.count)")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                }
+
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Best Placement")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    if let bestPlacement = bestPlacement {
+                        Text(formatPlacement(bestPlacement))
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .foregroundColor(.yellow)
+                    } else {
+                        Text("—")
+                            .font(.title2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+        } header: {
+            Text("Overview")
+        }
+    }
+
+    private var bestPlacement: Int16? {
+        groupedCompetitions
+            .flatMap { $0.competitions }
+            .compactMap { $0.placement > 0 ? $0.placement : nil }
+            .min()
+    }
+
+    private func formatPlacement(_ placement: Int16) -> String {
+        let suffix: String
+        switch placement {
+        case 1: suffix = "st"
+        case 2: suffix = "nd"
+        case 3: suffix = "rd"
+        default: suffix = "th"
+        }
+        return "\(placement)\(suffix)"
+    }
+
+    private var emptyStateSection: some View {
+        Section {
+            VStack(spacing: 16) {
+                Image(systemName: "trophy")
+                    .font(.system(size: 48))
+                    .foregroundColor(.secondary)
+                Text("No Competitions Yet")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                Text("Tap the + button to add your first competition")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 40)
+        }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var competitionToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                competitionViewModel.prepareForNewCompetition()
+            } label: {
+                Label("Add Competition", systemImage: "plus")
+            }
+        }
+    }
+
+    // MARK: - Sheet Content
+
+    @ViewBuilder
+    private var competitionDetailSheet: some View {
+        if let competition = competitionViewModel.selectedCompetition {
+            CompetitionDetailView(competition: competition)
+                .environmentObject(competitionViewModel)
+        }
+    }
+}
+
+// MARK: - Competition Row View
+
+struct CompetitionRowView: View {
+    let competition: Competition
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: competition.eventTypeEnum.icon)
+                .font(.title2)
+                .foregroundColor(.accentColor)
+                .frame(width: 40)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(competition.name ?? "Unnamed Competition")
+                    .font(.headline)
+
+                HStack(spacing: 8) {
+                    Text(competition.formattedDate)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    if let location = competition.location, !location.isEmpty {
+                        Text("•")
+                            .foregroundColor(.secondary)
+                        Text(location)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+
+            Spacer()
+
+            if competition.placement > 0 {
+                PlacementBadge(placement: competition.placement)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Placement Badge
+
+struct PlacementBadge: View {
+    let placement: Int16
+
+    var body: some View {
+        Text(formattedPlacement)
+            .font(.caption)
+            .fontWeight(.bold)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(badgeColor)
+            .foregroundColor(.white)
+            .cornerRadius(8)
+    }
+
+    private var formattedPlacement: String {
+        let suffix: String
+        switch placement {
+        case 1: suffix = "st"
+        case 2: suffix = "nd"
+        case 3: suffix = "rd"
+        default: suffix = "th"
+        }
+        return "\(placement)\(suffix)"
+    }
+
+    private var badgeColor: Color {
+        switch placement {
+        case 1: return .yellow
+        case 2: return .gray
+        case 3: return .orange
+        default: return .blue
+        }
+    }
+}
+
+// MARK: - Competition Alerts
+
+struct CompetitionAlerts: ViewModifier {
+    @EnvironmentObject private var competitionViewModel: CompetitionViewModel
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "An Error Occurred",
+                isPresented: .init(
+                    get: { competitionViewModel.viewState.errorMessage != nil },
+                    set: { _ in competitionViewModel.viewState.clearError() }),
+                actions: {
+                    Button("OK") { competitionViewModel.viewState.clearError() }
+                },
+                message: {
+                    Text(
+                        competitionViewModel.viewState.errorMessage
+                            ?? "Sorry, something went wrong.")
+                }
+            )
+            .alert(
+                "Delete this competition?",
+                isPresented: $competitionViewModel.showingDeleteAlert
+            ) {
+                Button("Delete", role: .destructive) {
+                    Task { await handleConfirmDelete() }
+                }
+                Button("Cancel", role: .cancel) {
+                    competitionViewModel.competitionPendingDeletion = nil
+                }
+            }
+    }
+
+    private func handleConfirmDelete() async {
+        if let pending = competitionViewModel.competitionPendingDeletion {
+            do {
+                try await competitionViewModel.deleteCompetition(pending)
+            } catch {
+                competitionViewModel.viewState.setError(
+                    "Failed to delete competition: \(error.localizedDescription)")
+            }
+            await MainActor.run {
+                competitionViewModel.competitionPendingDeletion = nil
+            }
+        }
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    CompetitionTab()
+        .environmentObject(
+            CompetitionViewModel(
+                coreDataService: BaseCoreDataService(
+                    context: PersistenceController.preview.container.viewContext)))
+}

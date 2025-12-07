@@ -102,8 +102,30 @@
         <attribute name="sizeClass" optional="YES" attributeType="String"/>
         <attribute name="tier" optional="YES" attributeType="String"/>
         <relationship name="athletes" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Athlete" inverseName="team" inverseEntity="Athlete"/>
+        <relationship name="competitions" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Competition" inverseName="team" inverseEntity="Competition"/>
         <relationship name="practiceSessions" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="PracticeSession" inverseName="team" inverseEntity="PracticeSession"/>
         <relationship name="routine" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="Routine" inverseName="team" inverseEntity="Routine"/>
         <relationship name="stuntGroups" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="StuntGroup" inverseName="team" inverseEntity="StuntGroup"/>
+    </entity>
+    <entity name="Competition" representedClassName="Competition" syncable="YES">
+        <attribute name="date" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="eventType" attributeType="String" defaultValueString="Competition"/>
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="location" optional="YES" attributeType="String"/>
+        <attribute name="name" attributeType="String"/>
+        <attribute name="notes" optional="YES" attributeType="String"/>
+        <attribute name="placement" optional="YES" attributeType="Integer 16" usesScalarValueType="YES"/>
+        <relationship name="scoreSheets" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="ScoreSheet" inverseName="competition" inverseEntity="ScoreSheet"/>
+        <relationship name="team" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="competitions" inverseEntity="Team"/>
+    </entity>
+    <entity name="ScoreSheet" representedClassName="ScoreSheet" syncable="YES">
+        <attribute name="categoryName" attributeType="String"/>
+        <attribute name="deductions" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="finalScore" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="judgeNotes" optional="YES" attributeType="String"/>
+        <attribute name="maxScore" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="rawScore" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <relationship name="competition" maxCount="1" deletionRule="Nullify" destinationEntity="Competition" inverseName="scoreSheets" inverseEntity="Competition"/>
     </entity>
 </model>

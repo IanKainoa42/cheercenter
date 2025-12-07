@@ -30,6 +30,7 @@ struct TeamWorkspaceView: View {
                 stuntsTab
                 routineTab
                 practiceTab
+                competitionTab
             }
             .overlay {
                 if let message = viewModel.loadingMessage {
@@ -135,6 +136,18 @@ struct TeamWorkspaceView: View {
     }
 
     @ViewBuilder
+    private var competitionTab: some View {
+        CompetitionTab()
+            .environmentObject(viewModel.competitionViewModel)
+            .tabItem {
+                Label("Competition", systemImage: "trophy")
+                    .accessibilityLabel("Competitions")
+                    .accessibilityHint("View and track competition results")
+            }
+            .tag(TeamTab.competition)
+    }
+
+    @ViewBuilder
     private func sheetContent(for sheet: ActiveSheet) -> some View {
         switch sheet {
         case .addAthlete:
@@ -192,6 +205,9 @@ extension TeamWorkspaceView {
         if viewModel.selectedTab == .practice {
             practiceToolbarItem
         }
+        if viewModel.selectedTab == .competition {
+            competitionToolbarItem
+        }
     }
 
     @ToolbarContentBuilder
@@ -245,6 +261,17 @@ extension TeamWorkspaceView {
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
             } label: {
                 Label("Add Run-thru", systemImage: "plus")
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var competitionToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.competitionViewModel.prepareForNewCompetition()
+            } label: {
+                Label("Add Competition", systemImage: "plus")
             }
         }
     }
@@ -336,6 +363,7 @@ extension TeamWorkspaceView {
                 categoryService: CategoryService.shared,
                 routineCRUDService: RoutineCRUDService(context: context))
             let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
+            let competitionVM = CompetitionViewModel(coreDataService: coreDataService)
             let stuntsTabVM = StuntsTabViewModel(
                 team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM,
                 stuntGroupViewModel: stuntGroupVM)
@@ -347,7 +375,8 @@ extension TeamWorkspaceView {
                 skillViewModel: skillVM,
                 routineViewModel: routineVM,
                 practiceTrackerViewModel: practiceTrackerVM,
-                stuntsTabViewModel: stuntsTabVM
+                stuntsTabViewModel: stuntsTabVM,
+                competitionViewModel: competitionVM
             )
 
             return (team: team, context: context, viewModel: workspaceVM)

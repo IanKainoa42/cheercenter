@@ -7,6 +7,7 @@ enum TeamTab: String, CaseIterable {
     case routine = "Routine"
     case practice = "Practice"
     case stunts = "Stunts"
+    case competition = "Competition"
 }
 
 enum ActiveSheet: Identifiable {
@@ -39,6 +40,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     internal var routineViewModel: RoutineViewModel
     internal var practiceTrackerViewModel: PracticeTrackerViewModel
     internal var stuntsTabViewModel: StuntsTabViewModel
+    internal var competitionViewModel: CompetitionViewModel
 
     // MARK: - Initialization
 
@@ -49,7 +51,8 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
         skillViewModel: SkillViewModel,
         routineViewModel: RoutineViewModel,
         practiceTrackerViewModel: PracticeTrackerViewModel,
-        stuntsTabViewModel: StuntsTabViewModel
+        stuntsTabViewModel: StuntsTabViewModel,
+        competitionViewModel: CompetitionViewModel
     ) {
         self.team = team
         self.athleteViewModel = athleteViewModel
@@ -58,6 +61,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
         self.routineViewModel = routineViewModel
         self.practiceTrackerViewModel = practiceTrackerViewModel
         self.stuntsTabViewModel = stuntsTabViewModel
+        self.competitionViewModel = competitionViewModel
     }
 
     // MARK: - Public Methods
@@ -70,6 +74,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
             self.athleteViewModel.setTeam(team)
             self.stuntGroupViewModel.setTeam(team)
             self.practiceTrackerViewModel.setTeam(team)
+            self.competitionViewModel.setTeam(team)
             self.stuntsTabViewModel.fetchData()
             // SkillViewModel manages skills independently and doesn't need setTeam
         }

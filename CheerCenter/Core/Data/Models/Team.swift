@@ -17,6 +17,7 @@ public class Team: NSManagedObject {
     @NSManaged public var sizeClass: String?
     @NSManaged public var tier: String?
     @NSManaged public var athletes: NSSet?
+    @NSManaged public var competitions: NSSet?
     @NSManaged public var practiceSessions: NSSet?
     @NSManaged public var routine: Routine?
     @NSManaged public var stuntGroups: NSSet?
@@ -35,6 +36,21 @@ extension Team {
 
     @objc(removeAthletes:)
     @NSManaged public func removeFromAthletes(_ values: NSSet)
+}
+
+// MARK: Generated accessors for competitions
+extension Team {
+    @objc(addCompetitionsObject:)
+    @NSManaged public func addToCompetitions(_ value: Competition)
+
+    @objc(removeCompetitionsObject:)
+    @NSManaged public func removeFromCompetitions(_ value: Competition)
+
+    @objc(addCompetitions:)
+    @NSManaged public func addToCompetitions(_ values: NSSet)
+
+    @objc(removeCompetitions:)
+    @NSManaged public func removeFromCompetitions(_ values: NSSet)
 }
 
 // MARK: Generated accessors for practiceSessions
