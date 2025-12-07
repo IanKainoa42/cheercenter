@@ -576,7 +576,9 @@ final class RoutineScriptSyncService {
         let service = BaseCoreDataService(context: mainContext)
 
         // Fetch skill object IDs in a background context to avoid crossing contexts with managed objects
+        // swiftlint:disable:next nsmanagedobjectid
         let skillObjectIDs: [NSManagedObjectID] = try await service.performInBackground {
+            // swiftlint:disable:next nsmanagedobjectid
             [weak self] (backgroundContext: NSManagedObjectContext) -> [NSManagedObjectID] in
             guard let self = self,
                 let teamInContext = try? backgroundContext.existingObject(with: self.team.objectID)
