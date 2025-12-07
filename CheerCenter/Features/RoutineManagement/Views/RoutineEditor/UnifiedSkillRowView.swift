@@ -8,16 +8,16 @@ struct UnifiedSkillRowView: View {
     let isMultiSelectMode: Bool
     let onTap: () -> Void
     let onToggleSelection: () -> Void
-    
+
     // Action callbacks for skill interactions
     let onEdit: ((Skill) -> Void)?
     let onDelete: ((Skill) -> Void)?
     let onReplace: ((Skill) -> Void)?
     let onAssign: ((Skill) -> Void)?
     let onDuplicate: ((Skill) -> Void)?
-    
+
     @EnvironmentObject var skillViewModel: SkillViewModel
-    
+
     init(
         skill: Skill,
         isSelected: Bool,
@@ -41,20 +41,24 @@ struct UnifiedSkillRowView: View {
         self.onAssign = onAssign
         self.onDuplicate = onDuplicate
     }
-    
+
     private var isAssigned: Bool {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntSkill(skill.name ?? "")
+            || skillViewModel.isTossSkill(skill.name ?? "")
+        {
             return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
             return !(skill.athletes?.allObjects.isEmpty ?? true)
         }
     }
-    
+
     private var skillInstanceCount: Int {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntSkill(skill.name ?? "")
+            || skillViewModel.isTossSkill(skill.name ?? "")
+        {
             // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 return stuntGroups.count
@@ -65,7 +69,7 @@ struct UnifiedSkillRowView: View {
             return skill.athletes?.count ?? 0
         }
     }
-    
+
     var body: some View {
         HStack(spacing: 12) {
             // Selection indicator for multi-select mode
@@ -77,12 +81,12 @@ struct UnifiedSkillRowView: View {
                         onToggleSelection()
                     }
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(skill.name ?? "Unnamed Skill")
                     .font(.headline)
                     .foregroundColor(.primary)
-                
+
                 HStack(spacing: 8) {
                     // Level appropriateness
                     Text(skill.difficulty ?? "Unknown")
@@ -93,14 +97,14 @@ struct UnifiedSkillRowView: View {
                         .padding(.vertical, 3)
                         .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
                         .cornerRadius(6)
-                    
+
                     // Quantity/attempt count
                     Text(assignmentText)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
             }
-            
+
             Spacer()
         }
         .padding(.vertical, 8)
@@ -121,28 +125,14 @@ struct UnifiedSkillRowView: View {
             skillContextMenu
         }
     }
-    
+
     private var assignmentText: String {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntSkill(skill.name ?? "")
+            || skillViewModel.isTossSkill(skill.name ?? "")
+        {
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
-                let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
-                let totalMembers = stuntGroups.reduce(0) { total, group in
-                    var memberCount = 0
-                    if group.flyer != nil { memberCount += 1 }
-                    if group.spotter != nil { memberCount += 1 }
-                    if group.mainBase != nil { memberCount += 1 }
-                    if group.sideBase != nil { memberCount += 1 }
-                    if group.frontSpot != nil { memberCount += 1 }
-                    return total + memberCount
-                }
-                if totalMembers == 0 {
-                    return "\(groupNames) (no members)"
-                } else if totalMembers == 1 {
-                    return "\(groupNames) (1 member)"
-                } else {
-                    return "\(groupNames) (\(totalMembers) members)"
-                }
+                return "\(stuntGroups.count) groups"
             } else {
                 return "No stunt groups assigned"
             }
@@ -157,7 +147,7 @@ struct UnifiedSkillRowView: View {
             }
         }
     }
-    
+
     @ViewBuilder
     private var skillContextMenu: some View {
         // Edit skill option
@@ -168,19 +158,21 @@ struct UnifiedSkillRowView: View {
                 Label("Edit Skill", systemImage: "pencil")
             }
         }
-        
+
         // Assign skill option
         if let onAssign = onAssign {
             Button(action: {
                 onAssign(skill)
             }) {
                 Label(
-                    skillViewModel.isStuntOrTossSkill(skill) ? "Assign Stunt Groups" : "Assign Athletes",
-                    systemImage: skillViewModel.isStuntOrTossSkill(skill) ? "person.3.fill" : "person.fill"
+                    skillViewModel.isStuntOrTossSkill(skill)
+                        ? "Assign Stunt Groups" : "Assign Athletes",
+                    systemImage: skillViewModel.isStuntOrTossSkill(skill)
+                        ? "person.3.fill" : "person.fill"
                 )
             }
         }
-        
+
         // Replace/Change skill option
         if let onReplace = onReplace {
             Button(action: {
@@ -188,14 +180,14 @@ struct UnifiedSkillRowView: View {
             }) {
                 Label("Replace Skill", systemImage: "arrow.triangle.2.circlepath")
             }
-            
+
             Button(action: {
                 onReplace(skill)
             }) {
                 Label("Change Skill", systemImage: "arrow.triangle.swap")
             }
         }
-        
+
         // Duplicate/Add skill option
         if let onDuplicate = onDuplicate {
             Button(action: {
@@ -203,24 +195,27 @@ struct UnifiedSkillRowView: View {
             }) {
                 Label("Duplicate Skill", systemImage: "doc.on.doc")
             }
-            
+
             Button(action: {
                 onDuplicate(skill)
             }) {
                 Label("Add Similar Skill", systemImage: "plus.square.on.square")
             }
         }
-        
+
         Divider()
-        
+
         // Delete skill option
         if let onDelete = onDelete {
-            Button(role: .destructive, action: {
-                onDelete(skill)
-            }) {
+            Button(
+                role: .destructive,
+                action: {
+                    onDelete(skill)
+                }
+            ) {
                 Label("Delete Skill", systemImage: "trash")
             }
         }
     }
-    
+
 }

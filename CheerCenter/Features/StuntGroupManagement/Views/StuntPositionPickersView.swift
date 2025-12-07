@@ -8,100 +8,79 @@
 import CoreData
 import SwiftUI
 
-/// Displays interactive pickers that assign athletes to stunt group positions.
-struct StuntPositionPickersView: View {
-    let athletes: [NSManagedObject]
-    @Binding var assignment: NSManagedObject?
-    
-    // We need bindings for each position, but the current implementation only passes one
-    // For now, this will show all position pickers using the viewModel's state
-    // This view should be refactored to accept all position bindings
-    
-    var body: some View {
-        Text("Position pickers need to be connected to ViewModel state")
-            .foregroundColor(.secondary)
-    }
-}
-
 /// Full position picker view that shows all stunt positions
 struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
-    let athleteLookup: [NSManagedObjectID: Athlete]
-    
+
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section("Required Positions") {
                 positionPicker(
                     title: "Flyer",
-                    selectedId: $stuntGroupState.selectedFlyerId,
+                    selectedAthlete: $stuntGroupState.selectedFlyer,
                     color: .blue,
                     icon: "person.fill"
                 )
-                
+
                 positionPicker(
                     title: "Spotter",
-                    selectedId: $stuntGroupState.selectedSpotterId,
+                    selectedAthlete: $stuntGroupState.selectedSpotter,
                     color: .green,
                     icon: "person.fill"
                 )
-                
+
                 positionPicker(
                     title: "Main Base",
-                    selectedId: $stuntGroupState.selectedMainBaseId,
+                    selectedAthlete: $stuntGroupState.selectedMainBase,
                     color: .orange,
                     icon: "person.fill"
                 )
             }
-            
+
             SwiftUI.Section("Optional Positions") {
                 positionPicker(
                     title: "Side Base",
-                    selectedId: $stuntGroupState.selectedSideBaseId,
+                    selectedAthlete: $stuntGroupState.selectedSideBase,
                     color: .purple,
                     icon: "person.fill"
                 )
-                
+
                 positionPicker(
                     title: "Front Spot",
-                    selectedId: $stuntGroupState.selectedFrontSpotId,
+                    selectedAthlete: $stuntGroupState.selectedFrontSpot,
                     color: .red,
                     icon: "person.fill"
                 )
             }
-            
+
             if stuntGroupState.hasAnyAssignments {
                 SwiftUI.Section("Summary") {
-                    if let flyerId = stuntGroupState.selectedFlyerId,
-                       let flyer = athleteLookup[flyerId] {
+                    if let flyer = stuntGroupState.selectedFlyer {
                         LabeledContent("Flyer") {
                             Text(flyer.name ?? "Unknown")
                                 .foregroundColor(.secondary)
                         }
                     }
-                    if let spotterId = stuntGroupState.selectedSpotterId,
-                       let spotter = athleteLookup[spotterId] {
+                    if let spotter = stuntGroupState.selectedSpotter {
                         LabeledContent("Spotter") {
                             Text(spotter.name ?? "Unknown")
                                 .foregroundColor(.secondary)
                         }
                     }
-                    if let mainBaseId = stuntGroupState.selectedMainBaseId,
-                       let mainBase = athleteLookup[mainBaseId] {
+                    if let mainBase = stuntGroupState.selectedMainBase {
                         LabeledContent("Main Base") {
                             Text(mainBase.name ?? "Unknown")
                                 .foregroundColor(.secondary)
                         }
                     }
-                    if let sideBaseId = stuntGroupState.selectedSideBaseId,
-                       let sideBase = athleteLookup[sideBaseId] {
+                    if let sideBase = stuntGroupState.selectedSideBase {
                         LabeledContent("Side Base") {
                             Text(sideBase.name ?? "Unknown")
                                 .foregroundColor(.secondary)
                         }
                     }
-                    if let frontSpotId = stuntGroupState.selectedFrontSpotId,
-                       let frontSpot = athleteLookup[frontSpotId] {
+                    if let frontSpot = stuntGroupState.selectedFrontSpot {
                         LabeledContent("Front Spot") {
                             Text(frontSpot.name ?? "Unknown")
                                 .foregroundColor(.secondary)
@@ -111,19 +90,19 @@ struct FullStuntPositionPickersView: View {
             }
         }
     }
-    
+
     @ViewBuilder
     private func positionPicker(
         title: String,
-        selectedId: Binding<NSManagedObjectID?>,
+        selectedAthlete: Binding<Athlete?>,
         color: Color,
         icon: String
     ) -> some View {
-        Picker(selection: selectedId) {
-            Text("None").tag(nil as NSManagedObjectID?)
+        Picker(selection: selectedAthlete) {
+            Text("None").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 Text(athlete.name ?? "Unknown Athlete")
-                    .tag(athlete.objectID as NSManagedObjectID?)
+                    .tag(athlete as Athlete?)
             }
         } label: {
             HStack {
@@ -131,9 +110,8 @@ struct FullStuntPositionPickersView: View {
                     .foregroundColor(color)
                     .frame(width: 20)
                 Text(title)
-                    .fontWeight(selectedId.wrappedValue != nil ? .semibold : .regular)
+                    .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
         }
     }
 }
-

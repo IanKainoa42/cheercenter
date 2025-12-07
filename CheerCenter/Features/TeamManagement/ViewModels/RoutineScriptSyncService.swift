@@ -193,15 +193,15 @@ final class RoutineScriptSyncService {
 
     private func fetchCategoriesMap(
         for categories: [RoutineDifficultyCategoryPlan], in context: NSManagedObjectContext
-    ) -> [String: NSManagedObject] {
+    ) -> [String: Category] {
         let allCategoryNames = categories.map { $0.type.displayName }
-        let categoryRequest = NSFetchRequest<NSManagedObject>(entityName: EntityName.category)
+        let categoryRequest = NSFetchRequest<Category>(entityName: EntityName.category)
         categoryRequest.predicate = NSPredicate(
             format: "\(AttributeName.name) IN %@", allCategoryNames)
         let allCategories = (try? context.fetch(categoryRequest)) ?? []
         return Dictionary(
-            allCategories.compactMap { category -> (String, NSManagedObject)? in
-                guard let name = category.value(forKey: AttributeName.name) as? String else {
+            allCategories.compactMap { category -> (String, Category)? in
+                guard let name = category.name else {
                     return nil
                 }
                 return (name, category)
@@ -290,10 +290,10 @@ final class RoutineScriptSyncService {
     private func calculateSkillsToCreate(
         matchedSkillsByKey: [String: [Skill]],
         expectedSkillCounts: [String: Int],
-        categoryMap: [String: NSManagedObject],
+        categoryMap: [String: Category],
         sections: [RoutineScriptSection]
-    ) -> [(name: String, category: NSManagedObject?, sectionIndex: Int)] {
-        var skillsToCreate: [(name: String, category: NSManagedObject?, sectionIndex: Int)] = []
+    ) -> [(name: String, category: Category?, sectionIndex: Int)] {
+        var skillsToCreate: [(name: String, category: Category?, sectionIndex: Int)] = []
         var sectionIndexCounter = 0
 
         for (skillKey, expectedCount) in expectedSkillCounts {
@@ -326,7 +326,7 @@ final class RoutineScriptSyncService {
     }
 
     private func createSkills(
-        skillsToCreate: [(name: String, category: NSManagedObject?, sectionIndex: Int)],
+        skillsToCreate: [(name: String, category: Category?, sectionIndex: Int)],
         routine: Routine,
         teamLevel: Int,
         sections: [RoutineScriptSection],
@@ -371,7 +371,7 @@ final class RoutineScriptSyncService {
         name: String,
         routine: Routine,
         teamLevel: Int,
-        category: NSManagedObject?,
+        category: Category?,
         section: RoutineScriptSection?,
         sectionMap: [String: Section],
         context: NSManagedObjectContext
@@ -402,7 +402,7 @@ final class RoutineScriptSyncService {
 
         // Set category if provided
         if let category = category {
-            skill.setValue(category, forKey: AttributeName.category)
+            skill.category = category
         }
     }
 

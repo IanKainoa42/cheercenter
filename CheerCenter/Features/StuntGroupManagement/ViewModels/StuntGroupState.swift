@@ -12,51 +12,54 @@ import SwiftUI
 
 @MainActor
 class StuntGroupState: ObservableObject {
-    static let defaultGroupName = NSLocalizedString("Select a Flyer", comment: "Default group name when no flyer selected")
-    static let unknownFlyerName = NSLocalizedString("Unknown Flyer", comment: "Default group name when flyer is unknown")
-    
-    @Published var selectedFlyerId: NSManagedObjectID?
-    @Published var selectedSpotterId: NSManagedObjectID?
-    @Published var selectedMainBaseId: NSManagedObjectID?
-    @Published var selectedSideBaseId: NSManagedObjectID?
-    @Published var selectedFrontSpotId: NSManagedObjectID?
+    static let defaultGroupName = NSLocalizedString(
+        "Select a Flyer", comment: "Default group name when no flyer selected")
+    static let unknownFlyerName = NSLocalizedString(
+        "Unknown Flyer", comment: "Default group name when flyer is unknown")
+
+    @Published var selectedFlyer: Athlete?
+    @Published var selectedSpotter: Athlete?
+    @Published var selectedMainBase: Athlete?
+    @Published var selectedSideBase: Athlete?
+    @Published var selectedFrontSpot: Athlete?
     @Published var groupName: String = StuntGroupState.defaultGroupName
-    
+
     // MARK: - Computed Properties
-    
+
     var hasAnyAssignments: Bool {
-        selectedFlyerId != nil ||
-        selectedSpotterId != nil ||
-        selectedMainBaseId != nil ||
-        selectedSideBaseId != nil ||
-        selectedFrontSpotId != nil
+        selectedFlyer != nil || selectedSpotter != nil || selectedMainBase != nil
+            || selectedSideBase != nil || selectedFrontSpot != nil
     }
-    
-    var allSelectedIds: Set<NSManagedObjectID> {
-        Set([
-            selectedFlyerId,
-            selectedSpotterId,
-            selectedMainBaseId,
-            selectedSideBaseId,
-            selectedFrontSpotId,
-        ].compactMap { $0 })
+
+    var allSelectedAthletes: Set<Athlete> {
+        Set(
+            [
+                selectedFlyer,
+                selectedSpotter,
+                selectedMainBase,
+                selectedSideBase,
+                selectedFrontSpot,
+            ].compactMap { $0 })
     }
-    
+
     /// Checks if the form has the minimum required positions filled.
     var isFormValid: Bool {
-        let hasFlyer = selectedFlyerId != nil
-        let hasSpotter = selectedSpotterId != nil
-        let hasAtLeastOneBase = selectedMainBaseId != nil || selectedSideBaseId != nil
-        
+        let hasFlyer = selectedFlyer != nil
+        let hasSpotter = selectedSpotter != nil
+        let hasAtLeastOneBase = selectedMainBase != nil || selectedSideBase != nil
+
         return hasFlyer && hasSpotter && hasAtLeastOneBase && !hasDuplicateAssignments
     }
-    
+
     /// Checks if any athlete is assigned to more than one position.
     var hasDuplicateAssignments: Bool {
-        // If the count of unique IDs is less than the total number of non-nil assigned IDs, there are duplicates.
-        return allSelectedIds.count < [selectedFlyerId, selectedSpotterId, selectedMainBaseId, selectedSideBaseId, selectedFrontSpotId].compactMap { $0 }.count
+        // If the count of unique athletes is less than the total number of non-nil assignments, there are duplicates.
+        let allAssignments = [
+            selectedFlyer, selectedSpotter, selectedMainBase, selectedSideBase, selectedFrontSpot,
+        ].compactMap { $0 }
+        return allSelectedAthletes.count < allAssignments.count
     }
-    
+
     /// Provides a user-facing error message for the current validation state.
     var validationErrorMessage: String {
         if hasDuplicateAssignments {
@@ -66,40 +69,41 @@ class StuntGroupState: ObservableObject {
         }
         return "An unknown validation error occurred."
     }
-    
+
     // MARK: - Methods
-    
+
     func clearAllSelections() {
-        selectedFlyerId = nil
-        selectedSpotterId = nil
-        selectedMainBaseId = nil
-        selectedSideBaseId = nil
-        selectedFrontSpotId = nil
+        selectedFlyer = nil
+        selectedSpotter = nil
+        selectedMainBase = nil
+        selectedSideBase = nil
+        selectedFrontSpot = nil
         groupName = StuntGroupState.defaultGroupName
     }
-    
-    func isAthleteSelectedInOtherPosition(_ athleteId: NSManagedObjectID?, excluding role: StuntRole) -> Bool {
-        guard let athleteId = athleteId, !athleteId.isTemporaryID else { return false }
 
-        var positions: [StuntRole: NSManagedObjectID?] = [
-            .flyer: selectedFlyerId,
-            .spotter: selectedSpotterId,
-            .mainBase: selectedMainBaseId,
-            .sideBase: selectedSideBaseId,
-            .frontSpot: selectedFrontSpotId
+    func isAthleteSelectedInOtherPosition(_ athlete: Athlete?, excluding role: StuntRole) -> Bool {
+        guard let athlete = athlete else { return false }
+
+        var positions: [StuntRole: Athlete?] = [
+            .flyer: selectedFlyer,
+            .spotter: selectedSpotter,
+            .mainBase: selectedMainBase,
+            .sideBase: selectedSideBase,
+            .frontSpot: selectedFrontSpot,
         ]
 
         // Remove the role we are currently assigning to, so we only check *other* positions.
         positions.removeValue(forKey: role)
 
-        // Check if the athleteId exists in any of the other positions.
-        return positions.values.contains { $0 == athleteId }
+        // Check if the athlete exists in any of the other positions by objectID.
+        return positions.values.contains { $0?.objectID == athlete.objectID }
     }
-    
+
     func updateGroupName(from flyer: Athlete?) {
         if let flyer = flyer {
             if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !name.isEmpty {
+                !name.isEmpty
+            {
                 groupName = name
             } else {
                 groupName = StuntGroupState.unknownFlyerName
@@ -108,18 +112,20 @@ class StuntGroupState: ObservableObject {
             groupName = StuntGroupState.defaultGroupName
         }
     }
-    
+
     // MARK: - Initialization
-    
+
     init() {}
-    
+
     init(from stuntGroup: StuntGroup) {
-        self.selectedFlyerId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.flyer)
-        self.selectedSpotterId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.spotter)
-        self.selectedMainBaseId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.mainBase)
-        self.selectedSideBaseId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.sideBase)
-        self.selectedFrontSpotId = CoreDataSafetyUtils.safeGetObjectID(stuntGroup.frontSpot)
-        if let name = stuntGroup.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+        self.selectedFlyer = stuntGroup.flyer
+        self.selectedSpotter = stuntGroup.spotter
+        self.selectedMainBase = stuntGroup.mainBase
+        self.selectedSideBase = stuntGroup.sideBase
+        self.selectedFrontSpot = stuntGroup.frontSpot
+        if let name = stuntGroup.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !name.isEmpty
+        {
             self.groupName = name
         } else {
             self.groupName = StuntGroupState.defaultGroupName

@@ -6,7 +6,7 @@ struct LiveRoutineControlBoardView: View {
     @StateObject private var viewModel = LiveRoutineTrackerViewModel()
 
     let routine: Routine
-    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let attendanceStatuses: [Athlete: AttendanceStatus]
     let onComplete: ([PartialMistakeReport]) -> Void  // Changed: now receives ALL mistakes including incomplete
 
     private var sections: [Section] {
@@ -64,7 +64,7 @@ struct LiveRoutineControlBoardView: View {
 struct SectionSkillsView: View {
     let section: Section
     @ObservedObject var viewModel: LiveRoutineTrackerViewModel
-    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let attendanceStatuses: [Athlete: AttendanceStatus]
 
     private var skills: [Skill] {
         (section.skills?.allObjects as? [Skill] ?? [])

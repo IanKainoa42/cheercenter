@@ -24,7 +24,7 @@ struct UnifiedRoutineEditorView: View {
     // Selection state
     @State private var selectedSection: Int16?
     @State private var selectedSkill: Skill?
-    @State private var selectedSkills: Set<NSManagedObjectID> = []
+    @State private var selectedSkills: Set<Skill> = []
     @State private var isMultiSelectMode = false
 
     // Inspector state
@@ -56,7 +56,7 @@ struct UnifiedRoutineEditorView: View {
     /// Lightweight snapshot of skill data for background processing
     /// Extracted from Core Data objects to minimize faulting and enable off-main-thread processing
     private struct SkillSnapshot {
-        let objectID: NSManagedObjectID
+        let skill: Skill
         let sectionOrder: Int16
         let hasParentSequence: Bool
     }
@@ -92,7 +92,7 @@ struct UnifiedRoutineEditorView: View {
         if skillsCount <= batchSize {
             let skillsSnapshot: [SkillSnapshot] = skills.map { skill in
                 SkillSnapshot(
-                    objectID: skill.objectID,
+                    skill: skill,
                     sectionOrder: skill.sectionOrder,
                     hasParentSequence: skill.parentSequence != nil
                 )
@@ -109,7 +109,7 @@ struct UnifiedRoutineEditorView: View {
                         let batch = Array(self.skills[i..<endIndex])
                         let batchSnapshots = batch.map { skill in
                             SkillSnapshot(
-                                objectID: skill.objectID,
+                                skill: skill,
                                 sectionOrder: skill.sectionOrder,
                                 hasParentSequence: skill.parentSequence != nil
                             )
@@ -131,7 +131,7 @@ struct UnifiedRoutineEditorView: View {
     /// Process skill snapshot and update cached properties
     @MainActor
     private func processSnapshot(
-        _ skillsSnapshot: [SkillSnapshot], selectedSkills: Set<NSManagedObjectID>
+        _ skillsSnapshot: [SkillSnapshot], selectedSkills: Set<Skill>
     ) {
         // Perform heavy computation off the main thread using value types, then update UI on main
         Task.detached(priority: .userInitiated) {
@@ -153,8 +153,7 @@ struct UnifiedRoutineEditorView: View {
                 let newGroupedSkills: [Int16: [Skill]] = groupedBySection.reduce(into: [:]) {
                     result, pair in
                     let sectionOrder = pair.key
-                    let skillIDs = pair.value.map { $0.objectID }
-                    let skills = skillIDs.compactMap { self.viewContext.object(with: $0) as? Skill }
+                    let skills = pair.value.map { $0.skill }
                     result[sectionOrder] = skills
                 }
 
@@ -163,13 +162,9 @@ struct UnifiedRoutineEditorView: View {
                     self.sectionOrder = sortedSectionOrder
                 }
 
-                // Update selected skills array (Core Data access must be on main thread)
-                let newSelectedSkillsArray = selectedSkills.compactMap { objectID in
-                    self.viewContext.object(with: objectID) as? Skill
-                }
-
-                if self.selectedSkillsArray != newSelectedSkillsArray {
-                    self.selectedSkillsArray = newSelectedSkillsArray
+                // Update selected skills array (already Skill objects, no need to map)
+                if self.selectedSkillsArray != Array(selectedSkills) {
+                    self.selectedSkillsArray = Array(selectedSkills)
                 }
 
                 // Update setup status
@@ -291,7 +286,7 @@ extension UnifiedRoutineEditorView {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Select All") {
                     let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
-                    selectedSkills = Set(allSkills.map { $0.objectID })
+                    selectedSkills = Set(allSkills.map { $0 })
                 }
                 .accessibilityLabel("Select All Skills")
             }
@@ -436,10 +431,10 @@ extension UnifiedRoutineEditorView {
                 "toggleSkillSelection called for skill: \(skill.name ?? "Unknown")", level: .debug)
         #endif
         uiDebouncer.debounce {
-            if selectedSkills.contains(skill.objectID) {
-                selectedSkills.remove(skill.objectID)
+            if selectedSkills.contains(skill) {
+                selectedSkills.remove(skill)
             } else {
-                selectedSkills.insert(skill.objectID)
+                selectedSkills.insert(skill)
             }
 
             if selectedSkills.isEmpty {
@@ -590,7 +585,7 @@ extension UnifiedRoutineEditorView {
                         toggleSkillSelection(skill)
                     } else {
                         selectedSkill = skill
-                        selectedSkills = [skill.objectID]
+                        selectedSkills = [skill]
                         inspectorMode = .edit
                         showingInspector = true
                     }
@@ -614,7 +609,7 @@ extension UnifiedRoutineEditorView {
                     toggleSkillSelection(skill)
                 } else {
                     selectedSkill = skill
-                    selectedSkills = [skill.objectID]
+                    selectedSkills = [skill]
                     inspectorMode = .edit
                     showingInspector = true
                 }
@@ -727,7 +722,7 @@ private struct SheetModifiers: ViewModifier {
 private struct LifecycleModifiers: ViewModifier {
     @Binding var isInitialLoad: Bool
     let skillsCount: Int
-    let selectedSkills: Set<NSManagedObjectID>
+    let selectedSkills: Set<Skill>
     let sectionOrder: [Int16]
     @Binding var selectedSection: Int16?
     @Binding var refreshTrigger: UUID
@@ -777,6 +772,10 @@ private struct LifecycleModifiers: ViewModifier {
                     selectedSection = sectionOrder.first
                 }
             }
+            .onChange(of: sectionOrder) { newOrder in
+                if selectedSection == nil && !newOrder.isEmpty {
+                    selectedSection = newOrder.first
+                }
+            }
     }
 }
-

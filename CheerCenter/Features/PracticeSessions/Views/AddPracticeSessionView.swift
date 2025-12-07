@@ -4,9 +4,7 @@ import SwiftUI
 // MARK: - Essential Types (minimal set to resolve compilation)
 // Types moved to Core/Data/Models/PracticeSessionModels.swift
 
-// This helper function should ideally be in a utility or ViewModel, not directly in a View file.
-// It also uses NSManagedObject, which could be more type-safe.
-// It should be moved to a more appropriate location, e.g., StuntGroup+Helpers.swift or StuntGroupViewModel.
+// This helper function should ideally be in a utility or ViewModel.
 func getStuntGroupMembers(_ group: StuntGroup) -> [Athlete] {
     var members: [Athlete] = []
     if let flyer = group.flyer { members.append(flyer) }
@@ -74,7 +72,7 @@ struct AddPracticeSessionView: View {
                             onAdd: { mistake in
                                 // Convert MistakeReport to PartialMistakeReport
                                 let partial = PartialMistakeReport(
-                                    skill: mistake.skill as! Skill,
+                                    skill: mistake.skill,
                                     timestamp: Date()
                                 )
                                 // Set the details since this is from manual reporting (already complete)
@@ -158,7 +156,7 @@ struct AddPracticeSessionView: View {
             .onChange(of: viewModel.shouldDismissAddSession) { shouldDismiss in
                 if shouldDismiss { dismiss() }
             }
-            .sheet(isPresented: $showingLiveTracker) {
+            .navigationDestination(isPresented: $showingLiveTracker) {
                 if let routine = viewModel.team?.routine {
                     LiveRoutineControlBoardView(
                         routine: routine,

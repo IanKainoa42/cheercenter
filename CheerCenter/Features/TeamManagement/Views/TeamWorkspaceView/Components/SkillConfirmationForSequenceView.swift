@@ -7,7 +7,7 @@ struct SkillConfirmationForSequenceView: View {
     let routine: Routine
     let sequence: Skill
     let sectionName: String
-    let selectedCategory: NSManagedObject?
+    let selectedCategory: Category?
     let onSkillAdded: () -> Void
 
     @EnvironmentObject var skillViewModel: SkillViewModel
@@ -45,8 +45,7 @@ struct SkillConfirmationForSequenceView: View {
                 Button(action: {
                     // Create skill and link it to the sequence as a child
                     let skillService = SkillManagementService(context: viewContext)
-                    let categoryName =
-                        selectedCategory?.value(forKey: "name") as? String ?? skill.category
+                    let categoryName = selectedCategory?.name ?? skill.category
 
                     // Get the next order for skills in this sequence
                     let existingChildSkills = (sequence.childSkills as? Set<Skill> ?? [])

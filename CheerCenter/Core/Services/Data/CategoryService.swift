@@ -4,52 +4,49 @@ import CoreData
 @MainActor
 class CategoryService {
     static let shared = CategoryService()
-    
+
     private var viewContext: NSManagedObjectContext {
         PersistenceController.shared.container.viewContext
     }
-    
+
     private init() {}
-    
+
     // MARK: - Category Operations
-    
+
     /// Get all available categories
-    func getAllCategories() -> [NSManagedObject] {
-        let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
+    func getAllCategories() -> [Category] {
+        let request: NSFetchRequest<Category> = Category.fetchRequest()
         request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
         return (try? viewContext.fetch(request)) ?? []
     }
-    
+
     /// Get category by name
-    func getCategory(by name: String) -> NSManagedObject? {
-        let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
+    func getCategory(by name: String) -> Category? {
+        let request: NSFetchRequest<Category> = Category.fetchRequest()
         request.predicate = NSPredicate(format: "name == %@", name)
         return try? viewContext.fetch(request).first
     }
-    
+
     /// Get categories for a routine
-    func getCategoriesForRoutine(_ routine: NSManagedObject) -> [NSManagedObject] {
-        let categories = routine.mutableSetValue(forKey: "categories")
-        return categories.allObjects as? [NSManagedObject] ?? []
+    func getCategoriesForRoutine(_ routine: Routine) -> [Category] {
+        routine.categories?.allObjects as? [Category] ?? []
     }
-    
+
     /// Add category to routine
-    func addCategoryToRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
-        let categories = routine.mutableSetValue(forKey: "categories")
-        categories.add(category)
+    func addCategoryToRoutine(_ category: Category, routine: Routine) {
+        routine.addToCategories(category)
     }
-    
+
     /// Remove category from routine
-    func removeCategoryFromRoutine(_ category: NSManagedObject, routine: NSManagedObject) {
-        let categories = routine.mutableSetValue(forKey: "categories")
-        categories.remove(category)
+    func removeCategoryFromRoutine(_ category: Category, routine: Routine) {
+        routine.removeFromCategories(category)
     }
-    
+
     /// Get skills for a specific category in a routine
-    func getSkillsForCategory(_ category: NSManagedObject, in routine: NSManagedObject) -> [NSManagedObject] {
-        guard let skills = routine.mutableSetValue(forKey: "skills").allObjects as? [NSManagedObject] else { return [] }
+    func getSkillsForCategory(_ category: Category, in routine: Routine) -> [Skill] {
+        guard let skills = routine.skills?.allObjects as? [Skill] else { return [] }
         return skills.filter { skill in
-            skill.value(forKey: "category") as? NSManagedObject == category
+            skill.category == category
         }
     }
 }

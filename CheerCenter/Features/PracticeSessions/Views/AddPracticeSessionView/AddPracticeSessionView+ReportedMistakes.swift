@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AddPracticeSessionViewReportedMistakes: View {
     let reportedMistakes: [PartialMistakeReport]
-    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let attendanceStatuses: [Athlete: AttendanceStatus]
     let onRemove: (PartialMistakeReport) -> Void
     let onUpdate: (PartialMistakeReport) -> Void
 

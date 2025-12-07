@@ -3,7 +3,7 @@ import SwiftUI
 
 struct RunThruSkillSelectionView: View {
     let allSkills: [Skill]
-    @Binding var selectedSkills: Set<NSManagedObjectID>
+    @Binding var selectedSkills: Set<Skill>
 
     // Group skills by section
     private var groupedSkills: [(name: String, skills: [Skill])] {
@@ -46,91 +46,100 @@ struct RunThruSkillSelectionView: View {
             }
 
             // Tree View
-            List {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(groupedSkills, id: \.name) { group in
-                    SwiftUI.Section {
-                        ForEach(group.skills, id: \.objectID) { skill in
+                    // Section Header
+                    HStack {
+                        Text(group.name)
+                            .font(.headline)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Button(action: { toggleSection(group.skills) }) {
+                            Text(isSectionSelected(group.skills) ? "Deselect" : "Select")
+                                .font(.caption)
+                                .fontWeight(.medium)
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 4)
+                    .background(Color.gray.opacity(0.1))
+
+                    // Skills in Section
+                    ForEach(group.skills, id: \.objectID) { skill in
+                        VStack(spacing: 0) {
                             HStack {
                                 Text(skill.name ?? "Unnamed Skill")
+                                    .foregroundColor(.primary)
                                 Spacer()
-                                if selectedSkills.contains(skill.objectID) {
+                                if selectedSkills.contains(skill) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundColor(.blue)
                                 } else {
                                     Image(systemName: "circle")
                                         .foregroundColor(.gray)
                                 }
-                            }
+                            }  // End HStack
+                            .padding(.vertical, 12)
+                            .padding(.horizontal, 4)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 toggleSelection(for: skill)
                             }
-                        }
-                    } header: {
-                        HStack {
-                            Text(group.name)
-                            Spacer()
-                            Button(action: { toggleSection(group.skills) }) {
-                                Text(isSectionSelected(group.skills) ? "Deselect" : "Select")
-                                    .font(.caption)
-                            }
-                        }
+
+                            Divider()
+                        }  // End VStack
                     }
                 }
             }
-        }
-        .listStyle(.plain)
-        .frame(height: 300)  // Limit height or make flexible
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
-        )
-    }
-
-
-// MARK: - Helpers
-
-private func toggleSelection(for skill: Skill) {
-    if selectedSkills.contains(skill.objectID) {
-        selectedSkills.remove(skill.objectID)
-    } else {
-        selectedSkills.insert(skill.objectID)
-    }
-}
-
-private func selectAll() {
-    selectedSkills = Set(allSkills.map { $0.objectID })
-}
-
-private func deselectAll() {
-    selectedSkills.removeAll()
-}
-
-private func selectByType(_ type: SkillType) {
-    let skillsToSelect = allSkills.filter { SkillType.type(for: $0) == type }
-    for skill in skillsToSelect {
-        selectedSkills.insert(skill.objectID)
-    }
-}
-
-private func toggleSection(_ skills: [Skill]) {
-    let skillIDs = skills.map { $0.objectID }
-    let allSelected = skillIDs.allSatisfy { selectedSkills.contains($0) }
-
-    if allSelected {
-        // Deselect all in section
-        for id in skillIDs {
-            selectedSkills.remove(id)
-        }
-    } else {
-        // Select all in section
-        for id in skillIDs {
-            selectedSkills.insert(id)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
+            )
         }
     }
-}
 
-private func isSectionSelected(_ skills: [Skill]) -> Bool {
-    skills.allSatisfy { selectedSkills.contains($0.objectID) }
-}
+    // MARK: - Helpers
+
+    private func toggleSelection(for skill: Skill) {
+        if selectedSkills.contains(skill) {
+            selectedSkills.remove(skill)
+        } else {
+            selectedSkills.insert(skill)
+        }
     }
+
+    private func selectAll() {
+        selectedSkills = Set(allSkills)
+    }
+
+    private func deselectAll() {
+        selectedSkills.removeAll()
+    }
+
+    private func selectByType(_ type: SkillType) {
+        let skillsToSelect = allSkills.filter { SkillType.type(for: $0) == type }
+        for skill in skillsToSelect {
+            selectedSkills.insert(skill)
+        }
+    }
+
+    private func toggleSection(_ skills: [Skill]) {
+        let allSelected = skills.allSatisfy { selectedSkills.contains($0) }
+
+        if allSelected {
+            // Deselect all in section
+            for skill in skills {
+                selectedSkills.remove(skill)
+            }
+        } else {
+            // Select all in section
+            for skill in skills {
+                selectedSkills.insert(skill)
+            }
+        }
+    }
+
+    private func isSectionSelected(_ skills: [Skill]) -> Bool {
+        skills.allSatisfy { selectedSkills.contains($0) }
+    }
+}

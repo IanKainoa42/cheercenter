@@ -4,8 +4,8 @@ import SwiftUI
 struct AddSkillHeaderView: View {
     let sequence: Skill
     let selectedSkill: OfficialSkill?
-    @Binding var selectedCategory: NSManagedObject?
-    let availableCategories: [NSManagedObject]
+    @Binding var selectedCategory: Category?
+    let availableCategories: [Category]
     @Binding var searchText: String
 
     var body: some View {
@@ -37,10 +37,10 @@ struct AddSkillHeaderView: View {
             // Category Picker
             Picker("Category", selection: $selectedCategory) {
                 Text("All Categories")
-                    .tag(nil as NSManagedObject?)
+                    .tag(nil as Category?)
                 ForEach(availableCategories, id: \.objectID) { category in
-                    Text(category.value(forKey: "name") as? String ?? "Unknown")
-                        .tag(category as NSManagedObject?)
+                    Text(category.name ?? "Unknown")
+                        .tag(category as Category?)
                 }
             }
             .pickerStyle(MenuPickerStyle())

@@ -89,7 +89,7 @@ struct TossesAndJumpsCalculations {
             difficulty: difficulty.rawValue,
             degreeOfDifficulty: 0.0,
             maxParticipationBonus: 0.0,
-            maxDifficulty: 1.5,
+            maxDifficulty: 2.0,
             maxDegreeOfDifficulty: 0.0,
             maxParticipationBonusPossible: 0.0
         )

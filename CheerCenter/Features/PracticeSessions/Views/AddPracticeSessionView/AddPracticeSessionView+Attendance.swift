@@ -3,17 +3,17 @@ import Foundation
 import SwiftUI
 
 struct AddPracticeSessionViewAttendance: View {
-    let athletes: [NSManagedObject]
-    @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-    @Binding var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
+    let athletes: [Athlete]
+    @Binding var attendanceStatuses: [Athlete: AttendanceStatus]
+    @Binding var excludedSkills: [Athlete: Set<Skill>]
     let allSkills: [Skill]
 
     @State private var selectedAthleteForParticipation: Athlete?
 
     init(
-        athletes: [NSManagedObject],
-        attendanceStatuses: Binding<[NSManagedObjectID: AttendanceStatus]>,
-        excludedSkills: Binding<[NSManagedObjectID: Set<NSManagedObjectID>]>, allSkills: [Skill]
+        athletes: [Athlete],
+        attendanceStatuses: Binding<[Athlete: AttendanceStatus]>,
+        excludedSkills: Binding<[Athlete: Set<Skill>]>, allSkills: [Skill]
     ) {
         self.athletes = athletes
         self._attendanceStatuses = attendanceStatuses
@@ -26,17 +26,15 @@ struct AddPracticeSessionViewAttendance: View {
             Text("Attendance")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            ForEach(athletes, id: \.objectID) { (athlete: NSManagedObject) in
+            ForEach(athletes, id: \.objectID) { (athlete: Athlete) in
                 AttendanceRowView(
                     athlete: athlete,
                     status: Binding(
-                        get: { attendanceStatuses[athlete.objectID] ?? .present },
-                        set: { attendanceStatuses[athlete.objectID] = $0 }
+                        get: { attendanceStatuses[athlete] ?? .present },
+                        set: { attendanceStatuses[athlete] = $0 }
                     ),
                     onSettingsTapped: {
-                        if let athlete = athlete as? Athlete {
-                            selectedAthleteForParticipation = athlete
-                        }
+                        selectedAthleteForParticipation = athlete
                     }
                 )
             }
@@ -52,13 +50,13 @@ struct AddPracticeSessionViewAttendance: View {
 }
 
 struct AttendanceRowView: View {
-    let athlete: NSManagedObject
+    let athlete: Athlete
     @Binding var status: AttendanceStatus
     let onSettingsTapped: () -> Void
 
     var body: some View {
         HStack {
-            Text(athlete.value(forKey: "name") as? String ?? "Unknown")
+            Text(athlete.name ?? "Unknown")
             Spacer()
             Picker("Status", selection: $status) {
                 ForEach(AttendanceStatus.allCases) { status in

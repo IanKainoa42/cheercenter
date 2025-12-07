@@ -3,29 +3,31 @@ import CoreData
 /// Service for counting skills across categories and difficulty levels
 class SkillCountingService: ObservableObject {
     static let shared = SkillCountingService()
-    
+
     private init() {}
-    
+
     /// Count skills by category and difficulty for a routine
     func countSkills(for routine: Routine) -> [CategorySkillCount] {
         guard let skills = routine.skills as? Set<Skill> else { return [] }
-        
+
         var categoryCounts: [String: (levelAppropriate: Int, advanced: Int, elite: Int)] = [:]
-        
+
         for skill in skills {
             let categoryName = skill.sectionName ?? "Unassigned"
             var current = categoryCounts[categoryName] ?? (0, 0, 0)
-            
+
             // Count instances based on skill type
             let instanceCount: Int
-            if skill.name?.uppercased().contains("STUNT") == true || skill.name?.uppercased().contains("TOSS") == true {
+            if skill.name?.uppercased().contains("STUNT") == true
+                || skill.name?.uppercased().contains("TOSS") == true
+            {
                 // Stunt/toss skills count stunt groups
                 instanceCount = skill.stuntGroups?.count ?? 0
             } else {
                 // Individual skills count athletes
                 instanceCount = skill.athletes?.count ?? 0
             }
-            
+
             switch skill.difficulty {
             case "Level Appropriate":
                 current.levelAppropriate += instanceCount
@@ -36,10 +38,10 @@ class SkillCountingService: ObservableObject {
             default:
                 current.levelAppropriate += instanceCount
             }
-            
+
             categoryCounts[categoryName] = current
         }
-        
+
         return categoryCounts.map { category, counts in
             CategorySkillCount(
                 categoryName: category,
@@ -49,10 +51,10 @@ class SkillCountingService: ObservableObject {
             )
         }.sorted { $0.categoryName < $1.categoryName }
     }
-    
+
     /// Count skills by category and difficulty for a team's routine
-    func getSkillCountsForTeam(_ team: NSManagedObject) -> [CategorySkillCount] {
-        guard let routine = team.value(forKey: "routine") as? Routine else { return [] }
+    func getSkillCountsForTeam(_ team: Team) -> [CategorySkillCount] {
+        guard let routine = team.routine else { return [] }
         return countSkills(for: routine)
     }
 }

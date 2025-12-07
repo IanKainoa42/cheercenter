@@ -7,7 +7,14 @@ struct MistakeTypeSelector: View {
     @Binding var selectedMistakeType: PerformanceStatus?
 
     private var mistakeTypes: [PerformanceStatus] {
-        PerformanceStatus.allCases.filter { $0 != .hit && $0 != .notAttempted }
+        [
+            .athleteFall,
+            .majorAthleteFall,
+            .buildingBobble,
+            .buildingFall,
+            .majorBuildingFall,
+            .multipleIssues,
+        ]
     }
 
     var body: some View {
@@ -37,11 +44,11 @@ struct MistakeTypeSelector: View {
 // MARK: - Skill Selector
 
 struct SkillSelector: View {
-    let allSkills: [NSManagedObject]
+    let allSkills: [Skill]
     @Binding var selectedMistakeType: PerformanceStatus?
-    @Binding var selectedSkill: NSManagedObject?
+    @Binding var selectedSkill: Skill?
 
-    private var filteredSkills: [NSManagedObject] {
+    private var filteredSkills: [Skill] {
         guard let mistakeType = selectedMistakeType else { return allSkills }
 
         let applicableTypes = mistakeType.applicableSkillTypes
@@ -59,10 +66,10 @@ struct SkillSelector: View {
                 .fontWeight(.medium)
 
             Picker("Select Skill", selection: $selectedSkill) {
-                Text("Choose a skill...").tag(nil as NSManagedObject?)
+                Text("Choose a skill...").tag(nil as Skill?)
                 ForEach(filteredSkills, id: \.objectID) { skill in
-                    let skillName = skill.value(forKey: "name") as? String ?? "Unknown Skill"
-                    Text(skillName).tag(skill as NSManagedObject?)
+                    let skillName = skill.name ?? "Unknown"
+                    Text(skillName).tag(skill as Skill?)
                 }
             }
             .pickerStyle(MenuPickerStyle())

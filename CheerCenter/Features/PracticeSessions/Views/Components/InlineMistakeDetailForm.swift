@@ -3,7 +3,7 @@ import SwiftUI
 
 struct InlineMistakeDetailForm: View {
     let mistake: PartialMistakeReport
-    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let attendanceStatuses: [Athlete: AttendanceStatus]
     let onSave: (PerformanceStatus?, Athlete?, StuntGroup?) -> Void
     let onDelete: () -> Void
     let onCollapse: () -> Void
@@ -28,7 +28,7 @@ struct InlineMistakeDetailForm: View {
             return []
         }
         return Array(athletesSet)
-            .filter { attendanceStatuses[$0.objectID] == .present }
+            .filter { attendanceStatuses[$0] == .present }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 

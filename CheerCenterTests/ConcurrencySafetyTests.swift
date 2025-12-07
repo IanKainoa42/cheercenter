@@ -142,7 +142,9 @@ final class ConcurrencySafetyTests: XCTestCase {
             difficulty: "Level Appropriate",
             sectionName: "Test Section",
             stuntGroupHasMembers: false,
-            athleteCount: 0
+            athleteCount: 0,
+            groupCount: 0,
+            athleteIDs: []
         )
 
         let teamSnapshot = TeamSnapshot(size: 10, skills: [skillSnapshot])

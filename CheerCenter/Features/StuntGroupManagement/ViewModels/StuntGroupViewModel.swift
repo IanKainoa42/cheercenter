@@ -29,7 +29,7 @@ enum StuntGroupError: LocalizedError {
 }
 
 @MainActor
-public final class StuntGroupViewModel: ObservableObject, BaseViewModel {
+public class StuntGroupViewModel: ObservableObject, BaseViewModel {
     @Published public var viewState = ViewState()
 
     // MARK: - Published Properties

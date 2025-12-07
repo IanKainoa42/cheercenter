@@ -157,9 +157,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     // MARK: - Data Processing
 
-    private func processFetchedSkills(_ fetchedObjects: [NSManagedObject]) {
-        let skills = fetchedObjects.compactMap { $0 as? Skill }
-
+    private func processFetchedSkills(_ skills: [Skill]) {
         // Filter out child skills and sequences from regular skill lists
         let topLevelSkills = skills.filter { skill in
             skill.parentSequence == nil && !skill.isSequence
@@ -187,12 +185,12 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         }.sorted(by: { $0.skills.first?.sectionOrder ?? 0 < $1.skills.first?.sectionOrder ?? 0 })
     }
 
-    private func processFetchedStuntGroups(_ groups: [NSManagedObject]) {
-        self.stuntGroups = groups.compactMap { $0 as? StuntGroup }
+    private func processFetchedStuntGroups(_ groups: [StuntGroup]) {
+        self.stuntGroups = groups
     }
 
-    private func processFetchedStuntSequences(_ sequences: [NSManagedObject]) {
-        self.sequences = sequences.compactMap { $0 as? Skill }
+    private func processFetchedStuntSequences(_ sequences: [Skill]) {
+        self.sequences = sequences
         updateSuggestedSequences()
     }
 

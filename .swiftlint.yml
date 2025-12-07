@@ -275,6 +275,17 @@ custom_rules:
     message: "Document what errors a throwing function can throw"
     severity: warning
 
+  no_nsmanagedobjectid_in_viewmodels:
+    name: "No NSManagedObjectID in ViewModels"
+    regex: "NSManagedObjectID"
+    match_kinds:
+      - identifier
+      - typeidentifier
+    message: "Avoid using NSManagedObjectID in ViewModels. Use strong types (Athlete, Skill, etc.) instead."
+    severity: warning
+    included: ".*ViewModel.swift"
+
+
 # Analyzer rules (requires compilation)
 analyzer_rules:
   - unused_declaration

@@ -4,16 +4,16 @@ import SwiftUI
 // MARK: - Add Practice Session Content View
 
 struct AddPracticeSessionContentView: View {
-    let routine: NSManagedObject?
-    let teamAthletes: [NSManagedObject]
-    let allRoutineSkills: [NSManagedObject]
+    let routine: Routine?
+    let teamAthletes: [Athlete]
+    let allRoutineSkills: [Skill]
     let availableSections: [String]
 
     @Binding var sessionDate: Date
     @Binding var runThruType: RunThruType
     @Binding var selectedSections: Set<String>
-    @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
-    @Binding var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
+    @Binding var attendanceStatuses: [Athlete: AttendanceStatus]
+    @Binding var excludedSkills: [Athlete: Set<Skill>]
     @Binding var reportedMistakes: [PartialMistakeReport]
     @Binding var showingScoringPreview: Bool
 
@@ -27,30 +27,30 @@ struct AddPracticeSessionContentView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     if routine != nil {
-                        AddPracticeSessionViewSessionDetails(sessionDate: $sessionDate)
                         AddPracticeSessionViewRunThruType(
                             runThruType: $runThruType,
                             availableSections: availableSections,
                             selectedSections: $selectedSections
                         )
+                        AddPracticeSessionViewSessionDetails(sessionDate: $sessionDate)
                         AddPracticeSessionViewAttendance(
                             athletes: teamAthletes,
                             attendanceStatuses: $attendanceStatuses,
                             excludedSkills: $excludedSkills,
-                            allSkills: allRoutineSkills as? [Skill] ?? []
+                            allSkills: allRoutineSkills
                         )
                         AddPracticeSessionViewMistakeReporting(
                             allSkills: allRoutineSkills,
                             attendanceStatuses: $attendanceStatuses,
                             onAdd: { mistake in
                                 // Convert MistakeReport to PartialMistakeReport
-                                if let skill = mistake.skill as? Skill {
-                                    var partial = PartialMistakeReport(skill: skill)
-                                    partial.mistakeType = mistake.mistakeType
-                                    partial.athlete = mistake.athlete
-                                    partial.stuntGroup = mistake.stuntGroup
-                                    onAddMistake(partial)
-                                }
+                                let skill = mistake.skill
+                                var partial = PartialMistakeReport(
+                                    skill: skill, timestamp: Date())
+                                partial.mistakeType = mistake.mistakeType
+                                partial.athlete = mistake.athlete
+                                partial.stuntGroup = mistake.stuntGroup
+                                onAddMistake(partial)
                             }
                         )
                         AddPracticeSessionViewReportedMistakes(

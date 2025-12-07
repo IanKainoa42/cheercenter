@@ -6,7 +6,7 @@ import SwiftUI
 
 struct SkillPerformanceData: Identifiable {
     let id = UUID()
-    let skill: NSManagedObject
+    let skill: Skill
     var athlete: Athlete?
     var stuntGroup: StuntGroup?
     var status: PerformanceStatus
@@ -14,7 +14,7 @@ struct SkillPerformanceData: Identifiable {
     var deduction: Double
 
     init(
-        skill: NSManagedObject, athlete: Athlete? = nil, stuntGroup: StuntGroup? = nil,
+        skill: Skill, athlete: Athlete? = nil, stuntGroup: StuntGroup? = nil,
         status: PerformanceStatus = .hit, deduction: Double = 0.0, notes: String = ""
     ) {
         self.skill = skill
@@ -28,7 +28,7 @@ struct SkillPerformanceData: Identifiable {
 
 struct MistakeReport: Identifiable {
     let id = UUID()
-    let skill: NSManagedObject
+    let skill: Skill
     let mistakeType: PerformanceStatus
     let athlete: Athlete?
     let stuntGroup: StuntGroup?
@@ -36,7 +36,7 @@ struct MistakeReport: Identifiable {
     let timestamp: Date
 
     init(
-        skill: NSManagedObject, mistakeType: PerformanceStatus, athlete: Athlete?,
+        skill: Skill, mistakeType: PerformanceStatus, athlete: Athlete?,
         stuntGroup: StuntGroup? = nil
     ) {
         self.skill = skill
@@ -51,21 +51,21 @@ struct MistakeReport: Identifiable {
 extension MistakeReport {
     var attemptKey: AttemptKey {
         if let group = stuntGroup {
-            return .group(skill.objectID, group.objectID)
+            return .group(skill, group)
         }
         if let athlete = athlete {
-            return .athlete(skill.objectID, athlete.objectID)
+            return .athlete(skill, athlete)
         }
-        return .team(skill.objectID)
+        return .team(skill)
     }
 }
 
 enum SkillType {
     case tumbling, stunting, jumping, dancing, other
 
-    static func type(for skill: NSManagedObject) -> SkillType {
-        let sectionName = skill.value(forKey: "sectionName") as? String ?? ""
-        let skillName = skill.value(forKey: "name") as? String ?? ""
+    static func type(for skill: Skill) -> SkillType {
+        let sectionName = skill.sectionName ?? ""
+        let skillName = skill.name ?? ""
 
         if sectionName.lowercased().contains("tumbling")
             || sectionName.lowercased().contains("tumble")

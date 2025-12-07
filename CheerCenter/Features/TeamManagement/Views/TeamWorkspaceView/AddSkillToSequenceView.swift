@@ -11,13 +11,13 @@ struct AddSkillToSequenceView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var selectedCategory: NSManagedObject?
+    @State private var selectedCategory: Category?
     @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
     @State private var isShowingConfirmation = false
     @State private var allSkills: [OfficialSkill] = []
     @State private var isLoadingSkills = true
-    @State private var availableCategories: [NSManagedObject] = []
+    @State private var availableCategories: [Category] = []
     @State private var buttonRefreshID = UUID()
     @State private var selectedTab: Int = 0
 
@@ -73,7 +73,7 @@ struct AddSkillToSequenceView: View {
         }
 
         if let selectedCategory = selectedCategory,
-            let categoryName = selectedCategory.value(forKey: "name") as? String
+            let categoryName = selectedCategory.name
         {
             filtered = filtered.filter { skill in
                 switch categoryName {
@@ -109,7 +109,7 @@ struct AddSkillToSequenceView: View {
         availableCategories = CategoryService.shared.getAllCategories()
         if selectedCategory == nil {
             selectedCategory = availableCategories.first {
-                ($0.value(forKey: "name") as? String) == "Stunt"
+                $0.name == "Stunt"
             }
         }
     }

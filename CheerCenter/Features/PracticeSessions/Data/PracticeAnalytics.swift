@@ -2,7 +2,7 @@ import CoreData
 import Foundation
 import SwiftUI
 
-enum PerformanceStatus: String, CaseIterable, Identifiable {
+public enum PerformanceStatus: String, CaseIterable, Identifiable {
     case hit = "Hit"
     case athleteFall = "Athlete Fall"
     case majorAthleteFall = "Major Athlete Fall"
@@ -27,7 +27,7 @@ enum PerformanceStatus: String, CaseIterable, Identifiable {
     case notAttempted = "Not Attempted"
     case multipleIssues = "Multiple Issues"
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
     var recommendedDeduction: Double {
         switch self {

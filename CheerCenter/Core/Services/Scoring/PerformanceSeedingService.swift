@@ -5,9 +5,20 @@ struct PerformanceSeedingService {
 
     /// Key for tracking unique skill performance combinations to avoid duplicates during seeding.
     private struct PerformanceKey: Hashable {
-        let skillID: NSManagedObjectID?
-        let athleteID: NSManagedObjectID?
-        let stuntGroupID: NSManagedObjectID?
+        let skill: Skill
+        let athlete: Athlete?
+        let stuntGroup: StuntGroup?
+
+        static func == (lhs: PerformanceKey, rhs: PerformanceKey) -> Bool {
+            return lhs.skill == rhs.skill && lhs.athlete == rhs.athlete
+                && lhs.stuntGroup == rhs.stuntGroup
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(skill)
+            hasher.combine(athlete)
+            hasher.combine(stuntGroup)
+        }
     }
 
     /// Seeds performance records for all skills in a session's routine.
@@ -17,8 +28,9 @@ struct PerformanceSeedingService {
     ///   - context: The Core Data context to perform operations in.
     static func seedPerformances(for session: PracticeSession, in context: NSManagedObjectContext) {
         guard let team = session.team,
-              let routine = session.routine ?? team.routine,
-              let routineSkills = routine.skills as? Set<Skill> else { return }
+            let routine = session.routine ?? team.routine,
+            let routineSkills = routine.skills as? Set<Skill>
+        else { return }
 
         let existingPerformances = (session.performances as? Set<SkillPerformance>) ?? []
         updatePerformanceSnapshots(existingPerformances)
@@ -35,33 +47,39 @@ struct PerformanceSeedingService {
 
     private static func updatePerformanceSnapshots(_ performances: Set<SkillPerformance>) {
         for performance in performances {
-            if let skillName = performance.skill?.value(forKey: "name") as? String,
-               performance.skillNameSnapshot != skillName {
+            if let skillName = performance.skill?.name,
+                performance.skillNameSnapshot != skillName
+            {
                 performance.skillNameSnapshot = skillName
             }
-            if let athleteName = performance.athlete?.value(forKey: "name") as? String,
-               performance.athleteNameSnapshot != athleteName {
+            if let athleteName = performance.athlete?.name,
+                performance.athleteNameSnapshot != athleteName
+            {
                 performance.athleteNameSnapshot = athleteName
             }
         }
     }
 
     /// Builds a lookup set of existing performance keys to avoid duplicates.
-    private static func buildExistingPerformanceLookup(_ performances: Set<SkillPerformance>) -> Set<PerformanceKey> {
-        Set(performances.compactMap { performance in
-            guard let skillID = performance.skill?.objectID else { return nil }
-            return PerformanceKey(
-                skillID: skillID,
-                athleteID: performance.athlete?.objectID,
-                stuntGroupID: performance.stuntGroup?.objectID
-            )
-        })
+    private static func buildExistingPerformanceLookup(_ performances: Set<SkillPerformance>)
+        -> Set<PerformanceKey>
+    {
+        Set(
+            performances.compactMap { performance in
+                guard let skill = performance.skill else { return nil }
+                return PerformanceKey(
+                    skill: skill,
+                    athlete: performance.athlete,
+                    stuntGroup: performance.stuntGroup
+                )
+            })
     }
 
     /// Determines if a skill is a stunt or toss skill based on its name.
     private static func isStuntOrToss(_ skill: Skill) -> Bool {
-        let skillName = skill.value(forKey: "name") as? String ?? ""
-        return OfficialSkillsData.shared.isStuntSkill(skillName) || OfficialSkillsData.shared.isTossSkill(skillName)
+        let skillName = skill.name ?? ""
+        return OfficialSkillsData.shared.isStuntSkill(skillName)
+            || OfficialSkillsData.shared.isTossSkill(skillName)
     }
 
     private static func seedStuntOrToss(
@@ -72,16 +90,20 @@ struct PerformanceSeedingService {
     ) {
         if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
             for stuntGroup in stuntGroups {
-                let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: stuntGroup.objectID)
+                let key = PerformanceKey(
+                    skill: skill, athlete: nil, stuntGroup: stuntGroup)
                 if !lookup.contains(key) {
-                    createHitPerformance(skill: skill, athlete: nil, stuntGroup: stuntGroup, session: session, context: context)
+                    createHitPerformance(
+                        skill: skill, athlete: nil, stuntGroup: stuntGroup, session: session,
+                        context: context)
                     lookup.insert(key)
                 }
             }
         } else {
-            let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
+            let key = PerformanceKey(skill: skill, athlete: nil, stuntGroup: nil)
             if !lookup.contains(key) {
-                createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
+                createHitPerformance(
+                    skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
                 lookup.insert(key)
             }
         }
@@ -95,16 +117,20 @@ struct PerformanceSeedingService {
     ) {
         let assignedAthletes = (skill.athletes as? Set<Athlete>) ?? []
         if assignedAthletes.isEmpty {
-            let key = PerformanceKey(skillID: skill.objectID, athleteID: nil, stuntGroupID: nil)
+            let key = PerformanceKey(skill: skill, athlete: nil, stuntGroup: nil)
             if !lookup.contains(key) {
-                createHitPerformance(skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
+                createHitPerformance(
+                    skill: skill, athlete: nil, stuntGroup: nil, session: session, context: context)
                 lookup.insert(key)
             }
         } else {
             for athlete in assignedAthletes {
-                let key = PerformanceKey(skillID: skill.objectID, athleteID: athlete.objectID, stuntGroupID: nil)
+                let key = PerformanceKey(
+                    skill: skill, athlete: athlete, stuntGroup: nil)
                 if !lookup.contains(key) {
-                    createHitPerformance(skill: skill, athlete: athlete, stuntGroup: nil, session: session, context: context)
+                    createHitPerformance(
+                        skill: skill, athlete: athlete, stuntGroup: nil, session: session,
+                        context: context)
                     lookup.insert(key)
                 }
             }
@@ -112,7 +138,10 @@ struct PerformanceSeedingService {
     }
 
     /// Creates a hit performance record for seeding purposes.
-    private static func createHitPerformance(skill: Skill, athlete: Athlete?, stuntGroup: StuntGroup?, session: PracticeSession, context: NSManagedObjectContext) {
+    private static func createHitPerformance(
+        skill: Skill, athlete: Athlete?, stuntGroup: StuntGroup?, session: PracticeSession,
+        context: NSManagedObjectContext
+    ) {
         let performance = SkillPerformance(context: context)
         performance.id = UUID()
         performance.status = PerformanceStatus.hit.rawValue

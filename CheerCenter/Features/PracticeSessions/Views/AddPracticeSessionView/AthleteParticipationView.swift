@@ -4,7 +4,7 @@ import SwiftUI
 struct AthleteParticipationView: View {
     let athlete: Athlete
     let allSkills: [Skill]
-    @Binding var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>]
+    @Binding var excludedSkills: [Athlete: Set<Skill>]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -42,6 +42,8 @@ struct AthleteParticipationView: View {
         }
     }
 
+    // ... (ParticipationGroupedSkills logic remains same)
+
     private struct ParticipationGroupedSkills {
         let name: String
         let skills: [Skill]
@@ -73,22 +75,22 @@ struct AthleteParticipationView: View {
     }
 
     private func isExcluded(_ skill: Skill) -> Bool {
-        excludedSkills[athlete.objectID]?.contains(skill.objectID) ?? false
+        excludedSkills[athlete]?.contains(skill) ?? false
     }
 
     private func excludeSkill(_ skill: Skill) {
-        var currentExclusions = excludedSkills[athlete.objectID] ?? []
-        currentExclusions.insert(skill.objectID)
-        excludedSkills[athlete.objectID] = currentExclusions
+        var currentExclusions = excludedSkills[athlete] ?? []
+        currentExclusions.insert(skill)
+        excludedSkills[athlete] = currentExclusions
     }
 
     private func includeSkill(_ skill: Skill) {
-        var currentExclusions = excludedSkills[athlete.objectID] ?? []
-        currentExclusions.remove(skill.objectID)
+        var currentExclusions = excludedSkills[athlete] ?? []
+        currentExclusions.remove(skill)
         if currentExclusions.isEmpty {
-            excludedSkills.removeValue(forKey: athlete.objectID)
+            excludedSkills.removeValue(forKey: athlete)
         } else {
-            excludedSkills[athlete.objectID] = currentExclusions
+            excludedSkills[athlete] = currentExclusions
         }
     }
 }

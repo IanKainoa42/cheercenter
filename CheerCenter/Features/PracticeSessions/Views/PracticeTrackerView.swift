@@ -21,7 +21,8 @@ struct PracticeTrackerView: View {
     }
 
     private var groupedSessions: [SessionGroup] {
-        let grouped = Dictionary(grouping: sessions) { session in
+        let filteredSessions = sessions.filter { $0.team == practiceTrackerViewModel.team }
+        let grouped = Dictionary(grouping: filteredSessions) { session in
             Calendar.current.startOfDay(for: session.date ?? Date())
         }
         return grouped.map { SessionGroup(date: $0.key, sessions: $0.value) }

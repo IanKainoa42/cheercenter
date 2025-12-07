@@ -44,13 +44,13 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var runThruType: RunThruType = .fullOut
     @Published var selectedSections: Set<String> = []
     @Published var sessionsNeedRefresh = false
-    @Published var attendanceStatuses: [NSManagedObjectID: AttendanceStatus] = [:]
+    @Published var attendanceStatuses: [Athlete: AttendanceStatus] = [:]
     @Published var isSavingSession = false  // New property for saving state
     @Published var shouldDismissAddSession = false  // New property to signal dismissal
     @Published var reportedMistakes: [PartialMistakeReport] = []  // Changed: now stores ALL mistakes including incomplete
-    @Published var excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>] = [:]  // AthleteID -> Set<SkillID>
-    @Published var selectedSkills: Set<NSManagedObjectID> = []  // New: For granular skill selection
-    @Published var lastCreatedSessionID: NSManagedObjectID?
+    @Published var excludedSkills: [Athlete: Set<Skill>] = [:]  // Athlete -> Set<Skill>
+    @Published var selectedSkills: Set<Skill> = []  // New: For granular skill selection
+    @Published var lastCreatedSession: PracticeSession?
     // MARK: - Presentation State
     @Published var selectedSession: PracticeSession?
     @Published var showingSessionDetail = false
@@ -188,13 +188,26 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                         throw PracticeSessionError.sessionContextResolutionFailed
                     }
 
+                    // Map strong types to IDs for the builder service
+                    let attendanceIDs = Dictionary(
+                        uniqueKeysWithValues: self.attendanceStatuses.compactMap {
+                            ($0.key.objectID, $0.value)
+                        })
+
+                    let excludedSkillIDs = Dictionary(
+                        uniqueKeysWithValues: self.excludedSkills.compactMap {
+                            ($0.key.objectID, Set($0.value.map { $0.objectID }))
+                        })
+
+                    let selectedSkillIDs = Set(self.selectedSkills.map { $0.objectID })
+
                     let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
                         allRoutineSkills: self.allRoutineSkills,
                         runThruType: self.runThruType,
                         selectedSections: self.selectedSections,
-                        attendance: self.attendanceStatuses,
-                        excludedSkills: self.excludedSkills,
-                        selectedSkills: self.selectedSkills
+                        attendance: attendanceIDs,
+                        excludedSkills: excludedSkillIDs,
+                        selectedSkills: selectedSkillIDs
                     )
 
                     // Convert PartialMistakeReport to MistakeReport (only complete ones)
@@ -228,7 +241,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                 }
             },
             onSuccess: { (session: PracticeSession) in
-                self.lastCreatedSessionID = session.objectID
+                self.lastCreatedSession = session
                 self.resetForm()
                 self.sessionsNeedRefresh.toggle()  // Signal that the list needs to be refreshed.
             })
@@ -325,10 +338,10 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     // MARK: - Form Initialization and Validation
 
     func initializeAttendanceStatuses() {
-        var updated: [NSManagedObjectID: AttendanceStatus] = attendanceStatuses
+        var updated: [Athlete: AttendanceStatus] = attendanceStatuses
         for athlete in teamAthletes {
-            if updated[athlete.objectID] == nil {
-                updated[athlete.objectID] = AttendanceStatus.present
+            if updated[athlete] == nil {
+                updated[athlete] = AttendanceStatus.present
             }
         }
         attendanceStatuses = updated
@@ -340,9 +353,9 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
     func canAddMistake(_ newMistake: PartialMistakeReport) -> Bool {
         !reportedMistakes.contains { existingMistake in
-            existingMistake.skill.objectID == newMistake.skill.objectID
-                && existingMistake.athlete?.objectID == newMistake.athlete?.objectID
-                && existingMistake.stuntGroup?.objectID == newMistake.stuntGroup?.objectID
+            existingMistake.skill == newMistake.skill
+                && existingMistake.athlete == newMistake.athlete
+                && existingMistake.stuntGroup == newMistake.stuntGroup
         }
     }
 
@@ -503,19 +516,17 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     }
 
     func showDetailForLastCreatedSession() -> Bool {
-        guard let objectID = lastCreatedSessionID else { return false }
+        guard let session = lastCreatedSession else { return false }
 
-        do {
-            if let session = try context.existingObject(with: objectID) as? PracticeSession {
-                self.selectedSession = session
-                self.showingSessionDetail = true
-                return true
-            }
-        } catch {
-            viewState.setError(
-                "Failed to fetch newly created session: \(error.localizedDescription)")
+        // Verify the session is still valid in the context
+        guard !session.isFault || session.managedObjectContext != nil else {
+            viewState.setError("The created session is no longer available")
+            return false
         }
-        return false
+
+        self.selectedSession = session
+        self.showingSessionDetail = true
+        return true
     }
 }
 

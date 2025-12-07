@@ -3,10 +3,11 @@ import Foundation
 import SwiftUI
 
 /// A view that displays a reported mistake with details and removal option
+/// A view that displays a reported mistake with details and removal option
 struct AddPracticeSessionViewMistakeRow: View {
     let mistake: PartialMistakeReport
     @Binding var isExpanded: Bool
-    let attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let attendanceStatuses: [Athlete: AttendanceStatus]
     let onRemove: () -> Void
     let onUpdate: (PartialMistakeReport) -> Void
 

@@ -2,47 +2,47 @@ import CoreData
 import SwiftUI
 
 struct AddPracticeSessionViewMistakeReporting: View {
-    let allSkills: [NSManagedObject]
-    @Binding var attendanceStatuses: [NSManagedObjectID: AttendanceStatus]
+    let allSkills: [Skill]
+    @Binding var attendanceStatuses: [Athlete: AttendanceStatus]
     let onAdd: (MistakeReport) -> Void
 
     @State private var selectedMistakeType: PerformanceStatus?
-    @State private var selectedSkill: NSManagedObject?
-    @State private var selectedAthlete: NSManagedObject?
-    @State private var selectedStuntGroup: NSManagedObject?
+    @State private var selectedSkill: Skill?
+    @State private var selectedAthlete: Athlete?
+    @State private var selectedStuntGroup: StuntGroup?
 
-    private var availableAthletes: [NSManagedObject] {
+    private var availableAthletes: [Athlete] {
         // If a skill is selected, only show athletes assigned to that specific skill
         if let skill = selectedSkill {
-            let athletesSet = skill.value(forKey: "athletes") as? NSSet
-            let athletes = athletesSet?.allObjects.compactMap { $0 as? NSManagedObject } ?? []
+            let athletesSet = skill.athletes as? Set<Athlete>
+            let athletes = athletesSet?.compactMap { $0 } ?? []
             return athletes.filter { athlete in
-                attendanceStatuses[athlete.objectID] == .present
+                attendanceStatuses[athlete] == .present
             }
         }
 
         // Otherwise, show all present athletes from any skill
         return allSkills.compactMap { skill in
-            skill.value(forKey: "athletes") as? NSSet
+            skill.athletes as? Set<Athlete>
         }.flatMap { athletes in
-            athletes.allObjects.compactMap { $0 as? NSManagedObject }
+            athletes
         }.filter { athlete in
-            attendanceStatuses[athlete.objectID] == .present
+            attendanceStatuses[athlete] == .present
         }.unique(by: \.objectID)
     }
 
-    private var availableStuntGroups: [NSManagedObject] {
+    private var availableStuntGroups: [StuntGroup] {
         // If a skill is selected, only show stunt groups assigned to that specific skill
         if let skill = selectedSkill {
-            let groupsSet = skill.value(forKey: "stuntGroups") as? NSSet
-            return groupsSet?.allObjects.compactMap { $0 as? NSManagedObject } ?? []
+            let groupsSet = skill.stuntGroups as? Set<StuntGroup>
+            return groupsSet?.compactMap { $0 } ?? []
         }
 
         // Otherwise, show all stunt groups from any skill
         return allSkills.compactMap { skill in
-            skill.value(forKey: "stuntGroups") as? NSSet
+            skill.stuntGroups as? Set<StuntGroup>
         }.flatMap { groups in
-            groups.allObjects.compactMap { $0 as? NSManagedObject }
+            groups
         }.unique(by: \.objectID)
     }
 
@@ -100,8 +100,8 @@ struct AddPracticeSessionViewMistakeReporting: View {
         let mistake = MistakeReport(
             skill: skill,
             mistakeType: mistakeType,
-            athlete: selectedAthlete as? Athlete,
-            stuntGroup: selectedStuntGroup as? StuntGroup
+            athlete: selectedAthlete,
+            stuntGroup: selectedStuntGroup
         )
         onAdd(mistake)
 
@@ -117,11 +117,11 @@ struct AddPracticeSessionViewMistakeReporting: View {
 }
 
 struct AthleteStuntGroupSelector: View {
-    @Binding var selectedAthlete: NSManagedObject?
-    @Binding var selectedStuntGroup: NSManagedObject?
-    let availableAthletes: [NSManagedObject]
-    let availableStuntGroups: [NSManagedObject]
-    let selectedSkill: NSManagedObject?
+    @Binding var selectedAthlete: Athlete?
+    @Binding var selectedStuntGroup: StuntGroup?
+    let availableAthletes: [Athlete]
+    let availableStuntGroups: [StuntGroup]
+    let selectedSkill: Skill?
 
     private var skillType: SkillType {
         guard let skill = selectedSkill else { return .other }
@@ -137,10 +137,10 @@ struct AthleteStuntGroupSelector: View {
             // Only show athlete picker for tumbling, jumping, dancing skills
             if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
                 Picker("Athlete", selection: $selectedAthlete) {
-                    Text("Choose athlete...").tag(nil as NSManagedObject?)
+                    Text("Choose athlete...").tag(nil as Athlete?)
                     ForEach(availableAthletes, id: \.objectID) { athlete in
-                        Text(athlete.value(forKey: "name") as? String ?? "Unknown")
-                            .tag(athlete as NSManagedObject?)
+                        Text(athlete.name ?? "Unknown")
+                            .tag(athlete as Athlete?)
                     }
                 }
                 .pickerStyle(MenuPickerStyle())
@@ -149,10 +149,10 @@ struct AthleteStuntGroupSelector: View {
             // Only show stunt group picker for stunting skills
             if skillType == .stunting {
                 Picker("Stunt Group", selection: $selectedStuntGroup) {
-                    Text("Choose group...").tag(nil as NSManagedObject?)
+                    Text("Choose group...").tag(nil as StuntGroup?)
                     ForEach(availableStuntGroups, id: \.objectID) { group in
-                        Text(group.value(forKey: "name") as? String ?? "Unknown Group")
-                            .tag(group as NSManagedObject?)
+                        Text(group.name ?? "Unknown")
+                            .tag(group as StuntGroup?)
                     }
                 }
                 .pickerStyle(MenuPickerStyle())

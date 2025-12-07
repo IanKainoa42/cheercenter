@@ -13,10 +13,11 @@ struct RoutineScoringView: View {
     let team: Team
     @StateObject private var scoringEngine = RoutineScoringEngine()
     @Environment(\.colorScheme) var colorScheme
-    @State private var currentTeamID: NSManagedObjectID?
+    @State private var currentTeamUUID: UUID?
     @Environment(\.dismiss) private var dismiss
     @State private var difficultySnapshots: [RoutineDifficultySnapshot] = []
     @State private var difficultyLastSynced: Date?
+    @State private var viewMode: ScoringViewMode = .overview
 
     private var teamSize: Int {
         team.athletes?.count ?? 12
@@ -24,25 +25,38 @@ struct RoutineScoringView: View {
 
     var body: some View {
         if scoringEngine.isInitialized {
-            ScrollView {
-                VStack(spacing: 20) {
-                    // Overall Score Summary (Compact)
-                    if let score = scoringEngine.currentScore {
-                        CompactScoreSummary(score: score)
-                        CategoryBreakdownView(score: score, teamSize: teamSize)
-                    }
-
-                    RoutineDifficultyRundownView(
-                        snapshots: difficultySnapshots,
-                        lastSynced: difficultyLastSynced
-                    )
-
-                    // Coaching Guidance
-                    CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
+            VStack(spacing: 0) {
+                Picker("View Mode", selection: $viewMode) {
+                    Text("Overview").tag(ScoringViewMode.overview)
+                    Text("By Section").tag(ScoringViewMode.sections)
                 }
+                .pickerStyle(.segmented)
                 .padding()
-                .environmentObject(scoringEngine)
+
+                if viewMode == .overview {
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            // Overall Score Summary (Compact)
+                            if let score = scoringEngine.currentScore {
+                                CompactScoreSummary(score: score)
+                                CategoryBreakdownView(score: score, teamSize: teamSize)
+                            }
+
+                            RoutineDifficultyRundownView(
+                                snapshots: difficultySnapshots,
+                                lastSynced: difficultyLastSynced
+                            )
+
+                            // Coaching Guidance
+                            CoachingGuidanceView(guidance: scoringEngine.scoringGuidance)
+                        }
+                        .padding()
+                    }
+                } else {
+                    SectionBreakdownView(team: team)
+                }
             }
+            .environmentObject(scoringEngine)
             .navigationTitle("Routine Scoring")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -81,8 +95,8 @@ struct RoutineScoringView: View {
         let currentTeam = team
 
         // Only refresh the scoring engine if the team has actually changed or a force-refresh was requested
-        if currentTeamID != currentTeam.objectID || force {
-            currentTeamID = currentTeam.objectID
+        if currentTeamUUID != currentTeam.id || force {
+            currentTeamUUID = currentTeam.id
             scoringEngine.scoreRoutine(for: currentTeam)
         }
 
@@ -225,4 +239,65 @@ struct RoutineScoringView: View {
     team.name = "Sample Team"
     team.createdDate = Date()
     return RoutineScoringView(team: team)
+}
+
+enum ScoringViewMode {
+    case overview
+    case sections
+}
+
+struct SectionBreakdownView: View {
+    let team: Team
+
+    var routineSections: [String] {
+        guard let skills = team.routine?.skills?.allObjects as? [Skill] else { return [] }
+        let stunts = skills.filter {
+            ($0.category?.name ?? "").contains("Stunt")
+                || ($0.category?.name ?? "").contains("Pyramid")
+        }
+        let sections = Set(stunts.compactMap { $0.sectionName })
+        return Array(sections).sorted()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                if routineSections.isEmpty {
+                    Text("No sections with stunts found.")
+                        .foregroundColor(.secondary)
+                        .padding()
+                } else {
+                    ForEach(routineSections, id: \.self) { section in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(section)
+                                .font(.headline)
+                                .padding(.bottom, 4)
+
+                            // Iterate skills in this section
+                            if let skills = team.routine?.skills?.allObjects as? [Skill] {
+                                let sectionSkills = skills.filter { $0.sectionName == section }
+                                ForEach(sectionSkills, id: \.objectID) { skill in
+                                    HStack {
+                                        Text(skill.name ?? "Unnamed")
+                                        Spacer()
+                                        Text(skill.difficulty ?? "")
+                                            .font(.caption)
+                                            .padding(4)
+                                            .background(Color.gray.opacity(0.2))
+                                            .cornerRadius(4)
+                                    }
+                                    .padding(.vertical, 4)
+                                    Divider()
+                                }
+                            }
+                        }
+                        .padding()
+                        .background(Color.gray.opacity(0.05))
+                        .cornerRadius(8)
+                    }
+                }
+            }
+            .padding()
+        }
+    }
 }

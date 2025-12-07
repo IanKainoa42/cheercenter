@@ -14,7 +14,9 @@ class SkillCRUDService: BaseCoreDataService {
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
-            fatalError("SkillCRUDService convenience initializer should not be used during tests. Use init(context:) instead.")
+            fatalError(
+                "SkillCRUDService convenience initializer should not be used during tests. Use init(context:) instead."
+            )
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
@@ -22,7 +24,11 @@ class SkillCRUDService: BaseCoreDataService {
     // MARK: - Basic CRUD Operations
 
     /// Add a skill to a routine with basic metadata
-    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil, categoryName: String? = nil) -> Skill? {
+    func addSkill(
+        to routine: Routine, name: String, difficulty: String, sectionName: String,
+        sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil,
+        categoryName: String? = nil
+    ) -> Skill? {
         do {
             let skill = try createEntity(entityName: "Skill") { skill in
                 guard let skill = skill as? Skill else { return }
@@ -43,11 +49,12 @@ class SkillCRUDService: BaseCoreDataService {
                 }
 
                 // Assign category if provided
+                // Assign category if provided
                 if let categoryName = categoryName {
-                    let request: NSFetchRequest<NSManagedObject> = NSFetchRequest(entityName: "Category")
+                    let request: NSFetchRequest<Category> = Category.fetchRequest()
                     request.predicate = NSPredicate(format: "name == %@", categoryName)
                     if let category = try? context.fetch(request).first {
-                        skill.setValue(category, forKey: "category")
+                        skill.category = category
                     }
                 }
             }
@@ -70,7 +77,10 @@ class SkillCRUDService: BaseCoreDataService {
     }
 
     /// Update basic skill properties
-    func updateSkill(_ skill: Skill, name: String? = nil, difficulty: String? = nil, sectionName: String? = nil, sectionNumber: Int16? = nil) {
+    func updateSkill(
+        _ skill: Skill, name: String? = nil, difficulty: String? = nil, sectionName: String? = nil,
+        sectionNumber: Int16? = nil
+    ) {
         do {
             try updateEntity(skill) { skill in
                 if let name = name {
@@ -105,7 +115,8 @@ class SkillCRUDService: BaseCoreDataService {
     func getSkills(for sectionName: String, in routine: Routine) -> [Skill] {
         guard let skills = routine.skills as? Set<Skill> else { return [] }
 
-        return skills
+        return
+            skills
             .filter { skill in
                 skill.sectionName == sectionName
             }

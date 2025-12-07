@@ -59,7 +59,7 @@ struct TeamOverviewTab: View {
     }
 
     private func loadSkillCounts() {
-        skillCounts = SkillCountingService.shared.getSkillCountsForTeam(team as NSManagedObject)
+        skillCounts = SkillCountingService.shared.getSkillCountsForTeam(team)
     }
 }
 

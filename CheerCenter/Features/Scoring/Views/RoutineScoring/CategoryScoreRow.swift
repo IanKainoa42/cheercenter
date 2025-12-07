@@ -18,9 +18,11 @@ struct CategoryScoreRow: View {
                 Text(title)
                     .font(.headline)
                 Spacer()
-                Text(String(format: "%.2f", score.total))
-                    .font(.headline)
-                    .fontWeight(.bold)
+                Text(
+                    "\(String(format: "%.2f", score.total)) / \(String(format: "%.2f", score.maxTotal))"
+                )
+                .font(.headline)
+                .fontWeight(.bold)
             }
 
             // Progress bar using maxTotal as the scale
