@@ -3,14 +3,14 @@ import SwiftUI
 
 struct AthleteSelectionSheet: View {
     let skill: Skill
-    @Binding var selectedAthletes: Set<NSManagedObjectID>
+    @Binding var selectedAthletes: Set<Athlete>
     let athletes: [Athlete]
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     @State private var isAssigning = false
-    
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
@@ -18,7 +18,7 @@ struct AthleteSelectionSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Assign Athletes to \(skill.name ?? "Skill")")
                         .font(.headline)
-                    
+
                     Text("Select athletes to assign to this skill")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
@@ -29,18 +29,18 @@ struct AthleteSelectionSheet: View {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(Color.gray.opacity(0.1))
                 )
-                
+
                 // Athlete List
                 if athletes.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "person.slash")
                             .font(.largeTitle)
                             .foregroundColor(.secondary)
-                        
+
                         Text("No athletes available")
                             .font(.headline)
                             .foregroundColor(.secondary)
-                        
+
                         Text("Add athletes to the team first")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
@@ -53,7 +53,7 @@ struct AthleteSelectionSheet: View {
                         ForEach(athletes, id: \.objectID) { athlete in
                             AthleteSelectionRow(
                                 athlete: athlete,
-                                isSelected: selectedAthletes.contains(athlete.objectID),
+                                isSelected: selectedAthletes.contains(athlete),
                                 onToggle: {
                                     toggleAthleteSelection(athlete)
                                 },
@@ -64,9 +64,9 @@ struct AthleteSelectionSheet: View {
                     }
                     .listStyle(PlainListStyle())
                 }
-                
+
                 Spacer()
-                
+
                 // Action Buttons
                 VStack(spacing: 12) {
                     Button(action: assignSelectedAthletes) {
@@ -81,7 +81,7 @@ struct AthleteSelectionSheet: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(selectedAthletes.isEmpty || isAssigning)
-                    
+
                     if !selectedAthletes.isEmpty {
                         Button(action: clearSelection) {
                             Text("Clear Selection")
@@ -101,7 +101,7 @@ struct AthleteSelectionSheet: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if !athletes.isEmpty {
                         Button("Select All") {
@@ -112,37 +112,36 @@ struct AthleteSelectionSheet: View {
             }
         }
     }
-    
+
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        if selectedAthletes.contains(athlete.objectID) {
-            selectedAthletes.remove(athlete.objectID)
+        if selectedAthletes.contains(athlete) {
+            selectedAthletes.remove(athlete)
         } else {
-            selectedAthletes.insert(athlete.objectID)
+            selectedAthletes.insert(athlete)
         }
     }
-    
+
     private func selectAllAthletes() {
-        selectedAthletes = Set(athletes.map { $0.objectID })
+        selectedAthletes = Set(athletes)
     }
-    
+
     private func clearSelection() {
         selectedAthletes.removeAll()
     }
-    
+
     private func assignSelectedAthletes() {
         guard !selectedAthletes.isEmpty else { return }
-        
+
         isAssigning = true
-        
+
         Task {
             await MainActor.run {
-                let selectedAthleteObjects = selectedAthletes.compactMap { athleteID in
-                    viewContext.object(with: athleteID) as? Athlete
-                }
-                
+                let selectedAthleteObjects = Array(selectedAthletes)
+
                 // Use the bulk assignment method
-                skillViewModel.bulkAssignAthletes(selectedAthleteObjects, to: [skill], context: viewContext)
-                
+                skillViewModel.bulkAssignAthletes(
+                    selectedAthleteObjects, to: [skill], context: viewContext)
+
                 isAssigning = false
                 dismiss()
             }

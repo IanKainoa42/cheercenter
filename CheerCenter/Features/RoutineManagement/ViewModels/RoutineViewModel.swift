@@ -42,7 +42,7 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
 
     /// Get all categories for a routine
     func getCategoriesForRoutine(_ routine: Routine) -> [Category] {
-        categoryService.getCategoriesForRoutine(routine) as? [Category] ?? []
+        categoryService.getCategoriesForRoutine(routine)
     }
 
     /// Add a category to a routine
@@ -57,14 +57,14 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
 
     /// Get all available categories
     func getAllCategories() -> [Category] {
-        categoryService.getAllCategories() as? [Category] ?? []
+        categoryService.getAllCategories()
     }
 
     /// Get skills for a specific category in a routine
     func getSkillsForCategory(_ category: Category, in routine: Routine)
         -> [Skill]
     {
-        categoryService.getSkillsForCategory(category, in: routine) as? [Skill] ?? []
+        categoryService.getSkillsForCategory(category, in: routine)
     }
 
     // MARK: - Helper Methods
@@ -116,3 +116,4 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
         viewState.setLoading(false)
     }
 }
+

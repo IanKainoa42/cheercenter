@@ -411,7 +411,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     /// Get all available categories
     /// - Returns: Array of category objects, empty array if service fails
     func getAllCategories() -> [Category] {
-        CategoryService.shared.getAllCategories() as? [Category] ?? []
+        CategoryService.shared.getAllCategories()
     }
 
     /// Seeds performance records for all skills in a session's routine
@@ -594,3 +594,4 @@ extension PracticeTrackerViewModel {
         AppLogger.debug("Session count updated to: \(newCount)", category: .business)
     }
 }
+

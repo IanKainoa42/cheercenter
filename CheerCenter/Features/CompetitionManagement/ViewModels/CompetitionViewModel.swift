@@ -1,6 +1,7 @@
 import Combine
 import CoreData
 import Foundation
+import SwiftUI
 
 @MainActor
 final class CompetitionViewModel: ObservableObject, BaseViewModel {
@@ -21,6 +22,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     @Published var placement: Int16?
     @Published var notes = ""
     @Published var scoreSheets: [ScoreSheetFormData] = []
+    @Published var deductions: [DeductionFormData] = []
 
     // MARK: - Dependencies
     private let coreDataService: BaseCoreDataService
@@ -47,6 +49,33 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     func prepareForNewCompetition() {
         resetForm()
         showingAddCompetition = true
+
+        // setup default score sheets with MAX scores as defaults
+        scoreSheets = [
+            ScoreSheetFormData(category: .stuntDifficulty, maxScore: 4.5, defaultToMax: true),
+            ScoreSheetFormData(category: .stuntExecution, maxScore: 4.0, defaultToMax: true),
+            ScoreSheetFormData(category: .stuntDrivers, maxScore: 1.5, defaultToMax: true),
+            ScoreSheetFormData(category: .pyramidDifficulty, maxScore: 4.5, defaultToMax: true),
+            ScoreSheetFormData(category: .pyramidExecution, maxScore: 4.0, defaultToMax: true),
+            ScoreSheetFormData(category: .tossesDifficulty, maxScore: 2.0, defaultToMax: true),
+            ScoreSheetFormData(category: .tossesExecution, maxScore: 2.0, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .standingTumblingDifficulty, maxScore: 3.0, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .standingTumblingExecution, maxScore: 4.0, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .runningTumblingDifficulty, maxScore: 3.0, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .runningTumblingExecution, maxScore: 4.0, defaultToMax: true),
+            ScoreSheetFormData(category: .jumpsDifficulty, maxScore: 2.0, defaultToMax: true),
+            ScoreSheetFormData(category: .jumpsExecution, maxScore: 2.0, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .formationsTransitions, maxScore: 2.0, defaultToMax: true),
+            ScoreSheetFormData(category: .routineCreativity, maxScore: 2.0, defaultToMax: true),
+            ScoreSheetFormData(category: .danceDifficulty, maxScore: 1.0, defaultToMax: true),
+            ScoreSheetFormData(category: .danceExecution, maxScore: 1.0, defaultToMax: true),
+            ScoreSheetFormData(category: .showmanship, maxScore: 2.0, defaultToMax: true),
+        ]
     }
 
     func prepareForEdit(_ competition: Competition) {
@@ -57,6 +86,11 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         placement = competition.placement > 0 ? competition.placement : nil
         notes = competition.notes ?? ""
         scoreSheets = competition.scoreSheetsArray.map { ScoreSheetFormData(from: $0) }
+        deductions = competition.deductionsArray.map { DeductionFormData(from: $0) }
+
+        // Sort score sheets by display order to maintain consistency
+        scoreSheets.sort { $0.category.displayOrder < $1.category.displayOrder }
+
         selectedCompetition = competition
         showingAddCompetition = true
     }
@@ -69,6 +103,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         placement = nil
         notes = ""
         scoreSheets = []
+        deductions = []
         selectedCompetition = nil
         showingAddCompetition = false
     }
@@ -112,6 +147,31 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         scoreSheets.remove(at: index)
     }
 
+    // MARK: - Team Assets Helper
+
+    var availableAthletes: [Athlete] {
+        guard let team = team else { return [] }
+        let athletes = team.athletes?.allObjects as? [Athlete] ?? []
+        return athletes.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
+
+    var availableStuntGroups: [StuntGroup] {
+        guard let team = team else { return [] }
+        let groups = team.stuntGroups?.allObjects as? [StuntGroup] ?? []
+        return groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
+
+    // MARK: - Deduction Management
+
+    func addDeduction() {
+        deductions.append(DeductionFormData())
+    }
+
+    func removeDeduction(at index: Int) {
+        guard deductions.indices.contains(index) else { return }
+        deductions.remove(at: index)
+    }
+
     // MARK: - CRUD Operations
 
     func saveCompetition() async {
@@ -129,10 +189,20 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                     if let existing = self.selectedCompetition {
                         competition =
                             backgroundContext.object(with: existing.objectID) as! Competition
+
                         // Clear existing score sheets
                         if let existingSheets = competition.scoreSheets as? Set<ScoreSheet> {
                             for sheet in existingSheets {
                                 backgroundContext.delete(sheet)
+                            }
+                        }
+
+                        // Clear existing deductions
+                        if let existingDeductions = competition.deductions
+                            as? Set<CompetitionDeduction>
+                        {
+                            for deduction in existingDeductions {
+                                backgroundContext.delete(deduction)
                             }
                         }
                     } else {
@@ -156,11 +226,36 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                         sheet.id = UUID()
                         sheet.categoryName = sheetData.category.rawValue
                         sheet.rawScore = sheetData.rawScore
-                        sheet.deductions = sheetData.deductions
-                        sheet.finalScore = sheetData.rawScore - sheetData.deductions
+                        // Deprecated on sheet, but zeroing out to be safe or keep legacy clean
+                        sheet.deductions = 0.0
+                        sheet.finalScore = sheetData.rawScore  // Deductions are now global
                         sheet.maxScore = sheetData.maxScore
                         sheet.judgeNotes = sheetData.judgeNotes
                         sheet.competition = competition
+                    }
+
+                    // Create deductions
+                    for deductionData in self.deductions {
+                        let deduction = CompetitionDeduction(context: backgroundContext)
+                        deduction.id = UUID()
+                        deduction.amount = deductionData.amount
+                        deduction.performanceStatus = deductionData.performanceStatus
+                        deduction.notes = deductionData.notes
+                        deduction.groupName = deductionData.groupName  // Legacy/Backup
+                        deduction.competition = competition
+
+                        // Set relationships if they exist
+                        if let athlete = deductionData.athlete {
+                            let athleteInCtx =
+                                backgroundContext.object(with: athlete.objectID) as? Athlete
+                            deduction.athlete = athleteInCtx
+                        }
+
+                        if let group = deductionData.stuntGroup {
+                            let groupInCtx =
+                                backgroundContext.object(with: group.objectID) as? StuntGroup
+                            deduction.stuntGroup = groupInCtx
+                        }
                     }
                 }
             },
@@ -175,29 +270,64 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
             backgroundContext.delete(competitionToDelete)
         }
     }
-}
 
-// MARK: - Score Sheet Form Data
+    // MARK: - Nested Form Data Models
 
-struct ScoreSheetFormData: Identifiable {
-    let id = UUID()
-    var category: ScoreCategory = .stunts
-    var rawScore: Double = 0.0
-    var deductions: Double = 0.0
-    var maxScore: Double = 10.0
-    var judgeNotes: String = ""
+    struct ScoreSheetFormData: Identifiable {
+        let id = UUID()
+        var category: ScoreCategory = .stuntDifficulty
+        var rawScore: Double = 0.0
+        // Deductions deprecated at sheet level
+        var deductions: Double = 0.0
+        var maxScore: Double = 10.0
+        var judgeNotes: String = ""
 
-    var finalScore: Double {
-        rawScore - deductions
+        var finalScore: Double {
+            rawScore  // Deductions are handled globally now
+        }
+
+        init() {}
+
+        init(category: ScoreCategory, maxScore: Double, defaultToMax: Bool = false) {
+            self.category = category
+            self.maxScore = maxScore
+            if defaultToMax {
+                self.rawScore = maxScore
+            }
+        }
+
+        init(from scoreSheet: ScoreSheet) {
+            category = scoreSheet.categoryEnum
+            rawScore = scoreSheet.rawScore
+            deductions = scoreSheet.deductions
+            maxScore = scoreSheet.maxScore
+            judgeNotes = scoreSheet.judgeNotes ?? ""
+        }
     }
 
-    init() {}
+    struct DeductionFormData: Identifiable {
+        let id = UUID()
+        var amount: Double = 0.0
+        var performanceStatus: PerformanceStatus = .athleteFall
+        var notes: String = ""
+        var groupName: String = ""  // Keeping for specific notes but might be redundant with stuntGroup
+        var athlete: Athlete?
+        var stuntGroup: StuntGroup?
+        var isExpanded: Bool = true
 
-    init(from scoreSheet: ScoreSheet) {
-        category = scoreSheet.categoryEnum
-        rawScore = scoreSheet.rawScore
-        deductions = scoreSheet.deductions
-        maxScore = scoreSheet.maxScore
-        judgeNotes = scoreSheet.judgeNotes ?? ""
+        init() {
+            // Set default amount for the default status
+            amount = PerformanceStatus.athleteFall.recommendedDeduction
+        }
+
+        init(from deduction: CompetitionDeduction) {
+            amount = deduction.amount
+            performanceStatus = deduction.performanceStatus
+            notes = deduction.notes ?? ""
+            groupName = deduction.groupName ?? ""
+            athlete = deduction.athlete
+            stuntGroup = deduction.stuntGroup
+        }
     }
+
 }

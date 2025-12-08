@@ -6,20 +6,20 @@ struct AddStuntGroupView: View {
     @StateObject private var viewModel: AddStuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    
+
     init(team: Team, stuntGroupViewModel: StuntGroupViewModel) {
-        _viewModel = StateObject(wrappedValue: AddStuntGroupViewModel(
-            team: team,
-            stuntGroupViewModel: stuntGroupViewModel
-        ))
+        _viewModel = StateObject(
+            wrappedValue: AddStuntGroupViewModel(
+                team: team,
+                stuntGroupViewModel: stuntGroupViewModel
+            ))
     }
-    
+
     var body: some View {
         NavigationStack {
             FullStuntPositionPickersView(
                 athletes: viewModel.availableAthletes,
-                stuntGroupState: viewModel.stuntGroupState,
-                athleteLookup: Dictionary(uniqueKeysWithValues: viewModel.availableAthletes.map { ($0.objectID, $0) })
+                stuntGroupState: viewModel.stuntGroupState
             )
             .navigationTitle("New Stunt Group")
             .navigationBarTitleDisplayMode(.inline)
@@ -29,7 +29,10 @@ struct AddStuntGroupView: View {
                     dismiss()
                 }
             }
-            .alert("Attention", isPresented: $viewModel.isShowingAlert, presenting: viewModel.alertMessage) { _ in
+            .alert(
+                "Attention", isPresented: $viewModel.isShowingAlert,
+                presenting: viewModel.alertMessage
+            ) { _ in
                 Button("OK") {
                     // The ViewModel now controls the alert state.
                     viewModel.isShowingAlert = false
@@ -39,7 +42,7 @@ struct AddStuntGroupView: View {
             }
         }
     }
-    
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
@@ -47,7 +50,7 @@ struct AddStuntGroupView: View {
                 dismiss()
             }
         }
-        
+
         ToolbarItem(placement: .confirmationAction) {
             Button(action: saveStuntGroup) {
                 if viewModel.viewState.isLoading {
@@ -60,7 +63,7 @@ struct AddStuntGroupView: View {
             .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
         }
     }
-    
+
     /// Initiates the save operation in the ViewModel.
     private func saveStuntGroup() {
         Task {
@@ -73,15 +76,15 @@ struct AddStuntGroupView: View {
     let context = PersistenceController.preview.container.viewContext
     let team = Team(context: context)
     team.name = "Preview Team"
-    
+
     let athlete1 = Athlete(context: context)
     athlete1.name = "Flyer Athlete"
     athlete1.team = team
-    
+
     let stuntGroupVM = StuntGroupViewModel()
     stuntGroupVM.setTeam(team)
-    
-    return AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupVM) // Pass team and VM
+
+    return AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupVM)  // Pass team and VM
         .environment(\.managedObjectContext, context)
         .environmentObject(stuntGroupVM)
 }

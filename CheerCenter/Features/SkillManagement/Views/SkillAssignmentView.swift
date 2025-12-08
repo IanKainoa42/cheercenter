@@ -9,7 +9,7 @@ struct SkillAssignmentView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
-    @State private var selectedAthletes: Set<NSManagedObjectID> = []
+    @State private var selectedAthletes: Set<Athlete> = []
     @State private var isAssigning = false
     @State private var showingStuntGroupAssignment = false
     @State private var showingAthleteSelection = false
@@ -88,7 +88,7 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingStuntGroupAssignment) {
             UnifiedStuntPositionView(
-                skill: skill as NSManagedObject,
+                skill: skill,
                 attemptNumber: nil as Int?,
                 athletes: sortedAthletes,
                 initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
@@ -337,7 +337,7 @@ struct SkillAssignmentView: View {
     private func loadExistingAssignments() {
         if isIndividualSkill {
             if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) {
-                selectedAthletes = Set(athletes.map { $0.objectID })
+                selectedAthletes = Set(athletes)
             }
         }
     }

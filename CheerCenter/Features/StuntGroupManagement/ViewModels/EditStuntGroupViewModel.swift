@@ -1,6 +1,6 @@
 import CoreData
-import SwiftUI
 import Foundation
+import SwiftUI
 
 @MainActor
 final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
@@ -9,7 +9,9 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
 
     init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
         self.stuntGroup = stuntGroup
-        super.init(stuntGroupViewModel: stuntGroupViewModel, stuntGroupState: StuntGroupState(from: stuntGroup))
+        super.init(
+            stuntGroupViewModel: stuntGroupViewModel,
+            stuntGroupState: StuntGroupState(from: stuntGroup))
     }
 
     // MARK: - Methods
@@ -21,20 +23,21 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
             viewState.setError(stuntGroupState.validationErrorMessage)
             return
         }
-        
+
         viewState.setLoading(true)
-        
-        let groupNameToSave = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
+        let groupNameToSave = stuntGroupState.groupName.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+
         do {
             try await stuntGroupViewModel.updateStuntGroup(
                 stuntGroup,
                 name: groupNameToSave,
-                flyer: athlete(for: stuntGroupState.selectedFlyerId),
-                spotter: athlete(for: stuntGroupState.selectedSpotterId),
-                mainBase: athlete(for: stuntGroupState.selectedMainBaseId),
-                sideBase: athlete(for: stuntGroupState.selectedSideBaseId),
-                frontSpot: athlete(for: stuntGroupState.selectedFrontSpotId)
+                flyer: stuntGroupState.selectedFlyer,
+                spotter: stuntGroupState.selectedSpotter,
+                mainBase: stuntGroupState.selectedMainBase,
+                sideBase: stuntGroupState.selectedSideBase,
+                frontSpot: stuntGroupState.selectedFrontSpot
             )
             viewState.setLoading(false)
             shouldDismiss = true

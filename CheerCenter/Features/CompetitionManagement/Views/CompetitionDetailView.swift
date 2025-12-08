@@ -190,7 +190,7 @@ struct ScoreSheetRow: View {
 
     let sheet1 = ScoreSheet(context: context)
     sheet1.id = UUID()
-    sheet1.categoryName = ScoreCategory.stunts.rawValue
+    sheet1.categoryName = ScoreCategory.stuntDifficulty.rawValue
     sheet1.rawScore = 9.2
     sheet1.deductions = 0.5
     sheet1.finalScore = 8.7
@@ -199,7 +199,7 @@ struct ScoreSheetRow: View {
 
     let sheet2 = ScoreSheet(context: context)
     sheet2.id = UUID()
-    sheet2.categoryName = ScoreCategory.pyramids.rawValue
+    sheet2.categoryName = ScoreCategory.pyramidDifficulty.rawValue
     sheet2.rawScore = 8.8
     sheet2.deductions = 0.3
     sheet2.finalScore = 8.5

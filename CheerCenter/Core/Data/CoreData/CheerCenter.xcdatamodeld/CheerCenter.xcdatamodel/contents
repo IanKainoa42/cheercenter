@@ -10,6 +10,7 @@
         <relationship name="stuntGroupsAsMainBase" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="mainBase" inverseEntity="StuntGroup"/>
         <relationship name="stuntGroupsAsSideBase" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="sideBase" inverseEntity="StuntGroup"/>
         <relationship name="stuntGroupsAsSpotter" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="spotter" inverseEntity="StuntGroup"/>
+        <relationship name="competitionDeductions" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CompetitionDeduction" inverseName="athlete" inverseEntity="CompetitionDeduction"/>
         <relationship name="team" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="athletes" inverseEntity="Team"/>
     </entity>
     <entity name="Category" representedClassName="Category" syncable="YES">
@@ -82,6 +83,7 @@
         <attribute name="createdDate" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="name" attributeType="String"/>
+        <relationship name="competitionDeductions" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CompetitionDeduction" inverseName="stuntGroup" inverseEntity="CompetitionDeduction"/>
         <relationship name="flyer" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsFlyer" inverseEntity="Athlete"/>
         <relationship name="frontSpot" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsFrontSpot" inverseEntity="Athlete"/>
         <relationship name="mainBase" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="stuntGroupsAsMainBase" inverseEntity="Athlete"/>
@@ -116,6 +118,7 @@
         <attribute name="notes" optional="YES" attributeType="String"/>
         <attribute name="placement" optional="YES" attributeType="Integer 16" usesScalarValueType="YES"/>
         <relationship name="scoreSheets" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="ScoreSheet" inverseName="competition" inverseEntity="ScoreSheet"/>
+        <relationship name="deductions" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CompetitionDeduction" inverseName="competition" inverseEntity="CompetitionDeduction"/>
         <relationship name="team" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="competitions" inverseEntity="Team"/>
     </entity>
     <entity name="ScoreSheet" representedClassName="ScoreSheet" syncable="YES">
@@ -127,5 +130,16 @@
         <attribute name="maxScore" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
         <attribute name="rawScore" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <relationship name="competition" maxCount="1" deletionRule="Nullify" destinationEntity="Competition" inverseName="scoreSheets" inverseEntity="Competition"/>
+    </entity>
+    <entity name="CompetitionDeduction" representedClassName="CompetitionDeduction" syncable="YES">
+        <attribute name="amount" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="deductionType" attributeType="String"/>
+        <attribute name="groupName" optional="YES" attributeType="String"/>
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="impact" optional="YES" attributeType="String"/>
+        <attribute name="notes" optional="YES" attributeType="String"/>
+        <relationship name="athlete" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="competitionDeductions" inverseEntity="Athlete"/>
+        <relationship name="competition" maxCount="1" deletionRule="Nullify" destinationEntity="Competition" inverseName="deductions" inverseEntity="Competition"/>
+        <relationship name="stuntGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="competitionDeductions" inverseEntity="StuntGroup"/>
     </entity>
 </model>

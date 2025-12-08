@@ -57,7 +57,7 @@ struct CompetitionTab: View {
                 emptyStateSection
             } else {
                 ForEach(groupedCompetitions) { group in
-                    Section(header: Text(String(group.year))) {
+                    SwiftUI.Section(header: Text(String(group.year))) {
                         ForEach(group.competitions) { competition in
                             CompetitionRowView(competition: competition)
                                 .contentShape(Rectangle())
@@ -89,7 +89,7 @@ struct CompetitionTab: View {
     }
 
     private var overviewSection: some View {
-        Section {
+        SwiftUI.Section {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Total Competitions")
@@ -143,7 +143,7 @@ struct CompetitionTab: View {
     }
 
     private var emptyStateSection: some View {
-        Section {
+        SwiftUI.Section {
             VStack(spacing: 16) {
                 Image(systemName: "trophy")
                     .font(.system(size: 48))
