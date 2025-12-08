@@ -1,0 +1,223 @@
+import SwiftUI
+
+// MARK: - Generic Components
+
+struct DashboardCard<Content: View>: View {
+    let title: String
+    let icon: String
+    let content: Content
+
+    init(title: String, icon: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.icon = icon
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label(title, systemImage: icon)
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            content
+        }
+        .padding()
+        .background(Color(.secondarySystemGroupedBackground))
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+    }
+}
+
+// MARK: - Stats Components
+
+struct StatCard: View {
+    let title: String
+    let value: String
+    let subtitle: String?
+    let icon: String?
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fontWeight(.medium)
+                Spacer()
+                if let icon = icon {
+                    Image(systemName: icon)
+                        .foregroundColor(color)
+                        .font(.caption)
+                }
+            }
+
+            Text(value)
+                .font(.title2)
+                .fontWeight(.bold)
+                .foregroundColor(.primary)
+
+            if let subtitle = subtitle {
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding()
+        .background(Color(.tertiarySystemGroupedBackground))
+        .cornerRadius(10)
+    }
+}
+
+struct TeamStatsView: View {
+    let hitStreak: Int
+    let runThroughsLast7Days: Int
+    // Add more stats as needed
+
+    var body: some View {
+        DashboardCard(title: "Team Stats", icon: "chart.bar.fill") {
+            HStack(spacing: 12) {
+                StatCard(
+                    title: "Hit Streak",
+                    value: "\(hitStreak)",
+                    subtitle: "Sessions",
+                    icon: "flame.fill",
+                    color: .orange
+                )
+
+                StatCard(
+                    title: "Run-Throughs",
+                    value: "\(runThroughsLast7Days)",
+                    subtitle: "Last 7 Days",
+                    icon: "clock.arrow.circlepath",
+                    color: .blue
+                )
+            }
+        }
+    }
+}
+
+// MARK: - Competition Components
+
+struct CompetitionStatsView: View {
+    let upcomingCompetition: Competition?
+    let daysUntil: Int?
+
+    var body: some View {
+        DashboardCard(title: "Competition", icon: "trophy.fill") {
+            if let competition = upcomingCompetition, let days = daysUntil {
+                VStack(spacing: 12) {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(competition.name ?? "Upcoming Competition")
+                                .font(.headline)
+                            if let location = competition.location {
+                                Text(location)
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing) {
+                            Text("\(days)")
+                                .font(.largeTitle)
+                                .fontWeight(.bold)
+                                .foregroundColor(.purple)
+                            Text("Days")
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(.purple)
+                        }
+                    }
+
+                    if let date = competition.date {
+                        HStack {
+                            Image(systemName: "calendar")
+                            Text(date.formatted(date: .long, time: .omitted))
+                        }
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    }
+                }
+            } else {
+                HStack {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "trophy.circle")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary.opacity(0.5))
+                        Text("No upcoming competitions")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                }
+                .padding(.vertical)
+            }
+        }
+    }
+}
+
+// MARK: - Routine Components
+
+struct RoutineCompositionCard: View {
+    let skillCounts: [CategorySkillCount]
+
+    var body: some View {
+        DashboardCard(title: "Routine Composition", icon: "doc.text.fill") {
+            if skillCounts.isEmpty {
+                Text("No routine data available.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding()
+            } else {
+                SkillCountersView(skillCounts: skillCounts)
+            }
+        }
+    }
+}
+
+// MARK: - Probability Component
+
+struct ProbabilityCard: View {
+    let probability: Double  // 0.0 to 1.0
+
+    var body: some View {
+        DashboardCard(title: "Team Hit Probability", icon: "percent") {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("Estimated chance of hitting zero deductions")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    Text("\(Int(probability * 100))%")
+                        .font(.system(size: 44, weight: .heavy, design: .rounded))
+                        .foregroundColor(probabilityColor)
+                }
+                Spacer()
+
+                // Visual Circle
+                ZStack {
+                    Circle()
+                        .stroke(Color.secondary.opacity(0.2), lineWidth: 8)
+                        .frame(width: 60, height: 60)
+
+                    Circle()
+                        .trim(from: 0, to: probability)
+                        .stroke(probabilityColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .frame(width: 60, height: 60)
+                        .rotationEffect(.degrees(-90))
+                }
+            }
+        }
+    }
+
+    var probabilityColor: Color {
+        if probability >= 0.9 { return .green }
+        if probability >= 0.75 { return .yellow }
+        return .red
+    }
+}

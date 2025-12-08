@@ -31,6 +31,37 @@ struct GroupedSkillsData {
     let name: String
     let skills: [Skill]
 }
+
+/// Helper struct for holding transient execution score state
+struct ExecutionScoreState {
+    var stuntBasesDeduction: Double = 0.0
+    var stuntTopDeduction: Double = 0.0
+    var stuntTransitionsDeduction: Double = 0.0
+    var stuntSyncDeduction: Double = 0.0
+
+    var pyramidBasesDeduction: Double = 0.0
+    var pyramidTopDeduction: Double = 0.0
+    var pyramidTransitionsDeduction: Double = 0.0
+    var pyramidSyncDeduction: Double = 0.0
+
+    var tossTopDeduction: Double = 0.0
+    var tossBasesDeduction: Double = 0.0
+    var tossHeightDeduction: Double = 0.0
+
+    var jumpLegsDeduction: Double = 0.0
+    var jumpArmsDeduction: Double = 0.0
+    var jumpSyncDeduction: Double = 0.0
+
+    var standingTumbleApproachDeduction: Double = 0.0
+    var standingTumbleBodyDeduction: Double = 0.0
+    var standingTumbleLandingsDeduction: Double = 0.0
+    var standingTumbleSyncDeduction: Double = 0.0
+
+    var runningTumbleApproachDeduction: Double = 0.0
+    var runningTumbleBodyDeduction: Double = 0.0
+    var runningTumbleLandingsDeduction: Double = 0.0
+    var runningTumbleSyncDeduction: Double = 0.0
+}
 @MainActor
 final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var viewState = ViewState()
@@ -67,6 +98,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var calculatedScore: Double?
     @Published var scoringGuidance: String?
     @Published var isCalculatingScore = false
+    @Published var executionScoreState = ExecutionScoreState()
 
     // MARK: - Private State
     private var analyticsTask: Task<Void, Never>?
@@ -594,4 +626,3 @@ extension PracticeTrackerViewModel {
         AppLogger.debug("Session count updated to: \(newCount)", category: .business)
     }
 }
-

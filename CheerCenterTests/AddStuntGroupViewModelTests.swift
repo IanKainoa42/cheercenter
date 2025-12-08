@@ -1,5 +1,6 @@
-import XCTest
 import CoreData
+import XCTest
+
 @testable import CheerCenter
 
 // MARK: - Mock StuntGroupViewModel
@@ -30,7 +31,8 @@ class MockStuntGroupViewModel: StuntGroupViewModel {
         receivedFlyer = flyer
 
         if shouldThrowError {
-            throw StuntGroupError.coreDataError(NSError(domain: "MockError", code: 500, userInfo: nil))
+            throw StuntGroupError.coreDataError(
+                NSError(domain: "MockError", code: 500, userInfo: nil))
         }
     }
 
@@ -49,7 +51,10 @@ class MockStuntGroupViewModel: StuntGroupViewModel {
         receivedFlyer = flyer
 
         if shouldThrowError {
-            throw StuntGroupError.coreDataError(NSError(domain: "MockError", code: 500, userInfo: [NSLocalizedDescriptionKey: "Failed to save changes."]))
+            throw StuntGroupError.coreDataError(
+                NSError(
+                    domain: "MockError", code: 500,
+                    userInfo: [NSLocalizedDescriptionKey: "Failed to save changes."]))
         }
     }
 
@@ -77,7 +82,8 @@ final class AddStuntGroupViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
-        mockStuntGroupVM = MockStuntGroupViewModel(coreDataService: BaseCoreDataService(context: testContext))
+        mockStuntGroupVM = MockStuntGroupViewModel(
+            coreDataService: BaseCoreDataService(context: testContext))
 
         let stack = SharedTestCoreDataStack.shared
         // Create test data
@@ -123,7 +129,7 @@ final class AddStuntGroupViewModelTests: XCTestCase {
 
     func test_createStuntGroup_withInvalidState_setsValidationError() async {
         // Given: The form state is invalid (e.g., missing required athletes)
-        sut.stuntGroupState.selectedFlyerId = nil // Ensure it's invalid
+        sut.stuntGroupState.selectedFlyer = nil  // Ensure it's invalid
 
         // When: We try to create the stunt group
         await sut.createStuntGroup()
@@ -132,17 +138,22 @@ final class AddStuntGroupViewModelTests: XCTestCase {
         XCTAssertFalse(sut.shouldDismiss, "shouldDismiss should be false on validation failure.")
         XCTAssertNotNil(sut.viewState.errorMessage, "ViewState should have an error message")
         XCTAssertTrue(sut.viewState.showingError, "ViewState should be showing error")
-        XCTAssertTrue(sut.viewState.errorMessage?.contains("A stunt group requires at least a flyer, a spotter, and one base.") ?? false, "View state should be a validation error.")
-        XCTAssertEqual(mockStuntGroupVM.addStuntGroupCallCount, 0, "addStuntGroup should not be called if validation fails.")
+        XCTAssertTrue(
+            sut.viewState.errorMessage?.contains(
+                "A stunt group requires at least a flyer, a spotter, and one base.") ?? false,
+            "View state should be a validation error.")
+        XCTAssertEqual(
+            mockStuntGroupVM.addStuntGroupCallCount, 0,
+            "addStuntGroup should not be called if validation fails.")
     }
 
     func test_createStuntGroup_whenSaveSucceeds_setsShouldDismissToTrue() async {
         // Given: The form state is valid
-        sut.stuntGroupState.selectedFlyerId = athlete1.objectID
-        sut.stuntGroupState.selectedSpotterId = athlete2.objectID
-        sut.stuntGroupState.selectedMainBaseId = athlete3.objectID
+        sut.stuntGroupState.selectedFlyer = athlete1
+        sut.stuntGroupState.selectedSpotter = athlete2
+        sut.stuntGroupState.selectedMainBase = athlete3
         sut.stuntGroupState.groupName = "Test Group"
-        
+
         // And the underlying save operation will succeed
         mockStuntGroupVM.shouldThrowError = false
 
@@ -152,18 +163,20 @@ final class AddStuntGroupViewModelTests: XCTestCase {
         // Then: The operation should succeed, and the view state should return to idle
         XCTAssertTrue(sut.shouldDismiss, "shouldDismiss should be true on success.")
         XCTAssertFalse(sut.viewState.isLoading, "ViewState should not be loading after success")
-        XCTAssertNil(sut.viewState.errorMessage, "ViewState should have no error message after success")
-        XCTAssertEqual(mockStuntGroupVM.addStuntGroupCallCount, 1, "addStuntGroup should be called once.")
+        XCTAssertNil(
+            sut.viewState.errorMessage, "ViewState should have no error message after success")
+        XCTAssertEqual(
+            mockStuntGroupVM.addStuntGroupCallCount, 1, "addStuntGroup should be called once.")
         XCTAssertEqual(mockStuntGroupVM.receivedGroupName, "Test Group")
         XCTAssertEqual(mockStuntGroupVM.receivedFlyer?.objectID, athlete1.objectID)
     }
 
     func test_createStuntGroup_whenSaveFails_setsSaveError() async {
         // Given: The form state is valid
-        sut.stuntGroupState.selectedFlyerId = athlete1.objectID
-        sut.stuntGroupState.selectedSpotterId = athlete2.objectID
-        sut.stuntGroupState.selectedMainBaseId = athlete3.objectID
-        
+        sut.stuntGroupState.selectedFlyer = athlete1
+        sut.stuntGroupState.selectedSpotter = athlete2
+        sut.stuntGroupState.selectedMainBase = athlete3
+
         // But the underlying save operation will fail
         mockStuntGroupVM.shouldThrowError = true
 
@@ -172,12 +185,14 @@ final class AddStuntGroupViewModelTests: XCTestCase {
 
         // Then: The operation should fail, and the view state should be a save error
         XCTAssertFalse(sut.shouldDismiss, "shouldDismiss should be false on save failure.")
-        XCTAssertEqual(mockStuntGroupVM.addStuntGroupCallCount, 1, "addStuntGroup should still be called.")
-        
+        XCTAssertEqual(
+            mockStuntGroupVM.addStuntGroupCallCount, 1, "addStuntGroup should still be called.")
+
         // Verify the viewState has an error
         XCTAssertNotNil(sut.viewState.errorMessage, "ViewState should have an error message")
         XCTAssertTrue(sut.viewState.showingError, "ViewState should be showing error")
-        XCTAssertTrue(sut.viewState.errorMessage?.contains("Database error") ?? false,
-                     "Error message should contain 'Database error'")
+        XCTAssertTrue(
+            sut.viewState.errorMessage?.contains("Database error") ?? false,
+            "Error message should contain 'Database error'")
     }
 }

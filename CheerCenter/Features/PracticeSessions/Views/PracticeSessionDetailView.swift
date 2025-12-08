@@ -32,6 +32,12 @@ struct PracticeSessionDetailView: View {
                             focus: session.focus,
                             notes: session.notes
                         )
+
+                        if let executionScore = session.
+                            executionScore {
+                            ExecutionScoreSummaryView(scoreSheet: executionScore)
+                        }
+
                         RunThroughExplanationView()
                         SkillsGroupsView(
                             groupedSkills: practiceSessionViewModel.detailGroupedSkills.map {

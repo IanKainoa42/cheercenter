@@ -19,6 +19,7 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
     var routineVM: RoutineViewModel!
     var practiceTrackerVM: PracticeTrackerViewModel!
     var stuntsTabVM: StuntsTabViewModel!
+    var competitionVM: CompetitionViewModel!
     var coreDataService: BaseCoreDataService!
 
     // System Under Test
@@ -42,6 +43,7 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         stuntsTabVM = StuntsTabViewModel(
             team: team, routine: team.routine, viewContext: testContext, skillViewModel: skillVM,
             stuntGroupViewModel: stuntGroupVM)
+        competitionVM = CompetitionViewModel(coreDataService: coreDataService)
 
         // Initialize the SUT
         sut = TeamWorkspaceViewModel(
@@ -51,7 +53,8 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
             skillViewModel: skillVM,
             routineViewModel: routineVM,
             practiceTrackerViewModel: practiceTrackerVM,
-            stuntsTabViewModel: stuntsTabVM
+            stuntsTabViewModel: stuntsTabVM,
+            competitionViewModel: competitionVM
         )
     }
 

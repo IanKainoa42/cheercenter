@@ -65,9 +65,12 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var overviewTab: some View {
-        TeamOverviewTab(
-            team: team,
-            workspaceViewModel: viewModel
+        TeamDashboardView(
+            viewModel: TeamDashboardViewModel(
+                team: team,
+                context: team.managedObjectContext
+                    ?? PersistenceController.shared.container.viewContext
+            )
         )
         .tabItem {
             Label("Overview", systemImage: "house.fill")

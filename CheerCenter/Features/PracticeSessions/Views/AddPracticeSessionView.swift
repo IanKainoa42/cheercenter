@@ -32,86 +32,11 @@ struct AddPracticeSessionView: View {
                 VStack(spacing: 24) {
                     // Check if routine exists via ViewModel
                     if viewModel.team?.routine != nil {
-                        AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
-                        RunThruSkillSelectionView(
-                            allSkills: viewModel.allRoutineSkills,
-                            selectedSkills: $viewModel.selectedSkills
+                        AddPracticeSessionFormContent(
+                            viewModel: viewModel,
+                            showingLiveTracker: $showingLiveTracker,
+                            showingScoringPreview: $showingScoringPreview
                         )
-                        AddPracticeSessionViewRunThruType(
-                            runThruType: $viewModel.runThruType,
-                            availableSections: viewModel.availableSections,
-                            selectedSections: $viewModel.selectedSections
-                        )
-                        AddPracticeSessionViewAttendance(
-                            athletes: viewModel.teamAthletes,
-                            attendanceStatuses: $viewModel.attendanceStatuses,
-                            excludedSkills: $viewModel.excludedSkills,
-                            allSkills: viewModel.allRoutineSkills
-                        )
-
-                        // Live Track Button
-                        Button {
-                            showingLiveTracker = true
-                        } label: {
-                            HStack {
-                                Image(systemName: "play.circle.fill")
-                                Text("Live Track Routine")
-                                    .fontWeight(.semibold)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.green)
-                            .foregroundColor(.white)
-                            .cornerRadius(10)
-                        }
-                        .padding(.vertical, 8)
-
-                        AddPracticeSessionViewMistakeReporting(
-                            allSkills: viewModel.allRoutineSkills,
-                            attendanceStatuses: $viewModel.attendanceStatuses,
-                            onAdd: { mistake in
-                                // Convert MistakeReport to PartialMistakeReport
-                                let partial = PartialMistakeReport(
-                                    skill: mistake.skill,
-                                    timestamp: Date()
-                                )
-                                // Set the details since this is from manual reporting (already complete)
-                                var mutablePartial = partial
-                                mutablePartial.mistakeType = mistake.mistakeType
-                                mutablePartial.athlete = mistake.athlete
-                                mutablePartial.stuntGroup = mistake.stuntGroup
-
-                                if viewModel.canAddMistake(mutablePartial) {
-                                    viewModel.reportedMistakes.append(mutablePartial)
-                                } else {
-                                    viewModel.viewState.setError(
-                                        "This mistake has already been reported for this skill/athlete combination."
-                                    )
-                                }
-                            }
-                        )
-                        AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: viewModel.reportedMistakes,
-                            attendanceStatuses: viewModel.attendanceStatuses,
-                            onRemove: { mistake in
-                                viewModel.removeMistake(mistake)
-                            },
-                            onUpdate: { updatedMistake in
-                                if let index = viewModel.reportedMistakes.firstIndex(where: {
-                                    $0.id == updatedMistake.id
-                                }) {
-                                    viewModel.reportedMistakes[index] = updatedMistake
-                                }
-                            }
-                        )
-
-                        if showingScoringPreview {
-                            AddPracticeSessionViewScoringPreview(
-                                score: viewModel.calculatedScore ?? 0.0,
-                                guidance: viewModel.scoringGuidance
-                                    ?? "Calculating scoring guidance..."
-                            )
-                        }
                     } else {
                         AddPracticeSessionViewEmptyState()
                     }
@@ -173,17 +98,106 @@ struct AddPracticeSessionView: View {
     }
 }
 
-#Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let team = Team(context: context)
-    team.id = UUID()
-    team.name = "Sample Team"
-    team.level = 1
-    team.createdDate = Date()
+// Separate view for the form content to handle the tab switch
+struct AddPracticeSessionFormContent: View {
+    @ObservedObject var viewModel: PracticeTrackerViewModel
+    @Binding var showingLiveTracker: Bool
+    @Binding var showingScoringPreview: Bool
+    @State private var selectedTab = 0
 
-    let viewModel = PracticeTrackerViewModel(coreDataService: BaseCoreDataService(context: context))
-    viewModel.setTeam(team)
+    var body: some View {
+        VStack(spacing: 24) {
+            Picker("Mode", selection: $selectedTab) {
+                Text("Skills & Mistakes").tag(0)
+                Text("Execution Score").tag(1)
+            }
+            .pickerStyle(SegmentedPickerStyle())
+            .padding(.horizontal)
 
-    return AddPracticeSessionView(viewModel: viewModel)
-        .environment(\.managedObjectContext, context)
+            if selectedTab == 0 {
+                AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
+                RunThruSkillSelectionView(
+                    allSkills: viewModel.allRoutineSkills,
+                    selectedSkills: $viewModel.selectedSkills
+                )
+                AddPracticeSessionViewRunThruType(
+                    runThruType: $viewModel.runThruType,
+                    availableSections: viewModel.availableSections,
+                    selectedSections: $viewModel.selectedSections
+                )
+                AddPracticeSessionViewAttendance(
+                    athletes: viewModel.teamAthletes,
+                    attendanceStatuses: $viewModel.attendanceStatuses,
+                    excludedSkills: $viewModel.excludedSkills,
+                    allSkills: viewModel.allRoutineSkills
+                )
+
+                // Live Track Button
+                Button {
+                    showingLiveTracker = true
+                } label: {
+                    HStack {
+                        Image(systemName: "play.circle.fill")
+                        Text("Live Track Routine")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.green)
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
+                }
+                .padding(.vertical, 8)
+
+                AddPracticeSessionViewMistakeReporting(
+                    allSkills: viewModel.allRoutineSkills,
+                    attendanceStatuses: $viewModel.attendanceStatuses,
+                    onAdd: { mistake in
+                        // Convert MistakeReport to PartialMistakeReport
+                        let partial = PartialMistakeReport(
+                            skill: mistake.skill,
+                            timestamp: Date()
+                        )
+                        // Set the details since this is from manual reporting (already complete)
+                        var mutablePartial = partial
+                        mutablePartial.mistakeType = mistake.mistakeType
+                        mutablePartial.athlete = mistake.athlete
+                        mutablePartial.stuntGroup = mistake.stuntGroup
+
+                        if viewModel.canAddMistake(mutablePartial) {
+                            viewModel.reportedMistakes.append(mutablePartial)
+                        } else {
+                            viewModel.viewState.setError(
+                                "This mistake has already been reported for this skill/athlete combination."
+                            )
+                        }
+                    }
+                )
+                AddPracticeSessionViewReportedMistakes(
+                    reportedMistakes: viewModel.reportedMistakes,
+                    attendanceStatuses: viewModel.attendanceStatuses,
+                    onRemove: { mistake in
+                        viewModel.removeMistake(mistake)
+                    },
+                    onUpdate: { updatedMistake in
+                        if let index = viewModel.reportedMistakes.firstIndex(where: {
+                            $0.id == updatedMistake.id
+                        }) {
+                            viewModel.reportedMistakes[index] = updatedMistake
+                        }
+                    }
+                )
+
+                if showingScoringPreview {
+                    AddPracticeSessionViewScoringPreview(
+                        score: viewModel.calculatedScore ?? 0.0,
+                        guidance: viewModel.scoringGuidance
+                            ?? "Calculating scoring guidance..."
+                    )
+                }
+            } else {
+                ExecutionScoreInputView(scoreState: $viewModel.executionScoreState)
+            }
+        }
+    }
 }
