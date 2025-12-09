@@ -142,10 +142,114 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
     init(coreDataService: BaseCoreDataService? = nil) {
         self.coreDataService = coreDataService ?? BaseCoreDataService()
+        setupSynchronization()
+    }
+
+    // MARK: - Synchronization
+
+    private var isSyncing = false
+
+    private func setupSynchronization() {
+        // Sync Type -> Skills
+        $runThruType
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] type in
+                self?.syncSkills(to: type)
+            }
+            .store(in: &cancellables)
+
+        // Sync Skills -> Type
+        $selectedSkills
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] skills in
+                self?.syncType(to: skills)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func syncSkills(to type: RunThruType) {
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        guard let routine = team?.routine else { return }
+        let allSkills = self.allRoutineSkills
+
+        switch type {
+        case .fullOut:
+            if selectedSkills.count != allSkills.count {
+                selectedSkills = Set(allSkills)
+            }
+        case .tumblingOnly:
+            let tumblingSkills = allSkills.filter {
+                SkillType.type(for: $0) == .tumbling
+            }
+            if selectedSkills != Set(tumblingSkills) {
+                selectedSkills = Set(tumblingSkills)
+            }
+        case .stuntsOnly:
+            let stuntSkills = allSkills.filter {
+                let type = SkillType.type(for: $0)
+                return type == .stunting || type == .other  // Assuming pyramids/tosses might be 'other' or need broad catch
+            }
+            // Refined filter based on definition in PerformanceBuilderService/SkillType
+            let detailedStuntSkills = allSkills.filter {
+                let type = SkillType.type(for: $0)
+                return type == .stunting  // SkillType.type logic handles pyramids/stunts
+            }
+            if selectedSkills != Set(detailedStuntSkills) {
+                selectedSkills = Set(detailedStuntSkills)
+            }
+        case .sectionsSelect:
+            // Do not modify selected skills automatically
+            break
+        }
+    }
+
+    private func syncType(to skills: Set<Skill>) {
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        let allSkills = Set(self.allRoutineSkills)
+
+        if skills == allSkills {
+            if runThruType != .fullOut {
+                runThruType = .fullOut
+            }
+            return
+        }
+
+        let tumblingSkills = Set(allSkills.filter { SkillType.type(for: $0) == .tumbling })
+        if skills == tumblingSkills {
+            if runThruType != .tumblingOnly {
+                runThruType = .tumblingOnly
+            }
+            return
+        }
+
+        let stuntSkills = Set(allSkills.filter { SkillType.type(for: $0) == .stunting })
+        if skills == stuntSkills {
+            if runThruType != .stuntsOnly {
+                runThruType = .stuntsOnly
+            }
+            return
+        }
+
+        // If no preset matches, switch to sections/custom
+        if runThruType != .sectionsSelect {
+            runThruType = .sectionsSelect
+        }
     }
 
     func setTeam(_ team: Team) {
         self.team = team
+        // Re-sync basic state when team changes
+        if runThruType == .fullOut {
+            selectedSkills = Set(allRoutineSkills)
+        }
     }
 
     // MARK: - Scoring Methods
@@ -182,7 +286,8 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         attendanceStatuses.removeAll()
         reportedMistakes.removeAll()
         excludedSkills.removeAll()
-        selectedSkills.removeAll()
+        // Initialize selectedSkills to all skills for Full Out
+        selectedSkills = Set(allRoutineSkills)
 
         showingAddSession = true
         initializeAttendanceStatuses()  // Initialize attendance when preparing for a new session

@@ -24,6 +24,7 @@ public class Skill: NSManagedObject {
     @NSManaged public var routine: Routine?
     @NSManaged public var section: Section?
     @NSManaged public var stuntGroups: NSSet?
+    @NSManaged public var competitionDeductions: NSSet?
 }
 
 // MARK: Generated accessors for athletes
@@ -84,6 +85,21 @@ extension Skill {
 
     @objc(removeStuntGroups:)
     @NSManaged public func removeFromStuntGroups(_ values: NSSet)
+}
+
+// MARK: Generated accessors for competitionDeductions
+extension Skill {
+    @objc(addCompetitionDeductionsObject:)
+    @NSManaged public func addToCompetitionDeductions(_ value: CompetitionDeduction)
+
+    @objc(removeCompetitionDeductionsObject:)
+    @NSManaged public func removeFromCompetitionDeductions(_ value: CompetitionDeduction)
+
+    @objc(addCompetitionDeductions:)
+    @NSManaged public func addToCompetitionDeductions(_ values: NSSet)
+
+    @objc(removeCompetitionDeductions:)
+    @NSManaged public func removeFromCompetitionDeductions(_ values: NSSet)
 }
 
 extension Skill: Identifiable {}

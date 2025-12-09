@@ -35,25 +35,8 @@ public final class SeedingService {
             "Seeding: Fetched \(officialSkills.count) skills for level \(level)",
             category: .coreData)
 
-        // DEBUG: Log categories found
-        let categoriesFound = Set(officialSkills.map { $0.category })
-        AppLogger.info(
-            "Seeding: Categories found in raw data: \(categoriesFound)", category: .coreData)
-
-        // DEBUG: Check for Standing Tumbling specifically
-        let standingTumblingRaw = officialSkills.filter {
-            $0.category.contains("Standing Tumbling")
-        }
-        AppLogger.info(
-            "Seeding: Raw Standing Tumbling skills count: \(standingTumblingRaw.count)",
-            category: .coreData)
-
         // Filter for high difficulty skills (Elite/Advanced)
         let highDifficultySkills = self.filterHighDifficultySkills(officialSkills)
-
-        // Separate Stunt skills from others to apply specific logic
-        let stuntSkills = highDifficultySkills.filter { $0.category.contains("Stunts") }
-        let otherSkills = highDifficultySkills.filter { !$0.category.contains("Stunts") }
 
         var createdTeamID: UUID?
 
@@ -110,7 +93,6 @@ public final class SeedingService {
                 routine.team = team
 
                 // 4. Create Sections
-                // 4. Create Sections
                 let sectionNames = [
                     "Opening Stunt",
                     "Standing Tumbling",
@@ -134,15 +116,10 @@ public final class SeedingService {
                 }
 
                 // 5. Assign Skills
-
-                // Cache categories to avoid repeated fetches
                 var categoryCache: [String: Category] = [:]
 
-                // 5a. Assign Stunt Skills (Specific Logic: 4 skills, 3x4 groups, 1x5 groups)
-                // We take up to 4 stunt skills
-                let selectedStuntSkills = Array(stuntSkills.prefix(4))
-
-                for (index, officialSkill) in selectedStuntSkills.enumerated() {
+                for officialSkill in highDifficultySkills {
+                    // Create the skill
                     let skill = self.createSkill(
                         context: backgroundContext,
                         officialSkill: officialSkill,
@@ -151,120 +128,16 @@ public final class SeedingService {
                         sectionCache: sectionCache
                     )
 
-                    // Logic: 3 skills with 4 groups, 1 skill with 5 groups
-                    // We'll make the 4th skill (index 3) have 5 groups, others 4.
-                    let groupCount = (index == 3) ? 5 : 4
-                    let groupsToAssign = Array(stuntGroups.prefix(groupCount))
-
-                    for group in groupsToAssign {
-                        skill.addToStuntGroups(group)
-                    }
-                    AppLogger.info(
-                        "Seeding: Created Stunt skill '\(officialSkill.name)' with \(groupsToAssign.count) groups",
-                        category: .coreData)
-                }
-
-                // 5b. Assign Toss Skills (Specific Logic: 1 skill with 3 groups)
-                let tossSkills = highDifficultySkills.filter { $0.category.contains("Tosses") }
-                if let tossSkill = tossSkills.first {
-                    let skill = self.createSkill(
-                        context: backgroundContext,
-                        officialSkill: tossSkill,
-                        routine: routine,
-                        categoryCache: &categoryCache,
-                        sectionCache: sectionCache
+                    // Assign Participants with Jitter/Noise + Safety Checks
+                    self.assignRandomizedParticipants(
+                        skill: skill,
+                        officialSkill: officialSkill,
+                        availableAthletes: athletes,
+                        availableGroups: stuntGroups
                     )
-
-                    // Assign 3 groups
-                    let groupsToAssign = Array(stuntGroups.prefix(3))
-                    for group in groupsToAssign {
-                        skill.addToStuntGroups(group)
-                    }
-                    AppLogger.info(
-                        "Seeding: Created Toss skill '\(tossSkill.name)' with \(groupsToAssign.count) groups",
-                        category: .coreData)
-                }
-
-                // 5c. Assign Other Skills (excluding Stunts and Tosses which are already handled)
-                let remainingSkills = otherSkills.filter { !$0.category.contains("Tosses") }
-
-                for officialSkill in remainingSkills {
-                    // Determine participants based on category
-                    let categoryName = officialSkill.category
-                    let isStuntLike =
-                        categoryName.contains("Stunts") || categoryName.contains("Pyramid")
-                        || categoryName.contains("Tosses")
-
-                    let isJump = officialSkill.name.localizedCaseInsensitiveContains("Jump")
-                    let isStandingTumbling = categoryName.contains("Standing Tumbling") && !isJump
-
-                    if isStuntLike {
-                        // Create ONE skill entity for the stunt
-                        let skill = self.createSkill(
-                            context: backgroundContext,
-                            officialSkill: officialSkill,
-                            routine: routine,
-                            categoryCache: &categoryCache,
-                            sectionCache: sectionCache
-                        )
-                        // Assign ALL stunt groups to this single skill
-                        for group in stuntGroups {
-                            skill.addToStuntGroups(group)
-                        }
-                        AppLogger.info(
-                            "Seeding: Created 1 skill instance for '\(officialSkill.name)' with \(stuntGroups.count) groups",
-                            category: .coreData)
-                    } else if isStandingTumbling {
-                        // Create ONE skill entity for the standing tumbling skill
-                        let skill = self.createSkill(
-                            context: backgroundContext,
-                            officialSkill: officialSkill,
-                            routine: routine,
-                            categoryCache: &categoryCache,
-                            sectionCache: sectionCache
-                        )
-
-                        // Determine count based on difficulty
-                        let count: Int
-                        if officialSkill.difficulty.localizedCaseInsensitiveContains("Elite") {
-                            count = 10  // Most (for 20 athletes)
-                        } else if officialSkill.difficulty.localizedCaseInsensitiveContains(
-                            "Advanced")
-                        {
-                            count = 9  // Majority (for 20 athletes)
-                        } else {
-                            count = athletes.count  // Default fallback
-                        }
-
-                        // Assign athletes
-                        let athletesToAssign = Array(athletes.prefix(count))
-                        for athlete in athletesToAssign {
-                            skill.addToAthletes(athlete)
-                        }
-                        AppLogger.info(
-                            "Seeding: Created Standing Tumbling skill '\(officialSkill.name)' (\(officialSkill.difficulty)) with \(athletesToAssign.count) athletes",
-                            category: .coreData)
-                    } else {
-                        // Create ONE skill entity for the individual skill (Running Tumbling, Jumps)
-                        let skill = self.createSkill(
-                            context: backgroundContext,
-                            officialSkill: officialSkill,
-                            routine: routine,
-                            categoryCache: &categoryCache,
-                            sectionCache: sectionCache
-                        )
-                        // Assign ALL athletes to this single skill
-                        for athlete in athletes {
-                            skill.addToAthletes(athlete)
-                        }
-                        AppLogger.info(
-                            "Seeding: Created 1 skill instance for '\(officialSkill.name)' with \(athletes.count) athletes",
-                            category: .coreData)
-                    }
                 }
             }
         } catch {
-            // ... (error handling remains same)
             let nsError = error as NSError
             if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
                 for detailedError in detailedErrors {
@@ -345,15 +218,119 @@ public final class SeedingService {
             skill.section = section
             skill.sectionName = targetSectionName
 
-            // Update section order for skill
+            // Auto-increment order
             let currentCount = section.skills?.count ?? 0
             skill.sectionOrder = Int16(currentCount)
         } else {
-            // Fallback if no specific section map
-            skill.sectionName = targetSectionName
+            // CRITICAL SCRIPT FIX:
+            // If the section name mapping fails, default to "Section 1" (Opening Stunt here)
+            // This prevents orphan skills that don't appear in the UI.
+            AppLogger.error(
+                "Seeding: Invalid section map '\(targetSectionName)' for category '\(categoryName)'. Defaulting to Section 1.",
+                category: .coreData)
+
+            if let fallbackSection = sectionCache["Opening Stunt"] {
+                skill.section = fallbackSection
+                skill.sectionName = "Opening Stunt"
+            }
         }
 
         return skill
+    }
+
+    /// Assigns athletes or stunt groups with randomized quantities ("noise")
+    /// while strictly adhering to score sheet requirements (Majority vs Most vs Full Team).
+    private func assignRandomizedParticipants(
+        skill: Skill,
+        officialSkill: OfficialSkill,
+        availableAthletes: [Athlete],
+        availableGroups: [StuntGroup]
+    ) {
+        let categoryName = officialSkill.category
+        let difficulty = officialSkill.difficulty
+        let TotalAthletes = availableAthletes.count
+        let TotalGroups = availableGroups.count
+
+        // 1. Identify Skill Type
+        let isStuntLike =
+            categoryName.contains("Stunts") || categoryName.contains("Pyramid")
+            || categoryName.contains("Tosses")
+        let isJump = officialSkill.name.localizedCaseInsensitiveContains("Jump")
+        let isStandingTumbling = categoryName.contains("Standing Tumbling") && !isJump
+        let isRunningTumbling =
+            categoryName.contains("Running Tumbling")
+            || categoryName.contains("Tumbling") && !isStandingTumbling && !isJump
+
+        // 2. Determine Target Count (Min Threshold) to hit Score Requirements
+        // Reference: Varsity Scoring Rubric
+        // Elite Skills: "Most" (75% of team)
+        // Advanced Skills: "Majority" (50% + 1)
+
+        if isStuntLike {
+            // Stunt Logic
+            // Majority of Groups = 3 (for 5 groups)
+            // Most/Full = 4 or 5
+
+            var targetCount = 0
+
+            if difficulty.localizedCaseInsensitiveContains("Elite") {
+                // Elite Stunts need acceptable range: 4 or 5 groups
+                // Add noise: 70% chance of max (5), 30% chance of 4
+                targetCount = (Double.random(in: 0...1) < 0.7) ? TotalGroups : (TotalGroups - 1)
+            } else {
+                // Advanced/Level Appropriate
+                // Range: 3 to 5 groups
+                targetCount = Int.random(in: 3...TotalGroups)
+            }
+
+            // Ensure bounds
+            targetCount = max(1, min(targetCount, TotalGroups))
+
+            let selectedGroups = Array(availableGroups.shuffled().prefix(targetCount))
+            for group in selectedGroups {
+                skill.addToStuntGroups(group)
+            }
+
+            AppLogger.info(
+                "Seeding: Assigned \(targetCount) groups to '\(skill.name ?? "")' (Stunt-like)",
+                category: .coreData)
+
+        } else if isStandingTumbling || isRunningTumbling || isJump {
+            // Individual Skill Logic
+            // Majority (50%+1) = 11 (for 20)
+            // Most (75%) = 15 (for 20)
+            // Full = 20
+
+            var minCount = 11  // Default Majority
+            var maxCount = TotalAthletes
+
+            if difficulty.localizedCaseInsensitiveContains("Elite") {
+                // Elite Tumbling needs "Most" (75%)
+                minCount = Int(ceil(Double(TotalAthletes) * 0.75))
+            } else {
+                // Advanced needs "Majority" (50% + 1)
+                minCount = Int(ceil(Double(TotalAthletes) * 0.5)) + 1
+            }
+
+            // Apply Noise: Randomize between valid min and max
+            let targetCount = Int.random(in: minCount...maxCount)
+
+            let selectedAthletes = Array(availableAthletes.shuffled().prefix(targetCount))
+            for athlete in selectedAthletes {
+                skill.addToAthletes(athlete)
+            }
+
+            AppLogger.info(
+                "Seeding: Assigned \(targetCount) athletes to '\(skill.name ?? "")' (Individual)",
+                category: .coreData)
+        } else {
+            // Fallback for unknown types (e.g. catch-alls): Assign Full Team
+            for athlete in availableAthletes {
+                skill.addToAthletes(athlete)
+            }
+            AppLogger.warning(
+                "Seeding: Fallback assignment used for '\(skill.name ?? "")'", category: .coreData)
+        }
     }
 
     private func filterHighDifficultySkills(_ skills: [OfficialSkill]) -> [OfficialSkill] {
@@ -382,7 +359,6 @@ public final class SeedingService {
             var pool: [OfficialSkill] = []
 
             // Collect all skills for this broad category
-            // Collect all skills for this broad category
             for specificCategory in specificCategories {
                 // Robust matching: Check for exact match, then try case-insensitive/trimmed match
                 if let categorySkills = skillsByCategory[specificCategory] {
@@ -406,17 +382,8 @@ public final class SeedingService {
             if broadCategory == "Jumps" {
                 pool = pool.filter { $0.name.localizedCaseInsensitiveContains("Jump") }
             } else if broadCategory == "Standing Tumbling" {
-                let initialCount = pool.count
                 // Exclude jumps from Standing Tumbling pool
                 pool = pool.filter { !$0.name.localizedCaseInsensitiveContains("Jump") }
-                AppLogger.info(
-                    "Seeding: Standing Tumbling pool. Initial: \(initialCount), After Jump Filter: \(pool.count)",
-                    category: .coreData)
-
-                // Log the difficulties found in the pool
-                let difficulties = pool.map { $0.difficulty }
-                AppLogger.info(
-                    "Seeding: Standing Tumbling Difficulties: \(difficulties)", category: .coreData)
             }
 
             // Filter for Elite and Advanced separately
@@ -427,52 +394,36 @@ public final class SeedingService {
                 $0.difficulty.localizedCaseInsensitiveContains("Advanced")
             }
 
-            if broadCategory == "Standing Tumbling" {
-                AppLogger.info(
-                    "Seeding: Standing Tumbling - Elite: \(eliteSkills.count), Advanced: \(advancedSkills.count)",
-                    category: .coreData)
-            }
-
             var categorySelected: [OfficialSkill] = []
 
             if broadCategory == "Standing Tumbling" {
                 // Specific logic for Standing Tumbling: 1 Advanced, 1 Elite
                 if let elite = eliteSkills.randomElement() {
                     categorySelected.append(elite)
-                } else {
-                    // Fallback if no Elite found
-                    AppLogger.error(
-                        "Seeding: No Elite Standing Tumbling found!", category: .coreData)
                 }
-
                 if let advanced = advancedSkills.randomElement() {
                     categorySelected.append(advanced)
-                } else {
-                    // Fallback if no Advanced found
-                    AppLogger.error(
-                        "Seeding: No Advanced Standing Tumbling found!", category: .coreData)
                 }
-
                 // DEBUG FALLBACK: If still empty, force add a skill
                 if categorySelected.isEmpty {
-                    let debugSkill = OfficialSkill(
-                        name: "DEBUG STANDING TUCK",
-                        difficulty: "Level Appropriate",
-                        isSequence: false,
-                        sequenceSkills: nil as String?,
-                        category: "Standing Tumbling",
-                        level: 6
-                    )
-                    categorySelected.append(debugSkill)
+                    if let anySkill = pool.randomElement() {
+                        categorySelected.append(anySkill)
+                    }
                 }
             } else {
                 // Standard logic for other categories
 
                 // Determine how many skills to take
-                // Stunts need at least 4 unique Elite skills for max DoD. We take 8 to be safe.
-                // Running Tumbling needs variety.
-                let takeCount =
-                    (broadCategory == "Stunts" || broadCategory == "Running Tumbling") ? 8 : 4
+                // Stunts need at least 4 unique Elite skills for max DoD. We take 8 to be safe and varied
+                // Running Tumbling can be excessive if we take too many, so we cap it lower.
+                let takeCount: Int
+                if broadCategory == "Stunts" {
+                    takeCount = 8
+                } else if broadCategory == "Running Tumbling" {
+                    takeCount = 5
+                } else {
+                    takeCount = 4
+                }
 
                 // 1. Fill with Elite skills first
                 let shuffledElite = eliteSkills.shuffled()
@@ -485,22 +436,18 @@ public final class SeedingService {
                     categorySelected.append(contentsOf: shuffledAdvanced.prefix(remainingNeeded))
                 }
 
-                // 3. If still need more (e.g. Tosses might only have Level Appropriate), fill with whatever is left
+                // 3. If still short, fill from remaining pool
                 if categorySelected.count < takeCount {
                     let remainingNeeded = takeCount - categorySelected.count
                     let remainingPool = pool.filter { skill in
                         !categorySelected.contains(where: { $0.id == skill.id })
                     }
-                    let shuffledRemaining = remainingPool.shuffled()
-                    categorySelected.append(contentsOf: shuffledRemaining.prefix(remainingNeeded))
+                    categorySelected.append(
+                        contentsOf: remainingPool.shuffled().prefix(remainingNeeded))
                 }
             }
 
             selectedSkills.append(contentsOf: categorySelected)
-
-            AppLogger.info(
-                "Selected \(categorySelected.count) skills for \(broadCategory) (Elite: \(eliteSkills.count), Advanced: \(advancedSkills.count))",
-                category: .coreData)
         }
 
         return selectedSkills
@@ -518,4 +465,5 @@ public final class SeedingService {
 
         return "Section 1"
     }
+
 }

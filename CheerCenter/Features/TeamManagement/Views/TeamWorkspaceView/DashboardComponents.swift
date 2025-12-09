@@ -74,26 +74,51 @@ struct StatCard: View {
 struct TeamStatsView: View {
     let hitStreak: Int
     let runThroughsLast7Days: Int
-    // Add more stats as needed
+    let hitPercentage: Double
+    let totalDeductions: Double
+    let skillsThrown: Int
+    let skillsHit: Int
 
     var body: some View {
         DashboardCard(title: "Team Stats", icon: "chart.bar.fill") {
-            HStack(spacing: 12) {
-                StatCard(
-                    title: "Hit Streak",
-                    value: "\(hitStreak)",
-                    subtitle: "Sessions",
-                    icon: "flame.fill",
-                    color: .orange
-                )
+            VStack(spacing: 12) {
+                // Row 1: Streak & Run-Throughs
+                HStack(spacing: 12) {
+                    StatCard(
+                        title: "Hit Streak",
+                        value: "\(hitStreak)",
+                        subtitle: "Sessions",
+                        icon: "flame.fill",
+                        color: .orange
+                    )
 
-                StatCard(
-                    title: "Run-Throughs",
-                    value: "\(runThroughsLast7Days)",
-                    subtitle: "Last 7 Days",
-                    icon: "clock.arrow.circlepath",
-                    color: .blue
-                )
+                    StatCard(
+                        title: "Run-Throughs",
+                        value: "\(runThroughsLast7Days)",
+                        subtitle: "Last 7 Days",
+                        icon: "clock.arrow.circlepath",
+                        color: .blue
+                    )
+                }
+
+                // Row 2: Hit % & Deductions
+                HStack(spacing: 12) {
+                    StatCard(
+                        title: "Hit %",
+                        value: String(format: "%.1f%%", hitPercentage * 100),
+                        subtitle: "\(skillsHit)/\(skillsThrown) Skills",
+                        icon: "target",
+                        color: .green
+                    )
+
+                    StatCard(
+                        title: "Deductions",
+                        value: String(format: "%.2f", totalDeductions),
+                        subtitle: "Season Total",
+                        icon: "minus.circle.fill",
+                        color: .red
+                    )
+                }
             }
         }
     }

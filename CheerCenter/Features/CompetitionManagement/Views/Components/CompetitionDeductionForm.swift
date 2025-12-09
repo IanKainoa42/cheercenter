@@ -4,6 +4,7 @@ struct CompetitionDeductionForm: View {
     @Binding var deduction: CompetitionViewModel.DeductionFormData
     let availableAthletes: [Athlete]
     let availableStuntGroups: [StuntGroup]
+    let availableSkills: [Skill]
     let onDelete: () -> Void
 
     // Filter statuses to relevant ones (excluding "Hit" or "Not Attempted" maybe?)
@@ -110,6 +111,9 @@ struct CompetitionDeductionForm: View {
                     stuntGroupSelector
                 }
 
+                // Show Skill Picker for all relevant types
+                skillSelector
+
                 // Show Athlete Picker if applicable (tumbling, etc.)
                 // Note: Some statuses apply to both (Illegalities).
                 // Maybe show tabs or just both with "Optional"?
@@ -164,6 +168,27 @@ struct CompetitionDeductionForm: View {
                 Text("None").tag(nil as Athlete?)
                 ForEach(availableAthletes) { athlete in
                     Text(athlete.name ?? "Unnamed Athlete").tag(athlete as Athlete?)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(.primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+            .background(Color(.systemBackground))
+            .cornerRadius(8)
+        }
+    }
+
+    private var skillSelector: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Skill (Optional)")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            Picker("Skill", selection: $deduction.skill) {
+                Text("None").tag(nil as Skill?)
+                ForEach(availableSkills) { skill in
+                    Text(skill.name ?? "Unnamed Skill").tag(skill as Skill?)
                 }
             }
             .pickerStyle(.menu)

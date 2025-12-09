@@ -97,7 +97,8 @@ struct AddCompetitionView: View {
                 CompetitionDeductionForm(
                     deduction: $deduction,
                     availableAthletes: viewModel.availableAthletes,
-                    availableStuntGroups: viewModel.availableStuntGroups
+                    availableStuntGroups: viewModel.availableStuntGroups,
+                    availableSkills: viewModel.availableSkills
                 ) {
                     if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id })
                     {

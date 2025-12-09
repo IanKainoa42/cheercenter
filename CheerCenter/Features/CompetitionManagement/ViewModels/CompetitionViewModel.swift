@@ -161,6 +161,18 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         return groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
+    var availableSkills: [Skill] {
+        guard let team = team, let routine = team.routine else { return [] }
+        let skills = routine.skills?.allObjects as? [Skill] ?? []
+        // Sort by section order then name for better organization
+        return skills.sorted {
+            if $0.sectionOrder != $1.sectionOrder {
+                return $0.sectionOrder < $1.sectionOrder
+            }
+            return ($0.name ?? "") < ($1.name ?? "")
+        }
+    }
+
     // MARK: - Deduction Management
 
     func addDeduction() {
@@ -256,6 +268,12 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                                 backgroundContext.object(with: group.objectID) as? StuntGroup
                             deduction.stuntGroup = groupInCtx
                         }
+
+                        if let skill = deductionData.skill {
+                            let skillInCtx =
+                                backgroundContext.object(with: skill.objectID) as? Skill
+                            deduction.skill = skillInCtx
+                        }
                     }
                 }
             },
@@ -313,6 +331,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         var groupName: String = ""  // Keeping for specific notes but might be redundant with stuntGroup
         var athlete: Athlete?
         var stuntGroup: StuntGroup?
+        var skill: Skill?
         var isExpanded: Bool = true
 
         init() {
@@ -327,6 +346,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
             groupName = deduction.groupName ?? ""
             athlete = deduction.athlete
             stuntGroup = deduction.stuntGroup
+            skill = deduction.skill
         }
     }
 

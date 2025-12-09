@@ -9,7 +9,11 @@ struct TeamDashboardView: View {
                 // Team Stats Row
                 TeamStatsView(
                     hitStreak: viewModel.currentHitStreak,
-                    runThroughsLast7Days: viewModel.runThroughsLast7Days
+                    runThroughsLast7Days: viewModel.runThroughsLast7Days,
+                    hitPercentage: viewModel.hitPercentage,
+                    totalDeductions: viewModel.totalDeductions,
+                    skillsThrown: viewModel.skillsThrown,
+                    skillsHit: viewModel.skillsHit
                 )
 
                 // Competition Card
@@ -30,6 +34,9 @@ struct TeamDashboardView: View {
                 // Risk Analysis
                 ProblematicSkillsCard(skills: viewModel.problematicSkills)
 
+                // Most Deducted Skills (Competitions)
+                MostDeductedSkillsCard(stats: viewModel.mostDeductedSkills)
+
                 // Leaderboard Section
 
                 // Leaderboard Section
@@ -48,6 +55,14 @@ struct TeamDashboardView: View {
                         athletes: viewModel.hardestWorkerAthletes,
                         emptyMessage: "No data available",
                         color: .blue
+                    )
+
+                    LeaderboardCard(
+                        title: "Lightest Workloads",
+                        icon: "feather.fill",
+                        athletes: viewModel.lowestWorkloadAthletes,
+                        emptyMessage: "No data available",
+                        color: .teal
                     )
 
                     if !viewModel.lowestHitRateAthletes.isEmpty {

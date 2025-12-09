@@ -25,6 +25,13 @@ struct CategoryHitRate: Identifiable {
     let attempts: Int
 }
 
+struct SkillDeductionStat: Identifiable {
+    let id: UUID
+    let skillName: String
+    let deductionCount: Int
+    let totalDeductionPoints: Double
+}
+
 /// ViewModel for the Team Dashboard
 @MainActor
 class TeamDashboardViewModel: ObservableObject {
@@ -42,13 +49,21 @@ class TeamDashboardViewModel: ObservableObject {
     @Published var attendanceRate: Double = 0.0
     @Published var teamHitProbability: Double = 1.0  // 0.0 to 1.0
 
+    // MARK: - Enhanced Team Stats
+    @Published var totalDeductions: Double = 0.0
+    @Published var skillsThrown: Int = 0
+    @Published var skillsHit: Int = 0
+    @Published var hitPercentage: Double = 0.0
+
     // Advanced Stats "ESPN Style"
     @Published var problematicSkills: [ProblematicSkill] = []
     @Published var categoryStats: [CategoryHitRate] = []
+    @Published var mostDeductedSkills: [SkillDeductionStat] = []
 
     // Leaderboards
     @Published var topHitRateAthletes: [AthleteStat] = []
     @Published var hardestWorkerAthletes: [AthleteStat] = []
+    @Published var lowestWorkloadAthletes: [AthleteStat] = []
     @Published var lowestHitRateAthletes: [AthleteStat] = []
 
     // MARK: - Initialization
@@ -90,6 +105,10 @@ class TeamDashboardViewModel: ObservableObject {
         guard let sessions = team.practiceSessions as? Set<PracticeSession> else {
             currentHitStreak = 0
             runThroughsLast7Days = 0
+            totalDeductions = 0.0
+            skillsThrown = 0
+            skillsHit = 0
+            hitPercentage = 0.0
             return
         }
 
@@ -161,13 +180,36 @@ class TeamDashboardViewModel: ObservableObject {
         }
 
         teamHitProbability = jointProbability
+
+        // 4. Calculate Enhanced Team Stats (Cumulative)
+        var cumulativeDeductions = 0.0
+        var totalAttempts = 0
+        var totalHits = 0
+
+        for session in sessions {
+            let performances = session.performances as? Set<SkillPerformance> ?? []
+            for performance in performances {
+                cumulativeDeductions += performance.deductionValue
+
+                // Assuming every performance entry counts as a "thrown" skill
+                totalAttempts += 1
+                if performance.deductionValue == 0 {
+                    totalHits += 1
+                }
+            }
+        }
+
+        totalDeductions = cumulativeDeductions
+        skillsThrown = totalAttempts
+        skillsHit = totalHits
+        hitPercentage = totalAttempts > 0 ? (Double(totalHits) / Double(totalAttempts)) : 0.0
     }
 
     private func calculateLeaderboards() {
         guard let athletes = team.athletes as? Set<Athlete> else { return }
 
         var hitRates: [(Athlete, Double, Int)] = []  // Athlete, Rate, Attempts
-        var workloads: [(Athlete, Int)] = []  // Athlete, Skill Count
+        var workloads: [(Athlete, Int, Double)] = []  // Athlete, Skill Count, Deductions
 
         for athlete in athletes {
             let metrics = CompetitiveCalculator.calculate(for: athlete, team: team)
@@ -184,7 +226,7 @@ class TeamDashboardViewModel: ObservableObject {
             // Let's use metrics.seasonAttempts as a proxy for 'Hardest Routine' participation?
             // Or better, count the skills assigned.
             let skillCount = (athlete.skills?.count ?? 0)
-            workloads.append((athlete, skillCount))
+            workloads.append((athlete, skillCount, metrics.seasonDeductions))
         }
 
         // Top Hit Rate (Min 5 attempts to be significant)
@@ -207,12 +249,12 @@ class TeamDashboardViewModel: ObservableObject {
             workloads
             .sorted { $0.1 > $1.1 }
             .prefix(5)
-            .map { (athlete, count) in
+            .map { (athlete, count, deductions) in
                 AthleteStat(
                     id: athlete.id ?? UUID(),
                     name: athlete.name ?? "Unknown",
                     value: "\(count)",
-                    subValue: "skills"
+                    subValue: String(format: "skills • -%.1f pts", deductions)
                 )
             }
 
@@ -229,6 +271,20 @@ class TeamDashboardViewModel: ObservableObject {
                     name: athlete.name ?? "Unknown",
                     value: String(format: "%.1f%%", rate * 100),
                     subValue: "\(attempts - Int(Double(attempts) * rate)) misses"
+                )
+            }
+
+        // Lightest Load (Fewest Skills)
+        lowestWorkloadAthletes =
+            workloads
+            .sorted { $0.1 < $1.1 }
+            .prefix(5)
+            .map { (athlete, count, deductions) in
+                AthleteStat(
+                    id: athlete.id ?? UUID(),
+                    name: athlete.name ?? "Unknown",
+                    value: "\(count)",
+                    subValue: String(format: "skills • -%.1f pts", deductions)
                 )
             }
     }
@@ -282,6 +338,47 @@ class TeamDashboardViewModel: ObservableObject {
             let rate = value.attempts > 0 ? Double(value.hits) / Double(value.attempts) : 0.0
             return CategoryHitRate(category: key, hitRate: rate, attempts: value.attempts)
         }.sorted { $0.hitRate > $1.hitRate }  // Highest hit rate first (strengths vs weaknesses)
+
+        // 3. Most Deducted Skills (from Competitions)
+        calculateMostDeductedSkills()
+    }
+
+    private func calculateMostDeductedSkills() {
+        guard let competitions = team.competitions as? Set<Competition> else {
+            mostDeductedSkills = []
+            return
+        }
+
+        var skillStats: [UUID: (name: String, count: Int, points: Double)] = [:]
+
+        for competition in competitions {
+            if let deductions = competition.deductions as? Set<CompetitionDeduction> {
+                for deduction in deductions {
+                    if let skill = deduction.skill, let skillId = skill.id {
+                        let current =
+                            skillStats[skillId] ?? (
+                                name: skill.name ?? "Unknown", count: 0, points: 0.0
+                            )
+                        skillStats[skillId] = (
+                            name: current.name,
+                            count: current.count + 1,
+                            points: current.points + deduction.amount
+                        )
+                    }
+                }
+            }
+        }
+
+        mostDeductedSkills = skillStats.map { id, data in
+            SkillDeductionStat(
+                id: id,
+                skillName: data.name,
+                deductionCount: data.count,
+                totalDeductionPoints: data.points
+            )
+        }.sorted { $0.deductionCount > $1.deductionCount }  // Sort by frequency
+            .prefix(5)  // Top 5
+            .map { $0 }
     }
 
     private func loadCompetitionInfo() {

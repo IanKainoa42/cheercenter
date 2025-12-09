@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Individual skill row view with assignment status and selection handling
 struct UnifiedSkillRowView: View {
-    let skill: Skill
+    @ObservedObject var skill: Skill
     let isSelected: Bool
     let isMultiSelectMode: Bool
     let onTap: () -> Void

@@ -255,4 +255,54 @@ class TeamDashboardViewModelTests: XCTestCase {
         XCTAssertNotNil(tumbling)
         XCTAssertEqual(tumbling?.hitRate ?? 0.0, 1.0, accuracy: 0.01)
     }
+
+    func testAdvancedTeamStats() {
+        // Create Routine and Skills
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        team.routine = routine
+
+        let skill = Skill(context: context)
+        skill.id = UUID()
+        routine.addToSkills(skill)
+
+        // Session 1: 1 Hit, 1 Miss (0.5 deduction)
+        let s1 = PracticeSession(context: context)
+        s1.id = UUID()
+        s1.date = Date()
+        let p1 = SkillPerformance(context: context)
+        p1.deductionValue = 0.0
+        p1.skill = skill
+        p1.session = s1
+        let p2 = SkillPerformance(context: context)
+        p2.deductionValue = 0.5
+        p2.skill = skill
+        p2.session = s1
+        s1.addToPerformances(NSSet(array: [p1, p2]))
+
+        // Session 2: 1 Hit
+        let s2 = PracticeSession(context: context)
+        s2.id = UUID()
+        s2.date = Date()
+        let p3 = SkillPerformance(context: context)
+        p3.deductionValue = 0.0
+        p3.skill = skill
+        p3.session = s2
+        s2.addToPerformances(NSSet(array: [p3]))
+
+        team.addToPracticeSessions(NSSet(array: [s1, s2]))
+
+        viewModel = TeamDashboardViewModel(team: team, context: context)
+        viewModel.refreshData()
+
+        // Total Attempts: 3
+        // Total Hits: 2
+        // Hit %: 2/3 = 66.6%
+        // Total Deductions: 0.5
+
+        XCTAssertEqual(viewModel.skillsThrown, 3)
+        XCTAssertEqual(viewModel.skillsHit, 2)
+        XCTAssertEqual(viewModel.hitPercentage, 0.666, accuracy: 0.01)
+        XCTAssertEqual(viewModel.totalDeductions, 0.5, accuracy: 0.01)
+    }
 }

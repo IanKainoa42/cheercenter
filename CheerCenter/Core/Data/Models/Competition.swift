@@ -115,6 +115,7 @@ public class CompetitionDeduction: NSManagedObject, Identifiable {
     @NSManaged public var competition: Competition?
     @NSManaged public var athlete: Athlete?
     @NSManaged public var stuntGroup: StuntGroup?
+    @NSManaged public var skill: Skill?
 }
 
 extension CompetitionDeduction {

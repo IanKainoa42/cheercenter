@@ -66,6 +66,7 @@
         <relationship name="routine" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Routine" inverseName="skills" inverseEntity="Routine"/>
         <relationship name="section" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Section" inverseName="skills" inverseEntity="Section"/>
         <relationship name="stuntGroups" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="skills" inverseEntity="StuntGroup"/>
+        <relationship name="competitionDeductions" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CompetitionDeduction" inverseName="skill" inverseEntity="CompetitionDeduction"/>
     </entity>
     <entity name="SkillPerformance" representedClassName="SkillPerformance" syncable="YES">
         <attribute name="athleteNameSnapshot" optional="YES" attributeType="String"/>
@@ -141,5 +142,6 @@
         <relationship name="athlete" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Athlete" inverseName="competitionDeductions" inverseEntity="Athlete"/>
         <relationship name="competition" maxCount="1" deletionRule="Nullify" destinationEntity="Competition" inverseName="deductions" inverseEntity="Competition"/>
         <relationship name="stuntGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="competitionDeductions" inverseEntity="StuntGroup"/>
+        <relationship name="skill" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Skill" inverseName="competitionDeductions" inverseEntity="Skill"/>
     </entity>
 </model>
