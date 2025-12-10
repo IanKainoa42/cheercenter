@@ -259,8 +259,10 @@ actor ScoringService {
                 difficulty: difficulty ?? "Level Appropriate",
                 sectionName: sectionName,
                 stuntGroupHasMembers: stuntGroupHasMembers,
-                athleteCount: athleteCount, groupCount: groupCount,
-                athleteIDs: athleteIDs
+                athleteCount: athleteCount,
+                groupCount: groupCount,
+                athleteIDs: athleteIDs,
+                tags: []
             )
         }
 

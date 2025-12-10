@@ -4,42 +4,73 @@ import Foundation
 
 /// Pure skill classification functions
 public struct SkillClassifier: Sendable {
-    let standingTumblingSkillNames: Set<String>
-    let runningTumblingSkillNames: Set<String>
-    let stuntSkillNames: Set<String>
-    let tossSkillNames: Set<String>
-    let jumpSkillKeywords: [String]
+    // Stateless classifier now relying on tags
+    init() {}
 
+    // Legacy support (deprecated)
     init(
         standingTumbling: Set<String>, runningTumbling: Set<String>,
         stunts: Set<String>, tosses: Set<String>, jumpKeywords: [String]
-    ) {
-        self.standingTumblingSkillNames = standingTumbling
-        self.runningTumblingSkillNames = runningTumbling
-        self.stuntSkillNames = stunts
-        self.tossSkillNames = tosses
-        self.jumpSkillKeywords = jumpKeywords
+    ) {}
+
+    func isStandingTumblingSkill(_ tags: Set<SkillTag>) -> Bool {
+        tags.contains(.standing) && tags.contains(.tumbling)
     }
 
+    func isRunningTumblingSkill(_ tags: Set<SkillTag>) -> Bool {
+        tags.contains(.running) && tags.contains(.tumbling)
+    }
+
+    func isStuntSkill(_ tags: Set<SkillTag>) -> Bool {
+        tags.contains(.stunt)
+    }
+
+    func isTossSkill(_ tags: Set<SkillTag>) -> Bool {
+        tags.contains(.toss)
+    }
+
+    func isJumpSkill(_ tags: Set<SkillTag>) -> Bool {
+        tags.contains(.jump)
+    }
+
+    // Keep string-based methods for backward capability if needed, but implementation should ideally rely on generating tags on the fly if strictly necessary,
+    // or we assume callers will switch to tags.
+    // For now, I'll keep the string methods but use TaggingService internally to bridge!
+
     func isStandingTumblingSkill(_ skillName: String) -> Bool {
-        standingTumblingSkillNames.contains(skillName.uppercased())
+        // Fallback: assumes standard naming if no tags provided
+        // Ideally we shouldn't use this anymore.
+        // We can use TaggingService here!
+        // But TaggingService needs category/difficulty to full work?
+        // Actually TaggingService works best with full info.
+        // If we only have name, it's guessed.
+        let tags = TaggingService.generateTags(
+            for: skillName, category: "", difficulty: "", level: 0)
+        return isStandingTumblingSkill(tags)
     }
 
     func isRunningTumblingSkill(_ skillName: String) -> Bool {
-        runningTumblingSkillNames.contains(skillName.uppercased())
+        let tags = TaggingService.generateTags(
+            for: skillName, category: "", difficulty: "", level: 0)
+        return isRunningTumblingSkill(tags)
     }
 
     func isStuntSkill(_ skillName: String) -> Bool {
-        stuntSkillNames.contains(skillName.uppercased())
+        let tags = TaggingService.generateTags(
+            for: skillName, category: "stunt", difficulty: "", level: 0)  // Hint category
+        return isStuntSkill(tags)
     }
 
     func isTossSkill(_ skillName: String) -> Bool {
-        tossSkillNames.contains(skillName.uppercased())
+        let tags = TaggingService.generateTags(
+            for: skillName, category: "toss", difficulty: "", level: 0)
+        return isTossSkill(tags)
     }
 
     func isJumpSkill(_ skillName: String) -> Bool {
-        let upperSkillName = skillName.uppercased()
-        return jumpSkillKeywords.contains { upperSkillName.contains($0) }
+        let tags = TaggingService.generateTags(
+            for: skillName, category: "jump", difficulty: "", level: 0)
+        return isJumpSkill(tags)
     }
 
     func isPyramidSection(_ sectionName: String?) -> Bool {

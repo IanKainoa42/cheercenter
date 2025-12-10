@@ -174,7 +174,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         isSyncing = true
         defer { isSyncing = false }
 
-        guard let routine = team?.routine else { return }
+        guard team?.routine != nil else { return }
         let allSkills = self.allRoutineSkills
 
         switch type {
@@ -190,10 +190,6 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                 selectedSkills = Set(tumblingSkills)
             }
         case .stuntsOnly:
-            let stuntSkills = allSkills.filter {
-                let type = SkillType.type(for: $0)
-                return type == .stunting || type == .other  // Assuming pyramids/tosses might be 'other' or need broad catch
-            }
             // Refined filter based on definition in PerformanceBuilderService/SkillType
             let detailedStuntSkills = allSkills.filter {
                 let type = SkillType.type(for: $0)

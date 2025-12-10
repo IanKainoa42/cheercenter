@@ -11,6 +11,7 @@ public struct SkillSnapshot: Sendable {
     let athleteCount: Int
     let groupCount: Int
     let athleteIDs: Set<String>
+    let tags: Set<SkillTag>
 }
 
 /// Snapshot of team data for pure calculations

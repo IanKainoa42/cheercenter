@@ -29,61 +29,11 @@ class RoutineScoringEngine: ObservableObject {
         Task { [weak self] in
             guard let self = self else { return }
 
-            do {
-                let allSkills = try await OfficialSkillsData.shared.getAllSkills()
-
-                // Process skill categorization on background queue to avoid blocking main thread
-                let categorizedSkills = await Task.detached(priority: .utility) {
-                    let standingTumblingNames = Set(
-                        allSkills
-                            .filter { $0.category == "Standing Tumbling" }
-                            .map { $0.name.uppercased() })
-
-                    let runningTumblingNames = Set(
-                        allSkills
-                            .filter { $0.category == "Running Tumbling" }
-                            .map { $0.name.uppercased() })
-
-                    let stuntCategories = [
-                        "Stunts - Release Style", "Stunts - Inversion Style", "Stunts - Twisting",
-                        "Stunts - Combination/Other", "Stunts - Dismount",
-                    ]
-                    let stuntNames = Set(
-                        allSkills
-                            .filter { stuntCategories.contains($0.category) }
-                            .map { $0.name.uppercased() })
-
-                    let tossNames = Set(
-                        allSkills
-                            .filter { $0.category == "Tosses" }
-                            .map { $0.name.uppercased() })
-
-                    return (standingTumblingNames, runningTumblingNames, stuntNames, tossNames)
-                }.value
-
-                await MainActor.run {
-                    // Create skill classifier directly
-                    self.skillClassifier = SkillClassifier(
-                        standingTumbling: categorizedSkills.0,
-                        runningTumbling: categorizedSkills.1,
-                        stunts: categorizedSkills.2,
-                        tosses: categorizedSkills.3,
-                        jumpKeywords: self.jumpSkillKeywords
-                    )
-                    self.isInitialized = true
-
-                    // Process any pending scoring requests
-                    self.processPendingScoringRequests()
-                }
-            } catch {
-                AppLogger.error(
-                    "RoutineScoringEngine: Error loading skills for scoring engine: \(error)",
-                    category: .business)
-                await MainActor.run {
-                    self.isInitialized = true
-                    // Process any pending scoring requests with empty classifier
-                    self.processPendingScoringRequests()
-                }
+            // No longer need to pre-load skills for classification as we use TaggingService
+            await MainActor.run {
+                self.skillClassifier = SkillClassifier()
+                self.isInitialized = true
+                self.processPendingScoringRequests()
             }
         }
     }
@@ -214,6 +164,14 @@ class RoutineScoringEngine: ObservableObject {
             athletes.forEach { athleteIDs.insert($0.objectID.uriRepresentation().absoluteString) }
         }
 
+        // Generate tags using TaggingService
+        let tags = TaggingService.generateTags(
+            for: name,
+            category: categoryName,
+            difficulty: difficulty,
+            level: 0  // Level is not strictly required for basic classification
+        )
+
         return SkillSnapshot(
             name: name,
             difficulty: difficulty,
@@ -221,7 +179,8 @@ class RoutineScoringEngine: ObservableObject {
             stuntGroupHasMembers: stuntGroupHasMembers,
             athleteCount: finalCount,
             groupCount: stuntGroupCount,
-            athleteIDs: athleteIDs
+            athleteIDs: athleteIDs,
+            tags: tags
         )
     }
 

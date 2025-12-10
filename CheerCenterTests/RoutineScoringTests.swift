@@ -22,13 +22,7 @@ final class RoutineScoringTests: XCTestCase {
         super.setUp()
 
         // Create test skill classifier
-        testClassifier = SkillClassifier(
-            standingTumbling: Set(["BACK HANDSPRING", "BACK TUCK", "BACK LAYOUT"]),
-            runningTumbling: Set(["ROUNDOFF BACK HANDSPRING", "ROUNDOFF BACK TUCK"]),
-            stunts: Set(["LIB", "EXTENSION", "CUPIE"]),
-            tosses: Set(["TOSS TO LIB", "TOSS TO EXTENSION"]),
-            jumpKeywords: ["JUMP", "TOE TOUCH", "PIKE"]
-        )
+        testClassifier = SkillClassifier()
 
         // Create test team snapshot with various skill types
         let testSkills = [
@@ -40,7 +34,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: false,
                 athleteCount: 8,
                 groupCount: 0,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.standing, .tumbling]
             ),
             SkillSnapshot(
                 name: "BACK TUCK",
@@ -49,7 +44,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: false,
                 athleteCount: 6,
                 groupCount: 0,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.standing, .tumbling]
             ),
 
             // Running tumbling skills
@@ -60,7 +56,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: false,
                 athleteCount: 10,
                 groupCount: 0,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.running, .tumbling]
             ),
             SkillSnapshot(
                 name: "ROUNDOFF BACK TUCK",
@@ -69,7 +66,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: false,
                 athleteCount: 8,
                 groupCount: 0,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.running, .tumbling]
             ),
 
             // Stunt skills
@@ -80,7 +78,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 4,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.stunt]
             ),
             SkillSnapshot(
                 name: "EXTENSION",
@@ -89,7 +88,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 3,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.stunt]
             ),
 
             // Toss skills
@@ -100,7 +100,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 6,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.toss]
             ),
 
             // Jump skills
@@ -111,7 +112,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: false,
                 athleteCount: 12,
                 groupCount: 0,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.jump]
             ),
 
             // Pyramid skills
@@ -122,7 +124,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 8,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.pyramid]
             ),
         ]
 
@@ -295,7 +298,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 8,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.pyramid]
             ),
             SkillSnapshot(
                 name: "PYRAMID DISMOUNT",
@@ -304,7 +308,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 6,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.pyramid]
             ),
             SkillSnapshot(
                 name: "REGULAR SKILL",
@@ -313,7 +318,8 @@ final class RoutineScoringTests: XCTestCase {
                 stuntGroupHasMembers: true,
                 athleteCount: 4,
                 groupCount: 1,
-                athleteIDs: []
+                athleteIDs: [],
+                tags: [.stunt]
             ),
         ]
 
@@ -529,5 +535,82 @@ final class RoutineScoringTests: XCTestCase {
         let emptyNameScore = calculateRoutineScore(
             teamSnapshot: emptyNameSnapshot, classifier: testClassifier)
         XCTAssertNotNil(emptyNameScore, "Empty skill name should not crash")
+    }
+}
+
+// MARK: - Tagging Service Tests
+
+final class TaggingServiceTests: XCTestCase {
+
+    func testGenerateBasicTags() {
+        // Test basic category-based generation
+        let stuntTags = TaggingService.generateTags(
+            for: "Basic Stunt", category: "Stunts", difficulty: "Level Appropriate", level: 1)
+        XCTAssertTrue(stuntTags.contains(.stunt))
+        XCTAssertTrue(stuntTags.contains(.level(1)))
+
+        let tumblingTags = TaggingService.generateTags(
+            for: "Forward Roll", category: "Standing Tumbling", difficulty: "Level Appropriate",
+            level: 1)
+        XCTAssertTrue(tumblingTags.contains(.tumbling))
+        XCTAssertTrue(tumblingTags.contains(.standing))
+
+        let runningTags = TaggingService.generateTags(
+            for: "Roundoff", category: "Running Tumbling", difficulty: "Level Appropriate", level: 2
+        )
+        XCTAssertTrue(runningTags.contains(.tumbling))
+        XCTAssertTrue(runningTags.contains(.running))
+
+        let jumpTags = TaggingService.generateTags(
+            for: "Toe Touch", category: "Jumps", difficulty: "", level: 0)
+        XCTAssertTrue(jumpTags.contains(.jump))
+    }
+
+    func testGenerateAttributeTags() {
+        // Test extraction of attributes from name
+        let coedTags = TaggingService.generateTags(
+            for: "Coed Walk In", category: "Stunts", difficulty: "Elite", level: 4)
+        XCTAssertTrue(coedTags.contains(.coed))
+        XCTAssertTrue(coedTags.contains(.stunt))
+        XCTAssertTrue(coedTags.contains(.difficulty("Elite")))
+
+        let switchUpTags = TaggingService.generateTags(
+            for: "Switch Up to Lib", category: "Stunts", difficulty: "Elite", level: 5)
+        XCTAssertTrue(switchUpTags.contains(.switchUp))
+        XCTAssertTrue(switchUpTags.contains(.lib))
+        XCTAssertTrue(switchUpTags.contains(.release))  // Switch up implies release based on logic
+
+        let twistTags = TaggingService.generateTags(
+            for: "Full Up", category: "Stunts", difficulty: "Elite", level: 5)
+        XCTAssertTrue(twistTags.contains(.twist(1.0)))
+
+        let quarterTags = TaggingService.generateTags(
+            for: "1/4 Turn", category: "Stunts", difficulty: "", level: 3)
+        XCTAssertTrue(quarterTags.contains(.twist(0.25)))
+    }
+
+    func testDifficultyNormalization() {
+        let eliteTags = TaggingService.generateTags(
+            for: "Skill", category: "Stunts", difficulty: "Elite Skill", level: 1)
+        XCTAssertTrue(eliteTags.contains(.difficulty("Elite")))
+
+        let advancedTags = TaggingService.generateTags(
+            for: "Skill", category: "Stunts", difficulty: "Advanced Skill", level: 1)
+        XCTAssertTrue(advancedTags.contains(.difficulty("Advanced")))
+
+        let normalTags = TaggingService.generateTags(
+            for: "Skill", category: "Stunts", difficulty: "Some other text", level: 1)
+        XCTAssertTrue(normalTags.contains(.difficulty("Level Appropriate")))
+    }
+
+    func testLevelSpecificTags() {
+        let prepTags = TaggingService.generateTags(
+            for: "Prep Level Lib", category: "Stunts", difficulty: "", level: 1)
+        XCTAssertTrue(prepTags.contains(.prepLevel))
+        XCTAssertTrue(prepTags.contains(.lib))
+
+        let extendedTags = TaggingService.generateTags(
+            for: "Extension", category: "Stunts", difficulty: "", level: 1)
+        XCTAssertTrue(extendedTags.contains(.extendedLevel))
     }
 }

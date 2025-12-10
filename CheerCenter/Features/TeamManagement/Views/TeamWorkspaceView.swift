@@ -176,6 +176,9 @@ struct TeamWorkspaceView: View {
             } else {
                 EmptyView()  // Should not happen as button is disabled
             }
+        case .yodeckSettings:
+            YodeckSettingsView()
+                .environmentObject(appState.yodeckManager)
         }
     }
 }
@@ -191,8 +194,17 @@ extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button("Switch Team") {
-                handleSwitchTeam()
+            HStack {
+                Button("Switch Team") {
+                    handleSwitchTeam()
+                }
+
+                Button(action: {
+                    viewModel.activeSheet = .yodeckSettings
+                }) {
+                    Image(systemName: "tv")
+                }
+                .accessibilityLabel("Digital Signage")
             }
         }
     }

@@ -302,7 +302,7 @@ public final class SeedingService {
             // Full = 20
 
             var minCount = 11  // Default Majority
-            var maxCount = TotalAthletes
+            let maxCount = TotalAthletes
 
             if difficulty.localizedCaseInsensitiveContains("Elite") {
                 // Elite Tumbling needs "Most" (75%)

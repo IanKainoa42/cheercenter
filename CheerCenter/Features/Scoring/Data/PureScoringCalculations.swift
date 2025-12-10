@@ -281,7 +281,7 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 
     // 2. Most: Total unique athletes with standing passes across routine
     let allStandingSkills = teamSnapshot.skills.filter {
-        classifier.isStandingTumblingSkill($0.name)
+        classifier.isStandingTumblingSkill($0.tags)
     }
     let maxStandingParticipation = allStandingSkills.reduce(into: Set<String>()) { set, skill in
         set.formUnion(skill.athleteIDs)
@@ -301,14 +301,14 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 
     // Running Tumbling
     // 1. Cumulative: Total passes meeting level requirements
-    let allRunningSkills = teamSnapshot.skills.filter { classifier.isRunningTumblingSkill($0.name) }
+    let allRunningSkills = teamSnapshot.skills.filter { classifier.isRunningTumblingSkill($0.tags) }
     let totalLevelPasses = allRunningSkills.filter { $0.difficulty != nil }.count
 
     // 2. Sync: Most performing same skill in same section
     let maxRunningSync = calculateMaxSync(
         skillsBySection: skillsBySection,
-        classifier: { name in
-            return classifier.isRunningTumblingSkill(name)
+        classifier: { tags in
+            return classifier.isRunningTumblingSkill(tags)
         }
     )
 
@@ -409,11 +409,11 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 /// Process skills by aggregating them by name and summing participant counts
 private func processAndAggregateSkills<T>(
     from skills: [SkillSnapshot],
-    classifier: (String) -> Bool,
+    classifier: (Set<SkillTag>) -> Bool,
     countSelector: (SkillSnapshot) -> Int,
     createSkill: (String, Int, String, String) -> T
 ) -> [T] {
-    let filtered = skills.filter { !$0.name.isEmpty && classifier($0.name) }
+    let filtered = skills.filter { !$0.name.isEmpty && classifier($0.tags) }
     let grouped = Dictionary(grouping: filtered) { $0.name }
 
     return grouped.map { (name, instances) in
