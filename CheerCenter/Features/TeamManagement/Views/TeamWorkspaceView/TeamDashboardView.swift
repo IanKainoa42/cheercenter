@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TeamDashboardView: View {
     @StateObject var viewModel: TeamDashboardViewModel
+    @EnvironmentObject var yodeckManager: YodeckManager
 
     var body: some View {
         ScrollView {
@@ -46,7 +47,14 @@ struct TeamDashboardView: View {
                         icon: "star.fill",
                         athletes: viewModel.topHitRateAthletes,
                         emptyMessage: "No data available",
-                        color: .green
+                        color: .green,
+                        onBroadcast: {
+                            Task {
+                                let html = YodeckHTMLBuilder.buildLeaderboardHTML(
+                                    title: "Top Hit Rates", stats: viewModel.topHitRateAthletes)
+                                await yodeckManager.pushContent(html)
+                            }
+                        }
                     )
 
                     LeaderboardCard(
@@ -54,15 +62,30 @@ struct TeamDashboardView: View {
                         icon: "dumbbell.fill",
                         athletes: viewModel.hardestWorkerAthletes,
                         emptyMessage: "No data available",
-                        color: .blue
+                        color: .blue,
+                        onBroadcast: {
+                            Task {
+                                let html = YodeckHTMLBuilder.buildLeaderboardHTML(
+                                    title: "Top Workloads", stats: viewModel.hardestWorkerAthletes)
+                                await yodeckManager.pushContent(html)
+                            }
+                        }
                     )
 
                     LeaderboardCard(
                         title: "Lightest Workloads",
-                        icon: "feather.fill",
+                        icon: "balloon.fill",
                         athletes: viewModel.lowestWorkloadAthletes,
                         emptyMessage: "No data available",
-                        color: .teal
+                        color: .teal,
+                        onBroadcast: {
+                            Task {
+                                let html = YodeckHTMLBuilder.buildLeaderboardHTML(
+                                    title: "Lightest Workloads",
+                                    stats: viewModel.lowestWorkloadAthletes)
+                                await yodeckManager.pushContent(html)
+                            }
+                        }
                     )
 
                     if !viewModel.lowestHitRateAthletes.isEmpty {
@@ -71,7 +94,15 @@ struct TeamDashboardView: View {
                             icon: "exclamationmark.triangle.fill",
                             athletes: viewModel.lowestHitRateAthletes,
                             emptyMessage: "Great job! No significant improvement areas detected.",
-                            color: .orange
+                            color: .orange,
+                            onBroadcast: {
+                                Task {
+                                    let html = YodeckHTMLBuilder.buildLeaderboardHTML(
+                                        title: "Areas for Improvement",
+                                        stats: viewModel.lowestHitRateAthletes)
+                                    await yodeckManager.pushContent(html)
+                                }
+                            }
                         )
                     }
                 }

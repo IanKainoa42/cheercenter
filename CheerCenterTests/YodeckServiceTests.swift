@@ -108,6 +108,40 @@ class YodeckServiceTests: XCTestCase {
 
         try await service.updateWidget(id: "123", content: "New Content", apiKey: "test")
     }
+    func testApiKeyFormatting() async throws {
+        let expectedHeader = "Token label:token"
+
+        // Test cases: input key -> expected success
+        let testCases = [
+            "label:token",  // Standard
+            "Token label:token",  // User pasted full header
+            "token label:token",  // Lowercase token
+            "  label:token  ",  // Whitespace
+            "  Token   label:token  ",  // Messy input
+        ]
+
+        for apiKey in testCases {
+            MockURLProtocol.requestHandler = { request in
+                guard let authHeader = request.value(forHTTPHeaderField: "Authorization") else {
+                    XCTFail("Missing Authorization header")
+                    throw URLError(.userAuthenticationRequired)
+                }
+
+                XCTAssertEqual(
+                    authHeader, expectedHeader,
+                    "Failed for input: '\(apiKey)'. Expected '\(expectedHeader)', got '\(authHeader)'"
+                )
+
+                return (
+                    HTTPURLResponse(
+                        url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                    nil
+                )
+            }
+
+            _ = try await service.validateApiKey(apiKey)
+        }
+    }
 }
 
 // MARK: - Mock Protocol

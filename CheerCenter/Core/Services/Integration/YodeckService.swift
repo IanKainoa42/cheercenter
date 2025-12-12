@@ -34,7 +34,7 @@ enum YodeckError: Error, LocalizedError {
 }
 
 actor YodeckService {
-    private let baseURL = "https://app.yodeck.com/api/v1"
+    private let baseURL = "https://app.yodeck.com/api/v2"
     private let session: URLSession
 
     init(session: URLSession = .shared) {
@@ -115,11 +115,15 @@ actor YodeckService {
         var request = URLRequest(url: url)
         request.httpMethod = method
 
-        // Yodeck uses "Token <label> <token>" format.
-        // User may provide "label:token" or just "token".
-        var formattedKey = apiKey
-        if apiKey.contains(":") {
-            formattedKey = apiKey.replacingOccurrences(of: ":", with: " ")
+        // Yodeck uses "Token <label>:<token>" format.
+        // We sanitize the input in case the user pasted the full header value "Token label:token"
+        // or included extra whitespace.
+        var formattedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Remove "Token " prefix if present (case insensitive check)
+        if formattedKey.lowercased().hasPrefix("token ") {
+            formattedKey = String(formattedKey.dropFirst(6)).trimmingCharacters(
+                in: .whitespacesAndNewlines)
         }
 
         request.addValue("Token \(formattedKey)", forHTTPHeaderField: "Authorization")
@@ -142,5 +146,10 @@ actor YodeckService {
         default:
             throw YodeckError.serverError(httpResponse.statusCode)
         }
+    }
+}
+extension String {
+    func trimmingCharacters(in set: CharacterSet) -> String {
+        return (self as NSString).trimmingCharacters(in: set)
     }
 }

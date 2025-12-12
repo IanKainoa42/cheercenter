@@ -15,7 +15,7 @@ struct CoreDataSafetyUtils {
         guard let object = object else { return false }
 
         // Check if the object is in a valid state
-        guard !object.isFault else { return false }
+        // guard !object.isFault else { return false } // Faults are valid states in Core Data (lazy loading)
         guard !object.isDeleted else { return false }
         guard object.managedObjectContext != nil else { return false }
 

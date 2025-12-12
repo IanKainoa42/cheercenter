@@ -1,15 +1,29 @@
+import CoreData
 import SwiftUI
 
 // MARK: - Generic Components
 
-struct DashboardCard<Content: View>: View {
+struct DashboardCard<Content: View, Action: View>: View {
     let title: String
     let icon: String
+    let action: Action
     let content: Content
 
-    init(title: String, icon: String, @ViewBuilder content: () -> Content) {
+    init(
+        title: String, icon: String, @ViewBuilder action: () -> Action,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.icon = icon
+        self.action = action()
+        self.content = content()
+    }
+
+    init(title: String, icon: String, @ViewBuilder content: () -> Content)
+    where Action == EmptyView {
+        self.title = title
+        self.icon = icon
+        self.action = EmptyView()
         self.content = content()
     }
 
@@ -20,6 +34,7 @@ struct DashboardCard<Content: View>: View {
                     .font(.headline)
                     .foregroundColor(.secondary)
                 Spacer()
+                action
             }
             content
         }
