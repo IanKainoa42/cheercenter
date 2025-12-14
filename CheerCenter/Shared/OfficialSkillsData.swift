@@ -17,6 +17,14 @@ public actor OfficialSkillsData {
     private var allCachedSkills: [OfficialSkill]?
     private var levelCache: [Int: [OfficialSkill]] = [:]
 
+    // MARK: - File Name Constants
+
+    private static let level6JuniorSkillsFileName = "Level6JuniorSkills"
+    private static let level6WorldsSkillsFileName = "Level6WorldsSkills"
+    private static func levelSkillsFileName(for level: Int) -> String {
+        "Level\(level)Skills"
+    }
+
     // MARK: - Classification Constants
 
     private static let stuntKeywords: Set<String> = [
@@ -73,6 +81,7 @@ public actor OfficialSkillsData {
 
     /// Retrieves all official skills with a completion handler (Legacy support)
     /// - Parameter completion: Completion handler called with result
+    @available(*, deprecated, message: "Use async getAllSkills() instead")
     public nonisolated func getAllSkills(
         completion: @escaping (Result<[OfficialSkill], Error>) -> Void
     ) {
@@ -98,6 +107,15 @@ public actor OfficialSkillsData {
             return cached
         }
 
+        // Optimistic check: if we have all skills, filter from there
+        if let all = allCachedSkills {
+            let filtered = all.filter { $0.level == level }
+            if !filtered.isEmpty {
+                levelCache[level] = filtered
+                return filtered
+            }
+        }
+
         do {
             let skills = try loadSkillsForLevel(level)
             levelCache[level] = skills
@@ -111,6 +129,7 @@ public actor OfficialSkillsData {
     }
 
     /// Retrieves skills for a specific level with completion handler (Legacy support)
+    @available(*, deprecated, message: "Use async getSkillsForLevel(_:) instead")
     public nonisolated func getSkillsForLevel(
         _ level: Int, completion: @escaping (Result<[OfficialSkill], Error>) -> Void
     ) {
@@ -137,43 +156,86 @@ public actor OfficialSkillsData {
     }
 
     // MARK: - Skill Classification Methods
-    // These are pure functions based on string matching, so they can be nonisolated
 
-    /// Determines if a skill name represents a stunt skill
+    /// Determines if a skill represents a stunt skill using its tags
+    /// - Parameter skill: The skill to classify
+    /// - Returns: True if the skill is a stunt skill
+    public nonisolated func isStuntSkill(_ skill: OfficialSkill) -> Bool {
+        skill.tags.contains(.stunt)
+    }
+
+    /// Determines if a skill represents a tumbling skill using its tags
+    /// - Parameter skill: The skill to classify
+    /// - Returns: True if the skill is a tumbling skill
+    public nonisolated func isTumblingSkill(_ skill: OfficialSkill) -> Bool {
+        skill.tags.contains(.tumbling)
+    }
+
+    /// Determines if a skill represents a jump skill using its tags
+    /// - Parameter skill: The skill to classify
+    /// - Returns: True if the skill is a jump skill
+    public nonisolated func isJumpSkill(_ skill: OfficialSkill) -> Bool {
+        skill.tags.contains(.jump)
+    }
+
+    /// Determines if a skill represents a toss skill using its tags
+    /// - Parameter skill: The skill to classify
+    /// - Returns: True if the skill is a toss skill
+    public nonisolated func isTossSkill(_ skill: OfficialSkill) -> Bool {
+        skill.tags.contains(.toss)
+    }
+
+    /// Determines if a skill represents a running tumbling skill using its tags
+    /// - Parameter skill: The skill to classify
+    /// - Returns: True if the skill is a running tumbling skill
+    public nonisolated func isRunningTumblingSkill(_ skill: OfficialSkill) -> Bool {
+        skill.tags.contains(.tumbling) && skill.tags.contains(.running)
+    }
+
+    // MARK: - Legacy String-Based Classification Methods
+    // These are kept for backward compatibility when only skill names are available
+    // Prefer using the OfficialSkill-based methods above when possible
+
+    /// Determines if a skill name represents a stunt skill (Legacy - prefer isStuntSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a stunt skill
+    @available(*, deprecated, message: "Use isStuntSkill(_: OfficialSkill) when you have the skill object")
     public nonisolated func isStuntSkill(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.stuntKeywords.contains { lowercasedName.contains($0) }
     }
 
-    /// Determines if a skill name represents a tumbling skill
+    /// Determines if a skill name represents a tumbling skill (Legacy - prefer isTumblingSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a tumbling skill
+    @available(*, deprecated, message: "Use isTumblingSkill(_: OfficialSkill) when you have the skill object")
     public nonisolated func isTumblingSkill(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.tumblingKeywords.contains { lowercasedName.contains($0) }
     }
 
-    /// Determines if a skill name represents a jump skill
+    /// Determines if a skill name represents a jump skill (Legacy - prefer isJumpSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a jump skill
+    @available(*, deprecated, message: "Use isJumpSkill(_: OfficialSkill) when you have the skill object")
     public nonisolated func isJumpSkill(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.jumpKeywords.contains { lowercasedName.contains($0) }
     }
 
-    /// Determines if a skill name represents a toss skill
+    /// Determines if a skill name represents a toss skill (Legacy - prefer isTossSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a toss skill
+    @available(*, deprecated, message: "Use isTossSkill(_: OfficialSkill) when you have the skill object")
     public nonisolated func isTossSkill(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.tossKeywords.contains { lowercasedName.contains($0) }
     }
 
-    /// Determines if a skill name represents a running tumbling skill
+    /// Determines if a skill name represents a running tumbling skill (Legacy - prefer isRunningTumblingSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a running tumbling skill
+    @available(*, deprecated, message: "Use isRunningTumblingSkill(_: OfficialSkill) when you have the skill object")
     public nonisolated func isRunningTumblingSkill(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
@@ -190,12 +252,21 @@ public actor OfficialSkillsData {
                 }
             }
 
-            var allSkills: [OfficialSkill] = []
+            // Collect all skills first, then deduplicate efficiently using Dictionary
+            var allSkillsArrays: [[OfficialSkill]] = []
             for try await levelSkills in group {
-                allSkills = mergeUnique(allSkills, levelSkills)
+                allSkillsArrays.append(levelSkills)
             }
 
-            return allSkills
+            // Deduplicate using Dictionary for O(n) performance instead of O(n*m) with mergeUnique
+            var uniqueSkills: [String: OfficialSkill] = [:]
+            for skillsArray in allSkillsArrays {
+                for skill in skillsArray {
+                    uniqueSkills[skill.id] = skill
+                }
+            }
+
+            return Array(uniqueSkills.values)
         }
     }
 
@@ -206,12 +277,12 @@ public actor OfficialSkillsData {
 
             // Try to load Junior level 6 skills
             let juniorSkills = MarkdownParser.loadSkillsFromMarkdown(
-                file: "Level6JuniorSkills", level: level)
+                file: Self.level6JuniorSkillsFileName, level: level)
             allSkills.append(contentsOf: juniorSkills)
 
             // Try to load Worlds level 6 skills and merge to avoid duplicates
             let worldsSkills = MarkdownParser.loadSkillsFromMarkdown(
-                file: "Level6WorldsSkills", level: level)
+                file: Self.level6WorldsSkillsFileName, level: level)
             allSkills = mergeUnique(allSkills, worldsSkills)
 
             // Check if we have Standing Tumbling skills. If not, or if list is empty, use fallback.
@@ -235,7 +306,7 @@ public actor OfficialSkillsData {
         } else {
             // For other levels, use the standard naming convention
             var skills = MarkdownParser.loadSkillsFromMarkdown(
-                file: "Level\(level)Skills", level: level)
+                file: Self.levelSkillsFileName(for: level), level: level)
 
             if skills.isEmpty {
                 switch level {
@@ -244,23 +315,6 @@ public actor OfficialSkillsData {
                 case 3: skills = OfficialSkillsData.level3SkillsFallback
                 case 4: skills = OfficialSkillsData.level4SkillsFallback
                 case 5: skills = OfficialSkillsData.level5SkillsFallback
-                case 6:
-                    // Level 6 has Junior and Worlds variations. We'll combine them for now or try to load both.
-                    // The fallback contains both Junior and Worlds skills.
-                    // If we are here, it means standard "Level6Skills" failed (which doesn't exist).
-                    // We should try loading specific files first.
-                    let juniorSkills = MarkdownParser.loadSkillsFromMarkdown(
-                        file: "Level6JuniorSkills", level: 6)
-                    let worldsSkills = MarkdownParser.loadSkillsFromMarkdown(
-                        file: "Level6WorldsSkills", level: 6)
-
-                    if !juniorSkills.isEmpty || !worldsSkills.isEmpty {
-                        skills = juniorSkills + worldsSkills
-                    } else {
-                        skills =
-                            OfficialSkillsData.level6JuniorSkillsFallback
-                            + OfficialSkillsData.level6WorldsSkillsFallback
-                    }
                 default: break
                 }
             }

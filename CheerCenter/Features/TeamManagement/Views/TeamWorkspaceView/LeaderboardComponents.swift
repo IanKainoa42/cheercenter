@@ -11,13 +11,16 @@ struct LeaderboardCard: View {
     var body: some View {
         DashboardCard(
             title: title, icon: icon,
-            action: onBroadcast != nil
-                ? {
-                    Button(action: onBroadcast!) {
+            action: {
+                if let onBroadcast {
+                    Button(action: onBroadcast) {
                         Label("Broadcast", systemImage: "tv.badge.wifi")
                             .labelStyle(.iconOnly)
                     }
-                } : nil
+                } else {
+                    EmptyView()
+                }
+            }
         ) {
             if athletes.isEmpty {
                 Text(emptyMessage)

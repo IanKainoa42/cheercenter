@@ -350,7 +350,8 @@ final class RoutineScoringTests: XCTestCase {
             stuntGroupHasMembers: false,
             athleteCount: 8,
             groupCount: 0,
-            athleteIDs: []
+            athleteIDs: [],
+            tags: [.standing, .tumbling]
         )
 
         let runningSkill = SkillSnapshot(
@@ -360,7 +361,8 @@ final class RoutineScoringTests: XCTestCase {
             stuntGroupHasMembers: false,
             athleteCount: 6,
             groupCount: 0,
-            athleteIDs: []
+            athleteIDs: [],
+            tags: [.running, .tumbling]
         )
 
         let stuntSkill = SkillSnapshot(
@@ -370,7 +372,8 @@ final class RoutineScoringTests: XCTestCase {
             stuntGroupHasMembers: true,
             athleteCount: 4,
             groupCount: 1,
-            athleteIDs: []
+            athleteIDs: [],
+            tags: [.stunt]
         )
 
         let tossSkill = SkillSnapshot(
@@ -380,7 +383,8 @@ final class RoutineScoringTests: XCTestCase {
             stuntGroupHasMembers: true,
             athleteCount: 6,
             groupCount: 1,
-            athleteIDs: []
+            athleteIDs: [],
+            tags: [.toss]
         )
 
         let jumpSkill = SkillSnapshot(
@@ -390,7 +394,8 @@ final class RoutineScoringTests: XCTestCase {
             stuntGroupHasMembers: false,
             athleteCount: 12,
             groupCount: 0,
-            athleteIDs: []
+            athleteIDs: [],
+            tags: [.jump]
         )
 
         // When: Test classification accuracy
@@ -433,7 +438,8 @@ final class RoutineScoringTests: XCTestCase {
                     stuntGroupHasMembers: false,
                     athleteCount: 20,
                     groupCount: 0,
-                    athleteIDs: []
+                    athleteIDs: [],
+                    tags: [.standing, .tumbling]
                 )
             ]
         )
@@ -449,7 +455,8 @@ final class RoutineScoringTests: XCTestCase {
                     stuntGroupHasMembers: false,
                     athleteCount: 5,
                     groupCount: 0,
-                    athleteIDs: []
+                    athleteIDs: [],
+                    tags: [.standing, .tumbling]
                 )
             ]
         )
@@ -465,7 +472,8 @@ final class RoutineScoringTests: XCTestCase {
                     stuntGroupHasMembers: false,
                     athleteCount: 50,
                     groupCount: 0,
-                    athleteIDs: []
+                    athleteIDs: [],
+                    tags: [.standing, .tumbling]
                 )
             ]
         )
@@ -507,7 +515,8 @@ final class RoutineScoringTests: XCTestCase {
                     stuntGroupHasMembers: false,
                     athleteCount: 10,
                     groupCount: 0,
-                    athleteIDs: []
+                    athleteIDs: [],
+                    tags: []
                 )
             ]
         )
@@ -527,7 +536,8 @@ final class RoutineScoringTests: XCTestCase {
                     stuntGroupHasMembers: false,
                     athleteCount: 10,
                     groupCount: 0,
-                    athleteIDs: []
+                    athleteIDs: [],
+                    tags: []
                 )
             ]
         )
