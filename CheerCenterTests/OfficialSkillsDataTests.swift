@@ -23,17 +23,14 @@ final class OfficialSkillsDataTests: XCTestCase {
         let service = OfficialSkillsData.shared
         
         // 1. Trigger getAllSkills to populate global cache
-        print("DEBUG: Calling getAllSkills")
         let allSkills = try await service.getAllSkills()
         XCTAssertFalse(allSkills.isEmpty, "Should load skills successfully")
         
         // 2. Trigger getSkillsForLevel(1) - Should use cached data from allCachedSkills
-        print("DEBUG: Calling getSkillsForLevel(1)")
         let level1Skills = await service.getSkillsForLevel(1)
         XCTAssertFalse(level1Skills.isEmpty, "Should return level 1 skills")
         
         // 3. Trigger getSkillsForLevel(6) - Should also use cached data
-        print("DEBUG: Calling getSkillsForLevel(6)")
         let level6Skills = await service.getSkillsForLevel(6)
         XCTAssertFalse(level6Skills.isEmpty, "Should return level 6 skills")
         
