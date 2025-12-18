@@ -99,6 +99,8 @@ public enum RoutineDifficultyCategoryType: String, CaseIterable, Codable, Identi
 
 public struct RoutineDifficultySkillSlot: Identifiable, Codable, Equatable {
     public let id: UUID
+    /// Link to the underlying Core Data Skill entity
+    public var definitionId: UUID?
     public var label: String
     public var requiredTier: SkillExpectation
     public var requiredParticipation: ParticipationRequirement?
@@ -106,12 +108,14 @@ public struct RoutineDifficultySkillSlot: Identifiable, Codable, Equatable {
 
     public init(
         id: UUID = UUID(),
+        definitionId: UUID? = nil,
         label: String,
         requiredTier: SkillExpectation,
         requiredParticipation: ParticipationRequirement? = nil,
         skillName: String = ""
     ) {
         self.id = id
+        self.definitionId = definitionId
         self.label = label
         self.requiredTier = requiredTier
         self.requiredParticipation = requiredParticipation
@@ -121,17 +125,21 @@ public struct RoutineDifficultySkillSlot: Identifiable, Codable, Equatable {
 
 public struct DifficultyParticipationDriver: Codable, Equatable {
     public var label: String
+    /// Link to the underlying Core Data Skill entity
+    public var definitionId: UUID?
     public var requirementOptions: [ParticipationRequirement]
     public var selectedRequirement: ParticipationRequirement
     public var skillName: String
 
     public init(
         label: String,
+        definitionId: UUID? = nil,
         requirementOptions: [ParticipationRequirement] = ParticipationRequirement.allCases,
         selectedRequirement: ParticipationRequirement = .max,
         skillName: String = ""
     ) {
         self.label = label
+        self.definitionId = definitionId
         self.requirementOptions = requirementOptions
         self.selectedRequirement = selectedRequirement
         self.skillName = skillName
@@ -212,15 +220,21 @@ public struct RoutineDifficultyCategoryPlan: Identifiable, Codable, Equatable {
 /// Simple entry for skills with participant counts (used for stunts, tosses, pyramid)
 public struct SkillGroupEntry: Identifiable, Codable, Equatable {
     public let id: UUID
+    /// Link to the underlying Core Data Skill entity
+    public var definitionId: UUID?
     public var skillName: String
     public var participantCount: Int
     public var unassignedCount: Int
 
     public init(
-        id: UUID = UUID(), skillName: String = "", participantCount: Int = 0,
+        id: UUID = UUID(), 
+        definitionId: UUID? = nil,
+        skillName: String = "", 
+        participantCount: Int = 0,
         unassignedCount: Int = 0
     ) {
         self.id = id
+        self.definitionId = definitionId
         self.skillName = skillName
         self.participantCount = participantCount
         self.unassignedCount = unassignedCount

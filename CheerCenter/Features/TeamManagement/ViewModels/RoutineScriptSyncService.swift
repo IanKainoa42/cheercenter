@@ -50,6 +50,50 @@ final class RoutineScriptSyncService {
         self.continuation = continuation
 
         setupCoreDataObservers()
+        performIdentityMigration()
+    }
+
+    private func performIdentityMigration() {
+        Task {
+            do {
+                try await coreDataService.performInBackgroundAndSave {
+                    [weak self] (context: NSManagedObjectContext) in
+                    guard let self = self else { return }
+
+                    // Fetch team in background context
+                    guard
+                        let teamInContext = try context.existingObject(with: self.team.objectID)
+                            as? Team,
+                        let routine = teamInContext.routine
+                    else { return }
+
+                    // Fetch all skills for the team's routine with nil definitionId
+                    let request = NSFetchRequest<Skill>(entityName: EntityName.skill)
+                    request.predicate = NSPredicate(
+                        format: "routine == %@ AND definitionId == nil", routine)
+                    let skills = try context.fetch(request)
+
+                    guard !skills.isEmpty else { return }
+
+                    // Group by name + category (legacy identity)
+                    let groupedSkills = Dictionary(
+                        grouping: skills,
+                        by: { skill -> String in
+                            "\(skill.name ?? "")|\(skill.category?.name ?? "")"
+                        })
+
+                    // Assign new definition UUID to each group
+                    for (_, group) in groupedSkills {
+                        let newDefinitionId = UUID()
+                        for skill in group {
+                            skill.definitionId = newDefinitionId
+                        }
+                    }
+                }
+            } catch {
+                CoreDataErrorLogger.log(error, context: "Identity Migration")
+            }
+        }
     }
 
     deinit {
@@ -141,45 +185,162 @@ final class RoutineScriptSyncService {
         let existingSkills = fetchExistingSkills(for: routine, in: context)
         let categoryMap = fetchCategoriesMap(for: categories, in: context)
 
-        // Build expected skill counts
-        let expectedSkillCounts = buildExpectedSkillCounts(from: categories)
-
-        // Group and match existing skills
+        // Group skills by definitionId (preferred) or fallback to name|category key
+        let existingSkillsById = Dictionary(grouping: existingSkills) { skill in
+            skill.definitionId
+        }
+        
+        // Also keep key-based map for legacy fallback/migration support
         let existingSkillsByKey = groupSkillsByKey(existingSkills)
-        let (matchedSkillsByKey, unmatchedSkills) = matchSkillsToExpected(
-            existingSkillsByKey: existingSkillsByKey,
-            expectedSkillCounts: expectedSkillCounts,
-            allExistingSkills: existingSkills
-        )
+        
+        var unmatchedSkills: Set<Skill> = Set(existingSkills)
+        var matchedSkillsById: [UUID: [Skill]] = [:]
 
-        // Remove unmatched skills
+        // 1. Process Skill Groups (Stunts, Tosses, etc.)
+        for categoryPlan in categories {
+            let categoryName = categoryPlan.type.displayName
+            
+            for skillGroup in categoryPlan.skillGroups where !skillGroup.skillName.isEmpty {
+                var matched: [Skill] = []
+                
+                // Try to match by definitionId first (Robust Identity)
+                if let definitionId = skillGroup.definitionId,
+                   let candidates = existingSkillsById[definitionId] {
+                    matched = candidates
+                } 
+                // Fallback to name-based matching (Legacy Support)
+                else {
+                    let skillKey = "\(skillGroup.skillName)|\(categoryName)"
+                    if let candidates = existingSkillsByKey[skillKey] {
+                        matched = candidates
+                    }
+                }
+                
+                // Track matched skills and remove from unmatched set
+                if let definitionId = skillGroup.definitionId {
+                    matchedSkillsById[definitionId] = matched
+                }
+                
+                for skill in matched {
+                    unmatchedSkills.remove(skill)
+                    
+                    // Update skill properties if they changed (Rename/Move)
+                    if skill.name != skillGroup.skillName {
+                        skill.name = skillGroup.skillName
+                    }
+                    // Ensure definitionId is set if it was missing (Migration on the fly)
+                    if skill.definitionId == nil {
+                        skill.definitionId = skillGroup.definitionId
+                    }
+                }
+                
+                // Handle Quantity Adjustments (Create/Delete instances)
+                let currentCount = matched.count
+                let targetCount = skillGroup.participantCount
+                
+                if currentCount < targetCount {
+                    // Create needed instances
+                    let needed = targetCount - currentCount
+                    let category = categoryMap[categoryName]
+                    createSkills(
+                        count: needed,
+                        name: skillGroup.skillName,
+                        definitionId: skillGroup.definitionId,
+                        category: category,
+                        routine: routine,
+                        teamLevel: Int(team.level),
+                        sections: sections,
+                        sectionMap: sectionMap,
+                        context: context
+                    )
+                } else if currentCount > targetCount {
+                    // Remove excess instances
+                    let excess = currentCount - targetCount
+                    for i in 0..<excess {
+                        let skillToDelete = matched[i]
+                        context.delete(skillToDelete)
+                        unmatchedSkills.remove(skillToDelete) // Ensure we don't double delete
+                    }
+                }
+            }
+            
+            // 2. Process Skill Slots (Tumbling, etc.)
+            for slot in categoryPlan.skillSlots where !slot.skillName.isEmpty {
+                // Logic for slots is similar but target count is always 1 per slot
+                // Note: Slots currently don't use definitionId in the same way as groups in the original plan,
+                // but we should eventually extend ID tracking to slots too. 
+                // For now, we rely on name matching for slots or simple creation.
+                
+                let skillKey = "\(slot.skillName)|\(categoryName)"
+                var matched: [Skill] = []
+                
+                // Simple name based matching for slots as they are individual entries usually
+                if let candidates = existingSkillsByKey[skillKey], !candidates.isEmpty {
+                     // Just grab one that hasn't been claimed yet? 
+                     // The existing logic lumped them by key. We'll stick to legacy key matching for slots 
+                     // until slots also get definition IDs in the persistent store fully.
+                     // BUT, if we can find one in unmatchedSkills that matches name/category, use it.
+                     
+                     if let candidate = unmatchedSkills.first(where: { 
+                         $0.name == slot.skillName && $0.category?.name == categoryName 
+                     }) {
+                         matched = [candidate]
+                         unmatchedSkills.remove(candidate)
+                     }
+                }
+                
+                if matched.isEmpty {
+                     let category = categoryMap[categoryName]
+                     createSkills(
+                        count: 1,
+                        name: slot.skillName,
+                        definitionId: UUID(), // Slots might need their own ID persistence strategy later
+                        category: category,
+                        routine: routine,
+                        teamLevel: Int(team.level),
+                        sections: sections,
+                        sectionMap: sectionMap,
+                        context: context
+                     )
+                }
+            }
+        }
+        
+        // Remove completely unmatched skills (Deleted from UI)
         removeUnmatchedSkills(unmatchedSkills, in: context)
-
-        // Remove excess skills (more matched than expected)
-        removeExcessSkills(
-            matchedSkillsByKey: matchedSkillsByKey,
-            expectedSkillCounts: expectedSkillCounts,
-            in: context
-        )
-
-        // Reconcile counts and create missing skills
-        let skillsToCreate = calculateSkillsToCreate(
-            matchedSkillsByKey: matchedSkillsByKey,
-            expectedSkillCounts: expectedSkillCounts,
-            categoryMap: categoryMap,
-            sections: sections
-        )
-
-        // Create new skills with proper section assignment
-        createSkills(
-            skillsToCreate: skillsToCreate,
-            routine: routine,
-            teamLevel: Int(team.level),
-            sections: sections,
-            sectionMap: sectionMap,
-            context: context
-        )
     }
+    
+    // Updated Helper to create skills with definitionId
+    private func createSkills(
+        count: Int,
+        name: String,
+        definitionId: UUID?,
+        category: Category?,
+        routine: Routine,
+        teamLevel: Int,
+        sections: [RoutineScriptSection],
+        sectionMap: [String: Section],
+        context: NSManagedObjectContext
+    ) {
+        for i in 0..<count {
+            // Distribute across sections - simple round robin for now or default
+            // In a real scenario, we might want to be smarter about section assignment
+            let sectionIndex = i % max(sections.count, 1)
+            let targetSection = sections.isEmpty ? nil : sections[max(0, sectionIndex)]
+            
+            createSkill(
+                name: name,
+                definitionId: definitionId,
+                routine: routine,
+                teamLevel: teamLevel,
+                category: category,
+                section: targetSection,
+                sectionMap: sectionMap,
+                context: context
+            )
+        }
+    }
+
 
     // MARK: - Skill Sync Helper Functions
 
@@ -369,6 +530,7 @@ final class RoutineScriptSyncService {
 
     private func createSkill(
         name: String,
+        definitionId: UUID?,
         routine: Routine,
         teamLevel: Int,
         category: Category?,
@@ -380,6 +542,7 @@ final class RoutineScriptSyncService {
 
         let skill = Skill(context: context)
         skill.id = UUID()
+        skill.definitionId = definitionId
         skill.name = name
         skill.difficulty = "Level \(teamLevel)"
         skill.routine = routine
@@ -695,26 +858,42 @@ final class RoutineScriptSyncService {
     private func buildSkillGroups(
         from skills: [Skill], categoryType: RoutineDifficultyCategoryType, minEntries: Int
     ) -> [SkillGroupEntry] {
-        let groupedSkills = Dictionary(grouping: skills, by: { $0.name ?? "" })
+        // Prefer grouping by definitionId if available, fall back to name for legacy data
+        let groupedSkills = Dictionary(grouping: skills, by: { skill in
+            // If we have a definition ID, use its UUID string as key, otherwise use name
+            if let defId = skill.definitionId {
+                return defId.uuidString
+            }
+            return skill.name ?? ""
+        })
+        
         let skillGroups = groupedSkills.mapValues {
-            skills -> (groupCount: Int, unassignedCount: Int) in
+            skills -> (groupCount: Int, unassignedCount: Int, name: String, definitionId: UUID?) in
             let assignedCount = skills.reduce(0) { total, skill in
                 total + skill.participationCount(for: categoryType)
             }
             let unassignedCount = skills.filter { skill in
                 skill.participationCount(for: categoryType) == 0
             }.count
-            return (assignedCount, unassignedCount)
+            
+            // Use name/id from first skill in group
+            let representative = skills.first
+            let name = representative?.name ?? ""
+            let defId = representative?.definitionId
+            
+            return (assignedCount, unassignedCount, name, defId)
         }
 
         var groupEntries =
             skillGroups
-            .filter { !$0.key.isEmpty }
-            .map {
+            .filter { key, _ in !key.isEmpty }
+            .map { key, value in
                 SkillGroupEntry(
-                    skillName: $0.key,
-                    participantCount: $0.value.groupCount,
-                    unassignedCount: $0.value.unassignedCount
+                    id: UUID(), // View Model Entry ID (ephemeral or persistent?) - Use UUID() for now as it reconstructs
+                    definitionId: value.definitionId,
+                    skillName: value.name,
+                    participantCount: value.groupCount,
+                    unassignedCount: value.unassignedCount
                 )
             }
             .sorted { $0.skillName < $1.skillName }

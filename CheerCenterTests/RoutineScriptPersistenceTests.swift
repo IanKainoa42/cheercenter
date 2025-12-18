@@ -687,4 +687,67 @@ final class RoutineScriptPersistenceTests: XCTestCase {
             newViewModel.sections.count, expectedCount,
             "Data should be accessible using objectID identifier")
     }
-}
+
+    // MARK: - Skill Renaming Data Loss Regression Tests
+
+    func test_GivenExistingSkill_WhenRenamed_ThenDefinitionIdPreservesIdentity() async {
+        // Given: A ViewModel with a skill in difficulty categories
+        let viewModel = RoutineScriptViewModel(team: team1, store: testStore, coreDataService: BaseCoreDataService(context: testContext))
+        
+        // Setup initial skill
+        let skillName = "Full Up"
+        let newId = UUID()
+        
+        if var stuntsCategory = viewModel.difficultyCategories.first(where: { $0.type == .stunts }) {
+            stuntsCategory.skillGroups[0] = SkillGroupEntry(
+                id: newId,
+                definitionId: newId, // Simulate established identity
+                skillName: skillName, 
+                participantCount: 5
+            )
+            if let index = viewModel.difficultyCategories.firstIndex(where: { $0.type == .stunts }) {
+                viewModel.difficultyCategories[index] = stuntsCategory
+            }
+        }
+        
+        // Force persistence to trigger sync
+        viewModel.forcePersistence()
+        
+        // Wait for sync
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        
+        // Verify Core Data Entity created with correct ID
+        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+        fetchRequest.predicate = NSPredicate(format: "definitionId == %@", newId as CVarArg)
+        var skills = try? testContext.fetch(fetchRequest)
+        XCTAssertEqual(skills?.count, 5, "Should have created 5 instances of Full Up")
+        XCTAssertEqual(skills?.first?.name, "Full Up")
+        
+        // When: Rename the skill in ViewModel
+        let renamedSkillName = "Full Up Switch Up"
+        if var stuntsCategory = viewModel.difficultyCategories.first(where: { $0.type == .stunts }) {
+            // Update name, keep same definitionId
+            stuntsCategory.skillGroups[0].skillName = renamedSkillName
+            if let index = viewModel.difficultyCategories.firstIndex(where: { $0.type == .stunts }) {
+                viewModel.difficultyCategories[index] = stuntsCategory
+            }
+        }
+        
+        viewModel.forcePersistence()
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        
+        // Then: Core Data entities should be UPDATED, not deleted/recreated
+        // Verify we still have 5 skills with that definition ID
+        skills = try? testContext.fetch(fetchRequest)
+        XCTAssertEqual(skills?.count, 5, "Skill count should remain constant")
+        
+        // Verify names updated
+        let allUpdated = skills?.allSatisfy { $0.name == renamedSkillName } ?? false
+        XCTAssertTrue(allUpdated, "All skill instances should be renamed to \(renamedSkillName)")
+        
+        // Verify no old "Full Up" skills exist (orphaned)
+        let oldNameRequest = NSFetchRequest<Skill>(entityName: "Skill")
+        oldNameRequest.predicate = NSPredicate(format: "name == %@", skillName)
+        let oldSkills = try? testContext.fetch(oldNameRequest)
+        XCTAssertTrue(oldSkills?.isEmpty ?? true, "Old skill names should not exist")
+    }

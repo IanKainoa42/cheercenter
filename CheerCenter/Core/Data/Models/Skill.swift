@@ -8,6 +8,7 @@ public class Skill: NSManagedObject {
     }
 
     @NSManaged public var difficulty: String?
+    @NSManaged public var definitionId: UUID?
     @NSManaged public var id: UUID?
     @NSManaged public var isSequence: Bool
     @NSManaged public var isSpecialized: Bool

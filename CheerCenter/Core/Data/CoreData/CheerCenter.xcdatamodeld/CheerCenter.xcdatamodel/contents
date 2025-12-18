@@ -50,6 +50,7 @@
     </entity>
     <entity name="Skill" representedClassName="Skill" syncable="YES">
         <attribute name="difficulty" attributeType="String"/>
+        <attribute name="definitionId" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isSequence" attributeType="Boolean" usesScalarValueType="YES"/>
         <attribute name="isSpecialized" attributeType="Boolean" usesScalarValueType="YES"/>
