@@ -500,6 +500,7 @@ final class RoutineScriptSyncService {
 
             createSkill(
                 name: skillInfo.name,
+                definitionId: UUID(),
                 routine: routine,
                 teamLevel: teamLevel,
                 category: skillInfo.category,
