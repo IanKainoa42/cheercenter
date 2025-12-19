@@ -192,6 +192,49 @@ public actor OfficialSkillsData {
         skill.tags.contains(.tumbling) && skill.tags.contains(.running)
     }
 
+    // MARK: - String-Based Classification Methods
+    // These methods provide heuristic classification for when only the skill name is available.
+
+    /// Determines if a skill name represents a stunt skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is likely a stunt skill
+    public nonisolated func isStuntSkillName(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.stuntKeywords.contains { lowercasedName.contains($0) }
+    }
+
+    /// Determines if a skill name represents a tumbling skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is likely a tumbling skill
+    public nonisolated func isTumblingSkillName(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.tumblingKeywords.contains { lowercasedName.contains($0) }
+    }
+
+    /// Determines if a skill name represents a jump skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is likely a jump skill
+    public nonisolated func isJumpSkillName(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.jumpKeywords.contains { lowercasedName.contains($0) }
+    }
+
+    /// Determines if a skill name represents a toss skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is likely a toss skill
+    public nonisolated func isTossSkillName(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.tossKeywords.contains { lowercasedName.contains($0) }
+    }
+
+    /// Determines if a skill name represents a running tumbling skill
+    /// - Parameter skillName: The skill name to classify
+    /// - Returns: True if the skill is likely a running tumbling skill
+    public nonisolated func isRunningTumblingSkillName(_ skillName: String) -> Bool {
+        let lowercasedName = skillName.lowercased()
+        return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
+    }
+
     // MARK: - Legacy String-Based Classification Methods
     // These are kept for backward compatibility when only skill names are available
     // Prefer using the OfficialSkill-based methods above when possible
@@ -199,46 +242,61 @@ public actor OfficialSkillsData {
     /// Determines if a skill name represents a stunt skill (Legacy - prefer isStuntSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a stunt skill
-    @available(*, deprecated, message: "Use isStuntSkill(_: OfficialSkill) when you have the skill object")
+    @available(
+        *, deprecated,
+        message:
+            "Use isStuntSkill(_: OfficialSkill) when you have the skill object, or isStuntSkillName(_:) for string checks"
+    )
     public nonisolated func isStuntSkill(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.stuntKeywords.contains { lowercasedName.contains($0) }
+        isStuntSkillName(skillName)
     }
 
     /// Determines if a skill name represents a tumbling skill (Legacy - prefer isTumblingSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a tumbling skill
-    @available(*, deprecated, message: "Use isTumblingSkill(_: OfficialSkill) when you have the skill object")
+    @available(
+        *, deprecated,
+        message:
+            "Use isTumblingSkill(_: OfficialSkill) when you have the skill object, or isTumblingSkillName(_:) for string checks"
+    )
     public nonisolated func isTumblingSkill(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.tumblingKeywords.contains { lowercasedName.contains($0) }
+        isTumblingSkillName(skillName)
     }
 
     /// Determines if a skill name represents a jump skill (Legacy - prefer isJumpSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a jump skill
-    @available(*, deprecated, message: "Use isJumpSkill(_: OfficialSkill) when you have the skill object")
+    @available(
+        *, deprecated,
+        message:
+            "Use isJumpSkill(_: OfficialSkill) when you have the skill object, or isJumpSkillName(_:) for string checks"
+    )
     public nonisolated func isJumpSkill(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.jumpKeywords.contains { lowercasedName.contains($0) }
+        isJumpSkillName(skillName)
     }
 
     /// Determines if a skill name represents a toss skill (Legacy - prefer isTossSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a toss skill
-    @available(*, deprecated, message: "Use isTossSkill(_: OfficialSkill) when you have the skill object")
+    @available(
+        *, deprecated,
+        message:
+            "Use isTossSkill(_: OfficialSkill) when you have the skill object, or isTossSkillName(_:) for string checks"
+    )
     public nonisolated func isTossSkill(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.tossKeywords.contains { lowercasedName.contains($0) }
+        isTossSkillName(skillName)
     }
 
     /// Determines if a skill name represents a running tumbling skill (Legacy - prefer isRunningTumblingSkill(_: OfficialSkill))
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is a running tumbling skill
-    @available(*, deprecated, message: "Use isRunningTumblingSkill(_: OfficialSkill) when you have the skill object")
+    @available(
+        *, deprecated,
+        message:
+            "Use isRunningTumblingSkill(_: OfficialSkill) when you have the skill object, or isRunningTumblingSkillName(_:) for string checks"
+    )
     public nonisolated func isRunningTumblingSkill(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
+        isRunningTumblingSkillName(skillName)
     }
 
     // MARK: - Private Implementation

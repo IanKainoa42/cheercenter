@@ -24,8 +24,7 @@ struct SkillsListPanel: View {
     @State private var targetSectionForMove: Int16?
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
-    @State private var showingCreateSequence = false
-
+    
     // Skill action sheet states
     @State private var skillToEdit: Skill?
     @State private var showingEditSkill = false
@@ -123,18 +122,6 @@ struct SkillsListPanel: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu(
                         content: {
-                            // Only show Create Sequence if selected skills are valid for sequences
-                            if canCreateSequence(from: Array(selectedSkills)) {
-                                Button(action: {
-                                    showingCreateSequence = true
-                                }) {
-                                    Label("Create Sequence", systemImage: "square.stack.3d.up.fill")
-                                }
-                                .accessibilityLabel("Create Sequence from Selected Skills")
-
-                                Divider()
-                            }
-
                             Button("Assign Athletes") {
                                 onBulkAction(BulkAction.assign)
                             }
@@ -182,25 +169,6 @@ struct SkillsListPanel: View {
                 .environmentObject(skillViewModel)
             }
         }
-        .sheet(isPresented: $showingCreateSequence) {
-            let selectedSkillsArray = Array(selectedSkills)
-            // Use the sectionName from the skills, not "Section X"
-            let sectionName = selectedSkillsArray.first?.sectionName ?? "Unknown"
-            CreateSequenceFromSkillsView(
-                routine: routine,
-                selectedSkills: selectedSkillsArray,
-                sectionName: sectionName,
-                sectionOrder: selectedSection ?? selectedSkillsArray.first?.sectionOrder ?? 1,
-                onSequenceCreated: {
-                    showingCreateSequence = false
-                    selectedSkills.removeAll()
-                },
-                onCancel: {
-                    showingCreateSequence = false
-                }
-            )
-            .environmentObject(skillViewModel)
-        }
         .sheet(isPresented: $showingEditSkill) {
             if let skill = skillToEdit {
                 EditSkillView(skill: skill) {
@@ -243,33 +211,6 @@ struct SkillsListPanel: View {
                 )
             }
         }
-    }
-
-    // Check if selected skills can be used to create a sequence
-    // Valid if: at least 2 skills, all are stunt/toss skills, all in same section, none are sequences or children
-    private func canCreateSequence(from selectedSkillsArray: [Skill]) -> Bool {
-        guard selectedSkillsArray.count >= 2 else { return false }
-
-        // All must be stunt or toss skills
-        let allAreStuntToss = selectedSkillsArray.allSatisfy { skill in
-            skillViewModel.isStuntOrTossSkill(skill)
-        }
-        guard allAreStuntToss else { return false }
-
-        // None can be sequences
-        let noneAreSequences = selectedSkillsArray.allSatisfy { !$0.isSequence }
-        guard noneAreSequences else { return false }
-
-        // None can be children of sequences
-        let noneAreChildren = selectedSkillsArray.allSatisfy { $0.parentSequence == nil }
-        guard noneAreChildren else { return false }
-
-        // All must be in the same section
-        let firstSectionName = selectedSkillsArray.first?.sectionName
-        let allSameSection = selectedSkillsArray.allSatisfy { $0.sectionName == firstSectionName }
-        guard allSameSection else { return false }
-
-        return true
     }
 
     private var headerView: some View {

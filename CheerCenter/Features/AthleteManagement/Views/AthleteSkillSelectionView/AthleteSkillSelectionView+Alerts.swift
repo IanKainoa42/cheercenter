@@ -19,23 +19,27 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
     let onStuntGroupAssignment: (StuntGroupAssignment) -> Void
     let onCancelStuntGroupAssignment: () -> Void
     let onDismiss: () -> Void
-    
+
     func body(content: Content) -> some View {
         content
             // Confirmation Alert
             .alert("Confirm Skill Assignment", isPresented: $showingSaveConfirmation) {
-                Button("Cancel", role: .cancel) { }
-                Button(isStuntOrTossSkill ? "Assign Stunt Group" : "Assign Skill", role: .destructive) {
+                Button("Cancel", role: .cancel) {}
+                Button(
+                    isStuntOrTossSkill ? "Assign Stunt Group" : "Assign Skill", role: .destructive
+                ) {
                     onConfirmAssignment()
                 }
             } message: {
                 if let skill = selectedSkill {
-                    Text("Are you sure you want to assign '\(skill.name)' to \(athlete.name ?? "this athlete")?")
+                    Text(
+                        "Are you sure you want to assign '\(skill.name)' to \(athlete.name ?? "this athlete")?"
+                    )
                 } else {
                     Text("Please select a skill first.")
                 }
             }
-            
+
             // Stunt Group Assignment Sheet
             .sheet(isPresented: $showingStuntGroupAssignment) {
                 if let skill = createdSkill {
@@ -58,10 +62,11 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
                 }
             }
     }
-    
+
     private var isStuntOrTossSkill: Bool {
         guard let skill = selectedSkill else { return false }
-        return OfficialSkillsData.shared.isStuntSkill(skill.name) || OfficialSkillsData.shared.isTossSkill(skill.name)
+        return OfficialSkillsData.shared.isStuntSkillName(skill.name)
+            || OfficialSkillsData.shared.isTossSkillName(skill.name)
     }
 }
 
@@ -69,19 +74,20 @@ struct AthleteSkillSelectionAlerts: ViewModifier {
     let context = PersistenceController.preview.container.viewContext
     let athlete = Athlete(context: context)
     athlete.name = "John Doe"
-    
+
     return Text("Preview")
-        .modifier(AthleteSkillSelectionAlerts(
-            showingSaveConfirmation: .constant(false),
-            showingStuntGroupAssignment: .constant(false),
-            selectedSkill: nil,
-            athlete: athlete, // Pass athlete
-            createdSkill: nil,
-            availableAthletes: [],
-            initialStuntAssignment: nil,
-            onConfirmAssignment: {},
-            onStuntGroupAssignment: { _ in },
-            onCancelStuntGroupAssignment: {},
-            onDismiss: {}
-        ))
+        .modifier(
+            AthleteSkillSelectionAlerts(
+                showingSaveConfirmation: .constant(false),
+                showingStuntGroupAssignment: .constant(false),
+                selectedSkill: nil,
+                athlete: athlete,  // Pass athlete
+                createdSkill: nil,
+                availableAthletes: [],
+                initialStuntAssignment: nil,
+                onConfirmAssignment: {},
+                onStuntGroupAssignment: { _ in },
+                onCancelStuntGroupAssignment: {},
+                onDismiss: {}
+            ))
 }

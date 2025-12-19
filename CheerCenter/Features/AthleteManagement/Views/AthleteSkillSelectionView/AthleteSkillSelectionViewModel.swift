@@ -21,7 +21,6 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     struct SkillAssignmentState {
         var selectedSkill: OfficialSkill?
         var selectedSection: String = ""
-        var createdSkillID: NSManagedObjectID?
         var initialStuntGroupAssignment: StuntGroupAssignment?
         var isAssigning: Bool = false
         var errorMessage: String?

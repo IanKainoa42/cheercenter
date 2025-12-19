@@ -35,13 +35,13 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
 
     // Child ViewModels are now injected, not created internally.
     // Child ViewModels are now injected, not created internally.
-    internal var athleteViewModel: AthleteViewModel
-    internal var stuntGroupViewModel: StuntGroupViewModel
-    internal var skillViewModel: SkillViewModel
-    internal var routineViewModel: RoutineViewModel
-    internal var practiceTrackerViewModel: PracticeTrackerViewModel
-    internal var stuntsTabViewModel: StuntsTabViewModel
-    internal var competitionViewModel: CompetitionViewModel
+    let athleteViewModel: AthleteViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
+    let skillViewModel: SkillViewModel
+    let routineViewModel: RoutineViewModel
+    let practiceTrackerViewModel: PracticeTrackerViewModel
+    let stuntsTabViewModel: StuntsTabViewModel
+    let competitionViewModel: CompetitionViewModel
 
     // MARK: - Initialization
 

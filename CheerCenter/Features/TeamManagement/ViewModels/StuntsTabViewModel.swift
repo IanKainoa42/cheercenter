@@ -52,6 +52,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     private let skillViewModel: SkillViewModelProtocol
     private let stuntGroupViewModel: StuntGroupViewModel
     private let skillStuntAssignmentService: SkillStuntAssignmentService
+    private let coreDataService: BaseCoreDataService
 
     // MARK: - FRCs
     private var skillsFRC: NSFetchedResultsController<Skill>!
@@ -64,7 +65,8 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         routine: Routine?,
         viewContext: NSManagedObjectContext,
         skillViewModel: SkillViewModelProtocol,
-        stuntGroupViewModel: StuntGroupViewModel
+        stuntGroupViewModel: StuntGroupViewModel,
+        coreDataService: BaseCoreDataService? = nil
     ) {
         self.team = team
         self.routine = routine
@@ -72,6 +74,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         self.skillViewModel = skillViewModel
         self.stuntGroupViewModel = stuntGroupViewModel
         self.skillStuntAssignmentService = SkillStuntAssignmentService(context: viewContext)
+        self.coreDataService = coreDataService ?? BaseCoreDataService(context: viewContext)
         super.init()
 
         if routine != nil {
@@ -240,52 +243,48 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     }
 
     func createSmartSequence(name: String, sectionName: String, skillsToInclude: [Skill]) async {
-        await performBackgroundTask { context in
-            guard
-                let routineInContext = try? context.existingObject(with: self.routine!.objectID)
-                    as? Routine
-            else { return }
-
-            // 1. Create Sequence Skill
-            let sequence = Skill(context: context)
-            sequence.id = UUID()
-            sequence.name = name
-            sequence.sectionName = sectionName
-            sequence.isSequence = true
-            sequence.routine = routineInContext
-            // Set required default values to pass validation
-            sequence.difficulty = "Level Appropriate"  // Default difficulty
-            sequence.isSpecialized = false  // Default specialized flag
-
-            // Set order to be the minimum of the included skills, or at the end
-            if !skillsToInclude.isEmpty {
-                sequence.sectionOrder = skillsToInclude.map { $0.sectionOrder }.min() ?? 0
-            } else {
-                // If no skills included, put at the end of the section
-                let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-                request.predicate = NSPredicate(
-                    format: "routine == %@ AND sectionName == %@", routineInContext, sectionName)
-                let count = (try? context.count(for: request)) ?? 0
-                sequence.sectionOrder = Int16(count)
-            }
-
-            // 2. Move skills into sequence
-            for (index, skill) in skillsToInclude.enumerated() {
+        do {
+            _ = try await coreDataService.performInBackgroundAndSave { context in
                 guard
-                    let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
-                else { continue }
-                skillInContext.parentSequence = sequence
-                skillInContext.sectionOrder = Int16(index)  // Re-order inside sequence
-                skillInContext.sectionName = sectionName  // Ensure section name matches
-            }
+                    let routineInContext = try? context.existingObject(with: self.routine!.objectID)
+                        as? Routine
+                else { return }
 
-            // 3. Save
-            do {
-                try context.save()
-                // UI update will happen via FRC delegate
-            } catch {
-                AppLogger.error("Failed to create smart sequence: \(error)", category: .coreData)
+                // 1. Create Sequence Skill
+                let sequence = Skill(context: context)
+                sequence.id = UUID()
+                sequence.name = name
+                sequence.sectionName = sectionName
+                sequence.isSequence = true
+                sequence.routine = routineInContext
+                // Set required default values to pass validation
+                sequence.difficulty = "Level Appropriate"  // Default difficulty
+                sequence.isSpecialized = false  // Default specialized flag
+
+                // Set order to be the minimum of the included skills, or at the end
+                if !skillsToInclude.isEmpty {
+                    sequence.sectionOrder = skillsToInclude.map { $0.sectionOrder }.min() ?? 0
+                } else {
+                    // If no skills included, put at the end of the section
+                    let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+                    request.predicate = NSPredicate(
+                        format: "routine == %@ AND sectionName == %@", routineInContext, sectionName)
+                    let count = (try? context.count(for: request)) ?? 0
+                    sequence.sectionOrder = Int16(count)
+                }
+
+                // 2. Move skills into sequence
+                for (index, skill) in skillsToInclude.enumerated() {
+                    guard
+                        let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
+                    else { continue }
+                    skillInContext.parentSequence = sequence
+                    skillInContext.sectionOrder = Int16(index)  // Re-order inside sequence
+                    skillInContext.sectionName = sectionName  // Ensure section name matches
+                }
             }
+        } catch {
+             AppLogger.error("Failed to create smart sequence: \(error)", category: .coreData)
         }
     }
 
@@ -306,41 +305,45 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 extension StuntsTabViewModel {
 
     func moveSkill(from source: IndexSet, to destination: Int, in sequence: Skill) async {
-        await performBackgroundTask { context in
-            guard
-                let sequenceInContext = try? context.existingObject(with: sequence.objectID)
-                    as? Skill
-            else {
-                throw NSError(
-                    domain: "StuntsTab", code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Sequence not found"])
-            }
-
-            // Get child skills sorted by current sectionOrder
-            guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else { return }
-            var childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
-                if skill1.sectionOrder != skill2.sectionOrder {
-                    return skill1.sectionOrder < skill2.sectionOrder
-                }
-                return (skill1.name ?? "") < (skill2.name ?? "")
-            }
-
-            // Move items from source to destination
-            childSkills.move(fromOffsets: source, toOffset: destination)
-
-            // Update sectionOrder for all child skills to reflect new order
-            for (index, skill) in childSkills.enumerated() {
+        do {
+            _ = try await coreDataService.performInBackgroundAndSave { context in
                 guard
-                    let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
-                else { continue }
-                skillInContext.sectionOrder = Int16(index)
+                    let sequenceInContext = try? context.existingObject(with: sequence.objectID)
+                        as? Skill
+                else {
+                    throw NSError(
+                        domain: "StuntsTab", code: 1,
+                        userInfo: [NSLocalizedDescriptionKey: "Sequence not found"])
+                }
+
+                // Get child skills sorted by current sectionOrder
+                guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else { return }
+                var childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
+                    if skill1.sectionOrder != skill2.sectionOrder {
+                        return skill1.sectionOrder < skill2.sectionOrder
+                    }
+                    return (skill1.name ?? "") < (skill2.name ?? "")
+                }
+
+                // Move items from source to destination
+                childSkills.move(fromOffsets: source, toOffset: destination)
+
+                // Update sectionOrder for all child skills to reflect new order
+                for (index, skill) in childSkills.enumerated() {
+                    guard
+                        let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
+                    else { continue }
+                    skillInContext.sectionOrder = Int16(index)
+                }
             }
+        } catch {
+             self.errorMessage = "Failed to move skill: \(error.localizedDescription)"
         }
     }
 
     func deleteSkill(at offsets: IndexSet, from sequence: Skill) async {
-        await performBackgroundTask { context in
-            do {
+        do {
+            _ = try await coreDataService.performInBackgroundAndSave { context in
                 guard
                     let sequenceInContext = try? context.existingObject(with: sequence.objectID)
                         as? Skill
@@ -367,80 +370,56 @@ extension StuntsTabViewModel {
                     let skillToDelete = childSkills[index]
                     context.delete(skillToDelete)
                 }
-
-                // Post notification to trigger UI refresh
-                Task { @MainActor in
-                    NotificationCenter.default.post(
-                        name: .skillAssignmentChanged,
-                        object: nil
-                    )
-                }
-            } catch {
-                AppLogger.error(
-                    "Failed to delete skill from sequence: \(error.localizedDescription)",
-                    category: .coreData)
             }
+            
+            // Post notification to trigger UI refresh (on MainActor by BaseCoreDataService usually, but here explicit)
+            NotificationCenter.default.post(
+                name: .skillAssignmentChanged,
+                object: nil
+            )
+        } catch {
+            AppLogger.error(
+                "Failed to delete skill from sequence: \(error.localizedDescription)",
+                category: .coreData)
         }
     }
 
     func deleteSequence(_ sequence: Skill) async {
-        await performBackgroundTask { context in
-            do {
+        do {
+            _ = try await coreDataService.performInBackgroundAndSave { context in
                 let sequenceInContext = try context.existingObject(with: sequence.objectID)
                 context.delete(sequenceInContext)
-
-                // Post notification to trigger UI refresh
-                Task { @MainActor in
-                    NotificationCenter.default.post(
-                        name: .skillAssignmentChanged,
-                        object: nil
-                    )
-                }
-            } catch {
-                AppLogger.error(
-                    "Failed to delete sequence: \(error.localizedDescription)", category: .coreData)
             }
+            
+            NotificationCenter.default.post(
+                name: .skillAssignmentChanged,
+                object: nil
+            )
+        } catch {
+            AppLogger.error(
+                "Failed to delete sequence: \(error.localizedDescription)", category: .coreData)
         }
     }
 
     func toggleGroupAssignment(for group: StuntGroup, skill: Skill) async {
-        await performBackgroundTask { [weak self] context in
-            guard self != nil else { return }
+        do {
+            _ = try await coreDataService.performInBackgroundAndSave { [weak self] context in
+                guard self != nil else { return }
 
-            guard let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill,
-                let groupInContext = try? context.existingObject(with: group.objectID)
-                    as? StuntGroup
-            else { return }
+                guard let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill,
+                    let groupInContext = try? context.existingObject(with: group.objectID)
+                        as? StuntGroup
+                else { return }
 
-            // Use the shared service for assignment logic
-            // We need to create a new service instance for the background context
-            let backgroundService = SkillStuntAssignmentService(context: context)
-            backgroundService.toggleStuntGroupAssignment(
-                group: groupInContext, skill: skillInContext)
-        }
-    }
-
-    private func performBackgroundTask(
-        _ operation: @escaping (NSManagedObjectContext) throws -> Void
-    ) async {
-        let backgroundContext = NSManagedObjectContext(
-            concurrencyType: .privateQueueConcurrencyType)
-        backgroundContext.parent = viewContext
-
-        await backgroundContext.perform {
-            do {
-                try operation(backgroundContext)
-                if backgroundContext.hasChanges {
-                    try backgroundContext.save()
-                    // Propagate to parent (main) context
-                    Task { @MainActor in
-                        try? self.viewContext.save()
-                    }
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to save changes: \(error.localizedDescription)"
-                }
+                // Use the shared service for assignment logic
+                // We need to create a new service instance for the background context
+                let backgroundService = SkillStuntAssignmentService(context: context)
+                backgroundService.toggleStuntGroupAssignment(
+                    group: groupInContext, skill: skillInContext)
+            }
+        } catch {
+             DispatchQueue.main.async {
+                self.errorMessage = "Failed to toggle assignment: \(error.localizedDescription)"
             }
         }
     }

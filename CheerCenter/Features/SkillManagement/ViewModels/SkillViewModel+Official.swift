@@ -72,15 +72,19 @@ extension SkillViewModel {
     }
 
     func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
-        OfficialSkillsData.shared.getAllSkills { result in
-            switch result {
-            case .success(let skills):
-                completion(skills)
-            case .failure(let error):
-                AppLogger.error(
-                    "SkillViewModel: Error loading all official skills - \(error.localizedDescription)",
-                    category: .coreData)
-                completion([])
+        Task {
+            do {
+                let skills = try await OfficialSkillsData.shared.getAllSkills()
+                await MainActor.run {
+                    completion(skills)
+                }
+            } catch {
+                await MainActor.run {
+                    AppLogger.error(
+                        "SkillViewModel: Error loading all official skills - \(error.localizedDescription)",
+                        category: .coreData)
+                    completion([])
+                }
             }
         }
     }
@@ -110,16 +114,20 @@ extension SkillViewModel {
     func getOfficialSkillsByCategory(
         _ category: String, completion: @escaping ([OfficialSkill]) -> Void
     ) {
-        OfficialSkillsData.shared.getAllSkills { result in
-            switch result {
-            case .success(let allSkills):
+        Task {
+            do {
+                let allSkills = try await OfficialSkillsData.shared.getAllSkills()
                 let filteredSkills = allSkills.filter { $0.category == category }
-                completion(filteredSkills)
-            case .failure(let error):
-                AppLogger.error(
-                    "SkillViewModel: Error loading skills by category: \(error.localizedDescription)",
-                    category: .coreData)
-                completion([])
+                await MainActor.run {
+                    completion(filteredSkills)
+                }
+            } catch {
+                await MainActor.run {
+                    AppLogger.error(
+                        "SkillViewModel: Error loading skills by category: \(error.localizedDescription)",
+                        category: .coreData)
+                    completion([])
+                }
             }
         }
     }
@@ -127,23 +135,29 @@ extension SkillViewModel {
     func getOfficialSkillsByDifficulty(
         _ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void
     ) {
-        OfficialSkillsData.shared.getAllSkills { result in
-            switch result {
-            case .success(let allSkills):
+        Task {
+            do {
+                let allSkills = try await OfficialSkillsData.shared.getAllSkills()
                 let filteredSkills = allSkills.filter { $0.difficulty == difficulty }
-                completion(filteredSkills)
-            case .failure(let error):
-                AppLogger.error(
-                    "SkillViewModel: Error loading skills by difficulty: \(error.localizedDescription)",
-                    category: .coreData)
-                completion([])
+                await MainActor.run {
+                    completion(filteredSkills)
+                }
+            } catch {
+                await MainActor.run {
+                    AppLogger.error(
+                        "SkillViewModel: Error loading skills by difficulty: \(error.localizedDescription)",
+                        category: .coreData)
+                    completion([])
+                }
             }
         }
     }
 
     // MARK: - Background Helper
     fileprivate func addOfficialSkillsInBackground(
-        _ officialSkills: [OfficialSkill], toSectionID sectionID: NSManagedObjectID
+        _ officialSkills: [OfficialSkill],
+        // swiftlint:disable:next nsmanagedobjectid
+        toSectionID sectionID: NSManagedObjectID
     ) async throws -> Int {
         guard !officialSkills.isEmpty else { return 0 }
 

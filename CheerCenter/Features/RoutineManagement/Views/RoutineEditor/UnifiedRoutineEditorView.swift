@@ -191,7 +191,10 @@ struct UnifiedRoutineEditorView: View {
                     showingAddSkill: $showingAddSkill,
                     showingBulkAdd: $showingBulkAdd,
                     showingRoutineScoring: $showingRoutineScoring,
-                    selectedSection: selectedSection,
+                    showingSectionManagement: $showingSectionManagement,
+                    selectedSection: $selectedSection,
+                    sectionOrder: sectionOrder,
+                    groupedSkills: groupedSkills,
                     routine: routine,
                     skillViewModel: skillViewModel
                 )
@@ -460,9 +463,7 @@ extension UnifiedRoutineEditorView {
         case .delete:
             deleteSelectedSkills()
         case .createSequence:
-            // This will be handled by SkillsListPanel's sheet
-            // We need to pass a state binding to show the sheet
-            // For now, we'll use a notification or add state to SkillsListPanel
+            // Feature disabled
             break
         }
     }
@@ -683,7 +684,10 @@ private struct SheetModifiers: ViewModifier {
     @Binding var showingAddSkill: Bool
     @Binding var showingBulkAdd: Bool
     @Binding var showingRoutineScoring: Bool
-    let selectedSection: Int16?
+    @Binding var showingSectionManagement: Bool
+    @Binding var selectedSection: Int16?
+    let sectionOrder: [Int16]
+    let groupedSkills: [Int16: [Skill]]
     let routine: Routine
     let skillViewModel: SkillViewModel
 
@@ -713,6 +717,25 @@ private struct SheetModifiers: ViewModifier {
                 if let team = routine.team {
                     RoutineScoringView(team: team)
                         .environmentObject(skillViewModel)
+                }
+            }
+            .sheet(isPresented: $showingSectionManagement) {
+                NavigationStack {
+                    SectionsSidebarView(
+                        routine: routine,
+                        sectionOrder: sectionOrder,
+                        groupedSkills: groupedSkills,
+                        selectedSection: $selectedSection,
+                        onSectionSelected: { section in
+                            selectedSection = section
+                            showingSectionManagement = false
+                        }
+                    )
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingSectionManagement = false }
+                        }
+                    }
                 }
             }
     }

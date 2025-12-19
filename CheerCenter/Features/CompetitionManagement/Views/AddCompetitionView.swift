@@ -127,18 +127,6 @@ struct AddCompetitionView: View {
                 .lineLimit(3...6)
         }
     }
-
-    private var saveButton: some ToolbarContent {
-        ToolbarItem(placement: .confirmationAction) {
-            Button("Save") {
-                Task {
-                    await viewModel.saveCompetition()
-                    dismiss()
-                }
-            }
-            .disabled(!viewModel.isFormValid)
-        }
-    }
 }
 // Removed DeductionRow as it is replaced by CompetitionDeductionForm
 

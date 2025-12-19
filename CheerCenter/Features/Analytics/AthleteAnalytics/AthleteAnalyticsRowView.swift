@@ -441,19 +441,21 @@ struct AthleteAnalyticsRowView: View {
 
     private var stuntCount: Int {
         rowViewModel.skillAssignments.filter {
-            OfficialSkillsData.shared.isStuntSkill($0.skillName)
+            OfficialSkillsData.shared.isStuntSkillName($0.skillName)
         }.count
     }
 
     private var tumblingCount: Int {
         rowViewModel.skillAssignments.filter {
-            OfficialSkillsData.shared.isTumblingSkill($0.skillName)
+            OfficialSkillsData.shared.isTumblingSkillName($0.skillName)
         }.count
     }
 
     private var jumpCount: Int {
-        rowViewModel.skillAssignments.filter { OfficialSkillsData.shared.isJumpSkill($0.skillName) }
-            .count
+        rowViewModel.skillAssignments.filter {
+            OfficialSkillsData.shared.isJumpSkillName($0.skillName)
+        }
+        .count
     }
 
     private func roleIcon(_ role: String) -> String {

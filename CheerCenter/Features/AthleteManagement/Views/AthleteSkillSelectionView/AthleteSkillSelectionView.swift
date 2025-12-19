@@ -21,7 +21,6 @@ struct AthleteSkillSelectionView: View {
     @State private var selectedTab: Int = 0
     @State private var showingSaveConfirmation = false
     @State private var showingStuntGroupAssignment = false
-    @State private var createdSkillID: NSManagedObjectID?  // Store ID instead of object
     @State private var isAssigning = false
     @State private var errorMessage: String?
     @State private var initialStuntGroupAssignment: StuntGroupAssignment?
@@ -229,8 +228,8 @@ struct AthleteSkillSelectionView: View {
             skills = skills.filter { $0.category.contains("Running") }
         case 3:  // Stunts
             skills = skills.filter {
-                OfficialSkillsData.shared.isStuntSkill($0.name)
-                    || OfficialSkillsData.shared.isTossSkill($0.name)
+                OfficialSkillsData.shared.isStuntSkillName($0.name)
+                    || OfficialSkillsData.shared.isTossSkillName($0.name)
             }
         default:
             break
@@ -245,8 +244,8 @@ struct AthleteSkillSelectionView: View {
 
     private var isStuntOrTossSkill: Bool {
         guard let skill = viewModel.assignmentState.selectedSkill else { return false }
-        return OfficialSkillsData.shared.isStuntSkill(skill.name)
-            || OfficialSkillsData.shared.isTossSkill(skill.name)
+        return OfficialSkillsData.shared.isStuntSkillName(skill.name)
+            || OfficialSkillsData.shared.isTossSkillName(skill.name)
     }
 
     private func createSkillAndShowStuntGroupAssignment() {
@@ -262,7 +261,7 @@ struct AthleteSkillSelectionView: View {
         if isStuntOrTossSkill {
             // Create the skill first
             if let createdSkill = viewModel.createSkill() {
-                viewModel.assignmentState.createdSkillID = createdSkill.objectID
+                _ = createdSkill  // Silence unused variable warning if necessary, or just use it
                 viewModel.assignmentState.initialStuntGroupAssignment = StuntGroupAssignment(
                     flyer: viewModel.athlete,  // Access athlete from ViewModel
                     groupName: skill.name

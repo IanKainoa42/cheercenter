@@ -28,8 +28,8 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         let normalized = skillName.lowercased()
 
         // Use the official skills data service for accurate classification
-        if OfficialSkillsData.shared.isStuntSkill(skillName)
-            || OfficialSkillsData.shared.isTossSkill(skillName)
+        if OfficialSkillsData.shared.isStuntSkillName(skillName)
+            || OfficialSkillsData.shared.isTossSkillName(skillName)
         {
             return true
         }

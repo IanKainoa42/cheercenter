@@ -48,17 +48,18 @@ struct TeamWorkspaceView: View {
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
-            .sheet(isPresented: $viewModel.athleteViewModel.showingAnalytics) {
-                if let selectedAthlete = viewModel.athleteViewModel.selectedAthleteForAnalytics {
-                    NavigationStack {
-                        AthleteAnalyticsView(
-                            athlete: selectedAthlete,
-                            context: selectedAthlete.managedObjectContext
-                                ?? PersistenceController.shared.container.viewContext
-                        )
-                    }
-                    .environmentObject(viewModel.athleteViewModel)
+            .sheet(item: Binding(
+                get: { viewModel.athleteViewModel.selectedAthleteForAnalytics },
+                set: { viewModel.athleteViewModel.selectedAthleteForAnalytics = $0 }
+            )) { selectedAthlete in
+                NavigationStack {
+                    AthleteAnalyticsView(
+                        athlete: selectedAthlete,
+                        context: selectedAthlete.managedObjectContext
+                            ?? PersistenceController.shared.container.viewContext
+                    )
                 }
+                .environmentObject(viewModel.athleteViewModel)
             }
         }
     }
@@ -398,3 +399,6 @@ extension TeamWorkspaceView {
         }
     }
 #endif
+
+
+
