@@ -11,8 +11,14 @@ struct SectionMatrixView: View {
     let viewContext: NSManagedObjectContext
     let onAddSkill: () -> Void
 
-    private var assignmentStats: (assigned: Int, total: Int) {
-        calculateMatrixAssignmentStats(skills: skills, groups: groups)
+    // Stats are recalculated when assignments change
+    @State private var assignedCount: Int = 0
+    @State private var totalCount: Int = 0
+
+    private func recalculateStats() {
+        let stats = calculateMatrixAssignmentStats(skills: skills, groups: groups)
+        assignedCount = stats.assigned
+        totalCount = stats.total
     }
 
     var body: some View {
@@ -23,14 +29,13 @@ struct SectionMatrixView: View {
 
                 Spacer()
 
-                let stats = assignmentStats
                 HStack(spacing: 4) {
                     Image(
-                        systemName: stats.assigned == stats.total
+                        systemName: assignedCount == totalCount
                             ? "checkmark.circle.fill" : "exclamationmark.circle"
                     )
-                    .foregroundColor(stats.assigned == stats.total ? .green : .orange)
-                    Text("\(stats.assigned)/\(stats.total) Assigned")
+                    .foregroundColor(assignedCount == totalCount ? .green : .orange)
+                    Text("\(assignedCount)/\(totalCount) Assigned")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
@@ -83,5 +88,19 @@ struct SectionMatrixView: View {
             }
         }
         .padding(.vertical)
+        .onAppear {
+            recalculateStats()
+        }
+        .onChange(of: skills.count) { _ in
+            recalculateStats()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+            // #region agent log
+            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+            let logEntry = "{\"location\":\"SectionMatrixView:onReceive(skillAssignmentChanged)\",\"message\":\"Refreshing stats\",\"data\":{\"sectionName\":\"\(sectionName)\",\"oldAssigned\":\(assignedCount),\"oldTotal\":\(totalCount)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H8\"}\n"
+            if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+            // #endregion
+            recalculateStats()
+        }
     }
 }

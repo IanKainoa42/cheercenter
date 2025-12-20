@@ -6,7 +6,7 @@ struct StuntSectionsListView: View {
     let sections: [(name: String, skills: [Skill])]
     let stuntGroups: [StuntGroup]
     let onAddSection: () -> Void
-    let onAddSkill: (String) -> Void
+    let onAddSkill: (Int16) -> Void
     let onAddGroup: () -> Void
 
     // These are passed down from the parent view (StuntsTab)
@@ -61,6 +61,7 @@ struct StuntSectionsListView: View {
                         .padding(.horizontal)
 
                     ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
+                        let sectionOrder = section.skills.first?.sectionOrder ?? Int16(index)
                         let stunts = section.skills.filter { isStunt($0) }
                         let pyramids = section.skills.filter { isPyramid($0) }
                         let tosses = section.skills.filter { isToss($0) }
@@ -73,7 +74,7 @@ struct StuntSectionsListView: View {
                                 skillViewModel: skillViewModel,
                                 viewContext: viewContext
                             ) {
-                                onAddSkill(section.name)
+                                onAddSkill(sectionOrder)
                             }
                         }
                         
@@ -85,7 +86,7 @@ struct StuntSectionsListView: View {
                                 skillViewModel: skillViewModel,
                                 viewContext: viewContext
                             ) {
-                                onAddSkill(section.name)
+                                onAddSkill(sectionOrder)
                             }
                         }
                         
@@ -97,7 +98,7 @@ struct StuntSectionsListView: View {
                                 skillViewModel: skillViewModel,
                                 viewContext: viewContext
                             ) {
-                                onAddSkill(section.name)
+                                onAddSkill(sectionOrder)
                             }
                         }
                         
@@ -111,7 +112,7 @@ struct StuntSectionsListView: View {
                                 skillViewModel: skillViewModel,
                                 viewContext: viewContext
                             ) {
-                                onAddSkill(section.name)
+                                onAddSkill(sectionOrder)
                             }
                         }
                     }

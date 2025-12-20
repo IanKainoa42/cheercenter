@@ -261,11 +261,11 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
                 // Process on background thread, then update on main actor
                 let stuntSkills = Set(
-                    allSkills.filter { OfficialSkillsData.shared.isStuntSkillName($0.name) }.map {
+                    allSkills.filter { OfficialSkillsData.shared.isStuntSkill($0) }.map {
                         $0.name
                     })
                 let tossSkills = Set(
-                    allSkills.filter { OfficialSkillsData.shared.isTossSkillName($0.name) }.map {
+                    allSkills.filter { OfficialSkillsData.shared.isTossSkill($0) }.map {
                         $0.name
                     })
 

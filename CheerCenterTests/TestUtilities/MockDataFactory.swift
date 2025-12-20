@@ -61,8 +61,11 @@ final class MockDataFactory {
         skill.name = name
         skill.difficulty = difficulty
         skill.isSequence = isSequence
+        // Required Core Data fields (keep tests resilient to model changes)
+        skill.isSpecialized = false
         skill.section = section
-        skill.sectionName = section?.name
+        skill.sectionName = section?.name ?? "Unassigned"
+        skill.sectionOrder = section?.order ?? 0
         skill.routine = routine
         return skill
     }

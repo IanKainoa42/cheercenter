@@ -8,7 +8,7 @@ import Foundation
 import SwiftUI
 
 /// Dedicated Stunts tab for managing all stunt-related elements in one place
-/// Includes stunt groups, stunt skills, toss skills, and sequences
+/// Includes stunt groups, stunt skills, and toss skills while keeping routine ordering aligned
 struct StuntsTab: View {
     @ObservedObject var viewModel: StuntsTabViewModel
     let onShowRoutineTab: () -> Void
@@ -27,6 +27,9 @@ struct StuntsTab: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if routine != nil {
+                RoutineIntegrationHeader(onShowRoutineTab: onShowRoutineTab)
+            }
             StuntViewModePicker(selectedView: $viewModel.selectedView)
 
             Divider()
@@ -69,7 +72,6 @@ private struct StuntViewModePicker: View {
 
     var body: some View {
         Picker("View", selection: $selectedView) {
-            Text("Sequences").tag(StuntViewMode.sequences)
             Text("Sections").tag(StuntViewMode.sections)
             Text("Groups").tag(StuntViewMode.groups)
             Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
@@ -78,7 +80,7 @@ private struct StuntViewModePicker: View {
         .pickerStyle(.segmented)
         .padding()
         .accessibilityLabel("Stunt view mode selector")
-        .accessibilityHint("Choose between viewing stunt groups, stunt skills, or toss skills")
+        .accessibilityHint("Choose between sections, stunt groups, or stunt/toss skills")
     }
 }
 
@@ -94,45 +96,13 @@ private struct StuntsTabContentView: View {
                 NoRoutineView(onShowRoutineTab: onShowRoutineTab)
             } else {
                 switch viewModel.selectedView {
-                case .sequences:
-                    StuntSequencesListView(
-                        suggestedSequences: viewModel.suggestedSequences,
-                        onCreateSmartSequence: { name, sectionName, skills in
-                            Task {
-                                await viewModel.createSmartSequence(
-                                    name: name, sectionName: sectionName, skillsToInclude: skills)
-                            }
-                        },
-                        sequences: viewModel.sequences,
-                        stuntGroups: viewModel.stuntGroups,
-                        onAddSection: { viewModel.activeSheet = .addSequence },
-                        onAddSkill: { sequence in
-                            viewModel.activeSheet = .addSkillToSequence(sequence)
-                        },
-                        onMoveSkill: { source, destination, sequence in
-                            Task {
-                                await viewModel.moveSkill(
-                                    from: source, to: destination, in: sequence)
-                            }
-                        },
-                        onDeleteSkill: { indexSet, sequence in
-                            Task { await viewModel.deleteSkill(at: indexSet, from: sequence) }
-                        },
-                        onDeleteSequence: { sequence in
-                            Task { await viewModel.deleteSequence(sequence) }
-                        },
-                        onToggleStuntAssignment: { skill, group in
-                            Task { await viewModel.toggleGroupAssignment(for: group, skill: skill) }
-                        },
-                        onAddGroup: { viewModel.activeSheet = .addStuntGroup }
-                    )
                 case .sections:
                     StuntSectionsListView(
                         sections: viewModel.sections,
                         stuntGroups: viewModel.stuntGroups,
                         onAddSection: { viewModel.activeSheet = .addSection },
-                        onAddSkill: { sectionName in
-                            viewModel.activeSheet = .addSkillForSection(sectionName)
+                        onAddSkill: { sectionOrder in
+                            viewModel.activeSheet = .addSkillForSection(sectionOrder: sectionOrder)
                         },
                         onAddGroup: { viewModel.activeSheet = .addStuntGroup }
                     )
@@ -180,6 +150,45 @@ private struct StuntsTabContentView: View {
             viewModel.fetchData()
             stuntGroupViewModel.forceRefresh()
         }
+    }
+}
+
+private struct RoutineIntegrationHeader: View {
+    let onShowRoutineTab: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Routine + Stunts stay in sync", systemImage: "link")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.accentColor)
+
+            Text(
+                "Build and order stunt skills in the Routine tab, then assign groups and track coverage here. This keeps numbering and assignments aligned."
+            )
+            .font(.footnote)
+            .foregroundColor(.secondary)
+
+            HStack {
+                Button(action: onShowRoutineTab) {
+                    Label("Edit Routine Stunts", systemImage: "list.bullet.rectangle")
+                        .font(.callout.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+
+                Spacer(minLength: 0)
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.accentColor.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.accentColor.opacity(0.2), lineWidth: 1)
+        )
+        .padding(.horizontal)
+        .padding(.top, 12)
     }
 }
 
@@ -264,39 +273,13 @@ private struct StuntsTabSheetContent: View {
                         viewModel.fetchData()
                     }
                 }
-            case .addSequence:
-                if let routine = viewModel.routine {
-                    AddSequenceView(routine: routine) { sequenceName, sectionName in
-                        Task {
-                            await viewModel.createSmartSequence(
-                                name: sequenceName, sectionName: sectionName, skillsToInclude: [])
-                        }
-                    }
-                    .onDisappear {
-                        Task { @MainActor in
-                            viewModel.fetchData()
-                        }
-                    }
-                }
-            case .addSkillForSection(let sectionName):
+            case .addSkillForSection(sectionOrder: let sectionOrder):
                 if let routine = viewModel.routine {
                     AddSkillView(
                         routine: routine,
-                        sectionName: sectionName,
-                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                        sectionName: "Section \(sectionOrder)",
+                        sectionNumber: sectionOrder,
                         filterToStuntSkillsOnly: true
-                    )
-                    .onDisappear {
-                        viewModel.fetchData()
-                    }
-                }
-            case .addSkillToSequence(let sequence):
-                if let routine = viewModel.routine, let sectionName = sequence.sectionName {
-                    AddSkillToSequenceView(
-                        routine: routine,
-                        sequence: sequence,
-                        sectionName: sectionName,
-                        skillViewModel: skillViewModel
                     )
                     .onDisappear {
                         viewModel.fetchData()
@@ -321,7 +304,6 @@ private struct StuntsTabSheetContent: View {
 // MARK: - Supporting Types
 
 enum StuntViewMode: String {
-    case sequences
     case sections
     case groups
     case stuntSkills

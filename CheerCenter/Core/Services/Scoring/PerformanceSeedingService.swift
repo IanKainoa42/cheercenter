@@ -37,7 +37,7 @@ struct PerformanceSeedingService {
         var lookup = buildExistingPerformanceLookup(existingPerformances)
 
         for skill in routineSkills {
-            if isStuntOrToss(skill) {
+            if isGroupSkill(skill) {
                 seedStuntOrToss(skill: skill, session: session, lookup: &lookup, context: context)
             } else {
                 seedIndividual(skill: skill, session: session, lookup: &lookup, context: context)
@@ -75,11 +75,40 @@ struct PerformanceSeedingService {
             })
     }
 
-    /// Determines if a skill is a stunt or toss skill based on its name.
-    private static func isStuntOrToss(_ skill: Skill) -> Bool {
-        let skillName = skill.name ?? ""
-        return OfficialSkillsData.shared.isStuntSkill(skillName)
-            || OfficialSkillsData.shared.isTossSkill(skillName)
+    /// Determines whether a skill should be treated as a "group" skill (stunts/tosses/pyramids)
+    /// versus an individual skill (tumbling/jumps) for performance seeding.
+    ///
+    /// Important: Official basket toss skill names rarely contain the word "toss" (e.g., "Ball kick"),
+    /// so we must not rely on name heuristics here. Prefer Core Data category/section metadata first.
+    private static func isGroupSkill(_ skill: Skill) -> Bool {
+        if let derived = skill.derivedCategoryType {
+            return ScoringParticipationRules.rule(for: derived) == .groups
+        }
+
+        let categoryName = skill.category?.name ?? ""
+        if SkillCategoryConstants.isStuntCategory(categoryName)
+            || SkillCategoryConstants.isTossCategory(categoryName)
+            || categoryName.localizedCaseInsensitiveContains("Pyramid")
+        {
+            return true
+        }
+
+        let sectionName = skill.sectionName ?? ""
+        if sectionName.localizedCaseInsensitiveContains("Stunt")
+            || sectionName.localizedCaseInsensitiveContains("Toss")
+            || sectionName.localizedCaseInsensitiveContains("Basket")
+            || sectionName.localizedCaseInsensitiveContains("Pyramid")
+        {
+            return true
+        }
+
+        // Last-resort heuristic for manually entered skills without category metadata.
+        let name = (skill.name ?? "").lowercased()
+        return name.contains("stunt")
+            || name.contains("pyramid")
+            || name.contains("basket")
+            || name.contains("rewind")
+            || name.contains("ball up")
     }
 
     private static func seedStuntOrToss(

@@ -6,20 +6,12 @@ struct LeaderboardCard: View {
     let athletes: [AthleteStat]
     let emptyMessage: String
     let color: Color
-    var onBroadcast: (() -> Void)? = nil
 
     var body: some View {
         DashboardCard(
             title: title, icon: icon,
             action: {
-                if let onBroadcast {
-                    Button(action: onBroadcast) {
-                        Label("Broadcast", systemImage: "tv.badge.wifi")
-                            .labelStyle(.iconOnly)
-                    }
-                } else {
-                    EmptyView()
-                }
+                EmptyView()
             }
         ) {
             if athletes.isEmpty {

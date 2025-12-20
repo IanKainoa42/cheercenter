@@ -401,6 +401,14 @@ class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
         return try await backgroundContext.perform {
             let result = try operation(backgroundContext)
             if backgroundContext.hasChanges {
+                // #region agent log
+                let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+                let insertedCount = backgroundContext.insertedObjects.count
+                let updatedCount = backgroundContext.updatedObjects.count
+                let deletedCount = backgroundContext.deletedObjects.count
+                let logEntry = "{\"location\":\"BaseCoreDataService.swift:performInBackgroundAndSave\",\"message\":\"Background context saving\",\"data\":{\"inserted\":\(insertedCount),\"updated\":\(updatedCount),\"deleted\":\(deletedCount)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H1\"}\n"
+                if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+                // #endregion
                 try backgroundContext.save()
             }
             return result

@@ -21,7 +21,6 @@ class AppStateManager: ObservableObject {
 
     // MARK: - Core Services
     @Published var teamManager = TeamManager.shared
-    @Published var yodeckManager = YodeckManager()
 
     // MARK: - ViewModels (Lazy Initialized)
     // ViewModels are initialized on first access to reduce startup time

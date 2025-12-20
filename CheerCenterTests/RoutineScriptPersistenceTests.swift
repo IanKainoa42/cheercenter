@@ -751,3 +751,5 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         let oldSkills = try? testContext.fetch(oldNameRequest)
         XCTAssertTrue(oldSkills?.isEmpty ?? true, "Old skill names should not exist")
     }
+
+}

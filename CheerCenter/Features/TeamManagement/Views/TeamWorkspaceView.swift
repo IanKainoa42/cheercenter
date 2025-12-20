@@ -48,10 +48,12 @@ struct TeamWorkspaceView: View {
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
-            .sheet(item: Binding(
-                get: { viewModel.athleteViewModel.selectedAthleteForAnalytics },
-                set: { viewModel.athleteViewModel.selectedAthleteForAnalytics = $0 }
-            )) { selectedAthlete in
+            .sheet(
+                item: Binding(
+                    get: { viewModel.athleteViewModel.selectedAthleteForAnalytics },
+                    set: { viewModel.athleteViewModel.selectedAthleteForAnalytics = $0 }
+                )
+            ) { selectedAthlete in
                 NavigationStack {
                     AthleteAnalyticsView(
                         athlete: selectedAthlete,
@@ -177,9 +179,7 @@ struct TeamWorkspaceView: View {
             } else {
                 EmptyView()  // Should not happen as button is disabled
             }
-        case .yodeckSettings:
-            YodeckSettingsView()
-                .environmentObject(appState.yodeckManager)
+
         }
     }
 }
@@ -200,12 +200,6 @@ extension TeamWorkspaceView {
                     handleSwitchTeam()
                 }
 
-                Button(action: {
-                    viewModel.activeSheet = .yodeckSettings
-                }) {
-                    Image(systemName: "tv")
-                }
-                .accessibilityLabel("Digital Signage")
             }
         }
     }
@@ -399,6 +393,3 @@ extension TeamWorkspaceView {
         }
     }
 #endif
-
-
-

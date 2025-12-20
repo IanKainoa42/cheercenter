@@ -559,6 +559,16 @@ final class TaggingServiceTests: XCTestCase {
         XCTAssertTrue(stuntTags.contains(.stunt))
         XCTAssertTrue(stuntTags.contains(.level(1)))
 
+        let tossTags = TaggingService.generateTags(
+            for: "Ball kick", category: "Tosses", difficulty: "Level Appropriate", level: 4)
+        XCTAssertTrue(tossTags.contains(.toss))
+
+        let stuntWithTossWordTags = TaggingService.generateTags(
+            for: "Toss hands press extended 1 leg stunt", category: "Stunts",
+            difficulty: "Level Appropriate", level: 4)
+        XCTAssertTrue(stuntWithTossWordTags.contains(.stunt))
+        XCTAssertFalse(stuntWithTossWordTags.contains(.toss))
+
         let tumblingTags = TaggingService.generateTags(
             for: "Forward Roll", category: "Standing Tumbling", difficulty: "Level Appropriate",
             level: 1)

@@ -77,9 +77,10 @@ struct StuntMatrixAssignmentToggle: View {
         self.viewContext = viewContext
         self.onToggleAssignment = onToggleAssignment
 
-        // Initialize state from model
+        // Initialize state from model - use objectID comparison for consistency with computedIsAssigned
+        let assignedGroups = skill.stuntGroups as? Set<StuntGroup> ?? []
         _isAssigned = State(
-            initialValue: (skill.stuntGroups as? Set<StuntGroup> ?? []).contains(group)
+            initialValue: assignedGroups.contains { $0.objectID == group.objectID }
         )
     }
 
@@ -130,20 +131,37 @@ struct StuntMatrixAssignmentToggle: View {
         .accessibilityValue(isAssigned ? "Assigned" : "Not Assigned")
         .onReceive(skill.objectWillChange) { _ in
             // Re-sync state when model changes from another source
-            if onToggleAssignment != nil {
-                self.isAssigned = computedIsAssigned
-            }
+            let newVal = computedIsAssigned
+            // #region agent log
+            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+            let logEntry = "{\"location\":\"StuntMatrixAssignmentToggle:onReceive(skill)\",\"message\":\"Skill objectWillChange\",\"data\":{\"skillName\":\"\(skill.name ?? "?")\",\"groupName\":\"\(group.name ?? "?")\",\"oldIsAssigned\":\(isAssigned),\"newIsAssigned\":\(newVal)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H7\"}\n"
+            if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+            // #endregion
+            self.isAssigned = newVal
+        }
+        .onReceive(group.objectWillChange) { _ in
+            // Re-sync state when group changes (e.g., skills relationship updated)
+            let newVal = computedIsAssigned
+            // #region agent log
+            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+            let logEntry = "{\"location\":\"StuntMatrixAssignmentToggle:onReceive(group)\",\"message\":\"Group objectWillChange\",\"data\":{\"skillName\":\"\(skill.name ?? "?")\",\"groupName\":\"\(group.name ?? "?")\",\"oldIsAssigned\":\(isAssigned),\"newIsAssigned\":\(newVal)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H7\"}\n"
+            if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+            // #endregion
+            self.isAssigned = newVal
         }
     }
 
     private func toggleAssignment() {
-        if computedIsAssigned {
+        // Optimistic update - toggle immediately for responsive UI
+        let wasAssigned = computedIsAssigned
+        isAssigned = !wasAssigned
+        
+        if wasAssigned {
             skillViewModel.unassignStuntGroup(group, from: skill, context: viewContext)
         } else {
             skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
         }
-        // Update local state after action
-        isAssigned = computedIsAssigned
+        // Note: onReceive handlers will sync state if Core Data update differs from optimistic value
     }
 }
 
@@ -162,5 +180,12 @@ func calculateMatrixAssignmentStats(skills: [Skill], groups: [StuntGroup]) -> (
         }
         return count + relevantAssignments.count
     }
+    // #region agent log
+    let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+    let skillNames = skills.prefix(3).compactMap { $0.name }.joined(separator: ",")
+    let groupNames = groups.prefix(3).compactMap { $0.name }.joined(separator: ",")
+    let logEntry = "{\"location\":\"StuntMatrixComponents.swift:calculateMatrixAssignmentStats\",\"message\":\"Calculating stats\",\"data\":{\"assigned\":\(assigned),\"total\":\(total),\"skillCount\":\(skills.count),\"groupCount\":\(groups.count),\"skillSample\":\"\(skillNames)\",\"groupSample\":\"\(groupNames)\"},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H6\"}\n"
+    if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+    // #endregion
     return (assigned, total)
 }

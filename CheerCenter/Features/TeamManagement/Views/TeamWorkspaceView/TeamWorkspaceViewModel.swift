@@ -14,7 +14,6 @@ enum ActiveSheet: Identifiable {
     case addAthlete
     case addStuntGroup
     case addStuntSkill
-    case yodeckSettings
 
     var id: Self { self }
 }

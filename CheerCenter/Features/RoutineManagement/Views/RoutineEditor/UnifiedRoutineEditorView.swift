@@ -239,43 +239,7 @@ struct UnifiedRoutineEditorView: View {
 extension UnifiedRoutineEditorView {
     @ToolbarContentBuilder
     fileprivate func editorToolbar() -> some ToolbarContent {
-        // Primary actions - always visible
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Menu(
-                content: {
-                    Button("Add Skill") {
-                        selectedSection = sectionOrder.first ?? 1
-                        showingAddSkill = true
-                    }
-                    Button("Bulk Add Skills") {
-                        selectedSection = sectionOrder.first ?? 1
-                        showingBulkAdd = true
-                    }
-                    Divider()
-                    Button("Routine Scoring") {
-                        // Navigate to scoring view
-                        if routine.team != nil {
-                            showingRoutineScoring = true
-                        }
-                    }
-                    Button("Manage Sections") {
-                        showingSectionManagement = true
-                    }
-                    Divider()
-                    Button("Assign Stunt Groups") {
-                        Task { @MainActor in
-                            await skillViewModel.assignStuntGroupsToRoutine(routine)
-                        }
-                    }
-                },
-                label: {
-                    Image(systemName: "ellipsis.circle")
-                        .accessibilityLabel("Routine Actions")
-                }
-            )
-        }
-
-        // Multi-select mode controls
+        // Leading items
         if isMultiSelectMode {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Cancel") {
@@ -285,24 +249,59 @@ extension UnifiedRoutineEditorView {
                 }
                 .accessibilityLabel("Exit Multi-Select Mode")
             }
-
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Select All") {
-                    let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
-                    selectedSkills = Set(allSkills.map { $0 })
-                }
-                .accessibilityLabel("Select All Skills")
-            }
         }
 
-        // Bulk actions for selected skills
-        if !selectedSkills.isEmpty {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Actions (\(selectedSkills.count))") {
-                    showingInspector = true
+        // Trailing items
+        ToolbarItem(placement: .navigationBarTrailing) {
+            HStack {
+                Menu(
+                    content: {
+                        Button("Add Skill") {
+                            selectedSection = sectionOrder.first ?? 1
+                            showingAddSkill = true
+                        }
+                        Button("Bulk Add Skills") {
+                            selectedSection = sectionOrder.first ?? 1
+                            showingBulkAdd = true
+                        }
+                        Divider()
+                        Button("Routine Scoring") {
+                            // Navigate to scoring view
+                            if routine.team != nil {
+                                showingRoutineScoring = true
+                            }
+                        }
+                        Button("Manage Sections") {
+                            showingSectionManagement = true
+                        }
+                        Divider()
+                        Button("Assign Stunt Groups") {
+                            Task { @MainActor in
+                                await skillViewModel.assignStuntGroupsToRoutine(routine)
+                            }
+                        }
+                    },
+                    label: {
+                        Image(systemName: "ellipsis.circle")
+                            .accessibilityLabel("Routine Actions")
+                    }
+                )
+
+                if isMultiSelectMode {
+                    Button("Select All") {
+                        let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
+                        selectedSkills = Set(allSkills.map { $0 })
+                    }
+                    .accessibilityLabel("Select All Skills")
                 }
-                .buttonStyle(.borderedProminent)
-                .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
+
+                if !selectedSkills.isEmpty {
+                    Button("Actions (\(selectedSkills.count))") {
+                        showingInspector = true
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
+                }
             }
         }
     }
@@ -764,7 +763,12 @@ private struct LifecycleModifiers: ViewModifier {
                     }
                 }
             }
-            .onChange(of: skillsCount) { _ in
+            .onChange(of: skillsCount) { newCount in
+                // #region agent log
+                let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+                let logEntry = "{\"location\":\"UnifiedRoutineEditorView.swift:onChange(skillsCount)\",\"message\":\"Skills count changed in RoutineTab\",\"data\":{\"newCount\":\(newCount)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H1\"}\n"
+                if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+                // #endregion
                 // Debounce rapid changes to prevent gesture blocking
                 uiDebouncer.debounce {
                     Task { @MainActor in
@@ -781,6 +785,11 @@ private struct LifecycleModifiers: ViewModifier {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+                // #region agent log
+                let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+                let logEntry = "{\"location\":\"UnifiedRoutineEditorView.swift:onReceive(skillAssignmentChanged)\",\"message\":\"skillAssignmentChanged notification received in RoutineTab\",\"data\":{},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H3\"}\n"
+                if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+                // #endregion
                 // Force refresh when skill assignments change
                 refreshTrigger = UUID()
                 uiDebouncer.debounce {

@@ -13,27 +13,23 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         case addStuntGroup
         case addStuntSkill
         case addSection
-        case addSequence
         case manageSkillAssignments(Skill)
-        case addSkillForSection(String)
-        case addSkillToSequence(Skill)  // Pass the sequence Skill object
+        case addSkillForSection(sectionOrder: Int16)
 
         var id: String {
             switch self {
             case .addStuntGroup: return "addStuntGroup"
             case .addStuntSkill: return "addStuntSkill"
             case .addSection: return "addSection"
-            case .addSequence: return "addSequence"
             case .manageSkillAssignments(let skill):
                 return "manageSkillAssignments-\(skill.objectID)"
-            case .addSkillForSection(let name): return "addSkillForSection-\(name)"
-            case .addSkillToSequence(let sequence): return "addSkillToSequence-\(sequence.objectID)"
+            case .addSkillForSection(let sectionOrder): return "addSkillForSection-\(sectionOrder)"
             }
         }
     }
 
     // MARK: - Published Properties
-    @Published var selectedView: StuntViewMode = .sequences
+    @Published var selectedView: StuntViewMode = .sections
     @Published var activeSheet: SheetType?
     @Published var errorMessage: String?
 
@@ -76,6 +72,14 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         self.skillStuntAssignmentService = SkillStuntAssignmentService(context: viewContext)
         self.coreDataService = coreDataService ?? BaseCoreDataService(context: viewContext)
         super.init()
+        
+        // #region agent log
+        let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+        let contextDesc = "\(ObjectIdentifier(viewContext))"
+        let hasRoutine = routine != nil
+        let logEntry = "{\"location\":\"StuntsTabViewModel.swift:init\",\"message\":\"StuntsTabViewModel initialized\",\"data\":{\"contextId\":\"\(contextDesc)\",\"hasRoutine\":\(hasRoutine),\"teamName\":\"\(team.name ?? "unknown")\"},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H4\"}\n"
+        if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+        // #endregion
 
         if routine != nil {
             initializeFRCs()
@@ -161,6 +165,12 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     // MARK: - Data Processing
 
     private func processFetchedSkills(_ skills: [Skill]) {
+        // #region agent log
+        let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+        let skillNames = skills.prefix(5).compactMap { $0.name }.joined(separator: ",")
+        let logEntry = "{\"location\":\"StuntsTabViewModel.swift:processFetchedSkills\",\"message\":\"Processing skills\",\"data\":{\"totalSkills\":\(skills.count),\"sampleNames\":\"\(skillNames)\"},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H5\"}\n"
+        if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+        // #endregion
         // Filter out child skills and sequences from regular skill lists
         let topLevelSkills = skills.filter { skill in
             skill.parentSequence == nil && !skill.isSequence
@@ -175,17 +185,24 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
             skillViewModel.isTossSkill(skill.name ?? "")
         }
 
-        // Group all top-level skills by section
+        // Group all top-level skills by sectionOrder (numbered sections to match RoutineTab)
         let allSkills = stuntSkills + tossSkills
         let groupedBySection = Dictionary(
             grouping: allSkills,
             by: { skill in
-                skill.sectionName ?? "Unassigned"
+                skill.sectionOrder
             })
 
-        self.sections = groupedBySection.map { (name, skills) in
-            (name: name, skills: skills.sorted(by: { $0.sectionOrder < $1.sectionOrder }))
-        }.sorted(by: { $0.skills.first?.sectionOrder ?? 0 < $1.skills.first?.sectionOrder ?? 0 })
+        // Convert to named sections format with "Section X" naming to match RoutineTab
+        self.sections = groupedBySection.map { (sectionOrder, skills) in
+            let sectionName = "Section \(sectionOrder)"
+            return (name: sectionName, skills: skills.sorted(by: { ($0.name ?? "") < ($1.name ?? "") }))
+        }.sorted(by: { lhs, rhs in
+            // Extract section number for proper numeric sorting
+            let lhsOrder = lhs.skills.first?.sectionOrder ?? 0
+            let rhsOrder = rhs.skills.first?.sectionOrder ?? 0
+            return lhsOrder < rhsOrder
+        })
     }
 
     private func processFetchedStuntGroups(_ groups: [StuntGroup]) {
@@ -292,6 +309,14 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>)
     {
+        // #region agent log
+        let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+        let entityName = controller.fetchRequest.entityName ?? "unknown"
+        let skillCount = skillsFRC?.fetchedObjects?.count ?? -1
+        let groupCount = stuntGroupsFRC?.fetchedObjects?.count ?? -1
+        let logEntry = "{\"location\":\"StuntsTabViewModel.swift:controllerDidChangeContent\",\"message\":\"FRC delegate triggered\",\"data\":{\"controller\":\"\(entityName)\",\"skillCount\":\(skillCount),\"groupCount\":\(groupCount)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H2\"}\n"
+        if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
+        // #endregion
         // When any of the FRCs detect a change, re-run the main fetch function.
         // This is the simplest and most robust way to keep all data sources in sync.
         fetchData()

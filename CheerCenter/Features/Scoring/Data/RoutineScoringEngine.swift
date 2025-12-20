@@ -59,7 +59,7 @@ class RoutineScoringEngine: ObservableObject {
             currentScore = nil
             scoringReadiness = nil
             scoringGuidance = [
-                CheerCenter.ScoringGuidance(
+                ScoringGuidance(
                     category: "General", message: "No routine found for this team", priority: .high)
             ]
             return
@@ -80,7 +80,7 @@ class RoutineScoringEngine: ObservableObject {
                     self.currentScore = nil
                     self.scoringReadiness = nil
                     self.scoringGuidance = [
-                        CheerCenter.ScoringGuidance(
+                        ScoringGuidance(
                             category: "General", message: "No skills found in routine",
                             priority: .high)
                     ]
@@ -102,17 +102,17 @@ class RoutineScoringEngine: ObservableObject {
                     priority: .userInitiated
                 ) { [teamSnapshot, classifier] in
                     // Use pure calculation functions
-                    let score = CheerCenter.calculateRoutineScore(
+                    let score = calculateRoutineScore(
                         teamSnapshot: teamSnapshot, classifier: classifier)
-                    let guidance = CheerCenter.generateScoringGuidance(
+                    let guidance = generateScoringGuidance(
                         standingScore: score.standingTumbling,
                         runningScore: score.runningTumbling,
                         stuntsScore: score.stunts,
                         teamSize: teamSnapshot.size
                     )
-                    let pyramidSkills = CheerCenter.extractPyramidSkills(
+                    let pyramidSkills = extractPyramidSkills(
                         teamSnapshot: teamSnapshot, classifier: classifier)
-                    let readiness = CheerCenter.assessScoringReadiness(
+                    let readiness = assessScoringReadiness(
                         teamSnapshot: teamSnapshot, classifier: classifier)
 
                     return (score, guidance, pyramidSkills, readiness)

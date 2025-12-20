@@ -3,9 +3,8 @@ import SwiftUI
 struct CompetitionDetailView: View {
     let competition: Competition
     @EnvironmentObject private var viewModel: CompetitionViewModel
-    @EnvironmentObject private var appState: AppStateManager
+
     @Environment(\.dismiss) private var dismiss
-    @State private var showingSignageControl = false
 
     var body: some View {
         NavigationStack {
@@ -22,13 +21,7 @@ struct CompetitionDetailView: View {
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showingSignageControl = true
-                    } label: {
-                        Label("Digital Signage", systemImage: "tv")
-                    }
-                }
+
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         dismiss()
@@ -41,10 +34,7 @@ struct CompetitionDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingSignageControl) {
-            CompetitionSignageControlView(competition: competition)
-                .environmentObject(appState.yodeckManager)
-        }
+
     }
 
     // MARK: - Overview Section

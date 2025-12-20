@@ -38,8 +38,7 @@ struct AppLoadingView: View {
                 }
                 .padding(LoadingConstants.containerPadding)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("App loading screen")
+
         }
         .onAppear {
             isAnimating = true
@@ -47,7 +46,10 @@ struct AppLoadingView: View {
         .onDisappear {
             isAnimating = false
         }
-        .onReceive(Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()) { _ in
+        .onReceive(
+            Timer.publish(every: LoadingConstants.timerInterval, on: .main, in: .common)
+                .autoconnect()
+        ) { _ in
             guard isAnimating else { return }
             if let start = startTime {
                 elapsedTime = Date().timeIntervalSince(start)
@@ -70,6 +72,7 @@ private enum LoadingConstants {
     static let dotSpacing: CGFloat = 8
     static let animationDuration: Double = 0.6
     static let animationDelay: Double = 0.2
+    static let timerInterval: TimeInterval = 0.1
 }
 
 // MARK: - Background
@@ -201,11 +204,7 @@ private struct LoadingProgressSection: View {
     }
 
     private func formatElapsedTime(_ time: TimeInterval) -> String {
-        if time < 1.0 {
-            return String(format: "%.1fs", time)
-        } else {
-            return String(format: "%.1fs", time)
-        }
+        return String(format: "%.1fs", time)
     }
 }
 
