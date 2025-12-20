@@ -124,6 +124,66 @@ struct UnifiedSkillRowView: View {
         .contextMenu {
             skillContextMenu
         }
+        .onAppear {
+            // #region agent log
+            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+            let payload = """
+            {"sessionId":"debug-session","runId":"run1","hypothesisId":"H1","location":"UnifiedSkillRowView.swift:onAppear","message":"Skill row appeared","data":{"skillName":"\(skill.name ?? "Unknown")","isStuntSkill":\(skillViewModel.isStuntSkill(skill.name ?? "") ? "true" : "false"),"isTossSkill":\(skillViewModel.isTossSkill(skill.name ?? "") ? "true" : "false"),"isStuntOrToss":\(skillViewModel.isStuntOrTossSkill(skill) ? "true" : "false"),"athleteCount":\(skill.athletes?.count ?? 0),"stuntGroupCount":\((skill.stuntGroups as? Set<StuntGroup>)?.count ?? 0),"assignmentText":"\(assignmentText)"},"timestamp":\(Int(Date().timeIntervalSince1970 * 1000))}
+            """
+            if let data = payload.data(using: .utf8) {
+                if let handle = FileHandle(forWritingAtPath: logPath) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    handle.write("\n".data(using: .utf8)!)
+                    handle.closeFile()
+                } else {
+                    var content = data
+                    content.append("\n".data(using: .utf8)!)
+                    FileManager.default.createFile(atPath: logPath, contents: content, attributes: nil)
+                }
+            }
+            // #endregion
+        }
+        .onChange(of: skill.athletes?.count ?? 0) { newCount in
+            // #region agent log
+            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+            let payload = """
+            {"sessionId":"debug-session","runId":"run1","hypothesisId":"H2","location":"UnifiedSkillRowView.swift:onChange(athletes)","message":"Athlete assignment count changed","data":{"skillName":"\(skill.name ?? "Unknown")","newAthleteCount":\(newCount),"stuntGroupCount":\((skill.stuntGroups as? Set<StuntGroup>)?.count ?? 0),"assignmentText":"\(assignmentText)"},"timestamp":\(Int(Date().timeIntervalSince1970 * 1000))}
+            """
+            if let data = payload.data(using: .utf8) {
+                if let handle = FileHandle(forWritingAtPath: logPath) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    handle.write("\n".data(using: .utf8)!)
+                    handle.closeFile()
+                } else {
+                    var content = data
+                    content.append("\n".data(using: .utf8)!)
+                    FileManager.default.createFile(atPath: logPath, contents: content, attributes: nil)
+                }
+            }
+            // #endregion
+        }
+        .onChange(of: (skill.stuntGroups as? Set<StuntGroup>)?.count ?? 0) { newCount in
+            // #region agent log
+            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
+            let payload = """
+            {"sessionId":"debug-session","runId":"run1","hypothesisId":"H2","location":"UnifiedSkillRowView.swift:onChange(stuntGroups)","message":"Stunt group assignment count changed","data":{"skillName":"\(skill.name ?? "Unknown")","athleteCount":\(skill.athletes?.count ?? 0),"newStuntGroupCount":\(newCount),"assignmentText":"\(assignmentText)"},"timestamp":\(Int(Date().timeIntervalSince1970 * 1000))}
+            """
+            if let data = payload.data(using: .utf8) {
+                if let handle = FileHandle(forWritingAtPath: logPath) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    handle.write("\n".data(using: .utf8)!)
+                    handle.closeFile()
+                } else {
+                    var content = data
+                    content.append("\n".data(using: .utf8)!)
+                    FileManager.default.createFile(atPath: logPath, contents: content, attributes: nil)
+                }
+            }
+            // #endregion
+        }
     }
 
     private var assignmentText: String {

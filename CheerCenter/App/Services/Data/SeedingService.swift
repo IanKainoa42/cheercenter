@@ -1,17 +1,45 @@
 import Combine
 import CoreData
 import Foundation
-import SwiftUI
+
+// Note: SwiftUI removed to avoid collision between SwiftUI.Section and CoreData Section entity
+
+/// Configuration for the seeding process.
+public struct SeedingConfig {
+    // Team size (number of athletes)
+    public var athleteCount: Int = 16
+    // Number of stunt groups (each group has 4 athletes)
+    public var stuntGroupCount: Int = 4
+    // Stunt section specifications
+    var eliteStuntGroups: Int = 4  // groups performing elite stunt skill (max participation)
+    var additionalEliteStuntGroups: Int = 3  // additional groups for extra elite stunt skills
+    // Standing tumbling specifications
+    var eliteStandingTumblingAthletes: Int = 7
+    var advancedStandingTumblingAthletes: Int = 6
+    // Basket toss specifications
+    var basketTossStuntGroups: Int = 2
+    // Running tumbling specifications
+    var eliteRunningTumblingAthletes: Int = 7
+    var advancedRunningTumblingSkills: Int = 5
+    // Jump specifications
+    var jumpAthletes: Int = 12
+    // Pyramid specifications
+    var pyramidStuntGroups: Int = 4
+
+    public init() {}
+}
 
 /// Service responsible for seeding fake data for testing purposes.
 @MainActor
 public final class SeedingService {
     private let context: NSManagedObjectContext
     private let coreDataService: BaseCoreDataService
+    private let config: SeedingConfig
 
-    public init(context: NSManagedObjectContext) {
+    public init(context: NSManagedObjectContext, config: SeedingConfig = SeedingConfig()) {
         self.context = context
         self.coreDataService = BaseCoreDataService(context: context)
+        self.config = config
     }
 
     /// Seeds a fake team with 20 athletes and a maxed-out routine.
@@ -20,6 +48,7 @@ public final class SeedingService {
     }
 
     // Helper to fetch skills and then run the seeding
+    // swiftlint:disable:next function_body_length
     func performSeeding() async throws -> UUID {
         // 5. Fetch Official Skills
         // Clear cache to ensure we get fresh data (especially if fallback logic changed)
@@ -31,12 +60,22 @@ public final class SeedingService {
         let level = 6
         let officialSkills = await OfficialSkillsData.shared.getSkillsForLevel(level)
 
-        AppLogger.info(
+        // AppLogger is in Logger.swift - using coreData convenience method
+        AppLogger.coreData(
+            "Seeding: Starting clean-up of existing data...", level: AppLogger.Level.info)
+
+        // Wipe existing teams to ensure clean state
+        try await coreDataService.performInBackgroundAndSave { backgroundContext in
+            let teamRequest: NSFetchRequest<NSFetchRequestResult> = Team.fetchRequest()
+            let deleteRequest = NSBatchDeleteRequest(fetchRequest: teamRequest)
+            _ = try? backgroundContext.execute(deleteRequest)
+        }
+
+        AppLogger.coreData(
             "Seeding: Fetched \(officialSkills.count) skills for level \(level)",
-            category: .coreData)
+            level: AppLogger.Level.info)
 
         // Filter for high difficulty skills (Elite/Advanced)
-        let highDifficultySkills = self.filterHighDifficultySkills(officialSkills)
 
         var createdTeamID: UUID?
 
@@ -53,7 +92,7 @@ public final class SeedingService {
 
                 // 2. Create 20 Athletes
                 var athletes: [Athlete] = []
-                let athleteNames = (0..<20).map { index -> String in
+                let athleteNames = (0..<self.config.athleteCount).map { index -> String in
                     let letter = String(UnicodeScalar(UInt8(65 + index)))  // A, B, C...
                     return "Athlete \(letter)"
                 }
@@ -68,7 +107,7 @@ public final class SeedingService {
 
                 // 2b. Create Stunt Groups (5 groups of 4)
                 var stuntGroups: [StuntGroup] = []
-                for i in 0..<5 {
+                for i in 0..<self.config.stuntGroupCount {
                     let group = StuntGroup(context: backgroundContext)
                     group.id = UUID()
                     group.name = "Group \(i + 1)"
@@ -118,41 +157,63 @@ public final class SeedingService {
                 // 5. Assign Skills
                 var categoryCache: [String: Category] = [:]
 
-                for officialSkill in highDifficultySkills {
-                    // Create the skill
-                    let skill = self.createSkill(
-                        context: backgroundContext,
-                        officialSkill: officialSkill,
-                        routine: routine,
-                        categoryCache: &categoryCache,
-                        sectionCache: sectionCache
-                    )
-
-                    // Assign Participants with Jitter/Noise + Safety Checks
-                    self.assignRandomizedParticipants(
-                        skill: skill,
-                        officialSkill: officialSkill,
-                        availableAthletes: athletes,
-                        availableGroups: stuntGroups
-                    )
-                }
+                // Section‑specific seeding based on the user‑provided configuration
+                self.seedStuntSection(
+                    context: backgroundContext,
+                    routine: routine,
+                    athletes: athletes,
+                    stuntGroups: stuntGroups,
+                    categoryCache: &categoryCache,
+                    sectionCache: sectionCache)
+                self.seedStandingTumblingSection(
+                    context: backgroundContext,
+                    routine: routine,
+                    athletes: athletes,
+                    categoryCache: &categoryCache,
+                    sectionCache: sectionCache)
+                self.seedRunningTumblingSection(
+                    context: backgroundContext,
+                    routine: routine,
+                    athletes: athletes,
+                    categoryCache: &categoryCache,
+                    sectionCache: sectionCache)
+                self.seedBasketTossSection(
+                    context: backgroundContext,
+                    routine: routine,
+                    athletes: athletes,
+                    stuntGroups: stuntGroups,
+                    categoryCache: &categoryCache,
+                    sectionCache: sectionCache)
+                self.seedJumpSection(
+                    context: backgroundContext,
+                    routine: routine,
+                    athletes: athletes,
+                    categoryCache: &categoryCache,
+                    sectionCache: sectionCache)
+                self.seedPyramidSection(
+                    context: backgroundContext,
+                    routine: routine,
+                    stuntGroups: stuntGroups,
+                    categoryCache: &categoryCache,
+                    sectionCache: sectionCache)
             }
         } catch {
             let nsError = error as NSError
             if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
                 for detailedError in detailedErrors {
-                    AppLogger.error(
+                    AppLogger.coreData(
                         "Validation Error: \(detailedError.localizedDescription)",
-                        category: .coreData)
+                        level: AppLogger.Level.error)
                     if let keys = detailedError.userInfo[NSValidationKeyErrorKey] {
-                        AppLogger.error("Invalid Key: \(keys)", category: .coreData)
+                        AppLogger.coreData("Invalid Key: \(keys)", level: AppLogger.Level.error)
                     }
                 }
             } else {
-                AppLogger.error(
-                    "Seeding Error: \(nsError.localizedDescription)", category: .coreData)
+                AppLogger.coreData(
+                    "Seeding Error: \(nsError.localizedDescription)", level: AppLogger.Level.error)
                 if let validationError = nsError.userInfo[NSLocalizedDescriptionKey] {
-                    AppLogger.error("Failure Reason: \(validationError)", category: .coreData)
+                    AppLogger.coreData(
+                        "Failure Reason: \(validationError)", level: AppLogger.Level.info)
                 }
             }
             throw error
@@ -175,6 +236,7 @@ public final class SeedingService {
     ) -> Skill {
         let skill = Skill(context: context)
         skill.id = UUID()
+        skill.definitionId = UUID()  // Standardized identity for RoutineScriptView grouping
         skill.name = officialSkill.name
         skill.difficulty = officialSkill.difficulty
 
@@ -212,26 +274,24 @@ public final class SeedingService {
         skill.routine = routine
 
         // Handle Section Relationship
-        let targetSectionName = self.sectionName(for: categoryName)
+        let targetSectionName = self.sectionName(for: categoryName, skillName: officialSkill.name)
 
         if let section = sectionCache[targetSectionName] {
             skill.section = section
             skill.sectionName = targetSectionName
-
-            // Auto-increment order
-            let currentCount = section.skills?.count ?? 0
-            skill.sectionOrder = Int16(currentCount)
+            // RoutineScriptSyncService uses sectionOrder for grouping in the script view
+            skill.sectionOrder = section.order
         } else {
             // CRITICAL SCRIPT FIX:
-            // If the section name mapping fails, default to "Section 1" (Opening Stunt here)
-            // This prevents orphan skills that don't appear in the UI.
-            AppLogger.error(
-                "Seeding: Invalid section map '\(targetSectionName)' for category '\(categoryName)'. Defaulting to Section 1.",
-                category: .coreData)
+            // If the section name mapping fails, default to "Opening Stunt"
+            AppLogger.coreData(
+                "Seeding: Invalid section map '\(targetSectionName)' for category '\(categoryName)'. Defaulting to Opening Stunt.",
+                level: AppLogger.Level.error)
 
             if let fallbackSection = sectionCache["Opening Stunt"] {
                 skill.section = fallbackSection
                 skill.sectionName = "Opening Stunt"
+                skill.sectionOrder = fallbackSection.order
             }
         }
 
@@ -248,8 +308,8 @@ public final class SeedingService {
     ) {
         let categoryName = officialSkill.category
         let difficulty = officialSkill.difficulty
-        let TotalAthletes = availableAthletes.count
-        let TotalGroups = availableGroups.count
+        let totalAthletes = availableAthletes.count
+        let totalGroups = availableGroups.count
 
         // 1. Identify Skill Type
         let isStuntLike =
@@ -276,24 +336,24 @@ public final class SeedingService {
             if difficulty.localizedCaseInsensitiveContains("Elite") {
                 // Elite Stunts need acceptable range: 4 or 5 groups
                 // Add noise: 70% chance of max (5), 30% chance of 4
-                targetCount = (Double.random(in: 0...1) < 0.7) ? TotalGroups : (TotalGroups - 1)
+                targetCount = (Double.random(in: 0...1) < 0.7) ? totalGroups : (totalGroups - 1)
             } else {
                 // Advanced/Level Appropriate
                 // Range: 3 to 5 groups
-                targetCount = Int.random(in: 3...TotalGroups)
+                targetCount = Int.random(in: 3...totalGroups)
             }
 
             // Ensure bounds
-            targetCount = max(1, min(targetCount, TotalGroups))
+            targetCount = max(1, min(targetCount, totalGroups))
 
             let selectedGroups = Array(availableGroups.shuffled().prefix(targetCount))
             for group in selectedGroups {
                 skill.addToStuntGroups(group)
             }
 
-            AppLogger.info(
+            AppLogger.coreData(
                 "Seeding: Assigned \(targetCount) groups to '\(skill.name ?? "")' (Stunt-like)",
-                category: .coreData)
+                level: AppLogger.Level.info)
 
         } else if isStandingTumbling || isRunningTumbling || isJump {
             // Individual Skill Logic
@@ -302,14 +362,14 @@ public final class SeedingService {
             // Full = 20
 
             var minCount = 11  // Default Majority
-            let maxCount = TotalAthletes
+            let maxCount = totalAthletes
 
             if difficulty.localizedCaseInsensitiveContains("Elite") {
                 // Elite Tumbling needs "Most" (75%)
-                minCount = Int(ceil(Double(TotalAthletes) * 0.75))
+                minCount = Int(ceil(Double(totalAthletes) * 0.75))
             } else {
                 // Advanced needs "Majority" (50% + 1)
-                minCount = Int(ceil(Double(TotalAthletes) * 0.5)) + 1
+                minCount = Int(ceil(Double(totalAthletes) * 0.5)) + 1
             }
 
             // Apply Noise: Randomize between valid min and max
@@ -320,16 +380,17 @@ public final class SeedingService {
                 skill.addToAthletes(athlete)
             }
 
-            AppLogger.info(
+            AppLogger.coreData(
                 "Seeding: Assigned \(targetCount) athletes to '\(skill.name ?? "")' (Individual)",
-                category: .coreData)
+                level: AppLogger.Level.info)
         } else {
             // Fallback for unknown types (e.g. catch-alls): Assign Full Team
             for athlete in availableAthletes {
                 skill.addToAthletes(athlete)
             }
-            AppLogger.warning(
-                "Seeding: Fallback assignment used for '\(skill.name ?? "")'", category: .coreData)
+            AppLogger.coreData(
+                "Seeding: Fallback assignment used for '\(skill.name ?? "")'",
+                level: AppLogger.Level.warning)
         }
     }
 
@@ -453,17 +514,200 @@ public final class SeedingService {
         return selectedSkills
     }
 
-    private func sectionName(for category: String) -> String {
-        if category.contains("Standing Tumbling") { return "Standing Tumbling" }
-        if category.contains("Running Tumbling") { return "Running Tumbling" }
-        if category.contains("Tumbling") { return "Running Tumbling" }  // Fallback
+    private func sectionName(for category: String, skillName: String = "") -> String {
+        let normalizedCategory = category.lowercased()
+        let normalizedSkill = skillName.lowercased()
 
-        if category.contains("Stunts") { return "Opening Stunt" }
-        if category.contains("Jumps") { return "Jumps" }
-        if category.contains("Tosses") { return "Basket Tosses" }
-        if category.contains("Pyramid") { return "Pyramid" }
+        if normalizedSkill.contains("jump") { return "Jumps" }
+        if normalizedCategory.contains("standing tumbling") { return "Standing Tumbling" }
+        if normalizedCategory.contains("running tumbling")
+            || normalizedCategory.contains("tumbling")
+        {
+            return "Running Tumbling"
+        }
 
-        return "Section 1"
+        if normalizedCategory.contains("stunt") { return "Opening Stunt" }
+        if normalizedCategory.contains("toss") { return "Basket Tosses" }
+        if normalizedCategory.contains("pyramid") { return "Pyramid" }
+
+        return "Opening Stunt"
+    }
+
+    // MARK: - Section Seeding Implementation
+
+    private func seedStuntSection(
+        context: NSManagedObjectContext,
+        routine: Routine,
+        athletes: [Athlete],
+        stuntGroups: [StuntGroup],
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section]
+    ) {
+        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
+        let eliteStuntSkills = skillsForLevel.filter {
+            $0.category.contains("Stunts")
+                && $0.difficulty.localizedCaseInsensitiveContains("Elite")
+        }.shuffled()
+
+        guard !eliteStuntSkills.isEmpty else { return }
+
+        // 1. 4 stunt groups perform 1 elite level skill (max participation & DoD driver)
+        let primarySkill = createSkill(
+            context: context, officialSkill: eliteStuntSkills[0], routine: routine,
+            categoryCache: &categoryCache, sectionCache: sectionCache)
+        for group in stuntGroups.prefix(4) {
+            primarySkill.addToStuntGroups(group)
+        }
+
+        // 2. 3 stunt groups perform 3 more elite level skills to max out stunt difficulty
+        for i in 1...min(3, eliteStuntSkills.count - 1) {
+            let skill = createSkill(
+                context: context, officialSkill: eliteStuntSkills[i], routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            for group in stuntGroups.shuffled().prefix(3) {
+                skill.addToStuntGroups(group)
+            }
+        }
+    }
+
+    private func seedStandingTumblingSection(
+        context: NSManagedObjectContext,
+        routine: Routine,
+        athletes: [Athlete],
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section]
+    ) {
+        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
+        let standingTumblingSkills = skillsForLevel.filter {
+            $0.category.contains("Standing Tumbling")
+        }
+
+        // 1. 7 athletes perform an elite standing tumbling pass
+        if let eliteSkill = standingTumblingSkills.first(where: {
+            $0.difficulty.localizedCaseInsensitiveContains("Elite")
+        }) {
+            let skill = createSkill(
+                context: context, officialSkill: eliteSkill, routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            for athlete in athletes.shuffled().prefix(7) {
+                skill.addToAthletes(athlete)
+            }
+        }
+
+        // 2. 6 athletes perform an advanced level appropriate standing tumbling pass
+        if let advancedSkill = standingTumblingSkills.first(where: {
+            $0.difficulty.localizedCaseInsensitiveContains("Advanced")
+        }) {
+            let skill = createSkill(
+                context: context, officialSkill: advancedSkill, routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            // Can reuse a couple of athletes - we just shuffle and take 6 which might overlap
+            for athlete in athletes.shuffled().prefix(6) {
+                skill.addToAthletes(athlete)
+            }
+        }
+    }
+
+    private func seedBasketTossSection(
+        context: NSManagedObjectContext,
+        routine: Routine,
+        athletes: [Athlete],
+        stuntGroups: [StuntGroup],
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section]
+    ) {
+        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
+        let tossSkills = skillsForLevel.filter { $0.category.contains("Tosses") }
+
+        // 2 stunt groups performing a level appropriate toss skill
+        if let tossSkill = tossSkills.first {
+            let skill = createSkill(
+                context: context, officialSkill: tossSkill, routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            for group in stuntGroups.shuffled().prefix(2) {
+                skill.addToStuntGroups(group)
+            }
+        }
+    }
+
+    private func seedRunningTumblingSection(
+        context: NSManagedObjectContext,
+        routine: Routine,
+        athletes: [Athlete],
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section]
+    ) {
+        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
+        let runningTumblingSkills = skillsForLevel.filter { $0.category.contains("Tumbling") }
+
+        // 1. 7 athletes perform an elite level appropriate skill (RUNNING TUMBLING DoD)
+        if let eliteSkill = runningTumblingSkills.first(where: {
+            $0.difficulty.localizedCaseInsensitiveContains("Elite")
+        }) {
+            let skill = createSkill(
+                context: context, officialSkill: eliteSkill, routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            for athlete in athletes.shuffled().prefix(7) {
+                skill.addToAthletes(athlete)
+            }
+        }
+
+        // 2. 5 more advanced running tumbling skills to finish Max Participation Driver
+        let advancedSkills = runningTumblingSkills.filter {
+            $0.difficulty.localizedCaseInsensitiveContains("Advanced")
+        }.shuffled()
+
+        for i in 0..<min(5, advancedSkills.count) {
+            let skill = createSkill(
+                context: context, officialSkill: advancedSkills[i], routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            // Just assign to 1 athlete each to count towards participation total if needed
+            if let athlete = athletes.shuffled().first {
+                skill.addToAthletes(athlete)
+            }
+        }
+    }
+
+    private func seedJumpSection(
+        context: NSManagedObjectContext,
+        routine: Routine,
+        athletes: [Athlete],
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section]
+    ) {
+        // 12 athletes perform the jump section
+        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
+        if let jumpSkill = skillsForLevel.first(where: {
+            $0.name.localizedCaseInsensitiveContains("Jump")
+        }) {
+            let skill = createSkill(
+                context: context, officialSkill: jumpSkill, routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            for athlete in athletes.shuffled().prefix(12) {
+                skill.addToAthletes(athlete)
+            }
+        }
+    }
+
+    private func seedPyramidSection(
+        context: NSManagedObjectContext,
+        routine: Routine,
+        stuntGroups: [StuntGroup],
+        categoryCache: inout [String: Category],
+        sectionCache: [String: Section]
+    ) {
+        // 4 stunt groups performing 4 pyramid skills
+        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
+        let pyramidSkills = skillsForLevel.filter { $0.category.contains("Pyramid") }.shuffled()
+
+        for i in 0..<min(4, pyramidSkills.count) {
+            let skill = createSkill(
+                context: context, officialSkill: pyramidSkills[i], routine: routine,
+                categoryCache: &categoryCache, sectionCache: sectionCache)
+            for group in stuntGroups.prefix(4) {
+                skill.addToStuntGroups(group)
+            }
+        }
     }
 
 }

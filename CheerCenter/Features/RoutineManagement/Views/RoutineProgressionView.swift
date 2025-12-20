@@ -1,4 +1,5 @@
 import CoreData
+import Foundation
 import SwiftUI
 
 struct RoutineProgressionView: View {
@@ -8,15 +9,14 @@ struct RoutineProgressionView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
 
     @State private var currentStep: ProgressionStep = .intro
-    @State private var selectedSections: [String] = [
-        "Opening", "Standing Tumbling", "Running Tumbling", "Stunts", "Pyramid", "Jumps", "Dance",
-    ]
-    @State private var skillsBySection: [String: [String]] = [:]
+    @State private var selectedSections: [String] = ["Section 1"]
+    @State private var skillsBySection: [String: [OfficialSkill]] = [:]
     @State private var currentSectionIndex: Int = 0
+    @State private var showEmptySectionAlert = false
+    @State private var showingSkillPicker = false
 
     enum ProgressionStep {
         case intro
-        case structure
         case content
         case review
     }
@@ -31,8 +31,6 @@ struct RoutineProgressionView: View {
                 switch currentStep {
                 case .intro:
                     introStep
-                case .structure:
-                    structureStep
                 case .content:
                     contentStep
                 case .review:
@@ -42,38 +40,50 @@ struct RoutineProgressionView: View {
             .navigationTitle(stepTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    if currentStep != .intro {
+                if currentStep != .intro {
+                    ToolbarItem(placement: .navigation) {
                         Button("Back") {
                             goBack()
                         }
-                    } else {
+                    }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") {
                             dismiss()
                         }
                     }
                 }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if currentStep == .review {
-                        Button("Create Routine") {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(currentStep == .review ? "Create" : "Next") {
+                        if currentStep == .review {
                             createRoutine()
-                        }
-                    } else {
-                        Button("Next") {
+                        } else {
                             goNext()
                         }
-                        .disabled(shouldDisableNext)
                     }
+                    .disabled(shouldDisableNext)
                 }
             }
+        }
+        .sheet(isPresented: $showingSkillPicker) {
+            WizardSkillPickerView(teamLevel: Int(team.level)) { skill in
+                let sectionName = selectedSections[currentSectionIndex]
+                var skills = skillsBySection[sectionName] ?? []
+                skills.append(skill)
+                skillsBySection[sectionName] = skills
+            }
+        }
+        .alert("Empty Section", isPresented: $showEmptySectionAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Please add at least one skill to the section before proceeding.")
         }
     }
 
     private var progressValue: Double {
         switch currentStep {
         case .intro: return 0.1
-        case .structure: return 0.3
         case .content:
             let total = Double(selectedSections.count)
             let current = Double(currentSectionIndex)
@@ -85,7 +95,6 @@ struct RoutineProgressionView: View {
     private var stepTitle: String {
         switch currentStep {
         case .intro: return "New Routine"
-        case .structure: return "Routine Structure"
         case .content: return selectedSections[safe: currentSectionIndex] ?? "Add Skills"
         case .review: return "Review Routine"
         }
@@ -94,7 +103,6 @@ struct RoutineProgressionView: View {
     private var shouldDisableNext: Bool {
         switch currentStep {
         case .intro: return false
-        case .structure: return selectedSections.isEmpty
         case .content: return false
         case .review: return false
         }
@@ -121,54 +129,48 @@ struct RoutineProgressionView: View {
         }
     }
 
-    private var structureStep: some View {
-        List {
-            SwiftUI.Section(header: Text("Sections Order")) {
-                ForEach(selectedSections, id: \.self) { section in
-                    Text(section)
-                }
-                .onMove { indices, newOffset in
-                    selectedSections.move(fromOffsets: indices, toOffset: newOffset)
-                }
-                .onDelete { indices in
-                    selectedSections.remove(atOffsets: indices)
-                }
-            }
-
-            SwiftUI.Section(header: Text("Add Section")) {
-                Button("Add Custom Section") {
-                    // Simple prompt for now
-                    selectedSections.append("New Section \(selectedSections.count + 1)")
-                }
-            }
-        }
-        .environment(\.editMode, .constant(.active))
-    }
-
     private var contentStep: some View {
-        VStack {
-            if let sectionName = selectedSections[safe: currentSectionIndex] {
-                Text("Add skills for \(sectionName)")
-                    .font(.headline)
-                    .padding()
+        VStack(spacing: 0) {
+            if selectedSections.indices.contains(currentSectionIndex) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Section Name")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    DebouncedTextField(
+                        text: $selectedSections[currentSectionIndex],
+                        placeholder: "e.g., Opening, Stunts",
+                        delay: 0.3
+                    )
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                }
+                .padding()
+                .background(Color.gray.opacity(0.1))
 
                 List {
-                    ForEach(skillsBySection[sectionName] ?? [], id: \.self) { skillName in
-                        Text(skillName)
-                    }
-                    .onDelete { indices in
-                        var skills = skillsBySection[sectionName] ?? []
-                        skills.remove(atOffsets: indices)
-                        skillsBySection[sectionName] = skills
-                    }
+                    SwiftUI.Section(header: Text("Skills")) {
+                        ForEach(skillsBySection[selectedSections[currentSectionIndex]] ?? []) {
+                            skill in
+                            VStack(alignment: .leading) {
+                                Text(skill.name)
+                                    .font(.subheadline)
+                                Text(skill.difficulty)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .onDelete { indices in
+                            let sectionName = selectedSections[currentSectionIndex]
+                            var skills = skillsBySection[sectionName] ?? []
+                            skills.remove(atOffsets: indices)
+                            skillsBySection[sectionName] = skills
+                        }
 
-                    Button(action: {
-                        // Placeholder for adding skill
-                        var skills = skillsBySection[sectionName] ?? []
-                        skills.append("New Skill \(skills.count + 1)")
-                        skillsBySection[sectionName] = skills
-                    }) {
-                        Label("Add Skill", systemImage: "plus")
+                        Button(action: {
+                            showingSkillPicker = true
+                        }) {
+                            Label("Add Official Skill", systemImage: "plus")
+                        }
                     }
                 }
             }
@@ -194,8 +196,14 @@ struct RoutineProgressionView: View {
                             .italic()
                             .foregroundColor(.secondary)
                     } else {
-                        ForEach(skills, id: \.self) { skill in
-                            Text(skill)
+                        ForEach(skills) { skill in
+                            HStack {
+                                Text(skill.name)
+                                Spacer()
+                                Text(skill.difficulty)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
                         }
                     }
                 }
@@ -208,15 +216,20 @@ struct RoutineProgressionView: View {
     private func goNext() {
         switch currentStep {
         case .intro:
-            currentStep = .structure
-        case .structure:
             currentSectionIndex = 0
             currentStep = .content
         case .content:
-            if currentSectionIndex < selectedSections.count - 1 {
-                currentSectionIndex += 1
+            let sectionName = selectedSections[currentSectionIndex]
+            let skills = skillsBySection[sectionName] ?? []
+
+            if skills.isEmpty {
+                showEmptySectionAlert = true
             } else {
-                currentStep = .review
+                if currentSectionIndex < selectedSections.count - 1 {
+                    currentSectionIndex += 1
+                } else {
+                    currentStep = .review
+                }
             }
         case .review:
             break
@@ -227,13 +240,11 @@ struct RoutineProgressionView: View {
         switch currentStep {
         case .intro:
             break
-        case .structure:
-            currentStep = .intro
         case .content:
             if currentSectionIndex > 0 {
                 currentSectionIndex -= 1
             } else {
-                currentStep = .structure
+                currentStep = .intro
             }
         case .review:
             currentSectionIndex = selectedSections.count - 1
@@ -283,15 +294,24 @@ struct RoutineProgressionView: View {
 
                     // Create Skills
                     if let skills = skillsBySection[sectionName] {
-                        for skillName in skills {
+                        for officialSkill in skills {
                             let skill = Skill(context: context)
                             skill.id = UUID()
-                            skill.name = skillName
+                            skill.name = officialSkill.name
                             skill.sectionName = sectionName
                             skill.sectionOrder = sectionOrder
                             skill.routine = routine
-                            // Default difficulty?
-                            skill.difficulty = "Unrated"
+                            skill.difficulty = officialSkill.difficulty
+                            skill.isSequence = officialSkill.isSequence
+                            skill.sequenceSkills = officialSkill.sequenceSkills
+
+                            // Try to assign category
+                            let categoryName = officialSkill.category
+                            let request: NSFetchRequest<Category> = Category.fetchRequest()
+                            request.predicate = NSPredicate(format: "name == %@", categoryName)
+                            if let category = try? context.fetch(request).first {
+                                skill.category = category
+                            }
                         }
                     }
                 }
