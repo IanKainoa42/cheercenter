@@ -96,19 +96,15 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Create a new stunt group for a skill
     private func createStuntGroupForSkill(_ skill: Skill, in team: Team) {
         do {
-            let stuntGroup = try createEntity(entityName: "StuntGroup") { group in
-                guard let group = group as? StuntGroup else { return }
-
+            let stuntGroup: StuntGroup = try createEntity(entityName: "StuntGroup") { group in
                 group.id = UUID()
                 group.name = generateStuntGroupName(for: skill, team: team)
                 group.createdDate = Date()
                 group.team = team
             }
 
-            if let stuntGroup = stuntGroup as? StuntGroup {
-                // Assign the stunt group to the skill
-                skill.addToStuntGroups(stuntGroup)
-            }
+            // Assign the stunt group to the skill
+            skill.addToStuntGroups(stuntGroup)
         } catch {
             setError("Failed to create stunt group: \(error.localizedDescription)")
         }

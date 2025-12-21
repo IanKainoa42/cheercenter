@@ -7,7 +7,7 @@
 
 import CoreData
 import Foundation
-import SwiftUI
+import Combine
 
 extension Notification.Name {
     static let skillAssignmentChanged = Notification.Name("skillAssignmentChanged")

@@ -10,7 +10,6 @@ struct SectionMatrixView: View {
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
     let onAddSkill: () -> Void
-
     // Stats are recalculated when assignments change
     @State private var assignedCount: Int = 0
     @State private var totalCount: Int = 0

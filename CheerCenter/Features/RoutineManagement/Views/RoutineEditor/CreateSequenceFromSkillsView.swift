@@ -131,7 +131,7 @@ struct CreateSequenceFromSkillsView: View {
         sequence.routine = routine
         
         // Link to section if it exists
-        if let sections = routine.sections?.allObjects as? [Section],
+        if let sections = routine.sections as? Set<Section>,
            let section = sections.first(where: { $0.name == sectionName }) {
             sequence.section = section
         }
