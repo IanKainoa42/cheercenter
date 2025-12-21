@@ -1,15 +1,12 @@
-import CoreData
 import SwiftUI
 
 struct SkillReplacementView: View {
     let skill: Skill
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var selectedCategory: String
-    @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
-    @State private var availableSkills: [OfficialSkill] = []
-    @State private var isLoadingSkills = false
     @FocusState private var isSearchFieldFocused: Bool
 
     @State private var skillLoadingError: String?
@@ -18,28 +15,20 @@ struct SkillReplacementView: View {
     // MARK: - Computed Properties
 
     private var categories: [String] {
-        if availableSkills.isEmpty {
+        if pickerViewModel.allSkills.isEmpty {
             return AppConfiguration.Constants.DefaultCategories.categories
         }
-        let allCategories = Set(availableSkills.map { $0.category })
+        let allCategories = Set(pickerViewModel.allSkills.map { $0.category })
         return [AppConfiguration.Constants.DefaultCategories.all] + allCategories.sorted()
     }
 
-    private var currentTeamLevel: Int {
-        // Get team level from the skill's routine's team
-        guard let team = skill.routine?.team else {
-            return AppConfiguration.Constants.DefaultTeamLevel.level1
-        }
-        return Int(team.level)
-    }
-
     private var filteredSkills: [OfficialSkill] {
-        availableSkills.filter { skill in
+        pickerViewModel.allSkills.filter { skill in
             let categoryMatch =
                 selectedCategory == AppConfiguration.Constants.DefaultCategories.all
                 || skill.category == selectedCategory
             let searchMatch =
-                searchText.isEmpty || skill.name.localizedCaseInsensitiveContains(searchText)
+                pickerViewModel.searchText.isEmpty || skill.name.localizedCaseInsensitiveContains(pickerViewModel.searchText)
             return categoryMatch && searchMatch
         }
     }
@@ -66,20 +55,19 @@ struct SkillReplacementView: View {
         self.skill = skill
         self._selectedCategory = State(
             initialValue: Self.getDefaultCategory(for: skill.sectionName))
+        let teamLevel = Int(skill.routine?.team?.level ?? 1)
+        self._pickerViewModel = StateObject(
+            wrappedValue: OfficialSkillPickerViewModel(teamLevel: teamLevel)
+        )
     }
 
     private func loadSkills() {
-        guard !isLoadingSkills else { return }
-        isLoadingSkills = true
+        guard !pickerViewModel.isLoading else { return }
         skillLoadingError = nil
 
         Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(currentTeamLevel)
-            await MainActor.run {
-                self.isLoadingSkills = false
-                self.availableSkills = skills
-                self.skillLoadingError = nil
-            }
+            await pickerViewModel.loadSkills()
+            // Error handling if needed
         }
     }
 
@@ -92,14 +80,14 @@ struct SkillReplacementView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                CurrentSkillInfoView(skill: skill, currentTeamLevel: currentTeamLevel)
+                CurrentSkillInfoView(skill: skill, currentTeamLevel: pickerViewModel.teamLevel)
                     .environmentObject(skillViewModel)
 
                 SkillSelectionView(
-                    currentTeamLevel: currentTeamLevel,
+                    currentTeamLevel: pickerViewModel.teamLevel,
                     categories: categories,
                     selectedCategory: $selectedCategory,
-                    searchText: $searchText,
+                    searchText: $pickerViewModel.searchText,
                     isSearchFieldFocused: _isSearchFieldFocused
                 )
 
@@ -133,9 +121,9 @@ struct SkillReplacementView: View {
                     .padding()
                 } else {
                     SkillsListView(
-                        currentTeamLevel: currentTeamLevel,
+                        currentTeamLevel: pickerViewModel.teamLevel,
                         filteredSkills: filteredSkills,
-                        isLoadingSkills: isLoadingSkills,
+                        isLoadingSkills: pickerViewModel.isLoading,
                         selectedSkill: $selectedSkill
                     )
                 }

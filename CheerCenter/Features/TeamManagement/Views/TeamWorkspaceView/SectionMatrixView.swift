@@ -94,11 +94,6 @@ struct SectionMatrixView: View {
             recalculateStats()
         }
         .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
-            // #region agent log
-            let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
-            let logEntry = "{\"location\":\"SectionMatrixView:onReceive(skillAssignmentChanged)\",\"message\":\"Refreshing stats\",\"data\":{\"sectionName\":\"\(sectionName)\",\"oldAssigned\":\(assignedCount),\"oldTotal\":\(totalCount)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H8\"}\n"
-            if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
-            // #endregion
             recalculateStats()
         }
     }

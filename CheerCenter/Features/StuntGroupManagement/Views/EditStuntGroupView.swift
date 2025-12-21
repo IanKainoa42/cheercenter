@@ -1,5 +1,4 @@
 // SwiftLint: If you see a warning about SwiftLint not installed, install it from https://github.com/realm/SwiftLint or remove the Run Script Phase.
-import CoreData
 import SwiftUI
 
 struct EditStuntGroupView: View {

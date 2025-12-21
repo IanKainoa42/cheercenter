@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 /// A reusable view that displays a list of skills using `StuntSkillCard`.

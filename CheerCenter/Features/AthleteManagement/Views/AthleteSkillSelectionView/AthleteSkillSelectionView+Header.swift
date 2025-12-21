@@ -5,7 +5,6 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
-import CoreData
 import Foundation
 import SwiftUI
 

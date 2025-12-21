@@ -306,26 +306,6 @@ class PersistenceController {
                 "Store loaded successfully. Configuring view context...", level: .info)
             self.container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
             self.container.viewContext.automaticallyMergesChangesFromParent = true
-            
-            // #region agent log
-            // Set up notification observer to track background context saves
-            NotificationCenter.default.addObserver(
-                forName: .NSManagedObjectContextDidSave,
-                object: nil,
-                queue: .main
-            ) { notification in
-                guard let context = notification.object as? NSManagedObjectContext,
-                      context.persistentStoreCoordinator == self.container.viewContext.persistentStoreCoordinator,
-                      context != self.container.viewContext else { return }
-                let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
-                let userInfo = notification.userInfo ?? [:]
-                let inserted = (userInfo[NSInsertedObjectsKey] as? Set<NSManagedObject>)?.count ?? 0
-                let updated = (userInfo[NSUpdatedObjectsKey] as? Set<NSManagedObject>)?.count ?? 0
-                let deleted = (userInfo[NSDeletedObjectsKey] as? Set<NSManagedObject>)?.count ?? 0
-                let logEntry = "{\"location\":\"Persistence.swift:NSManagedObjectContextDidSave\",\"message\":\"Background context saved - merging into viewContext\",\"data\":{\"inserted\":\(inserted),\"updated\":\(updated),\"deleted\":\(deleted)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H1\"}\n"
-                if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
-            }
-            // #endregion
 
             AppLogger.coreData("Starting data seeding check...", level: .info)
             os_signpost(.end, log: Self.signpostLog, name: "Load Persistent Store")

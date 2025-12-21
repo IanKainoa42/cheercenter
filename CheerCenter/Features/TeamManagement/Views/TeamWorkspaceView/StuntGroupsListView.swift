@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 /// A view that displays a list of stunt groups for a team.

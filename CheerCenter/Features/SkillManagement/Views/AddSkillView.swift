@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 struct AddSkillView: View {
@@ -8,12 +7,10 @@ struct AddSkillView: View {
     let filterToStuntSkillsOnly: Bool
 
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
-    @State private var searchText = ""
-    @State private var allSkills: [OfficialSkill] = []
-    @State private var isLoadingSkills = true
     @State private var showingSuccessBanner = false
     @State private var lastAddedSkillName = ""
 
@@ -25,15 +22,14 @@ struct AddSkillView: View {
         self.sectionName = sectionName
         self.sectionNumber = sectionNumber
         self.filterToStuntSkillsOnly = filterToStuntSkillsOnly
-    }
-
-    private var teamLevel: Int {
-        Int(routine.team?.level ?? 1)
+        self._pickerViewModel = StateObject(
+            wrappedValue: OfficialSkillPickerViewModel(teamLevel: Int(routine.team?.level ?? 1))
+        )
     }
 
     // Filter skills based on search and stunt filter
     private var filteredSkills: [OfficialSkill] {
-        var skills = allSkills
+        var skills = pickerViewModel.filteredSkills
 
         // Apply stunt filter if needed
         if filterToStuntSkillsOnly {
@@ -41,15 +37,6 @@ struct AddSkillView: View {
                 let name = skill.name.lowercased()
                 return name.contains("stunt") || name.contains("toss") || name.contains("lib")
                     || name.contains("extension") || skill.category.lowercased().contains("stunt")
-            }
-        }
-
-        // Apply search filter
-        if !searchText.isEmpty {
-            skills = skills.filter { skill in
-                skill.name.localizedCaseInsensitiveContains(searchText)
-                    || skill.category.localizedCaseInsensitiveContains(searchText)
-                    || skill.difficulty.localizedCaseInsensitiveContains(searchText)
             }
         }
 
@@ -97,25 +84,25 @@ struct AddSkillView: View {
                 }
 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    if isLoadingSkills {
+                    if pickerViewModel.isLoading {
                         ProgressView()
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search skills...")
-            .onAppear {
-                loadSkills()
+            .searchable(text: $pickerViewModel.searchText, prompt: "Search skills...")
+            .task {
+                await pickerViewModel.loadSkills()
             }
         }
     }
 
     @ViewBuilder
     private var skillsList: some View {
-        if isLoadingSkills {
+        if pickerViewModel.isLoading {
             VStack(spacing: 16) {
                 ProgressView()
                     .scaleEffect(1.5)
-                Text("Loading Level \(teamLevel) Skills...")
+                Text("Loading Level \(pickerViewModel.teamLevel) Skills...")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
@@ -124,11 +111,11 @@ struct AddSkillView: View {
             if #available(iOS 17.0, *) {
                 ContentUnavailableView {
                     Label(
-                        searchText.isEmpty ? "No Skills Available" : "No Results",
+                        pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results",
                         systemImage: "magnifyingglass")
                 } description: {
-                    if searchText.isEmpty {
-                        Text("No skills found for Level \(teamLevel)")
+                    if pickerViewModel.searchText.isEmpty {
+                        Text("No skills found for Level \(pickerViewModel.teamLevel)")
                     } else {
                         Text("Try a different search term")
                     }
@@ -139,11 +126,11 @@ struct AddSkillView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 40))
                         .foregroundColor(.secondary)
-                    Text(searchText.isEmpty ? "No Skills Available" : "No Results")
+                    Text(pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results")
                         .font(.headline)
                         .foregroundColor(.primary)
-                    if searchText.isEmpty {
-                        Text("No skills found for Level \(teamLevel)")
+                    if pickerViewModel.searchText.isEmpty {
+                        Text("No skills found for Level \(pickerViewModel.teamLevel)")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     } else {
@@ -173,16 +160,6 @@ struct AddSkillView: View {
                 }
             }
             .listStyle(.insetGrouped)
-        }
-    }
-
-    private func loadSkills() {
-        Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-            await MainActor.run {
-                self.allSkills = skills
-                self.isLoadingSkills = false
-            }
         }
     }
 
@@ -269,34 +246,6 @@ private struct SkillRowButton: View {
     }
 }
 
-// MARK: - Difficulty Badge
-
-private struct DifficultyBadge: View {
-    let difficulty: String
-
-    private var color: Color {
-        DifficultyColorHelper.color(
-            for: OfficialSkill(
-                name: "",
-                difficulty: difficulty,
-                isSequence: false,
-                sequenceSkills: nil,
-                category: "",
-                level: 1
-            ))
-    }
-
-    var body: some View {
-        Text(difficulty)
-            .font(.caption2)
-            .fontWeight(.semibold)
-            .foregroundColor(.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color)
-            .cornerRadius(6)
-    }
-}
 
 // MARK: - Preview
 

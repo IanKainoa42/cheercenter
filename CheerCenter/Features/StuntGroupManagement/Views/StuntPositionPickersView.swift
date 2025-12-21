@@ -5,7 +5,6 @@
 //  Created during refactoring on 10/18/25.
 //
 
-import CoreData
 import SwiftUI
 
 /// Full position picker view that shows all stunt positions

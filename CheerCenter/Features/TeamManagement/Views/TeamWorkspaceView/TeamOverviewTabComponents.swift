@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 // MARK: - Reusable Quick Action Card

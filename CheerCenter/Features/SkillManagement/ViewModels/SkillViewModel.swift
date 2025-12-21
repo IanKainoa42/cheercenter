@@ -17,7 +17,7 @@ extension Notification.Name {
 public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProtocol {
     @Published public var viewState = ViewState()
     internal let coreDataService: BaseCoreDataService
-    private let skillStuntAssignmentService: SkillStuntAssignmentService
+    internal let skillStuntAssignmentService: SkillStuntAssignmentService
 
     // MARK: - Initialization
 
@@ -198,40 +198,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     }
 
     // MARK: - Athlete Assignment
-
-    func assignAthlete(
-        _ athlete: Athlete, to skill: Skill, context: NSManagedObjectContext
-    ) {
-        // Validate that this is not a stunt/toss skill before allowing individual athlete assignment
-        if isStuntOrTossSkill(skill) {
-            AppLogger.info(
-                "SkillViewModel: Cannot assign individual athlete to stunt/toss skill: \(skill.name ?? "Unknown")",
-                category: .business)
-            return
-        }
-
-        Task {
-            await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
-                        guard let skillInContext = context.object(with: skill.objectID) as? Skill,
-                            let athleteInContext = context.object(with: athlete.objectID)
-                                as? Athlete
-                        else {
-                            return false
-                        }
-
-                        // Use Core Data generated methods for relationship management
-                        skillInContext.addToAthletes(athleteInContext)
-
-                        return true
-                    }
-                },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
-                })
-        }
-    }
+    // Assignment methods moved to SkillViewModel+Assignment.swift
 
     // MARK: - Classification Helpers
 
@@ -358,92 +325,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         return false
     }
 
-    func unassignAthlete(
-        _ athlete: Athlete, from skill: Skill, context: NSManagedObjectContext
-    ) {
-        Task {
-            await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
-                        guard let skillInContext = context.object(with: skill.objectID) as? Skill,
-                            let athleteInContext = context.object(with: athlete.objectID)
-                                as? Athlete
-                        else {
-                            return false
-                        }
-
-                        // Use Core Data generated methods for relationship management
-                        skillInContext.removeFromAthletes(athleteInContext)
-
-                        return true
-                    }
-                },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
-                })
-        }
-    }
-
-    func isAthleteAssigned(_ athlete: Athlete, to skill: Skill) -> Bool {
-        guard let athletes = skill.athletes as? Set<Athlete> else { return false }
-        return athletes.contains(athlete)
-    }
-
-    // MARK: - Stunt Group Assignment
-
-    func assignStuntGroup(
-        _ stuntGroup: StuntGroup, to skill: Skill, context: NSManagedObjectContext
-    ) {
-        Task {
-            await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
-                        guard let skillInContext = context.object(with: skill.objectID) as? Skill,
-                            let stuntGroupInContext = context.object(with: stuntGroup.objectID)
-                                as? StuntGroup
-                        else {
-                            return false
-                        }
-
-                        self.skillStuntAssignmentService.assignStuntGroup(
-                            stuntGroupInContext, to: skillInContext)
-                        return true
-                    }
-                },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
-                })
-        }
-    }
-
-    func unassignStuntGroup(
-        _ stuntGroup: StuntGroup, from skill: Skill, context: NSManagedObjectContext
-    ) {
-        Task {
-            await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
-                        guard let skillInContext = context.object(with: skill.objectID) as? Skill,
-                            let stuntGroupInContext = context.object(with: stuntGroup.objectID)
-                                as? StuntGroup
-                        else {
-                            return false
-                        }
-                        self.skillStuntAssignmentService.unassignStuntGroup(
-                            stuntGroupInContext, from: skillInContext)
-                        return true
-                    }
-                },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
-                })
-        }
-    }
-
-    func isStuntGroupAssigned(_ stuntGroup: StuntGroup, to skill: Skill) -> Bool {
-        guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
-        return stuntGroups.contains(stuntGroup)
-    }
+    // Athlete and Stunt Group assignment methods moved to SkillViewModel+Assignment.swift
 
     // MARK: - Official Skills
 
@@ -579,24 +461,6 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         return (try? viewContext.fetch(request)) ?? []
     }
 
-    /// Assign a category to a skill
-    func assignCategoryToSkill(_ skill: Skill, category: Category) {
-        Task {
-            await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave { _ in
-                    guard let skillInContext = self.context.object(with: skill.objectID) as? Skill,
-                        let categoryInContext = self.context.object(with: category.objectID)
-                            as? Category
-                    else {
-                        return ()
-                    }
-                    skillInContext.category = categoryInContext
-                    return ()
-                }
-            })
-        }
-    }
-
     /// Get categories for a routine
     func getCategoriesForRoutine(_ routine: Routine) -> [Category] {
         guard let categories = routine.categories else { return [] }
@@ -608,75 +472,14 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         guard let categories = section.categories else { return [] }
         return categories.allObjects as? [Category] ?? []
     }
-
-    /// Add a category to a routine
-    func addCategoryToRoutine(_ category: Category, routine: Routine) {
-        Task {
-            await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave { _ in
-                    guard
-                        let routineInContext = self.context.object(with: routine.objectID)
-                            as? Routine,
-                        let categoryInContext = self.context.object(with: category.objectID)
-                            as? Category
-                    else {
-                        return ()
-                    }
-                    routineInContext.addToCategories(categoryInContext)
-                    return ()
-                }
-            })
-        }
-    }
-
-    /// Add a category to a section
-    func addCategoryToSection(_ category: Category, section: Section) {
-        Task {
-            await withLoading(operation: {
-                try await self.coreDataService.performInBackgroundAndSave { _ in
-                    guard
-                        let sectionInContext = self.context.object(with: section.objectID)
-                            as? Section,
-                        let categoryInContext = self.context.object(with: category.objectID)
-                            as? Category
-                    else {
-                        return ()
-                    }
-                    sectionInContext.addToCategories(categoryInContext)
-                    return ()
-                }
-            })
-        }
-    }
+    
+    // Category assignment methods moved to SkillViewModel+Assignment.swift
 
     // MARK: - Private Helpers (Background Work)
 
     // MARK: - Data Validation and Integrity
-
-    /// Posts a notification when skill assignments change
-    func notifyAssignmentChange() {
-        // Defer notification to avoid state modification during view updates
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
-        }
-    }
-
-    // MARK: - Stunt Group Assignment
-
-    /// Assign stunt groups to all stunt/toss skills in a routine
-    func assignStuntGroupsToRoutine(_ routine: Routine) async {
-        await withLoading(operation: {
-            try await self.coreDataService.performInBackgroundAndSave { _ in
-                guard let routineInContext = self.context.object(with: routine.objectID) as? Routine
-                else { return () }
-                let skillService = SkillManagementService(context: self.context)
-                skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
-                skillService.ensureOneSkillPerGroup(in: routineInContext)
-                return ()
-            }
-        })
-    }
+    // Assignment notification method moved to SkillViewModel+Assignment.swift
 
     // MARK: - Error Handling
-    // Error handling is now provided by BaseViewModelImpl
+    // Error handling is now provided by BaseViewModel
 }

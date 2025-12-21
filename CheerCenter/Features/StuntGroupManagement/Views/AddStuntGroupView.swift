@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 /// A view for creating a new stunt group for a given team.

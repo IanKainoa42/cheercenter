@@ -8,18 +8,26 @@ struct AddSkillToSequenceView: View {
     let sequence: Skill  // The parent sequence
     let sectionName: String
     @ObservedObject var skillViewModel: SkillViewModel
+    @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @State private var selectedCategory: Category?
-    @State private var searchText = ""
     @State private var selectedSkill: OfficialSkill?
     @State private var isShowingConfirmation = false
-    @State private var allSkills: [OfficialSkill] = []
-    @State private var isLoadingSkills = true
     @State private var availableCategories: [Category] = []
     @State private var buttonRefreshID = UUID()
     @State private var selectedTab: Int = 0
+    
+    init(routine: Routine, sequence: Skill, sectionName: String, skillViewModel: SkillViewModel) {
+        self.routine = routine
+        self.sequence = sequence
+        self.sectionName = sectionName
+        self.skillViewModel = skillViewModel
+        self._pickerViewModel = StateObject(
+            wrappedValue: OfficialSkillPickerViewModel(teamLevel: Int(routine.team?.level ?? 1))
+        )
+    }
 
     private var isButtonEnabled: Bool {
         selectedSkill != nil
@@ -27,10 +35,6 @@ struct AddSkillToSequenceView: View {
 
     private var buttonBackgroundColor: Color {
         selectedSkill == nil ? Color.gray.opacity(0.6) : Color.blue
-    }
-
-    private var teamLevel: Int {
-        Int(routine.team?.level ?? 1)
     }
 
     private var mainCategories: [String] {
@@ -65,7 +69,7 @@ struct AddSkillToSequenceView: View {
     }
 
     private var filteredSkills: [OfficialSkill] {
-        var filtered = allSkills
+        var filtered = pickerViewModel.allSkills
 
         // Filter to stunt/toss skills only
         filtered = filtered.filter { skill in
@@ -87,22 +91,11 @@ struct AddSkillToSequenceView: View {
             }
         }
 
-        if !searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        if !pickerViewModel.searchText.isEmpty {
+            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(pickerViewModel.searchText) }
         }
 
         return filtered
-    }
-
-    private func loadSkills() {
-        let level = Int(routine.team?.level ?? 1)
-        Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(level)
-            await MainActor.run {
-                self.allSkills = skills
-                self.isLoadingSkills = false
-            }
-        }
     }
 
     private func loadCategories() {
@@ -123,13 +116,13 @@ struct AddSkillToSequenceView: View {
                     selectedSkill: selectedSkill,
                     selectedCategory: $selectedCategory,
                     availableCategories: availableCategories,
-                    searchText: $searchText
+                    searchText: $pickerViewModel.searchText
                 )
 
                 Divider()
 
                 // Skills List with Tabs
-                if isLoadingSkills {
+                if pickerViewModel.isLoading {
                     VStack(spacing: 16) {
                         ProgressView()
                             .scaleEffect(1.5)
@@ -186,7 +179,9 @@ struct AddSkillToSequenceView: View {
             }
             .onAppear {
                 loadCategories()
-                loadSkills()
+            }
+            .task {
+                await pickerViewModel.loadSkills()
             }
             .sheet(isPresented: $isShowingConfirmation) {
                 if let skill = selectedSkill {

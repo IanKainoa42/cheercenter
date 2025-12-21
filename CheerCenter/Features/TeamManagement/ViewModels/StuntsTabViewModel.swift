@@ -73,14 +73,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         self.coreDataService = coreDataService ?? BaseCoreDataService(context: viewContext)
         super.init()
         
-        // #region agent log
-        let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
-        let contextDesc = "\(ObjectIdentifier(viewContext))"
-        let hasRoutine = routine != nil
-        let logEntry = "{\"location\":\"StuntsTabViewModel.swift:init\",\"message\":\"StuntsTabViewModel initialized\",\"data\":{\"contextId\":\"\(contextDesc)\",\"hasRoutine\":\(hasRoutine),\"teamName\":\"\(team.name ?? "unknown")\"},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H4\"}\n"
-        if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
-        // #endregion
-
         if routine != nil {
             initializeFRCs()
         }
@@ -165,12 +157,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     // MARK: - Data Processing
 
     private func processFetchedSkills(_ skills: [Skill]) {
-        // #region agent log
-        let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
-        let skillNames = skills.prefix(5).compactMap { $0.name }.joined(separator: ",")
-        let logEntry = "{\"location\":\"StuntsTabViewModel.swift:processFetchedSkills\",\"message\":\"Processing skills\",\"data\":{\"totalSkills\":\(skills.count),\"sampleNames\":\"\(skillNames)\"},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H5\"}\n"
-        if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
-        // #endregion
         // Filter out child skills and sequences from regular skill lists
         let topLevelSkills = skills.filter { skill in
             skill.parentSequence == nil && !skill.isSequence
@@ -309,14 +295,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>)
     {
-        // #region agent log
-        let logPath = "/Users/ianrichardson/Projects/CheerCenter/.cursor/debug.log"
-        let entityName = controller.fetchRequest.entityName ?? "unknown"
-        let skillCount = skillsFRC?.fetchedObjects?.count ?? -1
-        let groupCount = stuntGroupsFRC?.fetchedObjects?.count ?? -1
-        let logEntry = "{\"location\":\"StuntsTabViewModel.swift:controllerDidChangeContent\",\"message\":\"FRC delegate triggered\",\"data\":{\"controller\":\"\(entityName)\",\"skillCount\":\(skillCount),\"groupCount\":\(groupCount)},\"timestamp\":\(Date().timeIntervalSince1970 * 1000),\"sessionId\":\"debug-session\",\"hypothesisId\":\"H2\"}\n"
-        if let data = logEntry.data(using: .utf8), let handle = FileHandle(forWritingAtPath: logPath) { handle.seekToEndOfFile(); handle.write(data); handle.closeFile() } else { FileManager.default.createFile(atPath: logPath, contents: logEntry.data(using: .utf8), attributes: nil) }
-        // #endregion
         // When any of the FRCs detect a change, re-run the main fetch function.
         // This is the simplest and most robust way to keep all data sources in sync.
         fetchData()

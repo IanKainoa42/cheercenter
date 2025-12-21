@@ -5,7 +5,6 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
-import CoreData
 import SwiftUI
 
 /// Unified athlete selection row component with configurable styling

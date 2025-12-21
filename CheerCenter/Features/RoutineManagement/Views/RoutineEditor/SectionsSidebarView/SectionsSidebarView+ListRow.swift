@@ -5,7 +5,6 @@
 //  Extracted row view for SectionsSidebarView
 //
 
-import CoreData
 import SwiftUI
 
 struct SectionRowView: View {

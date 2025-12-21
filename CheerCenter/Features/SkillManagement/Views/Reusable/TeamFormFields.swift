@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 struct TeamFormFields: View {

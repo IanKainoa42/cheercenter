@@ -11,21 +11,26 @@ import SwiftUI
 /// Replaces TextField inputs to avoid keyboard performance issues
 /// Organizes skills by difficulty tier (Level, Advanced, Elite) like the scoring rubric
 struct RoutineScriptSkillPickerView: View {
-    let teamLevel: Int
     let categoryType: RoutineDifficultyCategoryType
     let requiredTier: SkillExpectation?
     @Binding var selectedSkillName: String
+    @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var allSkills: [OfficialSkill] = []
-    @State private var isLoading = true
-    @State private var searchText = ""
+    init(teamLevel: Int, categoryType: RoutineDifficultyCategoryType, requiredTier: SkillExpectation?, selectedSkillName: Binding<String>) {
+        self.categoryType = categoryType
+        self.requiredTier = requiredTier
+        self._selectedSkillName = selectedSkillName
+        self._pickerViewModel = StateObject(
+            wrappedValue: OfficialSkillPickerViewModel(teamLevel: teamLevel)
+        )
+    }
 
     /// Skills organized by tier (Level, Advanced, Elite) - mirrors scoring rubric structure
     /// All skills are filtered by team level and category type
     private var skillsByTier: [SkillTierGroup] {
         // Skills are already filtered by team level via getSkillsForLevel(teamLevel)
-        var filtered = allSkills
+        var filtered = pickerViewModel.allSkills
 
         // Filter by category type (stunts, tosses, etc.)
         filtered = filtered.filter { skill in
@@ -62,8 +67,8 @@ struct RoutineScriptSkillPickerView: View {
         }
 
         // Filter by search text (optional search within filtered results)
-        if !searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        if !pickerViewModel.searchText.isEmpty {
+            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(pickerViewModel.searchText) }
         }
 
         // Group by tier for display
@@ -99,14 +104,14 @@ struct RoutineScriptSkillPickerView: View {
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.secondary)
-                    TextField("Search skills...", text: $searchText)
+                    TextField("Search skills...", text: $pickerViewModel.searchText)
                         .textFieldStyle(.plain)
                         .autocorrectionDisabled()
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
 
-                if isLoading {
+                if pickerViewModel.isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
                         Text("Loading skills...")
@@ -195,20 +200,8 @@ struct RoutineScriptSkillPickerView: View {
                 }
             }
         }
-        .onAppear {
-            loadSkills()
-        }
-    }
-
-    private func loadSkills() {
-        isLoading = true
-        // Load skills filtered by team level - getSkillsForLevel ensures only level-appropriate skills are returned
-        Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-            await MainActor.run {
-                self.allSkills = skills
-                self.isLoading = false
-            }
+        .task {
+            await pickerViewModel.loadSkills()
         }
     }
 }

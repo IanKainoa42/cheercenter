@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 /// A view that displays stunt sequences as a matrix of skills and stunt groups.

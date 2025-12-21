@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 struct RoutineSetupGuideView: View {

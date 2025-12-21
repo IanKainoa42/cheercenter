@@ -2,51 +2,36 @@ import Foundation
 import SwiftUI
 
 struct WizardSkillPickerView: View {
-    let teamLevel: Int
     let onSelect: (OfficialSkill) -> Void
+    @StateObject private var viewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var allSkills: [OfficialSkill] = []
-    @State private var isLoading = true
-    @State private var searchText = ""
-
-    private var filteredSkills: [OfficialSkill] {
-        if searchText.isEmpty {
-            return allSkills
-        }
-        return allSkills.filter {
-            $0.name.localizedCaseInsensitiveContains(searchText)
-                || $0.category.localizedCaseInsensitiveContains(searchText)
-        }
-    }
-
-    private var groupedSkills: [(category: String, skills: [OfficialSkill])] {
-        let grouped = Dictionary(grouping: filteredSkills) { $0.category }
-        return grouped.map { (category: $0.key, skills: $0.value.sorted { $0.name < $1.name }) }
-            .sorted { $0.category < $1.category }
+    init(teamLevel: Int, onSelect: @escaping (OfficialSkill) -> Void) {
+        self.onSelect = onSelect
+        self._viewModel = StateObject(wrappedValue: OfficialSkillPickerViewModel(teamLevel: teamLevel))
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if isLoading {
+                if viewModel.isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
-                        Text("Loading level \(teamLevel) skills...")
+                        Text("Loading level \(viewModel.teamLevel) skills...")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
-                } else if allSkills.isEmpty {
+                } else if viewModel.allSkills.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.title)
                             .foregroundColor(.secondary)
-                        Text("No skills found for Level \(teamLevel)")
+                        Text("No skills found for Level \(viewModel.teamLevel)")
                             .font(.headline)
                     }
                 } else {
                     List {
-                        ForEach(groupedSkills, id: \.category) { group in
+                        ForEach(viewModel.groupedSkills, id: \.category) { group in
                             SwiftUI.Section(header: Text(group.category)) {
                                 ForEach(group.skills) { skill in
                                     Button(action: {
@@ -71,7 +56,7 @@ struct WizardSkillPickerView: View {
                             }
                         }
                     }
-                    .searchable(text: $searchText, prompt: "Search skills")
+                    .searchable(text: $viewModel.searchText, prompt: "Search skills")
                 }
             }
             .navigationTitle("Select Official Skill")
@@ -84,18 +69,8 @@ struct WizardSkillPickerView: View {
                 }
             }
         }
-        .onAppear {
-            loadSkills()
-        }
-    }
-
-    private func loadSkills() {
-        Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-            await MainActor.run {
-                self.allSkills = skills
-                self.isLoading = false
-            }
+        .task {
+            await viewModel.loadSkills()
         }
     }
 }

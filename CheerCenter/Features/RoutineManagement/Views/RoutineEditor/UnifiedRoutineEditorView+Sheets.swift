@@ -1,0 +1,135 @@
+//
+//  UnifiedRoutineEditorView+Sheets.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 12/20/24.
+//
+
+import SwiftUI
+
+// MARK: - View Modifiers for Type-Checker Optimization
+
+/// Encapsulates sheet presentation logic to reduce type-checker complexity
+struct SheetModifiers: ViewModifier {
+    @Binding var showingAddSkill: Bool
+    @Binding var showingBulkAdd: Bool
+    @Binding var showingRoutineScoring: Bool
+    @Binding var showingSectionManagement: Bool
+    @Binding var selectedSection: Int16?
+    let sectionOrder: [Int16]
+    let groupedSkills: [Int16: [Skill]]
+    let routine: Routine
+    let skillViewModel: SkillViewModel
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showingAddSkill) {
+                if let section = selectedSection {
+                    AddSkillView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section
+                    )
+                    .environmentObject(skillViewModel)
+                }
+            }
+            .sheet(isPresented: $showingBulkAdd) {
+                if let section = selectedSection {
+                    BulkAddSkillsView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section
+                    )
+                    .environmentObject(skillViewModel)
+                }
+            }
+            .sheet(isPresented: $showingRoutineScoring) {
+                if let team = routine.team {
+                    RoutineScoringView(team: team)
+                        .environmentObject(skillViewModel)
+                }
+            }
+            .sheet(isPresented: $showingSectionManagement) {
+                NavigationStack {
+                    SectionsSidebarView(
+                        routine: routine,
+                        sectionOrder: sectionOrder,
+                        groupedSkills: groupedSkills,
+                        selectedSection: $selectedSection,
+                        onSectionSelected: { section in
+                            selectedSection = section
+                            showingSectionManagement = false
+                        }
+                    )
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingSectionManagement = false }
+                        }
+                    }
+                }
+            }
+    }
+}
+
+/// Encapsulates lifecycle event handlers to reduce type-checker complexity
+struct LifecycleModifiers: ViewModifier {
+    @Binding var isInitialLoad: Bool
+    let skillsCount: Int
+    let selectedSkills: Set<Skill>
+    let sectionOrder: [Int16]
+    @Binding var selectedSection: Int16?
+    @Binding var refreshTrigger: UUID
+    let uiDebouncer: Debouncer
+    let updateCachedProperties: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                // Delay initial load to prevent blocking gesture recognition
+                if isInitialLoad {
+                    isInitialLoad = false
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 50_000_000)  // 50ms delay
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onChange(of: skillsCount) { _ in
+                // Debounce rapid changes to prevent gesture blocking
+                uiDebouncer.debounce {
+                    Task { @MainActor in
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onChange(of: selectedSkills) { _ in
+                // Debounce rapid selection changes
+                uiDebouncer.debounce {
+                    Task { @MainActor in
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+                // Force refresh when skill assignments change
+                refreshTrigger = UUID()
+                uiDebouncer.debounce {
+                    Task { @MainActor in
+                        updateCachedProperties()
+                    }
+                }
+            }
+            .onAppear {
+                // Select first section by default
+                if selectedSection == nil && !sectionOrder.isEmpty {
+                    selectedSection = sectionOrder.first
+                }
+            }
+            .onChange(of: sectionOrder) { newOrder in
+                if selectedSection == nil && !newOrder.isEmpty {
+                    selectedSection = newOrder.first
+                }
+            }
+    }
+}
+

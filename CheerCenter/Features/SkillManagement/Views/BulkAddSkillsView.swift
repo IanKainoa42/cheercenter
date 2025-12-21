@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 struct BulkAddSkillsView: View {
@@ -7,44 +6,24 @@ struct BulkAddSkillsView: View {
     let sectionNumber: Int16
 
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
-    @State private var searchText = ""
-    @State private var allSkills: [OfficialSkill] = []
     @State private var selectedSkills: Set<String> = []  // Store skill IDs
-    @State private var isLoadingSkills = true
     @State private var showingSaveConfirmation = false
 
     init(routine: Routine, sectionName: String, sectionNumber: Int16) {
         self.routine = routine
         self.sectionName = sectionName
         self.sectionNumber = sectionNumber
-    }
-
-    private var teamLevel: Int {
-        Int(routine.team?.level ?? 1)
-    }
-
-    private var filteredSkills: [OfficialSkill] {
-        if searchText.isEmpty {
-            return allSkills
-        }
-        return allSkills.filter { skill in
-            skill.name.localizedCaseInsensitiveContains(searchText)
-                || skill.category.localizedCaseInsensitiveContains(searchText)
-                || skill.difficulty.localizedCaseInsensitiveContains(searchText)
-        }
-    }
-
-    private var groupedSkills: [(category: String, skills: [OfficialSkill])] {
-        let grouped = Dictionary(grouping: filteredSkills) { $0.category }
-        return grouped.map { (category: $0.key, skills: $0.value.sorted { $0.name < $1.name }) }
-            .sorted { $0.category < $1.category }
+        self._pickerViewModel = StateObject(
+            wrappedValue: OfficialSkillPickerViewModel(teamLevel: Int(routine.team?.level ?? 1))
+        )
     }
 
     private var selectedSkillsArray: [OfficialSkill] {
-        allSkills.filter { selectedSkills.contains($0.id) }
+        pickerViewModel.allSkills.filter { selectedSkills.contains($0.id) }
     }
 
     var body: some View {
@@ -76,9 +55,9 @@ struct BulkAddSkillsView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search skills...")
-            .onAppear {
-                loadSkills()
+            .searchable(text: $pickerViewModel.searchText, prompt: "Search skills...")
+            .task {
+                await pickerViewModel.loadSkills()
             }
             .alert("Add \(selectedSkills.count) Skills?", isPresented: $showingSaveConfirmation) {
                 Button("Cancel", role: .cancel) {}
@@ -94,24 +73,24 @@ struct BulkAddSkillsView: View {
 
     @ViewBuilder
     private var skillsList: some View {
-        if isLoadingSkills {
+        if pickerViewModel.isLoading {
             VStack(spacing: 16) {
                 ProgressView()
                     .scaleEffect(1.5)
-                Text("Loading Level \(teamLevel) Skills...")
+                Text("Loading Level \(pickerViewModel.teamLevel) Skills...")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if filteredSkills.isEmpty {
+        } else if pickerViewModel.filteredSkills.isEmpty {
             if #available(iOS 17.0, *) {
                 ContentUnavailableView {
                     Label(
-                        searchText.isEmpty ? "No Skills Available" : "No Results",
+                        pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results",
                         systemImage: "magnifyingglass")
                 } description: {
-                    if searchText.isEmpty {
-                        Text("No skills found for Level \(teamLevel)")
+                    if pickerViewModel.searchText.isEmpty {
+                        Text("No skills found for Level \(pickerViewModel.teamLevel)")
                     } else {
                         Text("Try a different search term")
                     }
@@ -122,10 +101,10 @@ struct BulkAddSkillsView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.largeTitle)
                         .foregroundColor(.secondary)
-                    Text(searchText.isEmpty ? "No Skills Available" : "No Results")
+                    Text(pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results")
                         .font(.headline)
-                    if searchText.isEmpty {
-                        Text("No skills found for Level \(teamLevel)")
+                    if pickerViewModel.searchText.isEmpty {
+                        Text("No skills found for Level \(pickerViewModel.teamLevel)")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     } else {
@@ -146,7 +125,7 @@ struct BulkAddSkillsView: View {
                             selectAllInCategory(nil)
                         } label: {
                             Label(
-                                "Select All (\(filteredSkills.count))",
+                                "Select All (\(pickerViewModel.filteredSkills.count))",
                                 systemImage: "checkmark.circle")
                         }
 
@@ -160,7 +139,7 @@ struct BulkAddSkillsView: View {
                     }
                 }
 
-                ForEach(groupedSkills, id: \.category) { group in
+                ForEach(pickerViewModel.groupedSkills, id: \.category) { group in
                     SwiftUI.Section {
                         ForEach(group.skills, id: \.id) { skill in
                             SelectableSkillRow(
@@ -222,16 +201,6 @@ struct BulkAddSkillsView: View {
         .shadow(color: .black.opacity(0.1), radius: 8, y: -4)
     }
 
-    private func loadSkills() {
-        Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-            await MainActor.run {
-                self.allSkills = skills
-                self.isLoadingSkills = false
-            }
-        }
-    }
-
     private func toggleSkillSelection(_ skill: OfficialSkill) {
         withAnimation(.easeInOut(duration: 0.2)) {
             if selectedSkills.contains(skill.id) {
@@ -246,9 +215,9 @@ struct BulkAddSkillsView: View {
         withAnimation {
             let skillsToSelect: [OfficialSkill]
             if let category = category {
-                skillsToSelect = filteredSkills.filter { $0.category == category }
+                skillsToSelect = pickerViewModel.filteredSkills.filter { $0.category == category }
             } else {
-                skillsToSelect = filteredSkills
+                skillsToSelect = pickerViewModel.filteredSkills
             }
 
             let ids = Set(skillsToSelect.map { $0.id })
@@ -327,34 +296,6 @@ private struct SelectableSkillRow: View {
     }
 }
 
-// MARK: - Difficulty Badge
-
-private struct DifficultyBadge: View {
-    let difficulty: String
-
-    private var color: Color {
-        DifficultyColorHelper.color(
-            for: OfficialSkill(
-                name: "",
-                difficulty: difficulty,
-                isSequence: false,
-                sequenceSkills: nil,
-                category: "",
-                level: 1
-            ))
-    }
-
-    var body: some View {
-        Text(difficulty)
-            .font(.caption2)
-            .fontWeight(.semibold)
-            .foregroundColor(.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color)
-            .cornerRadius(6)
-    }
-}
 
 // MARK: - Preview
 

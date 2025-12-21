@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 /// Row view for displaying a sequence with its nested child skills

@@ -1,4 +1,3 @@
-import CoreData
 import SwiftUI
 
 /// A view that displays routine sections as a matrix of skills and stunt groups.
