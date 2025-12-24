@@ -30,16 +30,21 @@ struct SequenceMatrixView: View {
         return []
     }
 
-    private var difficultyStatus: SectionDifficultyStatus? {
-        guard !skills.isEmpty else { return nil }
-        return SectionDifficultyCalculations.calculateStuntsDifficulty(
+    @State private var difficultyStatus: SectionDifficultyStatus?
+
+    @State private var showingDeleteConfirmation = false
+    @State private var errorMessage: String?
+    
+    private func recalculateStats() {
+        guard !skills.isEmpty else {
+            difficultyStatus = nil
+            return
+        }
+        difficultyStatus = SectionDifficultyCalculations.calculateStuntsDifficulty(
             skills: skills,
             teamSize: teamSize
         )
     }
-
-    @State private var showingDeleteConfirmation = false
-    @State private var errorMessage: String?
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
@@ -128,7 +133,7 @@ struct SequenceMatrixView: View {
                 .padding()
                 .frame(maxWidth: .infinity)
             } else {
-                ScrollView([.horizontal, .vertical]) {
+                ScrollView(.vertical, showsIndicators: true) {
                     VStack(alignment: .leading, spacing: 8) {
                         StuntMatrixHeaderRow(groups: groups)
 
@@ -177,6 +182,15 @@ struct SequenceMatrixView: View {
             }
         } message: {
             Text(errorMessage ?? "An unknown error occurred. Please try again.")
+        }
+        .onAppear {
+            recalculateStats()
+        }
+        .onChange(of: skills.count) { _ in
+            recalculateStats()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+            recalculateStats()
         }
     }
 }

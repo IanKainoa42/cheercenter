@@ -87,7 +87,7 @@ struct SectionMatrixView: View {
                 }
                 .padding()
             } else {
-                ScrollView([.horizontal, .vertical]) {
+                ScrollView(.vertical, showsIndicators: true) {
                     VStack(alignment: .leading, spacing: 8) {
                         StuntMatrixHeaderRow(groups: groups)
 

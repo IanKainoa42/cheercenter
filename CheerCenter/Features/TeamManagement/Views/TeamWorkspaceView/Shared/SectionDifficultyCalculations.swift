@@ -163,6 +163,12 @@ struct SectionDifficultyCalculations {
         }
         let hasEliteMax = !eliteSkillsByMax.isEmpty
         
+        // Check if they have skills by MAX but not Elite tier
+        let skillsByMax = stuntSkills.filter { skill in
+            skill.participants >= maxGroups
+        }
+        let hasNonEliteMax = !skillsByMax.isEmpty && !hasEliteMax
+        
         // Determine what's needed based on what's missing
         var missingComponents: [String] = []
         
@@ -181,7 +187,12 @@ struct SectionDifficultyCalculations {
             }
         } else if !hasEliteMax {
             // DoD is satisfied but need Elite by MAX for max participation
-            missingComponents.append("1 Elite by MAX (\(maxGroups) groups)")
+            if hasNonEliteMax {
+                // They have skills by MAX but not Elite - suggest upgrading
+                missingComponents.append("Upgrade 1 skill to Elite tier")
+            } else {
+                missingComponents.append("1 Elite by MAX (\(maxGroups) groups)")
+            }
         }
         
         if missingComponents.isEmpty {
