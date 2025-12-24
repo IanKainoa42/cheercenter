@@ -35,7 +35,7 @@ struct SkillDeductionStat: Identifiable {
 /// ViewModel for the Team Dashboard
 @MainActor
 class TeamDashboardViewModel: ObservableObject {
-    private let team: Team
+    let team: Team
     private let context: NSManagedObjectContext
     private var cancellables = Set<AnyCancellable>()
 

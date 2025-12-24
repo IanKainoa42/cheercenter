@@ -1,0 +1,1417 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -sdk iphonesimulator -configuration Debug build
+
+Build settings from command line:
+    SDKROOT = iphonesimulator26.2
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+{ platform:iOS Simulator, arch:arm64, id:72CE5554-5BE2-4C98-A053-9EA742A72FC3, OS:18.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:72CE5554-5BE2-4C98-A053-9EA742A72FC3, OS:18.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:82894378-3F02-49FB-9B68-97482A21100D, OS:26.0, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:7EF09343-22D9-42A2-AA50-200128A7FD59, OS:26.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:D6A834BD-2FDA-4455-B7F1-152EAFF39F91, OS:26.2, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:6F47E1AC-588C-457D-B464-DDE2AE6C5332, OS:18.5, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:6F47E1AC-588C-457D-B464-DDE2AE6C5332, OS:18.5, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:3EA136DF-A533-4CD3-9B80-FBAA789EFED7, OS:26.0, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:E304270F-A7A0-4725-9754-F7718207ACAA, OS:26.1, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:FB2BC4FD-8619-4945-9DAD-10A88D86003B, OS:26.2, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:7DD832E0-DC19-48E7-BF06-36C046B72AE4, OS:18.5, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:7DD832E0-DC19-48E7-BF06-36C046B72AE4, OS:18.5, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:A64ADC8D-C38B-4D9E-AE6E-EA969B3E69E6, OS:26.0, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:F1C24052-3AAE-476D-9AB0-BFE1EA9B0BF0, OS:26.1, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:31CC668A-99D5-4B98-9713-CB663F84BFDA, OS:26.2, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:A0D9F47F-B7CF-47C0-BD5B-B8CF673631BA, OS:18.5, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:A0D9F47F-B7CF-47C0-BD5B-B8CF673631BA, OS:18.5, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:2252907F-D672-4070-8619-7D9021A1478F, OS:26.0, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:2BF7E1AA-557E-49FC-B1CA-C758E41FD439, OS:26.0, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:25061665-70BA-42F5-8024-1D19B9748F1A, OS:26.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:A61130AC-9167-47FE-AF84-241DD090893B, OS:26.2, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:68411C73-AE4B-44AB-9D4F-1DDBBF6003E4, OS:18.5, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:68411C73-AE4B-44AB-9D4F-1DDBBF6003E4, OS:18.5, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:6DA69A61-E113-4670-BB2F-1BADDCA6C042, OS:26.0, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:FDFA6B8B-088C-4AF7-90C8-599743F4D227, OS:26.0, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:CA4DE03C-5F5A-4108-91D4-BF0289EFE396, OS:26.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:4188A976-92A5-473D-B137-C8DC18A82100, OS:26.2, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:D1C8F5AB-7D5D-4F47-9B5C-B32D2524C008, OS:18.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:D1C8F5AB-7D5D-4F47-9B5C-B32D2524C008, OS:18.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:7D939D49-F909-4FBF-AD0A-38C3302FD4CE, OS:26.0, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:5D8286F4-2739-4E17-A6CC-1435220A8B2E, OS:26.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:BB37F5CE-008E-44AD-8217-F201FA842B19, OS:26.2, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:87978A5C-864D-4B65-8ADE-3454FFA21E11, OS:18.5, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:87978A5C-864D-4B65-8ADE-3454FFA21E11, OS:18.5, name:iPhone 16 }
+{ platform:iOS Simulator, arch:arm64, id:0C61CD5B-BCB4-4A93-B963-268C78385AEF, OS:18.5, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:x86_64, id:0C61CD5B-BCB4-4A93-B963-268C78385AEF, OS:18.5, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:arm64, id:24AA5021-44A5-4683-8193-79D62DDB034C, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:24AA5021-44A5-4683-8193-79D62DDB034C, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:arm64, id:BE8C3250-D1F2-4A38-97FE-3020A35C4E72, OS:18.5, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:BE8C3250-D1F2-4A38-97FE-3020A35C4E72, OS:18.5, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:1019053B-F399-49A4-BBF0-4E31D6F04A19, OS:18.5, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:1019053B-F399-49A4-BBF0-4E31D6F04A19, OS:18.5, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:BA54291A-1B2C-4712-B925-71B0FC0F9F81, OS:26.0, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:CA699708-156F-45BB-BB31-6E7785926680, OS:26.1, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:310428BC-DC2A-479A-9F10-EF084B8A0B49, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:300F91DD-CB46-4105-B242-93C21A03830E, OS:26.0, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:948A195B-0302-4974-A127-480DACB372F7, OS:26.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:455D468D-38F7-40A9-BF80-FF55A17B389D, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:1F4EEF0F-F5AF-4F3F-A16E-C1E4596D0C4E, OS:26.0, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:F9720295-376D-4861-8FF2-0F1422C0AB3E, OS:26.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:7FFCD802-08D5-44BF-8DB2-4D3D5287CB7C, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:D3556EA1-D4FC-4382-81C0-86DE51F78F15, OS:26.0, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:5FC9F96C-1FE9-4AD0-949D-C7023DAD95BD, OS:26.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:99C43E5B-89C4-473F-AE8E-84D3FE65C20E, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:1B70564E-89EA-4B22-922E-BF7DE311E68D, OS:26.0, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:5EEDF51D-85D1-49F5-8845-850720C525A5, OS:26.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:EA928532-B557-46DC-82A9-85280F24105D, OS:26.2, name:iPhone Air }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:00006022-001A70E92604A01E, name:My Mac }
+{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+{ platform:iOS, arch:arm64, id:00008122-0008291A3691801C, name:ianPad }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'CheerCenter' in project 'CheerCenter' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/momc --dry-run --action generate --swift-version 5.9 --sdkroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --iphonesimulator-deployment-target 16.0 --module CheerCenter /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Core/Data/CoreData/CheerCenter.xcdatamodeld /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/CoreDataGenerated/CheerCenter
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Resources/Assets/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 5858e227d240902ff12c3ebcd6e74506
+Build description path: /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/XCBuildData/5858e227d240902ff12c3ebcd6e74506.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache
+    cd /Users/ianrichardson/Projects/CheerCenter/CheerCenter.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache
+
+ProcessProductPackaging "" /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "WC46K49VFA.com.IanRichardson.CheerCenter";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent.der (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /usr/bin/derq query -f xml -i /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent.der --raw
+
+GenerateAssetSymbols /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Resources/Assets/Assets.xcassets (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/usr/bin/actool /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Resources/Assets/Assets.xcassets --compile /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_dependencies --output-partial-info-plist /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphonesimulator --bundle-identifier com.IanRichardson.CheerCenter --generate-swift-asset-symbols /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+LinkAssetCatalog /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Resources/Assets/Assets.xcassets (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-linkAssetCatalog --thinned /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_output/thinned --thinned-dependencies /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_generated_info.plist_unthinned --output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app --plist-output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/AppIcon76x76@2x~ipad.png (in target 'CheerCenter' from project 'CheerCenter')
+note: Emplaced /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/AppIcon60x60@2x.png (in target 'CheerCenter' from project 'CheerCenter')
+note: Emplaced /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Assets.car (in target 'CheerCenter' from project 'CheerCenter')
+
+ProcessInfoPlistFile /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Info.plist /Users/ianrichardson/Projects/CheerCenter/AppInfo.plist (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-infoPlistUtility /Users/ianrichardson/Projects/CheerCenter/AppInfo.plist -producttype com.apple.product-type.application -genpkginfo /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/assetcatalog_generated_info.plist -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Info.plist
+
+SwiftDriver CheerCenter normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CheerCenter -Onone -enforce-exclusivity\=checked @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/arm64/CheerCenter.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -sanitize\=address -enable-testing -index-store-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64 -c -j24 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache -output-file-map /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-generated-files.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-own-target-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-project-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources-normal/arm64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/arm64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-Swift.h -working-directory /Users/ianrichardson/Projects/CheerCenter -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver CheerCenter normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CheerCenter -Onone -enforce-exclusivity\=checked @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/x86_64/CheerCenter.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -sanitize\=address -enable-testing -index-store-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64 -c -j24 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache -output-file-map /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-generated-files.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-own-target-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-project-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources-normal/x86_64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/x86_64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-Swift.h -working-directory /Users/ianrichardson/Projects/CheerCenter -experimental-emit-module-separately -disable-cmo
+
+SwiftCompile normal x86_64 Compiling\ AthleteSelectionSheet.swift,\ InlineMistakeDetailForm.swift,\ RunThruSkillSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSelectionSheet.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/InlineMistakeDetailForm.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/RunThruSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/InlineMistakeDetailForm.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/RunThruSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ Persistence.swift,\ AthleteSkillSelectionView+Header.swift,\ AthleteSelectionRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Persistence.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Header.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/Components/AthleteSelectionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Persistence.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Header.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/Components/AthleteSelectionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SummaryPerformanceRow.swift,\ CurrentSkillInfoView.swift,\ EditSkillView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SummaryPerformanceRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/CurrentSkillInfoView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/EditSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SummaryPerformanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/CurrentSkillInfoView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/EditSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ BaseCoreDataService+Background.swift,\ BaseCoreDataService+Fetch.swift,\ BaseCoreDataService.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Background.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Fetch.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/BaseCoreDataService.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Background.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Fetch.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+/Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Fetch.swift:58:23: warning: capture of 'self' with non-Sendable type 'BaseCoreDataService' in a '@Sendable' closure
+                throw self.createError(
+                      ^
+/Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/BaseCoreDataService.swift:30:7: note: class 'BaseCoreDataService' does not conform to the 'Sendable' protocol
+class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
+      ^
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/BaseCoreDataService.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SkillReplacementConfirmationView.swift,\ SkillSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillReplacementConfirmationView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillReplacementConfirmationView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SkillsListView.swift,\ SectionsSidebarView+ListRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillsListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SectionsSidebarView/SectionsSidebarView+ListRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SectionsSidebarView/SectionsSidebarView+ListRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ PerformanceRow.swift,\ SkillPerformanceEditor.swift,\ SkillsGroupsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/PerformanceRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillPerformanceEditor.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillsGroupsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/PerformanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillPerformanceEditor.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillsGroupsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SkillRowView.swift,\ StuntGroupSelectionSheet.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/SkillRowView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/StuntGroupSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/SkillRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/StuntGroupSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ RoutineSetupGuideView.swift,\ SequenceRowView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/RoutineSetupGuideView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SequenceRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/RoutineSetupGuideView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SequenceRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ UnifiedRoutineEditorView.swift,\ UnifiedRoutineEditorView+Helpers.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Helpers.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Helpers.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ UnifiedRoutineEditorView+Sheets.swift,\ UnifiedRoutineEditorView+State.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Sheets.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+State.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Sheets.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+State.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ TeamFormFields.swift,\ UnifiedStuntPositionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/TeamFormFields.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/UnifiedStuntPositionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/TeamFormFields.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/UnifiedStuntPositionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AddSkillView.swift,\ BulkAddSkillsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/AddSkillView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/BulkAddSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/AddSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/BulkAddSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SkillReplacementView.swift,\ AddStuntGroupView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/SkillReplacementView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/AddStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/SkillReplacementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/AddStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AddSkillHeaderView.swift,\ StuntMatrixComponents.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Components/AddSkillHeaderView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Shared/StuntMatrixComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Components/AddSkillHeaderView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Shared/StuntMatrixComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ EditStuntGroupView.swift,\ StuntGroupManagementView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/EditStuntGroupView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/EditStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ DashboardComponents.swift,\ SectionMatrixView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/DashboardComponents.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SectionMatrixView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/DashboardComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SectionMatrixView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ StuntPositionPickersView.swift,\ StuntsTabViewModel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntPositionPickersView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/ViewModels/StuntsTabViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntPositionPickersView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/ViewModels/StuntsTabViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AddRoutineView.swift,\ SkillViewModel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/AddRoutineView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/ViewModels/SkillViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/AddRoutineView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/ViewModels/SkillViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ BulkSkillActionsView.swift,\ MoveSectionSheet.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/BulkSkillActionsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/MoveSectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/BulkSkillActionsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/MoveSectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AddSkillToSequenceView.swift,\ CreateSectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSkillToSequenceView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/CreateSectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSkillToSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/CreateSectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ CheerCenter (in target 'CheerCenter' from project 'CheerCenter')
+
+EmitSwiftModule normal x86_64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ TeamOverviewTabComponents.swift,\ GeneratedAssetSymbols.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamOverviewTabComponents.swift /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamOverviewTabComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ StuntSectionsListView.swift,\ StuntSequencesListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSectionsListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSequencesListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSectionsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSequencesListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ CheerCenter (in target 'CheerCenter' from project 'CheerCenter')
+
+EmitSwiftModule normal arm64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling BaseCoreDataService+Background.swift, BaseCoreDataService+Fetch.swift, BaseCoreDataService.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ DashboardComponents.swift,\ SectionMatrixView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/DashboardComponents.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SectionMatrixView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/DashboardComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SectionMatrixView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling BulkSkillActionsView.swift, MoveSectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ StuntPositionPickersView.swift,\ StuntsTabViewModel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntPositionPickersView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/ViewModels/StuntsTabViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntPositionPickersView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/ViewModels/StuntsTabViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling UnifiedRoutineEditorView+Sheets.swift, UnifiedRoutineEditorView+State.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ EditStuntGroupView.swift,\ StuntGroupManagementView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/EditStuntGroupView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/EditStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamOverviewTabComponents.swift, GeneratedAssetSymbols.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillListView.swift,\ StuntGroupsListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SkillListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntGroupsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SkillListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntGroupsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling DashboardComponents.swift, SectionMatrixView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AddSkillToSequenceView.swift,\ CreateSectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSkillToSequenceView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/CreateSectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSkillToSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/CreateSectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillReplacementConfirmationView.swift, SkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamFormFields.swift,\ UnifiedStuntPositionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/TeamFormFields.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/UnifiedStuntPositionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/TeamFormFields.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/UnifiedStuntPositionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddSkillHeaderView.swift, StuntMatrixComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AddSkillView.swift,\ BulkAddSkillsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/AddSkillView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/BulkAddSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/AddSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/BulkAddSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillRowView.swift, StuntGroupSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AddSkillHeaderView.swift,\ StuntMatrixComponents.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Components/AddSkillHeaderView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Shared/StuntMatrixComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Components/AddSkillHeaderView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/Shared/StuntMatrixComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling StuntSectionsListView.swift, StuntSequencesListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AddRoutineView.swift,\ SkillViewModel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/AddRoutineView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/ViewModels/SkillViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/AddRoutineView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/ViewModels/SkillViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling RoutineSetupGuideView.swift, SequenceRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ StuntSectionsListView.swift,\ StuntSequencesListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSectionsListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSequencesListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSectionsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSequencesListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling StuntPositionPickersView.swift, StuntsTabViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillsListView.swift,\ SectionsSidebarView+ListRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillsListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SectionsSidebarView/SectionsSidebarView+ListRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SectionsSidebarView/SectionsSidebarView+ListRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling PerformanceRow.swift, SkillPerformanceEditor.swift, SkillsGroupsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SummaryPerformanceRow.swift,\ CurrentSkillInfoView.swift,\ EditSkillView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SummaryPerformanceRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/CurrentSkillInfoView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/EditSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SummaryPerformanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/CurrentSkillInfoView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/EditSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillListView.swift, StuntGroupsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamOverviewTabComponents.swift,\ GeneratedAssetSymbols.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamOverviewTabComponents.swift /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamOverviewTabComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillsListView.swift, SectionsSidebarView+ListRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillReplacementView.swift,\ AddStuntGroupView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/SkillReplacementView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/AddStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/SkillReplacementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/AddStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillReplacementView.swift, AddStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ PerformanceRow.swift,\ SkillPerformanceEditor.swift,\ SkillsGroupsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/PerformanceRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillPerformanceEditor.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillsGroupsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/PerformanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillPerformanceEditor.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeSessionDetail/SkillsGroupsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling UnifiedRoutineEditorView.swift, UnifiedRoutineEditorView+Helpers.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillReplacementConfirmationView.swift,\ SkillSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillReplacementConfirmationView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillReplacementConfirmationView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/EditSkill/SkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddSkillHeaderView.swift, StuntMatrixComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ BulkSkillActionsView.swift,\ MoveSectionSheet.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/BulkSkillActionsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/MoveSectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/BulkSkillActionsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/MoveSectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling DashboardComponents.swift, SectionMatrixView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ Persistence.swift,\ AthleteSkillSelectionView+Header.swift,\ AthleteSelectionRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Persistence.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Header.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/Components/AthleteSelectionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Persistence.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Header.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/Components/AthleteSelectionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Persistence.swift, AthleteSkillSelectionView+Header.swift, AthleteSelectionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ UnifiedRoutineEditorView.swift,\ UnifiedRoutineEditorView+Helpers.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Helpers.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Helpers.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddSkillToSequenceView.swift, CreateSectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ RoutineSetupGuideView.swift,\ SequenceRowView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/RoutineSetupGuideView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SequenceRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/RoutineSetupGuideView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SequenceRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddRoutineView.swift, SkillViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ BaseCoreDataService+Background.swift,\ BaseCoreDataService+Fetch.swift,\ BaseCoreDataService.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Background.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Fetch.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/BaseCoreDataService.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Background.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Fetch.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+/Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Services/BaseCoreDataService+Fetch.swift:58:23: warning: capture of 'self' with non-Sendable type 'BaseCoreDataService' in a '@Sendable' closure
+                throw self.createError(
+                      ^
+/Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/BaseCoreDataService.swift:30:7: note: class 'BaseCoreDataService' does not conform to the 'Sendable' protocol
+class BaseCoreDataService: ObservableObject, AsyncCoreDataServiceProtocol {
+      ^
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/BaseCoreDataService.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling StuntPositionPickersView.swift, StuntsTabViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AthleteSelectionSheet.swift,\ InlineMistakeDetailForm.swift,\ RunThruSkillSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSelectionSheet.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/InlineMistakeDetailForm.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/RunThruSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/InlineMistakeDetailForm.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/Components/RunThruSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling StuntSectionsListView.swift, StuntSequencesListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillRowView.swift,\ StuntGroupSelectionSheet.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/SkillRowView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/StuntGroupSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/SkillRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/StuntGroupSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamFormFields.swift, UnifiedStuntPositionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 Compiling\ SkillListView.swift,\ StuntGroupsListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SkillListView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntGroupsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/SkillListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntGroupsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamOverviewTabComponents.swift, GeneratedAssetSymbols.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ UnifiedRoutineEditorView+Sheets.swift,\ UnifiedRoutineEditorView+State.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Sheets.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+State.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+Sheets.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/UnifiedRoutineEditorView+State.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddSkillView.swift, BulkAddSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AthleteSelectionSheet.swift, InlineMistakeDetailForm.swift, RunThruSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling BulkSkillActionsView.swift, MoveSectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling BaseCoreDataService+Background.swift, BaseCoreDataService+Fetch.swift, BaseCoreDataService.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillReplacementConfirmationView.swift, SkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddSkillToSequenceView.swift, CreateSectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillListView.swift, StuntGroupsListView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddRoutineView.swift, SkillViewModel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling RoutineSetupGuideView.swift, SequenceRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillsListView.swift, SectionsSidebarView+ListRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling UnifiedRoutineEditorView+Sheets.swift, UnifiedRoutineEditorView+State.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PerformanceRow.swift, SkillPerformanceEditor.swift, SkillsGroupsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillRowView.swift, StuntGroupSelectionSheet.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamFormFields.swift, UnifiedStuntPositionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddSkillView.swift, BulkAddSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillReplacementView.swift, AddStuntGroupView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for CheerCenter (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriver\ Compilation\ Requirements CheerCenter normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CheerCenter -Onone -enforce-exclusivity\=checked @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/x86_64/CheerCenter.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -sanitize\=address -enable-testing -index-store-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64 -c -j24 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache -output-file-map /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-generated-files.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-own-target-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-project-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources-normal/x86_64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/x86_64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-Swift.h -working-directory /Users/ianrichardson/Projects/CheerCenter -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftmodule (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftmodule /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+Copy /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/x86_64-apple-ios-simulator.abi.json /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.abi.json (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.abi.json /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftsourceinfo (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftsourceinfo /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling UnifiedRoutineEditorView.swift, UnifiedRoutineEditorView+Helpers.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SummaryPerformanceRow.swift, CurrentSkillInfoView.swift, EditSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Persistence.swift, AthleteSkillSelectionView+Header.swift, AthleteSelectionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 Compiling\ AddPracticeSessionView+EmptyState.swift,\ AddPracticeSessionView+MistakeRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+EmptyState.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+MistakeRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+EmptyState.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+MistakeRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AppLoadingView.swift,\ ContentView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/AppLoadingView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/ContentView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/AppLoadingView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/ContentView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AthleteSkillSelectionView+Alerts.swift,\ AthleteSkillSelectionView+CategoryTabs.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Alerts.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+CategoryTabs.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Alerts.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+CategoryTabs.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AddCompetitionView.swift,\ CompetitionDetailView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/AddCompetitionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionDetailView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/AddCompetitionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionDetailView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ PracticeTracker+OverviewCard.swift,\ PracticeTracker+OverviewSection.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewCard.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SkillInspectorEmptyState.swift,\ SkillInspectorPanel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorEmptyState.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorEmptyState.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ StuntGroupCard.swift,\ AddSequenceView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ RoutineTab.swift,\ StuntSkillCard.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSkillCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSkillCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ StuntsTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntsTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntsTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ EnhancedAthleteRowView.swift,\ RoutineScriptView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/EnhancedAthleteRowView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineScriptView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/EnhancedAthleteRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineScriptView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ LoadingScreen.swift,\ ModalFormContainer.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LoadingScreen.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/ModalFormContainer.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LoadingScreen.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/ModalFormContainer.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ PracticeTracker+SessionRow.swift,\ PracticeTracker+SessionsSection.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionsSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionsSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ PracticeTrackerView.swift,\ CreateSequenceFromSkillsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTrackerView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/CreateSequenceFromSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTrackerView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/CreateSequenceFromSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ EmptyStateView.swift,\ LevelBadge.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/EmptyStateView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LevelBadge.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/EmptyStateView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LevelBadge.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ CompetitionTab.swift,\ AddPracticeSessionView+AttendanceRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+AttendanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+AttendanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ SkillsListPanel.swift,\ RoutineScoringView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillsListPanel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/Scoring/Views/RoutineScoringView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillsListPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/Scoring/Views/RoutineScoringView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AthleteSkillSelectionView.swift,\ AthleteSkillSelectionView+ActionBar.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+ActionBar.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+ActionBar.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ TeamAthletesTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamAthletesTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamAthletesTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ TeamSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ TeamWorkspaceComponents.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamWorkspaceComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamWorkspaceComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling AthleteSelectionSheet.swift, InlineMistakeDetailForm.swift, RunThruSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 Compiling\ AddTeamView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/AddTeamView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/AddTeamView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for CheerCenter (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriver\ Compilation\ Requirements CheerCenter normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CheerCenter -Onone -enforce-exclusivity\=checked @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/arm64/CheerCenter.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -sanitize\=address -enable-testing -index-store-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64 -c -j24 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache -output-file-map /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-generated-files.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-own-target-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-project-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources-normal/arm64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/arm64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-Swift.h -working-directory /Users/ianrichardson/Projects/CheerCenter -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling EditStuntGroupView.swift, StuntGroupManagementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 Compiling\ TeamDetailsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamDetailsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamDetailsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+Copy /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftmodule (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftmodule /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+SwiftDriverJobDiscovery normal x86_64 Compiling EmptyStateView.swift, LevelBadge.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+Copy /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.abi.json (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.abi.json /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftsourceinfo (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftsourceinfo /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftCompile normal x86_64 Compiling\ TeamWorkspaceView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 Compiling\ AthleteSkillSelectionView+SkillsList.swift,\ AddAthleteView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+SkillsList.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AddAthleteView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+SkillsList.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal x86_64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AddAthleteView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddPracticeSessionView+EmptyState.swift, AddPracticeSessionView+MistakeRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AthleteSkillSelectionView+Alerts.swift, AthleteSkillSelectionView+CategoryTabs.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillInspectorEmptyState.swift, SkillInspectorPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling LoadingScreen.swift, ModalFormContainer.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SummaryPerformanceRow.swift, CurrentSkillInfoView.swift, EditSkillView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamAthletesTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling RoutineTab.swift, StuntSkillCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AppLoadingView.swift, ContentView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AthleteSkillSelectionView.swift,\ AthleteSkillSelectionView+ActionBar.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+ActionBar.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+ActionBar.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ PracticeTracker+OverviewCard.swift,\ PracticeTracker+OverviewSection.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewCard.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+OverviewSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ AppLoadingView.swift,\ ContentView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/AppLoadingView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/ContentView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/AppLoadingView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/App/Views/ContentView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ CompetitionTab.swift,\ AddPracticeSessionView+AttendanceRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+AttendanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+AttendanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ AthleteSkillSelectionView+Alerts.swift,\ AthleteSkillSelectionView+CategoryTabs.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Alerts.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+CategoryTabs.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+Alerts.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+CategoryTabs.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ PracticeTracker+SessionRow.swift,\ PracticeTracker+SessionsSection.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionsSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTracker/PracticeTracker+SessionsSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ AthleteSkillSelectionView+SkillsList.swift,\ AddAthleteView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+SkillsList.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AddAthleteView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AthleteSkillSelectionView/AthleteSkillSelectionView+SkillsList.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/AthleteManagement/Views/AddAthleteView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ AddCompetitionView.swift,\ CompetitionDetailView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/AddCompetitionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionDetailView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/AddCompetitionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/CompetitionManagement/Views/CompetitionDetailView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 Compiling\ LoadingScreen.swift,\ ModalFormContainer.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LoadingScreen.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/ModalFormContainer.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LoadingScreen.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/ModalFormContainer.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling PracticeTracker+SessionRow.swift, PracticeTracker+SessionsSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ StuntGroupCard.swift,\ AddSequenceView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling EnhancedAthleteRowView.swift, RoutineScriptView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamWorkspaceComponents.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamWorkspaceComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamWorkspaceComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling CompetitionTab.swift, AddPracticeSessionView+AttendanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ PracticeTrackerView.swift,\ CreateSequenceFromSkillsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTrackerView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/CreateSequenceFromSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/PracticeTrackerView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/CreateSequenceFromSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling EditStuntGroupView.swift, StuntGroupManagementView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ EnhancedAthleteRowView.swift,\ RoutineScriptView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/EnhancedAthleteRowView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineScriptView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/EnhancedAthleteRowView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineScriptView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling PracticeTracker+OverviewCard.swift, PracticeTracker+OverviewSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillInspectorEmptyState.swift,\ SkillInspectorPanel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorEmptyState.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorEmptyState.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamWorkspaceComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamAthletesTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamAthletesTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/TeamAthletesTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling StuntsTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamDetailsView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamDetailsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamDetailsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddCompetitionView.swift, CompetitionDetailView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamSelectionView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling StuntGroupCard.swift, AddSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ TeamWorkspaceView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AddTeamView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ EmptyStateView.swift,\ LevelBadge.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/EmptyStateView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LevelBadge.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/EmptyStateView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/SkillManagement/Views/Reusable/LevelBadge.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling PracticeTrackerView.swift, CreateSequenceFromSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ RoutineTab.swift,\ StuntSkillCard.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSkillCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/RoutineTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntSkillCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AthleteSkillSelectionView.swift, AthleteSkillSelectionView+ActionBar.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AddTeamView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/AddTeamView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/AddTeamView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamDetailsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ SkillsListPanel.swift,\ RoutineScoringView.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillsListPanel.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/Scoring/Views/RoutineScoringView.swift (in target 'CheerCenter' from project 'CheerCenter')
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillsListPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/Scoring/Views/RoutineScoringView.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AthleteSkillSelectionView+SkillsList.swift, AddAthleteView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ StuntsTab.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntsTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/StuntsTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamWorkspaceComponents.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 Compiling\ AddPracticeSessionView+EmptyState.swift,\ AddPracticeSessionView+MistakeRow.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+EmptyState.swift /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+MistakeRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+EmptyState.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftCompile normal arm64 /Users/ianrichardson/Projects/CheerCenter/CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AddPracticeSessionView+MistakeRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillInspectorEmptyState.swift, SkillInspectorPanel.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AthleteSkillSelectionView+Alerts.swift, AthleteSkillSelectionView+CategoryTabs.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling LoadingScreen.swift, ModalFormContainer.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PracticeTracker+SessionRow.swift, PracticeTracker+SessionsSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SkillsListPanel.swift, RoutineScoringView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamSelectionView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AthleteSkillSelectionView+SkillsList.swift, AddAthleteView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PracticeTracker+OverviewCard.swift, PracticeTracker+OverviewSection.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling EmptyStateView.swift, LevelBadge.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamAthletesTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling CompetitionTab.swift, AddPracticeSessionView+AttendanceRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling TeamWorkspaceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppLoadingView.swift, ContentView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriver\ Compilation CheerCenter normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CheerCenter -Onone -enforce-exclusivity\=checked @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/x86_64/CheerCenter.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -sanitize\=address -enable-testing -index-store-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64 -c -j24 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache -output-file-map /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-generated-files.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-own-target-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-project-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources-normal/x86_64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/x86_64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-Swift.h -working-directory /Users/ianrichardson/Projects/CheerCenter -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling EnhancedAthleteRowView.swift, RoutineScriptView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AthleteSkillSelectionView.swift, AthleteSkillSelectionView+ActionBar.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamDetailsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling RoutineTab.swift, StuntSkillCard.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling TeamWorkspaceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PracticeTrackerView.swift, CreateSequenceFromSkillsView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddCompetitionView.swift, CompetitionDetailView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+Ld /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter.debug.dylib normal x86_64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios16.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -filelist /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/x86_64/CheerCenter.LinkFileList -install_name @rpath/CheerCenter.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -fsanitize\=address -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter.swiftmodule @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter-linker-args.resp -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter.debug.dylib
+
+SwiftDriverJobDiscovery normal arm64 Compiling StuntGroupCard.swift, AddSequenceView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddTeamView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+ConstructStubExecutorLinkFileList /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-ExecutorLinkFileList-normal-x86_64.txt (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    construct-stub-executor-link-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-ExecutorLinkFileList-normal-x86_64.txt
+note: Using stub executor library with Swift entry point. (in target 'CheerCenter' from project 'CheerCenter')
+
+Ld /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter normal x86_64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios16.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-DebugDylibPath-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-DebugDylibInstallName-normal-x86_64.txt -Xlinker -filelist -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-ExecutorLinkFileList-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent.der /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter
+
+SwiftDriverJobDiscovery normal arm64 Compiling AddPracticeSessionView+EmptyState.swift, AddPracticeSessionView+MistakeRow.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling StuntsTab.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SkillsListPanel.swift, RoutineScoringView.swift (in target 'CheerCenter' from project 'CheerCenter')
+
+SwiftDriver\ Compilation CheerCenter normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CheerCenter -Onone -enforce-exclusivity\=checked @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/arm64/CheerCenter.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -sanitize\=address -enable-testing -index-store-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64 -c -j24 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.2-23C53-7d00a8b37fbd7999ea79df8ebc024bf0.sdkstatcache -output-file-map /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-generated-files.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-own-target-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-project-headers.hmap -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources-normal/arm64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources/arm64 -Xcc -I/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-Swift.h -working-directory /Users/ianrichardson/Projects/CheerCenter -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter.debug.dylib normal arm64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios16.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -filelist /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/arm64/CheerCenter.LinkFileList -install_name @rpath/CheerCenter.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -fsanitize\=address -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter.swiftmodule @/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter-linker-args.resp -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter.debug.dylib
+
+CreateUniversalBinary /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter.debug.dylib normal arm64\ x86_64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter.debug.dylib /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter.debug.dylib -output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-ExecutorLinkFileList-normal-arm64.txt (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    construct-stub-executor-link-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'CheerCenter' from project 'CheerCenter')
+
+Ld /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter normal arm64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios16.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -F/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.app-Simulated.xcent.der /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter
+
+CreateUniversalBinary /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter normal arm64\ x86_64 (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/Binary/CheerCenter /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/Binary/CheerCenter -output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter
+
+CopySwiftLibs /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter.debug.dylib --scan-folder /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Frameworks --scan-folder /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/PlugIns --scan-folder /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/SystemExtensions --scan-folder /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+ExtractAppIntentsMetadata (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name CheerCenter --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --xcode-version 17C52 --platform-family iOS --deployment-target 16.0 --bundle-identifier com.IanRichardson.CheerCenter --output /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app --target-triple arm64-apple-ios16.0-simulator --target-triple x86_64-apple-ios16.0-simulator --binary-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter --dependency-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/CheerCenter_dependency_info.dat --dependency-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/CheerCenter_dependency_info.dat --stringsdata-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/arm64/ExtractedAppShortcutsMetadata.stringsdata --stringsdata-file /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal-asan/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/arm64/CheerCenter.SwiftFileList --source-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/x86_64/CheerCenter.SwiftFileList --metadata-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.DependencyMetadataFileList --static-metadata-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.DependencyStaticMetadataFileList --swift-const-vals-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/arm64/CheerCenter.SwiftConstValuesFileList --swift-const-vals-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/Objects-normal/x86_64/CheerCenter.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2025-12-24 10:43:56.966 appintentsmetadataprocessor[58827:15821423] Starting appintentsmetadataprocessor export
+2025-12-24 10:43:56.969 appintentsmetadataprocessor[58827:15821423] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+AppIntentsSSUTraining (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Info.plist --temp-dir-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/ssu --bundle-id com.IanRichardson.CheerCenter --product-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app --extracted-metadata-path /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/Metadata.appintents --metadata-file-list /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Intermediates.noindex/CheerCenter.build/Debug-iphonesimulator/CheerCenter.build/CheerCenter.DependencyMetadataFileList --archive-ssu-assets
+2025-12-24 10:43:56.985 appintentsnltrainingprocessor[58828:15821424] Parsing options for appintentsnltrainingprocessor
+2025-12-24 10:43:56.985 appintentsnltrainingprocessor[58828:15821424] No AppShortcuts found - Skipping.
+
+CodeSign /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter.debug.dylib (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/CheerCenter.debug.dylib
+
+CodeSign /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/__preview.dylib (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/__preview.dylib
+/Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app/__preview.dylib: replacing existing signature
+
+CodeSign /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app
+
+Validate /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app (in target 'CheerCenter' from project 'CheerCenter')
+    cd /Users/ianrichardson/Projects/CheerCenter
+    builtin-validationUtility /Users/ianrichardson/Library/Developer/Xcode/DerivedData/CheerCenter-gmvkwvxwezeroqdlpbuzrqcjnbme/Build/Products/Debug-iphonesimulator/CheerCenter.app -shallow-bundle -infoplist-subpath Info.plist
+
+** BUILD SUCCEEDED **
+

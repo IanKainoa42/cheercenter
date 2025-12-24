@@ -4,6 +4,7 @@ import SwiftUI
 struct StuntSectionsListView: View {
     let sections: [(name: String, skills: [Skill])]
     let stuntGroups: [StuntGroup]
+    let teamSize: Int
     let onAddSection: () -> Void
     let onAddSkill: (Int16) -> Void
     let onAddGroup: () -> Void
@@ -71,7 +72,8 @@ struct StuntSectionsListView: View {
                                 skills: stunts,
                                 groups: stuntGroups,
                                 skillViewModel: skillViewModel,
-                                viewContext: viewContext
+                                viewContext: viewContext,
+                                teamSize: teamSize
                             ) {
                                 onAddSkill(sectionOrder)
                             }
@@ -83,7 +85,8 @@ struct StuntSectionsListView: View {
                                 skills: pyramids,
                                 groups: stuntGroups,
                                 skillViewModel: skillViewModel,
-                                viewContext: viewContext
+                                viewContext: viewContext,
+                                teamSize: teamSize
                             ) {
                                 onAddSkill(sectionOrder)
                             }
@@ -95,7 +98,8 @@ struct StuntSectionsListView: View {
                                 skills: tosses,
                                 groups: stuntGroups,
                                 skillViewModel: skillViewModel,
-                                viewContext: viewContext
+                                viewContext: viewContext,
+                                teamSize: teamSize
                             ) {
                                 onAddSkill(sectionOrder)
                             }
@@ -109,7 +113,8 @@ struct StuntSectionsListView: View {
                                 skills: others,
                                 groups: stuntGroups,
                                 skillViewModel: skillViewModel,
-                                viewContext: viewContext
+                                viewContext: viewContext,
+                                teamSize: teamSize
                             ) {
                                 onAddSkill(sectionOrder)
                             }

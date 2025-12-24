@@ -380,13 +380,15 @@ extension TeamWorkspaceView {
 
             let workspaceVM = TeamWorkspaceViewModel(
                 team: team,
-                athleteViewModel: athleteVM,
-                stuntGroupViewModel: stuntGroupVM,
-                skillViewModel: skillVM,
-                routineViewModel: routineVM,
-                practiceTrackerViewModel: practiceTrackerVM,
-                stuntsTabViewModel: stuntsTabVM,
-                competitionViewModel: competitionVM
+                dependencies: TeamWorkspaceDependencies(
+                    athleteViewModel: athleteVM,
+                    stuntGroupViewModel: stuntGroupVM,
+                    skillViewModel: skillVM,
+                    routineViewModel: routineVM,
+                    practiceTrackerViewModel: practiceTrackerVM,
+                    stuntsTabViewModel: stuntsTabVM,
+                    competitionViewModel: competitionVM
+                )
             )
 
             return (team: team, context: context, viewModel: workspaceVM)

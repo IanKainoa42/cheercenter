@@ -6,6 +6,9 @@ struct TeamDashboardView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                // Team Header with Level Badge
+                TeamHeaderSection(team: viewModel.team)
+                
                 // Team Stats Row
                 TeamStatsView(
                     hitStreak: viewModel.currentHitStreak,

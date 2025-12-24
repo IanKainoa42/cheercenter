@@ -6,6 +6,7 @@ struct StuntSequencesListView: View {
     let onCreateSmartSequence: (String, String, [Skill]) -> Void
     let sequences: [Skill]
     let stuntGroups: [StuntGroup]
+    let teamSize: Int
     let onAddSection: () -> Void
     let onAddSkill: (Skill) -> Void  // Pass the sequence Skill object
     let onMoveSkill: (IndexSet, Int, Skill) -> Void
@@ -133,6 +134,7 @@ struct StuntSequencesListView: View {
                                     groups: stuntGroups,
                                     skillViewModel: skillViewModel,
                                     viewContext: viewContext,
+                                    teamSize: teamSize,
                                     onAddSkill: { onAddSkill(sequence) },
                                     onMoveSkill: { source, destination in
                                         onMoveSkill(source, destination, sequence)

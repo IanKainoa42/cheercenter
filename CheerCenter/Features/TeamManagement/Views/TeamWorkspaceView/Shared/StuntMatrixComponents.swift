@@ -126,6 +126,7 @@ struct StuntMatrixAssignmentToggle: View {
                 }
             }
         )
+        .frame(width: 72)
         .buttonStyle(.plain)
         .accessibilityLabel("\(group.name ?? "Group") assigned to \(skill.name ?? "Skill")")
         .accessibilityValue(isAssigned ? "Assigned" : "Not Assigned")

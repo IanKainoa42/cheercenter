@@ -95,9 +95,7 @@ private struct SkillSummaryRow: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
 
     private var isAssigned: Bool {
-        if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "")
-        {
+        if skillViewModel.isStuntOrTossSkill(skill) {
             return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         } else {
             return !(skill.athletes?.allObjects.isEmpty ?? true)

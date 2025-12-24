@@ -30,8 +30,12 @@ struct SequenceMatrixView: View {
         return []
     }
 
-    private var assignmentStats: (assigned: Int, total: Int) {
-        calculateMatrixAssignmentStats(skills: skills, groups: groups)
+    private var difficultyStatus: SectionDifficultyStatus? {
+        guard !skills.isEmpty else { return nil }
+        return SectionDifficultyCalculations.calculateStuntsDifficulty(
+            skills: skills,
+            teamSize: teamSize
+        )
     }
 
     @State private var showingDeleteConfirmation = false
@@ -39,6 +43,7 @@ struct SequenceMatrixView: View {
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
+    let teamSize: Int
     let onAddSkill: () -> Void  // Called with the sequence already captured in closure
     let onMoveSkill: (IndexSet, Int) -> Void
     let onDeleteSkill: (IndexSet) -> Void
@@ -53,18 +58,25 @@ struct SequenceMatrixView: View {
 
                 Spacer()
 
-                let stats = assignmentStats
+                if let status = difficultyStatus {
                 HStack(spacing: 4) {
                     Image(
-                        systemName: stats.assigned == stats.total
+                            systemName: status.isMaxed
                             ? "checkmark.circle.fill" : "exclamationmark.circle"
                     )
-                    .foregroundColor(stats.assigned == stats.total ? .green : .orange)
-                    Text("\(stats.assigned)/\(stats.total) Assigned")
-                        .font(.subheadline)
+                        .foregroundColor(status.isMaxed ? .green : .orange)
+                        
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(status.formattedScore)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.primary)
+                            Text(status.skillsNeeded)
+                                .font(.caption)
                         .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(.trailing, 8)
                 }
-                .padding(.trailing, 8)
 
                 Button(action: onAddSkill) {
                     HStack {

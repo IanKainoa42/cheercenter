@@ -214,9 +214,7 @@ final class DependencyContainer: ObservableObject {
         // First, create the StuntsTabViewModel which is a dependency for the workspace
         let stuntsTabVM = createStuntsTabViewModel(team: team)
 
-        // Now, create the TeamWorkspaceViewModel with all its dependencies
-        let workspaceVM = TeamWorkspaceViewModel(
-            team: team,
+        let dependencies = TeamWorkspaceDependencies(
             athleteViewModel: self.athleteViewModel,
             stuntGroupViewModel: self.stuntGroupViewModel,
             skillViewModel: self.skillViewModel,
@@ -224,6 +222,12 @@ final class DependencyContainer: ObservableObject {
             practiceTrackerViewModel: self.practiceTrackerViewModel,
             stuntsTabViewModel: stuntsTabVM,
             competitionViewModel: self.competitionViewModel
+        )
+
+        // Now, create the TeamWorkspaceViewModel with all its dependencies
+        let workspaceVM = TeamWorkspaceViewModel(
+            team: team,
+            dependencies: dependencies
         )
 
         return workspaceVM

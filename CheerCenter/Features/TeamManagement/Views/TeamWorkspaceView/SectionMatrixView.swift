@@ -9,15 +9,32 @@ struct SectionMatrixView: View {
     let groups: [StuntGroup]
     let skillViewModel: SkillViewModel
     let viewContext: NSManagedObjectContext
+    let teamSize: Int
     let onAddSkill: () -> Void
-    // Stats are recalculated when assignments change
-    @State private var assignedCount: Int = 0
-    @State private var totalCount: Int = 0
+    
+    @State private var difficultyStatus: SectionDifficultyStatus?
 
     private func recalculateStats() {
-        let stats = calculateMatrixAssignmentStats(skills: skills, groups: groups)
-        assignedCount = stats.assigned
-        totalCount = stats.total
+        // Determine section type from name
+        let lowercasedName = sectionName.lowercased()
+        
+        if lowercasedName.contains("pyramid") {
+            difficultyStatus = SectionDifficultyCalculations.calculatePyramidsDifficulty(
+                skills: skills,
+                teamSize: teamSize
+            )
+        } else if lowercasedName.contains("toss") {
+            difficultyStatus = SectionDifficultyCalculations.calculateTossesDifficulty(
+                skills: skills,
+                teamSize: teamSize
+            )
+        } else {
+            // Default to stunts
+            difficultyStatus = SectionDifficultyCalculations.calculateStuntsDifficulty(
+                skills: skills,
+                teamSize: teamSize
+            )
+        }
     }
 
     var body: some View {
@@ -28,17 +45,25 @@ struct SectionMatrixView: View {
 
                 Spacer()
 
+                if let status = difficultyStatus {
                 HStack(spacing: 4) {
                     Image(
-                        systemName: assignedCount == totalCount
+                            systemName: status.isMaxed
                             ? "checkmark.circle.fill" : "exclamationmark.circle"
                     )
-                    .foregroundColor(assignedCount == totalCount ? .green : .orange)
-                    Text("\(assignedCount)/\(totalCount) Assigned")
-                        .font(.subheadline)
+                        .foregroundColor(status.isMaxed ? .green : .orange)
+                        
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(status.formattedScore)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.primary)
+                            Text(status.skillsNeeded)
+                                .font(.caption)
                         .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(.trailing, 8)
                 }
-                .padding(.trailing, 8)
 
                 Button(action: onAddSkill) {
                     HStack {

@@ -24,6 +24,9 @@ struct EditSkillView: View {
                 // Basic skill info (read-only)
                 skillDetailsSection(skill: skill)
 
+                // Assignments section
+                assignmentsSection(skill: skill)
+
                 // Performance analytics
                 let performanceSummary = skillViewModel.teamPerformanceSummary(for: skill)
                 if performanceSummary.hasData {
@@ -169,6 +172,134 @@ struct EditSkillView: View {
         .padding()
         .background(Color.gray.opacity(0.05))
         .cornerRadius(12)
+    }
+
+    private func assignmentsSection(skill: Skill) -> some View {
+        let isStuntSkill = skillViewModel.isStuntOrTossSkill(skill)
+        let hasAssignments = isStuntSkill
+            ? !(skill.stuntGroups?.allObjects.isEmpty ?? true)
+            : !(skill.athletes?.allObjects.isEmpty ?? true)
+
+        return VStack(spacing: 12) {
+            HStack {
+                Text(isStuntSkill ? "Assigned Stunt Groups" : "Assigned Athletes")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                Spacer()
+
+                if hasAssignments {
+                    let count = isStuntSkill
+                        ? (skill.stuntGroups?.count ?? 0)
+                        : (skill.athletes?.count ?? 0)
+                    Text("\(count)")
+                        .font(.caption)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.accentColor)
+                        .cornerRadius(12)
+                }
+            }
+
+            if hasAssignments {
+                if isStuntSkill {
+                    stuntGroupsList(skill: skill)
+                } else {
+                    athletesList(skill: skill)
+                }
+            } else {
+                emptyAssignmentsView(isStuntSkill: isStuntSkill)
+            }
+        }
+        .padding()
+        .background(Color.green.opacity(0.05))
+        .cornerRadius(12)
+    }
+
+    private func athletesList(skill: Skill) -> some View {
+        VStack(spacing: 8) {
+            if let athletes = skill.athletes?.allObjects as? [Athlete] {
+                ForEach(athletes.sorted(by: { ($0.name ?? "") < ($1.name ?? "") }), id: \.id) { athlete in
+                    HStack {
+                        Image(systemName: "person.fill")
+                            .foregroundColor(.accentColor)
+                            .frame(width: 20)
+
+                        Text(athlete.name ?? "Unknown")
+                            .font(.subheadline)
+
+                        Spacer()
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+    }
+
+    private func stuntGroupsList(skill: Skill) -> some View {
+        VStack(spacing: 12) {
+            if let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup] {
+                ForEach(stuntGroups.sorted(by: { ($0.name ?? "") < ($1.name ?? "") }), id: \.id) { group in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Image(systemName: "person.3.fill")
+                                .foregroundColor(.purple)
+                            Text(group.name ?? "Unnamed Group")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            Spacer()
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let flyer = group.flyer {
+                                athleteRoleRow(role: "Flyer", athlete: flyer)
+                            }
+                            if let mainBase = group.mainBase {
+                                athleteRoleRow(role: "Main Base", athlete: mainBase)
+                            }
+                            if let sideBase = group.sideBase {
+                                athleteRoleRow(role: "Side Base", athlete: sideBase)
+                            }
+                            if let frontSpot = group.frontSpot {
+                                athleteRoleRow(role: "Front Spot", athlete: frontSpot)
+                            }
+                            if let spotter = group.spotter {
+                                athleteRoleRow(role: "Spotter", athlete: spotter)
+                            }
+                        }
+                        .padding(.leading, 24)
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 12)
+                    .background(Color.purple.opacity(0.05))
+                    .cornerRadius(8)
+                }
+            }
+        }
+    }
+
+    private func athleteRoleRow(role: String, athlete: Athlete) -> some View {
+        HStack {
+            Text(role)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .frame(width: 80, alignment: .leading)
+
+            Text(athlete.name ?? "Unknown")
+                .font(.caption)
+        }
+    }
+
+    private func emptyAssignmentsView(isStuntSkill: Bool) -> some View {
+        HStack {
+            Image(systemName: isStuntSkill ? "person.3" : "person")
+                .foregroundColor(.secondary)
+            Text(isStuntSkill ? "No stunt groups assigned" : "No athletes assigned")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+            Spacer()
+        }
+        .padding(.vertical, 8)
     }
 
     private func skillPerformanceSection(summary: TeamSkillPerformanceSummary) -> some View {

@@ -1,0 +1,274 @@
+import CoreData
+import Foundation
+
+// MARK: - Section Difficulty Calculations
+
+/// Calculate difficulty status for a section of skills
+struct SectionDifficultyCalculations {
+    
+    /// Calculate difficulty status for stunts
+    static func calculateStuntsDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus {
+        // Convert skills to StuntSkill objects for scoring
+        let stuntSkills = skills.map { skill in
+            let groupCount = (skill.stuntGroups as? Set<StuntGroup>)?.count ?? 0
+            let difficulty = skill.difficulty ?? ""
+            let tier = SkillTier.from(difficulty: difficulty)
+            let isLevelAppropriate = difficulty.contains("Level Appropriate")
+            
+            return StuntSkill(
+                skillId: skill.name ?? "",
+                skillName: skill.name ?? "",
+                tier: tier,
+                participants: groupCount,
+                isLevelAppropriate: isLevelAppropriate
+            )
+        }
+        
+        // Calculate score
+        let score = calculateStuntsScore(skills: stuntSkills, teamSize: teamSize)
+        
+        // Determine what's needed to max out
+        let skillsNeeded = analyzeStuntsNeeds(stuntSkills: stuntSkills, teamSize: teamSize, currentScore: score)
+        
+        return SectionDifficultyStatus(
+            current: score.total,
+            max: score.maxTotal,
+            skillsNeeded: skillsNeeded,
+            isMaxed: score.isMaximized
+        )
+    }
+    
+    /// Calculate difficulty status for pyramids
+    static func calculatePyramidsDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus {
+        let pyramidSkills = skills.map { skill in
+            let difficulty = skill.difficulty ?? ""
+            let tier = SkillTier.from(difficulty: difficulty)
+            let isLevelAppropriate = difficulty.contains("Level Appropriate")
+            
+            return PyramidSkill(
+                skillId: skill.name ?? "",
+                skillName: skill.name ?? "",
+                tier: tier,
+                participants: 1,
+                isLevelAppropriate: isLevelAppropriate
+            )
+        }
+        
+        let score = calculatePyramidScore(skills: pyramidSkills, teamSize: teamSize)
+        
+        // For pyramids: need 4 level-appropriate skills and 30 total skills for max
+        let levelAppropriateCount = pyramidSkills.filter { $0.isLevelAppropriate }.count
+        let skillsNeeded = max(0, 4 - levelAppropriateCount)
+        
+        // Determine the range based on level-appropriate skill count
+        let rangeMin: Double
+        let rangeMax: Double
+        if levelAppropriateCount >= 4 {
+            rangeMin = 3.5
+            rangeMax = 4.0
+        } else if levelAppropriateCount >= 2 {
+            rangeMin = 3.0
+            rangeMax = 3.5
+        } else {
+            rangeMin = 0.0
+            rangeMax = 3.0
+        }
+        
+        let message: String
+        if score.isMaximized {
+            message = "Difficulty maxed"
+        } else if skillsNeeded > 0 {
+            message = "Need \(skillsNeeded) more level skills"
+        } else if skills.count < 30 {
+            message = "Need \(30 - skills.count) more skills total"
+        } else {
+            message = "Nearly maxed"
+        }
+        
+        return SectionDifficultyStatus(
+            current: score.total,
+            max: score.maxTotal,
+            skillsNeeded: message,
+            isMaxed: score.isMaximized,
+            rangeMin: rangeMin,
+            rangeMax: rangeMax,
+            isPyramid: true
+        )
+    }
+    
+    /// Calculate difficulty status for tosses
+    static func calculateTossesDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus {
+        let tossSkills = skills.map { skill in
+            let groupCount = (skill.stuntGroups as? Set<StuntGroup>)?.count ?? 0
+            let difficulty = skill.difficulty ?? ""
+            let tier = SkillTier.from(difficulty: difficulty)
+            let isLevelAppropriate = difficulty.contains("Level Appropriate")
+            let sectionName = skill.sectionName ?? ""
+            
+            return TossSkill(
+                skillId: skill.name ?? "",
+                skillName: skill.name ?? "",
+                tier: tier,
+                participants: groupCount,
+                isLevelAppropriate: isLevelAppropriate,
+                sectionName: sectionName
+            )
+        }
+        
+        let score = TossesAndJumpsCalculations.calculateTossesScore(skills: tossSkills, teamSize: teamSize)
+        
+        // Analyze what's needed
+        let skillsNeeded = analyzeTossesNeeds(tossSkills: tossSkills, teamSize: teamSize, currentScore: score)
+        
+        return SectionDifficultyStatus(
+            current: score.total,
+            max: score.maxTotal,
+            skillsNeeded: skillsNeeded,
+            isMaxed: score.isMaximized
+        )
+    }
+    
+    // MARK: - Private Helpers
+    
+    /// Analyze what stunts need to max out difficulty
+    private static func analyzeStuntsNeeds(
+        stuntSkills: [StuntSkill],
+        teamSize: Int,
+        currentScore: CategoryScore
+    ) -> String {
+        guard let thresholds = UnitedBuildingRubric.row(forAthleteCount: teamSize) else {
+            return "Team size out of range"
+        }
+        
+        if currentScore.isMaximized {
+            return "Difficulty maxed"
+        }
+        
+        let majorityGroups = thresholds.majorityGroups
+        let maxGroups = thresholds.maxGroups
+        
+        // Analyze current state
+        let levelSkillsByMajority = stuntSkills.filter { skill in
+            skill.participants >= majorityGroups && skill.isLevelAppropriate
+        }
+        let uniqueLevelSkills = Set(levelSkillsByMajority.map { $0.skillId }).count
+        
+        let advancedSkillsByMajority = stuntSkills.filter { skill in
+            skill.participants >= majorityGroups && skill.tier.isAdvancedOrElite
+        }
+        let uniqueAdvancedSkills = Set(advancedSkillsByMajority.map { $0.skillId }).count
+        
+        let eliteSkillsByMax = stuntSkills.filter { skill in
+            skill.participants >= maxGroups && skill.tier == .elite
+        }
+        let hasEliteMax = !eliteSkillsByMax.isEmpty
+        
+        // Determine what's needed based on what's missing
+        var missingComponents: [String] = []
+        
+        if uniqueLevelSkills < 4 {
+            let needed = 4 - uniqueLevelSkills
+            missingComponents.append("\(needed) level skill\(needed == 1 ? "" : "s") by MAJORITY+")
+        }
+        
+        if uniqueAdvancedSkills < 4 {
+            let needed = 4 - uniqueAdvancedSkills
+            // Check if the missing skills could be Elite by MAX (counts for both DoD and Max Part)
+            if !hasEliteMax && needed > 0 {
+                missingComponents.append("\(needed) Elite by MAJORITY+ (1 by MAX for max part)")
+            } else {
+                missingComponents.append("\(needed) Advanced/Elite by MAJORITY+")
+            }
+        } else if !hasEliteMax {
+            // DoD is satisfied but need Elite by MAX for max participation
+            missingComponents.append("1 Elite by MAX (\(maxGroups) groups)")
+        }
+        
+        if missingComponents.isEmpty {
+            return "Nearly maxed"
+        } else if missingComponents.count == 1 {
+            return "Need " + missingComponents[0]
+        } else {
+            return "Need " + missingComponents.joined(separator: " + ")
+        }
+    }
+    
+    /// Analyze what tosses need to max out difficulty
+    private static func analyzeTossesNeeds(
+        tossSkills: [TossSkill],
+        teamSize: Int,
+        currentScore: CategoryScore
+    ) -> String {
+        if currentScore.isMaximized {
+            return "Difficulty maxed"
+        }
+        
+        guard let thresholds = UnitedBuildingRubric.tossRow(forAthleteCount: teamSize) else {
+            return "Team size out of range"
+        }
+        
+        let levelTosses = tossSkills.filter { $0.isLevelAppropriate }
+        
+        if levelTosses.isEmpty {
+            return "Need level-appropriate tosses"
+        }
+        
+        // Check if in same section
+        let sections = Set(levelTosses.map { $0.sectionName })
+        if sections.count > 1 {
+            return "Need all level tosses in same section"
+        }
+        
+        // Check MAJORITY groups
+        let maxParticipants = levelTosses.map { $0.participants }.max() ?? 0
+        if maxParticipants < thresholds.majorityGroups {
+            let needed = thresholds.majorityGroups - maxParticipants
+            return "Need \(needed) more group\(needed == 1 ? "" : "s") for MAJORITY"
+        }
+        
+        return "Nearly maxed"
+    }
+}
+
+// MARK: - Section Difficulty Status
+
+struct SectionDifficultyStatus {
+    let current: Double
+    let max: Double
+    let skillsNeeded: String
+    let isMaxed: Bool
+    let rangeMin: Double?
+    let rangeMax: Double?
+    let isPyramid: Bool
+    
+    init(
+        current: Double,
+        max: Double,
+        skillsNeeded: String,
+        isMaxed: Bool,
+        rangeMin: Double? = nil,
+        rangeMax: Double? = nil,
+        isPyramid: Bool = false
+    ) {
+        self.current = current
+        self.max = max
+        self.skillsNeeded = skillsNeeded
+        self.isMaxed = isMaxed
+        self.rangeMin = rangeMin
+        self.rangeMax = rangeMax
+        self.isPyramid = isPyramid
+    }
+    
+    var percentage: Double {
+        max > 0 ? (current / max) * 100 : 0
+    }
+    
+    var formattedScore: String {
+        if isPyramid, let rangeMin = rangeMin, let rangeMax = rangeMax {
+            return String(format: "%.1f-%.1f", rangeMin, rangeMax)
+        } else {
+            return String(format: "%.1f/%.1f", current, max)
+        }
+    }
+}
+

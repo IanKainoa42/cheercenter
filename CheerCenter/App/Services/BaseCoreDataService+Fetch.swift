@@ -51,16 +51,18 @@ extension BaseCoreDataService {
         request.fetchBatchSize = Constants.fetchBatchSize
         request.returnsObjectsAsFaults = false
         
-        return try await fetchContext.perform {
-            do {
-                return try fetchContext.fetch(request)
-            } catch {
-                throw self.createError(
-                    code: .entityNotFound,
-                    message: "Fetch failed for '\(entityName)': \(error.localizedDescription)"
-                )
-            }
-        }
+        let result: [T]
+         do {
+             result = try await fetchContext.perform {
+                 try fetchContext.fetch(request)
+             }
+         } catch {
+             throw self.createError(
+                 code: .entityNotFound,
+                 message: "Fetch failed for '\(entityName)': \(error.localizedDescription)"
+             )
+         }
+         return result
     }
     
     /// Fetch entities with a compound predicate combining multiple conditions

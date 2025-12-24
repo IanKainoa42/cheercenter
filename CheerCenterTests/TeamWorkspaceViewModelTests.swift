@@ -46,8 +46,7 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         competitionVM = CompetitionViewModel(coreDataService: coreDataService)
 
         // Initialize the SUT
-        sut = TeamWorkspaceViewModel(
-            team: team,
+        let dependencies = TeamWorkspaceDependencies(
             athleteViewModel: athleteVM,
             stuntGroupViewModel: stuntGroupVM,
             skillViewModel: skillVM,
@@ -55,6 +54,11 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
             practiceTrackerViewModel: practiceTrackerVM,
             stuntsTabViewModel: stuntsTabVM,
             competitionViewModel: competitionVM
+        )
+
+        sut = TeamWorkspaceViewModel(
+            team: team,
+            dependencies: dependencies
         )
     }
 

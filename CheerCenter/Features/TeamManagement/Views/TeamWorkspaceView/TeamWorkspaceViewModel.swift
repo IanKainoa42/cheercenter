@@ -18,6 +18,16 @@ enum ActiveSheet: Identifiable {
     var id: Self { self }
 }
 
+struct TeamWorkspaceDependencies {
+    let athleteViewModel: AthleteViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
+    let skillViewModel: SkillViewModel
+    let routineViewModel: RoutineViewModel
+    let practiceTrackerViewModel: PracticeTrackerViewModel
+    let stuntsTabViewModel: StuntsTabViewModel
+    let competitionViewModel: CompetitionViewModel
+}
+
 @MainActor
 final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     @Published var viewState = ViewState()
@@ -46,22 +56,16 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
 
     init(
         team: Team,
-        athleteViewModel: AthleteViewModel,
-        stuntGroupViewModel: StuntGroupViewModel,
-        skillViewModel: SkillViewModel,
-        routineViewModel: RoutineViewModel,
-        practiceTrackerViewModel: PracticeTrackerViewModel,
-        stuntsTabViewModel: StuntsTabViewModel,
-        competitionViewModel: CompetitionViewModel
+        dependencies: TeamWorkspaceDependencies
     ) {
         self.team = team
-        self.athleteViewModel = athleteViewModel
-        self.stuntGroupViewModel = stuntGroupViewModel
-        self.skillViewModel = skillViewModel
-        self.routineViewModel = routineViewModel
-        self.practiceTrackerViewModel = practiceTrackerViewModel
-        self.stuntsTabViewModel = stuntsTabViewModel
-        self.competitionViewModel = competitionViewModel
+        self.athleteViewModel = dependencies.athleteViewModel
+        self.stuntGroupViewModel = dependencies.stuntGroupViewModel
+        self.skillViewModel = dependencies.skillViewModel
+        self.routineViewModel = dependencies.routineViewModel
+        self.practiceTrackerViewModel = dependencies.practiceTrackerViewModel
+        self.stuntsTabViewModel = dependencies.stuntsTabViewModel
+        self.competitionViewModel = dependencies.competitionViewModel
     }
 
     // MARK: - Public Methods
