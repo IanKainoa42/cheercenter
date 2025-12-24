@@ -9,7 +9,7 @@ struct QuickActionCardContent: View {
     let isEnabled: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: AppConfiguration.UI.smallPadding) {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundColor(isEnabled ? color : .gray)
@@ -20,7 +20,13 @@ struct QuickActionCardContent: View {
         }
         .frame(height: 80)
         .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(
+            .ultraThinMaterial,
+            in: RoundedRectangle(
+                cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                style: .continuous
+            )
+        )
         .opacity(isEnabled ? 1.0 : 0.6)
     }
 }
@@ -34,7 +40,7 @@ struct TeamStatCard: View {
     let color: Color
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: AppConfiguration.UI.smallPadding / 2) {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundColor(color)
@@ -46,8 +52,14 @@ struct TeamStatCard: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.vertical, AppConfiguration.UI.mediumPadding)
+        .background(
+            .ultraThinMaterial,
+            in: RoundedRectangle(
+                cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                style: .continuous
+            )
+        )
     }
 }
 

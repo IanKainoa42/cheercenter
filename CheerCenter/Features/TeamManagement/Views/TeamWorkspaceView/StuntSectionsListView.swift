@@ -15,14 +15,14 @@ struct StuntSectionsListView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
                 // Header with add section button
                 HStack {
                     Text("Routine Sections")
                         .font(.headline)
                     Spacer()
                     Button(action: onAddSection) {
-                        HStack {
+                        HStack(spacing: AppConfiguration.UI.smallPadding) {
                             Image(systemName: "plus.circle.fill")
                             Text("New Section")
                         }
@@ -30,7 +30,7 @@ struct StuntSectionsListView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, AppConfiguration.UI.cardPadding)
 
                 // Conditional content based on data availability
                 if sections.isEmpty {
@@ -42,7 +42,7 @@ struct StuntSectionsListView: View {
                         actionTitle: "Create Section",
                         action: onAddSection
                     )
-                    .padding(.top, 40)
+                    .padding(.top, AppConfiguration.UI.largePadding * 1.67)
                 } else if stuntGroups.isEmpty {
                     // Empty state when no stunt groups exist
                     EmptyStateView(
@@ -52,13 +52,13 @@ struct StuntSectionsListView: View {
                         actionTitle: "Add Stunt Group",
                         action: onAddGroup
                     )
-                    .padding(.top, 40)
+                    .padding(.top, AppConfiguration.UI.largePadding * 1.67)
                 } else {
                     // Main content: instructions and the list of section matrices
                     Text("Tap a square to assign or unassign a stunt group to a skill.")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .padding(.horizontal)
+                        .padding(.horizontal, AppConfiguration.UI.cardPadding)
 
                     ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
                         let sectionOrder = section.skills.first?.sectionOrder ?? Int16(index)
@@ -122,7 +122,7 @@ struct StuntSectionsListView: View {
                     }
                 }
             }
-            .padding(.vertical)
+            .padding(.vertical, AppConfiguration.UI.mediumPadding)
         }
     }
     

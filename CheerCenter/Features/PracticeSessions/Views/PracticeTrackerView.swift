@@ -67,7 +67,7 @@ struct PracticeTrackerView: View {
 
             if groupedSessions.isEmpty {
                 SwiftUI.Section {
-                    VStack(spacing: 16) {
+                    VStack(spacing: AppConfiguration.UI.mediumPadding) {
                         Image(systemName: "chart.bar.doc.horizontal")
                             .font(.system(size: 48))
                             .foregroundColor(.secondary)
@@ -80,7 +80,7 @@ struct PracticeTrackerView: View {
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
+                    .padding(.vertical, AppConfiguration.UI.largePadding * 1.67)
                 }
             } else {
                 ForEach(groupedSessions, id: \.date) { group in

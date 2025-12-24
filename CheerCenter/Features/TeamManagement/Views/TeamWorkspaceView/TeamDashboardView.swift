@@ -5,7 +5,7 @@ struct TeamDashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 // Team Header with Level Badge
                 TeamHeaderSection(team: viewModel.team)
                 
@@ -41,16 +41,13 @@ struct TeamDashboardView: View {
                 MostDeductedSkillsCard(stats: viewModel.mostDeductedSkills)
 
                 // Leaderboard Section
-
-                // Leaderboard Section
-                VStack(spacing: 20) {
+                VStack(spacing: AppConfiguration.UI.mediumPadding) {
                     LeaderboardCard(
                         title: "Top Hit Rates",
                         icon: "star.fill",
                         athletes: viewModel.topHitRateAthletes,
                         emptyMessage: "No data available",
-                        color: .green,
-
+                        color: .green
                     )
 
                     LeaderboardCard(
@@ -58,8 +55,7 @@ struct TeamDashboardView: View {
                         icon: "dumbbell.fill",
                         athletes: viewModel.hardestWorkerAthletes,
                         emptyMessage: "No data available",
-                        color: .blue,
-
+                        color: .blue
                     )
 
                     LeaderboardCard(
@@ -67,8 +63,7 @@ struct TeamDashboardView: View {
                         icon: "balloon.fill",
                         athletes: viewModel.lowestWorkloadAthletes,
                         emptyMessage: "No data available",
-                        color: .teal,
-
+                        color: .teal
                     )
 
                     if !viewModel.lowestHitRateAthletes.isEmpty {
@@ -77,16 +72,14 @@ struct TeamDashboardView: View {
                             icon: "exclamationmark.triangle.fill",
                             athletes: viewModel.lowestHitRateAthletes,
                             emptyMessage: "Great job! No significant improvement areas detected.",
-                            color: .orange,
-
+                            color: .orange
                         )
                     }
                 }
-
             }
-            .padding()
+            .padding(AppConfiguration.UI.cardPadding)
         }
-        .background(Color(.systemGroupedBackground))  // Use standard background
+        .background(Color(.systemGroupedBackground))
         .onAppear {
             viewModel.refreshData()
         }

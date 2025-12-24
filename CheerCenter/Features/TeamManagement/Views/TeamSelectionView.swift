@@ -50,35 +50,33 @@ struct TeamSelectionView: View {
                 .navigationTitle("Select Team")
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        HStack {
-                            Button("Seed Data") {
-                                Task {
-                                    do {
-                                        let seeder = SeedingService(
-                                            context: teamDataService.context)
-                                        let newTeamID = try await seeder.performSeeding()
-                                        AppLogger.ui("Seeding completed successfully", level: .info)
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        Button("Seed Data") {
+                            Task {
+                                do {
+                                    let seeder = SeedingService(
+                                        context: teamDataService.context)
+                                    let newTeamID = try await seeder.performSeeding()
+                                    AppLogger.ui("Seeding completed successfully", level: .info)
 
-                                        // Fetch and select the new team
-                                        let request: NSFetchRequest<Team> = Team.fetchRequest()
-                                        request.predicate = NSPredicate(
-                                            format: "id == %@", newTeamID as CVarArg)
+                                    // Fetch and select the new team
+                                    let request: NSFetchRequest<Team> = Team.fetchRequest()
+                                    request.predicate = NSPredicate(
+                                        format: "id == %@", newTeamID as CVarArg)
 
-                                        if let team = try? teamDataService.context.fetch(request)
-                                            .first
-                                        {
-                                            onTeamSelected(team)
-                                        }
-                                    } catch {
-                                        AppLogger.error(
-                                            "Seeding failed: \(error.localizedDescription)",
-                                            category: .ui)
+                                    if let team = try? teamDataService.context.fetch(request)
+                                        .first
+                                    {
+                                        onTeamSelected(team)
                                     }
+                                } catch {
+                                    AppLogger.error(
+                                        "Seeding failed: \(error.localizedDescription)",
+                                        category: .ui)
                                 }
                             }
-                            Button("Add Team") { activeSheet = .addTeam }
                         }
+                        Button("Add Team") { activeSheet = .addTeam }
                     }
                 }
         }
@@ -164,7 +162,7 @@ private struct TeamSelectionRowView: View {
 
     var body: some View {
         Button(action: onSelect) {
-            HStack(spacing: 16) {
+            HStack(spacing: AppConfiguration.UI.mediumPadding) {
                 // Team icon
                 Image(systemName: "person.3.fill")
                     .font(.title2)
@@ -173,7 +171,7 @@ private struct TeamSelectionRowView: View {
                     .background(Color.blue.opacity(0.1))
                     .clipShape(Circle())
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 2) {
                     Text(team.name ?? "Unnamed Team")
                         .font(.headline)
                         .foregroundColor(.primary)
@@ -189,10 +187,13 @@ private struct TeamSelectionRowView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
-            .padding()
+            .padding(AppConfiguration.UI.cardPadding)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color(UIColor.secondarySystemBackground))
+                RoundedRectangle(
+                    cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                    style: .continuous
+                )
+                .fill(Color(UIColor.secondarySystemBackground))
             )
         }
         .buttonStyle(.plain)

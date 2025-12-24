@@ -27,7 +27,7 @@ struct DashboardCard<Content: View, Action: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
             HStack {
                 Label(title, systemImage: icon)
                     .font(.headline)
@@ -37,9 +37,9 @@ struct DashboardCard<Content: View, Action: View>: View {
             }
             content
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
         .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
     }
 }
@@ -54,7 +54,7 @@ struct StatCard: View {
     let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
             HStack {
                 Text(title)
                     .font(.caption)
@@ -79,9 +79,9 @@ struct StatCard: View {
                     .foregroundColor(.secondary)
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(Color(.tertiarySystemGroupedBackground))
-        .cornerRadius(10)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
     }
 }
 
@@ -95,9 +95,9 @@ struct TeamStatsView: View {
 
     var body: some View {
         DashboardCard(title: "Team Stats", icon: "chart.bar.fill") {
-            VStack(spacing: 12) {
+            VStack(spacing: AppConfiguration.UI.listSpacing) {
                 // Row 1: Streak & Run-Throughs
-                HStack(spacing: 12) {
+                HStack(spacing: AppConfiguration.UI.listSpacing) {
                     StatCard(
                         title: "Hit Streak",
                         value: "\(hitStreak)",
@@ -116,7 +116,7 @@ struct TeamStatsView: View {
                 }
 
                 // Row 2: Hit % & Deductions
-                HStack(spacing: 12) {
+                HStack(spacing: AppConfiguration.UI.listSpacing) {
                     StatCard(
                         title: "Hit %",
                         value: String(format: "%.1f%%", hitPercentage * 100),
@@ -147,9 +147,9 @@ struct CompetitionStatsView: View {
     var body: some View {
         DashboardCard(title: "Competition", icon: "trophy.fill") {
             if let competition = upcomingCompetition, let days = daysUntil {
-                VStack(spacing: 12) {
+                VStack(spacing: AppConfiguration.UI.listSpacing) {
                     HStack {
-                        VStack(alignment: .leading) {
+                        VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 2) {
                             Text(competition.name ?? "Upcoming Competition")
                                 .font(.headline)
                             if let location = competition.location {
@@ -159,7 +159,7 @@ struct CompetitionStatsView: View {
                             }
                         }
                         Spacer()
-                        VStack(alignment: .trailing) {
+                        VStack(alignment: .trailing, spacing: AppConfiguration.UI.smallPadding / 2) {
                             Text("\(days)")
                                 .font(.largeTitle)
                                 .fontWeight(.bold)
@@ -172,7 +172,7 @@ struct CompetitionStatsView: View {
                     }
 
                     if let date = competition.date {
-                        HStack {
+                        HStack(spacing: AppConfiguration.UI.smallPadding) {
                             Image(systemName: "calendar")
                             Text(date.formatted(date: .long, time: .omitted))
                         }
@@ -183,7 +183,7 @@ struct CompetitionStatsView: View {
             } else {
                 HStack {
                     Spacer()
-                    VStack(spacing: 8) {
+                    VStack(spacing: AppConfiguration.UI.smallPadding) {
                         Image(systemName: "trophy.circle")
                             .font(.largeTitle)
                             .foregroundColor(.secondary.opacity(0.5))
@@ -193,7 +193,7 @@ struct CompetitionStatsView: View {
                     }
                     Spacer()
                 }
-                .padding(.vertical)
+                .padding(.vertical, AppConfiguration.UI.mediumPadding)
             }
         }
     }

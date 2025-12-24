@@ -19,9 +19,9 @@ struct SkillsListView: View {
     }
     
     private var loadingView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppConfiguration.UI.mediumPadding) {
             ProgressView()
-                .scaleEffect(1.2)
+                .scaleEffect(AppConfiguration.UI.progressViewScale)
             
             Text(NSLocalizedString("Loading Level \(currentTeamLevel) skills...", comment: "Loading message for skills"))
                 .font(.subheadline)
@@ -31,7 +31,7 @@ struct SkillsListView: View {
     }
     
     private var emptyStateView: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: AppConfiguration.UI.mediumPadding) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 60))
                 .foregroundColor(.secondary)
@@ -45,7 +45,7 @@ struct SkillsListView: View {
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
     }
     
     private var skillsList: some View {

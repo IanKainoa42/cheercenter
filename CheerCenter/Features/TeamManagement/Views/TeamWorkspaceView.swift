@@ -195,11 +195,8 @@ extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            HStack {
-                Button("Switch Team") {
-                    handleSwitchTeam()
-                }
-
+            Button("Switch Team") {
+                handleSwitchTeam()
             }
         }
     }
