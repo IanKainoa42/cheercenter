@@ -7,8 +7,9 @@ struct RoutineTab: View {
     private var routine: Routine? { team.routine }
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var routineViewModel: RoutineViewModel
+    @Environment(\.managedObjectContext) private var viewContext
 
-    @State private var showingRoutineWizard = false
+    @State private var isCreatingRoutine = false
 
     var body: some View {
         Group {
@@ -18,21 +19,39 @@ struct RoutineTab: View {
                 noRoutineView
             }
         }
-        .sheet(isPresented: $showingRoutineWizard) {
-            RoutineProgressionView(team: team)
-                .environmentObject(routineViewModel)
-                .environmentObject(skillViewModel)
-        }
     }
 
     private var noRoutineView: some View {
-        EmptyStateView(
-            systemImage: "list.bullet.rectangle",
-            title: "No Routine Yet",
-            message: "Create a routine to start building your team's performance",
-            actionTitle: "Create Routine"
-        ) {
-            showingRoutineWizard = true
+        Group {
+            if isCreatingRoutine {
+                VStack(spacing: 16) {
+                    ProgressView()
+                    Text("Creating routine...")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            } else {
+                EmptyStateView(
+                    systemImage: "list.bullet.rectangle",
+                    title: "No Routine Yet",
+                    message: "Create a routine to start building your team's performance",
+                    actionTitle: "Create Routine"
+                ) {
+                    createRoutine()
+                }
+            }
+        }
+    }
+
+    private func createRoutine() {
+        isCreatingRoutine = true
+        Task { @MainActor in
+            await routineViewModel.addRoutine(to: team)
+            
+            // Refresh the view context to pick up the new routine
+            // The routine is created in a background context, so we need to refresh
+            viewContext.refresh(team, mergeChanges: true)
+            isCreatingRoutine = false
         }
     }
 }
