@@ -7,6 +7,9 @@ struct AddTeamView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @FocusState private var isTextFieldFocused: Bool
     
+    // Team being edited (nil when creating new team)
+    private let teamToEdit: Team?
+    
     // Form state
     @State private var teamName = ""
     @State private var selectedLevel = 1
@@ -14,16 +17,22 @@ struct AddTeamView: View {
     @State private var selectedTier: String?
     @State private var selectedSizeClass: String?
     @State private var errorMessage: String?
+    @State private var hasLoadedData = false
     
     // Centralize static data
     let availableLevels = Array(1...7)
     let availableDivisions = ["Tiny", "Mini", "Youth", "Youth Flex", "Junior", "Junior Flex", "Senior", "Senior Open", "Senior Open Coed", "U16", "U16 Coed", "U18", "U18 Coed", "International Open", "EA Novice", "EA Intermediate", "EA Elite", "Senior Coed", "U18 NT", "U18 Coed NT"]
     let availableTiers = ["Elite", "Premier", "Worlds", "Open", "Other"]
     let availableSizeClasses = ["XSmall (5–16)", "Small (17–22)", "Medium (23–30)", "Large (31–38)"]
+    
+    // Private initializer
+    private init(teamToEdit: Team? = nil) {
+        self.teamToEdit = teamToEdit
+    }
 
     var body: some View {
         ModalFormContainer(
-            title: "Add New Team",
+            title: teamToEdit == nil ? "Add New Team" : "Edit Team",
             primaryButtonTitle: "Save Team",
             primaryButtonDisabled: !canSubmit,
             leadingAction: {
@@ -77,8 +86,14 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
             }
         }
-        .onAppear {
-            isTextFieldFocused = true
+        .task {
+            if !hasLoadedData {
+                loadTeamData()
+                hasLoadedData = true
+                // Delay focus to avoid keyboard hanging
+                try? await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+                isTextFieldFocused = true
+            }
         }
     }
     
@@ -90,16 +105,61 @@ struct AddTeamView: View {
     
     // MARK: - Methods
     
+    private func loadTeamData() {
+        guard let team = teamToEdit else { return }
+        
+        teamName = team.name ?? ""
+        selectedLevel = Int(team.level)
+        selectedTier = team.tier
+        selectedDivision = team.division
+        selectedSizeClass = team.sizeClass
+    }
+    
     private func saveTeam() {
         do {
-            let team = Team(context: viewContext)
-            team.id = UUID()
-            team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
-            team.level = Int16(selectedLevel)
-            team.tier = selectedTier
-            team.division = selectedDivision
-            team.sizeClass = selectedSizeClass
-            team.createdDate = Date()
+            if let team = teamToEdit {
+                // Update existing team
+                let teamInContext: Team
+                if team.managedObjectContext == viewContext {
+                    // Team is already in the current context
+                    teamInContext = team
+                } else {
+                    // Team is from a different context, fetch it
+                    guard let fetchedTeam = try? viewContext.existingObject(with: team.objectID) as? Team else {
+                        errorMessage = "Team not found in context"
+                        return
+                    }
+                    teamInContext = fetchedTeam
+                }
+                
+                teamInContext.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
+                teamInContext.level = Int16(selectedLevel)
+                teamInContext.tier = selectedTier
+                teamInContext.division = selectedDivision
+                teamInContext.sizeClass = selectedSizeClass
+            } else {
+                // Create new team
+                let team = Team(context: viewContext)
+                team.id = UUID()
+                team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
+                team.level = Int16(selectedLevel)
+                team.tier = selectedTier
+                team.division = selectedDivision
+                team.sizeClass = selectedSizeClass
+                team.createdDate = Date()
+                
+                // Automatically create routine with Section 1
+                let routine = Routine(context: viewContext)
+                routine.id = UUID()
+                routine.createdDate = Date()
+                routine.team = team
+                
+                let section1 = Section(context: viewContext)
+                section1.id = UUID()
+                section1.name = "Section 1"
+                section1.order = 1
+                section1.routine = routine
+            }
             
             try viewContext.save()
             dismiss()
@@ -112,11 +172,11 @@ struct AddTeamView: View {
 // MARK: - Convenience Initializers
 extension AddTeamView {
     static func addTeam(onSave: @escaping () -> Void = {}) -> AddTeamView {
-        return AddTeamView()
+        return AddTeamView(teamToEdit: nil)
     }
     
     static func editTeam(team: Team, onSave: @escaping () -> Void = {}) -> AddTeamView {
-        return AddTeamView()
+        return AddTeamView(teamToEdit: team)
     }
 }
 

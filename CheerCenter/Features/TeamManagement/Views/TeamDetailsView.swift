@@ -143,8 +143,11 @@ struct TeamDetailsView: View {
                     .disabled(!canSubmit)
                 }
             }
-            .onAppear {
+            .task {
                 loadTeamData()
+                // Delay focus to avoid keyboard hanging
+                try? await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+                isTextFieldFocused = true
             }
             .alert("Error", isPresented: .constant(errorMessage != nil)) {
                 Button("OK") {

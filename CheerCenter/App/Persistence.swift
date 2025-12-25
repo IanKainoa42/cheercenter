@@ -548,6 +548,18 @@ final class DataSeeder {
             team.createdDate = Date()
             team.level = 1
 
+            // Automatically create routine with Section 1
+            let routine = Routine(context: context)
+            routine.id = UUID()
+            routine.createdDate = Date()
+            routine.team = team
+            
+            let section1 = Section(context: context)
+            section1.id = UUID()
+            section1.name = "Section 1"
+            section1.order = 1
+            section1.routine = routine
+
             for athleteName in seedTeam.athletes {
                 let athlete = Athlete(context: context)
                 athlete.id = UUID()

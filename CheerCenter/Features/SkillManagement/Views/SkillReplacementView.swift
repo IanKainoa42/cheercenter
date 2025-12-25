@@ -5,32 +5,22 @@ struct SkillReplacementView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
-    @State private var selectedCategory: String
     @State private var selectedSkill: OfficialSkill?
-    @FocusState private var isSearchFieldFocused: Bool
 
     @State private var skillLoadingError: String?
     @State private var showingDeleteConfirmation = false
 
     // MARK: - Computed Properties
 
-    private var categories: [String] {
-        if pickerViewModel.allSkills.isEmpty {
-            return AppConfiguration.Constants.DefaultCategories.categories
-        }
-        let allCategories = Set(pickerViewModel.allSkills.map { $0.category })
-        return [AppConfiguration.Constants.DefaultCategories.all] + allCategories.sorted()
-    }
-
     private var filteredSkills: [OfficialSkill] {
-        pickerViewModel.allSkills.filter { skill in
-            let categoryMatch =
-                selectedCategory == AppConfiguration.Constants.DefaultCategories.all
-                || skill.category == selectedCategory
-            let searchMatch =
-                pickerViewModel.searchText.isEmpty || skill.name.localizedCaseInsensitiveContains(pickerViewModel.searchText)
-            return categoryMatch && searchMatch
-        }
+        pickerViewModel.filteredSkills
+    }
+    
+    // Get skill names already in routine for prioritization
+    private var routineSkillNames: Set<String> {
+        guard let routine = skill.routine,
+              let skills = routine.skills?.allObjects as? [Skill] else { return [] }
+        return Set(skills.compactMap { $0.name })
     }
 
     private var skillTypeInfo: SkillTypeInfo {
@@ -44,31 +34,18 @@ struct SkillReplacementView: View {
         )
     }
 
-    private static func getDefaultCategory(for sectionName: String?) -> String {
-        guard let sectionName = sectionName else {
-            return AppConfiguration.Constants.DefaultCategories.all
-        }
-        return SkillFilteringHelpers.getDefaultCategoryName(for: sectionName)
-    }
-
     init(skill: Skill) {
         self.skill = skill
-        self._selectedCategory = State(
-            initialValue: Self.getDefaultCategory(for: skill.sectionName))
         let teamLevel = Int(skill.routine?.team?.level ?? 1)
         self._pickerViewModel = StateObject(
             wrappedValue: OfficialSkillPickerViewModel(teamLevel: teamLevel)
         )
     }
 
-    private func loadSkills() {
+    private func loadSkills() async {
         guard !pickerViewModel.isLoading else { return }
         skillLoadingError = nil
-
-        Task {
-            await pickerViewModel.loadSkills()
-            // Error handling if needed
-        }
+        await pickerViewModel.loadSkills()
     }
 
     private func deleteSkill() {
@@ -83,13 +60,12 @@ struct SkillReplacementView: View {
                 CurrentSkillInfoView(skill: skill, currentTeamLevel: pickerViewModel.teamLevel)
                     .environmentObject(skillViewModel)
 
-                SkillSelectionView(
-                    currentTeamLevel: pickerViewModel.teamLevel,
-                    categories: categories,
-                    selectedCategory: $selectedCategory,
-                    searchText: $pickerViewModel.searchText,
-                    isSearchFieldFocused: _isSearchFieldFocused
-                )
+                // Filter UI
+                SkillFilterView(filterOptions: $pickerViewModel.filterOptions)
+                    .background(Color(.systemBackground))
+                    .padding(.horizontal)
+                
+                Divider()
 
                 if let error = skillLoadingError {
                     VStack(spacing: 16) {
@@ -161,8 +137,10 @@ struct SkillReplacementView: View {
         } message: {
             Text("Are you sure you want to delete this skill? This action cannot be undone.")
         }
-        .onAppear {
-            loadSkills()
+        .task {
+            await loadSkills()
+            // Update routine skills for prioritization
+            pickerViewModel.updateRoutineSkills(routineSkillNames)
         }
     }
 }

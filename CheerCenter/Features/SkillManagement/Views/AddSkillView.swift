@@ -27,7 +27,7 @@ struct AddSkillView: View {
         )
     }
 
-    // Filter skills based on search and stunt filter
+    // Filter skills based on filter options and stunt filter
     private var filteredSkills: [OfficialSkill] {
         var skills = pickerViewModel.filteredSkills
 
@@ -43,35 +43,52 @@ struct AddSkillView: View {
         return skills
     }
 
-    // Group skills by category
+    // Group skills by category, preserving prioritization from filteredSkills
     private var groupedSkills: [(category: String, skills: [OfficialSkill])] {
+        // Dictionary(grouping:) preserves the order of elements as they appear in filteredSkills
+        // So the prioritization (skills not in routine first) is maintained within each group
         let grouped = Dictionary(grouping: filteredSkills) { $0.category }
-        return grouped.map { (category: $0.key, skills: $0.value.sorted { $0.name < $1.name }) }
+        return grouped.map { (category: $0.key, skills: $0.value) }
             .sorted { $0.category < $1.category }
+    }
+    
+    // Get skill names already in routine for prioritization
+    private var routineSkillNames: Set<String> {
+        guard let skills = routine.skills?.allObjects as? [Skill] else { return [] }
+        return Set(skills.compactMap { $0.name })
     }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                skillsList
+            VStack(spacing: 0) {
+                // Filter UI at the top
+                SkillFilterView(filterOptions: $pickerViewModel.filterOptions)
+                    .background(Color(.systemBackground))
+                    .padding(.horizontal)
+                
+                Divider()
+                
+                ZStack {
+                    skillsList
 
-                // Success banner overlay
-                if showingSuccessBanner {
-                    VStack {
-                        HStack {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundColor(.green)
-                            Text("Added: \(lastAddedSkillName)")
-                                .fontWeight(.medium)
+                    // Success banner overlay
+                    if showingSuccessBanner {
+                        VStack {
+                            HStack {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(.green)
+                                Text("Added: \(lastAddedSkillName)")
+                                    .fontWeight(.medium)
+                            }
+                            .padding()
+                            .background(Color(.systemBackground))
+                            .cornerRadius(12)
+                            .shadow(radius: 8)
+                            .padding()
+                            Spacer()
                         }
-                        .padding()
-                        .background(Color(.systemBackground))
-                        .cornerRadius(12)
-                        .shadow(radius: 8)
-                        .padding()
-                        Spacer()
+                        .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
             .navigationTitle("Add Skill to \(sectionName)")
@@ -89,9 +106,10 @@ struct AddSkillView: View {
                     }
                 }
             }
-            .searchable(text: $pickerViewModel.searchText, prompt: "Search skills...")
             .task {
                 await pickerViewModel.loadSkills()
+                // Update routine skills for prioritization
+                pickerViewModel.updateRoutineSkills(routineSkillNames)
             }
         }
     }
@@ -110,34 +128,22 @@ struct AddSkillView: View {
         } else if filteredSkills.isEmpty {
             if #available(iOS 17.0, *) {
                 ContentUnavailableView {
-                    Label(
-                        pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results",
-                        systemImage: "magnifyingglass")
+                    Label("No Skills Found", systemImage: "line.3.horizontal.decrease.circle")
                 } description: {
-                    if pickerViewModel.searchText.isEmpty {
-                        Text("No skills found for Level \(pickerViewModel.teamLevel)")
-                    } else {
-                        Text("Try a different search term")
-                    }
+                    Text("Try adjusting your filters to see more skills")
                 }
             } else {
                 // Fallback for iOS < 17
                 VStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
+                    Image(systemName: "line.3.horizontal.decrease.circle")
                         .font(.system(size: 40))
                         .foregroundColor(.secondary)
-                    Text(pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results")
+                    Text("No Skills Found")
                         .font(.headline)
                         .foregroundColor(.primary)
-                    if pickerViewModel.searchText.isEmpty {
-                        Text("No skills found for Level \(pickerViewModel.teamLevel)")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    } else {
-                        Text("Try a different search term")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
+                    Text("Try adjusting your filters to see more skills")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .multilineTextAlignment(.center)

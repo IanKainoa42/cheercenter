@@ -10,6 +10,7 @@ struct RoutineTab: View {
     @Environment(\.managedObjectContext) private var viewContext
 
     @State private var isCreatingRoutine = false
+    @State private var errorMessage: String?
 
     var body: some View {
         Group {
@@ -31,13 +32,31 @@ struct RoutineTab: View {
                         .foregroundColor(.secondary)
                 }
             } else {
-                EmptyStateView(
-                    systemImage: "list.bullet.rectangle",
-                    title: "No Routine Yet",
-                    message: "Create a routine to start building your team's performance",
-                    actionTitle: "Create Routine"
-                ) {
-                    createRoutine()
+                VStack(spacing: 16) {
+                    if let errorMessage = errorMessage {
+                        VStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.title2)
+                                .foregroundColor(.red)
+                            Text(errorMessage)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal)
+                        }
+                        .padding()
+                        .background(Color.red.opacity(0.1))
+                        .cornerRadius(8)
+                    }
+                    
+                    EmptyStateView(
+                        systemImage: "list.bullet.rectangle",
+                        title: "No Routine Yet",
+                        message: "Create a routine to start building your team's performance",
+                        actionTitle: "Create Routine"
+                    ) {
+                        createRoutine()
+                    }
                 }
             }
         }
@@ -45,9 +64,10 @@ struct RoutineTab: View {
 
     private func createRoutine() {
         isCreatingRoutine = true
+        errorMessage = nil
         Task { @MainActor in
             await routineViewModel.addRoutine(to: team)
-            
+
             // Refresh the view context to pick up the new routine
             // The routine is created in a background context, so we need to refresh
             viewContext.refresh(team, mergeChanges: true)

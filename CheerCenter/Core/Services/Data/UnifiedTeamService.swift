@@ -84,6 +84,18 @@ final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Senda
         team.division = division
         team.createdDate = Date()
 
+        // Automatically create routine with Section 1
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+        
+        let section1 = Section(context: context)
+        section1.id = UUID()
+        section1.name = "Section 1"
+        section1.order = 1
+        section1.routine = routine
+
         try save()
         return team
     }

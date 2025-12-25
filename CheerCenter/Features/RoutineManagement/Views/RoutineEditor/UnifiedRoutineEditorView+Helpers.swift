@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import UIKit
 
 // MARK: - Content and Helpers
 
@@ -189,8 +188,7 @@ extension UnifiedRoutineEditorView {
 extension UnifiedRoutineEditorView {
     var iPadContentColumn: some View {
         let skills: [Skill] = selectedSection.flatMap { groupedSkills[$0] } ?? []
-        return VStack(spacing: 0) {
-
+        return NavigationStack {
             SkillsListPanel(
                 routine: routine,
                 selectedSection: selectedSection,
