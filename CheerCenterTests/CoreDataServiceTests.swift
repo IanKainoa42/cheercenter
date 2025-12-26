@@ -350,10 +350,6 @@ final class CoreDataServiceTests: XCTestCase {
     }
     
     func testFetchInBackgroundWithPredicate() async throws {
-        // DISABLED: This test causes issues due to Core Data context management
-        // The background context approach needs to be refactored to prevent memory corruption
-        // TODO: Implement proper context synchronization or use a different approach for background fetching
-        
         // Given
         let team1 = createTestTeam(name: "Team 1")
         let team2 = createTestTeam(name: "Team 2")
@@ -362,9 +358,9 @@ final class CoreDataServiceTests: XCTestCase {
         
         try context.save()
         
-        // When - Use main context instead of background context to avoid crashes
+        // When - Use background context with predicate
         let predicate = NSPredicate(format: "name == %@", "Athlete 1")
-        let athletes = try await service.fetch(
+        let athletes = try await service.fetchInBackground(
             entityName: "Athlete",
             predicate: predicate
         ) as [Athlete]
