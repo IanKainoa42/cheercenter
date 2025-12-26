@@ -315,10 +315,9 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         }
 
         // Use name heuristics for manually entered skills
-        let name = (skill.name ?? "").lowercased()
-        if name.contains("stunt") || name.contains("pyramid") || name.contains("liberty")
-            || name.contains("cupie") || name.contains("basket") || name.contains("toss")
-            || name.contains("rewind") || name.contains("ball up")
+        let name = skill.name ?? ""
+        if OfficialSkillsData.shared.isStuntSkillName(name)
+            || OfficialSkillsData.shared.isTossSkillName(name)
         {
             return true
         }

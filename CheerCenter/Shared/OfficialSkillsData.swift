@@ -157,32 +157,37 @@ public actor OfficialSkillsData {
 
     // MARK: - Skill Classification Methods
 
-    /// Determines if a skill represents a stunt skill using its tags
+    /// Determines if a skill represents a stunt skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a stunt skill
     public nonisolated func isStuntSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.stunt)
+            || skill.category.localizedCaseInsensitiveContains("stunt")
+            || skill.category.localizedCaseInsensitiveContains("partner")
     }
 
-    /// Determines if a skill represents a tumbling skill using its tags
+    /// Determines if a skill represents a tumbling skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a tumbling skill
     public nonisolated func isTumblingSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.tumbling)
+            || skill.category.localizedCaseInsensitiveContains("tumbling")
     }
 
-    /// Determines if a skill represents a jump skill using its tags
+    /// Determines if a skill represents a jump skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a jump skill
     public nonisolated func isJumpSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.jump)
+            || skill.category.localizedCaseInsensitiveContains("jump")
     }
 
-    /// Determines if a skill represents a toss skill using its tags
+    /// Determines if a skill represents a toss skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a toss skill
     public nonisolated func isTossSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.toss)
+            || skill.category.localizedCaseInsensitiveContains("toss")
     }
 
     /// Determines if a skill represents a running tumbling skill using its tags

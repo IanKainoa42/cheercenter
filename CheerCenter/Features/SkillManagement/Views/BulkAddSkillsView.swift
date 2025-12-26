@@ -1,3 +1,4 @@
+import CoreData
 import SwiftUI
 
 struct BulkAddSkillsView: View {
@@ -251,6 +252,9 @@ struct BulkAddSkillsView: View {
                 )
             }
         }
+
+        // Notify observers that skill assignments have changed (triggers scoring update)
+        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
     }
 }
 
@@ -295,7 +299,6 @@ private struct SelectableSkillRow: View {
         .buttonStyle(.plain)
     }
 }
-
 
 // MARK: - Preview
 

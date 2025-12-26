@@ -9,7 +9,7 @@
 
 extension BaseCoreDataService {
     // MARK: - Generic Fetch Operations
-    
+
     /// Generic fetch method with error handling and proper concurrency support
     /// - Parameters:
     ///   - entityName: The Core Data entity name to fetch
@@ -28,7 +28,7 @@ extension BaseCoreDataService {
         context: NSManagedObjectContext? = nil
     ) async throws -> [T] {
         let fetchContext = context ?? self.context
-        
+
         // Validate input parameters
         guard !entityName.isEmpty else {
             throw createError(
@@ -36,7 +36,7 @@ extension BaseCoreDataService {
                 message: "Entity name cannot be empty"
             )
         }
-        
+
         // Validate entity name
         guard NSEntityDescription.entity(forEntityName: entityName, in: fetchContext) != nil else {
             throw createError(
@@ -44,27 +44,27 @@ extension BaseCoreDataService {
                 message: "Entity '\(entityName)' not found"
             )
         }
-        
+
         let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = predicate
         request.sortDescriptors = sortDescriptors
         request.fetchBatchSize = Constants.fetchBatchSize
         request.returnsObjectsAsFaults = false
-        
+
         let result: [T]
-         do {
-             result = try await fetchContext.perform {
-                 try fetchContext.fetch(request)
-             }
-         } catch {
-             throw self.createError(
-                 code: .entityNotFound,
-                 message: "Fetch failed for '\(entityName)': \(error.localizedDescription)"
-             )
-         }
-         return result
+        do {
+            result = try await fetchContext.perform {
+                try fetchContext.fetch(request)
+            }
+        } catch {
+            throw self.createError(
+                code: .entityNotFound,
+                message: "Fetch failed for '\(entityName)': \(error.localizedDescription)"
+            )
+        }
+        return result
     }
-    
+
     /// Fetch entities with a compound predicate combining multiple conditions
     /// - Parameters:
     ///   - entityName: The Core Data entity name to fetch
@@ -86,7 +86,7 @@ extension BaseCoreDataService {
             context: context
         )
     }
-    
+
     /// Fetch all entities of a given type
     /// - Parameters:
     ///   - entityName: The Core Data entity name to fetch
@@ -105,7 +105,7 @@ extension BaseCoreDataService {
             context: context
         )
     }
-    
+
     /// Fetch first entity matching predicate
     /// - Parameters:
     ///   - entityName: The Core Data entity name to fetch
@@ -144,7 +144,7 @@ extension BaseCoreDataService {
             context: context
         )
     }
-    
+
     /// Fetch entities for a specific team in background
     nonisolated func fetchForTeamInBackground<T: NSManagedObject>(
         entityName: String,
@@ -154,15 +154,16 @@ extension BaseCoreDataService {
         guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
-        
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+
+        let backgroundContext = NSManagedObjectContext(
+            concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = coordinator
         backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-        
+
         // Capture objectID to avoid Sendable issues
         let teamObjectID = team.objectID
         nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
-        
+
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
@@ -183,7 +184,7 @@ extension BaseCoreDataService {
             }
         }
     }
-    
+
     /// Fetch entities in background with predicate
     /// Uses Object ID transfer to ensure thread safety
     func fetchInBackground<T: NSManagedObject>(
@@ -192,17 +193,19 @@ extension BaseCoreDataService {
         sortDescriptors: [NSSortDescriptor] = []
     ) async throws -> [T] {
         let backgroundContext = try await createBackgroundContext()
-        // Capture parameters to avoid using undefined structs or unsafe access
-        let safeEntityName = entityName
-        let safePredicate = predicate
-        let safeSortDescriptors = sortDescriptors
+        // Use FetchRequestData to safely pass non-sendable types
+        let requestData = FetchRequestData(
+            entityName: entityName,
+            predicate: predicate,
+            sortDescriptors: sortDescriptors
+        )
 
         // 1. Fetch ObjectIDs in background
         let objectIDs = try await backgroundContext.perform {
-            let request = NSFetchRequest<NSManagedObjectID>(entityName: safeEntityName)
+            let request = NSFetchRequest<NSManagedObjectID>(entityName: requestData.entityName)
             request.resultType = .managedObjectIDResultType
-            request.predicate = safePredicate
-            request.sortDescriptors = safeSortDescriptors
+            request.predicate = requestData.predicate
+            request.sortDescriptors = requestData.sortDescriptors
             request.fetchBatchSize = Constants.fetchBatchSize
 
             return try backgroundContext.fetch(request)
@@ -210,10 +213,11 @@ extension BaseCoreDataService {
 
         // 2. Materialize objects in the main context (or service context)
         // This ensures the returned objects are valid for the caller's context
-        return try await context.perform {
+        let mainContext = self.context
+        return await mainContext.perform {
             var results: [T] = []
             for objectID in objectIDs {
-                if let object = try? self.context.existingObject(with: objectID) as? T {
+                if let object = try? mainContext.existingObject(with: objectID) as? T {
                     results.append(object)
                 }
             }
@@ -245,20 +249,21 @@ extension BaseCoreDataService {
         guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
-        
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+
+        let backgroundContext = NSManagedObjectContext(
+            concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = coordinator
         backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-        
+
         // Capture objectID to avoid Sendable issues
         let teamObjectID = team.objectID
-        
+
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
                     let teamInContext = backgroundContext.object(with: teamObjectID)
                     let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
-                    
+
                     // Create appropriate predicate based on entity type
                     let predicate: NSPredicate
                     switch entityName {
@@ -278,7 +283,7 @@ extension BaseCoreDataService {
                         // Most entities have direct team relationship
                         predicate = NSPredicate(format: "team == %@", teamInContext)
                     }
-                    
+
                     request.predicate = predicate
                     request.includesPropertyValues = false
                     let count = try backgroundContext.count(for: request)
@@ -298,14 +303,15 @@ extension BaseCoreDataService {
         guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
         }
-        
-        let backgroundContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+
+        let backgroundContext = NSManagedObjectContext(
+            concurrencyType: .privateQueueConcurrencyType)
         backgroundContext.persistentStoreCoordinator = coordinator
         backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-        
+
         // Capture objectID to avoid Sendable issues
         let routineObjectID = routine.objectID
-        
+
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
                 do {
@@ -321,25 +327,24 @@ extension BaseCoreDataService {
             }
         }
     }
-    
+
     /// Count entities with an optional predicate on a background thread
     /// - Warning: The provided predicate must be sendable or created in a way that is safe for concurrency.
     ///            Predicates containing NSManagedObjects from a different context will cause crashes.
     func count(entityName: String, predicate: NSPredicate? = nil) async throws -> Int {
         let backgroundContext = try await createBackgroundContext()
-        
+
         let requestData = CountRequestData(entityName: entityName, predicate: predicate)
-        
+
         return try await backgroundContext.perform {
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: requestData.entityName)
             request.predicate = requestData.predicate
             return try backgroundContext.count(for: request)
         }
     }
-    
+
     /// Count all entities of a type on a background thread
     func countAll(entityName: String) async throws -> Int {
         return try await count(entityName: entityName, predicate: nil)
     }
 }
-

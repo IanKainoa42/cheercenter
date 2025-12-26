@@ -1,3 +1,7 @@
+import App
+import Core
+import CoreData
+import Foundation
 import SwiftUI
 
 struct AddSkillView: View {
@@ -51,7 +55,7 @@ struct AddSkillView: View {
         return grouped.map { (category: $0.key, skills: $0.value) }
             .sorted { $0.category < $1.category }
     }
-    
+
     // Get skill names already in routine for prioritization
     private var routineSkillNames: Set<String> {
         guard let skills = routine.skills?.allObjects as? [Skill] else { return [] }
@@ -65,9 +69,9 @@ struct AddSkillView: View {
                 SkillFilterView(filterOptions: $pickerViewModel.filterOptions)
                     .background(Color(.systemBackground))
                     .padding(.horizontal)
-                
+
                 Divider()
-                
+
                 ZStack {
                     skillsList
 
@@ -194,6 +198,9 @@ struct AddSkillView: View {
             )
         }
 
+        // Notify observers that skill assignments have changed (triggers scoring update)
+        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+
         // Show success feedback
         showSuccessFeedback(for: skill.name)
     }
@@ -251,7 +258,6 @@ private struct SkillRowButton: View {
         .buttonStyle(.plain)
     }
 }
-
 
 // MARK: - Preview
 

@@ -10,7 +10,7 @@ import SwiftUI
 /// Filter buttons UI for skill selection
 struct SkillFilterView: View {
     @Binding var filterOptions: SkillFilterOptions
-    
+
     var body: some View {
         VStack(spacing: 12) {
             // Difficulty Filters
@@ -19,10 +19,11 @@ struct SkillFilterView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .textCase(.uppercase)
-                
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.DifficultyFilter.allCases, id: \.self) { filter in
+                        ForEach(SkillFilterOptions.DifficultyFilter.allCases, id: \.self) {
+                            filter in
                             FilterButton(
                                 title: filter.rawValue,
                                 isSelected: filterOptions.difficultyLevel == filter
@@ -34,14 +35,14 @@ struct SkillFilterView: View {
                     .padding(.horizontal, 4)
                 }
             }
-            
+
             // Category Filters
             VStack(alignment: .leading, spacing: 8) {
                 Text("Category")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .textCase(.uppercase)
-                
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(SkillFilterOptions.CategoryFilter.allCases, id: \.self) { filter in
@@ -56,26 +57,53 @@ struct SkillFilterView: View {
                     .padding(.horizontal, 4)
                 }
             }
-            
-            // Release Style Filter
+
+            // Style Filter
             VStack(alignment: .leading, spacing: 8) {
-                Text("Release Style")
+                Text("Style")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .textCase(.uppercase)
-                
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.ReleaseFilter.allCases, id: \.self) { filter in
+                        ForEach(SkillFilterOptions.StyleFilter.allCases, id: \.self) { filter in
                             FilterButton(
                                 title: filter.rawValue,
-                                isSelected: filterOptions.releaseStyle == filter
+                                isSelected: filterOptions.style == filter
                             ) {
-                                filterOptions.releaseStyle = filter
+                                filterOptions.style = filter
                             }
                         }
                     }
                     .padding(.horizontal, 4)
+                }
+            }
+
+            // Tumbling Style Filter (Only visible when Tumbling category is selected)
+            if filterOptions.category == .standingTumbling
+                || filterOptions.category == .runningTumbling
+            {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tumbling Type")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillFilterOptions.TumblingStyle.allCases, id: \.self) {
+                                filter in
+                                FilterButton(
+                                    title: filter.rawValue,
+                                    isSelected: filterOptions.tumblingStyle == filter
+                                ) {
+                                    filterOptions.tumblingStyle = filter
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 4)
+                    }
                 }
             }
         }
@@ -89,7 +117,7 @@ private struct FilterButton: View {
     let title: String
     let isSelected: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             Text(title)
@@ -113,4 +141,3 @@ private struct FilterButton: View {
     SkillFilterView(filterOptions: .constant(SkillFilterOptions()))
         .padding()
 }
-
