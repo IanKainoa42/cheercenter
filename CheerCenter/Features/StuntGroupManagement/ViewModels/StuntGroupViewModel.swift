@@ -186,8 +186,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
     /// Delete a stunt group
     /// - Parameter stuntGroup: The stunt group to delete
     func deleteStuntGroup(_ stuntGroup: StuntGroup) async throws {
-        let stuntGroupName = stuntGroup.name ?? "Unknown"
-        AppLogger.info("Attempting to delete stunt group: \(stuntGroupName)", category: .business)
+        AppLogger.info("Attempting to delete stunt group", category: .business)
 
         await withLoading(
             operation: {
@@ -203,7 +202,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                         throw StuntGroupError.objectNotFound("stunt group")
                     }
                     AppLogger.info(
-                        "Found stunt group, deleting: \(stuntGroupInContext.name ?? "Unknown")",
+                        "Found stunt group, deleting",
                         category: .coreData)
                     context.delete(stuntGroupInContext)
                     return ()
@@ -211,7 +210,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
             },
             onSuccess: { [weak self] _ in
                 AppLogger.info(
-                    "Successfully deleted stunt group: \(stuntGroupName)", category: .business)
+                    "Successfully deleted stunt group", category: .business)
                 // The `onSuccess` closure is already on the main actor.
                 self?.forceRefresh()
             })

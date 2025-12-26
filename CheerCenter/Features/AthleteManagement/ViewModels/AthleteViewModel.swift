@@ -91,10 +91,9 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
 
     func addAthlete() async {
         await withLoading(operation: {
-            let name = self.crudService.newAthleteName
             _ = try await self.crudService.addAthlete()
             AppLogger.info(
-                "AthleteViewModel: Successfully added athlete \(name)", category: .business)
+                "AthleteViewModel: Successfully added athlete", category: .business)
             self.crudService.resetForm()
             self.notifyAthleteDataChanged()
         })
@@ -103,7 +102,7 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
     func deleteAthlete(_ athlete: Athlete) async {
         await withLoading(operation: {
             AppLogger.info(
-                "AthleteViewModel: Deleting athlete \(athlete.name ?? "Unknown")",
+                "AthleteViewModel: Deleting athlete",
                 category: .business)
             try await self.crudService.deleteAthlete(athlete)
             self.notifyAthleteDataChanged()

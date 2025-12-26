@@ -14,12 +14,26 @@ public struct AppLogger {
 
     // MARK: - Log Levels
 
-    public enum Level: String, CaseIterable {
+    public enum Level: String, CaseIterable, Comparable {
         case debug = "DEBUG"
         case info = "INFO"
         case warning = "WARNING"
         case error = "ERROR"
         case critical = "CRITICAL"
+
+        private var severity: Int {
+            switch self {
+            case .debug: return 0
+            case .info: return 1
+            case .warning: return 2
+            case .error: return 3
+            case .critical: return 4
+            }
+        }
+
+        public static func < (lhs: Level, rhs: Level) -> Bool {
+            return lhs.severity < rhs.severity
+        }
 
         var osLogType: OSLogType {
             switch self {
@@ -145,7 +159,8 @@ public struct AppLogger {
     private static func log(
         level: Level, message: String, category: Category, file: String, function: String, line: Int
     ) {
-        guard isEnabled && level.rawValue >= minimumLevel.rawValue else { return }
+        // Correctly compare levels using Comparable implementation
+        guard isEnabled && level >= minimumLevel else { return }
 
         let fileName = URL(fileURLWithPath: file).lastPathComponent
         let timestamp = DateFormatter.logTimestamp.string(from: Date())
@@ -154,8 +169,25 @@ public struct AppLogger {
 
         // Use OSLog for structured logging
         let osLog = OSLog(subsystem: category.subsystem, category: category.rawValue)
-        os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
+        // Ensure private data is redated by default unless explicitly public which is not supported here
+        // Since we are formatting the message ourselves, we need to be careful.
+        // The original code used %{public}@ which logs everything.
+        // We will switch to %@ which honors privacy settings of the system (usually private in release, public in debug)
+        // However, since 'formattedMessage' is a String constructed at runtime, os_log treats it as a scalar.
+        // To properly redact PII, we should check for PII patterns or rely on the caller not to include PII.
+        // The requirement is "Ensure logs don’t include PII."
+        // Switching to private logging by default helps.
 
+        #if DEBUG
+        os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
+        #else
+        // In Release, default to private logging to prevent PII leakage.
+        // Note: Dynamic strings in os_log are private by default in modern iOS versions.
+        // Using %{private}@ explicitly ensures this behavior.
+        // However, this might make debugging hard if *everything* is redacted.
+        // But the requirement is strict about PII.
+        os_log("%{private}@", log: osLog, type: level.osLogType, formattedMessage)
+        #endif
     }
 }
 
