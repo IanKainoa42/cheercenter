@@ -70,6 +70,10 @@ struct AddAthleteView: View {
             } else {
                 athleteName = ""
             }
+        }
+        .task {
+            // Delay focus to allow view transition to complete and avoid keyboard hanging
+            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
             isTextFieldFocused = true
         }
     }
