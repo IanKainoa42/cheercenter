@@ -12,13 +12,13 @@ extension StuntGroupViewModel {
     // MARK: - Category and Skill Queries
 
     /// Get skills for a stunt group by category
-    func getSkillsForCategory(_ category: Category, for stuntGroup: StuntGroup) -> [Skill] {
+    func getSkillsForCategory(_ category: SkillCategory, for stuntGroup: StuntGroup) -> [Skill] {
         guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
         return skills.filter { skill in skill.category?.objectID == category.objectID }
     }
 
     /// Get all categories that a stunt group has skills in
-    func getCategoriesForStuntGroup(_ stuntGroup: StuntGroup) -> [Category] {
+    func getCategoriesForStuntGroup(_ stuntGroup: StuntGroup) -> [SkillCategory] {
         guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
         let categories = skills.compactMap { $0.category }
         let uniqueIDs = Set(categories.map { $0.objectID })
@@ -38,7 +38,7 @@ extension StuntGroupViewModel {
     }
 
     /// Get all available categories
-    func getAllCategories() -> [Category] {
-        CategoryService.shared.getAllCategories()
+    func getAllCategories() -> [SkillCategory] {
+        SkillCategoryService.shared.getAllCategories()
     }
 }

@@ -101,7 +101,7 @@ class AppStateManager: ObservableObject {
     func getRoutineViewModel() -> RoutineViewModel? {
         if routineViewModel == nil, let context = viewContext {
             routineViewModel = RoutineViewModel(
-                categoryService: CategoryService.shared,
+                categoryService: SkillCategoryService.shared,
                 routineCRUDService: RoutineCRUDService(context: context)
             )
             AppLogger.performance("Lazy-initialized RoutineViewModel", level: .debug)

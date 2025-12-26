@@ -5,9 +5,9 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import Combine
 import CoreData
 import Foundation
-import Combine
 
 extension Notification.Name {
     static let skillAssignmentChanged = Notification.Name("skillAssignmentChanged")
@@ -65,13 +65,13 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         return object
     }
 
-    // CategoryService integration for skill categorization
-    private func getCategory(by name: String) -> NSManagedObject? {
-        CategoryService.shared.getCategory(by: name)
+    // SkillCategoryService integration for skill categorization
+    private func getCategory(by name: String) -> SkillCategory? {
+        SkillCategoryService.shared.getCategory(by: name)
     }
 
-    func getAllCategories() -> [NSManagedObject] {
-        CategoryService.shared.getAllCategories()
+    func getAllCategories() -> [SkillCategory] {
+        SkillCategoryService.shared.getAllCategories()
     }
     // MARK: - Constants
 
@@ -185,8 +185,9 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
                     // Assign category if provided
                     if let categoryName = categoryName,
-                        let category = self.getCategory(by: categoryName) as? Category,
-                        let categoryInContext = context.object(with: category.objectID) as? Category
+                        let category = self.getCategory(by: categoryName),
+                        let categoryInContext = context.object(with: category.objectID)
+                            as? SkillCategory
                     {
                         skill.category = categoryInContext
                     }
@@ -385,7 +386,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                     skillInContext.sequenceSkills = officialSkill["sequenceSkills"] as? String
 
                     if let categoryName = officialSkill["category"] as? String {
-                        let request: NSFetchRequest<Category> = Category.fetchRequest()
+                        let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
                         request.predicate = NSPredicate(format: "name == %@", categoryName)
                         if let category = try? context.fetch(request).first {
                             skillInContext.category = category
@@ -455,24 +456,24 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     // MARK: - Category Management
 
     /// Get skills for a specific category
-    func getSkillsForCategory(_ category: Category) -> [Skill] {
+    func getSkillsForCategory(_ category: SkillCategory) -> [Skill] {
         let request: NSFetchRequest<Skill> = Skill.fetchRequest()
         request.predicate = NSPredicate(format: "category == %@", category)
         return (try? viewContext.fetch(request)) ?? []
     }
 
     /// Get categories for a routine
-    func getCategoriesForRoutine(_ routine: Routine) -> [Category] {
+    func getCategoriesForRoutine(_ routine: Routine) -> [SkillCategory] {
         guard let categories = routine.categories else { return [] }
-        return categories.allObjects as? [Category] ?? []
+        return categories.allObjects as? [SkillCategory] ?? []
     }
 
     /// Get categories for a section
-    func getCategoriesForSection(_ section: Section) -> [Category] {
+    func getCategoriesForSection(_ section: Section) -> [SkillCategory] {
         guard let categories = section.categories else { return [] }
-        return categories.allObjects as? [Category] ?? []
+        return categories.allObjects as? [SkillCategory] ?? []
     }
-    
+
     // Category assignment methods moved to SkillViewModel+Assignment.swift
 
     // MARK: - Private Helpers (Background Work)

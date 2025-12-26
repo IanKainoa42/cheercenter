@@ -49,9 +49,8 @@ class SkillCRUDService: BaseCoreDataService {
                 }
 
                 // Assign category if provided
-                // Assign category if provided
                 if let categoryName = categoryName {
-                    let request: NSFetchRequest<Category> = Category.fetchRequest()
+                    let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
                     request.predicate = NSPredicate(format: "name == %@", categoryName)
                     if let category = try? context.fetch(request).first {
                         skill.category = category

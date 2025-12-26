@@ -2,15 +2,15 @@ import CoreData
 import SwiftUI
 
 public struct BulkAddSkillsHeaderView: View {
-    @Binding var selectedCategory: NSManagedObject?
-    var availableCategories: [NSManagedObject]
+    @Binding var selectedCategory: SkillCategory?
+    var availableCategories: [SkillCategory]
     @Binding var searchText: String
     var teamLevel: Int
     let onSearchTap: (() -> Void)?
-    
+
     public init(
-        selectedCategory: Binding<NSManagedObject?>,
-        availableCategories: [NSManagedObject],
+        selectedCategory: Binding<SkillCategory?>,
+        availableCategories: [SkillCategory],
         searchText: Binding<String>,
         teamLevel: Int,
         onSearchTap: (() -> Void)? = nil
@@ -33,10 +33,10 @@ public struct BulkAddSkillsHeaderView: View {
                 .foregroundColor(.secondary)
 
             Picker("Category", selection: $selectedCategory) {
-                Text("All Categories").tag(nil as NSManagedObject?)
+                Text("All Categories").tag(nil as SkillCategory?)
                 ForEach(availableCategories, id: \.objectID) { category in
                     Text(category.value(forKey: "name") as? String ?? "Unknown")
-                        .tag(category as NSManagedObject?)
+                        .tag(category as SkillCategory?)
                 }
             }
             .pickerStyle(MenuPickerStyle())
@@ -45,21 +45,21 @@ public struct BulkAddSkillsHeaderView: View {
                 Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                 TextField("Search skills...", text: $searchText)
                     .autocorrectionDisabled()
-                .onTapGesture {
-                    onSearchTap?()
-                }
+                    .onTapGesture {
+                        onSearchTap?()
+                    }
             }
             .padding()
             #if os(iOS)
-            .background(Color(UIColor.systemGray6))
+                .background(Color(UIColor.systemGray6))
             #else
-            .background(Color.gray.opacity(0.12))
+                .background(Color.gray.opacity(0.12))
             #endif
             .cornerRadius(10)
         }
         .padding()
         #if os(iOS)
-        .background(Color(UIColor.systemBackground))
+            .background(Color(UIColor.systemBackground))
         #endif
     }
 }
@@ -68,7 +68,7 @@ struct BulkAddSkillsHelpers {
     static func getDefaultCategory(for sectionName: String) -> String {
         SkillFilteringHelpers.getDefaultCategoryName(for: sectionName)
     }
-    
+
     static func skillKey(for skill: OfficialSkill) -> String {
         "\(skill.name)|\(skill.difficulty)|\(skill.category)"
     }

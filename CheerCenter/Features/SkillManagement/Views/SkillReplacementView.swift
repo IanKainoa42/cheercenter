@@ -90,7 +90,9 @@ struct SkillReplacementView: View {
                             NSLocalizedString("Retry", comment: "Button to retry loading skills")
                         ) {
                             skillLoadingError = nil
-                            loadSkills()
+                            Task {
+                                await loadSkills()
+                            }
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -144,3 +146,4 @@ struct SkillReplacementView: View {
         }
     }
 }
+

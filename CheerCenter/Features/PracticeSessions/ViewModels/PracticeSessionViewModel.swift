@@ -47,8 +47,8 @@ class PracticeSessionViewModel: BaseViewModel {
 
     /// Get all available categories
     /// - Returns: Array of category objects, empty array if service fails
-    func getAllCategories() -> [Category] {
-        CategoryService.shared.getAllCategories()
+    func getAllCategories() -> [SkillCategory] {
+        SkillCategoryService.shared.getAllCategories()
     }
 
     func resetForm() {

@@ -29,7 +29,7 @@ final class DependencyContainer: ObservableObject {
     private var _skillService: SkillService?
     private var _scoringService: ScoringService?
     private var _analyticsService: PracticeAnalyticsService?
-    private var _categoryService: CategoryService?
+    private var _categoryService: SkillCategoryService?
     private var _routineCRUDService: RoutineCRUDService?
 
     // MARK: - ViewModel Dependencies
@@ -122,13 +122,13 @@ final class DependencyContainer: ObservableObject {
         return service
     }
 
-    var categoryService: CategoryService {
+    var categoryService: SkillCategoryService {
         if let service = _categoryService {
             return service
         }
 
-        // CategoryService is a singleton
-        let service = CategoryService.shared
+        // SkillCategoryService is a singleton
+        let service = SkillCategoryService.shared
         _categoryService = service
         return service
     }
@@ -321,7 +321,7 @@ extension DependencyContainer {
             return scoringService as! T
         case is PracticeAnalyticsService.Type:
             return analyticsService as! T
-        case is CategoryService.Type:
+        case is SkillCategoryService.Type:
             return categoryService as! T
         case is RoutineCRUDService.Type:
             return routineCRUDService as! T

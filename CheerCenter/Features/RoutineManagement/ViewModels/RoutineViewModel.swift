@@ -15,14 +15,14 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
     @Published var showingAddRoutine = false
 
     // MARK: - Dependencies
-    private let categoryService: CategoryService
+    private let categoryService: SkillCategoryService
     private let routineCRUDService: RoutineCRUDService  // New Dependency
 
     // MARK: - Initialization
 
     // Updated initializer
     init(
-        categoryService: CategoryService,
+        categoryService: SkillCategoryService,
         routineCRUDService: RoutineCRUDService
     ) {
         // Preserve initializer shape for DI compatibility. CoreData service is not used here.
@@ -41,27 +41,27 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
     // MARK: - Category Management
 
     /// Get all categories for a routine
-    func getCategoriesForRoutine(_ routine: Routine) -> [Category] {
+    func getCategoriesForRoutine(_ routine: Routine) -> [SkillCategory] {
         categoryService.getCategoriesForRoutine(routine)
     }
 
     /// Add a category to a routine
-    func addCategoryToRoutine(_ category: Category, routine: Routine) {
+    func addCategoryToRoutine(_ category: SkillCategory, routine: Routine) {
         categoryService.addCategoryToRoutine(category, routine: routine)
     }
 
     /// Remove a category from a routine
-    func removeCategoryFromRoutine(_ category: Category, routine: Routine) {
+    func removeCategoryFromRoutine(_ category: SkillCategory, routine: Routine) {
         categoryService.removeCategoryFromRoutine(category, routine: routine)
     }
 
     /// Get all available categories
-    func getAllCategories() -> [Category] {
+    func getAllCategories() -> [SkillCategory] {
         categoryService.getAllCategories()
     }
 
     /// Get skills for a specific category in a routine
-    func getSkillsForCategory(_ category: Category, in routine: Routine)
+    func getSkillsForCategory(_ category: SkillCategory, in routine: Routine)
         -> [Skill]
     {
         categoryService.getSkillsForCategory(category, in: routine)
@@ -116,4 +116,3 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
         viewState.setLoading(false)
     }
 }
-

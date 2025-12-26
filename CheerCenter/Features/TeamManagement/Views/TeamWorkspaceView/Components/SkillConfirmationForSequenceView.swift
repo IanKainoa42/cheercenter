@@ -7,7 +7,7 @@ struct SkillConfirmationForSequenceView: View {
     let routine: Routine
     let sequence: Skill
     let sectionName: String
-    let selectedCategory: Category?
+    let selectedCategory: SkillCategory?
     let onSkillAdded: () -> Void
 
     @EnvironmentObject var skillViewModel: SkillViewModel

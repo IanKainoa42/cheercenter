@@ -1,10 +1,10 @@
 import CoreData
 import Foundation
 
-@objc(Category)
-public class Category: NSManagedObject {
-    @nonobjc public class func fetchRequest() -> NSFetchRequest<Category> {
-        return NSFetchRequest<Category>(entityName: "Category")
+@objc(SkillCategory)
+public class SkillCategory: NSManagedObject {
+    @nonobjc public class func fetchRequest() -> NSFetchRequest<SkillCategory> {
+        return NSFetchRequest<SkillCategory>(entityName: "SkillCategory")
     }
 
     @NSManaged public var displayOrder: Int16
@@ -17,7 +17,7 @@ public class Category: NSManagedObject {
 }
 
 // MARK: Generated accessors for routines
-extension Category {
+extension SkillCategory {
     @objc(addRoutinesObject:)
     @NSManaged public func addToRoutines(_ value: Routine)
 
@@ -32,7 +32,7 @@ extension Category {
 }
 
 // MARK: Generated accessors for sections
-extension Category {
+extension SkillCategory {
     @objc(addSectionsObject:)
     @NSManaged public func addToSections(_ value: Section)
 
@@ -47,7 +47,7 @@ extension Category {
 }
 
 // MARK: Generated accessors for skills
-extension Category {
+extension SkillCategory {
     @objc(addSkillsObject:)
     @NSManaged public func addToSkills(_ value: Skill)
 
@@ -61,4 +61,4 @@ extension Category {
     @NSManaged public func removeFromSkills(_ values: NSSet)
 }
 
-extension Category: Identifiable {}
+extension SkillCategory: Identifiable {}

@@ -48,7 +48,7 @@ struct RoutineTab: View {
                         .background(Color.red.opacity(0.1))
                         .cornerRadius(8)
                     }
-                    
+
                     EmptyStateView(
                         systemImage: "list.bullet.rectangle",
                         title: "No Routine Yet",
@@ -113,7 +113,7 @@ private enum RoutineTab_Previews {
         let skillViewModel = SkillViewModel(coreDataService: coreDataService)
         let routineCRUD = RoutineCRUDService(context: context)
         let routineViewModel = RoutineViewModel(
-            categoryService: CategoryService.shared,
+            categoryService: SkillCategoryService.shared,
             routineCRUDService: routineCRUD
         )
 

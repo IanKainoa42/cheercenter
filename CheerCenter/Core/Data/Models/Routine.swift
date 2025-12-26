@@ -19,10 +19,10 @@ public class Routine: NSManagedObject {
 // MARK: Generated accessors for categories
 extension Routine {
     @objc(addCategoriesObject:)
-    @NSManaged public func addToCategories(_ value: Category)
+    @NSManaged public func addToCategories(_ value: SkillCategory)
 
     @objc(removeCategoriesObject:)
-    @NSManaged public func removeFromCategories(_ value: Category)
+    @NSManaged public func removeFromCategories(_ value: SkillCategory)
 
     @objc(addCategories:)
     @NSManaged public func addToCategories(_ values: NSSet)

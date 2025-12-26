@@ -10,7 +10,7 @@ import Foundation
 
 extension SkillViewModel {
     // MARK: - Athlete Assignment
-    
+
     /// Assign an athlete to a skill
     /// - Note: Validates that the skill is not a stunt/toss skill before allowing individual athlete assignment
     func assignAthlete(
@@ -46,7 +46,7 @@ extension SkillViewModel {
                 })
         }
     }
-    
+
     /// Unassign an athlete from a skill
     func unassignAthlete(
         _ athlete: Athlete, from skill: Skill, context: NSManagedObjectContext
@@ -73,15 +73,15 @@ extension SkillViewModel {
                 })
         }
     }
-    
+
     /// Check if an athlete is assigned to a skill
     func isAthleteAssigned(_ athlete: Athlete, to skill: Skill) -> Bool {
         guard let athletes = skill.athletes as? Set<Athlete> else { return false }
         return athletes.contains(athlete)
     }
-    
+
     // MARK: - Stunt Group Assignment
-    
+
     /// Assign a stunt group to a skill
     func assignStuntGroup(
         _ stuntGroup: StuntGroup, to skill: Skill, context: NSManagedObjectContext
@@ -107,7 +107,7 @@ extension SkillViewModel {
                 })
         }
     }
-    
+
     /// Unassign a stunt group from a skill
     func unassignStuntGroup(
         _ stuntGroup: StuntGroup, from skill: Skill, context: NSManagedObjectContext
@@ -132,23 +132,23 @@ extension SkillViewModel {
                 })
         }
     }
-    
+
     /// Check if a stunt group is assigned to a skill
     func isStuntGroupAssigned(_ stuntGroup: StuntGroup, to skill: Skill) -> Bool {
         guard let stuntGroups = skill.stuntGroups as? Set<StuntGroup> else { return false }
         return stuntGroups.contains(stuntGroup)
     }
-    
+
     // MARK: - Category Assignment
-    
+
     /// Assign a category to a skill
-    func assignCategoryToSkill(_ skill: Skill, category: Category) {
+    func assignCategoryToSkill(_ skill: Skill, category: SkillCategory) {
         Task {
             await withLoading(operation: {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
                     guard let skillInContext = self.context.object(with: skill.objectID) as? Skill,
                         let categoryInContext = self.context.object(with: category.objectID)
-                            as? Category
+                            as? SkillCategory
                     else {
                         return ()
                     }
@@ -158,9 +158,9 @@ extension SkillViewModel {
             })
         }
     }
-    
+
     /// Add a category to a routine
-    func addCategoryToRoutine(_ category: Category, routine: Routine) {
+    func addCategoryToRoutine(_ category: SkillCategory, routine: Routine) {
         Task {
             await withLoading(operation: {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
@@ -168,7 +168,7 @@ extension SkillViewModel {
                         let routineInContext = self.context.object(with: routine.objectID)
                             as? Routine,
                         let categoryInContext = self.context.object(with: category.objectID)
-                            as? Category
+                            as? SkillCategory
                     else {
                         return ()
                     }
@@ -178,9 +178,9 @@ extension SkillViewModel {
             })
         }
     }
-    
+
     /// Add a category to a section
-    func addCategoryToSection(_ category: Category, section: Section) {
+    func addCategoryToSection(_ category: SkillCategory, section: Section) {
         Task {
             await withLoading(operation: {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
@@ -188,7 +188,7 @@ extension SkillViewModel {
                         let sectionInContext = self.context.object(with: section.objectID)
                             as? Section,
                         let categoryInContext = self.context.object(with: category.objectID)
-                            as? Category
+                            as? SkillCategory
                     else {
                         return ()
                     }
@@ -198,7 +198,7 @@ extension SkillViewModel {
             })
         }
     }
-    
+
     /// Assign stunt groups to all stunt/toss skills in a routine
     func assignStuntGroupsToRoutine(_ routine: Routine) async {
         await withLoading(operation: {
@@ -212,9 +212,9 @@ extension SkillViewModel {
             }
         })
     }
-    
+
     // MARK: - Assignment Notifications
-    
+
     /// Posts a notification when skill assignments change
     func notifyAssignmentChange() {
         // Defer notification to avoid state modification during view updates
@@ -223,4 +223,3 @@ extension SkillViewModel {
         }
     }
 }
-

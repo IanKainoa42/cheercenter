@@ -15,7 +15,7 @@ struct SkillFilteringHelpers {
     /// Used for initial category selection based on section name
     static func getDefaultCategoryName(for sectionName: String) -> String {
         let name = sectionName.lowercased()
-        
+
         if name.contains("running tumbling") {
             return "Running Tumbling"
         } else if name.contains("standing tumbling") {
@@ -29,22 +29,22 @@ struct SkillFilteringHelpers {
         } else if name.contains("pyramid") {
             return "Pyramid"
         }
-        
+
         return "All"
     }
-    
+
     /// Maps section name to NSManagedObject category (for Core Data)
     /// Used when category picker requires NSManagedObject instances
     static func getDefaultCategoryObject(
         for sectionName: String,
-        from availableCategories: [NSManagedObject]
-    ) -> NSManagedObject? {
+        from availableCategories: [SkillCategory]
+    ) -> SkillCategory? {
         let categoryName = getDefaultCategoryName(for: sectionName)
-        return availableCategories.first { 
-            ($0.value(forKey: "name") as? String) == categoryName 
+        return availableCategories.first {
+            ($0.value(forKey: "name") as? String) == categoryName
         }
     }
-    
+
     /// Filters skills by selected category tab
     /// Used for tab-based category filtering in AddSkillView and BulkAddSkillsView
     static func filterSkillsForTab(
@@ -54,7 +54,7 @@ struct SkillFilteringHelpers {
         if categoryName == "All" {
             return skills
         }
-        
+
         return skills.filter { skill in
             switch categoryName {
             case "Stunts":
@@ -74,27 +74,28 @@ struct SkillFilteringHelpers {
             }
         }
     }
-    
+
     /// Filters skills by category object and search text
     /// Handles stunt-only filtering, category filtering, and search text filtering
     static func filterSkills(
         _ skills: [OfficialSkill],
-        category: NSManagedObject?,
+        category: SkillCategory?,
         searchText: String,
         filterToStuntSkillsOnly: Bool = false
     ) -> [OfficialSkill] {
         var filtered = skills
-        
+
         // Apply stunt-only filter if needed
         if filterToStuntSkillsOnly {
             filtered = filtered.filter { skill in
                 skill.category.hasPrefix("Stunts") || skill.category == "Stunts"
             }
         }
-        
+
         // Apply category filter
         if let selectedCategory = category,
-           let categoryName = selectedCategory.value(forKey: "name") as? String {
+            let categoryName = selectedCategory.value(forKey: "name") as? String
+        {
             filtered = filtered.filter { skill in
                 switch categoryName {
                 case "Stunt":
@@ -115,15 +116,14 @@ struct SkillFilteringHelpers {
                 }
             }
         }
-        
+
         // Apply search filter
         if !searchText.isEmpty {
-            filtered = filtered.filter { 
-                $0.name.localizedCaseInsensitiveContains(searchText) 
+            filtered = filtered.filter {
+                $0.name.localizedCaseInsensitiveContains(searchText)
             }
         }
-        
+
         return filtered
     }
 }
-

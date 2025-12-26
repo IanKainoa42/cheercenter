@@ -12,13 +12,13 @@ struct AddSkillToSequenceView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var selectedCategory: Category?
+    @State private var selectedCategory: SkillCategory?
     @State private var selectedSkill: OfficialSkill?
     @State private var isShowingConfirmation = false
-    @State private var availableCategories: [Category] = []
+    @State private var availableCategories: [SkillCategory] = []
     @State private var buttonRefreshID = UUID()
     @State private var selectedTab: Int = 0
-    
+
     init(routine: Routine, sequence: Skill, sectionName: String, skillViewModel: SkillViewModel) {
         self.routine = routine
         self.sequence = sequence
@@ -92,14 +92,16 @@ struct AddSkillToSequenceView: View {
         }
 
         if !pickerViewModel.searchText.isEmpty {
-            filtered = filtered.filter { $0.name.localizedCaseInsensitiveContains(pickerViewModel.searchText) }
+            filtered = filtered.filter {
+                $0.name.localizedCaseInsensitiveContains(pickerViewModel.searchText)
+            }
         }
 
         return filtered
     }
 
     private func loadCategories() {
-        availableCategories = CategoryService.shared.getAllCategories()
+        availableCategories = SkillCategoryService.shared.getAllCategories()
         if selectedCategory == nil {
             selectedCategory = availableCategories.first {
                 $0.name == "Stunt"

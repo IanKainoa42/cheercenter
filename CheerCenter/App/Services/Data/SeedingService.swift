@@ -155,7 +155,7 @@ public final class SeedingService {
                 }
 
                 // 5. Assign Skills
-                var categoryCache: [String: Category] = [:]
+                var categoryCache: [String: SkillCategory] = [:]
 
                 // Section‑specific seeding based on the user‑provided configuration
                 self.seedStuntSection(
@@ -231,7 +231,7 @@ public final class SeedingService {
         context: NSManagedObjectContext,
         officialSkill: OfficialSkill,
         routine: Routine,
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) -> Skill {
         let skill = Skill(context: context)
@@ -245,27 +245,27 @@ public final class SeedingService {
         skill.isSpecialized = false
         skill.sectionOrder = 0
 
-        // Handle Category Relationship
+        // Handle SkillCategory Relationship
         let categoryName = officialSkill.category
-        let category: Category
+        let category: SkillCategory
 
         if let cached = categoryCache[categoryName] {
             category = cached
         } else {
             // Try to fetch existing category
-            let request: NSFetchRequest<Category> = Category.fetchRequest()
+            let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
             request.predicate = NSPredicate(format: "name == %@", categoryName)
 
             if let existing = (try? context.fetch(request))?.first {
                 category = existing
             } else {
                 // Create new category if not found
-                let newCategory = Category(context: context)
-                newCategory.id = UUID()
-                newCategory.name = categoryName
-                newCategory.displayOrder = 0
-                newCategory.isMainCategory = true
-                category = newCategory
+                let newSkillCategory = SkillCategory(context: context)
+                newSkillCategory.id = UUID()
+                newSkillCategory.name = categoryName
+                newSkillCategory.displayOrder = 0
+                newSkillCategory.isMainCategory = true
+                category = newSkillCategory
             }
             categoryCache[categoryName] = category
         }
@@ -414,22 +414,22 @@ public final class SeedingService {
         ]
 
         // Group skills by their actual category
-        let skillsByCategory = Dictionary(grouping: skills, by: { $0.category })
+        let skillsBySkillCategory = Dictionary(grouping: skills, by: { $0.category })
 
-        for (broadCategory, specificCategories) in categoryMapping {
+        for (broadSkillCategory, specificCategories) in categoryMapping {
             var pool: [OfficialSkill] = []
 
             // Collect all skills for this broad category
-            for specificCategory in specificCategories {
+            for specificSkillCategory in specificCategories {
                 // Robust matching: Check for exact match, then try case-insensitive/trimmed match
-                if let categorySkills = skillsByCategory[specificCategory] {
+                if let categorySkills = skillsBySkillCategory[specificSkillCategory] {
                     pool.append(contentsOf: categorySkills)
                 } else {
                     // Fallback: search for keys that match when normalized
-                    let normalizedTarget = specificCategory.trimmingCharacters(
+                    let normalizedTarget = specificSkillCategory.trimmingCharacters(
                         in: .whitespacesAndNewlines
                     ).lowercased()
-                    for (key, val) in skillsByCategory {
+                    for (key, val) in skillsBySkillCategory {
                         let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
                             .lowercased()
                         if normalizedKey == normalizedTarget {
@@ -440,9 +440,9 @@ public final class SeedingService {
             }
 
             // Special filtering for Jumps
-            if broadCategory == "Jumps" {
+            if broadSkillCategory == "Jumps" {
                 pool = pool.filter { $0.name.localizedCaseInsensitiveContains("Jump") }
-            } else if broadCategory == "Standing Tumbling" {
+            } else if broadSkillCategory == "Standing Tumbling" {
                 // Exclude jumps from Standing Tumbling pool
                 pool = pool.filter { !$0.name.localizedCaseInsensitiveContains("Jump") }
             }
@@ -457,7 +457,7 @@ public final class SeedingService {
 
             var categorySelected: [OfficialSkill] = []
 
-            if broadCategory == "Standing Tumbling" {
+            if broadSkillCategory == "Standing Tumbling" {
                 // Specific logic for Standing Tumbling: 1 Advanced, 1 Elite
                 if let elite = eliteSkills.randomElement() {
                     categorySelected.append(elite)
@@ -478,9 +478,9 @@ public final class SeedingService {
                 // Stunts need at least 4 unique Elite skills for max DoD. We take 8 to be safe and varied
                 // Running Tumbling can be excessive if we take too many, so we cap it lower.
                 let takeCount: Int
-                if broadCategory == "Stunts" {
+                if broadSkillCategory == "Stunts" {
                     takeCount = 8
-                } else if broadCategory == "Running Tumbling" {
+                } else if broadSkillCategory == "Running Tumbling" {
                     takeCount = 5
                 } else {
                     takeCount = 4
@@ -515,20 +515,20 @@ public final class SeedingService {
     }
 
     private func sectionName(for category: String, skillName: String = "") -> String {
-        let normalizedCategory = category.lowercased()
+        let normalizedSkillCategory = category.lowercased()
         let normalizedSkill = skillName.lowercased()
 
         if normalizedSkill.contains("jump") { return "Jumps" }
-        if normalizedCategory.contains("standing tumbling") { return "Standing Tumbling" }
-        if normalizedCategory.contains("running tumbling")
-            || normalizedCategory.contains("tumbling")
+        if normalizedSkillCategory.contains("standing tumbling") { return "Standing Tumbling" }
+        if normalizedSkillCategory.contains("running tumbling")
+            || normalizedSkillCategory.contains("tumbling")
         {
             return "Running Tumbling"
         }
 
-        if normalizedCategory.contains("stunt") { return "Opening Stunt" }
-        if normalizedCategory.contains("toss") { return "Basket Tosses" }
-        if normalizedCategory.contains("pyramid") { return "Pyramid" }
+        if normalizedSkillCategory.contains("stunt") { return "Opening Stunt" }
+        if normalizedSkillCategory.contains("toss") { return "Basket Tosses" }
+        if normalizedSkillCategory.contains("pyramid") { return "Pyramid" }
 
         return "Opening Stunt"
     }
@@ -540,7 +540,7 @@ public final class SeedingService {
         routine: Routine,
         athletes: [Athlete],
         stuntGroups: [StuntGroup],
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
@@ -574,7 +574,7 @@ public final class SeedingService {
         context: NSManagedObjectContext,
         routine: Routine,
         athletes: [Athlete],
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
@@ -613,7 +613,7 @@ public final class SeedingService {
         routine: Routine,
         athletes: [Athlete],
         stuntGroups: [StuntGroup],
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
@@ -634,7 +634,7 @@ public final class SeedingService {
         context: NSManagedObjectContext,
         routine: Routine,
         athletes: [Athlete],
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
@@ -672,7 +672,7 @@ public final class SeedingService {
         context: NSManagedObjectContext,
         routine: Routine,
         athletes: [Athlete],
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
         // 12 athletes perform the jump section
@@ -693,7 +693,7 @@ public final class SeedingService {
         context: NSManagedObjectContext,
         routine: Routine,
         stuntGroups: [StuntGroup],
-        categoryCache: inout [String: Category],
+        categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
         // 4 stunt groups performing 4 pyramid skills

@@ -233,7 +233,7 @@ struct CustomSectionSheet: View {
         return AddRoutineView(team: team)
             .environmentObject(
                 RoutineViewModel(
-                    categoryService: CategoryService.shared,
+                    categoryService: SkillCategoryService.shared,
                     routineCRUDService: RoutineCRUDService(context: context)))
     }
     return makePreview()

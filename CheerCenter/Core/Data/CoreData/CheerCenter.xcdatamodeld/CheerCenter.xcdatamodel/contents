@@ -13,7 +13,7 @@
         <relationship name="competitionDeductions" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CompetitionDeduction" inverseName="athlete" inverseEntity="CompetitionDeduction"/>
         <relationship name="team" maxCount="1" deletionRule="Nullify" destinationEntity="Team" inverseName="athletes" inverseEntity="Team"/>
     </entity>
-    <entity name="Category" representedClassName="Category" syncable="YES">
+    <entity name="SkillCategory" representedClassName="SkillCategory" syncable="YES">
         <attribute name="displayOrder" attributeType="Integer 16" usesScalarValueType="YES"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isMainCategory" attributeType="Boolean" usesScalarValueType="YES"/>
@@ -34,7 +34,7 @@
     <entity name="Routine" representedClassName="Routine" syncable="YES">
         <attribute name="createdDate" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
-        <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Category" inverseName="routines" inverseEntity="Category"/>
+        <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillCategory" inverseName="routines" inverseEntity="SkillCategory"/>
         <relationship name="practiceSessions" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="PracticeSession" inverseName="routine" inverseEntity="PracticeSession"/>
         <relationship name="sections" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Section" inverseName="routine" inverseEntity="Section"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="routine" inverseEntity="Skill"/>
@@ -44,7 +44,7 @@
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="name" attributeType="String"/>
         <attribute name="order" attributeType="Integer 16" usesScalarValueType="YES"/>
-        <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Category" inverseName="sections" inverseEntity="Category"/>
+        <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillCategory" inverseName="sections" inverseEntity="SkillCategory"/>
         <relationship name="routine" maxCount="1" deletionRule="Nullify" destinationEntity="Routine" inverseName="sections" inverseEntity="Routine"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="section" inverseEntity="Skill"/>
     </entity>
@@ -60,7 +60,7 @@
         <attribute name="sectionType" optional="YES" attributeType="String"/>
         <attribute name="sequenceSkills" optional="YES" attributeType="String"/>
         <relationship name="athletes" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Athlete" inverseName="skills" inverseEntity="Athlete"/>
-        <relationship name="category" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Category" inverseName="skills" inverseEntity="Category"/>
+        <relationship name="category" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="SkillCategory" inverseName="skills" inverseEntity="SkillCategory"/>
         <relationship name="childSkills" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Skill" inverseName="parentSequence" inverseEntity="Skill"/>
         <relationship name="parentSequence" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="Skill" inverseName="childSkills" inverseEntity="Skill"/>
         <relationship name="performances" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillPerformance" inverseName="skill" inverseEntity="SkillPerformance"/>

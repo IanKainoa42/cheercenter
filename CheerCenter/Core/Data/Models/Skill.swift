@@ -18,7 +18,7 @@ public class Skill: NSManagedObject {
     @NSManaged public var sectionType: String?
     @NSManaged public var sequenceSkills: String?
     @NSManaged public var athletes: NSSet?
-    @NSManaged public var category: Category?
+    @NSManaged public var category: SkillCategory?
     @NSManaged public var childSkills: NSSet?
     @NSManaged public var parentSequence: Skill?
     @NSManaged public var performances: NSSet?
