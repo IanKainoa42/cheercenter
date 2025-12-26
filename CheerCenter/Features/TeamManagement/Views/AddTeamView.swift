@@ -86,14 +86,16 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
             }
         }
-        .task {
+        .onAppear {
             if !hasLoadedData {
                 loadTeamData()
                 hasLoadedData = true
-                // Delay focus to avoid keyboard hanging
-                try? await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
-                isTextFieldFocused = true
             }
+        }
+        .task {
+            // Delay focus to allow view transition to complete
+            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+            isTextFieldFocused = true
         }
     }
     

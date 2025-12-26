@@ -40,52 +40,8 @@ extension View {
     }
     
 #if canImport(UIKit)
-    /// Adds keyboard awareness to any view
-    func keyboardAware() -> some View {
-        self.modifier(KeyboardAwareModifier())
-    }
 #endif
 }
-
-// MARK: - Keyboard Aware Modifier
-
-#if canImport(UIKit)
-struct KeyboardAwareModifier: ViewModifier {
-    @State private var keyboardHeight: CGFloat = 0
-    
-    func body(content: Content) -> some View {
-        content
-            .padding(.bottom, keyboardHeight)
-            .animation(.easeOut(duration: 0.25), value: keyboardHeight)
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
-                Task { @MainActor in
-                    if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue {
-                        let height = keyboardFrame.cgRectValue.height
-                        // Use animation duration from notification if available
-                        if let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double {
-                            withAnimation(.easeOut(duration: duration)) {
-                                keyboardHeight = height
-                            }
-                        } else {
-                            keyboardHeight = height
-                        }
-                    }
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { notification in
-                Task { @MainActor in
-                    if let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double {
-                        withAnimation(.easeOut(duration: duration)) {
-                            keyboardHeight = 0
-                        }
-                    } else {
-                        keyboardHeight = 0
-                    }
-                }
-            }
-    }
-}
-#endif
 
 // MARK: - Button Styles
 
