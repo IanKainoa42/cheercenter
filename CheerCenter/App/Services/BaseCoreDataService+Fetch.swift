@@ -184,6 +184,43 @@ extension BaseCoreDataService {
         }
     }
     
+    /// Fetch entities in background with predicate
+    /// Uses Object ID transfer to ensure thread safety
+    func fetchInBackground<T: NSManagedObject>(
+        entityName: String,
+        predicate: NSPredicate? = nil,
+        sortDescriptors: [NSSortDescriptor] = []
+    ) async throws -> [T] {
+        let backgroundContext = try await createBackgroundContext()
+        // Capture parameters to avoid using undefined structs or unsafe access
+        let safeEntityName = entityName
+        let safePredicate = predicate
+        let safeSortDescriptors = sortDescriptors
+
+        // 1. Fetch ObjectIDs in background
+        let objectIDs = try await backgroundContext.perform {
+            let request = NSFetchRequest<NSManagedObjectID>(entityName: safeEntityName)
+            request.resultType = .managedObjectIDResultType
+            request.predicate = safePredicate
+            request.sortDescriptors = safeSortDescriptors
+            request.fetchBatchSize = Constants.fetchBatchSize
+
+            return try backgroundContext.fetch(request)
+        }
+
+        // 2. Materialize objects in the main context (or service context)
+        // This ensures the returned objects are valid for the caller's context
+        return try await context.perform {
+            var results: [T] = []
+            for objectID in objectIDs {
+                if let object = try? self.context.existingObject(with: objectID) as? T {
+                    results.append(object)
+                }
+            }
+            return results
+        }
+    }
+
     /// Fetch entities for a specific routine
     func fetchForRoutine<T: NSManagedObject>(
         entityName: String,
