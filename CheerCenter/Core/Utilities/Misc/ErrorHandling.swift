@@ -222,7 +222,8 @@ struct CoreDataErrorLogger {
             "\(context): Error occurred - \(error.localizedDescription)", level: .error)
         AppLogger.coreData(
             "\(context): Error domain: \(nsError.domain), code: \(nsError.code)", level: .error)
-        AppLogger.coreData("\(context): User info: \(nsError.userInfo)", level: .error)
+        // Redacted PII from user info logging
+        // AppLogger.coreData("\(context): User info: \(nsError.userInfo)", level: .error)
 
         // Print detailed validation errors
         if let detailedErrors = nsError.userInfo[NSDetailedErrorsKey] as? [NSError] {
@@ -239,7 +240,8 @@ struct CoreDataErrorLogger {
                     level: .error)
 
                 if let object = detailedError.userInfo[NSValidationObjectErrorKey] {
-                    AppLogger.coreData("\(context):   Object: \(object)", level: .error)
+                    // Redacted object logging to prevent PII leakage
+                    // AppLogger.coreData("\(context):   Object: \(object)", level: .error)
                     if let entity = (object as? NSManagedObject)?.entity {
                         AppLogger.coreData(
                             "\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
@@ -250,19 +252,21 @@ struct CoreDataErrorLogger {
                     AppLogger.coreData("\(context):   Key: \(key)", level: .error)
                 }
 
-                if let value = detailedError.userInfo[NSValidationValueErrorKey] {
-                    AppLogger.coreData("\(context):   Value: \(value)", level: .error)
+                if detailedError.userInfo[NSValidationValueErrorKey] != nil {
+                    AppLogger.coreData("\(context):   Value: [Redacted]", level: .error)
                 }
 
-                AppLogger.coreData(
-                    "\(context):   Full userInfo: \(detailedError.userInfo)", level: .error)
+                // Redacted full userInfo
+                // AppLogger.coreData(
+                //    "\(context):   Full userInfo: \(detailedError.userInfo)", level: .error)
             }
         } else {
             // Single error
             AppLogger.coreData("\(context): Single error details:", level: .error)
 
             if let object = nsError.userInfo[NSValidationObjectErrorKey] {
-                AppLogger.coreData("\(context):   Object: \(object)", level: .error)
+                // Redacted object logging
+                // AppLogger.coreData("\(context):   Object: \(object)", level: .error)
                 if let entity = (object as? NSManagedObject)?.entity {
                     AppLogger.coreData(
                         "\(context):   Entity: \(entity.name ?? "unknown")", level: .error)
@@ -273,8 +277,8 @@ struct CoreDataErrorLogger {
                 AppLogger.coreData("\(context):   Key: \(key)", level: .error)
             }
 
-            if let value = nsError.userInfo[NSValidationValueErrorKey] {
-                AppLogger.coreData("\(context):   Value: \(value)", level: .error)
+            if nsError.userInfo[NSValidationValueErrorKey] != nil {
+                AppLogger.coreData("\(context):   Value: [Redacted]", level: .error)
             }
         }
     }
