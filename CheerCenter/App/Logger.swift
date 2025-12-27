@@ -181,11 +181,10 @@ public struct AppLogger {
         #if DEBUG
         os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
         #else
-        // In Release, default to private logging to prevent PII leakage.
-        // Note: Dynamic strings in os_log are private by default in modern iOS versions.
-        // Using %{private}@ explicitly ensures this behavior.
-        // However, this might make debugging hard if *everything* is redacted.
-        // But the requirement is strict about PII.
+        // In Release, force private logging to prevent PII leakage.
+        // NOTE: Even with %{private}@, developers must ensure they do not explicitly log PII
+        // (like athlete names, emails, IDs) in ways that might bypass system redaction (e.g. if the device is configured to show private logs).
+        // This acts as a safety net.
         os_log("%{private}@", log: osLog, type: level.osLogType, formattedMessage)
         #endif
     }
