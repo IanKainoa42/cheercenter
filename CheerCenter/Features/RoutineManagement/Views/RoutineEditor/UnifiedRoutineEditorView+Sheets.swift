@@ -5,6 +5,8 @@
 //  Created by Ian Richardson on 12/20/24.
 //
 
+import CoreData
+import Foundation
 import SwiftUI
 
 // MARK: - View Modifiers for Type-Checker Optimization
@@ -132,4 +134,3 @@ struct LifecycleModifiers: ViewModifier {
             }
     }
 }
-

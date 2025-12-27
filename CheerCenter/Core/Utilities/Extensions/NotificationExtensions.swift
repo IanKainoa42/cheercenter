@@ -15,5 +15,6 @@ extension Notification.Name {
     static let routineDataChanged = Notification.Name("routineDataChanged")
     static let skillDataChanged = Notification.Name("skillDataChanged")
     static let stuntGroupDataChanged = Notification.Name("stuntGroupDataChanged")
+    static let skillAssignmentChanged = Notification.Name("skillAssignmentChanged")
     static let practiceSessionDataChanged = Notification.Name("practiceSessionDataChanged")
 }

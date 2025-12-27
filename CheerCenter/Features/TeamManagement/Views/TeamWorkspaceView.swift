@@ -24,19 +24,27 @@ struct TeamWorkspaceView: View {
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $viewModel.selectedTab) {
-                overviewTab
-                athletesTab
-                stuntsTab
-                routineTab
-                practiceTab
-                competitionTab
-            }
-            .overlay {
-                if let message = viewModel.loadingMessage {
-                    LoadingOverlayView(message: message)
+            VStack(spacing: 0) {
+                TabView(selection: $viewModel.selectedTab) {
+                    overviewTab
+                    athletesTab
+                    stuntsTab
+                    routineTab
+                    practiceTab
+                    competitionTab
+                }
+                .overlay {
+                    if let message = viewModel.loadingMessage {
+                        LoadingOverlayView(message: message)
+                    }
+                }
+
+                if let score = viewModel.scoringEngine.currentScore {
+                    ScoringTickerView(score: score)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .environmentObject(viewModel)
             .navigationTitle(team.name ?? "Team")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -44,6 +52,8 @@ struct TeamWorkspaceView: View {
             }
             .onAppear {
                 viewModel.onViewAppear()
+                // Force refresh scoring to ensure ticker shows latest calculations
+                viewModel.scoringEngine.scoreRoutine(for: team)
             }
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)

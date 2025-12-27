@@ -1,5 +1,3 @@
-import App
-import Core
 import CoreData
 import Foundation
 import SwiftUI

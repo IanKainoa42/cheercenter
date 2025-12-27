@@ -46,6 +46,18 @@ struct TossesAndJumpsCalculations {
     static func calculateTossesScore(skills: [TossSkill], teamSize: Int) -> CategoryScore {
         let difficulty = Self.tossDifficulty(teamSize: teamSize, tossSkills: skills)
 
+        #if DEBUG
+            print("🎪 TOSSES DEBUG:")
+            print("  Team Size: \(teamSize)")
+            print("  Total Toss Skills: \(skills.count)")
+            for skill in skills.prefix(5) {
+                print(
+                    "    - \(skill.skillName): \(skill.participants) groups, tier: \(skill.tier), level: \(skill.isLevelAppropriate)"
+                )
+            }
+            print("  Difficulty Score: \(difficulty.rawValue)")
+        #endif
+
         return CategoryScore(
             difficulty: difficulty.rawValue,
             degreeOfDifficulty: 0.0,
@@ -84,6 +96,21 @@ struct TossesAndJumpsCalculations {
     /// Calculate complete jumps score
     static func calculateJumpsScore(skills: [JumpSkill], teamSize: Int) -> CategoryScore {
         let difficulty = Self.jumpDifficulty(teamSize: teamSize, jumpSkills: skills)
+
+        #if DEBUG
+            if let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) {
+                print("🤸 JUMPS DEBUG:")
+                print("  Team Size: \(teamSize)")
+                print("  Majority Threshold: \(thresholds.majority)")
+                print("  Total Jump Skills: \(skills.count)")
+                for skill in skills.prefix(5) {
+                    print(
+                        "    - \(skill.skillName): \(skill.participants) athletes, tier: \(skill.tier), level: \(skill.isLevelAppropriate)"
+                    )
+                }
+                print("  Difficulty Score: \(difficulty.rawValue)")
+            }
+        #endif
 
         return CategoryScore(
             difficulty: difficulty.rawValue,

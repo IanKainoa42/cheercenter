@@ -5,12 +5,13 @@
 //  Created by Ian Richardson on 12/20/24.
 //
 
+import CoreData
 import Foundation
 import SwiftUI
 
 extension UnifiedRoutineEditorView {
     // MARK: - Supporting Types
-    
+
     /// Lightweight snapshot of skill data for background processing
     /// Extracted from Core Data objects to minimize faulting and enable off-main-thread processing
     struct SkillSnapshot {
@@ -18,9 +19,9 @@ extension UnifiedRoutineEditorView {
         let sectionOrder: Int16
         let hasParentSequence: Bool
     }
-    
+
     // MARK: - State Management
-    
+
     /// Updates cached properties asynchronously to prevent blocking the main thread
     /// Heavy operations are performed off the main thread, with UI updates on MainActor
     @MainActor
@@ -28,7 +29,7 @@ extension UnifiedRoutineEditorView {
         // First, determine section order from Section entities (preferred) or fall back to skills
         let sections = routine.sections?.allObjects as? [Section] ?? []
         let sectionsSorted = sections.sorted { $0.order < $1.order }
-        
+
         // Use Section entities if they exist, otherwise derive from skills
         var determinedSectionOrder: [Int16]
         if !sectionsSorted.isEmpty {
@@ -57,7 +58,8 @@ extension UnifiedRoutineEditorView {
                         hasParentSequence: skill.parentSequence != nil
                     )
                 }
-                processSnapshot(skillsSnapshot, selectedSkills: selectedSkills, useSectionEntities: false)
+                processSnapshot(
+                    skillsSnapshot, selectedSkills: selectedSkills, useSectionEntities: false)
                 return
             } else {
                 // For large datasets, process in background batches
@@ -67,7 +69,7 @@ extension UnifiedRoutineEditorView {
                         // Use current count directly to avoid stale captured value
                         let currentSkillsCount = self.skills.count
                         let batchSize = 100
-                        
+
                         var collected: [SkillSnapshot] = []
                         for i in stride(from: 0, to: currentSkillsCount, by: batchSize) {
                             let endIndex = min(i + batchSize, currentSkillsCount)
@@ -86,20 +88,22 @@ extension UnifiedRoutineEditorView {
                         return collected
                     }
                     await MainActor.run {
-                        self.processSnapshot(snapshots, selectedSkills: selectedSkills, useSectionEntities: false)
+                        self.processSnapshot(
+                            snapshots, selectedSkills: selectedSkills, useSectionEntities: false)
                     }
                 }
                 return
             }
         }
-        
+
         // Group skills by section order
         let skillsCount = skills.count
         let batchSize = 100
-        
+
         if skillsCount == 0 {
             // No skills but sections exist - show empty sections
-            groupedSkills = Dictionary(uniqueKeysWithValues: determinedSectionOrder.map { ($0, [Skill]()) })
+            groupedSkills = Dictionary(
+                uniqueKeysWithValues: determinedSectionOrder.map { ($0, [Skill]()) })
             sectionOrder = determinedSectionOrder
             return
         }
@@ -113,7 +117,9 @@ extension UnifiedRoutineEditorView {
                     hasParentSequence: skill.parentSequence != nil
                 )
             }
-            processSnapshot(skillsSnapshot, selectedSkills: selectedSkills, useSectionEntities: true, sectionOrder: determinedSectionOrder)
+            processSnapshot(
+                skillsSnapshot, selectedSkills: selectedSkills, useSectionEntities: true,
+                sectionOrder: determinedSectionOrder)
         } else {
             // For large datasets, process in background batches
             Task.detached(priority: .userInitiated) { [determinedSectionOrder, selectedSkills] in
@@ -123,7 +129,7 @@ extension UnifiedRoutineEditorView {
                     // Use current count directly to avoid stale captured value
                     let currentSkillsCount = self.skills.count
                     let batchSize = 100
-                    
+
                     var collected: [SkillSnapshot] = []
                     for i in stride(from: 0, to: currentSkillsCount, by: batchSize) {
                         let endIndex = min(i + batchSize, currentSkillsCount)
@@ -145,7 +151,9 @@ extension UnifiedRoutineEditorView {
                 // Process the complete snapshot off the main thread using value types
                 // Then hop back to the main actor to update UI state
                 await MainActor.run {
-                    self.processSnapshot(snapshots, selectedSkills: selectedSkills, useSectionEntities: true, sectionOrder: determinedSectionOrder)
+                    self.processSnapshot(
+                        snapshots, selectedSkills: selectedSkills, useSectionEntities: true,
+                        sectionOrder: determinedSectionOrder)
                 }
             }
         }
@@ -154,7 +162,7 @@ extension UnifiedRoutineEditorView {
     /// Process skill snapshot and update cached properties
     @MainActor
     func processSnapshot(
-        _ skillsSnapshot: [SkillSnapshot], 
+        _ skillsSnapshot: [SkillSnapshot],
         selectedSkills: Set<Skill>,
         useSectionEntities: Bool = false,
         sectionOrder: [Int16] = []
@@ -184,7 +192,7 @@ extension UnifiedRoutineEditorView {
                     finalSectionOrder = [1] + finalSectionOrder
                 }
             }
-            
+
             let finalSectionOrderCopy = finalSectionOrder
             let groupedBySectionCopy = groupedBySection
 
@@ -197,7 +205,7 @@ extension UnifiedRoutineEditorView {
                     let skills = pair.value.map { $0.skill }
                     result[sectionOrder] = skills
                 }
-                
+
                 // Ensure all sections in finalSectionOrder exist in groupedSkills (even if empty)
                 for sectionNum in finalSectionOrderCopy {
                     if newGroupedSkills[sectionNum] == nil {
@@ -232,4 +240,3 @@ extension UnifiedRoutineEditorView {
         }
     }
 }
-

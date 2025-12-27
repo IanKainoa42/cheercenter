@@ -1,15 +1,7 @@
-//
-//  UnifiedRoutineEditorView.swift
-//  CheerCenter
-//
-//  Created by Ian Richardson on 10/4/25.
-//
-
 import Combine
 import CoreData
 import Foundation
 import SwiftUI
-import UIKit
 
 /// Unified routine editor that replaces FlexibleRoutineView with a single place to assign, edit, and rearrange skills/sections
 /// iPad: 3-column NavigationSplitView (Sections | Skills | Inspector)
@@ -48,15 +40,20 @@ struct UnifiedRoutineEditorView: View {
     @State var selectedSkillsArray: [Skill] = []
     @State var refreshTrigger = UUID()
     @State var isInitialLoad = true
-    @StateObject var scoringEngine = RoutineScoringEngine()
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @State var isRoutineFullySetup = false
+
+    var scoringEngine: RoutineScoringEngine {
+        workspaceViewModel.scoringEngine
+    }
 
     // MARK: - Supporting Types
     // SkillSnapshot struct moved to UnifiedRoutineEditorView+State.swift
 
     init(routine: Routine) {
         self.routine = routine
-        self._skills = CoreDataRequestBuilder.createSkillFetchRequestWithCustomSort(for: routine)
+        self._skills = FetchRequest(
+            fetchRequest: CoreDataRequestBuilder.createSkillFetchRequest(for: routine))
     }
 
     // MARK: - State Management
@@ -89,24 +86,18 @@ struct UnifiedRoutineEditorView: View {
                     updateCachedProperties: updateCachedProperties
                 )
             )
-            .onAppear {
-                if let team = routine.team {
-                    scoringEngine.scoreRoutine(for: team)
-                }
-            }
-            .onChange(of: refreshTrigger) { _ in
-                if let team = routine.team {
-                    scoringEngine.scoreRoutine(for: team)
-                }
-            }
     }
 
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+
     private var baseView: some View {
-        Group {
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                iPadSplitView
-            } else {
-                iPhoneStack
+        VStack(spacing: 0) {
+            Group {
+                if horizontalSizeClass == .regular {
+                    iPadSplitView
+                } else {
+                    iPhoneStack
+                }
             }
         }
     }

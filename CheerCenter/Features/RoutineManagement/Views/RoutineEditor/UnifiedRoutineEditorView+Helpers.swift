@@ -1,10 +1,6 @@
-//
-//  UnifiedRoutineEditorView+Helpers.swift
-//  CheerCenter
-//
-//  Created by Ian Richardson on 12/20/24.
-//
-
+import Combine
+import CoreData
+import Foundation
 import SwiftUI
 
 // MARK: - Content and Helpers
@@ -72,7 +68,7 @@ extension UnifiedRoutineEditorView {
         switch action {
         case .assign:
             inspectorMode = .bulk
-            if UIDevice.current.userInterfaceIdiom == .phone { showingInspector = true }
+            showingInspector = true  // Sheet will show on iPhone, ignored on iPad split view
         case .move(let targetSection):
             moveSelectedSkillsToSection(targetSection)
         case .delete:
@@ -289,4 +285,3 @@ struct SectionSelectorButton: View {
         .accessibilityHint(isSelected ? "Currently selected section" : "Tap to select this section")
     }
 }
-

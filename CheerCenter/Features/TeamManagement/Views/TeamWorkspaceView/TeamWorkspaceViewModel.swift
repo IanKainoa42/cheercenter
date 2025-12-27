@@ -1,4 +1,6 @@
+import Combine
 import CoreData
+import Foundation
 import SwiftUI
 
 enum TeamTab: String, CaseIterable {
@@ -43,7 +45,6 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     let team: Team  // The specific team for this workspace instance.
 
     // Child ViewModels are now injected, not created internally.
-    // Child ViewModels are now injected, not created internally.
     let athleteViewModel: AthleteViewModel
     let stuntGroupViewModel: StuntGroupViewModel
     let skillViewModel: SkillViewModel
@@ -51,6 +52,10 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     let practiceTrackerViewModel: PracticeTrackerViewModel
     let stuntsTabViewModel: StuntsTabViewModel
     let competitionViewModel: CompetitionViewModel
+
+    // Scoring
+    @Published var scoringEngine = RoutineScoringEngine()
+    @Published var isRoutineFullySetup = false
 
     // MARK: - Initialization
 
@@ -66,7 +71,12 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
         self.practiceTrackerViewModel = dependencies.practiceTrackerViewModel
         self.stuntsTabViewModel = dependencies.stuntsTabViewModel
         self.competitionViewModel = dependencies.competitionViewModel
+
+        setupNotifications()
     }
+
+    // MARK: - Private Properties
+    private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Public Methods
 
@@ -80,7 +90,20 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
             self.practiceTrackerViewModel.setTeam(team)
             self.competitionViewModel.setTeam(team)
             self.stuntsTabViewModel.fetchData()
-            // SkillViewModel manages skills independently and doesn't need setTeam
+
+            // Initial score
+            self.scoringEngine.scoreRoutine(for: team)
         }
+    }
+
+    private func setupNotifications() {
+        NotificationCenter.default.publisher(for: .skillAssignmentChanged)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                if let self = self {
+                    self.scoringEngine.scoreRoutine(for: self.team)
+                }
+            }
+            .store(in: &cancellables)
     }
 }

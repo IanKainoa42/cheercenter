@@ -9,10 +9,6 @@ import Combine
 import CoreData
 import Foundation
 
-extension Notification.Name {
-    static let skillAssignmentChanged = Notification.Name("skillAssignmentChanged")
-}
-
 @MainActor
 public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProtocol {
     @Published public var viewState = ViewState()

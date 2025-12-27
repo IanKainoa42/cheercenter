@@ -34,15 +34,19 @@ public enum SkillTier: String, CaseIterable {
 
     /// Convert difficulty string to SkillTier
     public static func from(difficulty: String) -> SkillTier {
-        switch difficulty.lowercased() {
-        case "level":
-            return .level
-        case "advanced":
-            return .advanced
-        case "elite":
+        let lowercased = difficulty.lowercased()
+
+        // Check for Elite first (most specific)
+        if lowercased.contains("elite") {
             return .elite
-        default:
-            return .level  // Default fallback
+        }
+        // Then check for Advanced
+        else if lowercased.contains("advanced") {
+            return .advanced
+        }
+        // Default to Level
+        else {
+            return .level
         }
     }
 }
@@ -56,16 +60,18 @@ public struct StandingPass {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
+    public let athleteIDs: Set<String>  // Track individual athletes for spillover logic
 
     public init(
         skillId: String, skillName: String, tier: SkillTier, participants: Int,
-        isLevelAppropriate: Bool
+        isLevelAppropriate: Bool, athleteIDs: Set<String> = []
     ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
         self.participants = participants
         self.isLevelAppropriate = isLevelAppropriate
+        self.athleteIDs = athleteIDs
     }
 }
 
