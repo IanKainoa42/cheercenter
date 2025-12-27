@@ -15,6 +15,10 @@ struct AthleteSelectionRow: View {
     var selectionColor: Color = .blue
     var showFullName: Bool = false
     
+    private var athleteName: String {
+        showFullName ? (athlete.name ?? "Unknown Athlete") : AthleteNameFormatter.shortName(for: athlete)
+    }
+
     var body: some View {
         HStack {
             Button(action: onToggle) {
@@ -22,9 +26,10 @@ struct AthleteSelectionRow: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundColor(isSelected ? selectionColor : .gray)
                         .font(.title2)
+                        .accessibilityHidden(true)
                     
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(showFullName ? (athlete.name ?? "Unknown Athlete") : AthleteNameFormatter.shortName(for: athlete))
+                        Text(athleteName)
                             .font(showFullName ? .headline : .body)
                             .fontWeight(isSelected ? .medium : .regular)
                             .foregroundColor(.primary)
@@ -34,10 +39,10 @@ struct AthleteSelectionRow: View {
                 }
             }
             .buttonStyle(PlainButtonStyle())
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onToggle()
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(athleteName)
+            .accessibilityHint(isSelected ? "Double tap to deselect" : "Double tap to select")
+            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         }
         .padding(.vertical, 4)
     }
