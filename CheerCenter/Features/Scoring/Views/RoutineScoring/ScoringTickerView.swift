@@ -1,14 +1,110 @@
-import CoreData
-import Foundation
-import SwiftUI
 import Combine
+import SwiftUI
 
+// MARK: - Score Category Definition
+
+/// Represents the different scoring categories in cheerleading routines.
+/// Each category has specific scoring rules according to the United Scoring System (USS).
+private enum TickerCategory: String, CaseIterable {
+    case stunts = "STUNTS"
+    case pyramid = "PYRAMID"
+    case standingTumbling = "STANDING"
+    case runningTumbling = "RUNNING"
+    case tosses = "TOSSES"
+    case jumps = "JUMPS"
+
+    /// Determines if this category displays Degree of Difficulty (DoD) and Max Participation (MP) metrics.
+    ///
+    /// **USS Scoring Rules:**
+    /// - **Building categories** (Stunts, Pyramid, Standing Tumbling, Running Tumbling) have:
+    ///   - Difficulty score (based on skill level)
+    ///   - Degree of Difficulty (DoD) - bonus for advanced variations
+    ///   - Max Participation (MP) - bonus for athlete participation levels
+    ///
+    /// - **Non-building categories** (Tosses, Jumps) only have:
+    ///   - Difficulty score
+    ///   - No DoD or MP bonuses (these categories don't have participation thresholds)
+    var showsExtendedMetrics: Bool {
+        switch self {
+        case .tosses, .jumps:
+            return false
+        case .stunts, .pyramid, .standingTumbling, .runningTumbling:
+            return true
+        }
+    }
+
+    /// Returns the corresponding CategoryScore from a RoutineScore
+    func score(from routineScore: RoutineScore) -> CategoryScore {
+        switch self {
+        case .stunts: return routineScore.stunts
+        case .pyramid: return routineScore.pyramid
+        case .standingTumbling: return routineScore.standingTumbling
+        case .runningTumbling: return routineScore.runningTumbling
+        case .tosses: return routineScore.tosses
+        case .jumps: return routineScore.jumps
+        }
+    }
+}
+
+// MARK: - Layout Configuration
+
+/// Centralized layout constants for the scoring ticker view
+private enum Layout {
+    // Ticker dimensions
+    static let tickerHeight: CGFloat = 60
+    static let contentDuplicationSpacing: CGFloat = 50
+
+    // Category spacing
+    static let categorySpacing: CGFloat = 80
+    static let metricSpacing: CGFloat = 20
+
+    // Padding
+    static let categoryHorizontalPadding: CGFloat = 18
+    static let categoryVerticalPadding: CGFloat = 10
+    static let totalScoreHorizontalPadding: CGFloat = 20
+    static let totalScoreVerticalPadding: CGFloat = 8
+
+    // Corner radius
+    static let cardCornerRadius: CGFloat = 6
+
+    // Grid
+    static let gridStep: CGFloat = 10
+
+    // Animation
+    static let scrollSpeed: CGFloat = 0.5
+
+    /// Color thresholds for score performance indicators
+    enum ColorThresholds {
+        static let excellent: Double = 0.95
+        static let good: Double = 0.7
+        static let fair: Double = 0.4
+
+        static func color(for percent: Double) -> Color {
+            if percent >= excellent { return .green }
+            if percent >= good { return .blue }
+            if percent >= fair { return .orange }
+            return .red
+        }
+
+        static func status(for percent: Double) -> String {
+            if percent >= excellent { return "Excellent" }
+            if percent >= good { return "Good" }
+            if percent >= fair { return "Fair" }
+            return "Needs Improvement"
+        }
+    }
+}
+
+// MARK: - Ticker Coordinator
+
+/// Manages the scrolling animation for the ticker.
 @MainActor
 private class TickerCoordinator: ObservableObject {
     @Published var scrollOffset: CGFloat = 0
     private var contentWidth: CGFloat = 0
+    private var isRunning = false
     private var cancellables = Set<AnyCancellable>()
-    
+
     func updateContentWidth(_ width: CGFloat) {
         contentWidth = width
         if width > 0 {
@@ -17,17 +113,18 @@ private class TickerCoordinator: ObservableObject {
             stop()
         }
     }
-    
+
     func start() {
+        guard !isRunning, contentWidth > 0 else { return }
         stop()
-        guard contentWidth > 0 else { return }
-        
+        isRunning = true
+
         Timer.publish(every: 0.02, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
                 guard let self = self else { return }
                 if self.contentWidth > 0 {
-                    self.scrollOffset -= 0.5
+                    self.scrollOffset -= Layout.scrollSpeed
                     if self.scrollOffset <= -self.contentWidth {
                         self.scrollOffset = 0
                     }
@@ -35,24 +132,26 @@ private class TickerCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
     }
-    
+
     func stop() {
+        isRunning = false
         cancellables.removeAll()
     }
 }
 
+// MARK: - Main View
+
 struct ScoringTickerView: View {
     let score: RoutineScore
     @StateObject private var coordinator = TickerCoordinator()
-    @State private var contentWidth: CGFloat = 0
-    
+
     var body: some View {
         VStack(spacing: 0) {
             Divider()
-            
+
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    HStack(spacing: 50) {
+                    HStack(spacing: Layout.contentDuplicationSpacing) {
                         tickerContent
                         tickerContent
                     }
@@ -66,23 +165,16 @@ struct ScoringTickerView: View {
                         }
                     )
                     .onPreferenceChange(ContentWidthPreferenceKey.self) { newHalfWidth in
-                        contentWidth = newHalfWidth
                         coordinator.updateContentWidth(newHalfWidth)
                     }
                     .offset(x: coordinator.scrollOffset)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onAppear {
-                    coordinator.start()
-                }
                 .onDisappear {
                     coordinator.stop()
                 }
-                .onChange(of: contentWidth) { newValue in
-                    coordinator.updateContentWidth(newValue)
-                }
             }
-            .frame(height: 60)
+            .frame(height: Layout.tickerHeight)
             .background(
                 ZStack {
                     Color.black
@@ -98,105 +190,141 @@ struct ScoringTickerView: View {
             .clipped()
         }
     }
-    
+
     private var tickerContent: some View {
-        HStack(spacing: 80) {
-            categoryItem(name: "STUNTS", score: score.stunts)
-            categoryItem(name: "PYRAMID", score: score.pyramid)
-            categoryItem(name: "STANDING", score: score.standingTumbling)
-            categoryItem(name: "RUNNING", score: score.runningTumbling)
-            categoryItem(name: "TOSSES", score: score.tosses)
-            categoryItem(name: "JUMPS", score: score.jumps)
-            
-            HStack(spacing: 16) {
-                Text("TOTAL SCORE")
-                    .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .foregroundColor(.cyan.opacity(0.8))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                
-                HStack(spacing: 4) {
-                    Text(String(format: "%.1f", score.totalScore))
-                        .font(.system(size: 28, weight: .black, design: .monospaced))
-                        .foregroundColor(.cyan)
-                        .shadow(color: .cyan.opacity(0.6), radius: 8)
-                        .lineLimit(1)
-                    
-                    Text("/")
-                        .font(.system(size: 16, weight: .light, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.3))
-                    
-                    Text(String(format: "%.1f", score.maxPossibleScore))
-                        .font(.system(size: 16, weight: .bold, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.5))
-                        .lineLimit(1)
-                }
+        // Note: Using regular HStack instead of LazyHStack because both content copies
+        // are always visible for seamless scrolling. LazyHStack would not provide
+        // performance benefits since lazy loading only helps with off-screen content.
+        HStack(spacing: Layout.categorySpacing) {
+            ForEach(TickerCategory.allCases, id: \.self) { category in
+                categoryItem(category: category)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.cyan.opacity(0.1))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
-            )
-            .fixedSize(horizontal: true, vertical: false)
+
+            totalScoreItem
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Scoring ticker")
     }
-    
-    private func categoryItem(name: String, score: CategoryScore) -> some View {
-        HStack(spacing: 20) {
-            Text(name)
-                .font(.system(size: 13, weight: .black, design: .monospaced))
-                .foregroundColor(.white)
-                .padding(.trailing, 5)
-                .lineLimit(1)
-            
-            scoreMetric(label: "DIFF", value: score.difficulty, maxValue: score.maxDifficulty)
-            
-            if name != "TOSSES" && name != "JUMPS" {
+
+    private func categoryItem(category: TickerCategory) -> some View {
+        let categoryScore = category.score(from: score)
+        let percent =
+            categoryScore.maxTotal > 0 ? (categoryScore.total / categoryScore.maxTotal) : 0
+        let status = Layout.ColorThresholds.status(for: percent)
+
+        return HStack(spacing: Layout.metricSpacing) {
+            categoryLabel(category.rawValue)
+            categoryMetrics(for: categoryScore, category: category)
+        }
+        .categoryCardStyle()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(category.rawValue) category")
+        .accessibilityValue(
+            "\(String(format: "%.1f", categoryScore.total)) out of \(String(format: "%.1f", categoryScore.maxTotal)) points, \(status)"
+        )
+    }
+
+    private func categoryLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .black, design: .monospaced))
+            .foregroundColor(.white)
+            .padding(.trailing, 5)
+            .lineLimit(1)
+    }
+
+    private func categoryMetrics(for categoryScore: CategoryScore, category: TickerCategory)
+        -> some View
+    {
+        Group {
+            scoreMetric(
+                label: "DIFF",
+                value: categoryScore.difficulty,
+                maxValue: categoryScore.maxDifficulty
+            )
+
+            if category.showsExtendedMetrics {
                 scoreMetric(
-                    label: "DOD", value: score.degreeOfDifficulty,
-                    maxValue: score.maxDegreeOfDifficulty
+                    label: "DOD",
+                    value: categoryScore.degreeOfDifficulty,
+                    maxValue: categoryScore.maxDegreeOfDifficulty
                 )
                 scoreMetric(
-                    label: "MP", value: score.maxParticipationBonus,
-                    maxValue: score.maxParticipationBonusPossible)
+                    label: "MP",
+                    value: categoryScore.maxParticipationBonus,
+                    maxValue: categoryScore.maxParticipationBonusPossible
+                )
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 10)
+    }
+
+    private var totalScoreItem: some View {
+        let percent = score.maxPossibleScore > 0 ? (score.totalScore / score.maxPossibleScore) : 0
+        let percentFormatted = String(format: "%.0f", percent * 100)
+
+        return HStack(spacing: 16) {
+            Text("TOTAL SCORE")
+                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .foregroundColor(.cyan.opacity(0.8))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+
+            HStack(spacing: 4) {
+                Text(String(format: "%.1f", score.totalScore))
+                    .font(.system(size: 28, weight: .black, design: .monospaced))
+                    .foregroundColor(.cyan)
+                    .shadow(color: .cyan.opacity(0.6), radius: 8)
+                    .lineLimit(1)
+
+                Text("/")
+                    .font(.system(size: 16, weight: .light, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.3))
+
+                Text(String(format: "%.1f", score.maxPossibleScore))
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.5))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, Layout.totalScoreHorizontalPadding)
+        .padding(.vertical, Layout.totalScoreVerticalPadding)
         .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.white.opacity(0.05))
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .fill(Color.cyan.opacity(0.1))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
         )
         .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Total routine score")
+        .accessibilityValue(
+            "\(String(format: "%.1f", score.totalScore)) out of \(String(format: "%.1f", score.maxPossibleScore)) points, \(percentFormatted) percent"
+        )
+        .accessibilityHint("Overall difficulty score for the entire routine")
     }
-    
+
     private func scoreMetric(label: String, value: Double, maxValue: Double) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        let percent = maxValue > 0 ? (value / maxValue) : 0
+        let color = Layout.ColorThresholds.color(for: percent)
+
+        return VStack(alignment: .leading, spacing: 1) {
             Text(label)
                 .font(.system(size: 8, weight: .bold, design: .monospaced))
                 .foregroundColor(.white.opacity(0.5))
                 .lineLimit(1)
-            
+
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(String(format: "%.1f", value))
                     .font(.system(size: 20, weight: .bold, design: .monospaced))
-                    .foregroundColor(colorForScore(value, max: maxValue))
-                    .shadow(color: colorForScore(value, max: maxValue).opacity(0.7), radius: 5)
+                    .foregroundColor(color)
+                    .shadow(color: color.opacity(0.7), radius: 5)
                     .lineLimit(1)
-                
+
                 Text("/")
                     .font(.system(size: 9, weight: .light, design: .monospaced))
                     .foregroundColor(.white.opacity(0.2))
-                
+
                 Text(String(format: "%.1f", maxValue))
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundColor(.white.opacity(0.4))
@@ -204,42 +332,51 @@ struct ScoringTickerView: View {
             }
         }
     }
-    
-    private func colorForScore(_ value: Double, max: Double) -> Color {
-        guard max > 0 else { return .white }
-        let percent = value / max
-        if percent >= 0.95 { return .green }
-        if percent >= 0.7 { return .blue }
-        if percent >= 0.4 { return .orange }
-        return .red
-    }
-    
+
     // MARK: - Supporting Views
-    
+
     struct ScoreboardGrid: Shape {
         func path(in rect: CGRect) -> Path {
             var path = Path()
-            let step: CGFloat = 10
-            
-            for x in stride(from: 0, through: rect.width, by: step) {
+
+            for x in stride(from: 0, through: rect.width, by: Layout.gridStep) {
                 path.move(to: CGPoint(x: x, y: 0))
                 path.addLine(to: CGPoint(x: x, y: rect.height))
             }
-            
-            for y in stride(from: 0, through: rect.height, by: step) {
+
+            for y in stride(from: 0, through: rect.height, by: Layout.gridStep) {
                 path.move(to: CGPoint(x: 0, y: y))
                 path.addLine(to: CGPoint(x: rect.width, y: y))
             }
-            
+
             return path
         }
     }
-    
+
     private struct ContentWidthPreferenceKey: PreferenceKey {
         static var defaultValue: CGFloat = 0
         static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
             value = nextValue()
         }
+    }
+}
+
+// MARK: - View Extensions
+
+extension View {
+    fileprivate func categoryCardStyle() -> some View {
+        self
+            .padding(.horizontal, Layout.categoryHorizontalPadding)
+            .padding(.vertical, Layout.categoryVerticalPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                    .fill(Color.white.opacity(0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            )
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
