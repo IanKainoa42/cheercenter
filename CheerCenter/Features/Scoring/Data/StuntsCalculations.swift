@@ -44,10 +44,8 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     let groupedBySkill = Dictionary(grouping: skills) { $0.skillId }
     
     // Find skills performed by MAJORITY or MOST (including MAX) that are Advanced/Elite
-    // Use unioned athleteIDs count for threshold check, but ensure a single instance meets both criteria
+    // Ensure a single instance meets both tier and participation requirements
     let validSkills = groupedBySkill.compactMap { (skillId, group) -> StuntSkill? in
-        // Union athleteIDs from all instances of same skillId
-        let unionedAthleteIDs = group.reduce(into: Set<String>()) { $0.formUnion($1.athleteIDs) }
         // For stunts, participants is group count, but we check threshold using group count
         // Find an instance that meets both tier and participation requirements
         let maxParticipants = group.map { $0.participants }.max() ?? 0
@@ -148,20 +146,6 @@ public func calculateStuntsScore(skills: [StuntSkill], teamSize: Int) -> Categor
     let difficultyScore = stuntDifficulty(teamSize: teamSize, levelSkillsByMost: levelSkillsByMost)
     let degreeOfDifficulty = stuntDoD(teamSize: teamSize, skills: skills)
     let maxParticipation = stuntMaxParticipation(teamSize: teamSize, skills: skills)
-
-    #if DEBUG
-        print("🎯 STUNT SCORING DEBUG:")
-        print("  Team Size: \(teamSize)")
-        print("  Most Groups Threshold: \(mostGroups)")
-        print("  Total Stunt Skills: \(skills.count)")
-        print("  Level Skills by Most: \(levelSkillsByMost.count)")
-        for skill in skills.prefix(5) {
-            print("    - \(skill.skillName): \(skill.participants) groups, tier: \(skill.tier)")
-        }
-        print("  Difficulty Score: \(difficultyScore.rawValue)")
-        print("  Degree of Difficulty: \(degreeOfDifficulty)")
-        print("  Max Participation: \(maxParticipation)")
-    #endif
 
     return CategoryScore(
         difficulty: difficultyScore.rawValue,

@@ -30,22 +30,6 @@ public func calculatePyramidScore(skills: [PyramidSkill], teamSize: Int) -> Cate
     let pyramidSkillNames = skills.map { $0.skillName }
     let levelAppropriateCount = skills.filter { $0.isLevelAppropriate }.count
 
-    #if DEBUG
-        print("🔺 PYRAMID DEBUG:")
-        print("  Team Size: \(teamSize)")
-        print("  Total Pyramid Skills: \(skills.count)")
-        print("  Level Appropriate Count: \(levelAppropriateCount)")
-        for skill in skills.prefix(5) {
-            print(
-                "    - \(skill.skillName): \(skill.participants) groups, tier: \(skill.tier), level: \(skill.isLevelAppropriate)"
-            )
-        }
-        let result = scorePyramid(
-            teamSize: teamSize, pyramidSkills: pyramidSkillNames,
-            levelAppropriateCount: levelAppropriateCount)
-        print("  Difficulty Score: \(result.difficulty)")
-    #endif
-
     return scorePyramid(
         teamSize: teamSize, pyramidSkills: pyramidSkillNames,
         levelAppropriateCount: levelAppropriateCount)

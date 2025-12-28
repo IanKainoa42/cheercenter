@@ -123,19 +123,6 @@ class RoutineScoringEngine: ObservableObject {
             self.scoringGuidance = scoringResult.1
             self.pyramidSkills = scoringResult.2
             self.scoringReadiness = scoringResult.3
-
-            #if DEBUG
-                print("✅ SCORING COMPLETE - Published to ticker:")
-                print(
-                    "  Stunts: \(scoringResult.0.stunts.difficulty) / \(scoringResult.0.stunts.maxDifficulty)"
-                )
-                print(
-                    "  Stunts DoD: \(scoringResult.0.stunts.degreeOfDifficulty) / \(scoringResult.0.stunts.maxDegreeOfDifficulty)"
-                )
-                print(
-                    "  Stunts MP: \(scoringResult.0.stunts.maxParticipationBonus) / \(scoringResult.0.stunts.maxParticipationBonusPossible)"
-                )
-            #endif
         }
     }
 

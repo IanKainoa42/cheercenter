@@ -183,25 +183,6 @@ struct StandingTumblingCalculations {
         let difficulty = difficultyScore.rawValue
         let degreeOfDifficulty = Self.standingDoD(teamSize: teamSize, passes: passes)
 
-        #if DEBUG
-            if let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) {
-                print("📊 STANDING TUMBLING DEBUG:")
-                print("  Team Size: \(teamSize)")
-                print(
-                    "  Thresholds - Majority: \(thresholds.majority), Most: \(thresholds.most), Max: \(thresholds.max)"
-                )
-                print("  Total Passes: \(passes.count)")
-                print("  Max Level Appropriate Participants: \(maxLevelAppropriateParticipants)")
-                for pass in passes.prefix(5) {
-                    print(
-                        "    - \(pass.skillName): \(pass.participants) athletes, tier: \(pass.tier), level: \(pass.isLevelAppropriate)"
-                    )
-                }
-                print("  Difficulty Score: \(difficulty)")
-                print("  Degree of Difficulty: \(degreeOfDifficulty)")
-            }
-        #endif
-
         return CategoryScore(
             difficulty: difficulty,
             degreeOfDifficulty: degreeOfDifficulty,

@@ -100,25 +100,5 @@ public func calculateRunningTumblingScore(passes: [RunningPass], teamSize: Int) 
         maxParticipation: maxParticipation
     )
 
-    #if DEBUG
-        if let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) {
-            print("🏃 RUNNING TUMBLING DEBUG:")
-            print("  Team Size: \(teamSize)")
-            print(
-                "  Thresholds - Majority: \(thresholds.majority), Most: \(thresholds.most), Max: \(thresholds.max)"
-            )
-            print("  Total Passes: \(passes.count)")
-            print("  Max Level Appropriate Participants: \(maxLevelAppropriateParticipants)")
-            for pass in passes.prefix(5) {
-                print(
-                    "    - \(pass.skillName): \(pass.participants) athletes, tier: \(pass.tier), level: \(pass.isLevelAppropriate)"
-                )
-            }
-            print("  Difficulty Score: \(difficultyScore.rawValue)")
-            print("  Degree of Difficulty: \(degreeOfDifficulty)")
-            print("  Max Participation: \(maxParticipation)")
-        }
-    #endif
-
     return result.categoryScore
 }
