@@ -196,8 +196,15 @@ protocol ErrorLogging {
 class DefaultErrorLogger: ErrorLogging {
     func logError(_ error: Error, context: String?, additionalInfo: [String: Any]?) {
         let contextString = context ?? "Unknown"
-        let additionalInfoString =
-            additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
+
+        #if DEBUG
+            let additionalInfoString =
+                additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
+        #else
+            // In Release, redact values to prevent PII leakage
+            let additionalInfoString =
+                additionalInfo?.map { "\($0.key): [Redacted]" }.joined(separator: ", ") ?? "None"
+        #endif
 
         AppLogger.error("Context: \(contextString)")
         AppLogger.error("Error: \(error.localizedDescription)")
