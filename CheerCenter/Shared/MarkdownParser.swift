@@ -17,22 +17,22 @@ struct MarkdownParser {
         switch section {
         case SkillSection.stunts.rawValue:
             switch (subcategory ?? "").uppercased() {
-            case "INVERSION STYLE": return "Stunts - Inversion Style"
-            case "RELEASE STYLE": return "Stunts - Release Style"
-            case "TWISTING": return "Stunts - Twisting"
-            case "COMBINATION/OTHER SKILLS": return "Stunts - Combination/Other"
-            case "COED STYLE": return "Stunts - Combination/Other"
-            case "DISMOUNT": return "Stunts - Dismount"
-            default: return "Stunts - Combination/Other"
+            case "INVERSION STYLE": return SkillConstants.Category.stuntsInversion
+            case "RELEASE STYLE": return SkillConstants.Category.stuntsRelease
+            case "TWISTING": return SkillConstants.Category.stuntsTwisting
+            case "COMBINATION/OTHER SKILLS": return SkillConstants.Category.stuntsCombination
+            case "COED STYLE": return SkillConstants.Category.stuntsCombination
+            case "DISMOUNT": return SkillConstants.Category.stuntsDismount
+            default: return SkillConstants.Category.stuntsCombination
             }
         case SkillSection.tosses.rawValue:
-            return "Tosses"
+            return SkillConstants.Category.tosses
         case SkillSection.standingTumbling.rawValue:
-            return "Standing Tumbling"
+            return SkillConstants.Category.standingTumbling
         case SkillSection.runningTumbling.rawValue:
-            return "Running Tumbling"
+            return SkillConstants.Category.runningTumbling
         case SkillSection.pyramid.rawValue:
-            return "Pyramid"
+            return SkillConstants.Category.pyramid
         default:
             return nil
         }
@@ -41,9 +41,9 @@ struct MarkdownParser {
     static func mapDifficulty(_ header: String?) -> String? {
         guard let header = header?.uppercased() else { return nil }
         switch header {
-        case "LEVEL SKILLS": return "Level Appropriate"
-        case "ADVANCED SKILLS": return "Advanced Level Appropriate"
-        case "ELITE SKILLS": return "Elite Level Appropriate"
+        case "LEVEL SKILLS": return SkillConstants.Difficulty.levelAppropriate
+        case "ADVANCED SKILLS": return SkillConstants.Difficulty.advanced
+        case "ELITE SKILLS": return SkillConstants.Difficulty.elite
         default: return nil
         }
     }

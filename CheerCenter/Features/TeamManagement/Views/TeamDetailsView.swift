@@ -128,13 +128,13 @@ struct TeamDetailsView: View {
             .navigationTitle("Team Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         Task {
                             await saveTeam()
@@ -148,7 +148,7 @@ struct TeamDetailsView: View {
             }
             .task {
                 // Delay focus to allow view transition to complete
-                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+                try? await Task.sleep(nanoseconds: 500_000_000)  // 0.5 seconds
                 isTextFieldFocused = true
             }
             .alert("Error", isPresented: .constant(errorMessage != nil)) {

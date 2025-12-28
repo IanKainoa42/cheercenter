@@ -24,7 +24,7 @@ struct TeamSelectionView: View {
         let request = TestConfig.kIsRunningTests ? NSPredicate(value: false) : nil
         self._teams = FetchRequest<Team>(
             entity: Team.entity(),
-            sortDescriptors: [NSSortDescriptor(keyPath: \Team.name, ascending: true)],
+            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
             predicate: request
         )
     }

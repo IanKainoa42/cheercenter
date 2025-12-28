@@ -470,7 +470,18 @@ public struct OfficialSkill: Identifiable, Sendable {
         self.sequenceSkills = sequenceSkills
         self.category = category
         self.level = level
-        self.tags = tags
+
+        // Auto-generate tags if none are provided
+        if tags.isEmpty {
+            self.tags = TaggingService.generateTags(
+                for: name,
+                category: category,
+                difficulty: difficulty,
+                level: level
+            )
+        } else {
+            self.tags = tags
+        }
     }
 }
 

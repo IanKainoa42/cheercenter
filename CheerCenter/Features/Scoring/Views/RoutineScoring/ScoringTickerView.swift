@@ -6,12 +6,23 @@ import SwiftUI
 /// Represents the different scoring categories in cheerleading routines.
 /// Each category has specific scoring rules according to the United Scoring System (USS).
 private enum TickerCategory: String, CaseIterable {
-    case stunts = "STUNTS"
-    case pyramid = "PYRAMID"
-    case standingTumbling = "STANDING"
-    case runningTumbling = "RUNNING"
-    case tosses = "TOSSES"
-    case jumps = "JUMPS"
+    case stunts
+    case pyramid
+    case standingTumbling
+    case runningTumbling
+    case tosses
+    case jumps
+
+    var title: String {
+        switch self {
+        case .stunts: return SkillConstants.Category.stunts.uppercased()
+        case .pyramid: return SkillConstants.Category.pyramid.uppercased()
+        case .standingTumbling: return SkillConstants.Category.standingTumbling.uppercased()
+        case .runningTumbling: return SkillConstants.Category.runningTumbling.uppercased()
+        case .tosses: return SkillConstants.Category.tosses.uppercased()
+        case .jumps: return SkillConstants.Category.jumps.uppercased()
+        }
+    }
 
     /// Determines if this category displays Degree of Difficulty (DoD) and Max Participation (MP) metrics.
     ///
@@ -213,12 +224,12 @@ struct ScoringTickerView: View {
         let status = Layout.ColorThresholds.status(for: percent)
 
         return HStack(spacing: Layout.metricSpacing) {
-            categoryLabel(category.rawValue)
+            categoryLabel(category.title)
             categoryMetrics(for: categoryScore, category: category)
         }
         .categoryCardStyle()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(category.rawValue) category")
+        .accessibilityLabel("\(category.title) category")
         .accessibilityValue(
             "\(String(format: "%.1f", categoryScore.total)) out of \(String(format: "%.1f", categoryScore.maxTotal)) points, \(status)"
         )
@@ -258,50 +269,7 @@ struct ScoringTickerView: View {
     }
 
     private var totalScoreItem: some View {
-        let percent = score.maxPossibleScore > 0 ? (score.totalScore / score.maxPossibleScore) : 0
-        let percentFormatted = String(format: "%.0f", percent * 100)
-
-        return HStack(spacing: 16) {
-            Text("TOTAL SCORE")
-                .font(.system(size: 11, weight: .black, design: .monospaced))
-                .foregroundColor(.cyan.opacity(0.8))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-
-            HStack(spacing: 4) {
-                Text(String(format: "%.1f", score.totalScore))
-                    .font(.system(size: 28, weight: .black, design: .monospaced))
-                    .foregroundColor(.cyan)
-                    .shadow(color: .cyan.opacity(0.6), radius: 8)
-                    .lineLimit(1)
-
-                Text("/")
-                    .font(.system(size: 16, weight: .light, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.3))
-
-                Text(String(format: "%.1f", score.maxPossibleScore))
-                    .font(.system(size: 16, weight: .bold, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.5))
-                    .lineLimit(1)
-            }
-        }
-        .padding(.horizontal, Layout.totalScoreHorizontalPadding)
-        .padding(.vertical, Layout.totalScoreVerticalPadding)
-        .background(
-            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
-                .fill(Color.cyan.opacity(0.1))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
-                .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
-        )
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Total routine score")
-        .accessibilityValue(
-            "\(String(format: "%.1f", score.totalScore)) out of \(String(format: "%.1f", score.maxPossibleScore)) points, \(percentFormatted) percent"
-        )
-        .accessibilityHint("Overall difficulty score for the entire routine")
+        TotalScoreItem(score: score)
     }
 
     private func scoreMetric(label: String, value: Double, maxValue: Double) -> some View {
@@ -358,6 +326,59 @@ struct ScoringTickerView: View {
         static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
             value = nextValue()
         }
+    }
+}
+
+// MARK: - Subviews
+
+private struct TotalScoreItem: View {
+    let score: RoutineScore
+
+    var body: some View {
+        let percent = score.maxPossibleScore > 0 ? (score.totalScore / score.maxPossibleScore) : 0
+        let percentFormatted = String(format: "%.0f", percent * 100)
+
+        HStack(spacing: 16) {
+            Text("TOTAL SCORE")
+                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .foregroundColor(.cyan.opacity(0.8))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+
+            HStack(spacing: 4) {
+                Text(String(format: "%.1f", score.totalScore))
+                    .font(.system(size: 28, weight: .black, design: .monospaced))
+                    .foregroundColor(.cyan)
+                    .shadow(color: .cyan.opacity(0.6), radius: 8)
+                    .lineLimit(1)
+
+                Text("/")
+                    .font(.system(size: 16, weight: .light, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.3))
+
+                Text(String(format: "%.1f", score.maxPossibleScore))
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.5))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, Layout.totalScoreHorizontalPadding)
+        .padding(.vertical, Layout.totalScoreVerticalPadding)
+        .background(
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .fill(Color.cyan.opacity(0.1))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
+        )
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Total routine score")
+        .accessibilityValue(
+            "\(String(format: "%.1f", score.totalScore)) out of \(String(format: "%.1f", score.maxPossibleScore)) points, \(percentFormatted) percent"
+        )
+        .accessibilityHint("Overall difficulty score for the entire routine")
     }
 }
 

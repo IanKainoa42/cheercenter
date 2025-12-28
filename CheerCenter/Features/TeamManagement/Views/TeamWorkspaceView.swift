@@ -231,7 +231,7 @@ extension TeamWorkspaceView {
     private var athletesToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
             Button("Add Athlete") {
-                viewModel.activeSheet = .addAthlete
+                viewModel.activeSheet = ActiveSheet.addAthlete
             }
         }
     }
@@ -245,12 +245,12 @@ extension TeamWorkspaceView {
 
     private var stuntsMenu: some View {
         Menu {
-            Button(action: { viewModel.activeSheet = .addStuntGroup }) {
+            Button(action: { viewModel.activeSheet = ActiveSheet.addStuntGroup }) {
                 Label("Add Stunt Group", systemImage: "person.3.fill")
             }
 
             if viewModel.stuntsTabViewModel.routine != nil {
-                Button(action: { viewModel.activeSheet = .addStuntSkill }) {
+                Button(action: { viewModel.activeSheet = ActiveSheet.addStuntSkill }) {
                     Label("Add Stunt Skill", systemImage: "star.fill")
                 }
 
