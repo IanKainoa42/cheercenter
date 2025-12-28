@@ -254,6 +254,9 @@ private struct SkillRowButton: View {
             .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Add \(skill.name), \(skill.difficulty)")
+        .accessibilityHint("Adds this skill to the routine")
     }
 }
 
