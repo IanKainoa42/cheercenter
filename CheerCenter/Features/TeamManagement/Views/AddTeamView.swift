@@ -44,7 +44,7 @@ struct AddTeamView: View {
                 saveTeam()
             }
         ) {
-            SwiftUI.Section {
+            SwiftUI.Section(footer: Text("Official team name as registered for competitions")) {
                 TextField("Team Name", text: $teamName)
                     .autocorrectionDisabled()
                     .textFieldStyle(.roundedBorder)
