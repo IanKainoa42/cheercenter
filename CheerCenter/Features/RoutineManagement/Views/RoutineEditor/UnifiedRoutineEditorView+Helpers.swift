@@ -73,9 +73,6 @@ extension UnifiedRoutineEditorView {
             moveSelectedSkillsToSection(targetSection)
         case .delete:
             deleteSelectedSkills()
-        case .createSequence:
-            // Feature disabled
-            break
         }
     }
 
@@ -84,7 +81,8 @@ extension UnifiedRoutineEditorView {
 
         do {
             try viewContext.save()
-            renumberAllSections()
+            // Post notification to trigger UI refresh
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
             selectedSkills.removeAll()
             inspectorMode = .none
         } catch {
@@ -92,27 +90,10 @@ extension UnifiedRoutineEditorView {
         }
     }
 
-    func renumberAllSections() {
-        let allSkills = routine.skills?.allObjects as? [Skill] ?? []
-        let currentGroupedSkills = Dictionary(grouping: allSkills) { $0.sectionOrder }
-        let sortedSections = currentGroupedSkills.keys.sorted()
-
-        for (newIndex, oldSectionNumber) in sortedSections.enumerated() {
-            let skills = currentGroupedSkills[oldSectionNumber] ?? []
-            for skill in skills { skill.sectionOrder = Int16(newIndex + 1) }
-        }
-
-        do {
-            try viewContext.save()
-        } catch {
-            AppLogger.coreData(
-                "Error renumbering sections: \(error.localizedDescription)", level: .error)
-        }
-    }
-
     func deleteSelectedSkills() {
         for skill in selectedSkillsArray { skillViewModel.deleteSkill(skill, context: viewContext) }
-        renumberAllSections()
+        // Post notification to trigger UI refresh
+        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
         selectedSkills.removeAll()
         inspectorMode = .none
     }
@@ -238,7 +219,6 @@ enum BulkAction {
     case assign
     case move(Int16)
     case delete
-    case createSequence
 }
 
 // MARK: - iPhone Section Selector

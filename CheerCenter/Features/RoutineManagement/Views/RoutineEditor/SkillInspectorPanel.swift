@@ -17,7 +17,6 @@ struct SkillInspectorPanel: View {
     @State private var showingAssignment = false
     @State private var showingDeleteConfirmation = false
     @State private var showingMoveSection = false
-    @State private var sectionPickerSelection: String?
 
     var body: some View {
         NavigationStack {
@@ -108,15 +107,17 @@ struct SkillInspectorPanel: View {
         )
         .environmentObject(skillViewModel)
         .sheet(isPresented: $showingMoveSection) {
-            MoveSectionSheet(
-                currentRoutine: selectedSkill?.routine,
-                excludedSections: Array(Set(selectedSkills.compactMap { $0.sectionName })),
-                onSectionChosen: { targetSection in
-                    moveSelectedSkills(toSection: targetSection)
-                    showingMoveSection = false
-                },
-                onCancel: { showingMoveSection = false }
-            )
+            if let routine = selectedSkills.first?.routine {
+                MoveSectionSheet(
+                    currentRoutine: routine,
+                    excludedSections: Array(Set(selectedSkills.map { $0.sectionOrder })),
+                    onSectionChosen: { targetSectionOrder in
+                        moveSelectedSkills(toSectionOrder: targetSectionOrder)
+                        showingMoveSection = false
+                    },
+                    onCancel: { showingMoveSection = false }
+                )
+            }
         }
     }
 
@@ -134,16 +135,19 @@ struct SkillInspectorPanel: View {
         }
     }
 
-    private func moveSelectedSkills(toSection targetSection: String) {
-        guard !selectedSkills.isEmpty, let skill = selectedSkills.first, skill.routine != nil else {
+    private func moveSelectedSkills(toSectionOrder targetSectionOrder: Int16) {
+        guard !selectedSkills.isEmpty else {
             return
         }
-        let skillService = SkillManagementService(context: viewContext)
+        
         for skill in selectedSkills {
-            skillService.moveSkill(skill, toSection: targetSection)
+            skill.sectionOrder = targetSectionOrder
         }
+        
         do {
             try viewContext.save()
+            // Post notification to trigger UI refresh
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
             onSkillUpdated()
         } catch {
             AppLogger.coreData("Failed to move skills: \(error)", level: .error)

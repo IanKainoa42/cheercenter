@@ -1,8 +1,15 @@
+//
+//  RoutineCRUDService.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 1/27/25.
+//
 
 import CoreData
 import Foundation
 
-/// Service responsible for routine CRUD operations.
+/// Service responsible for routine creation operations.
+/// Note: Routine updates are handled directly via Core Data managed objects rather than through service methods.
 @MainActor
 class RoutineCRUDService {
     private let context: NSManagedObjectContext
@@ -19,7 +26,14 @@ class RoutineCRUDService {
     func createRoutine(for team: Team, initialSections: Set<String> = []) async throws {
         let coreDataService = BaseCoreDataService(context: context)
         try await coreDataService.performInBackgroundAndSave { backgroundContext in
-            let teamInContext = backgroundContext.object(with: team.objectID) as? Team
+            guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team else {
+                throw NSError(
+                    domain: "RoutineCRUDService",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "Failed to fetch team in background context"]
+                )
+            }
+            
             let routine = Routine(context: backgroundContext)
             routine.id = UUID()
             routine.createdDate = Date()

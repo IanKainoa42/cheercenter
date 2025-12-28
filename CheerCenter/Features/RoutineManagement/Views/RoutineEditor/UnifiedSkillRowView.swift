@@ -167,33 +167,21 @@ struct UnifiedSkillRowView: View {
             }
         }
 
-        // Replace/Change skill option
+        // Replace skill option
         if let onReplace = onReplace {
             Button(action: {
                 onReplace(skill)
             }) {
                 Label("Replace Skill", systemImage: "arrow.triangle.2.circlepath")
             }
-
-            Button(action: {
-                onReplace(skill)
-            }) {
-                Label("Change Skill", systemImage: "arrow.triangle.swap")
-            }
         }
 
-        // Duplicate/Add skill option
+        // Duplicate skill option
         if let onDuplicate = onDuplicate {
             Button(action: {
                 onDuplicate(skill)
             }) {
                 Label("Duplicate Skill", systemImage: "doc.on.doc")
-            }
-
-            Button(action: {
-                onDuplicate(skill)
-            }) {
-                Label("Add Similar Skill", systemImage: "plus.square.on.square")
             }
         }
 
