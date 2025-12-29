@@ -176,7 +176,11 @@ private struct TeamSelectionRowView: View {
                         .font(.headline)
                         .foregroundColor(.primary)
 
-                    SecondaryLabel(text: "Tap to select team")
+                    if let division = team.division {
+                        SecondaryLabel(text: "Level \(team.level) • \(division)")
+                    } else {
+                        SecondaryLabel(text: "Level \(team.level)")
+                    }
                 }
 
                 Spacer()
@@ -196,7 +200,7 @@ private struct TeamSelectionRowView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Team: \(team.name ?? "Unnamed Team")")
+        .accessibilityLabel("Team: \(team.name ?? "Unnamed Team"), Level \(team.level)\(team.division.map { ", \($0)" } ?? "")")
         .accessibilityHint("Double tap to select this team for focused analysis")
     }
 }
