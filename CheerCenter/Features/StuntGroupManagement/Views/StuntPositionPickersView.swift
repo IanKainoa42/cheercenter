@@ -98,7 +98,7 @@ struct FullStuntPositionPickersView: View {
         icon: String
     ) -> some View {
         Picker(selection: selectedAthlete) {
-            Text("None").tag(nil as Athlete?)
+            Text("Unassigned").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 Text(athlete.name ?? "Unknown Athlete")
                     .tag(athlete as Athlete?)
@@ -108,6 +108,7 @@ struct FullStuntPositionPickersView: View {
                 Image(systemName: icon)
                     .foregroundColor(color)
                     .frame(width: 20)
+                    .accessibilityHidden(true)
                 Text(title)
                     .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
