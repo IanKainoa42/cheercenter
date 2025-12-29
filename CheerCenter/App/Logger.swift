@@ -72,15 +72,21 @@ public struct AppLogger {
 
     // MARK: - Configuration
 
+    /// Determines if logging is enabled.
+    /// In production, this allows critical info/errors to be logged if minimumLevel allows.
     private static var isEnabled: Bool = {
         #if DEBUG
             return true
         #else
-            // In production, only log warnings and errors
+            // In production, we enable logging but filter by level
             return true
         #endif
     }()
 
+    /// Sets the minimum log level.
+    /// - DEBUG: All levels (.debug and up)
+    /// - RELEASE: Only .warning, .error, .critical.
+    ///   This ensures DEBUG/INFO logs (which might contain PII or high volume data) are never shipped.
     private static var minimumLevel: Level = {
         #if DEBUG
             return .debug
@@ -169,22 +175,19 @@ public struct AppLogger {
 
         // Use OSLog for structured logging
         let osLog = OSLog(subsystem: category.subsystem, category: category.rawValue)
-        // Ensure private data is redated by default unless explicitly public which is not supported here
-        // Since we are formatting the message ourselves, we need to be careful.
-        // The original code used %{public}@ which logs everything.
-        // We will switch to %@ which honors privacy settings of the system (usually private in release, public in debug)
-        // However, since 'formattedMessage' is a String constructed at runtime, os_log treats it as a scalar.
-        // To properly redact PII, we should check for PII patterns or rely on the caller not to include PII.
-        // The requirement is "Ensure logs don’t include PII."
-        // Switching to private logging by default helps.
+
+        // PII SAFETY ENFORCEMENT:
+        // 1. In DEBUG builds, use %{public}@ to see full logs for development.
+        // 2. In RELEASE builds, use %{private}@. This marks the entire message string as private.
+        //    The OS will redact this content in standard logs (showing <private>).
+        //    Additionally, 'minimumLevel' is set to .warning in Release, so .debug/.info logs are dropped entirely.
+        //
+        // WARNING: Do not change this to public in Release. Do not log PII (Names, Emails, IDs) in .warning/.error levels.
 
         #if DEBUG
         os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
         #else
         // In Release, force private logging to prevent PII leakage.
-        // NOTE: Even with %{private}@, developers must ensure they do not explicitly log PII
-        // (like athlete names, emails, IDs) in ways that might bypass system redaction (e.g. if the device is configured to show private logs).
-        // This acts as a safety net.
         os_log("%{private}@", log: osLog, type: level.osLogType, formattedMessage)
         #endif
     }
