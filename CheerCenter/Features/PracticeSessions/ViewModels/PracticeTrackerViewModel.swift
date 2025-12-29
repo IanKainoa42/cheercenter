@@ -527,7 +527,8 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
             if !unavailableGroups.isEmpty {
                 var updatedGroups = groups
                 unavailableGroups.forEach { updatedGroups.remove($0) }
-                updatedAttemptedGroups[skill] = updatedGroups.isEmpty ? nil : updatedGroups
+                // Keep empty set to distinguish "user specified but all removed" from "never specified"
+                updatedAttemptedGroups[skill] = updatedGroups
             }
         }
         

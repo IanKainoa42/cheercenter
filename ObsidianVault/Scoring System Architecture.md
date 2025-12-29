@@ -235,29 +235,42 @@ The scoring system implements USASF (United States All Star Federation) rules:
 - **Requirements**: MAJORITY participation minimum
 
 #### Running Tumbling
-- **Difficulty**: Running pass complexity
-- **DoD**: Connection bonuses
-- **Requirements**: MOST participation minimum
+- **Difficulty**: Based on skill level (max 3.0)
+- **DoD**: MOST performs Elite skill = 0.5 (max 0.5)
+- **MP**: MAX performs Advanced/Elite skill = 0.5 (max 0.5)
+- **Requirements**: MOST participation minimum for difficulty/DoD
+- **Note**: Athletes used for difficulty/DoD cannot be reused for MP bonus. For maximum score, need 15+ athletes for Elite (difficulty/DoD) and 9 additional athletes for Advanced (MP) to reach MAX participation.
 
 #### Stunts
-- **Difficulty**: Stunt level and complexity
-- **DoD**: Group size bonuses
-- **Requirements**: MAJORITY participation minimum
+- **Difficulty**: 4 different level-appropriate skills by MAJORITY groups = 4.5 (max 4.5)
+- **DoD**: 4 different Advanced/Elite skills by MAJORITY groups = 0.8 (max 0.8)
+- **MP**: MAX groups perform Elite skill = 0.7 (max 0.7)
+- **Requirements**: MAJORITY groups minimum for difficulty/DoD, MAX groups for MP bonus
+- **Note**: At least one of the 4 Elite stunts must be performed by MAX groups to achieve MP bonus
 
 #### Tosses
-- **Difficulty**: Toss height and technique
-- **DoD**: Synchronization bonuses
-- **Requirements**: MOST participation minimum
+- **Difficulty**: Level-appropriate toss in same section by MAJORITY groups = 2.0 (max 2.0)
+- **DoD**: None (tosses have no DoD or MP bonuses)
+- **Requirements**: MAJORITY groups minimum (typically 2+ groups)
 
 #### Jumps
-- **Difficulty**: Jump sequence complexity
-- **DoD**: Height and technique bonuses
-- **Requirements**: MAJORITY participation minimum
+- **Difficulty**: Jump sequence complexity (max 2.0)
+  - 3 different level-appropriate jump types by MAJORITY = 2.0
+  - OR 2 different level-appropriate jump types by MAJORITY + 1 jump by MAX = 2.0
+- **DoD**: None (jumps have no DoD or MP bonuses)
+- **Requirements**: 3 jump skills minimum (either 3 by MAJORITY, or 2 by MAJORITY + 1 by MAX)
 
 #### Pyramid
-- **Difficulty**: Structure complexity
-- **DoD**: Transition bonuses
-- **Requirements**: MAJORITY participation minimum
+- **Difficulty**: Range-based scoring (2.5-4.0)
+  - Low range (0-2 level skills): 2.5-3.0
+  - Mid range (3 level skills): 3.0-3.5
+  - High range (4+ level skills): 3.6-4.0
+- **DoD**: None (pyramid has no DoD or MP bonuses)
+- **Requirements**: 
+  - 4 level-appropriate skills minimum to reach high range (3.6)
+  - Scoring increases linearly from approximately 5-30 total skills within the high range
+  - Approximately 0.1 point increment per skill within the 5-30 range
+  - 30 total skills is a suggested maximum to achieve full 4.0 (estimate, may vary)
 
 ## Performance Optimizations
 

@@ -60,19 +60,10 @@ struct SectionDifficultyCalculations {
         let levelAppropriateCount = pyramidSkills.filter { $0.isLevelAppropriate }.count
         let skillsNeeded = max(0, 4 - levelAppropriateCount)
         
-        // Determine the range based on level-appropriate skill count
-        let rangeMin: Double
-        let rangeMax: Double
-        if levelAppropriateCount >= 4 {
-            rangeMin = 3.5
-            rangeMax = 4.0
-        } else if levelAppropriateCount >= 2 {
-            rangeMin = 3.0
-            rangeMax = 3.5
-        } else {
-            rangeMin = 0.0
-            rangeMax = 3.0
-        }
+        // Determine the range based on level-appropriate skill count using PyramidDifficultyRange
+        let range = PyramidDifficultyRange.range(forLevelAppropriateCount: levelAppropriateCount)
+        let rangeMin = range.minScore
+        let rangeMax = range.maxScore
         
         let message: String
         if score.isMaximized {

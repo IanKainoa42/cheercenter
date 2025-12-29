@@ -78,14 +78,25 @@ struct PerformanceBuilderService {
                     // Check if specific groups are specified for this skill
                     let specifiedGroups = attemptedStuntGroups[skill.objectID]
                     
-                    for group in groups where groupIsAvailable(group) {
-                        // If specific groups are specified, only include those groups
-                        if let specifiedGroups = specifiedGroups {
-                            guard specifiedGroups.contains(group.objectID) else { continue }
-                        }
+                    // If specific groups were specified (even if empty), respect that selection
+                    if let specifiedGroups = specifiedGroups {
+                        // Empty set means user selected specific groups but all became unavailable
+                        // In this case, include NO groups (not all available groups)
+                        guard !specifiedGroups.isEmpty else { continue }
                         
-                        let key = AttemptKey.group(skill, group)
-                        result[key] = SkillPerformanceData(skill: skill, stuntGroup: group)
+                        // Only include the specified groups that are available
+                        for group in groups where groupIsAvailable(group) {
+                            guard specifiedGroups.contains(group.objectID) else { continue }
+                            
+                            let key = AttemptKey.group(skill, group)
+                            result[key] = SkillPerformanceData(skill: skill, stuntGroup: group)
+                        }
+                    } else {
+                        // No specific groups specified - include all available groups
+                        for group in groups where groupIsAvailable(group) {
+                            let key = AttemptKey.group(skill, group)
+                            result[key] = SkillPerformanceData(skill: skill, stuntGroup: group)
+                        }
                     }
                 } else {
                     let key = AttemptKey.team(skill)

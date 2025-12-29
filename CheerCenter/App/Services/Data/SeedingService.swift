@@ -533,6 +533,30 @@ public final class SeedingService {
         return "Opening Stunt"
     }
 
+    // MARK: - Participation Threshold Helpers
+    
+    /// Calculate participation thresholds based on team size
+    /// Uses percentage-based calculations: MAJORITY (50%+), MOST (60%+), MAX (100%)
+    private func calculateParticipationThresholds(teamSize: Int) -> (majority: Int, most: Int, max: Int) {
+        let majority = Int(ceil(Double(teamSize) * 0.5)) + 1  // 50% + 1
+        let most = Int(ceil(Double(teamSize) * 0.6))  // 60%
+        let max = teamSize  // 100%
+        return (majority, most, max)
+    }
+    
+    /// Calculate group participation thresholds based on team size
+    /// Uses UnitedBuildingRubric for group-based categories
+    private func calculateGroupThresholds(teamSize: Int, totalGroups: Int) -> (majority: Int, most: Int, max: Int) {
+        if let row = UnitedBuildingRubric.row(forAthleteCount: teamSize) {
+            return (row.majorityGroups, row.mostGroups, row.maxGroups)
+        }
+        // Fallback: calculate based on percentages
+        let majority = Int(ceil(Double(totalGroups) * 0.5)) + 1
+        let most = Int(ceil(Double(totalGroups) * 0.6))
+        let max = totalGroups
+        return (majority, most, max)
+    }
+
     // MARK: - Section Seeding Implementation
 
     private func seedStuntSection(
@@ -549,22 +573,31 @@ public final class SeedingService {
                 && $0.difficulty.localizedCaseInsensitiveContains("Elite")
         }.shuffled()
 
-        guard !eliteStuntSkills.isEmpty else { return }
-
-        // 1. 4 stunt groups perform 1 elite level skill (max participation & DoD driver)
+        guard !eliteStuntSkills.isEmpty, eliteStuntSkills.count >= 4 else { return }
+        
+        let groupThresholds = calculateGroupThresholds(teamSize: athletes.count, totalGroups: stuntGroups.count)
+        
+        // Bare minimum: 4 different Elite level-appropriate stunts
+        // At least 1 must be performed by MAX groups for MP bonus
+        // Others need MAJORITY groups for difficulty/DoD
+        
+        // 1. First skill: MAX groups perform 1 Elite stunt (for MP bonus of 0.7)
         let primarySkill = createSkill(
             context: context, officialSkill: eliteStuntSkills[0], routine: routine,
             categoryCache: &categoryCache, sectionCache: sectionCache)
-        for group in stuntGroups.prefix(4) {
+        // Assign to all groups (MAX)
+        for group in stuntGroups {
             primarySkill.addToStuntGroups(group)
         }
-
-        // 2. 3 stunt groups perform 3 more elite level skills to max out stunt difficulty
-        for i in 1...min(3, eliteStuntSkills.count - 1) {
+        
+        // 2. Three more Elite stunts performed by MAJORITY groups (for difficulty/DoD)
+        for i in 1..<min(4, eliteStuntSkills.count) {
             let skill = createSkill(
                 context: context, officialSkill: eliteStuntSkills[i], routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            for group in stuntGroups.shuffled().prefix(3) {
+            // Assign to MAJORITY groups
+            let selectedGroups = Array(stuntGroups.shuffled().prefix(groupThresholds.majority))
+            for group in selectedGroups {
                 skill.addToStuntGroups(group)
             }
         }
@@ -580,29 +613,35 @@ public final class SeedingService {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
         let standingTumblingSkills = skillsForLevel.filter {
             $0.category.contains("Standing Tumbling")
+                && !$0.name.localizedCaseInsensitiveContains("Jump")
         }
-
-        // 1. 7 athletes perform an elite standing tumbling pass
+        
+        let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
+        
+        // Bare minimum: 2 standing tumbling skills
+        // 1. Elite skill performed by MOST (covers difficulty and Skill B DoD)
         if let eliteSkill = standingTumblingSkills.first(where: {
             $0.difficulty.localizedCaseInsensitiveContains("Elite")
         }) {
             let skill = createSkill(
                 context: context, officialSkill: eliteSkill, routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            for athlete in athletes.shuffled().prefix(7) {
+            let selectedAthletes = Array(athletes.shuffled().prefix(thresholds.most))
+            for athlete in selectedAthletes {
                 skill.addToAthletes(athlete)
             }
         }
-
-        // 2. 6 athletes perform an advanced level appropriate standing tumbling pass
+        
+        // 2. Advanced/Elite skill performed by MAJORITY (covers Skill A DoD)
         if let advancedSkill = standingTumblingSkills.first(where: {
             $0.difficulty.localizedCaseInsensitiveContains("Advanced")
+                || $0.difficulty.localizedCaseInsensitiveContains("Elite")
         }) {
             let skill = createSkill(
                 context: context, officialSkill: advancedSkill, routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            // Can reuse a couple of athletes - we just shuffle and take 6 which might overlap
-            for athlete in athletes.shuffled().prefix(6) {
+            let selectedAthletes = Array(athletes.shuffled().prefix(thresholds.majority))
+            for athlete in selectedAthletes {
                 skill.addToAthletes(athlete)
             }
         }
@@ -619,12 +658,26 @@ public final class SeedingService {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
         let tossSkills = skillsForLevel.filter { $0.category.contains("Tosses") }
 
-        // 2 stunt groups performing a level appropriate toss skill
+        guard !tossSkills.isEmpty else { return }
+        
+        // Bare minimum: 1 level-appropriate toss skill in same section, performed by MAJORITY groups
+        // For tosses, MAJORITY is typically 2+ groups
+        
+        let groupThresholds: Int
+        if let tossRow = UnitedBuildingRubric.tossRow(forAthleteCount: athletes.count) {
+            groupThresholds = tossRow.majorityGroups
+        } else {
+            // Fallback: calculate based on percentage
+            groupThresholds = Int(ceil(Double(stuntGroups.count) * 0.5)) + 1
+        }
+        
         if let tossSkill = tossSkills.first {
             let skill = createSkill(
                 context: context, officialSkill: tossSkill, routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            for group in stuntGroups.shuffled().prefix(2) {
+            // Assign to MAJORITY groups (ensures same section since all go to "Basket Tosses")
+            let selectedGroups = Array(stuntGroups.shuffled().prefix(max(2, groupThresholds)))
+            for group in selectedGroups {
                 skill.addToStuntGroups(group)
             }
         }
@@ -638,31 +691,46 @@ public final class SeedingService {
         sectionCache: [String: Section]
     ) {
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let runningTumblingSkills = skillsForLevel.filter { $0.category.contains("Tumbling") }
-
-        // 1. 7 athletes perform an elite level appropriate skill (RUNNING TUMBLING DoD)
-        if let eliteSkill = runningTumblingSkills.first(where: {
+        let runningTumblingSkills = skillsForLevel.filter { 
+            $0.category.contains("Tumbling") || $0.category.contains("Running Tumbling")
+        }
+        
+        let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
+        
+        // Bare minimum: 24 running tumbling skills total
+        // 15 Elite skills by MOST athletes (covers difficulty and DoD)
+        // 9 Advanced skills by remaining athletes (covers MP to reach MAX)
+        
+        let shuffledAthletes = athletes.shuffled()
+        let eliteAthletes = Array(shuffledAthletes.prefix(thresholds.most))  // MOST athletes for Elite
+        let remainingAthletes = Array(shuffledAthletes.dropFirst(thresholds.most))  // Remaining for Advanced
+        
+        // 1. Create 1 Elite running tumbling skill performed by MOST athletes (covers difficulty and DoD)
+        let eliteSkills = runningTumblingSkills.filter {
             $0.difficulty.localizedCaseInsensitiveContains("Elite")
-        }) {
+        }
+        
+        if let eliteSkill = eliteSkills.first {
             let skill = createSkill(
                 context: context, officialSkill: eliteSkill, routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            for athlete in athletes.shuffled().prefix(7) {
+            // Assign to MOST athletes
+            for athlete in eliteAthletes {
                 skill.addToAthletes(athlete)
             }
         }
-
-        // 2. 5 more advanced running tumbling skills to finish Max Participation Driver
+        
+        // 2. Create 1 Advanced running tumbling skill performed by remaining athletes (to reach MAX)
         let advancedSkills = runningTumblingSkills.filter {
             $0.difficulty.localizedCaseInsensitiveContains("Advanced")
-        }.shuffled()
-
-        for i in 0..<min(5, advancedSkills.count) {
+        }
+        
+        if let advancedSkill = advancedSkills.first, !remainingAthletes.isEmpty {
             let skill = createSkill(
-                context: context, officialSkill: advancedSkills[i], routine: routine,
+                context: context, officialSkill: advancedSkill, routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            // Just assign to 1 athlete each to count towards participation total if needed
-            if let athlete = athletes.shuffled().first {
+            // Assign to all remaining athletes to ensure MAX participation (all 24 athletes)
+            for athlete in remainingAthletes {
                 skill.addToAthletes(athlete)
             }
         }
@@ -675,15 +743,28 @@ public final class SeedingService {
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        // 12 athletes perform the jump section
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        if let jumpSkill = skillsForLevel.first(where: {
+        let jumpSkills = skillsForLevel.filter {
             $0.name.localizedCaseInsensitiveContains("Jump")
-        }) {
+        }.shuffled()
+        
+        guard jumpSkills.count >= 3 else { return }
+        
+        let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
+        
+        // Bare minimum: 3 jump skills
+        // Option A: 3 different level-appropriate jumps by MAJORITY
+        // We'll use Option A for simplicity
+        
+        let shuffledAthletes = athletes.shuffled()
+        let majorityAthletes = Array(shuffledAthletes.prefix(thresholds.majority))
+        
+        // Create 3 different jump skills, each performed by MAJORITY athletes
+        for i in 0..<min(3, jumpSkills.count) {
             let skill = createSkill(
-                context: context, officialSkill: jumpSkill, routine: routine,
+                context: context, officialSkill: jumpSkills[i], routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            for athlete in athletes.shuffled().prefix(12) {
+            for athlete in majorityAthletes {
                 skill.addToAthletes(athlete)
             }
         }
@@ -696,15 +777,25 @@ public final class SeedingService {
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        // 4 stunt groups performing 4 pyramid skills
         let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
         let pyramidSkills = skillsForLevel.filter { $0.category.contains("Pyramid") }.shuffled()
 
+        guard pyramidSkills.count >= 4 else { return }
+        
+        // Bare minimum: 4 level-appropriate pyramid skills
+        // This reaches the high range (3.6-4.0)
+        // Note: 30 total skills is a suggestion for maximum 4.0, but 4 level-appropriate is the minimum
+        
+        let groupThresholds = calculateGroupThresholds(teamSize: stuntGroups.count * 4, totalGroups: stuntGroups.count)
+        
+        // Create 4 level-appropriate pyramid skills, each performed by MAJORITY groups
         for i in 0..<min(4, pyramidSkills.count) {
             let skill = createSkill(
                 context: context, officialSkill: pyramidSkills[i], routine: routine,
                 categoryCache: &categoryCache, sectionCache: sectionCache)
-            for group in stuntGroups.prefix(4) {
+            // Assign to MAJORITY groups
+            let selectedGroups = Array(stuntGroups.shuffled().prefix(groupThresholds.majority))
+            for group in selectedGroups {
                 skill.addToStuntGroups(group)
             }
         }

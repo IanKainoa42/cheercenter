@@ -288,4 +288,196 @@ final class PracticeTrackerViewModelTests: XCTestCase {
         let unwrappedData = try XCTUnwrap(receivedData, "Should have received new overview data.")
         XCTAssertNotNil(unwrappedData.totals, "Overview data should contain totals")
     }
+    
+    // MARK: - Stunt Group Attendance Synchronization Tests
+    
+    func test_GivenSpecificStuntGroupsSelected_WhenAllBecomeUnavailable_ThenNoGroupsIncluded() async throws {
+        // Given: A stunting skill with multiple stunt groups
+        let stuntSkill = Skill(context: testContext)
+        stuntSkill.name = "Lib"
+        stuntSkill.id = UUID()
+        stuntSkill.routine = routine
+        stuntSkill.sectionName = "Stunts"
+        
+        // Create athletes
+        let flyer1 = Athlete(context: testContext)
+        flyer1.name = "Flyer 1"
+        flyer1.team = team
+        
+        let base1 = Athlete(context: testContext)
+        base1.name = "Base 1"
+        base1.team = team
+        
+        let flyer2 = Athlete(context: testContext)
+        flyer2.name = "Flyer 2"
+        flyer2.team = team
+        
+        let base2 = Athlete(context: testContext)
+        base2.name = "Base 2"
+        base2.team = team
+        
+        // Create two stunt groups
+        let group1 = StuntGroup(context: testContext)
+        group1.name = "Group 1"
+        group1.flyer = flyer1
+        group1.mainBase = base1
+        group1.addToSkills(stuntSkill)
+        
+        let group2 = StuntGroup(context: testContext)
+        group2.name = "Group 2"
+        group2.flyer = flyer2
+        group2.mainBase = base2
+        group2.addToSkills(stuntSkill)
+        
+        try testContext.save()
+        
+        // Set up the ViewModel
+        sut.setTeam(team)
+        sut.selectedSkills = [stuntSkill]
+        
+        // User selects only Group 1 to attempt this skill
+        sut.attemptedStuntGroups = [stuntSkill: [group1]]
+        
+        // All athletes initially present
+        sut.attendanceStatuses = [
+            flyer1: .present,
+            base1: .present,
+            flyer2: .present,
+            base2: .present
+        ]
+        
+        // When: Group 1's members become unavailable
+        sut.attendanceStatuses[flyer1] = .injured
+        sut.attendanceStatuses[base1] = .missing
+        
+        // Trigger the sync
+        sut.syncAttendanceChanges()
+        
+        // Then: The attemptedStuntGroups should contain an empty set for this skill
+        // (not nil, which would mean "use all available groups")
+        XCTAssertNotNil(
+            sut.attemptedStuntGroups[stuntSkill],
+            "Should have an entry for the skill (not nil)"
+        )
+        XCTAssertTrue(
+            sut.attemptedStuntGroups[stuntSkill]?.isEmpty ?? false,
+            "Should be an empty set, indicating user selected specific groups but all became unavailable"
+        )
+        
+        // Verify that when building performances, NO groups are included
+        let attendanceIDs = Dictionary(uniqueKeysWithValues: sut.attendanceStatuses.map {
+            ($0.key.objectID, $0.value)
+        })
+        
+        let selectedSkillIDs = Set(sut.selectedSkills.map { $0.objectID })
+        
+        let attemptedStuntGroupIDs = Dictionary(
+            uniqueKeysWithValues: sut.attemptedStuntGroups.compactMap {
+                ($0.key.objectID, Set($0.value.map { $0.objectID }))
+            }
+        )
+        
+        let performances = PerformanceBuilderService.buildAttemptedPerformances(
+            allRoutineSkills: [stuntSkill],
+            runThruType: .fullOut,
+            selectedSections: [],
+            attendance: attendanceIDs,
+            excludedSkills: [:],
+            selectedSkills: selectedSkillIDs,
+            attemptedStuntGroups: attemptedStuntGroupIDs
+        )
+        
+        // Should be empty because the user selected Group 1 but it's unavailable,
+        // and Group 2 was never selected
+        XCTAssertTrue(
+            performances.isEmpty,
+            "No performances should be built when user-selected groups are all unavailable"
+        )
+    }
+    
+    func test_GivenNoStuntGroupsSpecified_WhenSkillSelected_ThenAllAvailableGroupsIncluded() async throws {
+        // Given: A stunting skill with multiple stunt groups, but NO specific groups selected
+        let stuntSkill = Skill(context: testContext)
+        stuntSkill.name = "Lib"
+        stuntSkill.id = UUID()
+        stuntSkill.routine = routine
+        stuntSkill.sectionName = "Stunts"
+        
+        // Create athletes
+        let flyer1 = Athlete(context: testContext)
+        flyer1.name = "Flyer 1"
+        flyer1.team = team
+        
+        let base1 = Athlete(context: testContext)
+        base1.name = "Base 1"
+        base1.team = team
+        
+        let flyer2 = Athlete(context: testContext)
+        flyer2.name = "Flyer 2"
+        flyer2.team = team
+        
+        let base2 = Athlete(context: testContext)
+        base2.name = "Base 2"
+        base2.team = team
+        
+        // Create two stunt groups
+        let group1 = StuntGroup(context: testContext)
+        group1.name = "Group 1"
+        group1.flyer = flyer1
+        group1.mainBase = base1
+        group1.addToSkills(stuntSkill)
+        
+        let group2 = StuntGroup(context: testContext)
+        group2.name = "Group 2"
+        group2.flyer = flyer2
+        group2.mainBase = base2
+        group2.addToSkills(stuntSkill)
+        
+        try testContext.save()
+        
+        // Set up the ViewModel
+        sut.setTeam(team)
+        sut.selectedSkills = [stuntSkill]
+        
+        // User does NOT specify which groups (nil in dictionary)
+        // This means "use all available groups"
+        sut.attemptedStuntGroups = [:]  // Empty dictionary, no entry for this skill
+        
+        // All athletes present
+        sut.attendanceStatuses = [
+            flyer1: .present,
+            base1: .present,
+            flyer2: .present,
+            base2: .present
+        ]
+        
+        // When: Building performances
+        let attendanceIDs = Dictionary(uniqueKeysWithValues: sut.attendanceStatuses.map {
+            ($0.key.objectID, $0.value)
+        })
+        
+        let selectedSkillIDs = Set(sut.selectedSkills.map { $0.objectID })
+        
+        let attemptedStuntGroupIDs = Dictionary(
+            uniqueKeysWithValues: sut.attemptedStuntGroups.compactMap {
+                ($0.key.objectID, Set($0.value.map { $0.objectID }))
+            }
+        )
+        
+        let performances = PerformanceBuilderService.buildAttemptedPerformances(
+            allRoutineSkills: [stuntSkill],
+            runThruType: .fullOut,
+            selectedSections: [],
+            attendance: attendanceIDs,
+            excludedSkills: [:],
+            selectedSkills: selectedSkillIDs,
+            attemptedStuntGroups: attemptedStuntGroupIDs
+        )
+        
+        // Then: Both groups should be included (default behavior when not specified)
+        XCTAssertEqual(
+            performances.count, 2,
+            "Should include all available groups when none specifically selected"
+        )
+    }
 }

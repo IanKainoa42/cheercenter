@@ -27,19 +27,23 @@ private enum TickerCategory: String, CaseIterable {
     /// Determines if this category displays Degree of Difficulty (DoD) and Max Participation (MP) metrics.
     ///
     /// **USS Scoring Rules:**
-    /// - **Building categories** (Stunts, Pyramid, Standing Tumbling, Running Tumbling) have:
+    /// - **Building categories with DoD/MP** (Stunts, Standing Tumbling, Running Tumbling) have:
     ///   - Difficulty score (based on skill level)
     ///   - Degree of Difficulty (DoD) - bonus for advanced variations
     ///   - Max Participation (MP) - bonus for athlete participation levels
+    ///
+    /// - **Pyramid** has only:
+    ///   - Difficulty score (displayed as a range based on level-appropriate skills)
+    ///   - No DoD or MP bonuses
     ///
     /// - **Non-building categories** (Tosses, Jumps) only have:
     ///   - Difficulty score
     ///   - No DoD or MP bonuses (these categories don't have participation thresholds)
     var showsExtendedMetrics: Bool {
         switch self {
-        case .tosses, .jumps:
+        case .tosses, .jumps, .pyramid:
             return false
-        case .stunts, .pyramid, .standingTumbling, .runningTumbling:
+        case .stunts, .standingTumbling, .runningTumbling:
             return true
         }
     }
@@ -115,6 +119,7 @@ private class TickerCoordinator: ObservableObject {
     private var contentWidth: CGFloat = 0
     private var isRunning = false
     private var cancellables = Set<AnyCancellable>()
+    private var startTime: Date?
 
     func updateContentWidth(_ width: CGFloat) {
         contentWidth = width
@@ -126,7 +131,9 @@ private class TickerCoordinator: ObservableObject {
     }
 
     func start() {
-        guard contentWidth > 0 else { return }
+        guard contentWidth > 0 else {
+            return
+        }
         
         // Stop any existing timer before starting a new one
         if isRunning {
@@ -134,13 +141,18 @@ private class TickerCoordinator: ObservableObject {
         }
         
         isRunning = true
+        startTime = Date()
 
-        Timer.publish(every: 0.02, on: .main, in: .common)
+        // Use a faster timer for smoother updates (60fps = ~0.0167s)
+        Timer.publish(every: 0.016, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
                 guard let self = self else { return }
                 if self.contentWidth > 0 {
+                    // Update offset without animation - the frequent updates create smooth motion
                     self.scrollOffset -= Layout.scrollSpeed
+                    
+                    // Reset seamlessly when we've scrolled past one full content width
                     if self.scrollOffset <= -self.contentWidth {
                         self.scrollOffset = 0
                     }
@@ -152,6 +164,7 @@ private class TickerCoordinator: ObservableObject {
     func stop() {
         isRunning = false
         cancellables.removeAll()
+        startTime = nil
     }
 }
 
@@ -172,7 +185,7 @@ struct ScoringTickerView: View {
                         tickerContent
                     }
                     .fixedSize(horizontal: true, vertical: false)
-                    .background(
+                    .overlay(
                         GeometryReader { contentGeo in
                             Color.clear
                                 .preference(
@@ -184,6 +197,7 @@ struct ScoringTickerView: View {
                         coordinator.updateContentWidth(newHalfWidth)
                     }
                     .offset(x: coordinator.scrollOffset)
+                    .animation(nil, value: coordinator.scrollOffset)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onDisappear {
