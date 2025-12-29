@@ -176,9 +176,7 @@ private struct TeamSelectionRowView: View {
                         .font(.headline)
                         .foregroundColor(.primary)
 
-                    Text("Tap to select team")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    SecondaryLabel(text: "Tap to select team")
                 }
 
                 Spacer()
