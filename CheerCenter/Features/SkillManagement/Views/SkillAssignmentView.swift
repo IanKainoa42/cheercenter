@@ -121,9 +121,21 @@ struct SkillAssignmentView: View {
                 StuntGroupSelectionSheet(
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
-                    onSelect: { groups in
+                    onSelect: { selectedGroups in
                         showingExistingGroupSelection = false
-                        for group in groups {
+
+                        let currentSet = Set(stuntGroups)
+                        let newSet = Set(selectedGroups)
+
+                        let toRemove = currentSet.subtracting(newSet)
+                        let toAdd = newSet.subtracting(currentSet)
+
+                        for group in toRemove {
+                            skillViewModel.unassignStuntGroup(
+                                group, from: skill, context: viewContext)
+                        }
+
+                        for group in toAdd {
                             skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
                         }
                     },
@@ -137,6 +149,7 @@ struct SkillAssignmentView: View {
                     currentlyAssignedGroups: [],
                     onSelect: { groups in
                         showingExistingGroupSelection = false
+                        // Initial assignment - just add all
                         for group in groups {
                             skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
                         }

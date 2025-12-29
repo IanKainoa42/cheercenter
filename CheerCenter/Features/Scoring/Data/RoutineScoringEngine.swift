@@ -7,7 +7,7 @@ import SwiftUI
 /// Refactored RoutineScoringEngine that separates pure calculation functions from Core Data operations.
 /// This improves performance, testability, and thread-safety by delegating calculations to pure functions.
 @MainActor
-class RoutineScoringEngine: ObservableObject {
+public class RoutineScoringEngine: ObservableObject {
     @Published var currentScore: RoutineScore?
     @Published var scoringGuidance: [ScoringGuidance] = []
     @Published var scoringReadiness: ScoringReadiness?

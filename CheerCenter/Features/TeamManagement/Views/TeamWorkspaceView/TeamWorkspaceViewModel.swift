@@ -91,8 +91,10 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
             self.competitionViewModel.setTeam(team)
             self.stuntsTabViewModel.fetchData()
 
-            // Initial score
-            self.scoringEngine.scoreRoutine(for: team)
+            // Initial score if engine is ready
+            if self.scoringEngine.isInitialized {
+                self.scoringEngine.scoreRoutine(for: team)
+            }
         }
     }
 
@@ -103,6 +105,16 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
                 if let self = self {
                     self.scoringEngine.scoreRoutine(for: self.team)
                 }
+            }
+            .store(in: &cancellables)
+
+        // Observe scoring engine initialization
+        scoringEngine.$isInitialized
+            .receive(on: RunLoop.main)
+            .filter { $0 }  // Only when true
+            .sink { [weak self] _ in
+                guard let self = self else { return }
+                self.scoringEngine.scoreRoutine(for: self.team)
             }
             .store(in: &cancellables)
     }

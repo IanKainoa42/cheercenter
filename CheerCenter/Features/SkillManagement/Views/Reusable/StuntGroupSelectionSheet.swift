@@ -1,3 +1,4 @@
+import CoreData
 import SwiftUI
 
 struct StuntGroupSelectionSheet: View {
@@ -17,15 +18,26 @@ struct StuntGroupSelectionSheet: View {
     ) {
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
+        self._selectedGroups = State(initialValue: currentlyAssignedGroups)
         self.onSelect = onSelect
         self.onCancel = onCancel
     }
 
+    private var allGroups: [StuntGroup] {
+        // Combine available groups and currently assigned groups, preventing duplicates
+        let assignedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
+        let availableGroups = stuntGroups.filter { !assignedIDs.contains($0.objectID) }
+        return (Array(currentlyAssignedGroups) + availableGroups).sorted {
+            ($0.name ?? "") < ($1.name ?? "")
+        }
+    }
+
     private var filteredGroups: [StuntGroup] {
+        let groups = allGroups
         if searchText.isEmpty {
-            return stuntGroups
+            return groups
         } else {
-            return stuntGroups.filter { group in
+            return groups.filter { group in
                 (group.name ?? "").localizedCaseInsensitiveContains(searchText)
                     || (group.flyer?.name ?? "").localizedCaseInsensitiveContains(searchText)
                     || (group.mainBase?.name ?? "").localizedCaseInsensitiveContains(searchText)
@@ -39,7 +51,7 @@ struct StuntGroupSelectionSheet: View {
     var body: some View {
         NavigationStack {
             VStack {
-                if stuntGroups.isEmpty {
+                if allGroups.isEmpty {
                     VStack(spacing: 16) {
                         Image(systemName: "person.3.fill")
                             .font(.system(size: 48))
@@ -67,19 +79,16 @@ struct StuntGroupSelectionSheet: View {
                     .padding()
                 } else {
                     List(filteredGroups, id: \.objectID) { group in
-                        let isAssigned = currentlyAssignedGroups.contains(group)
-                        let isSelected = selectedGroups.contains(group)
+                        let isSelected = selectedGroups.contains { $0.objectID == group.objectID }
 
                         Button {
-                            if !isAssigned {
-                                toggleSelection(for: group)
-                            }
+                            toggleSelection(for: group)
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(group.name ?? "Unnamed Group")
                                         .font(.headline)
-                                        .foregroundColor(isAssigned ? .secondary : .primary)
+                                        .foregroundColor(.primary)
 
                                     Group {
                                         if let flyer = group.flyer {
@@ -95,26 +104,15 @@ struct StuntGroupSelectionSheet: View {
 
                                 Spacer()
 
-                                if isAssigned {
-                                    Text("Assigned")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(Color.secondary.opacity(0.1))
-                                        .cornerRadius(4)
-                                } else {
-                                    Image(
-                                        systemName: isSelected ? "checkmark.circle.fill" : "circle"
-                                    )
-                                    .foregroundColor(isSelected ? .blue : .gray)
-                                    .font(.title3)
-                                }
+                                Image(
+                                    systemName: isSelected ? "checkmark.circle.fill" : "circle"
+                                )
+                                .foregroundColor(isSelected ? .blue : .gray)
+                                .font(.title3)
                             }
                             .padding(.vertical, 4)
                             .contentShape(Rectangle())
                         }
-                        .disabled(isAssigned)
                     }
                     .listStyle(.plain)
                 }
@@ -138,8 +136,8 @@ struct StuntGroupSelectionSheet: View {
     }
 
     private func toggleSelection(for group: StuntGroup) {
-        if selectedGroups.contains(group) {
-            selectedGroups.remove(group)
+        if selectedGroups.contains(where: { $0.objectID == group.objectID }) {
+            selectedGroups = selectedGroups.filter { $0.objectID != group.objectID }
         } else {
             selectedGroups.insert(group)
         }
