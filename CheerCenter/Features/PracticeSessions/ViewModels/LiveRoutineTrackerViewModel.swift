@@ -7,6 +7,7 @@ import Foundation
 @MainActor
 class LiveRoutineTrackerViewModel: ObservableObject {
     @Published var partialMistakes: [PartialMistakeReport] = []
+    // swiftlint:disable:next nsmanagedobjectid
     @Published var expandedSkillIDs: Set<NSManagedObjectID> = []
 
     // MARK: - Skill Tap Handling
@@ -14,12 +15,18 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     /// Called when a skill button is tapped
     /// Creates a partial mistake and expands the inline form
     func skillTapped(_ skill: Skill) {
-        // Create partial mistake
+        // Create partial mistake with skill
         let partial = PartialMistakeReport(skill: skill)
         partialMistakes.append(partial)
 
         // Expand this skill
         expandedSkillIDs.insert(skill.objectID)
+    }
+    
+    /// Creates a generic mistake without a skill (for quick entry)
+    func addGenericMistake(type: PerformanceStatus) {
+        let partial = PartialMistakeReport(mistakeType: type)
+        partialMistakes.append(partial)
     }
 
     // MARK: - Expansion State
@@ -31,7 +38,10 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Returns the most recent mistake for this skill (the one being edited)
     func latestMistake(for skill: Skill) -> PartialMistakeReport? {
-        return partialMistakes.last { $0.skill.objectID == skill.objectID }
+        return partialMistakes.last { mistake in
+            guard let mistakeSkill = mistake.skill else { return false }
+            return mistakeSkill.objectID == skill.objectID
+        }
     }
 
     /// Manually collapse a skill's form
@@ -58,11 +68,14 @@ class LiveRoutineTrackerViewModel: ObservableObject {
         partialMistakes.removeAll { $0.id == mistake.id }
 
         // If this was the last mistake for this skill, collapse the form
-        let hasOtherMistakes = partialMistakes.contains {
-            $0.skill.objectID == mistake.skill.objectID
-        }
-        if !hasOtherMistakes {
-            expandedSkillIDs.remove(mistake.skill.objectID)
+        if let mistakeSkill = mistake.skill {
+            let hasOtherMistakes = partialMistakes.contains { otherMistake in
+                guard let otherSkill = otherMistake.skill else { return false }
+                return otherSkill.objectID == mistakeSkill.objectID
+            }
+            if !hasOtherMistakes {
+                expandedSkillIDs.remove(mistakeSkill.objectID)
+            }
         }
     }
 
@@ -81,6 +94,9 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Returns count of mistakes for a specific skill
     func mistakeCount(for skill: Skill) -> Int {
-        return partialMistakes.filter { $0.skill.objectID == skill.objectID }.count
+        return partialMistakes.filter { mistake in
+            guard let mistakeSkill = mistake.skill else { return false }
+            return mistakeSkill.objectID == skill.objectID
+        }.count
     }
 }

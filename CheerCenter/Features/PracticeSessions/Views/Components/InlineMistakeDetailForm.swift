@@ -3,39 +3,82 @@ import SwiftUI
 struct InlineMistakeDetailForm: View {
     let mistake: PartialMistakeReport
     let attendanceStatuses: [Athlete: AttendanceStatus]
+    let allSkills: [Skill]?  // Optional: needed for generic mistakes to get all stunt groups
     let onSave: (PerformanceStatus?, Athlete?, StuntGroup?) -> Void
     let onDelete: () -> Void
     let onCollapse: () -> Void
+    
+    init(
+        mistake: PartialMistakeReport,
+        attendanceStatuses: [Athlete: AttendanceStatus],
+        allSkills: [Skill]? = nil,
+        onSave: @escaping (PerformanceStatus?, Athlete?, StuntGroup?) -> Void,
+        onDelete: @escaping () -> Void,
+        onCollapse: @escaping () -> Void
+    ) {
+        self.mistake = mistake
+        self.attendanceStatuses = attendanceStatuses
+        self.allSkills = allSkills
+        self.onSave = onSave
+        self.onDelete = onDelete
+        self.onCollapse = onCollapse
+    }
 
     @State private var selectedMistakeType: PerformanceStatus?
     @State private var selectedAthlete: Athlete?
     @State private var selectedStuntGroup: StuntGroup?
 
-    private var skillType: SkillType {
-        SkillType.type(for: mistake.skill)
+    private var skillType: SkillType? {
+        guard let skill = mistake.skill else { return nil }
+        return SkillType.type(for: skill)
     }
 
     private var availableMistakeTypes: [PerformanceStatus] {
-        PerformanceStatus.allCases.filter { status in
+        // If we have a skill, filter by applicable types
+        if let skillType = skillType {
+            return PerformanceStatus.allCases.filter { status in
+                status != .hit && status != .notAttempted
+                    && status.applicableSkillTypes.contains(skillType)
+            }
+        }
+        // Otherwise show all mistake types
+        return PerformanceStatus.allCases.filter { status in
             status != .hit && status != .notAttempted
-                && status.applicableSkillTypes.contains(skillType)
         }
     }
 
     private var availableAthletes: [Athlete] {
-        guard let athletesSet = mistake.skill.athletes as? Set<Athlete> else {
-            return []
+        // If skill is set, filter to athletes assigned to that skill
+        if let skill = mistake.skill,
+           let athletesSet = skill.athletes as? Set<Athlete> {
+            return Array(athletesSet)
+                .filter { attendanceStatuses[$0] == .present }
+                .sorted { ($0.name ?? "") < ($1.name ?? "") }
         }
-        return Array(athletesSet)
-            .filter { attendanceStatuses[$0] == .present }
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
+        // Otherwise return empty (athlete selection requires skill or will be set via athlete-first path)
+        return []
     }
 
     private var availableStuntGroups: [StuntGroup] {
-        guard let groupsSet = mistake.skill.stuntGroups as? Set<StuntGroup> else {
-            return []
+        // If skill is set, filter to stunt groups assigned to that skill
+        if let skill = mistake.skill,
+           let groupsSet = skill.stuntGroups as? Set<StuntGroup> {
+            return Array(groupsSet)
+                .sorted { ($0.name ?? "") < ($1.name ?? "") }
         }
-        return Array(groupsSet)
+        // Otherwise return all stunt groups from all skills (for generic building falls)
+        guard let allSkills = allSkills else { return [] }
+        let allGroupsSet = Set(allSkills.compactMap { skill in
+            skill.stuntGroups as? Set<StuntGroup>
+        }.flatMap { $0 })
+        return Array(allGroupsSet)
+            .filter { group in
+                // Only show groups where all members are present
+                let members = getStuntGroupMembers(group)
+                return members.allSatisfy { athlete in
+                    attendanceStatuses[athlete] == .present
+                }
+            }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
@@ -94,10 +137,20 @@ struct InlineMistakeDetailForm: View {
             }
 
             // Athlete/Group selector
-            if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
-                athleteSelector
-            } else if skillType == .stunting {
-                stuntGroupSelector
+            if let skillType = skillType {
+                if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
+                    athleteSelector
+                } else if skillType == .stunting {
+                    stuntGroupSelector
+                }
+            } else {
+                // No skill selected - show both options
+                if !availableAthletes.isEmpty {
+                    athleteSelector
+                }
+                if !availableStuntGroups.isEmpty {
+                    stuntGroupSelector
+                }
             }
         }
         .padding()

@@ -8,6 +8,7 @@ struct AddPracticeSessionViewMistakeRow: View {
     let mistake: PartialMistakeReport
     @Binding var isExpanded: Bool
     let attendanceStatuses: [Athlete: AttendanceStatus]
+    let allSkills: [Skill]?  // Optional: needed for generic mistakes
     let onRemove: () -> Void
     let onUpdate: (PartialMistakeReport) -> Void
 
@@ -23,6 +24,7 @@ struct AddPracticeSessionViewMistakeRow: View {
                 InlineMistakeDetailForm(
                     mistake: mistake,
                     attendanceStatuses: attendanceStatuses,
+                    allSkills: allSkills,
                     onSave: { type, athlete, group in
                         var updated = mistake
                         updated.mistakeType = type
@@ -44,9 +46,15 @@ struct AddPracticeSessionViewMistakeRow: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text(mistake.skill.name ?? "Unknown Skill")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
+                        if let mistakeType = mistake.mistakeType {
+                            Text(mistakeType.rawValue)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                        } else {
+                            Text("Mistake")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                        }
 
                         if !isComplete {
                             Text("•")
@@ -57,17 +65,10 @@ struct AddPracticeSessionViewMistakeRow: View {
                                 .fontWeight(.medium)
                         }
                     }
-
-                    if let mistakeType = mistake.mistakeType {
-                        Text(mistakeType.rawValue)
-                            .font(.caption)
-                            .foregroundColor(mistakeType.color)
-                    } else {
-                        Text("Details pending")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .italic()
-                    }
+                    
+                    Text(mistake.displayDescription)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
 
                     if let athlete = mistake.athlete {
                         Text(AthleteNameFormatter.shortName(for: athlete))
@@ -125,6 +126,7 @@ struct AddPracticeSessionViewMistakeRow: View {
         mistake: partial,
         isExpanded: .constant(false),
         attendanceStatuses: [:],
+        allSkills: nil,
         onRemove: {},
         onUpdate: { _ in }
     )
@@ -142,6 +144,7 @@ struct AddPracticeSessionViewMistakeRow: View {
         mistake: partial,
         isExpanded: .constant(false),
         attendanceStatuses: [:],
+        allSkills: nil,
         onRemove: {},
         onUpdate: { _ in }
     )

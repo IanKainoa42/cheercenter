@@ -4,6 +4,7 @@ import SwiftUI
 struct AddPracticeSessionViewReportedMistakes: View {
     let reportedMistakes: [PartialMistakeReport]
     let attendanceStatuses: [Athlete: AttendanceStatus]
+    let allSkills: [Skill]?  // Optional: needed for generic mistakes
     let onRemove: (PartialMistakeReport) -> Void
     let onUpdate: (PartialMistakeReport) -> Void
 
@@ -51,6 +52,7 @@ struct AddPracticeSessionViewReportedMistakes: View {
                             }
                         ),
                         attendanceStatuses: attendanceStatuses,
+                        allSkills: allSkills,
                         onRemove: { onRemove(mistake) },
                         onUpdate: { updatedMistake in
                             onUpdate(updatedMistake)

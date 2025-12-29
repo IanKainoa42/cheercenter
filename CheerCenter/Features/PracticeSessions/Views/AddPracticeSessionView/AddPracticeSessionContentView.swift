@@ -12,12 +12,15 @@ struct AddPracticeSessionContentView: View {
     @Binding var sessionDate: Date
     @Binding var runThruType: RunThruType
     @Binding var selectedSections: Set<String>
+    @Binding var selectedSkills: Set<Skill>
+    @Binding var attemptedStuntGroups: [Skill: Set<StuntGroup>]
     @Binding var attendanceStatuses: [Athlete: AttendanceStatus]
     @Binding var excludedSkills: [Athlete: Set<Skill>]
     @Binding var reportedMistakes: [PartialMistakeReport]
     @Binding var showingScoringPreview: Bool
 
     let onAddMistake: (PartialMistakeReport) -> Void
+    let onUpdateMistake: (PartialMistakeReport) -> Void
     let onRemoveMistake: (PartialMistakeReport) -> Void
     let scoringEngine: RoutineScoringEngine
     let dismiss: () -> Void
@@ -27,43 +30,31 @@ struct AddPracticeSessionContentView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     if routine != nil {
-                        AddPracticeSessionViewRunThruType(
-                            runThruType: $runThruType,
-                            availableSections: availableSections,
-                            selectedSections: $selectedSections
-                        )
                         AddPracticeSessionViewSessionDetails(sessionDate: $sessionDate)
+                        
+                        // NEW: Simplified Skills Attempted Section
+                        AddPracticeSessionViewSkillsAttempted(
+                            allSkills: allRoutineSkills,
+                            selectedSkills: $selectedSkills,
+                            attemptedStuntGroups: $attemptedStuntGroups,
+                            attendanceStatuses: attendanceStatuses
+                        )
+                        
+                        // NEW: Simplified Mistakes Section
+                        AddPracticeSessionViewSimpleMistakes(
+                            allSkills: allRoutineSkills,
+                            attendanceStatuses: attendanceStatuses,
+                            reportedMistakes: $reportedMistakes,
+                            onAdd: onAddMistake,
+                            onUpdate: onUpdateMistake,
+                            onRemove: onRemoveMistake
+                        )
+                        
                         AddPracticeSessionViewAttendance(
                             athletes: teamAthletes,
                             attendanceStatuses: $attendanceStatuses,
                             excludedSkills: $excludedSkills,
                             allSkills: allRoutineSkills
-                        )
-                        AddPracticeSessionViewMistakeReporting(
-                            allSkills: allRoutineSkills,
-                            attendanceStatuses: $attendanceStatuses,
-                            onAdd: { mistake in
-                                // Convert MistakeReport to PartialMistakeReport
-                                let skill = mistake.skill
-                                var partial = PartialMistakeReport(
-                                    skill: skill, timestamp: Date())
-                                partial.mistakeType = mistake.mistakeType
-                                partial.athlete = mistake.athlete
-                                partial.stuntGroup = mistake.stuntGroup
-                                onAddMistake(partial)
-                            }
-                        )
-                        AddPracticeSessionViewReportedMistakes(
-                            reportedMistakes: reportedMistakes,
-                            attendanceStatuses: attendanceStatuses,
-                            onRemove: onRemoveMistake,
-                            onUpdate: { updatedMistake in
-                                if let index = reportedMistakes.firstIndex(where: {
-                                    $0.id == updatedMistake.id
-                                }) {
-                                    reportedMistakes[index] = updatedMistake
-                                }
-                            }
                         )
 
                         if showingScoringPreview {

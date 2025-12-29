@@ -116,15 +116,41 @@ struct AddPracticeSessionFormContent: View {
 
             if selectedTab == 0 {
                 AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
-                RunThruSkillSelectionView(
+                
+                // NEW: Simplified Skills Attempted Section
+                AddPracticeSessionViewSkillsAttempted(
                     allSkills: viewModel.allRoutineSkills,
-                    selectedSkills: $viewModel.selectedSkills
+                    selectedSkills: $viewModel.selectedSkills,
+                    attemptedStuntGroups: $viewModel.attemptedStuntGroups,
+                    attendanceStatuses: viewModel.attendanceStatuses
                 )
-                AddPracticeSessionViewRunThruType(
-                    runThruType: $viewModel.runThruType,
-                    availableSections: viewModel.availableSections,
-                    selectedSections: $viewModel.selectedSections
+                
+                // NEW: Simplified Mistakes Section
+                AddPracticeSessionViewSimpleMistakes(
+                    allSkills: viewModel.allRoutineSkills,
+                    attendanceStatuses: viewModel.attendanceStatuses,
+                    reportedMistakes: $viewModel.reportedMistakes,
+                    onAdd: { mistake in
+                        if viewModel.canAddMistake(mistake) {
+                            viewModel.reportedMistakes.append(mistake)
+                        } else {
+                            viewModel.viewState.setError(
+                                "This mistake has already been reported."
+                            )
+                        }
+                    },
+                    onUpdate: { updatedMistake in
+                        if let index = viewModel.reportedMistakes.firstIndex(where: {
+                            $0.id == updatedMistake.id
+                        }) {
+                            viewModel.reportedMistakes[index] = updatedMistake
+                        }
+                    },
+                    onRemove: { mistake in
+                        viewModel.removeMistake(mistake)
+                    }
                 )
+                
                 AddPracticeSessionViewAttendance(
                     athletes: viewModel.teamAthletes,
                     attendanceStatuses: $viewModel.attendanceStatuses,
@@ -148,45 +174,6 @@ struct AddPracticeSessionFormContent: View {
                     .cornerRadius(10)
                 }
                 .padding(.vertical, 8)
-
-                AddPracticeSessionViewMistakeReporting(
-                    allSkills: viewModel.allRoutineSkills,
-                    attendanceStatuses: $viewModel.attendanceStatuses,
-                    onAdd: { mistake in
-                        // Convert MistakeReport to PartialMistakeReport
-                        let partial = PartialMistakeReport(
-                            skill: mistake.skill,
-                            timestamp: Date()
-                        )
-                        // Set the details since this is from manual reporting (already complete)
-                        var mutablePartial = partial
-                        mutablePartial.mistakeType = mistake.mistakeType
-                        mutablePartial.athlete = mistake.athlete
-                        mutablePartial.stuntGroup = mistake.stuntGroup
-
-                        if viewModel.canAddMistake(mutablePartial) {
-                            viewModel.reportedMistakes.append(mutablePartial)
-                        } else {
-                            viewModel.viewState.setError(
-                                "This mistake has already been reported for this skill/athlete combination."
-                            )
-                        }
-                    }
-                )
-                AddPracticeSessionViewReportedMistakes(
-                    reportedMistakes: viewModel.reportedMistakes,
-                    attendanceStatuses: viewModel.attendanceStatuses,
-                    onRemove: { mistake in
-                        viewModel.removeMistake(mistake)
-                    },
-                    onUpdate: { updatedMistake in
-                        if let index = viewModel.reportedMistakes.firstIndex(where: {
-                            $0.id == updatedMistake.id
-                        }) {
-                            viewModel.reportedMistakes[index] = updatedMistake
-                        }
-                    }
-                )
 
                 if showingScoringPreview {
                     AddPracticeSessionViewScoringPreview(

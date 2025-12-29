@@ -1,6 +1,10 @@
 import CoreData
 import SwiftUI
 
+// MARK: - DEPRECATED
+// This component is no longer used. Replaced by AddPracticeSessionViewSimpleMistakes.
+// Kept for reference but not actively maintained.
+
 struct AddPracticeSessionViewMistakeReporting: View {
     let allSkills: [Skill]
     @Binding var attendanceStatuses: [Athlete: AttendanceStatus]

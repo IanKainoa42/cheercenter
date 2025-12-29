@@ -26,6 +26,7 @@ struct LiveRoutineControlBoardView: View {
                 LazyVStack(alignment: .leading, spacing: 16, pinnedViews: []) {
                     ForEach(sections) { section in
                         SectionSkillsView(
+                            routine: routine,
                             section: section,
                             viewModel: viewModel,
                             attendanceStatuses: attendanceStatuses
@@ -62,6 +63,7 @@ struct LiveRoutineControlBoardView: View {
 // MARK: - Section Skills View
 
 struct SectionSkillsView: View {
+    let routine: Routine
     let section: Section
     @ObservedObject var viewModel: LiveRoutineTrackerViewModel
     let attendanceStatuses: [Athlete: AttendanceStatus]
@@ -100,6 +102,7 @@ struct SectionSkillsView: View {
                         InlineMistakeDetailForm(
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
+                            allSkills: routine.skills?.allObjects as? [Skill],
                             onSave: { type, athlete, group in
                                 viewModel.updateMistake(
                                     latestMistake, type: type, athlete: athlete, group: group)
@@ -185,3 +188,4 @@ struct SkillButtonRow: View {
 }
 
 // MARK: - Inline Detail Form
+

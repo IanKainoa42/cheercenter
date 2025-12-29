@@ -81,6 +81,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     @Published var reportedMistakes: [PartialMistakeReport] = []  // Changed: now stores ALL mistakes including incomplete
     @Published var excludedSkills: [Athlete: Set<Skill>] = [:]  // Athlete -> Set<Skill>
     @Published var selectedSkills: Set<Skill> = []  // New: For granular skill selection
+    @Published var attemptedStuntGroups: [Skill: Set<StuntGroup>] = [:]  // Track which stunt groups attempted which skills
     @Published var lastCreatedSession: PracticeSession?
     // MARK: - Presentation State
     @Published var selectedSession: PracticeSession?
@@ -143,6 +144,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     init(coreDataService: BaseCoreDataService? = nil) {
         self.coreDataService = coreDataService ?? BaseCoreDataService()
         setupSynchronization()
+        setupAttendanceSync()
     }
 
     // MARK: - Synchronization
@@ -333,6 +335,11 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                         })
 
                     let selectedSkillIDs = Set(self.selectedSkills.map { $0.objectID })
+                    
+                    let attemptedStuntGroupIDs = Dictionary(
+                        uniqueKeysWithValues: self.attemptedStuntGroups.compactMap {
+                            ($0.key.objectID, Set($0.value.map { $0.objectID }))
+                        })
 
                     let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
                         allRoutineSkills: self.allRoutineSkills,
@@ -340,17 +347,24 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                         selectedSections: self.selectedSections,
                         attendance: attendanceIDs,
                         excludedSkills: excludedSkillIDs,
-                        selectedSkills: selectedSkillIDs
+                        selectedSkills: selectedSkillIDs,
+                        attemptedStuntGroups: attemptedStuntGroupIDs
                     )
 
-                    // Convert PartialMistakeReport to MistakeReport (only complete ones)
+                    // Convert PartialMistakeReport to MistakeReport (only complete ones with skills)
                     let completedMistakes = self.reportedMistakes.compactMap {
                         $0.toMistakeReport()
+                    }
+                    
+                    // Handle generic mistakes (without skills) separately
+                    let genericMistakes = self.reportedMistakes.filter { mistake in
+                        mistake.mistakeType != nil && mistake.skill == nil
                     }
 
                     let mergedPerformances = PerformanceBuilderService.applyMistakes(
                         allAttempted: allAttempted,
-                        mistakes: completedMistakes)
+                        mistakes: completedMistakes,
+                        genericMistakes: genericMistakes)
 
                     guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team
                     else {
@@ -390,6 +404,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         reportedMistakes.removeAll()
         excludedSkills.removeAll()
         selectedSkills.removeAll()
+        attemptedStuntGroups.removeAll()
         showingAddSession = false
         viewState.clearError()
     }
@@ -478,6 +493,79 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
             }
         }
         attendanceStatuses = updated
+        syncAttendanceChanges()
+    }
+    
+    // MARK: - Attendance Sync Logic
+    
+    /// Sets up Combine publisher to watch for attendance changes and sync stunt groups/skills
+    private func setupAttendanceSync() {
+        $attendanceStatuses
+            .dropFirst() // Skip initial value
+            .debounce(for: .milliseconds(100), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.syncAttendanceChanges()
+            }
+            .store(in: &cancellables)
+    }
+    
+    /// Syncs stunt groups and skills based on current attendance statuses
+    /// - Unchecks stunt groups where any member is absent/injured
+    /// - Removes skills from attemptedSkills if the athlete is absent/injured
+    func syncAttendanceChanges() {
+        // Sync stunt groups: remove groups with absent/injured members
+        var updatedAttemptedGroups = attemptedStuntGroups
+        
+        for (skill, groups) in attemptedStuntGroups {
+            let unavailableGroups = groups.filter { group in
+                let members = getStuntGroupMembers(group)
+                return !members.allSatisfy { athlete in
+                    attendanceStatuses[athlete] == .present
+                }
+            }
+            
+            if !unavailableGroups.isEmpty {
+                var updatedGroups = groups
+                unavailableGroups.forEach { updatedGroups.remove($0) }
+                updatedAttemptedGroups[skill] = updatedGroups.isEmpty ? nil : updatedGroups
+            }
+        }
+        
+        attemptedStuntGroups = updatedAttemptedGroups
+        
+        // Sync skills: remove skills assigned to absent/injured athletes
+        let unavailableAthletes = Set(attendanceStatuses.filter { $0.value != .present }.map { $0.key })
+        
+        if !unavailableAthletes.isEmpty {
+            var updatedSelectedSkills = selectedSkills
+            
+            // Remove skills assigned to unavailable athletes
+            for skill in selectedSkills {
+                // Check if this is an individual athlete skill (tumbling/jumping)
+                if let athletesSet = skill.athletes as? Set<Athlete> {
+                    let assignedAthletes = Set(athletesSet)
+                    let hasUnavailableAthlete = !assignedAthletes.isDisjoint(with: unavailableAthletes)
+                    
+                    // If this skill is ONLY assigned to unavailable athletes, remove it
+                    if hasUnavailableAthlete && assignedAthletes.isSubset(of: unavailableAthletes) {
+                        updatedSelectedSkills.remove(skill)
+                    }
+                }
+            }
+            
+            selectedSkills = updatedSelectedSkills
+        }
+    }
+    
+    /// Helper function to get all members of a stunt group
+    private func getStuntGroupMembers(_ group: StuntGroup) -> [Athlete] {
+        var members: [Athlete] = []
+        if let flyer = group.flyer { members.append(flyer) }
+        if let spotter = group.spotter { members.append(spotter) }
+        if let mainBase = group.mainBase { members.append(mainBase) }
+        if let sideBase = group.sideBase { members.append(sideBase) }
+        if let frontSpot = group.frontSpot { members.append(frontSpot) }
+        return members
     }
 
     func removeMistake(_ mistake: PartialMistakeReport) {
@@ -486,9 +574,19 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
     func canAddMistake(_ newMistake: PartialMistakeReport) -> Bool {
         !reportedMistakes.contains { existingMistake in
-            existingMistake.skill == newMistake.skill
-                && existingMistake.athlete == newMistake.athlete
-                && existingMistake.stuntGroup == newMistake.stuntGroup
+            // Compare by ID if both have skills, or by objectID if both skills are non-nil
+            let skillsMatch: Bool
+            if let existingSkill = existingMistake.skill, let newSkill = newMistake.skill {
+                skillsMatch = existingSkill.objectID == newSkill.objectID
+            } else {
+                // Both nil or one nil - only match if both nil
+                skillsMatch = existingMistake.skill == nil && newMistake.skill == nil
+            }
+            
+            return skillsMatch
+                && existingMistake.athlete?.objectID == newMistake.athlete?.objectID
+                && existingMistake.stuntGroup?.objectID == newMistake.stuntGroup?.objectID
+                && existingMistake.mistakeType == newMistake.mistakeType
         }
     }
 

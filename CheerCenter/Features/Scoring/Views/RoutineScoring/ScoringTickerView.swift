@@ -126,8 +126,13 @@ private class TickerCoordinator: ObservableObject {
     }
 
     func start() {
-        guard !isRunning, contentWidth > 0 else { return }
-        stop()
+        guard contentWidth > 0 else { return }
+        
+        // Stop any existing timer before starting a new one
+        if isRunning {
+            stop()
+        }
+        
         isRunning = true
 
         Timer.publish(every: 0.02, on: .main, in: .common)

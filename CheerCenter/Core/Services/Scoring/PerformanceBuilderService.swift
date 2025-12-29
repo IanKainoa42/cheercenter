@@ -41,7 +41,8 @@ struct PerformanceBuilderService {
         selectedSections: Set<String>,
         attendance: [NSManagedObjectID: AttendanceStatus],
         excludedSkills: [NSManagedObjectID: Set<NSManagedObjectID>],
-        selectedSkills: Set<NSManagedObjectID>
+        selectedSkills: Set<NSManagedObjectID>,
+        attemptedStuntGroups: [NSManagedObjectID: Set<NSManagedObjectID>] = [:]
     ) -> [AttemptKey: SkillPerformanceData] {
 
         func isIncluded(_ skill: Skill) -> Bool {
@@ -74,7 +75,15 @@ struct PerformanceBuilderService {
         for skill in allRoutineSkills where isIncluded(skill) {
             if isBuildingSkill(skill) {
                 if let groups = skill.stuntGroups as? Set<StuntGroup>, !groups.isEmpty {
+                    // Check if specific groups are specified for this skill
+                    let specifiedGroups = attemptedStuntGroups[skill.objectID]
+                    
                     for group in groups where groupIsAvailable(group) {
+                        // If specific groups are specified, only include those groups
+                        if let specifiedGroups = specifiedGroups {
+                            guard specifiedGroups.contains(group.objectID) else { continue }
+                        }
+                        
                         let key = AttemptKey.group(skill, group)
                         result[key] = SkillPerformanceData(skill: skill, stuntGroup: group)
                     }
@@ -105,10 +114,15 @@ struct PerformanceBuilderService {
     }
 
     /// Applies mistake reports to the set of attempted performances.
+    /// Generic mistakes (without skills) are applied as team-level deductions.
     static func applyMistakes(
-        allAttempted: [AttemptKey: SkillPerformanceData], mistakes: [MistakeReport]
+        allAttempted: [AttemptKey: SkillPerformanceData],
+        mistakes: [MistakeReport],
+        genericMistakes: [PartialMistakeReport] = []
     ) -> [SkillPerformanceData] {
         var merged = allAttempted
+        
+        // Apply complete mistakes with skills
         for mistake in mistakes {
             let key = mistake.attemptKey
             var updated =
@@ -119,6 +133,93 @@ struct PerformanceBuilderService {
             updated.deduction = mistake.deduction
             merged[key] = updated
         }
+        
+        // Apply generic mistakes (without skills) as team-level deductions
+        // If they have athlete or stuntGroup, try to match to the correct attempt
+        for genericMistake in genericMistakes {
+            guard let mistakeType = genericMistake.mistakeType else { continue }
+            let deduction = mistakeType.recommendedDeduction
+            
+            // If generic mistake has a stuntGroup, try to match it to a group attempt
+            if let stuntGroup = genericMistake.stuntGroup {
+                // Find any attempt with this stunt group
+                if let groupEntry = merged.first(where: { key, _ in
+                    if case .group(_, let group) = key {
+                        return group.objectID == stuntGroup.objectID
+                    }
+                    return false
+                }) {
+                    var updated = groupEntry.value
+                    updated.deduction += deduction
+                    updated.status = mistakeType
+                    merged[groupEntry.key] = updated
+                    continue
+                }
+            }
+            
+            // If generic mistake has an athlete, try to match it to an athlete attempt
+            if let athlete = genericMistake.athlete {
+                // Find any attempt with this athlete
+                if let athleteEntry = merged.first(where: { key, _ in
+                    if case .athlete(_, let attemptAthlete) = key {
+                        return attemptAthlete.objectID == athlete.objectID
+                    }
+                    return false
+                }) {
+                    var updated = athleteEntry.value
+                    updated.deduction += deduction
+                    updated.status = mistakeType
+                    merged[athleteEntry.key] = updated
+                    continue
+                }
+            }
+            
+            // No athlete or stuntGroup match - apply to team-level entry based on mistake type
+            // For building falls, try to find a stunting skill entry
+            if mistakeType.applicableSkillTypes.contains(.stunting) {
+                // Try to find a stunting skill team entry
+                if let stuntingEntry = merged.first(where: { key, _ in
+                    if case .team(let skill) = key {
+                        return SkillType.type(for: skill) == .stunting
+                    }
+                    return false
+                }) {
+                    var updated = stuntingEntry.value
+                    updated.deduction += deduction
+                    updated.status = mistakeType
+                    merged[stuntingEntry.key] = updated
+                    continue
+                }
+            }
+            
+            // For athlete falls, try to find a tumbling skill entry
+            if mistakeType.applicableSkillTypes.contains(.tumbling) {
+                if let tumblingEntry = merged.first(where: { key, _ in
+                    if case .team(let skill) = key {
+                        return SkillType.type(for: skill) == .tumbling
+                    }
+                    return false
+                }) {
+                    var updated = tumblingEntry.value
+                    updated.deduction += deduction
+                    updated.status = mistakeType
+                    merged[tumblingEntry.key] = updated
+                    continue
+                }
+            }
+            
+            // If no matching entry found, add to first team-level entry
+            if let firstTeamEntry = merged.first(where: { key, _ in
+                if case .team = key { return true }
+                return false
+            }) {
+                var updated = firstTeamEntry.value
+                updated.deduction += deduction
+                updated.status = mistakeType
+                merged[firstTeamEntry.key] = updated
+            }
+        }
+        
         return Array(merged.values)
     }
 }
