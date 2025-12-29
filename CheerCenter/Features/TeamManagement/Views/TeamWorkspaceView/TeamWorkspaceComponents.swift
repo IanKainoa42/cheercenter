@@ -13,10 +13,16 @@ struct QuickActionCardContent: View {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundColor(isEnabled ? color : .gray)
-            Text(title)
-                .font(.caption.weight(.medium))
-                .foregroundColor(isEnabled ? .primary : .secondary)
-                .multilineTextAlignment(.center)
+
+            if isEnabled {
+                Text(title)
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(.primary)
+                    .multilineTextAlignment(.center)
+            } else {
+                SecondaryLabel(text: title, font: .caption.weight(.medium))
+                    .multilineTextAlignment(.center)
+            }
         }
         .frame(height: 80)
         .frame(maxWidth: .infinity)
@@ -47,9 +53,7 @@ struct TeamStatCard: View {
             Text(value)
                 .font(.headline.weight(.semibold))
                 .foregroundColor(.primary)
-            Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: title)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, AppConfiguration.UI.mediumPadding)

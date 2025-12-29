@@ -20,9 +20,7 @@ struct EmptyStateView: View {
                     .fontWeight(.semibold)
                     .multilineTextAlignment(.center)
 
-                Text(message)
-                    .font(.body)
-                    .foregroundColor(.secondary)
+                SecondaryLabel(text: message, font: .body)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, AppConfiguration.UI.largePadding * 1.33)
             }
