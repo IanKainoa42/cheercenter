@@ -142,7 +142,7 @@ public final class SeedingService {
                 ]
 
                 var sectionCache: [String: Section] = [:]
-                var sectionOrderCounter: Int16 = 0
+                var sectionOrderCounter: Int16 = 1
 
                 for sectionName in sectionNames {
                     let section = Section(context: backgroundContext)
@@ -161,6 +161,7 @@ public final class SeedingService {
                 self.seedStuntSection(
                     context: backgroundContext,
                     routine: routine,
+                    skills: officialSkills,
                     athletes: athletes,
                     stuntGroups: stuntGroups,
                     categoryCache: &categoryCache,
@@ -168,18 +169,21 @@ public final class SeedingService {
                 self.seedStandingTumblingSection(
                     context: backgroundContext,
                     routine: routine,
+                    skills: officialSkills,
                     athletes: athletes,
                     categoryCache: &categoryCache,
                     sectionCache: sectionCache)
                 self.seedRunningTumblingSection(
                     context: backgroundContext,
                     routine: routine,
+                    skills: officialSkills,
                     athletes: athletes,
                     categoryCache: &categoryCache,
                     sectionCache: sectionCache)
                 self.seedBasketTossSection(
                     context: backgroundContext,
                     routine: routine,
+                    skills: officialSkills,
                     athletes: athletes,
                     stuntGroups: stuntGroups,
                     categoryCache: &categoryCache,
@@ -187,12 +191,14 @@ public final class SeedingService {
                 self.seedJumpSection(
                     context: backgroundContext,
                     routine: routine,
+                    skills: officialSkills,
                     athletes: athletes,
                     categoryCache: &categoryCache,
                     sectionCache: sectionCache)
                 self.seedPyramidSection(
                     context: backgroundContext,
                     routine: routine,
+                    skills: officialSkills,
                     stuntGroups: stuntGroups,
                     categoryCache: &categoryCache,
                     sectionCache: sectionCache)
@@ -534,19 +540,23 @@ public final class SeedingService {
     }
 
     // MARK: - Participation Threshold Helpers
-    
+
     /// Calculate participation thresholds based on team size
     /// Uses percentage-based calculations: MAJORITY (50%+), MOST (60%+), MAX (100%)
-    private func calculateParticipationThresholds(teamSize: Int) -> (majority: Int, most: Int, max: Int) {
+    private func calculateParticipationThresholds(teamSize: Int) -> (
+        majority: Int, most: Int, max: Int
+    ) {
         let majority = Int(ceil(Double(teamSize) * 0.5)) + 1  // 50% + 1
         let most = Int(ceil(Double(teamSize) * 0.6))  // 60%
         let max = teamSize  // 100%
         return (majority, most, max)
     }
-    
+
     /// Calculate group participation thresholds based on team size
     /// Uses UnitedBuildingRubric for group-based categories
-    private func calculateGroupThresholds(teamSize: Int, totalGroups: Int) -> (majority: Int, most: Int, max: Int) {
+    private func calculateGroupThresholds(teamSize: Int, totalGroups: Int) -> (
+        majority: Int, most: Int, max: Int
+    ) {
         if let row = UnitedBuildingRubric.row(forAthleteCount: teamSize) {
             return (row.majorityGroups, row.mostGroups, row.maxGroups)
         }
@@ -562,25 +572,26 @@ public final class SeedingService {
     private func seedStuntSection(
         context: NSManagedObjectContext,
         routine: Routine,
+        skills: [OfficialSkill],
         athletes: [Athlete],
         stuntGroups: [StuntGroup],
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let eliteStuntSkills = skillsForLevel.filter {
-            $0.category.contains("Stunts")
+        let eliteStuntSkills = skills.filter {
+            OfficialSkillsData.shared.isStuntSkill($0)
                 && $0.difficulty.localizedCaseInsensitiveContains("Elite")
         }.shuffled()
 
         guard !eliteStuntSkills.isEmpty, eliteStuntSkills.count >= 4 else { return }
-        
-        let groupThresholds = calculateGroupThresholds(teamSize: athletes.count, totalGroups: stuntGroups.count)
-        
+
+        let groupThresholds = calculateGroupThresholds(
+            teamSize: athletes.count, totalGroups: stuntGroups.count)
+
         // Bare minimum: 4 different Elite level-appropriate stunts
         // At least 1 must be performed by MAX groups for MP bonus
         // Others need MAJORITY groups for difficulty/DoD
-        
+
         // 1. First skill: MAX groups perform 1 Elite stunt (for MP bonus of 0.7)
         let primarySkill = createSkill(
             context: context, officialSkill: eliteStuntSkills[0], routine: routine,
@@ -589,7 +600,7 @@ public final class SeedingService {
         for group in stuntGroups {
             primarySkill.addToStuntGroups(group)
         }
-        
+
         // 2. Three more Elite stunts performed by MAJORITY groups (for difficulty/DoD)
         for i in 1..<min(4, eliteStuntSkills.count) {
             let skill = createSkill(
@@ -606,18 +617,18 @@ public final class SeedingService {
     private func seedStandingTumblingSection(
         context: NSManagedObjectContext,
         routine: Routine,
+        skills: [OfficialSkill],
         athletes: [Athlete],
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let standingTumblingSkills = skillsForLevel.filter {
+        let standingTumblingSkills = skills.filter {
             $0.category.contains("Standing Tumbling")
-                && !$0.name.localizedCaseInsensitiveContains("Jump")
+                && !OfficialSkillsData.shared.isJumpSkill($0)
         }
-        
+
         let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
-        
+
         // Bare minimum: 2 standing tumbling skills
         // 1. Elite skill performed by MOST (covers difficulty and Skill B DoD)
         if let eliteSkill = standingTumblingSkills.first(where: {
@@ -631,7 +642,7 @@ public final class SeedingService {
                 skill.addToAthletes(athlete)
             }
         }
-        
+
         // 2. Advanced/Elite skill performed by MAJORITY (covers Skill A DoD)
         if let advancedSkill = standingTumblingSkills.first(where: {
             $0.difficulty.localizedCaseInsensitiveContains("Advanced")
@@ -650,19 +661,19 @@ public final class SeedingService {
     private func seedBasketTossSection(
         context: NSManagedObjectContext,
         routine: Routine,
+        skills: [OfficialSkill],
         athletes: [Athlete],
         stuntGroups: [StuntGroup],
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let tossSkills = skillsForLevel.filter { $0.category.contains("Tosses") }
+        let tossSkills = skills.filter { OfficialSkillsData.shared.isTossSkill($0) }
 
         guard !tossSkills.isEmpty else { return }
-        
+
         // Bare minimum: 1 level-appropriate toss skill in same section, performed by MAJORITY groups
         // For tosses, MAJORITY is typically 2+ groups
-        
+
         let groupThresholds: Int
         if let tossRow = UnitedBuildingRubric.tossRow(forAthleteCount: athletes.count) {
             groupThresholds = tossRow.majorityGroups
@@ -670,7 +681,7 @@ public final class SeedingService {
             // Fallback: calculate based on percentage
             groupThresholds = Int(ceil(Double(stuntGroups.count) * 0.5)) + 1
         }
-        
+
         if let tossSkill = tossSkills.first {
             let skill = createSkill(
                 context: context, officialSkill: tossSkill, routine: routine,
@@ -686,30 +697,30 @@ public final class SeedingService {
     private func seedRunningTumblingSection(
         context: NSManagedObjectContext,
         routine: Routine,
+        skills: [OfficialSkill],
         athletes: [Athlete],
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let runningTumblingSkills = skillsForLevel.filter { 
-            $0.category.contains("Tumbling") || $0.category.contains("Running Tumbling")
+        let runningTumblingSkills = skills.filter {
+            OfficialSkillsData.shared.isRunningTumblingSkill($0)
         }
-        
+
         let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
-        
+
         // Bare minimum: 24 running tumbling skills total
         // 15 Elite skills by MOST athletes (covers difficulty and DoD)
         // 9 Advanced skills by remaining athletes (covers MP to reach MAX)
-        
+
         let shuffledAthletes = athletes.shuffled()
         let eliteAthletes = Array(shuffledAthletes.prefix(thresholds.most))  // MOST athletes for Elite
         let remainingAthletes = Array(shuffledAthletes.dropFirst(thresholds.most))  // Remaining for Advanced
-        
+
         // 1. Create 1 Elite running tumbling skill performed by MOST athletes (covers difficulty and DoD)
         let eliteSkills = runningTumblingSkills.filter {
             $0.difficulty.localizedCaseInsensitiveContains("Elite")
         }
-        
+
         if let eliteSkill = eliteSkills.first {
             let skill = createSkill(
                 context: context, officialSkill: eliteSkill, routine: routine,
@@ -719,12 +730,12 @@ public final class SeedingService {
                 skill.addToAthletes(athlete)
             }
         }
-        
+
         // 2. Create 1 Advanced running tumbling skill performed by remaining athletes (to reach MAX)
         let advancedSkills = runningTumblingSkills.filter {
             $0.difficulty.localizedCaseInsensitiveContains("Advanced")
         }
-        
+
         if let advancedSkill = advancedSkills.first, !remainingAthletes.isEmpty {
             let skill = createSkill(
                 context: context, officialSkill: advancedSkill, routine: routine,
@@ -739,26 +750,26 @@ public final class SeedingService {
     private func seedJumpSection(
         context: NSManagedObjectContext,
         routine: Routine,
+        skills: [OfficialSkill],
         athletes: [Athlete],
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let jumpSkills = skillsForLevel.filter {
-            $0.name.localizedCaseInsensitiveContains("Jump")
+        let jumpSkills = skills.filter {
+            OfficialSkillsData.shared.isJumpSkill($0)
         }.shuffled()
-        
+
         guard jumpSkills.count >= 3 else { return }
-        
+
         let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
-        
+
         // Bare minimum: 3 jump skills
         // Option A: 3 different level-appropriate jumps by MAJORITY
         // We'll use Option A for simplicity
-        
+
         let shuffledAthletes = athletes.shuffled()
         let majorityAthletes = Array(shuffledAthletes.prefix(thresholds.majority))
-        
+
         // Create 3 different jump skills, each performed by MAJORITY athletes
         for i in 0..<min(3, jumpSkills.count) {
             let skill = createSkill(
@@ -773,21 +784,22 @@ public final class SeedingService {
     private func seedPyramidSection(
         context: NSManagedObjectContext,
         routine: Routine,
+        skills: [OfficialSkill],
         stuntGroups: [StuntGroup],
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let skillsForLevel = OfficialSkillsData.level6WorldsSkillsFallback
-        let pyramidSkills = skillsForLevel.filter { $0.category.contains("Pyramid") }.shuffled()
+        let pyramidSkills = skills.filter { $0.category.contains("Pyramid") }.shuffled()
 
         guard pyramidSkills.count >= 4 else { return }
-        
+
         // Bare minimum: 4 level-appropriate pyramid skills
         // This reaches the high range (3.6-4.0)
         // Note: 30 total skills is a suggestion for maximum 4.0, but 4 level-appropriate is the minimum
-        
-        let groupThresholds = calculateGroupThresholds(teamSize: stuntGroups.count * 4, totalGroups: stuntGroups.count)
-        
+
+        let groupThresholds = calculateGroupThresholds(
+            teamSize: stuntGroups.count * 4, totalGroups: stuntGroups.count)
+
         // Create 4 level-appropriate pyramid skills, each performed by MAJORITY groups
         for i in 0..<min(4, pyramidSkills.count) {
             let skill = createSkill(

@@ -32,13 +32,14 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         from: teamSnapshot.skills,
         classifier: classifier.isStandingTumblingSkill,
         countSelector: { $0.athleteCount }
-    ) { name, count, difficulty, _ in
+    ) { name, count, difficulty, _, athleteIDs in
         StandingPass(
             skillId: name,
             skillName: name,
             tier: SkillTier.from(difficulty: difficulty),
             participants: count,
-            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString)
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString),
+            athleteIDs: athleteIDs
         )
     }
 
@@ -46,13 +47,14 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         from: teamSnapshot.skills,
         classifier: classifier.isRunningTumblingSkill,
         countSelector: { $0.athleteCount }
-    ) { name, count, difficulty, _ in
+    ) { name, count, difficulty, _, athleteIDs in
         RunningPass(
             skillId: name,
             skillName: name,
             tier: SkillTier.from(difficulty: difficulty),
             participants: count,
-            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString)
+            isLevelAppropriate: difficulty.contains(ScoringConstants.levelAppropriateString),
+            athleteIDs: athleteIDs
         )
     }
 
@@ -60,7 +62,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         from: teamSnapshot.skills,
         classifier: classifier.isStuntSkill,
         countSelector: { $0.groupCount }
-    ) { name, count, difficulty, _ in
+    ) { name, count, difficulty, _, _ in
         StuntSkill(
             skillId: name,
             skillName: name,
@@ -74,7 +76,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         from: teamSnapshot.skills,
         classifier: classifier.isTossSkill,
         countSelector: { $0.groupCount }
-    ) { name, count, difficulty, sectionName in
+    ) { name, count, difficulty, sectionName, _ in
         TossSkill(
             skillId: name,
             skillName: name,
@@ -89,7 +91,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
         from: teamSnapshot.skills,
         classifier: classifier.isJumpSkill,
         countSelector: { $0.athleteCount }
-    ) { name, count, difficulty, _ in
+    ) { name, count, difficulty, _, _ in
         JumpSkill(
             skillId: name,
             skillName: name,
@@ -411,17 +413,20 @@ private func processAndAggregateSkills<T>(
     from skills: [SkillSnapshot],
     classifier: (Set<SkillTag>) -> Bool,
     countSelector: (SkillSnapshot) -> Int,
-    createSkill: (String, Int, String, String) -> T
+    createSkill: (String, Int, String, String, Set<String>) -> T
 ) -> [T] {
     let filtered = skills.filter { !$0.name.isEmpty && classifier($0.tags) }
     let grouped = Dictionary(grouping: filtered) { $0.name }
 
     return grouped.map { (name, instances) in
         let totalParticipants = instances.reduce(0) { $0 + countSelector($1) }
+        let allAthleteIDs = instances.reduce(into: Set<String>()) { $0.formUnion($1.athleteIDs) }
+
         // Use the first instance's metadata.
         // Note: If a skill appears in multiple sections with different difficulties (unlikely for same name),
         // this takes the first one.
         let first = instances.first!
-        return createSkill(name, totalParticipants, first.difficulty ?? "", first.sectionName ?? "")
+        return createSkill(
+            name, totalParticipants, first.difficulty ?? "", first.sectionName ?? "", allAthleteIDs)
     }
 }

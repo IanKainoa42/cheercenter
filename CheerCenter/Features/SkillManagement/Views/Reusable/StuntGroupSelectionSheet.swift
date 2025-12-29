@@ -2,10 +2,24 @@ import SwiftUI
 
 struct StuntGroupSelectionSheet: View {
     let stuntGroups: [StuntGroup]
-    let onSelect: (StuntGroup) -> Void
+    let currentlyAssignedGroups: Set<StuntGroup>
+    let onSelect: ([StuntGroup]) -> Void
     let onCancel: () -> Void
 
     @State private var searchText = ""
+    @State private var selectedGroups: Set<StuntGroup> = []
+
+    init(
+        stuntGroups: [StuntGroup],
+        currentlyAssignedGroups: Set<StuntGroup> = [],
+        onSelect: @escaping ([StuntGroup]) -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.stuntGroups = stuntGroups
+        self.currentlyAssignedGroups = currentlyAssignedGroups
+        self.onSelect = onSelect
+        self.onCancel = onCancel
+    }
 
     private var filteredGroups: [StuntGroup] {
         if searchText.isEmpty {
@@ -53,14 +67,19 @@ struct StuntGroupSelectionSheet: View {
                     .padding()
                 } else {
                     List(filteredGroups, id: \.objectID) { group in
+                        let isAssigned = currentlyAssignedGroups.contains(group)
+                        let isSelected = selectedGroups.contains(group)
+
                         Button {
-                            onSelect(group)
+                            if !isAssigned {
+                                toggleSelection(for: group)
+                            }
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(group.name ?? "Unnamed Group")
                                         .font(.headline)
-                                        .foregroundColor(.primary)
+                                        .foregroundColor(isAssigned ? .secondary : .primary)
 
                                     Group {
                                         if let flyer = group.flyer {
@@ -76,23 +95,53 @@ struct StuntGroupSelectionSheet: View {
 
                                 Spacer()
 
-                                Image(systemName: "plus.circle")
-                                    .foregroundColor(.blue)
+                                if isAssigned {
+                                    Text("Assigned")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(Color.secondary.opacity(0.1))
+                                        .cornerRadius(4)
+                                } else {
+                                    Image(
+                                        systemName: isSelected ? "checkmark.circle.fill" : "circle"
+                                    )
+                                    .foregroundColor(isSelected ? .blue : .gray)
+                                    .font(.title3)
+                                }
                             }
                             .padding(.vertical, 4)
+                            .contentShape(Rectangle())
                         }
+                        .disabled(isAssigned)
                     }
                     .listStyle(.plain)
                 }
             }
-            .navigationTitle("Select Stunt Group")
+            .navigationTitle("Select Stunt Groups")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search groups or athletes")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
                 }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        onSelect(Array(selectedGroups))
+                    }
+                }
             }
+        }
+        .interactiveDismissDisabled()
+    }
+
+    private func toggleSelection(for group: StuntGroup) {
+        if selectedGroups.contains(group) {
+            selectedGroups.remove(group)
+        } else {
+            selectedGroups.insert(group)
         }
     }
 }

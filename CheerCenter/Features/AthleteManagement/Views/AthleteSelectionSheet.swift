@@ -101,15 +101,16 @@ struct AthleteSelectionSheet: View {
                     }
                 }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if !athletes.isEmpty {
-                        Button("Select All") {
-                            selectAllAthletes()
-                        }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        assignSelectedAthletes()
                     }
+                    .fontWeight(.bold)
+                    .disabled(selectedAthletes.isEmpty || isAssigning)
                 }
             }
         }
+        .interactiveDismissDisabled()
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {

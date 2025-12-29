@@ -38,10 +38,16 @@ private struct TeamStat: Identifiable {
 
 struct TeamHeaderSection: View {
     let team: Team
+    let score: RoutineScore?
     @State private var athleteCount: Int = 0
     @State private var sessionCount: Int = 0
 
     @Environment(\.managedObjectContext) private var viewContext
+
+    init(team: Team, score: RoutineScore? = nil) {
+        self.team = team
+        self.score = score
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -82,18 +88,34 @@ struct TeamHeaderSection: View {
                 color: .blue
             ),
             TeamStat(
-                title: "Practice Sessions",
+                title: "Run-throughs",
                 value: "\(sessionCount)",
                 icon: "chart.bar.doc.horizontal.fill",
                 color: .green
             ),
+        ]
+
+        // Routine Status
+        allStats.append(
             TeamStat(
                 title: "Routine",
                 value: team.routine != nil ? "Created" : "None",
                 icon: "list.bullet.rectangle.fill",
                 color: team.routine != nil ? .orange : .gray
-            ),
-        ]
+            )
+        )
+
+        // Difficulty Score Badge
+        if let score = score {
+            allStats.append(
+                TeamStat(
+                    title: "Difficulty",
+                    value: String(format: "%.1f / %.1f", score.totalScore, score.maxPossibleScore),
+                    icon: "star.fill",
+                    color: .yellow
+                )
+            )
+        }
 
         // Add Tier if it exists
         if let tier = team.tier, !tier.isEmpty {

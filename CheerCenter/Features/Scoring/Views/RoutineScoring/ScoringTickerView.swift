@@ -15,12 +15,12 @@ private enum TickerCategory: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .stunts: return SkillConstants.Category.stunts.uppercased()
-        case .pyramid: return SkillConstants.Category.pyramid.uppercased()
-        case .standingTumbling: return SkillConstants.Category.standingTumbling.uppercased()
-        case .runningTumbling: return SkillConstants.Category.runningTumbling.uppercased()
-        case .tosses: return SkillConstants.Category.tosses.uppercased()
-        case .jumps: return SkillConstants.Category.jumps.uppercased()
+        case .stunts: return "STNT"
+        case .pyramid: return "PYR"
+        case .standingTumbling: return "STUM"
+        case .runningTumbling: return "RTUM"
+        case .tosses: return "TOSS"
+        case .jumps: return "JMP"
         }
     }
 
@@ -70,11 +70,11 @@ private enum Layout {
     static let contentDuplicationSpacing: CGFloat = 50
 
     // Category spacing
-    static let categorySpacing: CGFloat = 80
-    static let metricSpacing: CGFloat = 20
+    static let categorySpacing: CGFloat = 20
+    static let metricSpacing: CGFloat = 10
 
     // Padding
-    static let categoryHorizontalPadding: CGFloat = 18
+    static let categoryHorizontalPadding: CGFloat = 12
     static let categoryVerticalPadding: CGFloat = 10
     static let totalScoreHorizontalPadding: CGFloat = 20
     static let totalScoreVerticalPadding: CGFloat = 8
@@ -134,12 +134,12 @@ private class TickerCoordinator: ObservableObject {
         guard contentWidth > 0 else {
             return
         }
-        
+
         // Stop any existing timer before starting a new one
         if isRunning {
             stop()
         }
-        
+
         isRunning = true
         startTime = Date()
 
@@ -151,7 +151,7 @@ private class TickerCoordinator: ObservableObject {
                 if self.contentWidth > 0 {
                     // Update offset without animation - the frequent updates create smooth motion
                     self.scrollOffset -= Layout.scrollSpeed
-                    
+
                     // Reset seamlessly when we've scrolled past one full content width
                     if self.scrollOffset <= -self.contentWidth {
                         self.scrollOffset = 0
@@ -256,7 +256,7 @@ struct ScoringTickerView: View {
 
     private func categoryLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .black, design: .monospaced))
+            .font(.system(size: 14, weight: .black, design: .monospaced))  // 14pt (slightly larger than 13, meaningful step)
             .foregroundColor(.white)
             .padding(.trailing, 5)
             .lineLimit(1)
@@ -273,16 +273,21 @@ struct ScoringTickerView: View {
             )
 
             if category.showsExtendedMetrics {
-                scoreMetric(
-                    label: "DOD",
-                    value: categoryScore.degreeOfDifficulty,
-                    maxValue: categoryScore.maxDegreeOfDifficulty
-                )
-                scoreMetric(
-                    label: "MP",
-                    value: categoryScore.maxParticipationBonus,
-                    maxValue: categoryScore.maxParticipationBonusPossible
-                )
+                if categoryScore.maxDegreeOfDifficulty > 0 {
+                    scoreMetric(
+                        label: "DOD",
+                        value: categoryScore.degreeOfDifficulty,
+                        maxValue: categoryScore.maxDegreeOfDifficulty
+                    )
+                }
+
+                if categoryScore.maxParticipationBonusPossible > 0 {
+                    scoreMetric(
+                        label: "MP",
+                        value: categoryScore.maxParticipationBonus,
+                        maxValue: categoryScore.maxParticipationBonusPossible
+                    )
+                }
             }
         }
     }
@@ -297,23 +302,23 @@ struct ScoringTickerView: View {
 
         return VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .font(.system(size: 10, weight: .bold, design: .monospaced))  // 10pt (matches grid step)
                 .foregroundColor(.white.opacity(0.5))
                 .lineLimit(1)
 
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(String(format: "%.1f", value))
-                    .font(.system(size: 20, weight: .bold, design: .monospaced))
+                    .font(.system(size: 20, weight: .black, design: .monospaced))  // 20pt (2x grid step)
                     .foregroundColor(color)
                     .shadow(color: color.opacity(0.7), radius: 5)
                     .lineLimit(1)
 
                 Text("/")
-                    .font(.system(size: 9, weight: .light, design: .monospaced))
+                    .font(.system(size: 10, weight: .light, design: .monospaced))  // 10pt
                     .foregroundColor(.white.opacity(0.2))
 
                 Text(String(format: "%.1f", maxValue))
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))  // 12pt
                     .foregroundColor(.white.opacity(0.4))
                     .lineLimit(1)
             }
@@ -359,24 +364,24 @@ private struct TotalScoreItem: View {
 
         HStack(spacing: 16) {
             Text("TOTAL SCORE")
-                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .font(.system(size: 12, weight: .black, design: .monospaced))  // 12pt
                 .foregroundColor(.cyan.opacity(0.8))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
 
             HStack(spacing: 4) {
                 Text(String(format: "%.1f", score.totalScore))
-                    .font(.system(size: 28, weight: .black, design: .monospaced))
+                    .font(.system(size: 30, weight: .black, design: .monospaced))  // 30pt (3x grid)
                     .foregroundColor(.cyan)
                     .shadow(color: .cyan.opacity(0.6), radius: 8)
                     .lineLimit(1)
 
                 Text("/")
-                    .font(.system(size: 16, weight: .light, design: .monospaced))
+                    .font(.system(size: 20, weight: .light, design: .monospaced))  // 20pt
                     .foregroundColor(.white.opacity(0.3))
 
                 Text(String(format: "%.1f", score.maxPossibleScore))
-                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .font(.system(size: 20, weight: .bold, design: .monospaced))  // 20pt
                     .foregroundColor(.white.opacity(0.5))
                     .lineLimit(1)
             }

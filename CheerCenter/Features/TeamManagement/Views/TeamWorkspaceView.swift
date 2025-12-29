@@ -83,7 +83,8 @@ struct TeamWorkspaceView: View {
                 team: team,
                 context: team.managedObjectContext
                     ?? PersistenceController.shared.container.viewContext
-            )
+            ),
+            score: viewModel.scoringEngine.currentScore
         )
         .tabItem {
             Label("Overview", systemImage: "house.fill")

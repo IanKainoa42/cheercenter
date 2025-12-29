@@ -40,22 +40,43 @@ func runningMaxParticipation(teamSize: Int, passes: [RunningPass]) -> Double {
         return 0.0
     }
 
-    // Group passes by skill ID and find best participation for each skill
-    let bestBySkill = Dictionary(grouping: passes) { $0.skillId }
-        .compactMapValues { (group: [RunningPass]) -> RunningPass? in
-            group.max { $0.participants < $1.participants }
-        }
+    // Filter for qualifying skills (Advanced or Elite for full credit, Level for partial)
+    let advancedOrElitePasses = passes.filter { $0.tier.isAdvancedOrElite }
+    let levelPasses = passes.filter { $0.tier == .level }
 
-    // Find skills where MAX performs them
-    let maxPasses = bestBySkill.values.filter { pass in
-        pass.participants >= thresholds.max
+    // Calculate cumulative unique athletes for Advanced/Elite
+    let advancedOrEliteAthletes = advancedOrElitePasses.reduce(into: Set<String>()) {
+        $0.formUnion($1.athleteIDs)
     }
 
-    // Prefer Advanced/Elite over Level for higher score
-    if maxPasses.contains(where: { $0.tier == SkillTier.advanced || $0.tier == SkillTier.elite }) {
-        return 0.5  // Advanced Level Appropriate by MAX (Elite also qualifies)
-    } else if maxPasses.contains(where: { $0.tier == SkillTier.level }) {
-        return 0.3  // Level skill by MAX
+    // Calculate cumulative unique athletes for Level (including those who did Advanced/Elite if they also did Level,
+    // but typically we just care about total coverage. If an athlete did Advanced, they count for Advanced.
+    // If they ONLY did Level, they count for Level.)
+    // However, usually simpler: Total unique athletes doing ANY relevant skill.
+
+    let levelAthletes = levelPasses.reduce(into: Set<String>()) {
+        $0.formUnion($1.athleteIDs)
+    }
+
+    // Check if Advanced/Elite coverage meets MAX threshold
+    if advancedOrEliteAthletes.count >= thresholds.max {
+        return 0.5  // Advanced/Elite by MAX
+    }
+
+    // Check if total coverage (Advanced/Elite + Level) meets MAX threshold
+    // Typically, if you have 15 Elite and 9 Advanced, you get the 0.5.
+    // If you have 15 Elite and 9 Level, do you get 0.3?
+    // The "Bare Minimum" doc says "9 Advanced running skills... covers MP".
+    // This implies they need to be Advanced to get the 0.5.
+
+    // Logic:
+    // If distinct athletes performing Advanced/Elite >= MAX -> 0.5
+    // Else if distinct athletes performing ANY Level Appropriate skill >= MAX -> 0.3
+
+    let allParticipatingAthletes = advancedOrEliteAthletes.union(levelAthletes)
+
+    if allParticipatingAthletes.count >= thresholds.max {
+        return 0.3  // Level skill by MAX (fallback)
     }
 
     return 0.0  // No threshold met

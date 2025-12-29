@@ -82,16 +82,18 @@ public struct RunningPass {
     public let tier: SkillTier
     public let participants: Int
     public let isLevelAppropriate: Bool
+    public let athleteIDs: Set<String>
 
     public init(
         skillId: String, skillName: String, tier: SkillTier, participants: Int,
-        isLevelAppropriate: Bool
+        isLevelAppropriate: Bool, athleteIDs: Set<String> = []
     ) {
         self.skillId = skillId
         self.skillName = skillName
         self.tier = tier
         self.participants = participants
         self.isLevelAppropriate = isLevelAppropriate
+        self.athleteIDs = athleteIDs
     }
 }
 

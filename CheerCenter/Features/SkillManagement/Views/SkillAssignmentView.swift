@@ -115,16 +115,37 @@ struct SkillAssignmentView: View {
             .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingExistingGroupSelection) {
-            StuntGroupSelectionSheet(
-                stuntGroups: stuntGroupViewModel.stuntGroups,
-                onSelect: { group in
-                    showingExistingGroupSelection = false
-                    skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
-                },
-                onCancel: {
-                    showingExistingGroupSelection = false
-                }
-            )
+            if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
+                skill.stuntGroups, as: StuntGroup.self)
+            {
+                StuntGroupSelectionSheet(
+                    stuntGroups: stuntGroupViewModel.stuntGroups,
+                    currentlyAssignedGroups: Set(stuntGroups),
+                    onSelect: { groups in
+                        showingExistingGroupSelection = false
+                        for group in groups {
+                            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+                        }
+                    },
+                    onCancel: {
+                        showingExistingGroupSelection = false
+                    }
+                )
+            } else {
+                StuntGroupSelectionSheet(
+                    stuntGroups: stuntGroupViewModel.stuntGroups,
+                    currentlyAssignedGroups: [],
+                    onSelect: { groups in
+                        showingExistingGroupSelection = false
+                        for group in groups {
+                            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+                        }
+                    },
+                    onCancel: {
+                        showingExistingGroupSelection = false
+                    }
+                )
+            }
         }
     }
 

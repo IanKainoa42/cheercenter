@@ -2,13 +2,14 @@ import SwiftUI
 
 struct TeamDashboardView: View {
     @StateObject var viewModel: TeamDashboardViewModel
+    var score: RoutineScore?
 
     var body: some View {
         ScrollView {
             VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 // Team Header with Level Badge
-                TeamHeaderSection(team: viewModel.team)
-                
+                TeamHeaderSection(team: viewModel.team, score: score)
+
                 // Team Stats Row
                 TeamStatsView(
                     hitStreak: viewModel.currentHitStreak,

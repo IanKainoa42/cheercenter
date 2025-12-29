@@ -130,6 +130,7 @@ struct UnifiedStuntPositionView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!canAssign || isAssigning)
+                .hidden()
             }
             .padding()
         }
@@ -146,8 +147,16 @@ struct UnifiedStuntPositionView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        assignPositions()
+                    }
+                    .fontWeight(.bold)
+                    .disabled(!canAssign || isAssigning)
+                }
             #endif
         }
+        .interactiveDismissDisabled()
         .onAppear {
             loadExistingAssignments()
         }
