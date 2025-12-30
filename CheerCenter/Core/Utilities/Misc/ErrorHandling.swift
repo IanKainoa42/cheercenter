@@ -201,7 +201,7 @@ class DefaultErrorLogger: ErrorLogging {
             let additionalInfoString =
                 additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
         #else
-            // In Release, redact values to prevent PII leakage
+            // PII SAFETY: In Release, redact values to prevent PII leakage in logs.
             let additionalInfoString =
                 additionalInfo?.map { "\($0.key): [Redacted]" }.joined(separator: ", ") ?? "None"
         #endif
