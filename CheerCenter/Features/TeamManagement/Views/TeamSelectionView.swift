@@ -133,6 +133,21 @@ struct TeamSelectionView: View {
                         onTeamSelected(team)
                     }
                     .listRowSeparator(.hidden)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            teamToDelete = team
+                            showingDeleteConfirmation = true
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+
+                        Button {
+                            activeSheet = .editTeam(team)
+                        } label: {
+                            Label("Edit", systemImage: "pencil")
+                        }
+                        .tint(.blue)
+                    }
                     .contextMenu {
                         Button("Edit Team") {
                             // Delay the action to avoid context menu interaction warnings
