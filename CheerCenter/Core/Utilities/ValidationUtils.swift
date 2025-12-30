@@ -110,13 +110,8 @@ struct ValidationUtils {
 
             if !isValid {
                 AppLogger.coreData("Team filtering validation failed:", level: .warning)
-                AppLogger.coreData("Expected team: \(expectedTeam?.name ?? "nil")", level: .warning)
+                AppLogger.coreData("Expected team: [Redacted]", level: .warning)
                 AppLogger.coreData("Athletes count: \(athletes.count)", level: .warning)
-                for athlete in athletes {
-                    AppLogger.coreData(
-                        "- \(athlete.name ?? "Unknown"): \(athlete.team?.name ?? "No team")",
-                        level: .warning)
-                }
             }
 
             return isValid
@@ -135,13 +130,8 @@ struct ValidationUtils {
 
             if !isValid {
                 AppLogger.coreData("Stunt group filtering validation failed:", level: .warning)
-                AppLogger.coreData("Expected team: \(expectedTeam?.name ?? "nil")", level: .warning)
+                AppLogger.coreData("Expected team: [Redacted]", level: .warning)
                 AppLogger.coreData("Stunt groups count: \(stuntGroups.count)", level: .warning)
-                for stuntGroup in stuntGroups {
-                    AppLogger.coreData(
-                        "- \(stuntGroup.name ?? "Unknown"): \(stuntGroup.team?.name ?? "No team")",
-                        level: .warning)
-                }
             }
 
             return isValid

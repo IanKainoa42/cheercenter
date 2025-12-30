@@ -229,7 +229,7 @@ class PersistenceController {
 
         // Log store location for debugging and check for corruption
         if let storeURL = description?.url {
-            AppLogger.coreData("Store URL: \(storeURL.path)", level: .info)
+            AppLogger.coreData("Store URL: \(storeURL.lastPathComponent)", level: .info)
             let fileManager = FileManager.default
 
             // Check for existing store files
