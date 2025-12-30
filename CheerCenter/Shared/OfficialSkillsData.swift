@@ -361,6 +361,14 @@ public actor OfficialSkillsData {
                 allSkills = mergeUnique(allSkills, fallbackSkills)
             }
 
+            // Inject Standard Jumps
+            let jumps = OfficialSkillsData.getStandardJumps(for: level)
+            allSkills = mergeUnique(allSkills, jumps)
+
+            // Inject Hybrid Skills
+            let hybridSkills = OfficialSkillsData.getHybridSkills(for: level)
+            allSkills = mergeUnique(allSkills, hybridSkills)
+
             guard !allSkills.isEmpty else {
                 throw SkillsDataError.noSkillsFound(level: level)
             }
@@ -381,6 +389,14 @@ public actor OfficialSkillsData {
                 default: break
                 }
             }
+
+            // Inject Standard Jumps
+            let jumps = OfficialSkillsData.getStandardJumps(for: level)
+            skills = mergeUnique(skills, jumps)
+
+            // Inject Hybrid Skills
+            let hybridSkills = OfficialSkillsData.getHybridSkills(for: level)
+            skills = mergeUnique(skills, hybridSkills)
 
             guard !skills.isEmpty else {
                 throw SkillsDataError.noSkillsFound(level: level)

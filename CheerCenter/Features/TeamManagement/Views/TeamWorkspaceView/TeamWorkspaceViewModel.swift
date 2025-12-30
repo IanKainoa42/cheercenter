@@ -99,7 +99,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     }
 
     private func setupNotifications() {
-        NotificationCenter.default.publisher(for: .skillAssignmentChanged)
+        NotificationCenter.default.publisher(for: Notification.Name.skillAssignmentChanged)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 if let self = self {
@@ -112,7 +112,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
         scoringEngine.$isInitialized
             .receive(on: RunLoop.main)
             .filter { $0 }  // Only when true
-            .sink { [weak self] _ in
+            .sink { [weak self] (_: Bool) in
                 guard let self = self else { return }
                 self.scoringEngine.scoreRoutine(for: self.team)
             }

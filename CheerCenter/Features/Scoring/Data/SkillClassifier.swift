@@ -39,7 +39,7 @@ public struct SkillClassifier: Sendable {
 
     func isStandingTumblingSkill(_ skillName: String) -> Bool {
         // Fallback: assumes standard naming if no tags provided
-        // Ideally we shouldn't use this anymore.
+        // ideally we shouldn't use this anymore.
         // We can use TaggingService here!
         // But TaggingService needs category/difficulty to full work?
         // Actually TaggingService works best with full info.
@@ -57,19 +57,19 @@ public struct SkillClassifier: Sendable {
 
     func isStuntSkill(_ skillName: String) -> Bool {
         let tags = TaggingService.generateTags(
-            for: skillName, category: "stunt", difficulty: "", level: 0)  // Hint category
+            for: skillName, category: "", difficulty: "", level: 0)  // NO HINT
         return isStuntSkill(tags)
     }
 
     func isTossSkill(_ skillName: String) -> Bool {
         let tags = TaggingService.generateTags(
-            for: skillName, category: "toss", difficulty: "", level: 0)
+            for: skillName, category: "", difficulty: "", level: 0)  // NO HINT
         return isTossSkill(tags)
     }
 
     func isJumpSkill(_ skillName: String) -> Bool {
         let tags = TaggingService.generateTags(
-            for: skillName, category: "jump", difficulty: "", level: 0)
+            for: skillName, category: "", difficulty: "", level: 0)  // NO HINT
         return isJumpSkill(tags)
     }
 

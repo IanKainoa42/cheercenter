@@ -80,9 +80,19 @@ struct TeamDashboardView: View {
             }
             .padding(AppConfiguration.UI.cardPadding)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color.adaptiveGroupedBackground)
         .onAppear {
             viewModel.refreshData()
         }
+    }
+}
+
+extension Color {
+    fileprivate static var adaptiveGroupedBackground: Color {
+        #if os(iOS)
+            return Color(.systemGroupedBackground)
+        #else
+            return Color.gray.opacity(0.1)
+        #endif
     }
 }

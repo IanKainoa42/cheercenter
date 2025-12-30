@@ -54,52 +54,6 @@ struct StuntGroupNamingUtils {
         return generateUniqueName(team: team, context: context)
     }
 
-    /// Generate a unique code name, checking against existing group names
-    private static func generateUniqueName(team: Team?, context: NSManagedObjectContext) -> String {
-        // Get existing group names for this team
-        let existingNames: Set<String>
-        if let team = team {
-            let request: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
-            request.predicate = NSPredicate(format: "team == %@", team)
-            request.propertiesToFetch = ["name"]
-
-            if let groups = try? context.fetch(request) {
-                existingNames = Set(groups.compactMap { $0.name })
-            } else {
-                existingNames = []
-            }
-        } else {
-            existingNames = []
-        }
-
-        // Try up to 200 code names to find a unique one
-        var attempts = 0
-        while attempts < 200 {
-            let codeName = codeNames.randomElement() ?? "Maverick"
-            var candidate = codeName
-
-            // If name exists, try variations with numbers
-            if existingNames.contains(candidate) {
-                var number = 2
-                while number <= 999 {
-                    candidate = "\(codeName) \(number)"
-                    if !existingNames.contains(candidate) {
-                        return candidate
-                    }
-                    number += 1
-                }
-            } else {
-                return candidate
-            }
-
-            attempts += 1
-        }
-
-        // Fallback if we can't find a unique combination
-        return
-            "\(codeNames.randomElement() ?? "Maverick") \(UUID().uuidString.prefix(4).uppercased())"
-    }
-
     /// Generate a name for a stunt group based on valid flyer name
     /// Format: "[Flyer Name]'s Group" (e.g. "Sarah's Group")
     /// If name exists, appends a number (e.g. "Sarah's Group 2")
@@ -178,7 +132,7 @@ struct StuntGroupNamingUtils {
         if let context = skill.managedObjectContext,
             let team = (skill.routine?.team ?? skill.section?.routine?.team)
         {
-            return generateName(for: skill, team: team, context: context)
+            return generateUniqueName(team: team, context: context)
         }
         return codeNames.randomElement() ?? "Maverick"
     }
