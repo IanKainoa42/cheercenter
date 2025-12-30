@@ -6,7 +6,6 @@ struct AthleteSelectionSection: View {
     let skills: [Skill]
     let athletes: [Athlete]
     @Binding var selectedAthletes: Set<NSManagedObjectID>
-    private let uiDebouncer = Debouncer.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -48,13 +47,10 @@ struct AthleteSelectionSection: View {
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        // Debounce UI updates to prevent excessive re-renders
-        uiDebouncer.debounce {
-            if selectedAthletes.contains(athlete.objectID) {
-                selectedAthletes.remove(athlete.objectID)
-            } else {
-                selectedAthletes.insert(athlete.objectID)
-            }
+        if selectedAthletes.contains(athlete.objectID) {
+            selectedAthletes.remove(athlete.objectID)
+        } else {
+            selectedAthletes.insert(athlete.objectID)
         }
     }
 }

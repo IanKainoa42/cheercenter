@@ -1,0 +1,3 @@
+## 2024-10-06 - Incorrect Debouncing of List Selections
+**Learning:** Using a debouncer that cancels previous tasks for toggling items in a list is an anti-pattern. If a user rapidly selects multiple items, the debouncer cancels the previous selections, causing data loss and a broken user experience.
+**Action:** For list selection toggles, update state directly. SwiftUI's state management is efficient enough. If batching is truly needed for a heavy downstream operation, use a mechanism that accumulates changes rather than replacing them, or debounce only the *side effect* (e.g., API call) not the UI state update.

@@ -10,9 +10,6 @@ struct MultiSkillAssignmentView: View {
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isAssigning = false
 
-    // Performance optimization: debounce UI updates
-    private let uiDebouncer = Debouncer.shared
-
     @FetchRequest private var athletes: FetchedResults<Athlete>
 
     init(skills: [Skill]) {
