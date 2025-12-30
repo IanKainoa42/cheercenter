@@ -11,13 +11,13 @@ struct SectionMatrixView: View {
     let viewContext: NSManagedObjectContext
     let teamSize: Int
     let onAddSkill: () -> Void
-    
+
     @State private var difficultyStatus: SectionDifficultyStatus?
 
     private func recalculateStats() {
         // Determine section type from name
         let lowercasedName = sectionName.lowercased()
-        
+
         if lowercasedName.contains("pyramid") {
             difficultyStatus = SectionDifficultyCalculations.calculatePyramidsDifficulty(
                 skills: skills,
@@ -46,20 +46,20 @@ struct SectionMatrixView: View {
                 Spacer()
 
                 if let status = difficultyStatus {
-                HStack(spacing: 4) {
-                    Image(
+                    HStack(spacing: 4) {
+                        Image(
                             systemName: status.isMaxed
-                            ? "checkmark.circle.fill" : "exclamationmark.circle"
-                    )
+                                ? "checkmark.circle.fill" : "exclamationmark.circle"
+                        )
                         .foregroundColor(status.isMaxed ? .green : .orange)
-                        
+
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(status.formattedScore)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundColor(.primary)
                             Text(status.skillsNeeded)
                                 .font(.caption)
-                        .foregroundColor(.secondary)
+                                .foregroundColor(.secondary)
                         }
                     }
                     .padding(.trailing, 8)
@@ -118,7 +118,9 @@ struct SectionMatrixView: View {
         .onChange(of: skills.count) { _ in
             recalculateStats()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in
+        .onReceive(
+            NotificationCenter.default.publisher(for: Notification.Name.skillAssignmentChanged)
+        ) { _ in
             recalculateStats()
         }
     }
