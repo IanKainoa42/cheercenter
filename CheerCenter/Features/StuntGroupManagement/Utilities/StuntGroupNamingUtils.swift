@@ -27,29 +27,33 @@ struct StuntGroupNamingUtils {
         // Weather/Nature themed
         "Hurricane", "Tsunami", "Avalanche", "Cyclone", "Tempest", "Blizzard", "Monsoon", "Zephyr",
         // Additional cool names
-        "Raptor", "Condor", "Hawk", "Osprey", "Merlin", "Kestrel", "Harrier", "Gyrfalcon"
+        "Raptor", "Condor", "Hawk", "Osprey", "Merlin", "Kestrel", "Harrier", "Gyrfalcon",
     ]
-    
+
     /// Generate a unique secret agent code name for a stunt group
     /// - Parameters:
     ///   - skill: The skill the group is for (used for context only)
     ///   - team: The team to ensure uniqueness within
     ///   - context: CoreData context to check existing names
     /// - Returns: A unique code name like "Maverick" or "Phoenix"
-    static func generateName(for skill: Skill, team: Team?, context: NSManagedObjectContext) -> String {
+    static func generateName(for skill: Skill, team: Team?, context: NSManagedObjectContext)
+        -> String
+    {
         return generateUniqueName(team: team, context: context)
     }
-    
+
     /// Generate a unique secret agent code name for a stunt group (overload for string skill name)
     /// - Parameters:
     ///   - skillName: The skill name string (used for context only)
     ///   - team: The team to ensure uniqueness within
     ///   - context: CoreData context to check existing names
     /// - Returns: A unique code name like "Maverick" or "Phoenix"
-    static func generateName(for skillName: String, team: Team?, context: NSManagedObjectContext) -> String {
+    static func generateName(for skillName: String, team: Team?, context: NSManagedObjectContext)
+        -> String
+    {
         return generateUniqueName(team: team, context: context)
     }
-    
+
     /// Generate a unique code name, checking against existing group names
     private static func generateUniqueName(team: Team?, context: NSManagedObjectContext) -> String {
         // Get existing group names for this team
@@ -58,7 +62,7 @@ struct StuntGroupNamingUtils {
             let request: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
             request.predicate = NSPredicate(format: "team == %@", team)
             request.propertiesToFetch = ["name"]
-            
+
             if let groups = try? context.fetch(request) {
                 existingNames = Set(groups.compactMap { $0.name })
             } else {
@@ -67,13 +71,13 @@ struct StuntGroupNamingUtils {
         } else {
             existingNames = []
         }
-        
+
         // Try up to 200 code names to find a unique one
         var attempts = 0
         while attempts < 200 {
             let codeName = codeNames.randomElement() ?? "Maverick"
             var candidate = codeName
-            
+
             // If name exists, try variations with numbers
             if existingNames.contains(candidate) {
                 var number = 2
@@ -87,37 +91,98 @@ struct StuntGroupNamingUtils {
             } else {
                 return candidate
             }
-            
+
             attempts += 1
         }
-        
+
         // Fallback if we can't find a unique combination
-        return "\(codeNames.randomElement() ?? "Maverick") \(UUID().uuidString.prefix(4).uppercased())"
+        return
+            "\(codeNames.randomElement() ?? "Maverick") \(UUID().uuidString.prefix(4).uppercased())"
     }
-    
-    /// Generate a name for a stunt group based on flyer name (legacy support)
-    /// This is kept for backward compatibility but will generate a code name instead
-    static func generateNameFromFlyer(_ flyer: Athlete?, team: Team? = nil, context: NSManagedObjectContext? = nil) -> String {
-        // Use code name generation instead of flyer name
-        if let context = context {
-            return generateUniqueName(team: team, context: context)
+
+    /// Generate a name for a stunt group based on valid flyer name
+    /// Format: "[Flyer Name]'s Group" (e.g. "Sarah's Group")
+    /// If name exists, appends a number (e.g. "Sarah's Group 2")
+    static func generateNameFromFlyer(
+        _ flyer: Athlete?, team: Team? = nil, context: NSManagedObjectContext? = nil
+    ) -> String {
+        guard let flyer = flyer, let flyerName = flyer.name, !flyerName.isEmpty else {
+            // Fallback if no flyer
+            if let context = context {
+                return generateUniqueName(
+                    baseName: "Unassigned Group", team: team, context: context)
+            }
+            return "Unassigned Group"
         }
-        // Fallback if no context provided
-        return codeNames.randomElement() ?? "Maverick"
+
+        // Get first name for shorter groups
+        let firstName = flyerName.components(separatedBy: " ").first ?? flyerName
+        let baseName = "\(firstName)'s Group"
+
+        if let context = context {
+            return generateUniqueName(baseName: baseName, team: team, context: context)
+        }
+
+        return baseName
     }
-    
+
+    /// Generate a unique name based on a root name
+    static func generateUniqueName(baseName: String, team: Team?, context: NSManagedObjectContext)
+        -> String
+    {
+        // Get existing group names for this team
+        let existingNames: Set<String>
+        if let team = team {
+            let request: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
+            request.predicate = NSPredicate(format: "team == %@", team)
+            request.propertiesToFetch = ["name"]
+
+            if let groups = try? context.fetch(request) {
+                existingNames = Set(groups.compactMap { $0.name })
+            } else {
+                existingNames = []
+            }
+        } else {
+            existingNames = []
+        }
+
+        // If base name doesn't exist, return it
+        if !existingNames.contains(baseName) {
+            return baseName
+        }
+
+        // Try appending numbers
+        var number = 2
+        while number <= 100 {
+            let candidate = "\(baseName) \(number)"
+            if !existingNames.contains(candidate) {
+                return candidate
+            }
+            number += 1
+        }
+
+        // Fallback
+        return "\(baseName) \(UUID().uuidString.prefix(4))"
+    }
+
+    /// Backwards compatibility wrapper for code name generation (now uses Unassigned Group)
+    private static func generateUniqueName(team: Team?, context: NSManagedObjectContext) -> String {
+        return generateUniqueName(baseName: "Group", team: team, context: context)
+    }
+
     // MARK: - Legacy Methods (for backward compatibility)
-    
+
     /// Legacy method - generates code name using team context if available
     static func generateName(for skill: Skill) -> String {
         // Try to get context from skill if possible
         if let context = skill.managedObjectContext,
-           let team = (skill.routine?.team ?? skill.section?.routine?.team) {
+            let team = (skill.routine?.team ?? skill.section?.routine?.team)
+        {
             return generateName(for: skill, team: team, context: context)
         }
         return codeNames.randomElement() ?? "Maverick"
     }
-    
+
     /// Legacy method - generates code name
     static func generateName(for skillName: String) -> String {
         return codeNames.randomElement() ?? "Maverick"

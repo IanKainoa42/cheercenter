@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import SwiftUI
 
@@ -19,6 +20,8 @@ struct UnifiedStuntPositionView: View {
     @State private var groupName: String = ""
     @State private var isAssigning = false
     @State private var errorMessage: String?
+
+    @Environment(\.managedObjectContext) private var viewContext
 
     init(
         skill: Skill? = nil,
@@ -159,6 +162,9 @@ struct UnifiedStuntPositionView: View {
         .interactiveDismissDisabled()
         .onAppear {
             loadExistingAssignments()
+        }
+        .onChange(of: selectedFlyer) { newFlyer in
+            updateGroupName(for: newFlyer)
         }
     }
 
@@ -396,6 +402,17 @@ struct UnifiedStuntPositionView: View {
 
         errorMessage = nil
         return assignment
+    }
+    private func updateGroupName(for flyer: Athlete?) {
+        guard let team = skill?.routine?.team ?? skill?.section?.routine?.team else { return }
+
+        let newName = StuntGroupNamingUtils.generateNameFromFlyer(
+            flyer, team: team, context: viewContext)
+
+        // Update if empty, or if it matches the skill name (default), or looks like a generated name
+        if groupName.isEmpty || groupName == skill?.name || groupName.contains("Group") {
+            groupName = newName
+        }
     }
 }
 

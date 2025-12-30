@@ -87,22 +87,24 @@ struct SkillAssignmentView: View {
             }
         }
         .sheet(isPresented: $showingStuntGroupAssignment) {
-            UnifiedStuntPositionView(
-                skill: skill,
-                attemptNumber: nil as Int?,
-                athletes: sortedAthletes,
-                initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
-                onSave: { assignment in
-                    Task {
-                        await saveStuntGroupAssignment(assignment)
+            NavigationStack {
+                UnifiedStuntPositionView(
+                    skill: skill,
+                    attemptNumber: nil as Int?,
+                    athletes: sortedAthletes,
+                    initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
+                    onSave: { assignment in
+                        Task {
+                            await saveStuntGroupAssignment(assignment)
+                        }
+                    },
+                    onCancel: {
+                        editingStuntGroup = nil
+                        pendingStuntGroupAssignment = nil
+                        showingStuntGroupAssignment = false
                     }
-                },
-                onCancel: {
-                    editingStuntGroup = nil
-                    pendingStuntGroupAssignment = nil
-                    showingStuntGroupAssignment = false
-                }
-            )
+                )
+            }
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
         }
