@@ -71,7 +71,7 @@ class AthleteCRUDService: ObservableObject {
         }
 
         AppLogger.info(
-            "AthleteCRUDService: Adding new athlete to team \(team.name ?? "Unknown")",
+            "AthleteCRUDService: Adding new athlete to team [Redacted]",
             category: .business)
         return try await performCoreDataOperationAndSave { context in
             let athlete = Athlete(context: context)

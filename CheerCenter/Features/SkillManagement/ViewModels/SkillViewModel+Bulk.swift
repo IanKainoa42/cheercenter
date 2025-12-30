@@ -68,7 +68,7 @@ extension SkillViewModel {
                 guard let skillObject = skill as? Skill else { return false }
                 return isStuntOrTossSkill(skillObject)
             }
-            AppLogger.info("SkillViewModel: Bulk adding \(skills.count) skills in bulk assignment: \(stuntTossSkills.map { $0.value(forKey: "name") ?? "Unknown" })", category: .business)
+            AppLogger.info("SkillViewModel: Bulk adding \(skills.count) skills in bulk assignment (skipped \(stuntTossSkills.count) stunt/toss skills)", category: .business)
         }
         
         guard !individualSkills.isEmpty else {
