@@ -11,9 +11,18 @@ import SwiftUI
 struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
+    var groupName: String? = nil
 
     var body: some View {
         SwiftUI.Form {
+            if let groupName {
+                SwiftUI.Section {
+                    Text(groupName)
+                } header: {
+                    Text("Group Name")
+                }
+            }
+
             SwiftUI.Section("Required Positions") {
                 positionPicker(
                     title: "Flyer",
@@ -53,40 +62,6 @@ struct FullStuntPositionPickersView: View {
                 )
             }
 
-            if stuntGroupState.hasAnyAssignments {
-                SwiftUI.Section("Summary") {
-                    if let flyer = stuntGroupState.selectedFlyer {
-                        LabeledContent("Flyer") {
-                            Text(flyer.name ?? "Unknown")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    if let spotter = stuntGroupState.selectedSpotter {
-                        LabeledContent("Spotter") {
-                            Text(spotter.name ?? "Unknown")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    if let mainBase = stuntGroupState.selectedMainBase {
-                        LabeledContent("Main Base") {
-                            Text(mainBase.name ?? "Unknown")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    if let sideBase = stuntGroupState.selectedSideBase {
-                        LabeledContent("Side Base") {
-                            Text(sideBase.name ?? "Unknown")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    if let frontSpot = stuntGroupState.selectedFrontSpot {
-                        LabeledContent("Front Spot") {
-                            Text(frontSpot.name ?? "Unknown")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                }
-            }
         }
     }
 
