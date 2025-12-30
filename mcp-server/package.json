@@ -11,10 +11,14 @@
     "start": "node index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["mcp", "cheercenter", "project-management"],
+  "keywords": [
+    "mcp",
+    "cheercenter",
+    "project-management"
+  ],
   "author": "Ian Richardson",
   "license": "ISC",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.24.0"
+    "@modelcontextprotocol/sdk": "^1.25.1"
   }
 }
