@@ -169,10 +169,10 @@ struct AthleteSelectionSheet: View {
 
         return AthleteSelectionSheet(
             skill: skill,
-            selectedAthletes: .constant(Set()),
+            selectedAthletes: .constant(Set<Athlete>()),
             athletes: [athlete1, athlete2]
         )
-        .environmentObject({ @MainActor in SkillViewModel() }())
+        .environmentObject(SkillViewModel())
     }
     return makePreview()
 }
