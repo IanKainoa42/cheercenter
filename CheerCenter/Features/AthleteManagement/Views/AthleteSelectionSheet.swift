@@ -32,20 +32,15 @@ struct AthleteSelectionSheet: View {
 
                 // Athlete List
                 if athletes.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "person.slash")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary)
-
-                        Text("No athletes available")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-
-                        Text("Add athletes to the team first")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
+                    VStack {
+                        Spacer()
+                        EmptyStateView(
+                            systemImage: "person.slash",
+                            title: "No athletes available",
+                            message: "Add athletes to the team first"
+                        )
+                        Spacer()
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.gray.opacity(0.1))
                     .cornerRadius(12)
                 } else {
@@ -75,7 +70,7 @@ struct AthleteSelectionSheet: View {
                                 ProgressView()
                                     .scaleEffect(0.8)
                             }
-                            Text("Assign Selected Athletes")
+                            Text("Assign")
                         }
                         .frame(maxWidth: .infinity)
                     }

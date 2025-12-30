@@ -14,30 +14,11 @@ struct EditStuntGroupView: View {
             ))
     }
     var body: some View {
-        VStack(spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(
-                    NSLocalizedString(
-                        "Group Name: \(viewModel.stuntGroupState.groupName)",
-                        comment: "Group name display")
-                )
-                .font(.headline)
-                .foregroundColor(.blue)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding()
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(10)
-
-            FullStuntPositionPickersView(
-                athletes: viewModel.availableAthletes,
-                stuntGroupState: viewModel.stuntGroupState
-            )
-            .padding()
-
-            Spacer()
-        }
-        .padding()
+        FullStuntPositionPickersView(
+            athletes: viewModel.availableAthletes,
+            stuntGroupState: viewModel.stuntGroupState,
+            groupName: viewModel.stuntGroupState.groupName
+        )
         .navigationTitle(
             NSLocalizedString(
                 "Edit Stunt Group", comment: "Navigation title for editing stunt group")

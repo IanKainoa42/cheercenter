@@ -21,26 +21,14 @@ struct StuntGroupManagementView: View {
                 }
                 .padding(.vertical, 48)
             } else if stuntGroupViewModel.items.isEmpty {
-                VStack(spacing: 20) {
-                    Image(systemName: "person.3.fill")  // swiftlint:disable:this accessibility_label_for_image
-                        .font(.system(size: 60))
-                        .foregroundColor(.gray)
-
-                    Text("No Stunt Groups")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-
-                    Text("Create stunt groups to organize your athletes for stunting")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-
-                    Button("Add Stunt Group") {
-                        showingAddStuntGroup = true
-                    }
-                    .buttonStyle(.borderedProminent)
+                EmptyStateView(
+                    systemImage: "person.3.fill",
+                    title: "No Stunt Groups",
+                    message: "Create stunt groups to organize your athletes for stunting",
+                    actionTitle: "Add Stunt Group"
+                ) {
+                    showingAddStuntGroup = true
                 }
-                .padding()
             } else {
                 VStack(spacing: 16) {
                     // Summary view
@@ -49,9 +37,11 @@ struct StuntGroupManagementView: View {
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
                             StuntGroupManagementRowView(stuntGroup: stuntGroup)  // Remove redundant team parameter
+                                .listRowSeparator(.hidden)
                         }
                         .onDelete(perform: deleteStuntGroups)
                     }
+                    .listStyle(.plain)
                 }
             }
         }
