@@ -108,6 +108,7 @@ struct FullStuntPositionPickersView: View {
                 Image(systemName: icon)
                     .foregroundColor(color)
                     .frame(width: 20)
+                    .accessibilityHidden(true)
                 Text(title)
                     .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
