@@ -75,7 +75,7 @@ struct AthleteSelectionSheet: View {
                                 ProgressView()
                                     .scaleEffect(0.8)
                             }
-                            Text("Assign Selected Athletes")
+                            Text("Assign")
                         }
                         .frame(maxWidth: .infinity)
                     }
