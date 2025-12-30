@@ -98,7 +98,7 @@ struct FullStuntPositionPickersView: View {
         icon: String
     ) -> some View {
         Picker(selection: selectedAthlete) {
-            Text("None").tag(nil as Athlete?)
+            Text("Unassigned").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 Text(athlete.name ?? "Unknown Athlete")
                     .tag(athlete as Athlete?)
