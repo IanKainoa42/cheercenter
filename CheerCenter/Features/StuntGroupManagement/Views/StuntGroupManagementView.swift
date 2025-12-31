@@ -186,21 +186,25 @@ struct PositionSlotView: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
+        // Resolve athlete once to avoid repeated Core Data validation calls
+        let currentAthlete = self.athlete
+        let hasAthlete = currentAthlete != nil
+
+        return VStack(spacing: 4) {
             HStack {
-                Image(systemName: isFilled ? iconName : "person.circle.slash")
-                    .foregroundColor(isFilled ? color : .red)
+                Image(systemName: hasAthlete ? iconName : "person.circle.slash")
+                    .foregroundColor(hasAthlete ? color : .red)
                     .font(.system(size: 16, weight: .medium))
 
                 Text(positionName)
                     .font(.caption)
                     .fontWeight(.medium)
-                    .foregroundColor(isFilled ? .primary : .secondary)
+                    .foregroundColor(hasAthlete ? .primary : .secondary)
 
                 Spacer()
             }
 
-            if let athlete = athlete {
+            if let athlete = currentAthlete {
                 Text(AthleteNameFormatter.shortName(for: athlete))
                     .font(.caption2)
                     .foregroundColor(color)
@@ -216,11 +220,11 @@ struct PositionSlotView: View {
         .padding(.horizontal, 8)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isFilled ? color.opacity(0.1) : Color.red.opacity(0.1))
+                .fill(hasAthlete ? color.opacity(0.1) : Color.red.opacity(0.1))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(isFilled ? color.opacity(0.3) : Color.red.opacity(0.3), lineWidth: 1)
+                .stroke(hasAthlete ? color.opacity(0.3) : Color.red.opacity(0.3), lineWidth: 1)
         )
     }
 }
