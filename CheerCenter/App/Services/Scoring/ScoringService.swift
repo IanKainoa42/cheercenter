@@ -13,6 +13,12 @@ actor ScoringService {
         let tossSkills: Set<String>
     }
 
+    /// A DTO to safely pass skill data to the actor
+    private struct SkillDTO: Sendable {
+        let name: String?
+        let sectionName: String?
+    }
+
     let context: NSManagedObjectContext
 
     // MARK: - Cached Data
@@ -185,22 +191,11 @@ actor ScoringService {
                 let request: NSFetchRequest<Skill> = Skill.fetchRequest()
                 do {
                     let allSkills = try self.context.fetch(request)
-                    // Categorize skills
-                    // We need to extract data to pass to the actor to avoid passing NSManagedObjects across boundaries if possible,
-                    // but here we are inside perform block.
-                    // To update actor state, we need to jump back to the actor.
-
-                    // Let's just trigger the categorization on the actor with the fetched skills
-                    // This might be heavy for the actor, but it's safe.
-                    // Actually, passing NSManagedObjects to actor is risky if they are not thread safe.
-                    // Better to extract data here.
-
-                    // For this fix, we will keep it simple and assume context usage is managed by the caller
-                    // or we will refactor this later.
-                    // Given the constraints, let's just make sure we update state on the actor.
+                    // Extract data to DTOs to safely pass to the actor
+                    let skillDTOs = allSkills.map { SkillDTO(name: $0.name, sectionName: $0.sectionName) }
 
                     Task {
-                        await self.updateSkills(allSkills)
+                        await self.updateSkills(skillDTOs)
                     }
                 } catch {
                     // Handle error
@@ -209,7 +204,7 @@ actor ScoringService {
         }
     }
 
-    private func updateSkills(_ skills: [Skill]) {
+    private func updateSkills(_ skills: [SkillDTO]) {
         let categorized = categorizeSkills(skills)
         self.standingTumblingSkillNames = categorized.standingTumblingSkills
         self.runningTumblingSkillNames = categorized.runningTumblingSkills
@@ -283,7 +278,8 @@ actor ScoringService {
     /// lazily builds classification sets from the provided skills.
     private func ensureClassifierReady(using skills: [Skill]) -> SkillClassifier {
         if !isInitialized {
-            let categorized = categorizeSkills(skills)
+            let skillDTOs = skills.map { SkillDTO(name: $0.name, sectionName: $0.sectionName) }
+            let categorized = categorizeSkills(skillDTOs)
             self.standingTumblingSkillNames = categorized.standingTumblingSkills
             self.runningTumblingSkillNames = categorized.runningTumblingSkills
             self.stuntSkills = categorized.stuntSkills
@@ -301,7 +297,7 @@ actor ScoringService {
     }
 
     /// Categorizes skills in a single pass for efficiency
-    private func categorizeSkills(_ skills: [Skill]) -> SkillCategorizationData {
+    private func categorizeSkills(_ skills: [SkillDTO]) -> SkillCategorizationData {
         var standingTumblingSkills: Set<String> = []
         var runningTumblingSkills: Set<String> = []
         var stuntSkills: Set<String> = []
