@@ -23,8 +23,17 @@ struct FullStuntPositionPickersView: View {
                 }
             }
 
+            if stuntGroupState.hasDuplicateAssignments {
+                SwiftUI.Section {
+                    Text(stuntGroupState.validationErrorMessage)
+                        .foregroundColor(.red)
+                        .font(.caption)
+                }
+            }
+
             SwiftUI.Section("Required Positions") {
                 positionPicker(
+                    role: .flyer,
                     title: "Flyer",
                     selectedAthlete: $stuntGroupState.selectedFlyer,
                     color: .blue,
@@ -32,6 +41,7 @@ struct FullStuntPositionPickersView: View {
                 )
 
                 positionPicker(
+                    role: .spotter,
                     title: "Spotter",
                     selectedAthlete: $stuntGroupState.selectedSpotter,
                     color: .green,
@@ -39,6 +49,7 @@ struct FullStuntPositionPickersView: View {
                 )
 
                 positionPicker(
+                    role: .mainBase,
                     title: "Main Base",
                     selectedAthlete: $stuntGroupState.selectedMainBase,
                     color: .orange,
@@ -48,6 +59,7 @@ struct FullStuntPositionPickersView: View {
 
             SwiftUI.Section("Optional Positions") {
                 positionPicker(
+                    role: .sideBase,
                     title: "Side Base",
                     selectedAthlete: $stuntGroupState.selectedSideBase,
                     color: .purple,
@@ -55,6 +67,7 @@ struct FullStuntPositionPickersView: View {
                 )
 
                 positionPicker(
+                    role: .frontSpot,
                     title: "Front Spot",
                     selectedAthlete: $stuntGroupState.selectedFrontSpot,
                     color: .red,
@@ -67,6 +80,7 @@ struct FullStuntPositionPickersView: View {
 
     @ViewBuilder
     private func positionPicker(
+        role: StuntRole,
         title: String,
         selectedAthlete: Binding<Athlete?>,
         color: Color,
@@ -75,8 +89,10 @@ struct FullStuntPositionPickersView: View {
         Picker(selection: selectedAthlete) {
             Text("Unassigned").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
-                Text(athlete.name ?? "Unknown Athlete")
+                let isTaken = stuntGroupState.isAthleteSelectedInOtherPosition(athlete, excluding: role)
+                Text(isTaken ? "\(athlete.name ?? "Unknown") (Assigned)" : (athlete.name ?? "Unknown Athlete"))
                     .tag(athlete as Athlete?)
+                    .foregroundColor(isTaken ? .secondary : .primary)
             }
         } label: {
             HStack {
