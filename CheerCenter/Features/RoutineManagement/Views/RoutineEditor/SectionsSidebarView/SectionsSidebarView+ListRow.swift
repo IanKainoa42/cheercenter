@@ -14,91 +14,65 @@ struct SectionRowView: View {
     let onTap: () -> Void
     let onDelete: () -> Void
 
-    private var assignedSkillsCount: Int {
-        skills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count
-    }
-
-    private var skillInstancesCount: Int {
-        // Calculate total skill instances across all skills in this section
-        skills.reduce(0) { total, skill in
-            if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
-                // For stunt/toss skills: count stunt groups
-                return total + (skill.stuntGroups?.count ?? 0)
-            } else {
-                // For individual skills: count athletes
-                return total + (skill.athletes?.count ?? 0)
-            }
-        }
-    }
-
     @EnvironmentObject private var skillViewModel: SkillViewModel
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 // Section number indicator
-                VStack {
-                    Text("\(sectionNumber)")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundColor(isSelected ? .white : .accentColor)
-                }
-                .frame(width: 32, height: 32)
-                .background(
+                ZStack {
                     Circle()
-                        .fill(isSelected ? Color.accentColor : Color.accentColor.opacity(0.1))
-                )
+                        .fill(isSelected ? Color.accentColor : Color.gray.opacity(0.2))
+                        .frame(width: 28, height: 28)
 
-                // Section info
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Section \(sectionNumber)")
-                        .font(.headline)
-                        .fontWeight(.semibold)
+                    Text("\(sectionNumber)")
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundColor(isSelected ? .white : .primary)
+                }
 
-                    HStack(spacing: 8) {
-                        Label("\(skills.count)", systemImage: "star.fill")
-                            .font(.caption)
-                            .foregroundColor(isSelected ? .white.opacity(0.8) : .secondary)
+                // Skills Preview
+                VStack(alignment: .leading, spacing: 2) {
+                    if skills.isEmpty {
+                        Text("Empty Section")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .italic()
+                    } else {
+                        ForEach(skills.prefix(3), id: \.objectID) { skill in
+                            Text(skill.name ?? "Unnamed Skill")
+                                .font(.caption2)
+                                .lineLimit(1)
+                                .foregroundColor(isSelected ? .primary : .secondary)
+                        }
 
-                        Label("\(assignedSkillsCount)", systemImage: "person.fill")
-                            .font(.caption)
-                            .foregroundColor(
-                                assignedSkillsCount == skills.count && !skills.isEmpty
-                                    ? (isSelected ? .green : .green)
-                                    : (isSelected ? .orange : .orange)
-                            )
-
-                        if skillInstancesCount > 0 {
-                            Label("\(skillInstancesCount)", systemImage: "person.2.fill")
-                                .font(.caption)
-                                .foregroundColor(isSelected ? .white.opacity(0.8) : .blue)
+                        if skills.count > 3 {
+                            Text("+ \(skills.count - 3) more")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
                         }
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 // Delete button
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundColor(.red)
-                        .accessibilityLabel("Delete Section")
+                if isSelected {
+                    Button(action: onDelete) {
+                        Image(systemName: "trash")
+                            .font(.caption)
+                            .foregroundColor(.red)
+                            .accessibilityLabel("Delete Section")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                .opacity(isSelected ? 0.7 : 1.0)
             }
             .padding(.vertical, 8)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? Color.accentColor : Color.clear)
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.2), lineWidth: 1)
-            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

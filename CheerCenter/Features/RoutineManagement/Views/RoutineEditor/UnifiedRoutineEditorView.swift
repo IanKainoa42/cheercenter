@@ -28,6 +28,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingBulkAdd = false
     @State var showingRoutineScoring = false
     @State var showingSectionManagement = false
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
     let uiDebouncer = Debouncer.shared
@@ -176,7 +177,7 @@ extension UnifiedRoutineEditorView {
     }
 
     fileprivate var iPadSplitView: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SectionsSidebarView(
                 routine: routine,
                 sectionOrder: sectionOrder,
@@ -188,7 +189,7 @@ extension UnifiedRoutineEditorView {
                 selectedSkills.removeAll()
                 inspectorMode = .none
             }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 300)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 220)
         } content: {
             iPadContentColumn
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
