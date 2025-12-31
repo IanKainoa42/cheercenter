@@ -6,6 +6,16 @@ import Foundation
 /// This service is designed to be robust against ambiguous naming (e.g. "Toss Extension" is a stunt, not a toss)
 public struct TaggingService {
 
+    // Define keywords that strongly suggest a stunt context
+    // Used for both identifying stunts and excluding them from toss categorization
+    private static let stuntKeywords = [
+        "extension", "lib", "stunt", "hands", "press", "chair",
+        "shoulder", "walk in", "mount", "cupie", "platform", "thigh stand"
+    ]
+
+    // Strong Toss Indicators
+    private static let tossKeywords = ["basket", "straight ride", "ball out", "x-out", "x out", "pretty girl"]
+
     /// Generates a set of tags for a given skill based on its metadata
     /// - Parameters:
     ///   - name: The raw name of the skill
@@ -55,9 +65,7 @@ public struct TaggingService {
             isStunt = true
         } else if !isExplicitToss && !isExplicitJump && !isExplicitTumbling && !isExplicitPyramid {
             // Inference if category is unknown/empty
-            if has("extension", in: lowerName) || has("lib", in: lowerName)
-                || has("stunt", in: lowerName)
-            {
+            if stuntKeywords.contains(where: { has($0, in: lowerName) }) {
                 isStunt = true
             }
         }
@@ -82,22 +90,22 @@ public struct TaggingService {
             isToss = true
         } else if !isExplicitStunt && !isExplicitPyramid && !isExplicitJump && !isExplicitTumbling {
             // Inference: Only count as toss if it looks like a basket toss
-            if has("basket", in: lowerName)
-                || has("kick", in: lowerName) && has("toss", in: lowerName)
+
+            if tossKeywords.contains(where: { has($0, in: lowerName) })
+                || (has("kick", in: lowerName) && has("toss", in: lowerName))
             {
                 isToss = true
             } else if has("toss", in: lowerName) {
                 // Ambiguous "toss" keyword.
-                // Exclude known stunt phrases
-                if has("toss hands", in: lowerName) || has("toss extension", in: lowerName)
-                    || has("toss lib", in: lowerName) || has("toss cupie", in: lowerName)
-                {
+                // It could be a stunt ("Toss Hands") or a toss ("Pike Toss").
+
+                // Exclude known stunt phrases using the stuntKeywords list
+                if stuntKeywords.contains(where: { has($0, in: lowerName) }) {
                     isToss = false
                 } else {
-                    isToss = true  // Default to toss if unmodified "toss" found? Or be conservative?
-                    // Better to be conservative.
-                    // Let's assume it IS a toss unless proven otherwise for now to maintain compat,
-                    // but the known stunt phrases above are the big fix.
+                    // Default to toss if "toss" is found and no stunt indicators are present
+                    // This handles things like "Pike Toss", "Tuck Toss" where "Pike"/"Tuck" aren't specific to tosses but aren't stunts either.
+                    isToss = true
                 }
             }
         }
@@ -117,7 +125,6 @@ public struct TaggingService {
         {
             isJump = true
         }
-        // "Pike" itself is ambiguous. "Pike Jump" is clear. "Pike" in Toss section is clear.
 
         if isJump {
             tags.insert(.jump)
