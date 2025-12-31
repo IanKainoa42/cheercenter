@@ -118,6 +118,7 @@ struct StuntGroupManagementRowView: View {
                 }
                 .font(.caption)
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Edit \(stuntGroup.name ?? "stunt group")")
             }
 
             // Show all positions with clear visual indicators
@@ -191,6 +192,7 @@ struct PositionSlotView: View {
                 Image(systemName: isFilled ? iconName : "person.circle.slash")
                     .foregroundColor(isFilled ? color : .red)
                     .font(.system(size: 16, weight: .medium))
+                    .accessibilityHidden(true)
 
                 Text(positionName)
                     .font(.caption)
@@ -222,6 +224,9 @@ struct PositionSlotView: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(isFilled ? color.opacity(0.3) : Color.red.opacity(0.3), lineWidth: 1)
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(positionName): \(athlete != nil ? (athlete?.name ?? "Unknown") : "Missing")")
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -289,6 +294,7 @@ struct StuntGroupSummaryView: View {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundColor(.orange)
+                        .accessibilityHidden(true)
                     Text(
                         "\(missingPositions) position\(missingPositions == 1 ? "" : "s") still need\(missingPositions == 1 ? "s" : "") to be filled"
                     )
@@ -303,6 +309,7 @@ struct StuntGroupSummaryView: View {
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.green)
+                        .accessibilityHidden(true)
                     Text("All positions filled!")
                         .font(.caption)
                         .foregroundColor(.green)
