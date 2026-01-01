@@ -206,8 +206,14 @@ extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button("Switch Team") {
+            Button(action: {
                 handleSwitchTeam()
+            }) {
+                HStack(spacing: 5) {
+                    Image(systemName: "chevron.left")
+                        .font(.body.weight(.semibold))
+                    Text("Teams")
+                }
             }
         }
     }
