@@ -19,24 +19,30 @@ struct StuntGroupCard: View {
     @State private var showingDeleteConfirmation = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
+        Button(action: { showingEditSheet = true }) {
+            VStack(alignment: .leading, spacing: 12) {
+                StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
 
-            StuntGroupMembers(stuntGroup: stuntGroup)
+                StuntGroupMembers(stuntGroup: stuntGroup)
 
-            StuntGroupAssignedSkills(assignedSkills: assignedSkills)
-
-            StuntGroupCardActions(
-                onEdit: { showingEditSheet = true },
-                onDelete: { showingDeleteConfirmation = true }  // This triggers the confirmation dialog
+                StuntGroupAssignedSkills(assignedSkills: assignedSkills)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(UIColor.systemBackground))
+                    .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
             )
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor.systemBackground))
-                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-        )
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) {
+                showingDeleteConfirmation = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
         .sheet(isPresented: $showingEditSheet) {
             // The parent view is responsible for providing the correct environment objects
             // for the sheet's content.
@@ -78,6 +84,10 @@ struct StuntGroupHeader: View {
             }
 
             Spacer()
+
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
     }
 }
@@ -175,43 +185,6 @@ struct StuntGroupAssignedSkills: View {
     }
 }
 
-/// Action buttons for the stunt group card
-struct StuntGroupCardActions: View {
-    let onEdit: () -> Void
-    let onDelete: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onEdit) {
-                HStack(spacing: 4) {
-                    Image(systemName: "pencil")
-                    Text("Edit")
-                }
-                .font(.subheadline)
-                .foregroundColor(.blue)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.blue.opacity(0.1))
-                .cornerRadius(6)
-            }
-
-            Spacer()
-
-            Button(action: onDelete) {
-                HStack(spacing: 4) {
-                    Image(systemName: "trash")
-                    Text("Delete")
-                }
-                .font(.subheadline)
-                .foregroundColor(.red)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.red.opacity(0.1))
-                .cornerRadius(6)
-            }
-        }
-    }
-}
 
 // MARK: - Preview
 
