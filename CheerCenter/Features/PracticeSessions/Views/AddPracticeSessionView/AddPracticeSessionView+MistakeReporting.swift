@@ -74,7 +74,7 @@ struct AddPracticeSessionViewMistakeReporting: View {
                     availableStuntGroups: availableStuntGroups,
                     selectedSkill: selectedSkill
                 )
-                .onChange(of: selectedSkill) { _ in
+                .onChange(of: selectedSkill) { _, _ in
                     // Clear athlete/group selection when skill changes
                     selectedAthlete = nil
                     selectedStuntGroup = nil

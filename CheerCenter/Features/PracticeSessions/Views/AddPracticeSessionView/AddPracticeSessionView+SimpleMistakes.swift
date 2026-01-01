@@ -10,7 +10,7 @@ struct AddPracticeSessionViewSimpleMistakes: View {
     let onAdd: (PartialMistakeReport) -> Void
     let onUpdate: (PartialMistakeReport) -> Void
     let onRemove: (PartialMistakeReport) -> Void
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Header
@@ -18,11 +18,12 @@ struct AddPracticeSessionViewSimpleMistakes: View {
                 Text("What mistakes were there?")
                     .font(.headline)
                     .fontWeight(.semibold)
-                
+
                 Spacer()
-                
+
                 if !reportedMistakes.isEmpty {
-                    let totalDeduction = reportedMistakes
+                    let totalDeduction =
+                        reportedMistakes
                         .compactMap { $0.mistakeType?.recommendedDeduction }
                         .reduce(0.0, +)
                     Text("\(totalDeduction, specifier: "%.2f") pts")
@@ -31,13 +32,13 @@ struct AddPracticeSessionViewSimpleMistakes: View {
                         .fontWeight(.semibold)
                 }
             }
-            
+
             // Simple Mistake Type Selector
             SimpleMistakeTypeSelector { mistakeType in
                 let partial = PartialMistakeReport(mistakeType: mistakeType)
                 onAdd(partial)
             }
-            
+
             // List of Reported Mistakes
             if reportedMistakes.isEmpty {
                 Text("No mistakes reported")
@@ -73,7 +74,7 @@ struct AddPracticeSessionViewSimpleMistakes: View {
 
 struct SimpleMistakeTypeSelector: View {
     let onMistakeAdded: (PerformanceStatus) -> Void
-    
+
     private var mistakeTypes: [PerformanceStatus] {
         [
             .buildingFall,
@@ -81,10 +82,10 @@ struct SimpleMistakeTypeSelector: View {
             .majorBuildingFall,
             .majorAthleteFall,
             .buildingBobble,
-            .missedSkill
+            .missedSkill,
         ]
     }
-    
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -121,13 +122,13 @@ struct SimpleMistakeRow: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let onUpdate: (PartialMistakeReport) -> Void
     let onRemove: () -> Void
-    
+
     @State private var isExpanded = false
-    
+
     private var isComplete: Bool {
         mistake.isComplete
     }
-    
+
     var body: some View {
         VStack(spacing: 0) {
             // Minimal Display
@@ -149,7 +150,7 @@ struct SimpleMistakeRow: View {
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
-                            
+
                             if !isComplete {
                                 Text("•")
                                     .foregroundColor(.orange)
@@ -159,7 +160,7 @@ struct SimpleMistakeRow: View {
                                     .fontWeight(.medium)
                             }
                         }
-                        
+
                         if isComplete {
                             // Show details without repeating mistake type (already shown as title)
                             if let skill = mistake.skill {
@@ -186,9 +187,9 @@ struct SimpleMistakeRow: View {
                                 .italic()
                         }
                     }
-                    
+
                     Spacer()
-                    
+
                     VStack(alignment: .trailing, spacing: 4) {
                         if let completeMistake = mistake.toMistakeReport() {
                             Text("\(completeMistake.deduction, specifier: "%.2f") pts")
@@ -196,11 +197,13 @@ struct SimpleMistakeRow: View {
                                 .fontWeight(.semibold)
                                 .foregroundColor(.red)
                         } else if mistake.mistakeType != nil {
-                            Text("\(mistake.mistakeType!.recommendedDeduction, specifier: "%.2f") pts")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
+                            Text(
+                                "\(mistake.mistakeType!.recommendedDeduction, specifier: "%.2f") pts"
+                            )
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
                         }
-                        
+
                         Button(action: onRemove) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(.red)
@@ -214,7 +217,7 @@ struct SimpleMistakeRow: View {
                         .fill(isComplete ? Color(.systemGray6) : Color.orange.opacity(0.1))
                 )
             }
-            
+
             // Expanded Detail Form
             if isExpanded {
                 MistakeDetailExpander(
@@ -247,18 +250,18 @@ struct MistakeDetailExpander: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let onSave: (PartialMistakeReport) -> Void
     let onCancel: () -> Void
-    
+
     @State private var selectedPath: DetailPath?
     @State private var selectedSkill: Skill?
     @State private var selectedAthlete: Athlete?
     @State private var selectedStuntGroup: StuntGroup?
-    
+
     enum DetailPath {
         case skill
         case athlete
         case stuntGroup
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Path Selection (if not already chosen)
@@ -266,7 +269,7 @@ struct MistakeDetailExpander: View {
                 Text("Add details by selecting:")
                     .font(.subheadline)
                     .fontWeight(.medium)
-                
+
                 HStack(spacing: 8) {
                     Button(action: { selectedPath = .skill }) {
                         Text("Skill")
@@ -277,7 +280,7 @@ struct MistakeDetailExpander: View {
                             .foregroundColor(.white)
                             .cornerRadius(8)
                     }
-                    
+
                     Button(action: { selectedPath = .athlete }) {
                         Text("Athlete")
                             .font(.subheadline)
@@ -287,7 +290,7 @@ struct MistakeDetailExpander: View {
                             .foregroundColor(.white)
                             .cornerRadius(8)
                     }
-                    
+
                     if mistake.mistakeType?.applicableSkillTypes.contains(.stunting) == true {
                         Button(action: { selectedPath = .stuntGroup }) {
                             Text("Stunt Group")
@@ -301,7 +304,7 @@ struct MistakeDetailExpander: View {
                     }
                 }
             }
-            
+
             // Skill Path
             if selectedPath == .skill {
                 SkillPathSelector(
@@ -313,7 +316,7 @@ struct MistakeDetailExpander: View {
                     attendanceStatuses: attendanceStatuses
                 )
             }
-            
+
             // Athlete Path
             if selectedPath == .athlete {
                 AthletePathSelector(
@@ -323,7 +326,7 @@ struct MistakeDetailExpander: View {
                     selectedSkill: $selectedSkill
                 )
             }
-            
+
             // Stunt Group Path
             if selectedPath == .stuntGroup {
                 StuntGroupPathSelector(
@@ -333,14 +336,14 @@ struct MistakeDetailExpander: View {
                     attendanceStatuses: attendanceStatuses
                 )
             }
-            
+
             // Action Buttons
             HStack {
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.bordered)
-                
+
                 Spacer()
-                
+
                 Button("Save") {
                     var updated = mistake
                     updated.skill = selectedSkill
@@ -349,7 +352,8 @@ struct MistakeDetailExpander: View {
                     onSave(updated)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(selectedSkill == nil && selectedAthlete == nil && selectedStuntGroup == nil)
+                .disabled(
+                    selectedSkill == nil && selectedAthlete == nil && selectedStuntGroup == nil)
             }
         }
         .padding()
@@ -360,7 +364,7 @@ struct MistakeDetailExpander: View {
             selectedSkill = mistake.skill
             selectedAthlete = mistake.athlete
             selectedStuntGroup = mistake.stuntGroup
-            
+
             // Auto-select path if we have existing data
             if mistake.skill != nil {
                 selectedPath = .skill
@@ -382,7 +386,7 @@ struct SkillPathSelector: View {
     @Binding var selectedAthlete: Athlete?
     @Binding var selectedStuntGroup: StuntGroup?
     let attendanceStatuses: [Athlete: AttendanceStatus]
-    
+
     private var filteredSkills: [Skill] {
         guard let mistakeType = mistakeType else { return allSkills }
         let applicableTypes = mistakeType.applicableSkillTypes
@@ -391,37 +395,39 @@ struct SkillPathSelector: View {
             return applicableTypes.contains(skillType)
         }
     }
-    
+
     private var availableAthletes: [Athlete] {
         guard let skill = selectedSkill,
-              let athletesSet = skill.athletes as? Set<Athlete> else {
+            let athletesSet = skill.athletes as? Set<Athlete>
+        else {
             return []
         }
         return Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-    
+
     private var availableStuntGroups: [StuntGroup] {
         guard let skill = selectedSkill,
-              let groupsSet = skill.stuntGroups as? Set<StuntGroup> else {
+            let groupsSet = skill.stuntGroups as? Set<StuntGroup>
+        else {
             return []
         }
         return Array(groupsSet)
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-    
+
     private var skillType: SkillType? {
         guard let skill = selectedSkill else { return nil }
         return SkillType.type(for: skill)
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Select Skill:")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            
+
             Picker("Skill", selection: $selectedSkill) {
                 Text("Choose skill...").tag(nil as Skill?)
                 ForEach(filteredSkills, id: \.objectID) { skill in
@@ -429,18 +435,18 @@ struct SkillPathSelector: View {
                 }
             }
             .pickerStyle(.menu)
-            .onChange(of: selectedSkill) { _ in
+            .onChange(of: selectedSkill) { _, _ in
                 // Clear athlete/group when skill changes
                 selectedAthlete = nil
                 selectedStuntGroup = nil
             }
-            
+
             if let skillType = skillType {
                 if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
                     Text("Select Athlete:")
                         .font(.subheadline)
                         .fontWeight(.medium)
-                    
+
                     Picker("Athlete", selection: $selectedAthlete) {
                         Text("Choose athlete...").tag(nil as Athlete?)
                         ForEach(availableAthletes, id: \.objectID) { athlete in
@@ -452,7 +458,7 @@ struct SkillPathSelector: View {
                     Text("Select Stunt Group:")
                         .font(.subheadline)
                         .fontWeight(.medium)
-                    
+
                     Picker("Stunt Group", selection: $selectedStuntGroup) {
                         Text("Choose group...").tag(nil as StuntGroup?)
                         ForEach(availableStuntGroups, id: \.objectID) { group in
@@ -473,18 +479,19 @@ struct AthletePathSelector: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
     @Binding var selectedAthlete: Athlete?
     @Binding var selectedSkill: Skill?
-    
+
     private var availableAthletes: [Athlete] {
         // Get all athletes from all skills who are present
-        let athletesSet = Set(allSkills.compactMap { skill in
-            skill.athletes as? Set<Athlete>
-        }.flatMap { $0 })
-        
+        let athletesSet = Set(
+            allSkills.compactMap { skill in
+                skill.athletes as? Set<Athlete>
+            }.flatMap { $0 })
+
         return Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-    
+
     private var availableSkills: [Skill] {
         guard let athlete = selectedAthlete else { return [] }
         return allSkills.filter { skill in
@@ -493,13 +500,13 @@ struct AthletePathSelector: View {
         }
         .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Select Athlete:")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            
+
             Picker("Athlete", selection: $selectedAthlete) {
                 Text("Choose athlete...").tag(nil as Athlete?)
                 ForEach(availableAthletes, id: \.objectID) { athlete in
@@ -507,15 +514,15 @@ struct AthletePathSelector: View {
                 }
             }
             .pickerStyle(.menu)
-            .onChange(of: selectedAthlete) { _ in
+            .onChange(of: selectedAthlete) { _, _ in
                 selectedSkill = nil
             }
-            
+
             if selectedAthlete != nil {
                 Text("Select Skill:")
                     .font(.subheadline)
                     .fontWeight(.medium)
-                
+
                 Picker("Skill", selection: $selectedSkill) {
                     Text("Choose skill...").tag(nil as Skill?)
                     ForEach(availableSkills, id: \.objectID) { skill in
@@ -535,14 +542,15 @@ struct StuntGroupPathSelector: View {
     @Binding var selectedStuntGroup: StuntGroup?
     @Binding var selectedSkill: Skill?
     let attendanceStatuses: [Athlete: AttendanceStatus]
-    
+
     private var availableStuntGroups: [StuntGroup] {
         // Get all stunt groups from stunting skills
-        let groupsSet = Set(allSkills
-            .filter { SkillType.type(for: $0) == .stunting }
-            .compactMap { $0.stuntGroups as? Set<StuntGroup> }
-            .flatMap { $0 })
-        
+        let groupsSet = Set(
+            allSkills
+                .filter { SkillType.type(for: $0) == .stunting }
+                .compactMap { $0.stuntGroups as? Set<StuntGroup> }
+                .flatMap { $0 })
+
         return Array(groupsSet)
             .filter { group in
                 // Only show groups where all members are present
@@ -553,7 +561,7 @@ struct StuntGroupPathSelector: View {
             }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-    
+
     private var availableSkills: [Skill] {
         guard let group = selectedStuntGroup else { return [] }
         return allSkills.filter { skill in
@@ -562,13 +570,13 @@ struct StuntGroupPathSelector: View {
         }
         .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Select Stunt Group:")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            
+
             Picker("Stunt Group", selection: $selectedStuntGroup) {
                 Text("Choose group...").tag(nil as StuntGroup?)
                 ForEach(availableStuntGroups, id: \.objectID) { group in
@@ -576,15 +584,15 @@ struct StuntGroupPathSelector: View {
                 }
             }
             .pickerStyle(.menu)
-            .onChange(of: selectedStuntGroup) { _ in
+            .onChange(of: selectedStuntGroup) { _, _ in
                 selectedSkill = nil
             }
-            
+
             if selectedStuntGroup != nil {
                 Text("Select Skill (optional):")
                     .font(.subheadline)
                     .fontWeight(.medium)
-                
+
                 Picker("Skill", selection: $selectedSkill) {
                     Text("None (generic)").tag(nil as Skill?)
                     ForEach(availableSkills, id: \.objectID) { skill in
@@ -596,4 +604,3 @@ struct StuntGroupPathSelector: View {
         }
     }
 }
-

@@ -18,56 +18,22 @@ struct SectionRowView: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
                 // Section number indicator
                 ZStack {
                     Circle()
                         .fill(isSelected ? Color.accentColor : Color.gray.opacity(0.2))
-                        .frame(width: 28, height: 28)
+                        .frame(width: 32, height: 32)
 
                     Text("\(sectionNumber)")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 16, weight: .bold))
                         .foregroundColor(isSelected ? .white : .primary)
                 }
-
-                // Skills Preview
-                VStack(alignment: .leading, spacing: 2) {
-                    if skills.isEmpty {
-                        Text("Empty Section")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                            .italic()
-                    } else {
-                        ForEach(skills.prefix(3), id: \.objectID) { skill in
-                            Text(skill.name ?? "Unnamed Skill")
-                                .font(.caption2)
-                                .lineLimit(1)
-                                .foregroundColor(isSelected ? .primary : .secondary)
-                        }
-
-                        if skills.count > 3 {
-                            Text("+ \(skills.count - 3) more")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                }
-
                 Spacer(minLength: 0)
-
-                // Delete button
-                if isSelected {
-                    Button(action: onDelete) {
-                        Image(systemName: "trash")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                            .accessibilityLabel("Delete Section")
-                    }
-                    .buttonStyle(.plain)
-                }
             }
             .padding(.vertical, 8)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 4)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)

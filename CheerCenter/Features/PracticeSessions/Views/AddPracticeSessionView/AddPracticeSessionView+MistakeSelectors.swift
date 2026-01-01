@@ -74,7 +74,7 @@ struct SkillSelector: View {
             }
             .pickerStyle(MenuPickerStyle())
             .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
-            .onChange(of: selectedMistakeType) { _ in
+            .onChange(of: selectedMistakeType) { _, _ in
                 // Clear selected skill if it's no longer in the filtered list
                 if let skill = selectedSkill,
                     !filteredSkills.contains(where: { $0.objectID == skill.objectID })

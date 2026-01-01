@@ -163,7 +163,7 @@ struct UnifiedStuntPositionView: View {
         .onAppear {
             loadExistingAssignments()
         }
-        .onChange(of: selectedFlyer) { newFlyer in
+        .onChange(of: selectedFlyer) { _, newFlyer in
             updateGroupName(for: newFlyer)
         }
     }

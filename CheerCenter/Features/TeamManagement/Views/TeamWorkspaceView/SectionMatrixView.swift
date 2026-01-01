@@ -115,7 +115,7 @@ struct SectionMatrixView: View {
         .onAppear {
             recalculateStats()
         }
-        .onChange(of: skills.count) { _ in
+        .onChange(of: skills.count) { _, _ in
             recalculateStats()
         }
         .onReceive(

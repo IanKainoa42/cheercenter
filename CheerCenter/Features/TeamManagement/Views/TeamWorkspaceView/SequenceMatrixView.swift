@@ -34,7 +34,7 @@ struct SequenceMatrixView: View {
 
     @State private var showingDeleteConfirmation = false
     @State private var errorMessage: String?
-    
+
     private func recalculateStats() {
         guard !skills.isEmpty else {
             difficultyStatus = nil
@@ -64,20 +64,20 @@ struct SequenceMatrixView: View {
                 Spacer()
 
                 if let status = difficultyStatus {
-                HStack(spacing: 4) {
-                    Image(
+                    HStack(spacing: 4) {
+                        Image(
                             systemName: status.isMaxed
-                            ? "checkmark.circle.fill" : "exclamationmark.circle"
-                    )
+                                ? "checkmark.circle.fill" : "exclamationmark.circle"
+                        )
                         .foregroundColor(status.isMaxed ? .green : .orange)
-                        
+
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(status.formattedScore)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundColor(.primary)
                             Text(status.skillsNeeded)
                                 .font(.caption)
-                        .foregroundColor(.secondary)
+                                .foregroundColor(.secondary)
                         }
                     }
                     .padding(.trailing, 8)
@@ -186,7 +186,7 @@ struct SequenceMatrixView: View {
         .onAppear {
             recalculateStats()
         }
-        .onChange(of: skills.count) { _ in
+        .onChange(of: skills.count) { _, _ in
             recalculateStats()
         }
         .onReceive(NotificationCenter.default.publisher(for: .skillAssignmentChanged)) { _ in

@@ -189,7 +189,7 @@ extension UnifiedRoutineEditorView {
                 selectedSkills.removeAll()
                 inspectorMode = .none
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 220)
+            .navigationSplitViewColumnWidth(min: 60, ideal: 80, max: 100)
         } content: {
             iPadContentColumn
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)

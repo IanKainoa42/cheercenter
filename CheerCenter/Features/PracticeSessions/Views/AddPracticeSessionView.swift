@@ -78,7 +78,7 @@ struct AddPracticeSessionView: View {
                     LoadingOverlayView(message: "Saving Session...")
                 }
             }
-            .onChange(of: viewModel.shouldDismissAddSession) { shouldDismiss in
+            .onChange(of: viewModel.shouldDismissAddSession) { _, shouldDismiss in
                 if shouldDismiss { dismiss() }
             }
             .navigationDestination(isPresented: $showingLiveTracker) {
@@ -116,7 +116,7 @@ struct AddPracticeSessionFormContent: View {
 
             if selectedTab == 0 {
                 AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
-                
+
                 // NEW: Simplified Skills Attempted Section
                 AddPracticeSessionViewSkillsAttempted(
                     allSkills: viewModel.allRoutineSkills,
@@ -124,7 +124,7 @@ struct AddPracticeSessionFormContent: View {
                     attemptedStuntGroups: $viewModel.attemptedStuntGroups,
                     attendanceStatuses: viewModel.attendanceStatuses
                 )
-                
+
                 // NEW: Simplified Mistakes Section
                 AddPracticeSessionViewSimpleMistakes(
                     allSkills: viewModel.allRoutineSkills,
@@ -150,7 +150,7 @@ struct AddPracticeSessionFormContent: View {
                         viewModel.removeMistake(mistake)
                     }
                 )
-                
+
                 AddPracticeSessionViewAttendance(
                     athletes: viewModel.teamAthletes,
                     attendanceStatuses: $viewModel.attendanceStatuses,

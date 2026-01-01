@@ -24,7 +24,7 @@ struct EditStuntGroupView: View {
                 "Edit Stunt Group", comment: "Navigation title for editing stunt group")
         )
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: viewModel.shouldDismiss) { shouldDismiss in
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
             if shouldDismiss {
                 dismiss()
             }

@@ -96,7 +96,7 @@ struct LifecycleModifiers: ViewModifier {
                     }
                 }
             }
-            .onChange(of: skillsCount) { _ in
+            .onChange(of: skillsCount) { _, _ in
                 // Debounce rapid changes to prevent gesture blocking
                 uiDebouncer.debounce {
                     Task { @MainActor in
@@ -104,7 +104,7 @@ struct LifecycleModifiers: ViewModifier {
                     }
                 }
             }
-            .onChange(of: selectedSkills) { _ in
+            .onChange(of: selectedSkills) { _, _ in
                 // Debounce rapid selection changes
                 uiDebouncer.debounce {
                     Task { @MainActor in
@@ -127,7 +127,7 @@ struct LifecycleModifiers: ViewModifier {
                     selectedSection = sectionOrder.first
                 }
             }
-            .onChange(of: sectionOrder) { newOrder in
+            .onChange(of: sectionOrder) { _, newOrder in
                 if selectedSection == nil && !newOrder.isEmpty {
                     selectedSection = newOrder.first
                 }

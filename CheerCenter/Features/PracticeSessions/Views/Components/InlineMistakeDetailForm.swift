@@ -7,7 +7,7 @@ struct InlineMistakeDetailForm: View {
     let onSave: (PerformanceStatus?, Athlete?, StuntGroup?) -> Void
     let onDelete: () -> Void
     let onCollapse: () -> Void
-    
+
     init(
         mistake: PartialMistakeReport,
         attendanceStatuses: [Athlete: AttendanceStatus],
@@ -50,7 +50,8 @@ struct InlineMistakeDetailForm: View {
     private var availableAthletes: [Athlete] {
         // If skill is set, filter to athletes assigned to that skill
         if let skill = mistake.skill,
-           let athletesSet = skill.athletes as? Set<Athlete> {
+            let athletesSet = skill.athletes as? Set<Athlete>
+        {
             return Array(athletesSet)
                 .filter { attendanceStatuses[$0] == .present }
                 .sorted { ($0.name ?? "") < ($1.name ?? "") }
@@ -62,15 +63,17 @@ struct InlineMistakeDetailForm: View {
     private var availableStuntGroups: [StuntGroup] {
         // If skill is set, filter to stunt groups assigned to that skill
         if let skill = mistake.skill,
-           let groupsSet = skill.stuntGroups as? Set<StuntGroup> {
+            let groupsSet = skill.stuntGroups as? Set<StuntGroup>
+        {
             return Array(groupsSet)
                 .sorted { ($0.name ?? "") < ($1.name ?? "") }
         }
         // Otherwise return all stunt groups from all skills (for generic building falls)
         guard let allSkills = allSkills else { return [] }
-        let allGroupsSet = Set(allSkills.compactMap { skill in
-            skill.stuntGroups as? Set<StuntGroup>
-        }.flatMap { $0 })
+        let allGroupsSet = Set(
+            allSkills.compactMap { skill in
+                skill.stuntGroups as? Set<StuntGroup>
+            }.flatMap { $0 })
         return Array(allGroupsSet)
             .filter { group in
                 // Only show groups where all members are present
@@ -177,7 +180,7 @@ struct InlineMistakeDetailForm: View {
                 }
             }
             .pickerStyle(.menu)
-            .onChange(of: selectedAthlete) { _ in
+            .onChange(of: selectedAthlete) { _, _ in
                 save()
             }
         }
@@ -196,7 +199,7 @@ struct InlineMistakeDetailForm: View {
                 }
             }
             .pickerStyle(.menu)
-            .onChange(of: selectedStuntGroup) { _ in
+            .onChange(of: selectedStuntGroup) { _, _ in
                 save()
             }
         }
