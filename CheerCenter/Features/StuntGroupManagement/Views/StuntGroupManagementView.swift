@@ -186,15 +186,20 @@ struct PositionSlotView: View {
         athlete != nil
     }
 
+    private var isRequired: Bool {
+        StuntPosition.all.first { $0.key == positionKey }?.isRequired ?? false
+    }
+
     var body: some View {
         // Resolve athlete once to avoid repeated Core Data validation calls
         let currentAthlete = self.athlete
         let hasAthlete = currentAthlete != nil
+        let isMissingRequired = !hasAthlete && isRequired
 
         return VStack(spacing: 4) {
             HStack {
                 Image(systemName: hasAthlete ? iconName : "person.circle.slash")
-                    .foregroundColor(hasAthlete ? color : .red)
+                    .foregroundColor(hasAthlete ? color : (isMissingRequired ? .red : .secondary))
                     .font(.system(size: 16, weight: .medium))
                     .accessibilityHidden(true)
 
@@ -212,24 +217,30 @@ struct PositionSlotView: View {
                     .foregroundColor(color)
                     .lineLimit(1)
             } else {
-                Text("Missing")
-                    .font(.caption2)
-                    .foregroundColor(.red)
-                    .italic()
+                if isRequired {
+                    Text("Missing")
+                        .font(.caption2)
+                        .foregroundColor(.red)
+                        .italic()
+                } else {
+                    Text("None")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
             }
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 8)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(hasAthlete ? color.opacity(0.1) : Color.red.opacity(0.1))
+                .fill(hasAthlete ? color.opacity(0.1) : (isMissingRequired ? Color.red.opacity(0.1) : Color.gray.opacity(0.05)))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(hasAthlete ? color.opacity(0.3) : Color.red.opacity(0.3), lineWidth: 1)
+                .stroke(hasAthlete ? color.opacity(0.3) : (isMissingRequired ? Color.red.opacity(0.3) : Color.gray.opacity(0.2)), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(positionName): \(athlete != nil ? (athlete?.name ?? "Unknown") : "Missing")")
+        .accessibilityLabel("\(positionName): \(athlete != nil ? (athlete?.name ?? "Unknown") : (isRequired ? "Missing" : "Empty"))")
         .accessibilityAddTraits(.isStaticText)
     }
 }

@@ -87,7 +87,7 @@ struct FullStuntPositionPickersView: View {
         icon: String
     ) -> some View {
         Picker(selection: selectedAthlete) {
-            Text("Unassigned").tag(nil as Athlete?)
+            Text("None").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 let isTaken = stuntGroupState.isAthleteSelectedInOtherPosition(athlete, excluding: role)
                 Text(isTaken ? "\(athlete.name ?? "Unknown") (Assigned)" : (athlete.name ?? "Unknown Athlete"))
