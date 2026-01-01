@@ -292,6 +292,7 @@ struct StuntGroupSummaryView: View {
                     LinearProgressViewStyle(tint: completionPercentage == 1.0 ? .green : .orange)
                 )
                 .scaleEffect(x: 1, y: 2, anchor: .center)
+                .accessibilityLabel("Stunt group completion")
 
             // Missing positions indicator
             if missingPositions > 0 {
