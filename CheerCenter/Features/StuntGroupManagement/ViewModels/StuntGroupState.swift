@@ -99,6 +99,23 @@ class StuntGroupState: ObservableObject {
         return positions.values.contains { $0?.objectID == athlete.objectID }
     }
 
+    func getAssignedRole(for athlete: Athlete) -> String? {
+        let positions: [StuntRole: Athlete?] = [
+            .flyer: selectedFlyer,
+            .spotter: selectedSpotter,
+            .mainBase: selectedMainBase,
+            .sideBase: selectedSideBase,
+            .frontSpot: selectedFrontSpot,
+        ]
+
+        for (role, assignedAthlete) in positions {
+            if let assigned = assignedAthlete, assigned.objectID == athlete.objectID {
+                return role.rawValue
+            }
+        }
+        return nil
+    }
+
     func updateGroupName(from flyer: Athlete?) {
         if let flyer = flyer {
             if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
