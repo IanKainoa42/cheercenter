@@ -405,7 +405,8 @@ struct SkillAssignmentView: View {
     }
 
     private var sortedAthletes: [Athlete] {
-        Array(athletes).sorted { ($0.name ?? "") < ($1.name ?? "") }
+        // Athletes are already sorted by the FetchRequest
+        Array(athletes)
     }
 
     private var individualAssignments: [Athlete] {
