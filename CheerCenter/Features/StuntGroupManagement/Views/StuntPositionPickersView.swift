@@ -90,7 +90,9 @@ struct FullStuntPositionPickersView: View {
             Text("None").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 let isTaken = stuntGroupState.isAthleteSelectedInOtherPosition(athlete, excluding: role)
-                Text(isTaken ? "\(athlete.name ?? "Unknown") (Assigned)" : (athlete.name ?? "Unknown Athlete"))
+                let name = athlete.name ?? "Unknown Athlete"
+                let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
+                Text(isTaken ? "⛔️ \(name) (\(roleName))" : name)
                     .tag(athlete as Athlete?)
                     .foregroundColor(isTaken ? .secondary : .primary)
             }
