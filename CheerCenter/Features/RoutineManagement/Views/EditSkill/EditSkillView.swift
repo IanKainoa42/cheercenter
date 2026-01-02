@@ -4,6 +4,8 @@ import SwiftUI
 struct EditSkillView: View {
     let skill: Skill
     let onDismiss: (() -> Void)?
+    @StateObject private var viewModel: EditSkillViewModel
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var environmentDismiss
@@ -14,6 +16,12 @@ struct EditSkillView: View {
     @State private var showingAssignment = false
     @State private var showingMoveMenu = false
     @State private var showingDuplicateConfirmation = false
+
+    init(skill: Skill, onDismiss: (() -> Void)?) {
+        self.skill = skill
+        self.onDismiss = onDismiss
+        self._viewModel = StateObject(wrappedValue: EditSkillViewModel(skill: skill))
+    }
 
     var body: some View {
         ScrollView {
@@ -44,6 +52,9 @@ struct EditSkillView: View {
             SkillReplacementView(skill: skill)
                 .environmentObject(skillViewModel)
         }
+        .onChange(of: showingSkillSelection) { newValue in
+            if !newValue { viewModel.refresh() }
+        }
         .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
@@ -59,6 +70,9 @@ struct EditSkillView: View {
             )
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
+        }
+        .onChange(of: showingAssignment) { newValue in
+            if !newValue { viewModel.refresh() }
         }
         .confirmationDialog("Move Skill", isPresented: $showingMoveMenu) {
             ForEach(1...10, id: \.self) { sectionNumber in
@@ -218,31 +232,28 @@ struct EditSkillView: View {
 
     private func athletesList(skill: Skill) -> some View {
         VStack(spacing: 8) {
-            if let athletes = skill.athletes?.allObjects as? [Athlete] {
-                ForEach(athletes.sorted(by: { ($0.name ?? "") < ($1.name ?? "") }), id: \.id) { athlete in
-                    HStack {
-                        Image(systemName: "person.fill")
-                            .foregroundColor(.accentColor)
-                            .frame(width: 20)
+            ForEach(viewModel.sortedAthletes, id: \.id) { athlete in
+                HStack {
+                    Image(systemName: "person.fill")
+                        .foregroundColor(.accentColor)
+                        .frame(width: 20)
 
-                        Text(athlete.name ?? "Unknown")
-                            .font(.subheadline)
+                    Text(athlete.name ?? "Unknown")
+                        .font(.subheadline)
 
-                        Spacer()
-                    }
-                    .padding(.vertical, 4)
+                    Spacer()
                 }
+                .padding(.vertical, 4)
             }
         }
     }
 
     private func stuntGroupsList(skill: Skill) -> some View {
         VStack(spacing: 12) {
-            if let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup] {
-                ForEach(stuntGroups.sorted(by: { ($0.name ?? "") < ($1.name ?? "") }), id: \.id) { group in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Image(systemName: "person.3.fill")
+            ForEach(viewModel.sortedStuntGroups, id: \.id) { group in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: "person.3.fill")
                                 .foregroundColor(.purple)
                             Text(group.name ?? "Unnamed Group")
                                 .font(.subheadline)
