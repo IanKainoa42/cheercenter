@@ -1,5 +1,0 @@
-Command line invocation:
-    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -workspace /Users/ianrichardson/Projects/CheerCenter/CheerCenter.xcworkspace -scheme CheerCenter -configuration Debug -destination "platform=iOS Simulator,name=iPhone 15" build
-
-2025-12-26 06:48:21.262 xcodebuild[72284:2301869] Writing error result bundle to /var/folders/ww/dfkwz44j5jq5zzzm4qc22jqw0000gn/T/ResultBundle_2025-26-12_06-48-0021.xcresult
-xcodebuild: error: '/Users/ianrichardson/Projects/CheerCenter/CheerCenter.xcworkspace' does not exist.

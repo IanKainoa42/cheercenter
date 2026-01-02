@@ -1,5 +1,0 @@
-Command line invocation:
-    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -scheme CheerCenter -destination "generic/platform=iOS Simulator" test
-
-2025-12-01 12:52:45.354 xcodebuild[12389:2315102] Writing error result bundle to /var/folders/ww/dfkwz44j5jq5zzzm4qc22jqw0000gn/T/ResultBundle_2025-01-12_12-52-0045.xcresult
-xcodebuild: error: Failed to build project CheerCenter with scheme CheerCenter.: Cannot test target “CheerCenterTests” on “Any iOS Simulator Device”: Tests must be run on a concrete device
