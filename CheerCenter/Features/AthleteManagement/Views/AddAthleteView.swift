@@ -52,6 +52,7 @@ struct AddAthleteView: View {
         ) {
             SwiftUI.Section(footer: Text("Enter the athlete's full name")) {
                 TextField("Athlete Name", text: $athleteName)
+                    .textContentType(.name)
                     .autocorrectionDisabled()
                     .submitLabel(.done)
                     .focused($isTextFieldFocused)
