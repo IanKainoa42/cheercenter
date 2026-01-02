@@ -190,6 +190,38 @@ struct PositionSlotView: View {
         StuntPosition.all.first { $0.key == positionKey }?.isRequired ?? false
     }
 
+    private var backgroundColor: Color {
+        if isFilled {
+            return color.opacity(0.1)
+        } else if isRequired {
+            return Color.red.opacity(0.1)
+        } else {
+            return Color.gray.opacity(0.05)
+        }
+    }
+
+    private var borderColor: Color {
+        if isFilled {
+            return color.opacity(0.3)
+        } else if isRequired {
+            return Color.red.opacity(0.3)
+        } else {
+            return Color.gray.opacity(0.2)
+        }
+    }
+
+    private var accessibilityLabelText: String {
+        let status: String
+        if let athlete = athlete {
+            status = athlete.name ?? "Unknown"
+        } else if isRequired {
+            status = "Missing"
+        } else {
+            status = "Empty"
+        }
+        return "\(positionName): \(status)"
+    }
+
     var body: some View {
         // Resolve athlete once to avoid repeated Core Data validation calls
         let currentAthlete = self.athlete
@@ -233,14 +265,14 @@ struct PositionSlotView: View {
         .padding(.horizontal, 8)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(hasAthlete ? color.opacity(0.1) : (isMissingRequired ? Color.red.opacity(0.1) : Color.gray.opacity(0.05)))
+                .fill(backgroundColor)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(hasAthlete ? color.opacity(0.3) : (isMissingRequired ? Color.red.opacity(0.3) : Color.gray.opacity(0.2)), lineWidth: 1)
+                .stroke(borderColor, lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(positionName): \(athlete != nil ? (athlete?.name ?? "Unknown") : (isRequired ? "Missing" : "Empty"))")
+        .accessibilityLabel(accessibilityLabelText)
         .accessibilityAddTraits(.isStaticText)
     }
 }

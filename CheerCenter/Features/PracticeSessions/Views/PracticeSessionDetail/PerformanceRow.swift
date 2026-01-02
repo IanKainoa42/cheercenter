@@ -69,7 +69,7 @@ struct PerformanceRow: View {
                         .frame(width: 60, alignment: .leading)
                     TextField(
                         "0.0", value: deductionBinding,
-                        format: .number.precision(.fractionLength(0...2))
+                        format: .number.precision(.fractionLength(2))
                     )
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)

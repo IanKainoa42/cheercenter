@@ -364,14 +364,7 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     )
 
     // --- Pyramids ---
-    // Safe unwrap or fallback (though requirements should always exist)
-    let pyramidTarget =
-        UnitedBuildingRubric.pyramidRequirements.last
-        ?? UnitedBuildingRubric.pyramidRequirements.first!  // Fallback to first if last missing?
-    // Wait, if last is missing, first probably is too.
-    // Let's assume requirements are populated or handle gracefully.
-    // Ideally we return early if no requirements, but function returns ready struct.
-    // Let's use a guard.
+
     guard let pyramidTarget = UnitedBuildingRubric.pyramidRequirements.last else {
         // Fallback for empty requirements - extremely unlikely
         return ScoringReadiness(

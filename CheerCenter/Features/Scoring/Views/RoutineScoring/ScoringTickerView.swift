@@ -310,6 +310,8 @@ struct ScoringTickerView: View {
                 Text(String(format: "%.1f", value))
                     .font(.system(size: 20, weight: .black, design: .monospaced))  // 20pt (2x grid step)
                     .foregroundColor(color)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: value)
                     .shadow(color: color.opacity(0.7), radius: 5)
                     .lineLimit(1)
 
@@ -320,6 +322,8 @@ struct ScoringTickerView: View {
                 Text(String(format: "%.1f", maxValue))
                     .font(.system(size: 12, weight: .bold, design: .monospaced))  // 12pt
                     .foregroundColor(.white.opacity(0.4))
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: maxValue)
                     .lineLimit(1)
             }
         }
@@ -373,6 +377,8 @@ private struct TotalScoreItem: View {
                 Text(String(format: "%.1f", score.totalScore))
                     .font(.system(size: 30, weight: .black, design: .monospaced))  // 30pt (3x grid)
                     .foregroundColor(.cyan)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: score.totalScore)
                     .shadow(color: .cyan.opacity(0.6), radius: 8)
                     .lineLimit(1)
 
@@ -383,6 +389,8 @@ private struct TotalScoreItem: View {
                 Text(String(format: "%.1f", score.maxPossibleScore))
                     .font(.system(size: 20, weight: .bold, design: .monospaced))  // 20pt
                     .foregroundColor(.white.opacity(0.5))
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: score.maxPossibleScore)
                     .lineLimit(1)
             }
         }
