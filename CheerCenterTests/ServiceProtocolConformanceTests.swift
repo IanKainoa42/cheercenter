@@ -89,8 +89,12 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         teamService.rollback()
 
         // After rollback, the team should no longer exist
+        guard let teamId = teamId else {
+            XCTFail("Team ID should not be nil")
+            return
+        }
         let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", teamId! as CVarArg)
+        request.predicate = NSPredicate(format: "id == %@", teamId as CVarArg)
         let results = try context.fetch(request)
         XCTAssertTrue(results.isEmpty, "Team should not exist after rollback")
     }

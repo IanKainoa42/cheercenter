@@ -12,9 +12,7 @@ public struct ScoringParticipationRules {
     /// Determines the counting rule for a given category type
     /// - Parameter categoryType: The difficulty category type
     /// - Returns: The rule to apply (count athletes or count groups)
-    public static func rule(for categoryType: RoutineDifficultyCategoryType)
-        -> ScoringParticipationRule
-    {
+        -> ScoringParticipationRule {
         switch categoryType {
         case .stunts, .tosses, .pyramid:
             return .groups

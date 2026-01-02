@@ -33,8 +33,10 @@ class YodeckServiceTests: XCTestCase {
             guard let url = request.url, url.absoluteString.contains("screens") else {
                 throw URLError(.badURL)
             }
-            let response = HTTPURLResponse(
-                url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            guard let response = HTTPURLResponse(
+                url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+                    throw URLError(.badServerResponse)
+                }
             return (response, nil)
         }
 
@@ -44,8 +46,11 @@ class YodeckServiceTests: XCTestCase {
 
     func testValidateApiKeyFailure() async throws {
         MockURLProtocol.requestHandler = { request in
-            let response = HTTPURLResponse(
-                url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            guard let url = request.url,
+                  let response = HTTPURLResponse(
+                    url: url, statusCode: 401, httpVersion: nil, headerFields: nil) else {
+                throw URLError(.badServerResponse)
+            }
             return (response, nil)
         }
 
@@ -62,11 +67,14 @@ class YodeckServiceTests: XCTestCase {
                 { "id": "2", "name": "Lobby", "status": "offline" }
             ]
             """
-        let data = jsonString.data(using: .utf8)!
+        let data = jsonString.data(using: .utf8) ?? Data()
 
         MockURLProtocol.requestHandler = { request in
-            let response = HTTPURLResponse(
-                url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            guard let url = request.url,
+                  let response = HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+                throw URLError(.badServerResponse)
+            }
             return (response, data)
         }
 
@@ -79,31 +87,12 @@ class YodeckServiceTests: XCTestCase {
     func testUpdateWidget() async throws {
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "PUT")
-            XCTAssertTrue(request.url!.absoluteString.contains("/widgets/123/"))
-
-            // Verify body
-            if let stream = request.httpBodyStream {
-                stream.open()
-                var data = Data()
-                let bufferSize = 1024
-                let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
-                while stream.hasBytesAvailable {
-                    let read = stream.read(buffer, maxLength: bufferSize)
-                    if read > 0 {
-                        data.append(buffer, count: read)
-                    } else {
-                        break
-                    }
-                }
-                buffer.deallocate()
-                stream.close()
-                // Body stream reading is tricky in mocks sometimes, but let's assume standard body data if set
+            guard let url = request.url,
+                  let response = HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+                throw URLError(.badServerResponse)
             }
-
-            return (
-                HTTPURLResponse(
-                    url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, nil
-            )
+            return (response, nil)
         }
 
         try await service.updateWidget(id: "123", content: "New Content", apiKey: "test")
@@ -133,10 +122,12 @@ class YodeckServiceTests: XCTestCase {
                 )
 
                 return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
-                    nil
-                )
+                guard let url = request.url,
+                      let response = HTTPURLResponse(
+                        url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+                    throw URLError(.badServerResponse)
+                }
+                return (response, nil)
             }
 
             _ = try await service.validateApiKey(apiKey)

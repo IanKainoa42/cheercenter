@@ -72,7 +72,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         self.skillStuntAssignmentService = SkillStuntAssignmentService(context: viewContext)
         self.coreDataService = coreDataService ?? BaseCoreDataService(context: viewContext)
         super.init()
-        
+
         if routine != nil {
             initializeFRCs()
         }
@@ -182,7 +182,9 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         // Convert to named sections format with "Section X" naming to match RoutineTab
         self.sections = groupedBySection.map { (sectionOrder, skills) in
             let sectionName = "Section \(sectionOrder)"
-            return (name: sectionName, skills: skills.sorted(by: { ($0.name ?? "") < ($1.name ?? "") }))
+            return (
+                name: sectionName, skills: skills.sorted(by: { ($0.name ?? "") < ($1.name ?? "") })
+            )
         }.sorted(by: { lhs, rhs in
             // Extract section number for proper numeric sorting
             let lhsOrder = lhs.skills.first?.sectionOrder ?? 0
@@ -246,10 +248,12 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     }
 
     func createSmartSequence(name: String, sectionName: String, skillsToInclude: [Skill]) async {
+        guard let routineID = self.routine?.objectID else { return }
+
         do {
             _ = try await coreDataService.performInBackgroundAndSave { context in
                 guard
-                    let routineInContext = try? context.existingObject(with: self.routine!.objectID)
+                    let routineInContext = try? context.existingObject(with: routineID)
                         as? Routine
                 else { return }
 
@@ -271,7 +275,8 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
                     // If no skills included, put at the end of the section
                     let request: NSFetchRequest<Skill> = Skill.fetchRequest()
                     request.predicate = NSPredicate(
-                        format: "routine == %@ AND sectionName == %@", routineInContext, sectionName)
+                        format: "routine == %@ AND sectionName == %@", routineInContext, sectionName
+                    )
                     let count = (try? context.count(for: request)) ?? 0
                     sequence.sectionOrder = Int16(count)
                 }
@@ -279,7 +284,8 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
                 // 2. Move skills into sequence
                 for (index, skill) in skillsToInclude.enumerated() {
                     guard
-                        let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
+                        let skillInContext = try? context.existingObject(with: skill.objectID)
+                            as? Skill
                     else { continue }
                     skillInContext.parentSequence = sequence
                     skillInContext.sectionOrder = Int16(index)  // Re-order inside sequence
@@ -287,7 +293,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
                 }
             }
         } catch {
-             AppLogger.error("Failed to create smart sequence: \(error)", category: .coreData)
+            AppLogger.error("Failed to create smart sequence: \(error)", category: .coreData)
         }
     }
 
@@ -320,7 +326,9 @@ extension StuntsTabViewModel {
                 }
 
                 // Get child skills sorted by current sectionOrder
-                guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else { return }
+                guard let childSkillsSet = sequenceInContext.childSkills as? Set<Skill> else {
+                    return
+                }
                 var childSkills = Array(childSkillsSet).sorted { skill1, skill2 in
                     if skill1.sectionOrder != skill2.sectionOrder {
                         return skill1.sectionOrder < skill2.sectionOrder
@@ -334,13 +342,14 @@ extension StuntsTabViewModel {
                 // Update sectionOrder for all child skills to reflect new order
                 for (index, skill) in childSkills.enumerated() {
                     guard
-                        let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill
+                        let skillInContext = try? context.existingObject(with: skill.objectID)
+                            as? Skill
                     else { continue }
                     skillInContext.sectionOrder = Int16(index)
                 }
             }
         } catch {
-             self.errorMessage = "Failed to move skill: \(error.localizedDescription)"
+            self.errorMessage = "Failed to move skill: \(error.localizedDescription)"
         }
     }
 
@@ -374,7 +383,7 @@ extension StuntsTabViewModel {
                     context.delete(skillToDelete)
                 }
             }
-            
+
             // Post notification to trigger UI refresh (on MainActor by BaseCoreDataService usually, but here explicit)
             NotificationCenter.default.post(
                 name: .skillAssignmentChanged,
@@ -393,7 +402,7 @@ extension StuntsTabViewModel {
                 let sequenceInContext = try context.existingObject(with: sequence.objectID)
                 context.delete(sequenceInContext)
             }
-            
+
             NotificationCenter.default.post(
                 name: .skillAssignmentChanged,
                 object: nil
@@ -409,7 +418,9 @@ extension StuntsTabViewModel {
             _ = try await coreDataService.performInBackgroundAndSave { [weak self] context in
                 guard self != nil else { return }
 
-                guard let skillInContext = try? context.existingObject(with: skill.objectID) as? Skill,
+                guard
+                    let skillInContext = try? context.existingObject(with: skill.objectID)
+                        as? Skill,
                     let groupInContext = try? context.existingObject(with: group.objectID)
                         as? StuntGroup
                 else { return }
@@ -421,7 +432,7 @@ extension StuntsTabViewModel {
                     group: groupInContext, skill: skillInContext)
             }
         } catch {
-             DispatchQueue.main.async {
+            DispatchQueue.main.async {
                 self.errorMessage = "Failed to toggle assignment: \(error.localizedDescription)"
             }
         }

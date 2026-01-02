@@ -152,12 +152,15 @@ public struct AppLogger {
         _ error: Error, context: String? = nil, category: Category = .general, file: String = #file,
         function: String = #function, line: Int = #line
     ) {
-        let message =
-            context != nil
-            ? "\(context!): \(error.localizedDescription)" : error.localizedDescription
-        log(
-            level: .error, message: message, category: category, file: file, function: function,
-            line: line)
+        if let context = context {
+            log(
+                level: .error, message: "\(context): \(error.localizedDescription)",
+                category: category, file: file, function: function, line: line)
+        } else {
+            log(
+                level: .error, message: error.localizedDescription, category: category, file: file,
+                function: function, line: line)
+        }
     }
 
     // MARK: - Private Implementation
@@ -185,10 +188,10 @@ public struct AppLogger {
         // WARNING: Do not change this to public in Release. Do not log PII (Names, Emails, IDs) in .warning/.error levels.
 
         #if DEBUG
-        os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
+            os_log("%{public}@", log: osLog, type: level.osLogType, formattedMessage)
         #else
-        // In Release, force private logging to prevent PII leakage.
-        os_log("%{private}@", log: osLog, type: level.osLogType, formattedMessage)
+            // In Release, force private logging to prevent PII leakage.
+            os_log("%{private}@", log: osLog, type: level.osLogType, formattedMessage)
         #endif
     }
 }

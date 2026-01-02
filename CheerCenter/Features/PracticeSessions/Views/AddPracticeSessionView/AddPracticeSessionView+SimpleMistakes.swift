@@ -196,9 +196,9 @@ struct SimpleMistakeRow: View {
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.red)
-                        } else if mistake.mistakeType != nil {
+                        } else if let type = mistake.mistakeType {
                             Text(
-                                "\(mistake.mistakeType!.recommendedDeduction, specifier: "%.2f") pts"
+                                "\(type.recommendedDeduction, specifier: "%.2f") pts"
                             )
                             .font(.subheadline)
                             .foregroundColor(.secondary)

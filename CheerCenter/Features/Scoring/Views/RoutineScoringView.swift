@@ -141,7 +141,8 @@ struct RoutineScoringView: View {
             // Aggregate skills by name
             let grouped = Dictionary(grouping: categorySkills) { $0.name ?? "Unknown Skill" }
             let aggregatedSkills = grouped.map { (name, instances) -> AggregatedSkill in
-                let first = instances.first!
+                // instances is guaranteed non-empty by Dictionary(grouping:)
+                let first = instances[0]
                 let totalParticipants = instances.reduce(0) { $0 + ($1.athletes?.count ?? 0) }
                 let totalStuntGroups = instances.reduce(0) { $0 + ($1.stuntGroups?.count ?? 0) }
                 return AggregatedSkill(

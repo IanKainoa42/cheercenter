@@ -145,8 +145,10 @@ class PersistenceController {
 
         if inMemory {
             AppLogger.coreData("Configuring in-memory store", level: .info)
-            container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
-            container.persistentStoreDescriptions.first!.type = NSInMemoryStoreType
+            if let description = container.persistentStoreDescriptions.first {
+                description.url = URL(fileURLWithPath: "/dev/null")
+                description.type = NSInMemoryStoreType
+            }
         } else {
             // Configure store description for disk-based store
             if let description = container.persistentStoreDescriptions.first {
@@ -553,7 +555,7 @@ final class DataSeeder {
             routine.id = UUID()
             routine.createdDate = Date()
             routine.team = team
-            
+
             let section1 = Section(context: context)
             section1.id = UUID()
             section1.name = "Section 1"

@@ -108,10 +108,9 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var stuntsTab: some View {
-        StuntsTab(
-            viewModel: viewModel.stuntsTabViewModel,
-            onShowRoutineTab: { viewModel.selectedTab = .routine }
-        )
+        StuntsTab(viewModel: viewModel.stuntsTabViewModel) {
+            viewModel.selectedTab = .routine
+        }
         .environmentObject(viewModel.skillViewModel)
         .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
@@ -190,7 +189,6 @@ struct TeamWorkspaceView: View {
             } else {
                 EmptyView()  // Should not happen as button is disabled
             }
-
         }
     }
 }
@@ -206,15 +204,17 @@ extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button(action: {
-                handleSwitchTeam()
-            }) {
-                HStack(spacing: 5) {
-                    Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold))
-                    Text("Teams")
-                }
-            }
+            Button(
+                action: {
+                    handleSwitchTeam()
+                },
+                label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.left")
+                            .font(.body.weight(.semibold))
+                        Text("Teams")
+                    }
+                })
         }
     }
 
@@ -252,25 +252,32 @@ extension TeamWorkspaceView {
 
     private var stuntsMenu: some View {
         Menu {
-            Button(action: { viewModel.activeSheet = ActiveSheet.addStuntGroup }) {
-                Label("Add Stunt Group", systemImage: "person.3.fill")
-            }
+            Button(
+                action: { viewModel.activeSheet = ActiveSheet.addStuntGroup },
+                label: {
+                    Label("Add Stunt Group", systemImage: "person.3.fill")
+                })
 
             if viewModel.stuntsTabViewModel.routine != nil {
-                Button(action: { viewModel.activeSheet = ActiveSheet.addStuntSkill }) {
-                    Label("Add Stunt Skill", systemImage: "star.fill")
-                }
+                Button(
+                    action: { viewModel.activeSheet = ActiveSheet.addStuntSkill },
+                    label: {
+                        Label("Add Stunt Skill", systemImage: "star.fill")
+                    })
 
                 Divider()
 
-                Button(action: {
-                    Task {
-                        await viewModel.skillViewModel.assignStuntGroupsToRoutine(
-                            viewModel.team.routine!)
-                    }
-                }) {
-                    Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
-                }
+                Button(
+                    action: {
+                        if let routine = viewModel.team.routine {
+                            Task {
+                                await viewModel.skillViewModel.assignStuntGroupsToRoutine(routine)
+                            }
+                        }
+                    },
+                    label: {
+                        Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
+                    })
             }
         } label: {
             Image(systemName: "plus.circle.fill")

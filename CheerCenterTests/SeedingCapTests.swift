@@ -30,7 +30,10 @@ final class SeedingCapTests: XCTestCase {
         // Then
         let request: NSFetchRequest<Routine> = Routine.fetchRequest()
         request.predicate = NSPredicate(format: "team.id == %@", teamID as CVarArg)
-        let routine = try context.fetch(request).first!
+        guard let routine = try context.fetch(request).first else {
+            XCTFail("Routine should exist")
+            return
+        }
 
         let skillRequest: NSFetchRequest<Skill> = Skill.fetchRequest()
         skillRequest.predicate = NSPredicate(format: "routine == %@", routine)

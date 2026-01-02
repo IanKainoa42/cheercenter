@@ -85,9 +85,10 @@ public actor OfficialSkillsData {
     public nonisolated func getAllSkills(
         completion: @escaping (Result<[OfficialSkill], Error>) -> Void
     ) {
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             do {
-                let skills = try await getAllSkills()
+                let skills = try await self.getAllSkills()
                 await MainActor.run {
                     completion(.success(skills))
                 }
@@ -133,8 +134,9 @@ public actor OfficialSkillsData {
     public nonisolated func getSkillsForLevel(
         _ level: Int, completion: @escaping (Result<[OfficialSkill], Error>) -> Void
     ) {
-        Task {
-            let skills = await getSkillsForLevel(level)
+        Task { [weak self] in
+            guard let self else { return }
+            let skills = await self.getSkillsForLevel(level)
             await MainActor.run {
                 completion(.success(skills))
             }
@@ -160,7 +162,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill represents a stunt skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a stunt skill
-    public nonisolated func isStuntSkill(_ skill: OfficialSkill) -> Bool {
+    nonisolated public func isStuntSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.stunt)
             || skill.category.localizedCaseInsensitiveContains("stunt")
             || skill.category.localizedCaseInsensitiveContains("partner")
@@ -169,7 +171,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill represents a tumbling skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a tumbling skill
-    public nonisolated func isTumblingSkill(_ skill: OfficialSkill) -> Bool {
+    nonisolated public func isTumblingSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.tumbling)
             || skill.category.localizedCaseInsensitiveContains("tumbling")
     }
@@ -177,7 +179,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill represents a jump skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a jump skill
-    public nonisolated func isJumpSkill(_ skill: OfficialSkill) -> Bool {
+    nonisolated public func isJumpSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.jump)
             || skill.category.localizedCaseInsensitiveContains("jump")
     }
@@ -185,7 +187,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill represents a toss skill using its tags and category
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a toss skill
-    public nonisolated func isTossSkill(_ skill: OfficialSkill) -> Bool {
+    nonisolated public func isTossSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.toss)
             || skill.category.localizedCaseInsensitiveContains("toss")
     }
@@ -193,7 +195,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill represents a running tumbling skill using its tags
     /// - Parameter skill: The skill to classify
     /// - Returns: True if the skill is a running tumbling skill
-    public nonisolated func isRunningTumblingSkill(_ skill: OfficialSkill) -> Bool {
+    nonisolated public func isRunningTumblingSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.tumbling) && skill.tags.contains(.running)
     }
 
@@ -203,7 +205,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill name represents a stunt skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a stunt skill
-    public nonisolated func isStuntSkillName(_ skillName: String) -> Bool {
+    nonisolated public func isStuntSkillName(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.stuntKeywords.contains { lowercasedName.contains($0) }
     }
@@ -211,7 +213,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill name represents a tumbling skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a tumbling skill
-    public nonisolated func isTumblingSkillName(_ skillName: String) -> Bool {
+    nonisolated public func isTumblingSkillName(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.tumblingKeywords.contains { lowercasedName.contains($0) }
     }
@@ -219,7 +221,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill name represents a jump skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a jump skill
-    public nonisolated func isJumpSkillName(_ skillName: String) -> Bool {
+    nonisolated public func isJumpSkillName(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.jumpKeywords.contains { lowercasedName.contains($0) }
     }
@@ -227,7 +229,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill name represents a toss skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a toss skill
-    public nonisolated func isTossSkillName(_ skillName: String) -> Bool {
+    nonisolated public func isTossSkillName(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.tossKeywords.contains { lowercasedName.contains($0) }
     }
@@ -235,7 +237,7 @@ public actor OfficialSkillsData {
     /// Determines if a skill name represents a running tumbling skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a running tumbling skill
-    public nonisolated func isRunningTumblingSkillName(_ skillName: String) -> Bool {
+    nonisolated public func isRunningTumblingSkillName(_ skillName: String) -> Bool {
         let lowercasedName = skillName.lowercased()
         return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
     }
@@ -252,7 +254,7 @@ public actor OfficialSkillsData {
         message:
             "Use isStuntSkill(_: OfficialSkill) when you have the skill object, or isStuntSkillName(_:) for string checks"
     )
-    public nonisolated func isStuntSkill(_ skillName: String) -> Bool {
+    nonisolated public func isStuntSkill(_ skillName: String) -> Bool {
         isStuntSkillName(skillName)
     }
 
@@ -264,7 +266,7 @@ public actor OfficialSkillsData {
         message:
             "Use isTumblingSkill(_: OfficialSkill) when you have the skill object, or isTumblingSkillName(_:) for string checks"
     )
-    public nonisolated func isTumblingSkill(_ skillName: String) -> Bool {
+    nonisolated public func isTumblingSkill(_ skillName: String) -> Bool {
         isTumblingSkillName(skillName)
     }
 
@@ -276,7 +278,7 @@ public actor OfficialSkillsData {
         message:
             "Use isJumpSkill(_: OfficialSkill) when you have the skill object, or isJumpSkillName(_:) for string checks"
     )
-    public nonisolated func isJumpSkill(_ skillName: String) -> Bool {
+    nonisolated public func isJumpSkill(_ skillName: String) -> Bool {
         isJumpSkillName(skillName)
     }
 
@@ -288,7 +290,7 @@ public actor OfficialSkillsData {
         message:
             "Use isTossSkill(_: OfficialSkill) when you have the skill object, or isTossSkillName(_:) for string checks"
     )
-    public nonisolated func isTossSkill(_ skillName: String) -> Bool {
+    nonisolated public func isTossSkill(_ skillName: String) -> Bool {
         isTossSkillName(skillName)
     }
 
@@ -300,7 +302,7 @@ public actor OfficialSkillsData {
         message:
             "Use isRunningTumblingSkill(_: OfficialSkill) when you have the skill object, or isRunningTumblingSkillName(_:) for string checks"
     )
-    public nonisolated func isRunningTumblingSkill(_ skillName: String) -> Bool {
+    nonisolated public func isRunningTumblingSkill(_ skillName: String) -> Bool {
         isRunningTumblingSkillName(skillName)
     }
 
@@ -308,9 +310,10 @@ public actor OfficialSkillsData {
 
     private func loadAllSkills() async throws -> [OfficialSkill] {
         // Use TaskGroup to load all levels in parallel
-        return try await withThrowingTaskGroup(of: [OfficialSkill].self) { group in
+        try await withThrowingTaskGroup(of: [OfficialSkill].self) { group in
             for level in 1...6 {
-                group.addTask {
+                group.addTask { [weak self] in
+                    guard let self else { return [] }
                     return try self.loadSkillsForLevel(level)
                 }
             }
@@ -405,12 +408,12 @@ public actor OfficialSkillsData {
         }
     }
 
-    private nonisolated func mergeUnique(_ a: [OfficialSkill], _ b: [OfficialSkill])
-        -> [OfficialSkill]
-    {
-        let existingIds = Set(a.map { $0.id })
-        let newSkills = b.filter { !existingIds.contains($0.id) }
-        return a + newSkills
+    private nonisolated func mergeUnique(
+        _ firstList: [OfficialSkill], _ secondList: [OfficialSkill]
+    ) -> [OfficialSkill] {
+        let existingIds = Set(firstList.map { $0.id })
+        let newSkills = secondList.filter { !existingIds.contains($0.id) }
+        return firstList + newSkills
     }
 }
 

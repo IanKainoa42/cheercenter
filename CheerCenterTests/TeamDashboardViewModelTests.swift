@@ -140,15 +140,15 @@ class TeamDashboardViewModelTests: XCTestCase {
         s1.addToPerformances(p1)
 
         // Skill 2: 50% Hit Rate
-        let p2_hit = SkillPerformance(context: context)
-        p2_hit.deductionValue = 0.0
-        p2_hit.skill = s2
-        s2.addToPerformances(p2_hit)
+        let performance2Hit = SkillPerformance(context: context)
+        performance2Hit.deductionValue = 0.0
+        performance2Hit.skill = s2
+        s2.addToPerformances(performance2Hit)
 
-        let p2_miss = SkillPerformance(context: context)
-        p2_miss.deductionValue = 1.0
-        p2_miss.skill = s2
-        s2.addToPerformances(p2_miss)
+        let performance2Miss = SkillPerformance(context: context)
+        performance2Miss.deductionValue = 1.0
+        performance2Miss.skill = s2
+        s2.addToPerformances(performance2Miss)
 
         viewModel = TeamDashboardViewModel(team: team, context: context)
         viewModel.refreshData()
@@ -185,10 +185,10 @@ class TeamDashboardViewModelTests: XCTestCase {
             p.skill = s2
             s2.addToPerformances(p)
         }
-        let p_miss = SkillPerformance(context: context)
-        p_miss.deductionValue = 1.0
-        p_miss.skill = s2
-        s2.addToPerformances(p_miss)
+        let performanceMiss = SkillPerformance(context: context)
+        performanceMiss.deductionValue = 1.0
+        performanceMiss.skill = s2
+        s2.addToPerformances(performanceMiss)
 
         // Skill 3: 10 attempts, 10 hits (100% hit rate) -> Should NOT Show
         let s3 = Skill(context: context)
@@ -221,26 +221,26 @@ class TeamDashboardViewModelTests: XCTestCase {
         s1.id = UUID()
         s1.sectionName = "Stunts"
         routine.addToSkills(s1)
-        let p1_hit = SkillPerformance(context: context)
-        p1_hit.deductionValue = 0.0
-        p1_hit.skill = s1
-        let p1_miss = SkillPerformance(context: context)
-        p1_miss.deductionValue = 1.0
-        p1_miss.skill = s1
-        s1.addToPerformances(NSSet(array: [p1_hit, p1_miss]))
+        let performance1Hit = SkillPerformance(context: context)
+        performance1Hit.deductionValue = 0.0
+        performance1Hit.skill = s1
+        let performance1Miss = SkillPerformance(context: context)
+        performance1Miss.deductionValue = 1.0
+        performance1Miss.skill = s1
+        s1.addToPerformances(NSSet(array: [performance1Hit, performance1Miss]))
 
         // Tumbling Skill: 2 attempts, 2 hits
         let s2 = Skill(context: context)
         s2.id = UUID()
         s2.sectionName = "Tumbling"
         routine.addToSkills(s2)
-        let p2_hit1 = SkillPerformance(context: context)
-        p2_hit1.deductionValue = 0.0
-        p2_hit1.skill = s2
-        let p2_hit2 = SkillPerformance(context: context)
-        p2_hit2.deductionValue = 0.0
-        p2_hit2.skill = s2
-        s2.addToPerformances(NSSet(array: [p2_hit1, p2_hit2]))
+        let performance2Hit1 = SkillPerformance(context: context)
+        performance2Hit1.deductionValue = 0.0
+        performance2Hit1.skill = s2
+        let performance2Hit2 = SkillPerformance(context: context)
+        performance2Hit2.deductionValue = 0.0
+        performance2Hit2.skill = s2
+        s2.addToPerformances(NSSet(array: [performance2Hit1, performance2Hit2]))
 
         viewModel = TeamDashboardViewModel(team: team, context: context)
         viewModel.refreshData()

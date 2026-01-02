@@ -89,7 +89,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Senda
         routine.id = UUID()
         routine.createdDate = Date()
         routine.team = team
-        
+
         let section1 = Section(context: context)
         section1.id = UUID()
         section1.name = "Section 1"

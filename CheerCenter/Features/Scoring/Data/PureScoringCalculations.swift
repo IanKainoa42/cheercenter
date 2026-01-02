@@ -109,7 +109,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
     let groupedPyramidSkills = Dictionary(grouping: rawPyramidSkills) { $0.name }
     let pyramidSkills = groupedPyramidSkills.map { (name, instances) -> PyramidSkill in
         let totalParticipants = instances.reduce(0) { $0 + $1.groupCount }
-        let first = instances.first!
+        // instances is non-empty by definition of Dictionary(grouping:)
+        let first = instances[0]
         return PyramidSkill(
             skillId: name,
             skillName: name,
@@ -363,7 +364,31 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     )
 
     // --- Pyramids ---
-    let pyramidTarget = UnitedBuildingRubric.pyramidRequirements.last!
+    // Safe unwrap or fallback (though requirements should always exist)
+    let pyramidTarget =
+        UnitedBuildingRubric.pyramidRequirements.last
+        ?? UnitedBuildingRubric.pyramidRequirements.first!  // Fallback to first if last missing?
+    // Wait, if last is missing, first probably is too.
+    // Let's assume requirements are populated or handle gracefully.
+    // Ideally we return early if no requirements, but function returns ready struct.
+    // Let's use a guard.
+    guard let pyramidTarget = UnitedBuildingRubric.pyramidRequirements.last else {
+        // Fallback for empty requirements - extremely unlikely
+        return ScoringReadiness(
+            stuntQuantity: stuntStatus,
+            stuntDifficultySkillsByMost: stuntDifficultyStatus,
+            stuntDegreeOfDifficulty: stuntDODStatus,
+            stuntMaxParticipation: stuntMaxPartStatus,
+            standingTumblingMajoritySync: standingSyncStatus,
+            standingTumblingMost: standingMostStatus,
+            runningTumblingCumulative: runningCumulativeStatus,
+            runningTumblingMostSync: runningSyncStatus,
+            tossQuantity: tossStatus,
+            jumpQuantity: jumpStatus,
+            pyramidSkillsCount: QuantityStatus(current: 0, required: 0, label: "Error"),
+            pyramidStructuresCount: QuantityStatus(current: 0, required: 0, label: "Error")
+        )
+    }
 
     // Pyramid Skills by Most
     let pyramidSections = skillsBySection.filter { classifier.isPyramidSection($0.key) }
@@ -425,7 +450,8 @@ private func processAndAggregateSkills<T>(
         // Use the first instance's metadata.
         // Note: If a skill appears in multiple sections with different difficulties (unlikely for same name),
         // this takes the first one.
-        let first = instances.first!
+        // instances is non-empty by definition of Dictionary(grouping:)
+        let first = instances[0]
         return createSkill(
             name, totalParticipants, first.difficulty ?? "", first.sectionName ?? "", allAthleteIDs)
     }
