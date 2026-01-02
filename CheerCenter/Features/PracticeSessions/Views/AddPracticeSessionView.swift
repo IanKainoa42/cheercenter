@@ -71,7 +71,7 @@ struct AddPracticeSessionView: View {
             .alert("Error", isPresented: $viewModel.viewState.showingError) {
                 Button("OK") { viewModel.viewState.clearError() }
             } message: {
-                Text(viewModel.viewState.errorMessage ?? "An unknown error occurred.")
+                Text(viewModel.viewState.error?.localizedDescription ?? "An unknown error occurred.")
             }
             .overlay {
                 if viewModel.isSavingSession {
@@ -135,7 +135,9 @@ struct AddPracticeSessionFormContent: View {
                             viewModel.reportedMistakes.append(mistake)
                         } else {
                             viewModel.viewState.setError(
-                                "This mistake has already been reported."
+                                PracticeSessionError.saveFailed(
+                                    "This mistake has already been reported."
+                                )
                             )
                         }
                     },

@@ -12,7 +12,7 @@ import SwiftUI
 @MainActor
 public class ViewState: ObservableObject {
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    @Published var error: Error?
     @Published var showingError = false
 
     /// Sets the loading state. When loading begins, any existing error is cleared.
@@ -25,16 +25,16 @@ public class ViewState: ObservableObject {
     }
 
     /// Sets the error state. When an error is set, the loading state is deactivated.
-    /// - Parameter message: The error message to display.
-    func setError(_ message: String) {
-        errorMessage = message
+    /// - Parameter error: The error to display.
+    func setError(_ error: Error) {
+        self.error = error
         showingError = true
         isLoading = false
     }
 
     /// Clears the current error message.
     func clearError() {
-        errorMessage = nil
+        error = nil
         showingError = false
     }
 }

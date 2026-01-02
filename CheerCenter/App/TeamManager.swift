@@ -11,7 +11,7 @@ public class TeamManager: ObservableObject {
     // MARK: - Published Properties
     @Published var selectedTeam: Team?
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    @Published var error: Error?
 
     // MARK: - Computed Properties
     /// Derives team context validity from selectedTeam != nil
@@ -256,7 +256,7 @@ public class TeamManager: ObservableObject {
         }
 
         isLoading = true
-        errorMessage = nil
+        error = nil
 
         // Create lightweight struct synchronously - no need for background queue
         let teamData = TeamData(team: team)

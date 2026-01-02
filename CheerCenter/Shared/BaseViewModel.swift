@@ -7,6 +7,17 @@
 import Foundation
 import SwiftUI
 
+enum ViewModelError: LocalizedError {
+    case operationFailed(String, Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .operationFailed(let operationName, let underlyingError):
+            return "Failed to \(operationName): \(underlyingError.localizedDescription)"
+        }
+    }
+}
+
 /// Base protocol for ViewModels that utilize a shared ViewState for loading and error handling.
 @MainActor
 public protocol BaseViewModel: ObservableObject {
@@ -39,7 +50,7 @@ extension BaseViewModel {
             }
         } catch {
             await MainActor.run {
-                self.viewState.setError("Failed to \(operationName): \(error.localizedDescription)")
+                self.viewState.setError(ViewModelError.operationFailed(operationName, error))
                 onError(error)
             }
         }

@@ -23,7 +23,9 @@ extension SkillViewModel {
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
                         self.viewState.setError(
-                            "No new skills added - all Level \(level) skills already exist in this section"
+                            SkillError.validationFailed(
+                                "No new skills added - all Level \(level) skills already exist in this section"
+                            )
                         )
                     } else {
                         self.viewState.clearError()
@@ -52,7 +54,9 @@ extension SkillViewModel {
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
                         self.viewState.setError(
-                            "No new skills added - all official skills already exist in this section"
+                            SkillError.validationFailed(
+                                "No new skills added - all official skills already exist in this section"
+                            )
                         )
                     } else {
                         self.viewState.clearError()
@@ -61,7 +65,10 @@ extension SkillViewModel {
             } catch {
                 await MainActor.run {
                     self.viewState.setError(
-                        "Failed to add all official skills: \(error.localizedDescription)")
+                        SkillError.creationFailed(
+                            "Failed to add all official skills: \(error.localizedDescription)"
+                        )
+                    )
                 }
             }
         }

@@ -16,11 +16,9 @@ import SwiftUI
 
 @MainActor
 class AppStateManager: ObservableObject {
-    // MARK: - Singleton (Removed)
-    // The singleton pattern has been removed to improve testability and modularity
-
     // MARK: - Core Services
     @Published var teamManager = TeamManager.shared
+    @Published var globalUIState = GlobalUIState()
 
     // MARK: - ViewModels (Lazy Initialized)
     // ViewModels are initialized on first access to reduce startup time
@@ -31,9 +29,7 @@ class AppStateManager: ObservableObject {
     @Published private(set) var practiceSessionViewModel: PracticeSessionViewModel?
 
     // MARK: - UI State
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    @Published var showingError = false
+    //isLoading, errorMessage, and showingError are now managed by GlobalUIState
 
     // MARK: - Navigation State
     /// Delegates to TeamManager for single source of truth
@@ -174,31 +170,29 @@ class AppStateManager: ObservableObject {
         .map { teamLoading, athleteLoading, skillLoading, routineLoading in
             teamLoading || athleteLoading || skillLoading || routineLoading
         }
-        .assign(to: &$isLoading)
+        .assign(to: &globalUIState.$isLoading)
 
         // Bind error states - merge from multiple ViewModels
+        let teamError: AnyPublisher<Error?, Never> = teamManager.$error.eraseToAnyPublisher()
 
-        let teamError: AnyPublisher<String?, Never> = teamManager.$errorMessage
-            .eraseToAnyPublisher()
-
-        let athleteError: AnyPublisher<String?, Never> =
+        let athleteError: AnyPublisher<Error?, Never> =
             $athleteViewModel
-            .flatMap { (vm: AthleteViewModel?) -> AnyPublisher<String?, Never> in
-                vm?.viewState.$errorMessage.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()
+            .flatMap { (vm: AthleteViewModel?) -> AnyPublisher<Error?, Never> in
+                vm?.viewState.$error.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()
             }
             .eraseToAnyPublisher()
 
-        let skillError: AnyPublisher<String?, Never> =
+        let skillError: AnyPublisher<Error?, Never> =
             $skillViewModel
-            .flatMap { (vm: SkillViewModel?) -> AnyPublisher<String?, Never> in
-                vm?.viewState.$errorMessage.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()
+            .flatMap { (vm: SkillViewModel?) -> AnyPublisher<Error?, Never> in
+                vm?.viewState.$error.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()
             }
             .eraseToAnyPublisher()
 
-        let routineError: AnyPublisher<String?, Never> =
+        let routineError: AnyPublisher<Error?, Never> =
             $routineViewModel
-            .flatMap { (vm: RoutineViewModel?) -> AnyPublisher<String?, Never> in
-                vm?.viewState.$errorMessage.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()
+            .flatMap { (vm: RoutineViewModel?) -> AnyPublisher<Error?, Never> in
+                vm?.viewState.$error.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()
             }
             .eraseToAnyPublisher()
 
@@ -209,9 +203,9 @@ class AppStateManager: ObservableObject {
             routineError
         )
         .compactMap { $0 }
-        .sink { [weak self] errorMessage in
-            self?.errorMessage = errorMessage
-            self?.showingError = true
+        .sink { [weak self] error in
+            self?.globalUIState.error = error
+            self?.globalUIState.showingError = true
         }
         .store(in: &cancellables)
     }
@@ -224,11 +218,6 @@ class AppStateManager: ObservableObject {
 
     func clearSelection() {
         teamManager.clearSelection()
-    }
-
-    func dismissError() {
-        errorMessage = nil
-        showingError = false
     }
 }
 

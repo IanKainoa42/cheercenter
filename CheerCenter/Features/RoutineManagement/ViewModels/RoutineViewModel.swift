@@ -1,13 +1,18 @@
-//
-//  RoutineViewModel.swift
-//  CheerCenter
-//
-//  Created by Ian Richardson on 10/4/25.
-//
-
 import Combine
 import CoreData
 import Foundation
+
+// Custom Error Enum
+enum RoutineError: LocalizedError {
+    case creationFailed(Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .creationFailed(let underlyingError):
+            return "Failed to create routine: \(underlyingError.localizedDescription)"
+        }
+    }
+}
 
 @MainActor
 public final class RoutineViewModel: ObservableObject, BaseViewModel {
@@ -110,7 +115,7 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
             // Delegate creation to the new service
             try await routineCRUDService.createRoutine(for: team, initialSections: initialSections)
         } catch {
-            viewState.setError("Failed to create routine: \(error.localizedDescription)")
+            viewState.setError(RoutineError.creationFailed(error))
         }
         // Explicitly end loading state after attempting creation
         viewState.setLoading(false)

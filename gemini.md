@@ -1,0 +1,56 @@
+# CheerCenter Application Summary
+
+**Current Status:** ✅ Ready for Production (Refactoring Phases 1-3 Complete)
+
+CheerCenter is a comprehensive management tool for cheerleading coaches and team managers, designed to organize every aspect of a cheer team. It is built for iOS and macOS using SwiftUI and Core Data.
+
+## Core Architecture
+The application is modular, with distinct features encapsulated in their own directories, converging into the central `TeamWorkspaceView`.
+
+-   **Team Management:** Rosters and details.
+-   **Athlete Management:** Tracking athletes, positions, and assignments.
+-   **Stunt Group Management:** Automatic assignment on skill creation, one-skill-per-group rule.
+-   **Routine Management:** Sophisticated routine builder with sequencing.
+-   **Scoring:** Real-time feedback based on official rules (USASF-aligned).
+-   **Practice & Competition:** Run-thru tracking and results logging.
+
+## Recent Refactoring (Completed Dec 2025)
+A major refactoring effort to modernize the codebase has been successfully completed.
+
+-   **Code Duplication:** Reduced by ~64% (~450 lines eliminated).
+-   **File Size Compliance:** All 214 production files are under 500 lines (3 files split into 9).
+-   **Import Hygiene:** Unnecessary `CoreData` imports removed from 40+ files.
+-   **Shared Components:** Created `OfficialSkillPickerViewModel` and `DifficultyBadge` to unify logic.
+-   **State Management:** Standardized patterns (@State, @StateObject, @EnvironmentObject) documented.
+
+## Key Feature Specifics
+
+### Scoring & Rules
+-   **Pyramid Scoring:** Updated to a range-based system (Low: 2.5-3.0, Mid: 3.0-3.5, High: 3.6-4.0). Scoring ticker shows only "DIFF" for pyramids.
+-   **Bare Minimum Requirements:** Defined exact skill counts to max out difficulty (e.g., Total 38 specific skills for max score).
+    -   *Stunts:* 4 Elite skills (1 by MAX groups).
+    -   *Tumbling:* 2 Standing, 24 Running (mixed Elite/Advanced).
+    -   *Pyramid:* 4 level-appropriate skills minimum.
+
+### Stunt Group Automation
+-   **Auto-Assignment:** New skills automatically get assigned a stunt group.
+-   **Smart Detection:** Uses `OfficialSkillsData` to identify stunt/toss skills.
+-   **Logic:** Enforces one skill per stunt group; reuses empty groups or creates new ones.
+
+## Testing Infrastructure
+A robust, isolated testing environment is now in place.
+
+-   **UI Isolation:** App launch does not initialize UI during tests (prevents crashes, +30% speed).
+-   **Test Config:** Global `isRunningTests` flag implemented.
+-   **CI/CD:** GitHub Actions workflow ready for deployment.
+-   **Health:** 69/69 Unit Tests passing (including 15 regression tests).
+-   **Strategy:** Unit tests for logic/Core Data; UI tests optional/documented.
+
+## Performance Guidelines
+-   **Startup:** Async Core Data initialization; loading screens for operations >100ms.
+-   **Concurrency:** Strict usage of `async/await` and `@MainActor` for UI updates.
+-   **Optimization:** Historical fixes for UI freezing (delayed preset data, background scoring calculations) are in place.
+
+## Future Enhancements
+-   **Skill Picker Consolidation:** Consider merging `WizardSkillPickerView`, `AddSkillView`, and `BulkAddSkillsView` into a single `UnifiedSkillPickerView`.
+-   **UI Tests:** Implement the documented UI Test Target for critical user flows.

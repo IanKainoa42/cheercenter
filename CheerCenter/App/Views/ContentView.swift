@@ -15,10 +15,11 @@ struct ContentView: View {
                 }
             }
         }
-        .alert("Error", isPresented: $appState.showingError) {
-            Button("OK") { appState.dismissError() }
+        .environmentObject(appState.globalUIState) // Inject GlobalUIState
+        .alert("Error", isPresented: $appState.globalUIState.showingError) {
+            Button("OK") { appState.globalUIState.dismissError() }
         } message: {
-            Text(appState.errorMessage ?? "An unknown error occurred")
+            Text(appState.globalUIState.error?.localizedDescription ?? "An unknown error occurred")
         }
     }
 }

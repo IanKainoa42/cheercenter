@@ -1,13 +1,24 @@
-//
-//  SkillViewModel.swift
-//  CheerCenter
-//
-//  Created by Ian Richardson on 10/4/25.
-//
 
 import Combine
 import CoreData
 import Foundation
+
+enum SkillError: LocalizedError {
+    case creationFailed(String)
+    case validationFailed(String)
+    case cacheInitializationFailed(Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .creationFailed(let entityName):
+            return "Failed to create \(entityName) entity"
+        case .validationFailed(let message):
+            return message
+        case .cacheInitializationFailed(let underlyingError):
+            return "Failed to initialize skill cache: \(underlyingError.localizedDescription)"
+        }
+    }
+}
 
 @MainActor
 public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewModelProtocol {
@@ -51,9 +62,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
             AppLogger.info(
                 "SkillViewModel: Failed to create \(entityName) entity", category: .business)
-            throw NSError(
-                domain: "SkillViewModel", code: 1_001,
-                userInfo: [NSLocalizedDescriptionKey: "Failed to create \(entityName) entity"])
+            throw SkillError.creationFailed(entityName)
         }
 
         let object = T(entity: entity, insertInto: context)
@@ -80,7 +89,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     private var tossSkillCache: Set<String> = []
     private var cacheInitialized = false
     private var cacheInitializing = false
-    private var cacheError: String?
+    private var cacheError: Error?
 
     // MARK: - Skill Management
 
@@ -114,7 +123,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         if let validationError = ValidationUtils.validateNotEmpty(
             sequenceSkills, fieldName: "Sequence skills")
         {
-            viewState.setError(validationError)
+            viewState.setError(SkillError.validationFailed(validationError))
             return
         }
 
@@ -155,7 +164,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     ) {
         // Basic validation
         if let validationError = ValidationUtils.validateNotEmpty(name, fieldName: "Skill name") {
-            viewState.setError(validationError)
+            viewState.setError(SkillError.validationFailed(validationError))
             return
         }
 
@@ -241,7 +250,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                 }
             } catch {
                 await MainActor.run {
-                    self.cacheError = error.localizedDescription
+                    self.cacheError = SkillError.cacheInitializationFailed(error)
                     self.cacheInitializing = false
                 }
             }
@@ -338,7 +347,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     ) {
         // Basic validation
         if let validationError = ValidationUtils.validateNotEmpty(name, fieldName: "Skill name") {
-            viewState.setError(validationError)
+            viewState.setError(SkillError.validationFailed(validationError))
             return
         }
 
@@ -479,3 +488,4 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     // MARK: - Error Handling
     // Error handling is now provided by BaseViewModel
 }
+

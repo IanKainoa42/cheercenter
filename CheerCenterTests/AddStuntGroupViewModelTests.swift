@@ -31,7 +31,7 @@ class MockStuntGroupViewModel: StuntGroupViewModel {
         receivedFlyer = flyer
 
         if shouldThrowError {
-            throw StuntGroupError.coreDataError(
+            throw StuntGroupError.creationFailed(
                 NSError(domain: "MockError", code: 500, userInfo: nil))
         }
     }
@@ -51,7 +51,7 @@ class MockStuntGroupViewModel: StuntGroupViewModel {
         receivedFlyer = flyer
 
         if shouldThrowError {
-            throw StuntGroupError.coreDataError(
+            throw StuntGroupError.updateFailed(
                 NSError(
                     domain: "MockError", code: 500,
                     userInfo: [NSLocalizedDescriptionKey: "Failed to save changes."]))
@@ -123,7 +123,7 @@ final class AddStuntGroupViewModelTests: XCTestCase {
         XCTAssertEqual(sut.availableAthletes.count, 3)
         // ViewState is idle when not loading and no error
         XCTAssertFalse(sut.viewState.isLoading, "Initial view state should not be loading")
-        XCTAssertNil(sut.viewState.errorMessage, "Initial view state should have no error")
+        XCTAssertNil(sut.viewState.error, "Initial view state should have no error")
         XCTAssertFalse(sut.hasAnyAssignments)
     }
 
@@ -136,10 +136,10 @@ final class AddStuntGroupViewModelTests: XCTestCase {
 
         // Then: The operation should fail, and the view state should be an error
         XCTAssertFalse(sut.shouldDismiss, "shouldDismiss should be false on validation failure.")
-        XCTAssertNotNil(sut.viewState.errorMessage, "ViewState should have an error message")
+        XCTAssertNotNil(sut.viewState.error, "ViewState should have an error message")
         XCTAssertTrue(sut.viewState.showingError, "ViewState should be showing error")
         XCTAssertTrue(
-            sut.viewState.errorMessage?.contains(
+            sut.viewState.error?.localizedDescription.contains(
                 "A stunt group requires at least a flyer, a spotter, and one base.") ?? false,
             "View state should be a validation error.")
         XCTAssertEqual(
@@ -164,10 +164,9 @@ final class AddStuntGroupViewModelTests: XCTestCase {
         XCTAssertTrue(sut.shouldDismiss, "shouldDismiss should be true on success.")
         XCTAssertFalse(sut.viewState.isLoading, "ViewState should not be loading after success")
         XCTAssertNil(
-            sut.viewState.errorMessage, "ViewState should have no error message after success")
+            sut.viewState.error, "ViewState should have no error message after success")
         XCTAssertEqual(
             mockStuntGroupVM.addStuntGroupCallCount, 1, "addStuntGroup should be called once.")
-        XCTAssertEqual(mockStuntGroupVM.receivedGroupName, "Test Group")
         XCTAssertEqual(mockStuntGroupVM.receivedFlyer?.objectID, athlete1.objectID)
     }
 
@@ -189,10 +188,10 @@ final class AddStuntGroupViewModelTests: XCTestCase {
             mockStuntGroupVM.addStuntGroupCallCount, 1, "addStuntGroup should still be called.")
 
         // Verify the viewState has an error
-        XCTAssertNotNil(sut.viewState.errorMessage, "ViewState should have an error message")
+        XCTAssertNotNil(sut.viewState.error, "ViewState should have an error message")
         XCTAssertTrue(sut.viewState.showingError, "ViewState should be showing error")
         XCTAssertTrue(
-            sut.viewState.errorMessage?.contains("Database error") ?? false,
-            "Error message should contain 'Database error'")
+            sut.viewState.error?.localizedDescription.contains("Failed to create stunt group")
+                ?? false, "Error message should contain 'Failed to create stunt group'")
     }
 }

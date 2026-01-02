@@ -22,7 +22,11 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
     /// Validates the form and initiates the save operation.
     func createStuntGroup() async {
         guard isFormValid else {
-            viewState.setError(stuntGroupState.validationErrorMessage)
+            viewState.setError(
+                StuntGroupError.validationFailed(
+                    stuntGroupState.validationErrorMessage ?? "An unknown validation error occurred"
+                )
+            )
             return
         }
 

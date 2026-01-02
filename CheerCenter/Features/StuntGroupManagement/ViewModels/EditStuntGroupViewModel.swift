@@ -20,7 +20,11 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
     /// - Returns: A boolean indicating if the save was successful.
     func saveChanges() async {
         guard isFormValid else {
-            viewState.setError(stuntGroupState.validationErrorMessage)
+            viewState.setError(
+                StuntGroupError.validationFailed(
+                    stuntGroupState.validationErrorMessage ?? "An unknown validation error occurred"
+                )
+            )
             return
         }
 
@@ -42,7 +46,7 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
             viewState.setLoading(false)
             shouldDismiss = true
         } catch {
-            viewState.setError(error.localizedDescription)
+            viewState.setError(StuntGroupError.updateFailed(error))
         }
     }
 }

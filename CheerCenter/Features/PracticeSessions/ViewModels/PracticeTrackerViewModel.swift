@@ -1,13 +1,8 @@
-//
-//  PracticeTrackerViewModel.swift
-//  CheerCenter - Unified ViewModel for Practice Tracking and Analytics
-//
-//  Created by Ian Richardson on 10/4/25.
-//
-
 import Combine
 import CoreData
 import Foundation
+
+
 
 /// Data model for the practice tracker overview section
 struct PracticeTrackerOverviewData {
@@ -595,12 +590,12 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
     func saveNewSession() async {
         guard let team = self.team, team.routine != nil else {
-            viewState.setError("Cannot save session: Team or routine not set.")
+            viewState.setError(PracticeSessionError.saveFailed("Cannot save session: Team or routine not set."))
             return
         }
 
         guard isFormValid else {
-            viewState.setError(validateForm().joined(separator: "\n"))
+            viewState.setError(PracticeSessionError.saveFailed(validateForm().joined(separator: "\n")))
             return
         }
 
@@ -752,7 +747,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
         // Verify the session is still valid in the context
         guard !session.isFault || session.managedObjectContext != nil else {
-            viewState.setError("The created session is no longer available")
+            viewState.setError(PracticeSessionError.saveFailed("The created session is no longer available"))
             return false
         }
 
@@ -814,8 +809,7 @@ extension PracticeTrackerViewModel {
         do {
             try context.save()
         } catch {
-            viewState.setError(
-                "Failed to save changes in detail view: \(error.localizedDescription)")
+            viewState.setError(PracticeSessionError.saveFailed("Failed to save changes in detail view: \(error.localizedDescription)"))
         }
     }
 

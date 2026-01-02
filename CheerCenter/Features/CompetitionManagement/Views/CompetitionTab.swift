@@ -1,6 +1,17 @@
 import CoreData
 import SwiftUI
 
+enum CompetitionError: LocalizedError {
+    case deleteFailed(Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .deleteFailed(let underlyingError):
+            return "Failed to delete competition: \(underlyingError.localizedDescription)"
+        }
+    }
+}
+
 struct CompetitionTab: View {
     @EnvironmentObject private var competitionViewModel: CompetitionViewModel
 
@@ -274,14 +285,14 @@ struct CompetitionAlerts: ViewModifier {
             .alert(
                 "An Error Occurred",
                 isPresented: .init(
-                    get: { competitionViewModel.viewState.errorMessage != nil },
+                    get: { competitionViewModel.viewState.error != nil },
                     set: { _ in competitionViewModel.viewState.clearError() }),
                 actions: {
                     Button("OK") { competitionViewModel.viewState.clearError() }
                 },
                 message: {
                     Text(
-                        competitionViewModel.viewState.errorMessage
+                        competitionViewModel.viewState.error?.localizedDescription
                             ?? "Sorry, something went wrong.")
                 }
             )
@@ -303,8 +314,7 @@ struct CompetitionAlerts: ViewModifier {
             do {
                 try await competitionViewModel.deleteCompetition(pending)
             } catch {
-                competitionViewModel.viewState.setError(
-                    "Failed to delete competition: \(error.localizedDescription)")
+                competitionViewModel.viewState.setError(CompetitionError.deleteFailed(error))
             }
             await MainActor.run {
                 competitionViewModel.competitionPendingDeletion = nil

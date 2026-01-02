@@ -591,7 +591,6 @@ struct EditSkillView: View {
             AppLogger.error("Error duplicating skill: \(error.localizedDescription)", category: .ui)
         }
     }
-}
 
 #Preview {
     let context = PersistenceController.shared.container.viewContext

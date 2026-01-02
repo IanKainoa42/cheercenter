@@ -1,8 +1,7 @@
-
-import CoreData
-import SwiftUI
-import Foundation
 import Combine
+import CoreData
+import Foundation
+import SwiftUI
 
 /// A base ViewModel containing shared logic for `Add` and `Edit` stunt group forms.
 @MainActor
@@ -17,6 +16,7 @@ class BaseStuntGroupFormViewModel: ObservableObject, BaseViewModel {
     // MARK: - Properties
     let availableAthletes: [Athlete]
     let stuntGroupViewModel: StuntGroupViewModel
+    // swiftlint:disable:next nsmanagedobjectid
     private let athleteLookup: [NSManagedObjectID: Athlete]
     private var cancellables = Set<AnyCancellable>()
 
@@ -26,26 +26,27 @@ class BaseStuntGroupFormViewModel: ObservableObject, BaseViewModel {
         self.stuntGroupState = stuntGroupState
 
         // Use the cached athletes from the shared ViewModel
-        self.availableAthletes = stuntGroupViewModel.athletes.sorted { (athlete1: Athlete, athlete2: Athlete) in
+        self.availableAthletes = stuntGroupViewModel.athletes.sorted {
+            (athlete1: Athlete, athlete2: Athlete) in
             (athlete1.name ?? "") < (athlete2.name ?? "")
         }
-        
-        // Create a lookup dictionary for efficient O(1) athlete retrieval.
-        self.athleteLookup = Dictionary(uniqueKeysWithValues: self.availableAthletes.map { ($0.objectID, $0) })
 
-        
+        // Create a lookup dictionary for efficient O(1) athlete retrieval.
+        self.athleteLookup = Dictionary(
+            uniqueKeysWithValues: self.availableAthletes.map { ($0.objectID, $0) })
+
         // Observe viewState to automatically manage alerts.
         viewState.$showingError
             .receive(on: RunLoop.main)
             .sink { [weak self] isShowing in
                 if isShowing {
-                    self?.alertMessage = self?.viewState.errorMessage
+                    self?.alertMessage = self?.viewState.error?.localizedDescription
                     self?.isShowingAlert = true
                 }
             }
             .store(in: &cancellables)
     }
-    
+
     // MARK: - Computed Properties
     var hasAnyAssignments: Bool {
         stuntGroupState.hasAnyAssignments
@@ -60,6 +61,7 @@ class BaseStuntGroupFormViewModel: ObservableObject, BaseViewModel {
         stuntGroupState.clearAllSelections()
     }
 
+    // swiftlint:disable:next nsmanagedobjectid
     func athlete(for id: NSManagedObjectID?) -> Athlete? {
         guard let id = id else { return nil }
         return athleteLookup[id]

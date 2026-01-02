@@ -1,13 +1,20 @@
-//
-//  TeamViewModel.swift
-//  CheerCenter
-//
-//  Created by Ian Richardson on 10/4/25.
-//
-
 import CoreData
 import Foundation
 import SwiftUI
+
+enum TeamError: LocalizedError {
+    case loadFailed(Error)
+    case updateFailed(Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .loadFailed(let underlyingError):
+            return "Failed to load team data: \(underlyingError.localizedDescription)"
+        case .updateFailed(let underlyingError):
+            return "Failed to update team: \(underlyingError.localizedDescription)"
+        }
+    }
+}
 
 @MainActor
 public final class TeamViewModel: ObservableObject, BaseViewModel {
@@ -60,8 +67,7 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
                     self?.routine = team.routine
                 },
                 onError: { error in
-                    self?.viewState.setError(
-                        "Failed to load team data: \(error.localizedDescription)")
+                    self?.viewState.setError(TeamError.loadFailed(error))
                 }
             )
         }
@@ -77,9 +83,10 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
             operation: {
                 try await self.coreDataService.performInBackgroundAndSave { context in
                     guard let teamInContext = context.object(with: team.objectID) as? Team else {
-                        throw NSError(
-                            domain: "TeamViewModel", code: 1,
-                            userInfo: [NSLocalizedDescriptionKey: "Team not found in context"])
+                        throw TeamError.updateFailed(
+                            NSError(
+                                domain: "TeamViewModel", code: 1,
+                                userInfo: [NSLocalizedDescriptionKey: "Team not found in context"]))
                     }
 
                     teamInContext.name = name

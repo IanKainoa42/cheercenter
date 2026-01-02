@@ -149,14 +149,14 @@ struct PracticeTrackerAlerts: ViewModifier {
             .alert(
                 "An Error Occurred",
                 isPresented: .init(
-                    get: { practiceTrackerViewModel.viewState.errorMessage != nil },
+                    get: { practiceTrackerViewModel.viewState.error != nil },
                     set: { _ in practiceTrackerViewModel.viewState.clearError() }),
                 actions: {
                     Button("OK") { practiceTrackerViewModel.viewState.clearError() }
                 },
                 message: {
                     Text(
-                        practiceTrackerViewModel.viewState.errorMessage
+                        practiceTrackerViewModel.viewState.error?.localizedDescription
                             ?? "Sorry, something went wrong.")
                 }
             )
@@ -178,7 +178,8 @@ struct PracticeTrackerAlerts: ViewModifier {
                 try await practiceTrackerViewModel.deleteSession(pending)
             } catch {
                 practiceTrackerViewModel.viewState.setError(
-                    "Failed to delete session: \(error.localizedDescription)")
+                    PracticeSessionError.saveFailed(
+                        "Failed to delete session: \(error.localizedDescription)"))
             }
             await MainActor.run {
                 practiceTrackerViewModel.sessionPendingDeletion = nil
