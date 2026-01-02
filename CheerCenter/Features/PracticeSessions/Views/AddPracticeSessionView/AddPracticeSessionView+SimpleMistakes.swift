@@ -97,7 +97,7 @@ struct SimpleMistakeTypeSelector: View {
                             Text(mistakeType.rawValue)
                                 .font(.caption)
                                 .fontWeight(.medium)
-                            Text("\(mistakeType.recommendedDeduction, specifier: "%.1f")")
+                            Text("\(mistakeType.recommendedDeduction, specifier: "%.2f")")
                                 .font(.caption2)
                                 .foregroundColor(.secondary)
                         }
