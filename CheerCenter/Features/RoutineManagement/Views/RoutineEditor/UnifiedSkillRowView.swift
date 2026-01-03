@@ -79,9 +79,15 @@ struct UnifiedSkillRowView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(skill.name ?? "Unnamed Skill")
-                    .font(.headline)
-                    .foregroundColor(.primary)
+                HStack(alignment: .center, spacing: 8) {
+                    Text(skill.name ?? "Unnamed Skill")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+
+                    if let type = skillType {
+                        SkillTypeBadge(type: type)
+                    }
+                }
 
                 HStack(spacing: 8) {
                     // Level appropriateness
@@ -140,6 +146,26 @@ struct UnifiedSkillRowView: View {
                 return "\(skillInstanceCount) athletes"
             }
         }
+    }
+
+    private var skillType: String? {
+        if let categoryName = skill.category?.name {
+            return categoryName
+        }
+
+        // Fallback to section name if recognizable
+        if let sectionName = skill.sectionName {
+            let lowerSection = sectionName.lowercased()
+            if lowerSection.contains("stunt") { return "Stunts" }
+            if lowerSection.contains("pyramid") { return "Pyramid" }
+            if lowerSection.contains("toss") { return "Tosses" }
+            if lowerSection.contains("jump") { return "Jumps" }
+            if lowerSection.contains("standing") { return "Standing Tumbling" }
+            if lowerSection.contains("running") { return "Running Tumbling" }
+            if lowerSection.contains("tumbling") { return "Tumbling" }
+        }
+
+        return nil
     }
 
     @ViewBuilder

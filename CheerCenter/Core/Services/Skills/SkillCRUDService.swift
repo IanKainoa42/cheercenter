@@ -88,7 +88,7 @@ class SkillCRUDService: BaseCoreDataService {
     /// Update basic skill properties
     func updateSkill(
         _ skill: Skill, name: String? = nil, difficulty: String? = nil, sectionName: String? = nil,
-        sectionNumber: Int16? = nil
+        sectionNumber: Int16? = nil, categoryName: String? = nil
     ) {
         do {
             try updateEntity(skill) { skill in
@@ -105,6 +105,24 @@ class SkillCRUDService: BaseCoreDataService {
                 }
                 if let sectionNumber = sectionNumber {
                     skill.sectionOrder = sectionNumber
+                }
+
+                // Assign category if provided
+                if let categoryName = categoryName {
+                    let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
+                    request.predicate = NSPredicate(format: "name == %@", categoryName)
+
+                    if let category = try? context.fetch(request).first {
+                        skill.category = category
+                    } else {
+                        // If not found, create a new one to ensure the relationship is maintained
+                        let newCategory = SkillCategory(context: context)
+                        newCategory.id = UUID()
+                        newCategory.name = categoryName
+                        newCategory.displayOrder = 0
+                        newCategory.isMainCategory = false
+                        skill.category = newCategory
+                    }
                 }
             }
         } catch {

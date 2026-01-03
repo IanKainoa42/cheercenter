@@ -23,7 +23,9 @@ class SkillManagementService: BaseCoreDataService {
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
-            fatalError("SkillManagementService convenience initializer should not be used during tests. Use init(context:) instead.")
+            fatalError(
+                "SkillManagementService convenience initializer should not be used during tests. Use init(context:) instead."
+            )
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
@@ -31,7 +33,11 @@ class SkillManagementService: BaseCoreDataService {
     // MARK: - Skill CRUD Operations (Delegated to SkillCRUDService)
 
     /// Add a skill to a routine with section metadata
-    func addSkill(to routine: Routine, name: String, difficulty: String, sectionName: String, sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil, categoryName: String? = nil) -> Skill? {
+    func addSkill(
+        to routine: Routine, name: String, difficulty: String, sectionName: String,
+        sectionNumber: Int16, isSequence: Bool = false, sequenceSkills: String? = nil,
+        categoryName: String? = nil
+    ) -> Skill? {
         crudService.addSkill(
             to: routine,
             name: name,
@@ -50,8 +56,13 @@ class SkillManagementService: BaseCoreDataService {
     }
 
     /// Update basic skill properties
-    func updateSkill(_ skill: Skill, name: String? = nil, difficulty: String? = nil, sectionName: String? = nil, sectionNumber: Int16? = nil) {
-        crudService.updateSkill(skill, name: name, difficulty: difficulty, sectionName: sectionName, sectionNumber: sectionNumber)
+    func updateSkill(
+        _ skill: Skill, name: String? = nil, difficulty: String? = nil, sectionName: String? = nil,
+        sectionNumber: Int16? = nil, categoryName: String? = nil
+    ) {
+        crudService.updateSkill(
+            skill, name: name, difficulty: difficulty, sectionName: sectionName,
+            sectionNumber: sectionNumber, categoryName: categoryName)
     }
 
     /// Move a skill to a different section

@@ -15,20 +15,24 @@ struct EnhancedSkillRowView: View {
     let onAssignAthletes: () -> Void
     let onToggleSelection: () -> Void
     @EnvironmentObject var skillViewModel: SkillViewModel
-    
+
     private var isAssigned: Bool {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntSkill(skill.name ?? "")
+            || skillViewModel.isTossSkill(skill.name ?? "")
+        {
             return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
             return !(skill.athletes?.allObjects.isEmpty ?? true)
         }
     }
-    
+
     private var skillInstanceCount: Int {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntSkill(skill.name ?? "")
+            || skillViewModel.isTossSkill(skill.name ?? "")
+        {
             // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 return stuntGroups.count
@@ -39,7 +43,7 @@ struct EnhancedSkillRowView: View {
             return skill.athletes?.count ?? 0
         }
     }
-    
+
     var body: some View {
         HStack(spacing: 12) {
             selectionIndicator
@@ -82,9 +86,16 @@ struct EnhancedSkillRowView: View {
 
     private var detailsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(skill.name ?? "Unnamed Skill")
-                .font(.headline)
-                .foregroundColor(.primary)
+            HStack(alignment: .center, spacing: 8) {
+                Text(skill.name ?? "Unnamed Skill")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+
+                if let type = skillType {
+                    SkillTypeBadge(type: type)
+                }
+            }
+
             HStack(spacing: 8) {
                 Text(skill.difficulty ?? "Unknown")
                     .font(.caption)
@@ -94,10 +105,13 @@ struct EnhancedSkillRowView: View {
                     .padding(.vertical, 3)
                     .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
                     .cornerRadius(6)
+
                 HStack(spacing: 4) {
-                    Image(systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle")
-                        .font(.caption2)
-                        .foregroundColor(isAssigned ? .green : .orange)
+                    Image(
+                        systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle"
+                    )
+                    .font(.caption2)
+                    .foregroundColor(isAssigned ? .green : .orange)
                     Text(assignmentText)
                         .font(.caption)
                         .foregroundColor(isAssigned ? .green : .orange)
@@ -106,38 +120,62 @@ struct EnhancedSkillRowView: View {
         }
     }
 
+    private var skillType: String? {
+        if let categoryName = skill.category?.name {
+            return categoryName
+        }
+
+        // Fallback to section name if recognizable
+        if let sectionName = skill.sectionName {
+            let lowerSection = sectionName.lowercased()
+            if lowerSection.contains("stunt") { return "Stunts" }
+            if lowerSection.contains("pyramid") { return "Pyramid" }
+            if lowerSection.contains("toss") { return "Tosses" }
+            if lowerSection.contains("jump") { return "Jumps" }
+            if lowerSection.contains("standing") { return "Standing Tumbling" }
+            if lowerSection.contains("running") { return "Running Tumbling" }
+            if lowerSection.contains("tumbling") { return "Tumbling" }
+        }
+
+        return nil
+    }
+
     private var trailingActions: some View {
         HStack(spacing: 8) {
-            if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+            if skillViewModel.isStuntSkill(skill.name ?? "")
+                || skillViewModel.isTossSkill(skill.name ?? "")
+            {
                 Button(
                     action: onAssignAthletes
-                )                    {
-                        HStack(spacing: 4) {
-                            Image(systemName: "person.3.fill")
-                                .font(.caption)
-                            Text("Groups")
-                                .font(.caption)
-                                .fontWeight(.medium)
-                        }
+                ) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "person.3.fill")
+                            .font(.caption)
+                        Text("Groups")
+                            .font(.caption)
+                            .fontWeight(.medium)
                     }
+                }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .foregroundColor(.blue)
             }
             Button(
                 action: onEdit
-            )                {
-                    Image(systemName: "pencil")
-                        .font(.caption)
-                }
+            ) {
+                Image(systemName: "pencil")
+                    .font(.caption)
+            }
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
     }
-    
+
     private var assignmentText: String {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "") {
+        if skillViewModel.isStuntSkill(skill.name ?? "")
+            || skillViewModel.isTossSkill(skill.name ?? "")
+        {
             // Single attempt stunt skill
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
                 let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
@@ -171,5 +209,5 @@ struct EnhancedSkillRowView: View {
             }
         }
     }
-    
+
 }

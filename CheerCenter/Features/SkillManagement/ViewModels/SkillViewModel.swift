@@ -1,4 +1,3 @@
-
 import Combine
 import CoreData
 import Foundation
@@ -295,14 +294,14 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
     /// Check if a skill is a stunt/toss skill using both cache and Core Data metadata plus heuristics
     func isStuntOrTossSkill(_ skill: Skill) -> Bool {
-        // First try the cache-based method
+        // 1. Check Cache (Fastest and most reliable for official skills)
         if let skillName = skill.name {
             if isStuntSkill(skillName) || isTossSkill(skillName) {
                 return true
             }
         }
 
-        // Check Core Data category
+        // 2. Check Core Data category (User assigned category)
         if let category = skill.category,
             let categoryName = category.value(forKey: "name") as? String
         {
@@ -313,14 +312,51 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
             }
         }
 
-        // Use section name heuristics
+        // 3. Check Section Name (Contextual)
         let section = skill.sectionName?.lowercased() ?? ""
         if section.contains("stunt") || section.contains("pyramid") || section.contains("toss") {
             return true
         }
 
-        // Use name heuristics for manually entered skills
+        // 4. Heuristics & Exclusions (Fallback for manually entered/uncategorized skills)
         let name = skill.name ?? ""
+        let lowerName = name.lowercased()
+
+        // Positive Heuristic Check: Trust explicit stunt keywords over ambiguous tumbling keywords
+        if OfficialSkillsData.shared.isStuntSkillName(name)
+            || OfficialSkillsData.shared.isTossSkillName(name)
+        {
+            return true
+        }
+
+        // Explicitly exclude known non-stunt skills to prevent false positives in name heuristics
+        let localJumpKeywords = ["jump", "toe", "touch", "pike", "straddle", "herkie", "hurdler"]
+        let localTumblingKeywords = [
+            "handspring", "back", "front", "roundoff", "cartwheel", "walkover", "tuck", "layout",
+            "full", "double", "triple", "running",
+        ]
+
+        // Exclude Jumps (unless they explicitly say Toss/Stunt/Throw)
+        let isJump = localJumpKeywords.contains { lowerName.contains($0) }
+        if isJump {
+            if !lowerName.contains("toss") && !lowerName.contains("stunt")
+                && !lowerName.contains("throw")
+            {
+                return false
+            }
+        }
+
+        // Exclude Tumbling (unless they explicitly say Basket/Toss/Stunt)
+        let isTumbling = localTumblingKeywords.contains { lowerName.contains($0) }
+        if isTumbling {
+            if !lowerName.contains("basket") && !lowerName.contains("toss")
+                && !lowerName.contains("stunt")
+            {
+                return false
+            }
+        }
+
+        // Use name heuristics for manually entered skills
         if OfficialSkillsData.shared.isStuntSkillName(name)
             || OfficialSkillsData.shared.isTossSkillName(name)
         {
@@ -488,4 +524,3 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     // MARK: - Error Handling
     // Error handling is now provided by BaseViewModel
 }
-

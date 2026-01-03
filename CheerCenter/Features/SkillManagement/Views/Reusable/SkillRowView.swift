@@ -6,15 +6,18 @@ struct SkillRowView: View {
     let isSelected: Bool
     let isInRoutine: Bool
     let isSelectable: Bool
-    
-    init(skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false, isInRoutine: Bool = false, isSelectable: Bool = true) {
+
+    init(
+        skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false,
+        isInRoutine: Bool = false, isSelectable: Bool = true
+    ) {
         self.skill = skill
         self.onTap = onTap
         self.isSelected = isSelected
         self.isInRoutine = isInRoutine
         self.isSelectable = isSelectable
     }
-    
+
     var body: some View {
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 12) {
@@ -33,7 +36,7 @@ struct SkillRowView: View {
                                 .font(.headline)
                                 .foregroundColor(isSelected ? .blue : .primary)
                                 .multilineTextAlignment(.leading)
-                            
+
                             if isInRoutine {
                                 Text("IN ROUTINE")
                                     .font(.caption2)
@@ -45,9 +48,9 @@ struct SkillRowView: View {
                                     .cornerRadius(4)
                             }
                         }
-                        
+
                         Spacer()
-                        
+
                         Text(skill.difficulty)
                             .font(.caption)
                             .padding(.horizontal, 8)
@@ -56,19 +59,17 @@ struct SkillRowView: View {
                             .foregroundColor(.white)
                             .cornerRadius(8)
                     }
-                    
+
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                         Text("Sequence: \(sequenceSkills)")
                             .font(.caption)
                             .foregroundColor(.orange)
                             .italic()
                     }
-                    
-                    Text(skill.category)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+
+                    SkillTypeBadge(type: skill.category)
                 }
-                
+
                 Spacer()
             }
             .padding(.vertical, 8)
@@ -78,13 +79,15 @@ struct SkillRowView: View {
                     .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(isSelected ? Color.blue : Color.gray.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                            .stroke(
+                                isSelected ? Color.blue : Color.gray.opacity(0.3),
+                                lineWidth: isSelected ? 2 : 1)
                     )
             )
         }
         .buttonStyle(PlainButtonStyle())
     }
-    
+
     private var difficultyColor: Color {
         DifficultyColorHelper.color(for: skill)
     }

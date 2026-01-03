@@ -12,9 +12,11 @@ struct SectionsSidebarHeader: View {
 
     var body: some View {
         HStack {
-            Text("Sections")
+            Text("Sects")
                 .font(.headline)
                 .fontWeight(.semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
 
             Spacer()
 
@@ -26,7 +28,8 @@ struct SectionsSidebarHeader: View {
             }
             .buttonStyle(.plain)
         }
-        .padding()
+        .padding(.horizontal, 8)
+        .padding(.vertical)
     }
 }
 

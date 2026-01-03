@@ -5,42 +5,42 @@ struct EditSkillView: View {
     let skill: Skill
     let onDismiss: (() -> Void)?
     @StateObject private var viewModel: EditSkillViewModel
-    
+
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var environmentDismiss
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     @State private var showingDeleteConfirmation = false
     @State private var showingSkillSelection = false
     @State private var showingAssignment = false
     @State private var showingMoveMenu = false
     @State private var showingDuplicateConfirmation = false
-    
+
     init(skill: Skill, onDismiss: (() -> Void)?) {
         self.skill = skill
         self.onDismiss = onDismiss
         self._viewModel = StateObject(wrappedValue: EditSkillViewModel(skill: skill))
     }
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 // Skill info header
                 skillInfoHeader(skill: skill)
-                
+
                 // Basic skill info (read-only)
                 skillDetailsSection(skill: skill)
-                
+
                 // Assignments section
                 assignmentsSection(skill: skill)
-                
+
                 // Performance analytics
                 let performanceSummary = skillViewModel.teamPerformanceSummary(for: skill)
                 if performanceSummary.hasData {
                     skillPerformanceSection(summary: performanceSummary)
                 }
-                
+
                 // Action buttons
                 actionButtonsSection(skill: skill)
             }
@@ -95,7 +95,7 @@ struct EditSkillView: View {
             Text("This will create a copy of '\(skill.name ?? "this skill")' in the same section.")
         }
     }
-    
+
     private func skillInfoHeader(skill: Skill) -> some View {
         VStack(spacing: 12) {
             HStack {
@@ -103,17 +103,17 @@ struct EditSkillView: View {
                     Text(skill.name ?? "Unknown Skill")
                         .font(.title2)
                         .fontWeight(.semibold)
-                    
+
                     Text(skill.difficulty ?? "Unknown Difficulty")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
-                
+
                 Spacer()
-                
+
                 assignmentStatusIndicator(skill: skill)
             }
-            
+
             if skill.isSequence {
                 HStack {
                     Image(systemName: "list.number")
@@ -129,7 +129,7 @@ struct EditSkillView: View {
         .background(Color.gray.opacity(0.05))
         .cornerRadius(12)
     }
-    
+
     private func skillDetailsSection(skill: Skill) -> some View {
         VStack(spacing: 12) {
             HStack {
@@ -138,7 +138,7 @@ struct EditSkillView: View {
                     .foregroundColor(.secondary)
                 Spacer()
             }
-            
+
             VStack(spacing: 8) {
                 HStack {
                     Text("Name:")
@@ -149,7 +149,7 @@ struct EditSkillView: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                 }
-                
+
                 HStack {
                     Text("Difficulty:")
                         .font(.subheadline)
@@ -159,7 +159,7 @@ struct EditSkillView: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                 }
-                
+
                 HStack {
                     Text("Section:")
                         .font(.subheadline)
@@ -169,7 +169,7 @@ struct EditSkillView: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                 }
-                
+
                 if skill.isSequence {
                     HStack {
                         Text("Type:")
@@ -181,32 +181,58 @@ struct EditSkillView: View {
                             .fontWeight(.medium)
                     }
                 }
+
+                // Explicit Category Selection
+                HStack {
+                    Text("Category:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
+
+                    Menu {
+                        ForEach(
+                            SkillCategoryConstants.mainCategories.filter { $0 != "All" }, id: \.self
+                        ) { categoryName in
+                            Button(categoryName) {
+                                updateSkillCategory(to: categoryName)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(skill.category?.name ?? "Uncategorized")
+                                .fontWeight(.medium)
+                            Image(systemName: "chevron.down")
+                                .font(.caption2)
+                        }
+                        .foregroundColor(.accentColor)
+                    }
+                }
             }
         }
         .padding()
         .background(Color.gray.opacity(0.05))
         .cornerRadius(12)
     }
-    
+
     private func assignmentsSection(skill: Skill) -> some View {
         let isStuntSkill = skillViewModel.isStuntOrTossSkill(skill)
         let hasAssignments =
-        isStuntSkill
-        ? !(skill.stuntGroups?.allObjects.isEmpty ?? true)
-        : !(skill.athletes?.allObjects.isEmpty ?? true)
-        
+            isStuntSkill
+            ? !(skill.stuntGroups?.allObjects.isEmpty ?? true)
+            : !(skill.athletes?.allObjects.isEmpty ?? true)
+
         return VStack(spacing: 12) {
             HStack {
                 Text(isStuntSkill ? "Assigned Stunt Groups" : "Assigned Athletes")
                     .font(.headline)
                     .foregroundColor(.secondary)
                 Spacer()
-                
+
                 if hasAssignments {
                     let count =
-                    isStuntSkill
-                    ? (skill.stuntGroups?.count ?? 0)
-                    : (skill.athletes?.count ?? 0)
+                        isStuntSkill
+                        ? (skill.stuntGroups?.count ?? 0)
+                        : (skill.athletes?.count ?? 0)
                     Text("\(count)")
                         .font(.caption)
                         .foregroundColor(.white)
@@ -216,7 +242,7 @@ struct EditSkillView: View {
                         .cornerRadius(12)
                 }
             }
-            
+
             if hasAssignments {
                 if isStuntSkill {
                     stuntGroupsList(skill: skill)
@@ -231,7 +257,7 @@ struct EditSkillView: View {
         .background(Color.green.opacity(0.05))
         .cornerRadius(12)
     }
-    
+
     private func athletesList(skill: Skill) -> some View {
         VStack(spacing: 8) {
             ForEach(viewModel.sortedAthletes, id: \.id) { athlete in
@@ -239,17 +265,17 @@ struct EditSkillView: View {
                     Image(systemName: "person.fill")
                         .foregroundColor(.accentColor)
                         .frame(width: 20)
-                    
+
                     Text(athlete.name ?? "Unknown")
                         .font(.subheadline)
-                    
+
                     Spacer()
                 }
                 .padding(.vertical, 4)
             }
         }
     }
-    
+
     private func stuntGroupsList(skill: Skill) -> some View {
         VStack(spacing: 12) {
             ForEach(viewModel.sortedStuntGroups, id: \.id) { group in
@@ -262,7 +288,7 @@ struct EditSkillView: View {
                             .fontWeight(.semibold)
                         Spacer()
                     }
-                    
+
                     VStack(alignment: .leading, spacing: 4) {
                         if let flyer = group.flyer {
                             athleteRoleRow(role: "Flyer", athlete: flyer)
@@ -289,19 +315,19 @@ struct EditSkillView: View {
             }
         }
     }
-    
+
     private func athleteRoleRow(role: String, athlete: Athlete) -> some View {
         HStack {
             Text(role)
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .frame(width: 80, alignment: .leading)
-            
+
             Text(athlete.name ?? "Unknown")
                 .font(.caption)
         }
     }
-    
+
     private func emptyAssignmentsView(isStuntSkill: Bool) -> some View {
         HStack {
             Image(systemName: isStuntSkill ? "person.3" : "person")
@@ -313,7 +339,7 @@ struct EditSkillView: View {
         }
         .padding(.vertical, 8)
     }
-    
+
     private func skillPerformanceSection(summary: TeamSkillPerformanceSummary) -> some View {
         VStack(spacing: 12) {
             HStack {
@@ -322,7 +348,7 @@ struct EditSkillView: View {
                     .foregroundColor(.secondary)
                 Spacer()
             }
-            
+
             VStack(spacing: 12) {
                 // Hit rate
                 HStack {
@@ -335,9 +361,9 @@ struct EditSkillView: View {
                         .fontWeight(.medium)
                         .foregroundColor(
                             summary.hitRate >= 0.8
-                            ? .green : summary.hitRate >= 0.6 ? .orange : .red)
+                                ? .green : summary.hitRate >= 0.6 ? .orange : .red)
                 }
-                
+
                 // Attempts
                 HStack {
                     Text("Total Attempts:")
@@ -348,7 +374,7 @@ struct EditSkillView: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                 }
-                
+
                 // Hits
                 HStack {
                     Text("Hits:")
@@ -360,7 +386,7 @@ struct EditSkillView: View {
                         .fontWeight(.medium)
                         .foregroundColor(.green)
                 }
-                
+
                 // Misses
                 HStack {
                     Text("Misses:")
@@ -372,7 +398,7 @@ struct EditSkillView: View {
                         .fontWeight(.medium)
                         .foregroundColor(.red)
                 }
-                
+
                 // Average deduction
                 HStack {
                     Text("Avg Deduction:")
@@ -384,7 +410,7 @@ struct EditSkillView: View {
                         .fontWeight(.medium)
                         .foregroundColor(
                             summary.totals.averageDeduction < 0.5
-                            ? .green : summary.totals.averageDeduction < 1.0 ? .orange : .red)
+                                ? .green : summary.totals.averageDeduction < 1.0 ? .orange : .red)
                 }
             }
         }
@@ -392,7 +418,7 @@ struct EditSkillView: View {
         .background(Color.blue.opacity(0.05))
         .cornerRadius(12)
     }
-    
+
     private func actionButtonsSection(skill: Skill) -> some View {
         VStack(spacing: 12) {
             HStack {
@@ -401,7 +427,7 @@ struct EditSkillView: View {
                     .foregroundColor(.secondary)
                 Spacer()
             }
-            
+
             VStack(spacing: 12) {
                 // Change Skill button
                 Button(action: {
@@ -417,7 +443,7 @@ struct EditSkillView: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
-                
+
                 // Assignment button
                 Button(action: {
                     showingAssignment = true
@@ -425,12 +451,12 @@ struct EditSkillView: View {
                     HStack {
                         Image(
                             systemName: skillViewModel.isStuntSkill(skill.name ?? "")
-                            || skillViewModel.isTossSkill(skill.name ?? "")
-                            ? "person.3.fill" : "person.fill")
+                                || skillViewModel.isTossSkill(skill.name ?? "")
+                                ? "person.3.fill" : "person.fill")
                         Text(
                             skillViewModel.isStuntSkill(skill.name ?? "")
-                            || skillViewModel.isTossSkill(skill.name ?? "")
-                            ? "Assign Stunt Groups" : "Assign Athletes")
+                                || skillViewModel.isTossSkill(skill.name ?? "")
+                                ? "Assign Stunt Groups" : "Assign Athletes")
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
@@ -438,7 +464,7 @@ struct EditSkillView: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
-                
+
                 // Done button
                 Button(action: {
                     if let onDismiss = onDismiss {
@@ -457,7 +483,7 @@ struct EditSkillView: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
-                
+
                 // Additional action buttons
                 HStack(spacing: 12) {
                     Button(action: {
@@ -473,7 +499,7 @@ struct EditSkillView: View {
                         .foregroundColor(.white)
                         .cornerRadius(8)
                     }
-                    
+
                     Button(action: {
                         showingDuplicateConfirmation = true
                     }) {
@@ -488,7 +514,7 @@ struct EditSkillView: View {
                         .cornerRadius(8)
                     }
                 }
-                
+
                 // Delete button (full width)
                 Button(action: {
                     showingDeleteConfirmation = true
@@ -508,22 +534,22 @@ struct EditSkillView: View {
         }
         .padding()
     }
-    
+
     private func assignmentStatusIndicator(skill: Skill) -> some View {
         let isAssigned =
-        !(skill.athletes?.allObjects.isEmpty ?? true)
-        || !(skill.stuntGroups?.allObjects.isEmpty ?? true)
-        
+            !(skill.athletes?.allObjects.isEmpty ?? true)
+            || !(skill.stuntGroups?.allObjects.isEmpty ?? true)
+
         return HStack(spacing: 4) {
             Image(systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle")
                 .foregroundColor(isAssigned ? .green : .orange)
-            
+
             Text(isAssigned ? "Assigned" : "Unassigned")
                 .font(.caption)
                 .foregroundColor(isAssigned ? .green : .orange)
         }
     }
-    
+
     private func deleteSkill() {
         skillViewModel.deleteSkill(
             skill, context: PersistenceController.shared.container.viewContext)
@@ -533,27 +559,27 @@ struct EditSkillView: View {
             environmentDismiss()
         }
     }
-    
+
     private func moveSkillToSection(_ sectionNumber: Int16) {
         let skillService = SkillManagementService(context: viewContext)
         skillService.moveSkill(skill, toSectionNumber: sectionNumber)
-        
+
         // Update the skill's section name to match the new section number
         skill.sectionName = "Section \(sectionNumber)"
-        
+
         do {
             try viewContext.save()
         } catch {
             AppLogger.error("Error moving skill: \(error.localizedDescription)", category: .ui)
         }
     }
-    
+
     private func duplicateSkill() {
         let skillService = SkillManagementService(context: viewContext)
-        
+
         // Create a duplicate with a modified name
         let duplicateName = "\(skill.name ?? "Skill") (Copy)"
-        
+
         if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
             guard let routine = skill.routine else {
                 AppLogger.error(
@@ -585,14 +611,27 @@ struct EditSkillView: View {
                 categoryName: (skill.category?.value(forKey: "name") as? String)
             )
         }
-        
+
         do {
             try viewContext.save()
         } catch {
             AppLogger.error("Error duplicating skill: \(error.localizedDescription)", category: .ui)
         }
     }
-    
+
+    private func updateSkillCategory(to categoryName: String) {
+        let skillService = SkillManagementService(context: viewContext)
+        skillService.updateSkill(skill, categoryName: categoryName)
+
+        do {
+            try viewContext.save()
+            viewModel.refresh()
+        } catch {
+            AppLogger.error(
+                "Error updating skill category: \(error.localizedDescription)", category: .ui)
+        }
+    }
+
     #Preview {
         let context = PersistenceController.shared.container.viewContext
         let skill = Skill(context: context)
@@ -600,13 +639,13 @@ struct EditSkillView: View {
         skill.name = "Back Handspring"
         skill.difficulty = "Level Appropriate"
         skill.sectionOrder = 1
-        
+
         let skillViewModel = SkillViewModel()
         let stuntGroupViewModel = StuntGroupViewModel()
-        
+
         return EditSkillView(skill: skill, onDismiss: nil)
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
     }
-    
+
 }
