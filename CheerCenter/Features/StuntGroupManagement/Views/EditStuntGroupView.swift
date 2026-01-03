@@ -14,47 +14,49 @@ struct EditStuntGroupView: View {
             ))
     }
     var body: some View {
-        FullStuntPositionPickersView(
-            athletes: viewModel.availableAthletes,
-            stuntGroupState: viewModel.stuntGroupState,
-            groupName: viewModel.stuntGroupState.groupName
-        )
-        .navigationTitle(
-            NSLocalizedString(
-                "Edit Stunt Group", comment: "Navigation title for editing stunt group")
-        )
-        .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
-            }
-        }
-        .alert(
-            "Attention", isPresented: $viewModel.isShowingAlert, presenting: viewModel.alertMessage
-        ) { _ in
-            Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
-                viewModel.isShowingAlert = false
-            }
-        } message: { message in
-            Text(message)
-        }
-
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
+        NavigationStack {
+            FullStuntPositionPickersView(
+                athletes: viewModel.availableAthletes,
+                stuntGroupState: viewModel.stuntGroupState,
+                groupName: viewModel.stuntGroupState.groupName
+            )
+            .navigationTitle(
+                NSLocalizedString(
+                    "Edit Stunt Group", comment: "Navigation title for editing stunt group")
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
                     dismiss()
                 }
             }
-
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: saveStuntGroup) {
-                    if viewModel.viewState.isLoading {
-                        ProgressView().tint(.white)
-                    } else {
-                        Text("Save")
+            .alert(
+                "Attention", isPresented: $viewModel.isShowingAlert,
+                presenting: viewModel.alertMessage
+            ) { _ in
+                Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
+                    viewModel.isShowingAlert = false
+                }
+            } message: { message in
+                Text(message)
+            }
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
+                        dismiss()
                     }
                 }
-                .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
+
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: saveStuntGroup) {
+                        if viewModel.viewState.isLoading {
+                            ProgressView().tint(.white)
+                        } else {
+                            Text("Save")
+                        }
+                    }
+                    .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
+                }
             }
         }
     }
