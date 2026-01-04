@@ -106,35 +106,34 @@ struct StuntGroupManagementRowView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(stuntGroup.name ?? "Unnamed Group")
-                        .font(.headline)
+        Button(action: onEdit) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(stuntGroup.name ?? "Unnamed Group")
+                            .font(.headline)
 
-                    // Show completion status
-                    let filledPositions = stuntGroup.filledPositionsCount
-                    Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
+                        // Show completion status
+                        let filledPositions = stuntGroup.filledPositionsCount
+                        Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
+                            .font(.caption)
+                            .foregroundColor(
+                                filledPositions == StuntPosition.all.count ? .green : .orange)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
                         .font(.caption)
-                        .foregroundColor(
-                            filledPositions == StuntPosition.all.count ? .green : .orange)
+                        .foregroundColor(.secondary)
+                        .accessibilityHidden(true)
                 }
-                Spacer()
-                Button("Edit") {
-                    onEdit()
-                }
-                .font(.caption)
-                .buttonStyle(.bordered)
-                .accessibilityLabel("Edit \(stuntGroup.name ?? "stunt group")")
-            }
 
-            // Show all positions with clear visual indicators
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                ], spacing: 8
-            ) {
+                // Show all positions with clear visual indicators
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible()),
+                        GridItem(.flexible()),
+                    ], spacing: 8
+                ) {
                 ForEach(StuntPosition.all, id: \.key) { position in
                     PositionSlotView(
                         positionKey: position.key,
@@ -150,6 +149,9 @@ struct StuntGroupManagementRowView: View {
         .padding(.horizontal, 12)
         .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Edit \(stuntGroup.name ?? "stunt group")")
     }
 }
 

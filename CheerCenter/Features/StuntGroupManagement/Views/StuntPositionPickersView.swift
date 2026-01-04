@@ -86,15 +86,24 @@ struct FullStuntPositionPickersView: View {
         color: Color,
         icon: String
     ) -> some View {
-        Picker(selection: selectedAthlete) {
+        let binding = Binding<Athlete?>(
+            get: { selectedAthlete.wrappedValue },
+            set: { newValue in
+                if let athlete = newValue {
+                    stuntGroupState.clearOtherAssignments(for: athlete, excluding: role)
+                }
+                selectedAthlete.wrappedValue = newValue
+            }
+        )
+
+        Picker(selection: binding) {
             Text("None").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 let isTaken = stuntGroupState.isAthleteSelectedInOtherPosition(athlete, excluding: role)
                 let name = athlete.name ?? "Unknown Athlete"
                 let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
-                Text(isTaken ? "⛔️ \(name) (\(roleName))" : name)
+                Text(isTaken ? "\(name) (Switch from \(roleName))" : name)
                     .tag(athlete as Athlete?)
-                    .foregroundColor(isTaken ? .secondary : .primary)
             }
         } label: {
             HStack {
