@@ -387,33 +387,42 @@ struct SkillPathSelector: View {
     @Binding var selectedStuntGroup: StuntGroup?
     let attendanceStatuses: [Athlete: AttendanceStatus]
 
-    private var filteredSkills: [Skill] {
-        guard let mistakeType = mistakeType else { return allSkills }
+    @State private var filteredSkills: [Skill] = []
+    @State private var availableAthletes: [Athlete] = []
+    @State private var availableStuntGroups: [StuntGroup] = []
+
+    private func updateFilteredSkills() {
+        guard let mistakeType = mistakeType else {
+            filteredSkills = allSkills
+            return
+        }
         let applicableTypes = mistakeType.applicableSkillTypes
-        return allSkills.filter { skill in
+        filteredSkills = allSkills.filter { skill in
             let skillType = SkillType.type(for: skill)
             return applicableTypes.contains(skillType)
         }
     }
 
-    private var availableAthletes: [Athlete] {
+    private func updateAvailableAthletes() {
         guard let skill = selectedSkill,
             let athletesSet = skill.athletes as? Set<Athlete>
         else {
-            return []
+            availableAthletes = []
+            return
         }
-        return Array(athletesSet)
+        availableAthletes = Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
-    private var availableStuntGroups: [StuntGroup] {
+    private func updateAvailableStuntGroups() {
         guard let skill = selectedSkill,
             let groupsSet = skill.stuntGroups as? Set<StuntGroup>
         else {
-            return []
+            availableStuntGroups = []
+            return
         }
-        return Array(groupsSet)
+        availableStuntGroups = Array(groupsSet)
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
@@ -439,6 +448,8 @@ struct SkillPathSelector: View {
                 // Clear athlete/group when skill changes
                 selectedAthlete = nil
                 selectedStuntGroup = nil
+                updateAvailableAthletes()
+                updateAvailableStuntGroups()
             }
 
             if let skillType = skillType {
@@ -469,6 +480,22 @@ struct SkillPathSelector: View {
                 }
             }
         }
+        .onAppear {
+            updateFilteredSkills()
+            updateAvailableAthletes()
+            updateAvailableStuntGroups()
+        }
+        .onChange(of: mistakeType) { _, _ in
+            updateFilteredSkills()
+        }
+        .onChange(of: allSkills) { _, _ in
+            updateFilteredSkills()
+            updateAvailableAthletes()
+            updateAvailableStuntGroups()
+        }
+        .onChange(of: attendanceStatuses) { _, _ in
+            updateAvailableAthletes()
+        }
     }
 }
 
@@ -480,21 +507,27 @@ struct AthletePathSelector: View {
     @Binding var selectedAthlete: Athlete?
     @Binding var selectedSkill: Skill?
 
-    private var availableAthletes: [Athlete] {
+    @State private var availableAthletes: [Athlete] = []
+    @State private var availableSkills: [Skill] = []
+
+    private func updateAvailableAthletes() {
         // Get all athletes from all skills who are present
         let athletesSet = Set(
             allSkills.compactMap { skill in
                 skill.athletes as? Set<Athlete>
             }.flatMap { $0 })
 
-        return Array(athletesSet)
+        availableAthletes = Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
-    private var availableSkills: [Skill] {
-        guard let athlete = selectedAthlete else { return [] }
-        return allSkills.filter { skill in
+    private func updateAvailableSkills() {
+        guard let athlete = selectedAthlete else {
+            availableSkills = []
+            return
+        }
+        availableSkills = allSkills.filter { skill in
             guard let athletesSet = skill.athletes as? Set<Athlete> else { return false }
             return athletesSet.contains(athlete)
         }
@@ -516,6 +549,7 @@ struct AthletePathSelector: View {
             .pickerStyle(.menu)
             .onChange(of: selectedAthlete) { _, _ in
                 selectedSkill = nil
+                updateAvailableSkills()
             }
 
             if selectedAthlete != nil {
@@ -532,6 +566,17 @@ struct AthletePathSelector: View {
                 .pickerStyle(.menu)
             }
         }
+        .onAppear {
+            updateAvailableAthletes()
+            updateAvailableSkills()
+        }
+        .onChange(of: allSkills) { _, _ in
+            updateAvailableAthletes()
+            updateAvailableSkills()
+        }
+        .onChange(of: attendanceStatuses) { _, _ in
+            updateAvailableAthletes()
+        }
     }
 }
 
@@ -543,7 +588,10 @@ struct StuntGroupPathSelector: View {
     @Binding var selectedSkill: Skill?
     let attendanceStatuses: [Athlete: AttendanceStatus]
 
-    private var availableStuntGroups: [StuntGroup] {
+    @State private var availableStuntGroups: [StuntGroup] = []
+    @State private var availableSkills: [Skill] = []
+
+    private func updateAvailableStuntGroups() {
         // Get all stunt groups from stunting skills
         let groupsSet = Set(
             allSkills
@@ -551,7 +599,7 @@ struct StuntGroupPathSelector: View {
                 .compactMap { $0.stuntGroups as? Set<StuntGroup> }
                 .flatMap { $0 })
 
-        return Array(groupsSet)
+        availableStuntGroups = Array(groupsSet)
             .filter { group in
                 // Only show groups where all members are present
                 let members = getStuntGroupMembers(group)
@@ -562,9 +610,12 @@ struct StuntGroupPathSelector: View {
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
 
-    private var availableSkills: [Skill] {
-        guard let group = selectedStuntGroup else { return [] }
-        return allSkills.filter { skill in
+    private func updateAvailableSkills() {
+        guard let group = selectedStuntGroup else {
+            availableSkills = []
+            return
+        }
+        availableSkills = allSkills.filter { skill in
             guard let groupsSet = skill.stuntGroups as? Set<StuntGroup> else { return false }
             return groupsSet.contains(group)
         }
@@ -586,6 +637,7 @@ struct StuntGroupPathSelector: View {
             .pickerStyle(.menu)
             .onChange(of: selectedStuntGroup) { _, _ in
                 selectedSkill = nil
+                updateAvailableSkills()
             }
 
             if selectedStuntGroup != nil {
@@ -601,6 +653,17 @@ struct StuntGroupPathSelector: View {
                 }
                 .pickerStyle(.menu)
             }
+        }
+        .onAppear {
+            updateAvailableStuntGroups()
+            updateAvailableSkills()
+        }
+        .onChange(of: allSkills) { _, _ in
+            updateAvailableStuntGroups()
+            updateAvailableSkills()
+        }
+        .onChange(of: attendanceStatuses) { _, _ in
+            updateAvailableStuntGroups()
         }
     }
 }
