@@ -6,6 +6,7 @@ struct StuntGroupManagementView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingAddStuntGroup = false
+    @State private var stuntGroupToEdit: StuntGroup?
     @State private var showingDeleteError = false
     @State private var deleteErrorMessage = ""
 
@@ -36,8 +37,10 @@ struct StuntGroupManagementView: View {
 
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                            StuntGroupManagementRowView(stuntGroup: stuntGroup)  // Remove redundant team parameter
-                                .listRowSeparator(.hidden)
+                            StuntGroupManagementRowView(stuntGroup: stuntGroup) {
+                                stuntGroupToEdit = stuntGroup
+                            }
+                            .listRowSeparator(.hidden)
                         }
                         .onDelete(perform: deleteStuntGroups)
                     }
@@ -62,6 +65,10 @@ struct StuntGroupManagementView: View {
         }
         .sheet(isPresented: $showingAddStuntGroup) {
             AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)  // Pass team and VM
+        }
+        .sheet(item: $stuntGroupToEdit) { stuntGroup in
+            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
+                .environmentObject(stuntGroupViewModel)
         }
         .onAppear {
             // Ensure data is loaded for this team
@@ -95,8 +102,8 @@ struct StuntGroupManagementView: View {
 
 struct StuntGroupManagementRowView: View {
     let stuntGroup: StuntGroup
+    let onEdit: () -> Void
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    @State private var showingEditSheet = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -114,7 +121,7 @@ struct StuntGroupManagementRowView: View {
                 }
                 Spacer()
                 Button("Edit") {
-                    showingEditSheet = true
+                    onEdit()
                 }
                 .font(.caption)
                 .buttonStyle(.bordered)
@@ -143,10 +150,6 @@ struct StuntGroupManagementRowView: View {
         .padding(.horizontal, 12)
         .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
-        .sheet(isPresented: $showingEditSheet) {
-            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
-                .environmentObject(stuntGroupViewModel)
-        }
     }
 }
 
