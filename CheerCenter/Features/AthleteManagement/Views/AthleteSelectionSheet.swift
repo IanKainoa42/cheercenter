@@ -13,100 +13,70 @@ struct AthleteSelectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                // Header
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Assign Athletes to \(skill.name ?? "Skill")")
-                        .font(.headline)
-
-                    Text("Select athletes to assign to this skill")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.gray.opacity(0.1))
-                )
-
-                // Athlete List
+            Group {
                 if athletes.isEmpty {
-                    VStack {
-                        Spacer()
-                        EmptyStateView(
-                            systemImage: "person.slash",
-                            title: "No athletes available",
-                            message: "Add athletes to the team first"
-                        )
-                        Spacer()
-                    }
-                    .background(Color.gray.opacity(0.1))
-                    .cornerRadius(12)
+                    EmptyStateView(
+                        systemImage: "person.slash",
+                        title: "No athletes available",
+                        message: "Add athletes to the team first"
+                    )
                 } else {
                     List {
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            AthleteSelectionRow(
-                                athlete: athlete,
-                                isSelected: selectedAthletes.contains(athlete),
-                                onToggle: {
-                                    toggleAthleteSelection(athlete)
-                                },
-                                selectionColor: .blue,
-                                showFullName: true
-                            )
+                        Section {
+                            ForEach(athletes, id: \.objectID) { athlete in
+                                AthleteSelectionRow(
+                                    athlete: athlete,
+                                    isSelected: selectedAthletes.contains(athlete),
+                                    onToggle: {
+                                        toggleAthleteSelection(athlete)
+                                    },
+                                    selectionColor: .blue,
+                                    showFullName: true
+                                )
+                            }
+                        } header: {
+                            HStack {
+                                Text("\(selectedAthletes.count) Selected")
+                                Spacer()
+                                Button(areAllSelected ? "Deselect All" : "Select All") {
+                                    toggleSelectAll()
+                                }
+                                .font(.subheadline)
+                            }
                         }
                     }
                     .listStyle(PlainListStyle())
                 }
-
-                Spacer()
-
-                // Action Buttons
-                VStack(spacing: 12) {
-                    Button(action: assignSelectedAthletes) {
-                        HStack {
-                            if isAssigning {
-                                ProgressView()
-                                    .scaleEffect(0.8)
-                            }
-                            Text("Assign")
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(selectedAthletes.isEmpty || isAssigning)
-
-                    if !selectedAthletes.isEmpty {
-                        Button(action: clearSelection) {
-                            Text("Clear Selection")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
-                    }
-                }
             }
-            .padding()
-            .navigationTitle("Select Athletes")
+            .navigationTitle("Assign to \(skill.name ?? "Skill")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button("Assign") {
                         assignSelectedAthletes()
                     }
                     .fontWeight(.bold)
                     .disabled(selectedAthletes.isEmpty || isAssigning)
                 }
             }
+            .interactiveDismissDisabled()
         }
-        .interactiveDismissDisabled()
+    }
+
+    private var areAllSelected: Bool {
+        !athletes.isEmpty && selectedAthletes.count == athletes.count
+    }
+
+    private func toggleSelectAll() {
+        if areAllSelected {
+            selectedAthletes.removeAll()
+        } else {
+            selectedAthletes = Set(athletes)
+        }
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {
@@ -117,14 +87,6 @@ struct AthleteSelectionSheet: View {
         }
     }
 
-    private func selectAllAthletes() {
-        selectedAthletes = Set(athletes)
-    }
-
-    private func clearSelection() {
-        selectedAthletes.removeAll()
-    }
-
     private func assignSelectedAthletes() {
         guard !selectedAthletes.isEmpty else { return }
 
@@ -133,11 +95,8 @@ struct AthleteSelectionSheet: View {
         Task {
             await MainActor.run {
                 let selectedAthleteObjects = Array(selectedAthletes)
-
-                // Use the bulk assignment method
                 skillViewModel.bulkAssignAthletes(
                     selectedAthleteObjects, to: [skill], context: viewContext)
-
                 isAssigning = false
                 dismiss()
             }
