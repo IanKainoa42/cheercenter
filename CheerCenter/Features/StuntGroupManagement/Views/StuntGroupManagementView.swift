@@ -37,10 +37,40 @@ struct StuntGroupManagementView: View {
 
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                            StuntGroupManagementRowView(stuntGroup: stuntGroup) {
+                            Button {
                                 stuntGroupToEdit = stuntGroup
+                            } label: {
+                                StuntGroupManagementRowView(stuntGroup: stuntGroup)
                             }
+                            .buttonStyle(.plain)
                             .listRowSeparator(.hidden)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    deleteStuntGroup(stuntGroup)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+
+                                Button {
+                                    stuntGroupToEdit = stuntGroup
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(.blue)
+                            }
+                            .contextMenu {
+                                Button {
+                                    stuntGroupToEdit = stuntGroup
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+
+                                Button(role: .destructive) {
+                                    deleteStuntGroup(stuntGroup)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                         }
                         .onDelete(perform: deleteStuntGroups)
                     }
@@ -81,6 +111,18 @@ struct StuntGroupManagementView: View {
         }
     }
 
+    private func deleteStuntGroup(_ stuntGroup: StuntGroup) {
+        Task {
+            do {
+                try await stuntGroupViewModel.deleteStuntGroup(stuntGroup)
+            } catch {
+                deleteErrorMessage = "Failed to delete stunt group: \(error.localizedDescription)"
+                showingDeleteError = true
+                AppLogger.error("Failed to delete stunt group: \(error.localizedDescription)", category: .ui)
+            }
+        }
+    }
+
     private func deleteStuntGroups(offsets: IndexSet) {
         let stuntGroups = stuntGroupViewModel.items
         Task {
@@ -102,7 +144,6 @@ struct StuntGroupManagementView: View {
 
 struct StuntGroupManagementRowView: View {
     let stuntGroup: StuntGroup
-    let onEdit: () -> Void
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
     var body: some View {
@@ -120,12 +161,6 @@ struct StuntGroupManagementRowView: View {
                             filledPositions == StuntPosition.all.count ? .green : .orange)
                 }
                 Spacer()
-                Button("Edit") {
-                    onEdit()
-                }
-                .font(.caption)
-                .buttonStyle(.bordered)
-                .accessibilityLabel("Edit \(stuntGroup.name ?? "stunt group")")
             }
 
             // Show all positions with clear visual indicators
