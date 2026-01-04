@@ -60,6 +60,18 @@ class StuntGroupState: ObservableObject {
         return allSelectedAthletes.count < allAssignments.count
     }
 
+    /// Returns a map of currently assigned athlete IDs to their roles.
+    /// Optimized for O(1) lookup in UI loops to prevent redundant dictionary construction.
+    var currentAssignments: [NSManagedObjectID: StuntRole] {
+        var map = [NSManagedObjectID: StuntRole]()
+        if let flyer = selectedFlyer { map[flyer.objectID] = .flyer }
+        if let spotter = selectedSpotter { map[spotter.objectID] = .spotter }
+        if let mainBase = selectedMainBase { map[mainBase.objectID] = .mainBase }
+        if let sideBase = selectedSideBase { map[sideBase.objectID] = .sideBase }
+        if let frontSpot = selectedFrontSpot { map[frontSpot.objectID] = .frontSpot }
+        return map
+    }
+
     /// Provides a user-facing error message for the current validation state.
     var validationErrorMessage: String {
         if hasDuplicateAssignments {
