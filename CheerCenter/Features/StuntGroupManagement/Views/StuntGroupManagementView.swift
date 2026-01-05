@@ -41,8 +41,40 @@ struct StuntGroupManagementView: View {
                                 stuntGroupToEdit = stuntGroup
                             }
                             .listRowSeparator(.hidden)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    Task {
+                                        await deleteStuntGroup(stuntGroup)
+                                    }
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+
+                                Button {
+                                    stuntGroupToEdit = stuntGroup
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(.blue)
+                            }
+                            .contextMenu {
+                                Button {
+                                    DispatchQueue.main.async {
+                                        stuntGroupToEdit = stuntGroup
+                                    }
+                                } label: {
+                                    Label("Edit Stunt Group", systemImage: "pencil")
+                                }
+
+                                Button(role: .destructive) {
+                                    Task {
+                                        await deleteStuntGroup(stuntGroup)
+                                    }
+                                } label: {
+                                    Label("Delete Stunt Group", systemImage: "trash")
+                                }
+                            }
                         }
-                        .onDelete(perform: deleteStuntGroups)
                     }
                     .listStyle(.plain)
                 }
@@ -81,21 +113,15 @@ struct StuntGroupManagementView: View {
         }
     }
 
-    private func deleteStuntGroups(offsets: IndexSet) {
-        let stuntGroups = stuntGroupViewModel.items
-        Task {
-            for index in offsets {
-                do {
-                    try await stuntGroupViewModel.deleteStuntGroup(stuntGroups[index])
-                } catch {
-                    deleteErrorMessage =
-                        "Failed to delete stunt group: \(error.localizedDescription)"
-                    showingDeleteError = true
-                    AppLogger.error(
-                        "Failed to delete stunt group: \(error.localizedDescription)", category: .ui
-                    )
-                }
-            }
+    private func deleteStuntGroup(_ stuntGroup: StuntGroup) async {
+        do {
+            try await stuntGroupViewModel.deleteStuntGroup(stuntGroup)
+        } catch {
+            deleteErrorMessage = "Failed to delete stunt group: \(error.localizedDescription)"
+            showingDeleteError = true
+            AppLogger.error(
+                "Failed to delete stunt group: \(error.localizedDescription)", category: .ui
+            )
         }
     }
 }
@@ -112,6 +138,7 @@ struct StuntGroupManagementRowView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(stuntGroup.name ?? "Unnamed Group")
                             .font(.headline)
+                            .foregroundColor(.primary)
 
                         // Show completion status
                         let filledPositions = stuntGroup.filledPositionsCount
@@ -124,7 +151,6 @@ struct StuntGroupManagementRowView: View {
                     Image(systemName: "chevron.right")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .accessibilityHidden(true)
                 }
 
                 // Show all positions with clear visual indicators
@@ -134,24 +160,26 @@ struct StuntGroupManagementRowView: View {
                         GridItem(.flexible()),
                     ], spacing: 8
                 ) {
-                ForEach(StuntPosition.all, id: \.key) { position in
-                    PositionSlotView(
-                        positionKey: position.key,
-                        positionName: position.title,
-                        iconName: position.icon,
-                        color: position.color,
-                        stuntGroup: stuntGroup
-                    )
+                    ForEach(StuntPosition.all, id: \.key) { position in
+                        PositionSlotView(
+                            positionKey: position.key,
+                            positionName: position.title,
+                            iconName: position.icon,
+                            color: position.color,
+                            stuntGroup: stuntGroup
+                        )
+                    }
                 }
             }
-        }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
-        .background(Color.gray.opacity(0.1))
-        .cornerRadius(12)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(12)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Edit \(stuntGroup.name ?? "stunt group")")
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled")
+        .accessibilityHint("Double tap to edit this stunt group")
     }
 }
 
