@@ -13,6 +13,10 @@ struct FullStuntPositionPickersView: View {
     @ObservedObject var stuntGroupState: StuntGroupState
     var groupName: String? = nil
 
+    private var assignments: [NSManagedObjectID: StuntRole] {
+        stuntGroupState.currentAssignments
+    }
+
     var body: some View {
         SwiftUI.Form {
             if let groupName {
@@ -97,15 +101,24 @@ struct FullStuntPositionPickersView: View {
         )
 
         Picker(selection: binding) {
-            Text("None").tag(nil as Athlete?)
+            // UX Standard: Use Label with icon for 'None' state
+            Label("None", systemImage: "xmark.circle")
+                .tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
                 // Optimized lookup: use cached map instead of reconstructing it for each row
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
                 let name = athlete.name ?? "Unknown Athlete"
                 let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
-                Text(isTaken ? "\(name) (Switch from \(roleName))" : name)
-                    .tag(athlete as Athlete?)
+
+                // Polish: Make "Switch" action clear
+                if isTaken {
+                    Text("\(name) (Switch from \(roleName))")
+                        .tag(athlete as Athlete?)
+                } else {
+                    Text(name)
+                        .tag(athlete as Athlete?)
+                }
             }
         } label: {
             HStack {
