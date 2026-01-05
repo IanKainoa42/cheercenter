@@ -60,6 +60,18 @@ class StuntGroupState: ObservableObject {
         return allSelectedAthletes.count < allAssignments.count
     }
 
+    /// Returns a map of currently assigned athlete IDs to their roles.
+    /// Optimized for O(1) lookup in UI loops to prevent redundant dictionary construction.
+    var currentAssignments: [NSManagedObjectID: StuntRole] {
+        var map = [NSManagedObjectID: StuntRole]()
+        if let flyer = selectedFlyer { map[flyer.objectID] = .flyer }
+        if let spotter = selectedSpotter { map[spotter.objectID] = .spotter }
+        if let mainBase = selectedMainBase { map[mainBase.objectID] = .mainBase }
+        if let sideBase = selectedSideBase { map[sideBase.objectID] = .sideBase }
+        if let frontSpot = selectedFrontSpot { map[frontSpot.objectID] = .frontSpot }
+        return map
+    }
+
     /// Provides a user-facing error message for the current validation state.
     var validationErrorMessage: String {
         if hasDuplicateAssignments {
@@ -79,6 +91,14 @@ class StuntGroupState: ObservableObject {
         selectedSideBase = nil
         selectedFrontSpot = nil
         groupName = StuntGroupState.defaultGroupName
+    }
+
+    func clearOtherAssignments(for athlete: Athlete, excluding role: StuntRole) {
+        if role != .flyer && selectedFlyer?.objectID == athlete.objectID { selectedFlyer = nil }
+        if role != .spotter && selectedSpotter?.objectID == athlete.objectID { selectedSpotter = nil }
+        if role != .mainBase && selectedMainBase?.objectID == athlete.objectID { selectedMainBase = nil }
+        if role != .sideBase && selectedSideBase?.objectID == athlete.objectID { selectedSideBase = nil }
+        if role != .frontSpot && selectedFrontSpot?.objectID == athlete.objectID { selectedFrontSpot = nil }
     }
 
     func isAthleteSelectedInOtherPosition(_ athlete: Athlete?, excluding role: StuntRole) -> Bool {
