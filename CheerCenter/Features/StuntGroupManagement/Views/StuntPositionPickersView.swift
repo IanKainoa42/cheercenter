@@ -97,15 +97,31 @@ struct FullStuntPositionPickersView: View {
         )
 
         Picker(selection: binding) {
-            Text("None").tag(nil as Athlete?)
+            // MARK: - Picker Content
+            // Using Label to provide visual cues in the picker list
+            Label("None", systemImage: "xmark.circle")
+                .tag(nil as Athlete?)
+                .accessibilityLabel("Clear selection")
+
             ForEach(athletes, id: \.objectID) { athlete in
                 // Optimized lookup: use cached map instead of reconstructing it for each row
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
                 let name = athlete.name ?? "Unknown Athlete"
                 let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
-                Text(isTaken ? "\(name) (Switch from \(roleName))" : name)
+
+                if isTaken {
+                    Label {
+                        Text("\(name) (Switch from \(roleName))")
+                    } icon: {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .foregroundStyle(.orange)
+                    }
                     .tag(athlete as Athlete?)
+                } else {
+                    Text(name)
+                        .tag(athlete as Athlete?)
+                }
             }
         } label: {
             HStack {
