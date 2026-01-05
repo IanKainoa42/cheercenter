@@ -99,7 +99,9 @@ struct FullStuntPositionPickersView: View {
         Picker(selection: binding) {
             Text("None").tag(nil as Athlete?)
             ForEach(athletes, id: \.objectID) { athlete in
-                let isTaken = stuntGroupState.isAthleteSelectedInOtherPosition(athlete, excluding: role)
+                // Optimized lookup: use cached map instead of reconstructing it for each row
+                let assignedRole = assignments[athlete.objectID]
+                let isTaken = assignedRole != nil && assignedRole != role
                 let name = athlete.name ?? "Unknown Athlete"
                 let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
                 Text(isTaken ? "\(name) (Switch from \(roleName))" : name)
