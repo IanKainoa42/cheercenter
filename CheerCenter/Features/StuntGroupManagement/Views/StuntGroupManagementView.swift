@@ -37,9 +37,12 @@ struct StuntGroupManagementView: View {
 
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                            StuntGroupManagementRowView(stuntGroup: stuntGroup) {
+                            Button {
                                 stuntGroupToEdit = stuntGroup
+                            } label: {
+                                StuntGroupManagementRowView(stuntGroup: stuntGroup)
                             }
+                            .buttonStyle(.plain)
                             .listRowSeparator(.hidden)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
@@ -128,7 +131,6 @@ struct StuntGroupManagementView: View {
 
 struct StuntGroupManagementRowView: View {
     let stuntGroup: StuntGroup
-    let onEdit: () -> Void
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
     var body: some View {

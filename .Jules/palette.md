@@ -1,3 +1,3 @@
-## 2025-10-27 - [iOS Accessibility Standards Conflict]
-**Learning:** A memory instruction required explicit `accessibilityValue` strings ("Selected"/"Not selected") for selectable rows, but this conflicts with standard iOS accessibility behavior (where `.isSelected` trait is sufficient and preferred) and localization best practices (hardcoded strings).
-**Action:** When encountering conflicting "standards" in memory vs platform best practices, prioritize the platform best practice unless there is a strong, documented reason for the deviation. In this case, I pivoted to a less controversial improvement (hiding decorative icons) which is universally accepted as good practice.
+## 2025-10-18 - Card-Based List Interactions
+**Learning:** In SwiftUI lists (`.listStyle(.plain)`), replacing explicit "Edit" buttons inside card-like rows with a full-row tap interaction (wrapping the row in a `Button`) significantly improves the touch target and reduces visual clutter.
+**Action:** When designing card-based lists, prioritize making the entire card the primary action trigger and move secondary/destructive actions to `.swipeActions` (for discoverability) and `.contextMenu` (for accessibility fallback).
