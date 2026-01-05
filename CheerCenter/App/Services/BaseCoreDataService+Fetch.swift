@@ -149,7 +149,8 @@ extension BaseCoreDataService {
     nonisolated func fetchForTeamInBackground<T: NSManagedObject>(
         entityName: String,
         team: NSManagedObject,
-        sortDescriptors: [NSSortDescriptor] = []
+        sortDescriptors: [NSSortDescriptor] = [],
+        relationshipKeyPathsForPrefetching: [String] = []
     ) async throws -> [T] {
         guard let coordinator = await getCoordinator() else {
             throw createError(code: .contextSaveFailed, message: "No persistent store coordinator")
@@ -163,6 +164,7 @@ extension BaseCoreDataService {
         // Capture objectID to avoid Sendable issues
         let teamObjectID = team.objectID
         nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
+        nonisolated(unsafe) let unsafeRelationshipKeyPaths = relationshipKeyPathsForPrefetching
 
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {
@@ -174,8 +176,10 @@ extension BaseCoreDataService {
                     request.sortDescriptors = unsafeSortDescriptors
                     request.fetchBatchSize = Constants.fetchBatchSize
                     request.returnsObjectsAsFaults = false
-                    // Include team relationship to ensure it's loaded in background context
-                    request.relationshipKeyPathsForPrefetching = ["team"]
+                    // Include team relationship to ensure it's loaded in background context, plus any requested relationships
+                    var prefetchPaths = ["team"]
+                    prefetchPaths.append(contentsOf: unsafeRelationshipKeyPaths)
+                    request.relationshipKeyPathsForPrefetching = prefetchPaths
                     let results = try backgroundContext.fetch(request)
                     continuation.resume(returning: results)
                 } catch {

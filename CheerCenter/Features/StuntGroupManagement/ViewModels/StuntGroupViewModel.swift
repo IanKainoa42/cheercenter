@@ -74,7 +74,10 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                     async let stuntGroups: [StuntGroup] = try self.coreDataService
                         .fetchForTeamInBackground(
                             entityName: "StuntGroup", team: team,
-                            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
+                            sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
+                            relationshipKeyPathsForPrefetching: [
+                                "flyer", "spotter", "mainBase", "sideBase", "frontSpot",
+                            ])
                     async let athletes: [Athlete] = try self.coreDataService
                         .fetchForTeamInBackground(
                             entityName: "Athlete", team: team,
