@@ -93,6 +93,14 @@ class StuntGroupState: ObservableObject {
         groupName = StuntGroupState.defaultGroupName
     }
 
+    func clearOtherAssignments(for athlete: Athlete, excluding role: StuntRole) {
+        if role != .flyer && selectedFlyer?.objectID == athlete.objectID { selectedFlyer = nil }
+        if role != .spotter && selectedSpotter?.objectID == athlete.objectID { selectedSpotter = nil }
+        if role != .mainBase && selectedMainBase?.objectID == athlete.objectID { selectedMainBase = nil }
+        if role != .sideBase && selectedSideBase?.objectID == athlete.objectID { selectedSideBase = nil }
+        if role != .frontSpot && selectedFrontSpot?.objectID == athlete.objectID { selectedFrontSpot = nil }
+    }
+
     func isAthleteSelectedInOtherPosition(_ athlete: Athlete?, excluding role: StuntRole) -> Bool {
         guard let athlete = athlete else { return false }
 

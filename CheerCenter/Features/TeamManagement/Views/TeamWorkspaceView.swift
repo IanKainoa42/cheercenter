@@ -250,15 +250,16 @@ extension TeamWorkspaceView {
         }
     }
 
+    @ViewBuilder
     private var stuntsMenu: some View {
-        Menu {
-            Button(
-                action: { viewModel.activeSheet = ActiveSheet.addStuntGroup },
-                label: {
-                    Label("Add Stunt Group", systemImage: "person.3.fill")
-                })
+        if viewModel.stuntsTabViewModel.routine != nil {
+            Menu {
+                Button(
+                    action: { viewModel.activeSheet = ActiveSheet.addStuntGroup },
+                    label: {
+                        Label("Add Stunt Group", systemImage: "person.3.fill")
+                    })
 
-            if viewModel.stuntsTabViewModel.routine != nil {
                 Button(
                     action: { viewModel.activeSheet = ActiveSheet.addStuntSkill },
                     label: {
@@ -278,10 +279,17 @@ extension TeamWorkspaceView {
                     label: {
                         Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
                     })
+            } label: {
+                Image(systemName: "plus.circle.fill")
+                    .font(.title3)
             }
-        } label: {
-            Image(systemName: "plus.circle.fill")
-                .font(.title3)
+        } else {
+            // Direct action when no routine exists to simplify flow
+            Button {
+                viewModel.activeSheet = ActiveSheet.addStuntGroup
+            } label: {
+                Image(systemName: "plus")
+            }
         }
     }
 
