@@ -34,10 +34,9 @@ struct TeamDetailsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            SwiftUI.Form {
-                SwiftUI.Section("Team Information") {
-                    TextField("Team Name", text: $teamName)
+        SwiftUI.Form {
+            SwiftUI.Section("Team Information") {
+                TextField("Team Name", text: $teamName)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                         .submitLabel(.done)
@@ -125,32 +124,6 @@ struct TeamDetailsView: View {
                     }
                 }
             }
-            .navigationTitle("Team Details")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        Task {
-                            await saveTeam()
-                        }
-                    }
-                    .disabled(!canSubmit)
-                }
-            }
-            .onAppear {
-                loadTeamData()
-            }
-            .task {
-                // Delay focus to allow view transition to complete
-                try? await Task.sleep(nanoseconds: 500_000_000)  // 0.5 seconds
-                isTextFieldFocused = true
-            }
             .alert("Error", isPresented: .constant(errorMessage != nil)) {
                 Button("OK") {
                     errorMessage = nil
@@ -160,6 +133,26 @@ struct TeamDetailsView: View {
                     Text(errorMessage)
                 }
             }
+        }
+        .navigationTitle("Team Details")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    Task {
+                        await saveTeam()
+                    }
+                }
+                .disabled(!canSubmit)
+            }
+        }
+        .onAppear {
+            loadTeamData()
+        }
+        .task {
+            // Delay focus to allow view transition to complete
+            try? await Task.sleep(nanoseconds: 500_000_000)  // 0.5 seconds
+            isTextFieldFocused = true
         }
     }
 
