@@ -13,6 +13,10 @@ struct FullStuntPositionPickersView: View {
     @ObservedObject var stuntGroupState: StuntGroupState
     var groupName: String? = nil
 
+    private var assignments: [NSManagedObjectID: StuntRole] {
+        stuntGroupState.currentAssignments
+    }
+
     var body: some View {
         SwiftUI.Form {
             if let groupName {
