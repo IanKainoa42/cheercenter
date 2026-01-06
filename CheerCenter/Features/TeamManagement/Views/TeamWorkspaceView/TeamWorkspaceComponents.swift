@@ -13,6 +13,7 @@ struct QuickActionCardContent: View {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundColor(isEnabled ? color : .gray)
+                .accessibilityHidden(true)
 
             if isEnabled {
                 Text(title)
@@ -34,6 +35,9 @@ struct QuickActionCardContent: View {
             )
         )
         .opacity(isEnabled ? 1.0 : 0.6)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(isEnabled ? title : "\(title), unavailable")
+        .accessibilityAddTraits(isEnabled ? [] : .isStaticText)
     }
 }
 
@@ -64,6 +68,8 @@ struct TeamStatCard: View {
                 style: .continuous
             )
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(value)")
     }
 }
 
@@ -86,6 +92,8 @@ struct LoadingOverlayView: View {
             .padding(24)
             .background(.ultraThinMaterial)
             .cornerRadius(16)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(message)
         }
         .transition(.opacity)
     }
@@ -114,6 +122,7 @@ struct PulsingDotsView: View {
         .onAppear {
             scale = 0.5
         }
+        .accessibilityHidden(true)
     }
 }
 
