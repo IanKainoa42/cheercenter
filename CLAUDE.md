@@ -1,0 +1,494 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+CheerCenter is an iOS application for managing cheerleading teams, routines, athletes, stunts, and competitions. Built with SwiftUI, Core Data, and modern Swift concurrency patterns.
+
+## Build Commands
+
+### VS Code / Cursor (Recommended)
+
+The project includes comprehensive debug configurations in `.vscode/`:
+
+**Quick Start:**
+1. Press `Cmd+Shift+D` to open Run and Debug
+2. Select a configuration from dropdown
+3. Press `F5` to run
+
+**Available Configurations:**
+- **▶️ Build & Run iOS Simulator** - Most commonly used, builds and launches in iPhone 15
+- **🔨 Build Only (Check for Errors)** - Quick syntax check without running
+- **🐛 Debug Build Failure (Verbose)** - When builds fail, shows verbose output + saves to `build-output.log`
+- **🧪 Run Tests** - Run all unit tests
+- **🧹 Clean & Rebuild** - Clean then rebuild from scratch
+- **📱 Open in Xcode** - Opens project in Xcode
+
+**Quick Build:** Press `Cmd+Shift+B` for default build task
+
+See `.vscode/README.md` for complete documentation.
+
+### Command Line
+
+```bash
+# Open in Xcode
+open CheerCenter.xcodeproj
+
+# Build from command line
+xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -configuration Debug build
+
+# Run tests
+xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'platform=iOS Simulator,name=iPhone 15'
+```
+
+### Code Quality
+```bash
+# Run SwiftLint (required before commit)
+swiftlint
+
+# Auto-fix SwiftLint violations where possible
+swiftlint --fix
+
+# Run SwiftLint on specific file
+swiftlint lint --path CheerCenter/Features/TeamManagement/Views/TeamDetailsView.swift
+```
+
+### Testing
+
+**VS Code / Cursor:**
+- Press `Cmd+Shift+D` → Select "🧪 Run Tests" → Press `F5`
+- Or run task: `Cmd+Shift+P` → "Tasks: Run Task" → "run-tests"
+
+**Command Line:**
+```bash
+# Run all tests
+xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter
+
+# Run tests for specific class
+xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -only-testing:CheerCenterTests/TeamServiceTests
+
+# Run single test
+xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -only-testing:CheerCenterTests/TeamServiceTests/test_GivenValidTeam_WhenCreating_ThenTeamIsCreated
+```
+
+## Architecture
+
+### MVVM + Service Layer Pattern
+
+The codebase follows a strict MVVM architecture with an additional service layer:
+
+- **Models**: Core Data entities (`Team`, `Athlete`, `Skill`, `Routine`, `StuntGroup`, etc.)
+- **Views**: SwiftUI views organized by feature
+- **ViewModels**: Business logic marked with `@MainActor`, use `@Published` for state
+- **Services**: Data access layer inheriting from `BaseCoreDataService`
+
+### Directory Structure
+
+```
+CheerCenter/
+├── App/                          # App-level configuration
+│   ├── DependencyInjection/      # DependencyContainer singleton
+│   ├── Services/                 # App-wide services (TeamManager, AppStateManager)
+│   └── Views/                    # Root app views
+├── Core/                         # Infrastructure layer
+│   ├── Data/                     # Core Data models, stack, extensions
+│   ├── Services/                 # Base services and protocols
+│   ├── UI/                       # Shared UI components
+│   └── Utilities/                # Helpers, extensions, utilities
+├── Features/                     # Feature modules (see below)
+├── Resources/                    # Assets, colors, fonts
+└── Shared/                       # Shared cross-feature components
+```
+
+### Feature-Based Organization
+
+Each feature in `Features/` follows this structure:
+```
+Features/{FeatureName}/
+├── Models/          # Feature-specific models (if any)
+├── Services/        # Feature-specific services
+├── ViewModels/      # Feature ViewModels
+└── Views/           # Feature SwiftUI views
+```
+
+**Key Features**:
+- `TeamManagement/` - Team CRUD, selection, team workspace
+- `AthleteManagement/` - Athlete CRUD, profiles, assignments
+- `SkillManagement/` - Skill organization, categorization, sections
+- `RoutineManagement/` - Routine building, section management
+- `StuntGroupManagement/` - Stunt group creation, position assignments
+- `Scoring/` - Routine scoring, deductions, performance tracking
+- `PracticeSessions/` - Practice tracking, performance data
+- `CompetitionManagement/` - Competition tracking, results
+- `Analytics/` - Performance analytics, statistics
+- `Settings/` - App configuration
+
+### Dependency Injection
+
+**DependencyContainer** (`App/DependencyInjection/DependencyContainer.swift`):
+- Singleton marked with `@MainActor`
+- Provides lazy initialization of all services and ViewModels
+- Access via `DependencyContainer.shared`
+- Test support via `reset()` and `inject()` methods
+
+**Usage**:
+```swift
+// In ViewModels or Services
+let container = DependencyContainer.shared
+let teamService = container.teamService
+let athleteVM = container.athleteViewModel
+
+// For team-specific ViewModels
+let workspaceVM = container.createTeamWorkspaceViewModel(team: team)
+```
+
+### Core Data Architecture
+
+**Model Location**: `CheerCenter/Core/Data/CoreData/CheerCenter.xcdatamodeld`
+
+**Key Entities**:
+- `Team`: Central entity with one-to-one `routine`, one-to-many `athletes`, `stuntGroups`, `competitions`, `practiceSessions`
+- `Athlete`: Linked to `team`, has `skills` many-to-many, multiple stunt positions
+- `Skill`: Section-based organization, categorization, sequences, specialization
+- `Routine`: One-to-one with `Team`, contains `skills` organized into sections
+- `StuntGroup`: Team-scoped with position relationships (flyer, mainBase, sideBase, frontSpot, spotter)
+
+**Important Constraint**: Each team can have only ONE routine at a time (one-to-one relationship). When creating test data, you must create separate teams for separate routines.
+
+**Service Inheritance**:
+All Core Data services inherit from `BaseCoreDataService` which provides:
+- Async/await CRUD operations
+- Background context support via `performWithBackgroundContext`
+- Loading/error state management with `@Published` properties
+- Error handling with domain-specific error types
+
+### TeamManager Singleton
+
+**Purpose**: Single source of truth for team selection and coordination
+
+**Key Responsibilities**:
+- Manages currently selected team (`currentTeam`)
+- Observes Core Data changes with debouncing
+- Team-scoped data caching and invalidation
+- Environment injection: `@Environment(\.teamManager)`
+
+**Usage**:
+```swift
+@Environment(\.teamManager) var teamManager
+
+// Access current team
+let team = teamManager.currentTeam
+
+// Change team
+teamManager.setTeam(newTeam)
+```
+
+### Test Isolation
+
+**TestConfig System** (`CheerCenter/Core/Utilities/TestConfig.swift`):
+
+The app uses `TestConfig.isRunningTests` to prevent UI and Core Data initialization during tests.
+
+**Required Pattern for Views with @FetchRequest**:
+```swift
+init() {
+    guard !TestConfig.isRunningTests else {
+        self._items = FetchRequest(
+            sortDescriptors: [],
+            predicate: NSPredicate(value: false)
+        )
+        return
+    }
+    // Production FetchRequest setup
+    self._items = CoreDataRequestBuilder.createItemFetchRequest()
+}
+```
+
+**App Entry Point Guard** (`CheerCenter/CheerCenterApp.swift`):
+```swift
+var body: some Scene {
+    WindowGroup {
+        if TestConfig.isRunningTests {
+            EmptyView()
+        } else {
+            // Production UI
+        }
+    }
+}
+```
+
+See `TEST_MODE_CONFIGURATION.md` for detailed information.
+
+## Coding Standards
+
+### SwiftLint Configuration
+
+Enforced via `.swiftlint.yml`:
+- **Line length**: 120 warning / 150 error
+- **File length**: 500 warning / 1000 error (prefer <300 lines)
+- **Function body**: 60 warning / 100 error
+- **Cyclomatic complexity**: 15 warning / 25 error
+- **Type body**: 300 warning / 500 error
+
+### File Organization
+
+When files exceed ~150-200 lines with multiple sub-components, extract into separate files:
+
+**Pattern**:
+```
+OriginalView.swift (main view)
+OriginalView+Views/
+├── ComponentA.swift
+├── ComponentB.swift
+└── ComponentC.swift
+```
+
+See `.cursor/rules/view-composition.mdc` for detailed guidelines.
+
+### Naming Conventions
+
+- **Types**: PascalCase (e.g., `TeamManagementService`)
+- **Functions/Variables**: camelCase (e.g., `calculateRoutineScore`)
+- **Avoid abbreviations**: Use `athleteCount` not `cnt`
+- **ViewModels**: Suffix with `ViewModel` (e.g., `AthleteViewModel`)
+- **Services**: Suffix with `Service` (e.g., `TeamService`)
+
+### File Headers
+
+Required format:
+```swift
+//
+//  FileName.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on [date].
+//
+```
+
+### Documentation
+
+Document public APIs with triple-slash comments:
+```swift
+/// Creates a new skill and assigns it to the routine
+/// - Parameters:
+///   - routine: The routine to add the skill to
+///   - name: The skill name
+///   - difficulty: The difficulty level (1-6)
+/// - Returns: The created skill, or nil if creation failed
+func addSkill(to routine: Routine, name: String, difficulty: Int) -> Skill?
+```
+
+### Threading and Concurrency
+
+- Mark ViewModels with `@MainActor`
+- Use `@Published` properties only in `@MainActor` classes
+- Always use `async/await` for background operations, never `DispatchQueue.main.async` in async contexts
+- Heavy Core Data operations must use background contexts via `BaseCoreDataService.performWithBackgroundContext`
+- Show loading states for operations >100ms
+
+### Testing Standards
+
+**Test Naming**: Use Given_When_Then pattern
+```swift
+func test_GivenValidSkillData_WhenAddingSkill_ThenSkillIsCreated() {
+    // Given
+    let routine = createTestRoutine()
+
+    // When
+    let skill = skillService.addSkill(to: routine, name: "Back Tuck", difficulty: 3)
+
+    // Then
+    XCTAssertNotNil(skill)
+    XCTAssertEqual(skill?.name, "Back Tuck")
+}
+```
+
+**Testing Requirements**:
+- Write tests for all new ViewModels and Services
+- Use mock objects where appropriate
+- Guard `@FetchRequest` views with `TestConfig.isRunningTests`
+- Maintain test isolation - no UI dependencies
+- Run tests after any refactoring
+
+## Architectural Patterns
+
+### ViewState Pattern
+
+Centralized loading/error state management:
+```swift
+class SomeViewModel: BaseViewModel {
+    @Published var viewState = ViewState()
+
+    func loadData() async {
+        await viewState.withLoading {
+            // Perform async operation
+            try await service.fetchData()
+        }
+    }
+}
+```
+
+### Protocol-Based Services
+
+All services implement protocols for testability:
+- `DataServiceProtocol` - Basic data operations
+- `CRUDServiceProtocol` - Create, Read, Update, Delete
+- `AsyncDataServiceProtocol` - Async operations
+- Domain-specific: `TeamServiceProtocol`, `SkillServiceProtocol`, etc.
+
+Located in: `CheerCenter/Core/Services/Protocols/`
+
+### Error Handling
+
+Use domain-specific error types conforming to `LocalizedError`:
+```swift
+enum TeamError: LocalizedError {
+    case invalidName
+    case duplicateTeam
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidName:
+            return "Team name cannot be empty"
+        case .duplicateTeam:
+            return "A team with this name already exists"
+        }
+    }
+}
+```
+
+### Performance Optimization
+
+- Use `@StateObject` for ViewModels, not initialization in view bodies
+- Lazy loading for expensive resources
+- Background contexts for heavy Core Data operations
+- Debouncing for rapid state changes
+- Pagination for large datasets
+
+## Common Operations
+
+### Creating a New Feature Module
+
+1. Create feature directory: `Features/{FeatureName}/`
+2. Add subdirectories: `Models/`, `Services/`, `ViewModels/`, `Views/`
+3. Create feature-specific services inheriting from `BaseCoreDataService`
+4. Create ViewModels marked with `@MainActor`
+5. Register services in `DependencyContainer` if needed
+6. Add tests in `CheerCenterTests/{FeatureName}/`
+
+### Adding a New Service
+
+1. Create service class inheriting from `BaseCoreDataService`
+2. Conform to appropriate protocol (e.g., `DataServiceProtocol`)
+3. Add lazy property to `DependencyContainer`
+4. Inject dependencies via constructor
+5. Write unit tests
+
+### Adding a New Core Data Entity
+
+1. Open `CheerCenter.xcdatamodeld` in Xcode
+2. Add entity with attributes and relationships
+3. Generate NSManagedObject subclass or create manual model
+4. Create service for entity operations
+5. Update relevant ViewModels
+6. Write migration if modifying existing model
+
+### Large-Scale Refactoring
+
+Before major refactors:
+1. Create a plan document
+2. Check `.cursor/rules/code-refactoring-suggestions.mdc` for guidance
+3. Request approval before proceeding
+4. Create backups if reorganizing files
+5. Document changes in a summary file
+6. Run full test suite after completion
+
+## Important Constraints
+
+### Core Data Relationships
+
+- **One team, one routine**: Team-to-Routine is one-to-one. Never create multiple routines per team.
+- **Athlete stunt positions**: Athletes can have multiple stunt group positions simultaneously (flyer, mainBase, sideBase, frontSpot, spotter)
+- **Skill sections**: Skills use flexible section metadata, not rigid Section entities
+
+### UI Patterns
+
+- Use `AppColors` for all colors, never hardcode
+- Animations should be <300ms for responsiveness
+- Provide loading feedback for operations >100ms
+- Use accessibility identifiers for new views
+
+### Memory Management
+
+- Use `weak` references in closures and delegates to avoid retain cycles
+- Implement `deinit` cleanup when managing resources
+- Use lazy loading for expensive operations
+
+## Development Workflow
+
+### Before Committing
+
+- [ ] SwiftLint passes without warnings
+- [ ] All tests pass
+- [ ] File length <500 lines (extract components if needed)
+- [ ] Public APIs documented
+- [ ] `TestConfig` guards added to views with `@FetchRequest`
+- [ ] No force unwraps or force casts in production code
+- [ ] Proper error handling implemented
+
+### Context Awareness
+
+When modifying features:
+1. Identify dependencies before starting
+2. Review recent commit history for conflicts
+3. Run tests continuously during development
+4. Communicate issues immediately
+5. Verify integration after completion
+6. See `.cursor/rules/context-awareness.mdc` for details
+
+## Debugging Build Failures
+
+When builds fail mysteriously:
+
+1. **Use VS Code "🐛 Debug Build Failure (Verbose)" configuration**
+   - Cleans, rebuilds with full verbose output
+   - Saves complete log to `build-output.log`
+   - Shows build settings for inspection
+
+2. **Check the log:**
+   ```bash
+   cat build-output.log | grep -i error
+   cat build-output.log | grep -i warning
+   ```
+
+3. **Common fixes:**
+   - SwiftLint errors: Run `swiftlint --fix` or fix manually
+   - Clean derived data: `rm -rf ~/Library/Developer/Xcode/DerivedData/*`
+   - Reset simulator: Run `reset-simulator` task
+   - Clean & rebuild: Use "🧹 Clean & Rebuild" configuration
+
+4. **Verify build settings:**
+   - Run task: `check-build-settings`
+   - Look for unexpected paths or configurations
+
+## Additional Resources
+
+- **VS Code Setup**: `.vscode/README.md` - Complete debug configuration guide
+- **Keyboard Shortcuts**: `.vscode/KEYBOARD_SHORTCUTS.md` - Quick reference
+- **Style Guide**: `STYLE_GUIDE.md` - Detailed coding standards
+- **Test Configuration**: `TEST_MODE_CONFIGURATION.md` - Test isolation system
+- **CI Setup**: `CI_SETUP.md` - Continuous integration configuration
+- **Architecture Docs**: `ObsidianVault/` - Detailed architecture documentation
+- **Cursor Rules**: `.cursor/rules/` - AI assistant guidelines
+
+## Project Statistics
+
+- **Swift Version**: 5.9
+- **Bundle ID**: com.IanRichardson.CheerCenter
+- **Platforms**: iOS
+- **Architecture**: MVVM + Service Layer
+- **Dependency Injection**: DependencyContainer singleton
+- **Persistence**: Core Data with async/await
+- **UI Framework**: SwiftUI
+- **Concurrency**: Swift async/await + Combine

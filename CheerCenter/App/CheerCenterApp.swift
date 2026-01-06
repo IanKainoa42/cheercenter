@@ -17,7 +17,6 @@ import os.signpost
 /// - Test mode detection prevents UI initialization during XCTest runs
 /// - Background preloading of essential data for improved responsiveness
 /// - Smooth loading experience with progress tracking
-@MainActor
 @main
 struct CheerCenterApp: App {
     // MARK: - Properties

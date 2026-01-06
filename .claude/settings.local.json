@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xcodebuild:*)",
+      "Bash(chmod:*)",
+      "Bash(.vscode/verify-setup.sh)",
+      "Bash(if [ -f /Users/ianrichardson/Projects/CheerCenter/build-output.log ])",
+      "Bash(then tail -20 /Users/ianrichardson/Projects/CheerCenter/build-output.log)",
+      "Bash(else echo \"No build log yet\")",
+      "Bash(fi)",
+      "Bash(timeout 5 xcodebuild:*)",
+      "Bash(swiftlint lint:*)",
+      "Bash(tee:*)",
+      "Bash(if [ -f build-output.log ])",
+      "Bash(then grep -i \"error\" build-output.log)",
+      "Bash(then grep -E \"\\(BUILD FAILED|fatal error|error:\\)\" build-output.log)",
+      "Bash(then grep -A5 \"warning:\" build-output.log)",
+      "Bash(xcrun simctl list:*)"
+    ]
+  }
+}

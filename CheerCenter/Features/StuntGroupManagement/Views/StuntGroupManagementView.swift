@@ -134,8 +134,7 @@ struct StuntGroupManagementRowView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
     var body: some View {
-        Button(action: onEdit) {
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(stuntGroup.name ?? "Unnamed Group")
@@ -177,8 +176,6 @@ struct StuntGroupManagementRowView: View {
             .padding(.horizontal, 12)
             .background(Color.gray.opacity(0.1))
             .cornerRadius(12)
-        }
-        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled")
         .accessibilityHint("Double tap to edit this stunt group")

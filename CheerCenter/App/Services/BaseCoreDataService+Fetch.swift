@@ -164,7 +164,7 @@ extension BaseCoreDataService {
         // Capture objectID to avoid Sendable issues
         let teamObjectID = team.objectID
         nonisolated(unsafe) let unsafeSortDescriptors = sortDescriptors
-        nonisolated(unsafe) let unsafeRelationshipKeyPaths = relationshipKeyPathsForPrefetching
+        let unsafeRelationshipKeyPaths = relationshipKeyPathsForPrefetching
 
         return try await withCheckedThrowingContinuation { continuation in
             backgroundContext.perform {

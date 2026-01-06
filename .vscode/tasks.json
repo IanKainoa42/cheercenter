@@ -11,19 +11,87 @@
                 "-scheme",
                 "CheerCenter",
                 "-destination",
-                "platform=iOS Simulator,name=iPhone 15,OS=latest",
+                "platform=iOS Simulator,name=iPhone 17",
                 "-configuration",
                 "Debug",
-                "build"
+                "build",
+                "CONFIGURATION_BUILD_DIR=${workspaceFolder}/build/Debug-iphonesimulator"
             ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [
+                {
+                    "owner": "xcode",
+                    "fileLocation": "absolute",
+                    "pattern": {
+                        "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+                        "file": 1,
+                        "line": 2,
+                        "column": 3,
+                        "severity": 4,
+                        "message": 5
+                    }
+                }
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "debug-build-verbose",
+            "type": "shell",
+            "command": "xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'platform=iOS Simulator,name=iPhone 17' -configuration Debug clean build -verbose CONFIGURATION_BUILD_DIR=${workspaceFolder}/build/Debug-iphonesimulator 2>&1 | tee build-output.log",
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "dedicated",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [
+                {
+                    "owner": "xcode",
+                    "fileLocation": "absolute",
+                    "pattern": [
+                        {
+                            "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+                            "file": 1,
+                            "line": 2,
+                            "column": 3,
+                            "severity": 4,
+                            "message": 5
+                        }
+                    ]
+                }
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "build-and-install-simulator",
+            "type": "shell",
+            "command": "set -e; xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'platform=iOS Simulator,name=iPhone 17' -configuration Debug build CONFIGURATION_BUILD_DIR=${workspaceFolder}/build/Debug-iphonesimulator && (xcrun simctl boot 'iPhone 17' 2>/dev/null || true) && sleep 2 && open -a Simulator && sleep 3 && xcrun simctl install booted ${workspaceFolder}/build/Debug-iphonesimulator/CheerCenter.app && xcrun simctl launch --console booted com.IanRichardson.CheerCenter",
             "group": "build",
             "presentation": {
                 "echo": true,
                 "reveal": "always",
                 "focus": false,
                 "panel": "shared",
-                "showReuseMessage": true,
-                "clear": false
+                "showReuseMessage": false,
+                "clear": true
             },
             "problemMatcher": [
                 "$swiftc"
@@ -33,82 +101,48 @@
             }
         },
         {
-            "label": "build-ios-device",
+            "label": "boot-simulator",
+            "type": "shell",
+            "command": "xcrun simctl boot 'iPhone 17' 2>/dev/null || true",
+            "presentation": {
+                "echo": false,
+                "reveal": "silent",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": false
+            },
+            "problemMatcher": [],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "run-tests",
             "type": "shell",
             "command": "xcodebuild",
             "args": [
+                "test",
                 "-project",
                 "CheerCenter.xcodeproj",
                 "-scheme",
                 "CheerCenter",
                 "-destination",
-                "generic/platform=iOS",
+                "platform=iOS Simulator,name=iPhone 17",
                 "-configuration",
-                "Debug",
-                "build"
+                "Debug"
             ],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": false
+            "group": {
+                "kind": "test",
+                "isDefault": true
             },
-            "problemMatcher": [
-                "$swiftc"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            }
-        },
-        {
-            "label": "build-tests",
-            "type": "shell",
-            "command": "xcodebuild",
-            "args": [
-                "-project",
-                "CheerCenter.xcodeproj",
-                "-scheme",
-                "CheerCenter",
-                "-destination",
-                "platform=iOS Simulator,name=iPhone 15,OS=latest",
-                "-configuration",
-                "Debug",
-                "test"
-            ],
-            "group": "test",
             "presentation": {
                 "echo": true,
                 "reveal": "always",
                 "focus": false,
                 "panel": "shared",
-                "showReuseMessage": true,
-                "clear": false
-            },
-            "problemMatcher": [
-                "$swiftc"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            }
-        },
-        {
-            "label": "swift-build",
-            "type": "shell",
-            "command": "swift",
-            "args": [
-                "build"
-            ],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": false
+                "showReuseMessage": false,
+                "clear": true
             },
             "problemMatcher": [
                 "$swiftc"
@@ -134,15 +168,36 @@
                 "reveal": "always",
                 "focus": false,
                 "panel": "shared",
-                "showReuseMessage": true,
-                "clear": false
+                "showReuseMessage": false,
+                "clear": true
             },
-            "problemMatcher": [
-                "$swiftc"
-            ],
+            "problemMatcher": [],
             "options": {
                 "cwd": "${workspaceFolder}"
             }
+        },
+        {
+            "label": "clean-and-build",
+            "type": "shell",
+            "command": "echo",
+            "args": [
+                "Cleaning and rebuilding..."
+            ],
+            "group": "build",
+            "dependsOn": [
+                "clean-build",
+                "build-ios-simulator"
+            ],
+            "dependsOrder": "sequence",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": []
         },
         {
             "label": "run-swiftlint",
@@ -159,12 +214,163 @@
                 "reveal": "always",
                 "focus": false,
                 "panel": "shared",
-                "showReuseMessage": true,
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [
+                {
+                    "owner": "swiftlint",
+                    "fileLocation": "absolute",
+                    "pattern": {
+                        "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+                        "file": 1,
+                        "line": 2,
+                        "column": 3,
+                        "severity": 4,
+                        "message": 5
+                    }
+                }
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "swiftlint-fix",
+            "type": "shell",
+            "command": "swiftlint",
+            "args": [
+                "--fix"
+            ],
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "open-xcode",
+            "type": "shell",
+            "command": "open",
+            "args": [
+                "CheerCenter.xcodeproj"
+            ],
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "silent",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
                 "clear": false
+            },
+            "problemMatcher": [],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "show-simulators",
+            "type": "shell",
+            "command": "xcrun",
+            "args": [
+                "simctl",
+                "list",
+                "devices",
+                "available"
+            ],
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "reset-simulator",
+            "type": "shell",
+            "command": "xcrun simctl shutdown all && xcrun simctl erase all",
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "build-for-device",
+            "type": "shell",
+            "command": "xcodebuild",
+            "args": [
+                "-project",
+                "CheerCenter.xcodeproj",
+                "-scheme",
+                "CheerCenter",
+                "-destination",
+                "generic/platform=iOS",
+                "-configuration",
+                "Debug",
+                "build"
+            ],
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
             },
             "problemMatcher": [
                 "$swiftc"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "check-build-settings",
+            "type": "shell",
+            "command": "xcodebuild",
+            "args": [
+                "-project",
+                "CheerCenter.xcodeproj",
+                "-scheme",
+                "CheerCenter",
+                "-showBuildSettings"
+            ],
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": [],
             "options": {
                 "cwd": "${workspaceFolder}"
             }

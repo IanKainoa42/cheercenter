@@ -37,101 +37,100 @@ struct TeamDetailsView: View {
         SwiftUI.Form {
             SwiftUI.Section("Team Information") {
                 TextField("Team Name", text: $teamName)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($isTextFieldFocused)
-                        .onSubmit {
-                            if canSubmit {
-                                Task {
-                                    await saveTeam()
-                                }
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($isTextFieldFocused)
+                    .onSubmit {
+                        if canSubmit {
+                            Task {
+                                await saveTeam()
                             }
                         }
-                }
-
-                SwiftUI.Section("Competition Details") {
-                    Picker("Level", selection: $selectedLevel) {
-                        ForEach(availableLevels, id: \.self) { level in
-                            Text("Level \(level)").tag(level)
-                        }
                     }
-                    .pickerStyle(MenuPickerStyle())
+            }
 
-                    Picker("Tier", selection: $selectedTier) {
-                        Text("Select Tier").tag("")
-                        ForEach(availableTiers, id: \.self) { tier in
-                            Text(tier).tag(tier)
-                        }
-                    }
-                    .pickerStyle(MenuPickerStyle())
-
-                    Picker("Division", selection: $selectedDivision) {
-                        Text("Select Age Division").tag("")
-                        ForEach(availableAgeDivisions, id: \.self) { ageDivision in
-                            Text(ageDivision).tag(ageDivision)
-                        }
-                    }
-                    .pickerStyle(MenuPickerStyle())
-
-                    Picker("Size Class", selection: $selectedSizeClass) {
-                        Text("Select Size Class").tag("")
-                        ForEach(availableSizeClasses, id: \.self) { sizeClass in
-                            Text(sizeClass).tag(sizeClass)
-                        }
-                    }
-                    .pickerStyle(MenuPickerStyle())
-                }
-
-                SwiftUI.Section("Team Statistics") {
-                    HStack {
-                        Text("Athletes")
-                        Spacer()
-                        Text("\(team.athletes?.count ?? 0)")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Stunt Groups")
-                        Spacer()
-                        Text("\(team.stuntGroups?.count ?? 0)")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Practice Sessions")
-                        Spacer()
-                        Text("\(team.practiceSessions?.count ?? 0)")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Has Routine")
-                        Spacer()
-                        Text(team.routine != nil ? "Yes" : "No")
-                            .foregroundColor(team.routine != nil ? .green : .secondary)
+            SwiftUI.Section("Competition Details") {
+                Picker("Level", selection: $selectedLevel) {
+                    ForEach(availableLevels, id: \.self) { level in
+                        Text("Level \(level)").tag(level)
                     }
                 }
+                .pickerStyle(MenuPickerStyle())
 
-                if let createdDate = team.createdDate {
-                    SwiftUI.Section("Created") {
-                        HStack {
-                            Text("Date Created")
-                            Spacer()
-                            Text(createdDate, style: .date)
-                                .foregroundColor(.secondary)
-                        }
+                Picker("Tier", selection: $selectedTier) {
+                    Text("Select Tier").tag("")
+                    ForEach(availableTiers, id: \.self) { tier in
+                        Text(tier).tag(tier)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+
+                Picker("Division", selection: $selectedDivision) {
+                    Text("Select Age Division").tag("")
+                    ForEach(availableAgeDivisions, id: \.self) { ageDivision in
+                        Text(ageDivision).tag(ageDivision)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+
+                Picker("Size Class", selection: $selectedSizeClass) {
+                    Text("Select Size Class").tag("")
+                    ForEach(availableSizeClasses, id: \.self) { sizeClass in
+                        Text(sizeClass).tag(sizeClass)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+            }
+
+            SwiftUI.Section("Team Statistics") {
+                HStack {
+                    Text("Athletes")
+                    Spacer()
+                    Text("\(team.athletes?.count ?? 0)")
+                        .foregroundColor(.secondary)
+                }
+
+                HStack {
+                    Text("Stunt Groups")
+                    Spacer()
+                    Text("\(team.stuntGroups?.count ?? 0)")
+                        .foregroundColor(.secondary)
+                }
+
+                HStack {
+                    Text("Practice Sessions")
+                    Spacer()
+                    Text("\(team.practiceSessions?.count ?? 0)")
+                        .foregroundColor(.secondary)
+                }
+
+                HStack {
+                    Text("Has Routine")
+                    Spacer()
+                    Text(team.routine != nil ? "Yes" : "No")
+                        .foregroundColor(team.routine != nil ? .green : .secondary)
+                }
+            }
+
+            if let createdDate = team.createdDate {
+                SwiftUI.Section("Created") {
+                    HStack {
+                        Text("Date Created")
+                        Spacer()
+                        Text(createdDate, style: .date)
+                            .foregroundColor(.secondary)
                     }
                 }
             }
-            .alert("Error", isPresented: .constant(errorMessage != nil)) {
-                Button("OK") {
-                    errorMessage = nil
-                }
-            } message: {
-                if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                }
+        }
+        .alert("Error", isPresented: .constant(errorMessage != nil)) {
+            Button("OK") {
+                errorMessage = nil
+            }
+        } message: {
+            if let errorMessage = errorMessage {
+                Text(errorMessage)
             }
         }
         .navigationTitle("Team Details")

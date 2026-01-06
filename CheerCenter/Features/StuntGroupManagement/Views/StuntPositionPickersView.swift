@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import CoreData
 
 /// Full position picker view that shows all stunt positions
 struct FullStuntPositionPickersView: View {

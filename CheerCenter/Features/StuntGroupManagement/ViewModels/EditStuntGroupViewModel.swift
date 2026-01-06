@@ -22,7 +22,7 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
         guard isFormValid else {
             viewState.setError(
                 StuntGroupError.validationFailed(
-                    stuntGroupState.validationErrorMessage ?? "An unknown validation error occurred"
+                    stuntGroupState.validationErrorMessage
                 )
             )
             return

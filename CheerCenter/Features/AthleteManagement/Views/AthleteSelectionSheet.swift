@@ -13,57 +13,71 @@ struct AthleteSelectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if athletes.isEmpty {
-                    EmptyStateView(
-                        systemImage: "person.slash",
-                        title: "No athletes available",
-                        message: "Add athletes to the team first"
-                    )
-                } else {
-                    List {
-                        Section {
-                            ForEach(athletes, id: \.objectID) { athlete in
-                                AthleteSelectionRow(
-                                    athlete: athlete,
-                                    isSelected: selectedAthletes.contains(athlete),
-                                    onToggle: {
-                                        toggleAthleteSelection(athlete)
-                                    },
-                                    selectionColor: .blue,
-                                    showFullName: true
-                                )
+            if athletes.isEmpty {
+                EmptyStateView(
+                    systemImage: "person.slash",
+                    title: "No athletes available",
+                    message: "Add athletes to the team first"
+                )
+                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Assign") {
+                            assignSelectedAthletes()
+                        }
+                        .fontWeight(.bold)
+                        .disabled(selectedAthletes.isEmpty || isAssigning)
+                    }
+                }
+                .interactiveDismissDisabled()
+            } else {
+                List {
+                    SwiftUI.Section(header:
+                        HStack {
+                            Text("\(selectedAthletes.count) Selected")
+                            Spacer()
+                            Button(areAllSelected ? "Deselect All" : "Select All") {
+                                toggleSelectAll()
                             }
-                        } header: {
-                            HStack {
-                                Text("\(selectedAthletes.count) Selected")
-                                Spacer()
-                                Button(areAllSelected ? "Deselect All" : "Select All") {
-                                    toggleSelectAll()
-                                }
-                                .font(.subheadline)
-                            }
+                            .font(.subheadline)
+                        }
+                    ) {
+                        ForEach(athletes, id: \.objectID) { athlete in
+                            AthleteSelectionRow(
+                                athlete: athlete,
+                                isSelected: selectedAthletes.contains(athlete),
+                                onToggle: {
+                                    toggleAthleteSelection(athlete)
+                                },
+                                selectionColor: .blue,
+                                showFullName: true
+                            )
                         }
                     }
-                    .listStyle(PlainListStyle())
                 }
-            }
-            .navigationTitle("Assign to \(skill.name ?? "Skill")")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Assign") {
-                        assignSelectedAthletes()
+                .listStyle(PlainListStyle())
+                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
                     }
-                    .fontWeight(.bold)
-                    .disabled(selectedAthletes.isEmpty || isAssigning)
+
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Assign") {
+                            assignSelectedAthletes()
+                        }
+                        .fontWeight(.bold)
+                        .disabled(selectedAthletes.isEmpty || isAssigning)
+                    }
                 }
+                .interactiveDismissDisabled()
             }
-            .interactiveDismissDisabled()
         }
     }
 
