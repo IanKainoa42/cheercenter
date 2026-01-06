@@ -5,6 +5,7 @@
 //  Created during refactoring on 10/18/25.
 //
 
+import CoreData
 import SwiftUI
 import CoreData
 
@@ -14,6 +15,7 @@ struct FullStuntPositionPickersView: View {
     @ObservedObject var stuntGroupState: StuntGroupState
     var groupName: String? = nil
 
+    // swiftlint:disable:next nsmanagedobjectid
     private var assignments: [NSManagedObjectID: StuntRole] {
         stuntGroupState.currentAssignments
     }
