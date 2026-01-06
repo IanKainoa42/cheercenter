@@ -138,7 +138,16 @@ public class TeamManager: ObservableObject {
 
     /// Handle Core Data changes and refresh relevant data
     private func handleCoreDataChange(_ notification: Notification) async {
-        guard let userInfo = notification.userInfo else {
+        guard let userInfo = notification.userInfo,
+              let context = notification.object as? NSManagedObjectContext else {
+            return
+        }
+
+        // Optimization: Only listen to changes from the viewContext (main thread context).
+        // Background contexts will merge their changes into viewContext (handled by PersistenceController),
+        // triggering this notification again from the viewContext.
+        // This avoids processing the same changes twice and prevents iterating background objects on the main thread.
+        if context != PersistenceController.shared.container.viewContext {
             return
         }
 
@@ -155,61 +164,7 @@ public class TeamManager: ObservableObject {
 
         // Check if any changes affect the current team or its athletes
         let shouldRefresh = allChangedObjects.contains { object in
-            // Use safe Core Data access to prevent crashes during initialization
-            do {
-                // Direct team changes
-                if let team = object as? Team, team == selectedTeam {
-                    return true
-                }
-
-                // Athlete changes that belong to current team
-                if let athlete = object as? Athlete {
-                    // Safely access the team relationship
-                    let athleteTeam = athlete.value(forKey: "team") as? Team
-                    if athleteTeam == selectedTeam {
-                        return true
-                    }
-                }
-
-                // Routine changes that belong to current team
-                if let routine = object as? Routine {
-                    // Safely access the team relationship
-                    let routineTeam = routine.value(forKey: "team") as? Team
-                    if routineTeam == selectedTeam {
-                        return true
-                    }
-                }
-
-                // Practice session changes that belong to current team
-                if let practiceSession = object as? PracticeSession {
-                    // Safely access the team relationship
-                    let practiceTeam = practiceSession.value(forKey: "team") as? Team
-                    if practiceTeam == selectedTeam {
-                        return true
-                    }
-                }
-
-                // Skill changes that belong to current team's routine
-                if let skill = object as? Skill {
-                    // Safely access the routine and team relationships
-                    let skillRoutine = skill.value(forKey: "routine") as? Routine
-                    let routineTeam = skillRoutine?.value(forKey: "team") as? Team
-                    if routineTeam == selectedTeam {
-                        return true
-                    }
-                }
-
-                // StuntGroup changes that belong to current team
-                if let stuntGroup = object as? StuntGroup {
-                    // Safely access the team relationship
-                    let stuntGroupTeam = stuntGroup.value(forKey: "team") as? Team
-                    if stuntGroupTeam == selectedTeam {
-                        return true
-                    }
-                }
-
-                return false
-            }
+            isRelevantChange(object: object)
         }
 
         if shouldRefresh {
@@ -240,6 +195,48 @@ public class TeamManager: ObservableObject {
                     category: .coreData)
             }
         }
+    }
+    
+    /// Helper to check if a managed object change is relevant to the current team
+    private func isRelevantChange(object: NSManagedObject) -> Bool {
+        guard let selectedTeam = selectedTeam else { return false }
+        
+        // Use thread-safe Object IDs for comparison to prevent concurrency crashes.
+        let selectedTeamID = selectedTeam.objectID
+
+        // Direct team changes
+        if object.objectID == selectedTeamID {
+            return true
+        }
+
+        // Athlete changes
+        if let athlete = object as? Athlete, let team = athlete.team {
+            return team.objectID == selectedTeamID
+        }
+
+        // Routine changes
+        if let routine = object as? Routine, let team = routine.team {
+            return team.objectID == selectedTeamID
+        }
+
+        // Practice session changes
+        if let session = object as? PracticeSession, let team = session.team {
+            return team.objectID == selectedTeamID
+        }
+
+        // Skill changes (via routine)
+        if let skill = object as? Skill,
+           let routine = skill.routine,
+           let team = routine.team {
+            return team.objectID == selectedTeamID
+        }
+
+        // StuntGroup changes
+        if let group = object as? StuntGroup, let team = group.team {
+            return team.objectID == selectedTeamID
+        }
+
+        return false
     }
 
     // MARK: - Data Caching Methods

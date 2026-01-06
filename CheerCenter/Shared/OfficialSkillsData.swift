@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Official Skills Data Manager
 
@@ -49,14 +52,32 @@ public actor OfficialSkillsData {
 
     private init() {
         // Don't load skills on init - use lazy loading instead
+        
+        #if canImport(UIKit)
+        // Listen for memory warnings to clear cache
+        Task { @MainActor in
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.didReceiveMemoryWarningNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task {
+                    await self?.clearCache()
+                }
+            }
+        }
+        #endif
     }
 
     /// Clears all cached skills data, forcing a reload on next access
     /// Useful when skill data structure changes (e.g., ID format updates)
+    /// Also used to free memory on memory warnings
     public func clearCache() {
         self.allCachedSkills = nil
         self.levelCache.removeAll()
-        self.isDataReady = false
+        // We do NOT set isDataReady to false here because the data is just cleared from memory,
+        // not "invalid". Future requests will just re-fetch.
+        AppLogger.info("OfficialSkillsData cache cleared", category: .performance)
     }
 
     /// Retrieves all official skills asynchronously
@@ -79,26 +100,7 @@ public actor OfficialSkillsData {
         return skills
     }
 
-    /// Retrieves all official skills with a completion handler (Legacy support)
-    /// - Parameter completion: Completion handler called with result
-    @available(*, deprecated, message: "Use async getAllSkills() instead")
-    public nonisolated func getAllSkills(
-        completion: @escaping (Result<[OfficialSkill], Error>) -> Void
-    ) {
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let skills = try await self.getAllSkills()
-                await MainActor.run {
-                    completion(.success(skills))
-                }
-            } catch {
-                await MainActor.run {
-                    completion(.failure(error))
-                }
-            }
-        }
-    }
+
 
     /// Retrieves skills for a specific level asynchronously
     /// - Parameter level: The skill level (1-6)
@@ -129,19 +131,7 @@ public actor OfficialSkillsData {
         }
     }
 
-    /// Retrieves skills for a specific level with completion handler (Legacy support)
-    @available(*, deprecated, message: "Use async getSkillsForLevel(_:) instead")
-    public nonisolated func getSkillsForLevel(
-        _ level: Int, completion: @escaping (Result<[OfficialSkill], Error>) -> Void
-    ) {
-        Task { [weak self] in
-            guard let self else { return }
-            let skills = await self.getSkillsForLevel(level)
-            await MainActor.run {
-                completion(.success(skills))
-            }
-        }
-    }
+
 
     /// Finds a specific official skill by name and difficulty asynchronously
     /// - Parameters:
@@ -164,8 +154,6 @@ public actor OfficialSkillsData {
     /// - Returns: True if the skill is a stunt skill
     nonisolated public func isStuntSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.stunt)
-            || skill.category.localizedCaseInsensitiveContains("stunt")
-            || skill.category.localizedCaseInsensitiveContains("partner")
     }
 
     /// Determines if a skill represents a tumbling skill using its tags and category
@@ -173,7 +161,6 @@ public actor OfficialSkillsData {
     /// - Returns: True if the skill is a tumbling skill
     nonisolated public func isTumblingSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.tumbling)
-            || skill.category.localizedCaseInsensitiveContains("tumbling")
     }
 
     /// Determines if a skill represents a jump skill using its tags and category
@@ -181,7 +168,6 @@ public actor OfficialSkillsData {
     /// - Returns: True if the skill is a jump skill
     nonisolated public func isJumpSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.jump)
-            || skill.category.localizedCaseInsensitiveContains("jump")
     }
 
     /// Determines if a skill represents a toss skill using its tags and category
@@ -189,7 +175,6 @@ public actor OfficialSkillsData {
     /// - Returns: True if the skill is a toss skill
     nonisolated public func isTossSkill(_ skill: OfficialSkill) -> Bool {
         skill.tags.contains(.toss)
-            || skill.category.localizedCaseInsensitiveContains("toss")
     }
 
     /// Determines if a skill represents a running tumbling skill using its tags
@@ -242,69 +227,7 @@ public actor OfficialSkillsData {
         return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
     }
 
-    // MARK: - Legacy String-Based Classification Methods
-    // These are kept for backward compatibility when only skill names are available
-    // Prefer using the OfficialSkill-based methods above when possible
-
-    /// Determines if a skill name represents a stunt skill (Legacy - prefer isStuntSkill(_: OfficialSkill))
-    /// - Parameter skillName: The skill name to classify
-    /// - Returns: True if the skill is a stunt skill
-    @available(
-        *, deprecated,
-        message:
-            "Use isStuntSkill(_: OfficialSkill) when you have the skill object, or isStuntSkillName(_:) for string checks"
-    )
-    nonisolated public func isStuntSkill(_ skillName: String) -> Bool {
-        isStuntSkillName(skillName)
-    }
-
-    /// Determines if a skill name represents a tumbling skill (Legacy - prefer isTumblingSkill(_: OfficialSkill))
-    /// - Parameter skillName: The skill name to classify
-    /// - Returns: True if the skill is a tumbling skill
-    @available(
-        *, deprecated,
-        message:
-            "Use isTumblingSkill(_: OfficialSkill) when you have the skill object, or isTumblingSkillName(_:) for string checks"
-    )
-    nonisolated public func isTumblingSkill(_ skillName: String) -> Bool {
-        isTumblingSkillName(skillName)
-    }
-
-    /// Determines if a skill name represents a jump skill (Legacy - prefer isJumpSkill(_: OfficialSkill))
-    /// - Parameter skillName: The skill name to classify
-    /// - Returns: True if the skill is a jump skill
-    @available(
-        *, deprecated,
-        message:
-            "Use isJumpSkill(_: OfficialSkill) when you have the skill object, or isJumpSkillName(_:) for string checks"
-    )
-    nonisolated public func isJumpSkill(_ skillName: String) -> Bool {
-        isJumpSkillName(skillName)
-    }
-
-    /// Determines if a skill name represents a toss skill (Legacy - prefer isTossSkill(_: OfficialSkill))
-    /// - Parameter skillName: The skill name to classify
-    /// - Returns: True if the skill is a toss skill
-    @available(
-        *, deprecated,
-        message:
-            "Use isTossSkill(_: OfficialSkill) when you have the skill object, or isTossSkillName(_:) for string checks"
-    )
-    nonisolated public func isTossSkill(_ skillName: String) -> Bool {
-        isTossSkillName(skillName)
-    }
-
-    /// Determines if a skill name represents a running tumbling skill (Legacy - prefer isRunningTumblingSkill(_: OfficialSkill))
-    /// - Parameter skillName: The skill name to classify
-    /// - Returns: True if the skill is a running tumbling skill
-    @available(
-        *, deprecated,
-        message:
-            "Use isRunningTumblingSkill(_: OfficialSkill) when you have the skill object, or isRunningTumblingSkillName(_:) for string checks"
-    )
-    nonisolated public func isRunningTumblingSkill(_ skillName: String) -> Bool {
-        isRunningTumblingSkillName(skillName)
-    }
+    // MARK: - Private Implementation
 
     // MARK: - Private Implementation
 
@@ -337,75 +260,69 @@ public actor OfficialSkillsData {
     }
 
     private nonisolated func loadSkillsForLevel(_ level: Int) throws -> [OfficialSkill] {
-        // Level 6 has two separate files: Level6JuniorSkills and Level6WorldsSkills
+        var skills: [OfficialSkill]
+        
         if level == 6 {
-            var allSkills: [OfficialSkill] = []
-
-            // Try to load Junior level 6 skills
-            let juniorSkills = MarkdownParser.loadSkillsFromMarkdown(
-                file: Self.level6JuniorSkillsFileName, level: level)
-            allSkills.append(contentsOf: juniorSkills)
-
-            // Try to load Worlds level 6 skills and merge to avoid duplicates
-            let worldsSkills = MarkdownParser.loadSkillsFromMarkdown(
-                file: Self.level6WorldsSkillsFileName, level: level)
-            allSkills = mergeUnique(allSkills, worldsSkills)
-
-            // Check if we have Standing Tumbling skills. If not, or if list is empty, use fallback.
-            let hasStandingTumbling = allSkills.contains {
-                $0.category.contains("Standing Tumbling")
-            }
-
-            if allSkills.isEmpty || !hasStandingTumbling {
-                // Fallback to hardcoded data if markdown files are missing/empty or incomplete
-                let fallbackSkills =
-                    OfficialSkillsData.level6JuniorSkillsFallback
-                    + OfficialSkillsData.level6WorldsSkillsFallback
-                allSkills = mergeUnique(allSkills, fallbackSkills)
-            }
-
-            // Inject Standard Jumps
-            let jumps = OfficialSkillsData.getStandardJumps(for: level)
-            allSkills = mergeUnique(allSkills, jumps)
-
-            // Inject Hybrid Skills
-            let hybridSkills = OfficialSkillsData.getHybridSkills(for: level)
-            allSkills = mergeUnique(allSkills, hybridSkills)
-
-            guard !allSkills.isEmpty else {
-                throw SkillsDataError.noSkillsFound(level: level)
-            }
-
-            return allSkills
+            skills = try loadLevel6Skills()
         } else {
-            // For other levels, use the standard naming convention
-            var skills = MarkdownParser.loadSkillsFromMarkdown(
-                file: Self.levelSkillsFileName(for: level), level: level)
-
-            if skills.isEmpty {
-                switch level {
-                case 1: skills = OfficialSkillsData.level1SkillsFallback
-                case 2: skills = OfficialSkillsData.level2SkillsFallback
-                case 3: skills = OfficialSkillsData.level3SkillsFallback
-                case 4: skills = OfficialSkillsData.level4SkillsFallback
-                case 5: skills = OfficialSkillsData.level5SkillsFallback
-                default: break
-                }
-            }
-
-            // Inject Standard Jumps
-            let jumps = OfficialSkillsData.getStandardJumps(for: level)
-            skills = mergeUnique(skills, jumps)
-
-            // Inject Hybrid Skills
-            let hybridSkills = OfficialSkillsData.getHybridSkills(for: level)
-            skills = mergeUnique(skills, hybridSkills)
-
-            guard !skills.isEmpty else {
-                throw SkillsDataError.noSkillsFound(level: level)
-            }
-            return skills
+            skills = try loadStandardSkills(for: level)
         }
+        
+        // Inject Standard Jumps and Hybrid Skills
+        skills = mergeUnique(skills, OfficialSkillsData.getStandardJumps(for: level))
+        skills = mergeUnique(skills, OfficialSkillsData.getHybridSkills(for: level))
+        
+        guard !skills.isEmpty else {
+            throw SkillsDataError.noSkillsFound(level: level)
+        }
+        
+        return skills
+    }
+    
+    private nonisolated func loadLevel6Skills() throws -> [OfficialSkill] {
+        var allSkills: [OfficialSkill] = []
+
+        // Try to load Junior level 6 skills
+        let juniorSkills = MarkdownParser.loadSkillsFromMarkdown(
+            file: Self.level6JuniorSkillsFileName, level: 6)
+        allSkills.append(contentsOf: juniorSkills)
+
+        // Try to load Worlds level 6 skills and merge to avoid duplicates
+        let worldsSkills = MarkdownParser.loadSkillsFromMarkdown(
+            file: Self.level6WorldsSkillsFileName, level: 6)
+        allSkills = mergeUnique(allSkills, worldsSkills)
+
+        // Check if we have Standing Tumbling skills. If not, or if list is empty, use fallback.
+        let hasStandingTumbling = allSkills.contains {
+            $0.category.contains("Standing Tumbling")
+        }
+
+        if allSkills.isEmpty || !hasStandingTumbling {
+            // Fallback to hardcoded data if markdown files are missing/empty or incomplete
+            let fallbackSkills =
+                OfficialSkillsData.level6JuniorSkillsFallback
+                + OfficialSkillsData.level6WorldsSkillsFallback
+            allSkills = mergeUnique(allSkills, fallbackSkills)
+        }
+        
+        return allSkills
+    }
+    
+    private nonisolated func loadStandardSkills(for level: Int) throws -> [OfficialSkill] {
+        var skills = MarkdownParser.loadSkillsFromMarkdown(
+            file: Self.levelSkillsFileName(for: level), level: level)
+
+        if skills.isEmpty {
+            switch level {
+            case 1: skills = OfficialSkillsData.level1SkillsFallback
+            case 2: skills = OfficialSkillsData.level2SkillsFallback
+            case 3: skills = OfficialSkillsData.level3SkillsFallback
+            case 4: skills = OfficialSkillsData.level4SkillsFallback
+            case 5: skills = OfficialSkillsData.level5SkillsFallback
+            default: break
+            }
+        }
+        return skills
     }
 
     private nonisolated func mergeUnique(
@@ -459,28 +376,9 @@ public struct OfficialSkill: Identifiable, Sendable {
         let normalizedName =
             name.isEmpty ? "unnamed" : name.replacingOccurrences(of: " ", with: "_").lowercased()
 
-        // Sanitize to remove any characters that might cause issues
-        let sanitize: (String) -> String = { str in
-            str.replacingOccurrences(of: "/", with: "_")
-                .replacingOccurrences(of: "\\", with: "_")
-                .replacingOccurrences(of: "|", with: "_")
-                .replacingOccurrences(of: ":", with: "_")
-                .replacingOccurrences(of: ";", with: "_")
-                .replacingOccurrences(of: ",", with: "_")
-                .replacingOccurrences(of: ".", with: "_")
-                .replacingOccurrences(of: "?", with: "_")
-                .replacingOccurrences(of: "!", with: "_")
-                .replacingOccurrences(of: "(", with: "_")
-                .replacingOccurrences(of: ")", with: "_")
-                .replacingOccurrences(of: "[", with: "_")
-                .replacingOccurrences(of: "]", with: "_")
-                .replacingOccurrences(of: "{", with: "_")
-                .replacingOccurrences(of: "}", with: "_")
-        }
-
-        let categoryKey = sanitize(normalizedCategory)
-        let difficultyKey = sanitize(normalizedDifficulty)
-        let nameKey = sanitize(normalizedName)
+        let categoryKey = Self.sanitizeID(normalizedCategory)
+        let difficultyKey = Self.sanitizeID(normalizedDifficulty)
+        let nameKey = Self.sanitizeID(normalizedName)
 
         self.id = "\(level)-\(categoryKey)-\(difficultyKey)-\(nameKey)"
         self.name = name
@@ -501,6 +399,24 @@ public struct OfficialSkill: Identifiable, Sendable {
         } else {
             self.tags = tags
         }
+    }
+
+    private static func sanitizeID(_ str: String) -> String {
+        str.replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "\\", with: "_")
+            .replacingOccurrences(of: "|", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+            .replacingOccurrences(of: ";", with: "_")
+            .replacingOccurrences(of: ",", with: "_")
+            .replacingOccurrences(of: ".", with: "_")
+            .replacingOccurrences(of: "?", with: "_")
+            .replacingOccurrences(of: "!", with: "_")
+            .replacingOccurrences(of: "(", with: "_")
+            .replacingOccurrences(of: ")", with: "_")
+            .replacingOccurrences(of: "[", with: "_")
+            .replacingOccurrences(of: "]", with: "_")
+            .replacingOccurrences(of: "{", with: "_")
+            .replacingOccurrences(of: "}", with: "_")
     }
 }
 

@@ -26,20 +26,24 @@ struct StuntsTab: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if routine != nil {
-                RoutineIntegrationHeader(onShowRoutineTab: onShowRoutineTab)
+        ZStack {
+            backgroundGradient
+
+            VStack(spacing: 0) {
+                if routine != nil {
+                    RoutineIntegrationHeader(onShowRoutineTab: onShowRoutineTab)
+                }
+                StuntViewModePicker(selectedView: $viewModel.selectedView)
+
+                Divider()
+
+                StuntsTabContentView(
+                    viewModel: viewModel,
+                    routine: routine,
+                    onShowRoutineTab: onShowRoutineTab
+                )
+                .environmentObject(stuntGroupViewModel)
             }
-            StuntViewModePicker(selectedView: $viewModel.selectedView)
-
-            Divider()
-
-            StuntsTabContentView(
-                viewModel: viewModel,
-                routine: routine,
-                onShowRoutineTab: onShowRoutineTab
-            )
-            .environmentObject(stuntGroupViewModel)
         }
         .onAppear {
             if viewModel.routine != nil {
@@ -63,6 +67,17 @@ struct StuntsTab: View {
             Text(viewModel.errorMessage ?? "An unknown error occurred. Please try again.")
         }
     }
+
+    // MARK: - Background Gradient
+
+    private var backgroundGradient: some View {
+        LinearGradient(
+            colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+    }
 }
 
 // MARK: - Extracted Subviews
@@ -78,7 +93,8 @@ private struct StuntViewModePicker: View {
             Text("Toss Skills").tag(StuntViewMode.tossSkills)
         }
         .pickerStyle(.segmented)
-        .padding()
+        .padding(.horizontal, AppConfiguration.UI.cardPadding)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .accessibilityLabel("Stunt view mode selector")
         .accessibilityHint("Choose between sections, stunt groups, or stunt/toss skills")
     }
@@ -158,38 +174,30 @@ private struct RoutineIntegrationHeader: View {
     let onShowRoutineTab: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Routine + Stunts stay in sync", systemImage: "link")
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.accentColor)
-
-            Text(
-                "Build and order stunt skills in the Routine tab, then assign groups and track coverage here. This keeps numbering and assignments aligned."
-            )
-            .font(.footnote)
-            .foregroundColor(.secondary)
-
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
             HStack {
-                Button(action: onShowRoutineTab) {
-                    Label("Edit Routine Stunts", systemImage: "list.bullet.rectangle")
-                        .font(.callout.weight(.semibold))
-                }
-                .buttonStyle(.borderedProminent)
-
-                Spacer(minLength: 0)
+                Label("Routine + Stunts", systemImage: "link")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                Spacer()
             }
+
+            Text("Build stunt skills in the Routine tab, then assign groups here.")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+
+            Button(action: onShowRoutineTab) {
+                Label("Edit Routine Stunts", systemImage: "list.bullet.rectangle")
+                    .font(.callout.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent)
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.accentColor.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.accentColor.opacity(0.2), lineWidth: 1)
-        )
-        .padding(.horizontal)
-        .padding(.top, 12)
+        .padding(AppConfiguration.UI.cardPadding)
+        .background(Color(.secondarySystemGroupedBackground))
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .padding(.horizontal, AppConfiguration.UI.cardPadding)
+        .padding(.top, AppConfiguration.UI.smallPadding)
     }
 }
 
@@ -197,27 +205,13 @@ private struct NoRoutineView: View {
     let onShowRoutineTab: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 64))
-                .foregroundColor(.orange)
-
-            Text("No Routine Created")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text("Create a routine first to manage stunt skills and groups")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
-            Button("Go to Routine Tab") {
-                onShowRoutineTab()
-            }
-            .buttonStyle(.borderedProminent)
-            .accessibilityLabel("Go to Routine Tab")
-            .accessibilityHint("Navigate to the routine tab to create a routine")
+        EmptyStateView(
+            systemImage: "exclamationmark.triangle",
+            title: "No Routine Created",
+            message: "Create a routine first to manage stunt skills and groups",
+            actionTitle: "Go to Routine Tab"
+        ) {
+            onShowRoutineTab()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -274,7 +268,7 @@ private struct StuntsTabSheetContent: View {
                         viewModel.fetchData()
                     }
                 }
-            case .addSkillForSection(sectionOrder: let sectionOrder):
+            case .addSkillForSection(let sectionOrder):
                 if let routine = viewModel.routine {
                     AddSkillView(
                         routine: routine,

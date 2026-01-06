@@ -13,28 +13,46 @@ struct RoutineTab: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Group {
-            if let routine = routine {
-                UnifiedRoutineEditorView(routine: routine)
-            } else {
-                noRoutineView
+        ZStack {
+            backgroundGradient
+
+            Group {
+                if let routine = routine {
+                    UnifiedRoutineEditorView(routine: routine)
+                } else {
+                    noRoutineView
+                }
             }
         }
     }
 
+    // MARK: - Background Gradient
+
+    private var backgroundGradient: some View {
+        LinearGradient(
+            colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+    }
+
+    // MARK: - No Routine View
+
     private var noRoutineView: some View {
         Group {
             if isCreatingRoutine {
-                VStack(spacing: 16) {
-                    ProgressView()
+                VStack(spacing: AppConfiguration.UI.mediumPadding) {
+                    PulsingDotsView()
                     Text("Creating routine...")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                VStack(spacing: 16) {
+                VStack(spacing: AppConfiguration.UI.mediumPadding) {
                     if let errorMessage = errorMessage {
-                        VStack(spacing: 8) {
+                        VStack(spacing: AppConfiguration.UI.smallPadding) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.title2)
                                 .foregroundColor(.red)
@@ -42,11 +60,18 @@ struct RoutineTab: View {
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)
-                                .padding(.horizontal)
+                                .padding(.horizontal, AppConfiguration.UI.cardPadding)
                         }
-                        .padding()
-                        .background(Color.red.opacity(0.1))
-                        .cornerRadius(8)
+                        .padding(AppConfiguration.UI.cardPadding)
+                        .background(
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                                .fill(Color.red.opacity(0.1))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                                .stroke(Color.red.opacity(0.2), lineWidth: 1)
+                        )
+                        .padding(.horizontal, AppConfiguration.UI.cardPadding)
                     }
 
                     EmptyStateView(

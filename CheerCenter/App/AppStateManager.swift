@@ -40,7 +40,6 @@ class AppStateManager: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
     private var dependenciesConfigured = false
-    private var viewContext: NSManagedObjectContext?
 
     init() {
         // Skip ViewModel initialization during tests to prevent Core Data conflicts
@@ -62,10 +61,9 @@ class AppStateManager: ObservableObject {
         guard !dependenciesConfigured else { return }
         guard !TestConfig.kIsRunningTests else { return }
 
-        // Store context for lazy ViewModel initialization
-        self.viewContext = persistenceController.container.viewContext
+        // ViewModels will be lazy-loaded via DependencyContainer
         AppLogger.performance(
-            "AppStateManager configured with Core Data context (ViewModels will be lazy-loaded)",
+            "AppStateManager configured (ViewModels will be lazy-loaded via DependencyContainer)",
             level: .info)
 
         setupBindings()
@@ -73,56 +71,33 @@ class AppStateManager: ObservableObject {
     }
 
     // MARK: - Lazy ViewModel Accessors
+    // ViewModels are now resolved directly via DependencyContainer.
+    // These accessors are kept for backward compatibility if any other views still use AppStateManager to access them,
+    // but they now simply forward to DependencyContainer.
 
     /// Get or create the AthleteViewModel
     func getAthleteViewModel() -> AthleteViewModel? {
-        if athleteViewModel == nil, let context = viewContext {
-            athleteViewModel = AthleteViewModel(
-                coreDataService: BaseCoreDataService(context: context))
-            AppLogger.performance("Lazy-initialized AthleteViewModel", level: .debug)
-        }
-        return athleteViewModel
+        return DependencyContainer.shared.athleteViewModel
     }
 
     /// Get or create the SkillViewModel
     func getSkillViewModel() -> SkillViewModel? {
-        if skillViewModel == nil, let context = viewContext {
-            skillViewModel = SkillViewModel(coreDataService: BaseCoreDataService(context: context))
-            AppLogger.performance("Lazy-initialized SkillViewModel", level: .debug)
-        }
-        return skillViewModel
+        return DependencyContainer.shared.skillViewModel
     }
 
     /// Get or create the RoutineViewModel
     func getRoutineViewModel() -> RoutineViewModel? {
-        if routineViewModel == nil, let context = viewContext {
-            routineViewModel = RoutineViewModel(
-                categoryService: SkillCategoryService.shared,
-                routineCRUDService: RoutineCRUDService(context: context)
-            )
-            AppLogger.performance("Lazy-initialized RoutineViewModel", level: .debug)
-        }
-        return routineViewModel
+        return DependencyContainer.shared.routineViewModel
     }
 
     /// Get or create the StuntGroupViewModel
     func getStuntGroupViewModel() -> StuntGroupViewModel? {
-        if stuntGroupViewModel == nil, let context = viewContext {
-            stuntGroupViewModel = StuntGroupViewModel(
-                coreDataService: BaseCoreDataService(context: context))
-            AppLogger.performance("Lazy-initialized StuntGroupViewModel", level: .debug)
-        }
-        return stuntGroupViewModel
+        return DependencyContainer.shared.stuntGroupViewModel
     }
 
     /// Get or create the PracticeSessionViewModel
     func getPracticeSessionViewModel() -> PracticeSessionViewModel? {
-        if practiceSessionViewModel == nil, let context = viewContext {
-            practiceSessionViewModel = PracticeSessionViewModel(
-                coreDataService: BaseCoreDataService(context: context))
-            AppLogger.performance("Lazy-initialized PracticeSessionViewModel", level: .debug)
-        }
-        return practiceSessionViewModel
+        return DependencyContainer.shared.practiceSessionViewModel
     }
 
     // MARK: - Setup

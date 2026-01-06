@@ -39,6 +39,7 @@ final class DependencyContainer: ObservableObject {
     private var _stuntGroupViewModel: StuntGroupViewModel?
     private var _routineViewModel: RoutineViewModel?
     private var _practiceTrackerViewModel: PracticeTrackerViewModel?
+    private var _practiceSessionViewModel: PracticeSessionViewModel?
     private var _competitionViewModel: CompetitionViewModel?
 
     // MARK: - Initialization
@@ -198,6 +199,16 @@ final class DependencyContainer: ObservableObject {
         return viewModel
     }
 
+    var practiceSessionViewModel: PracticeSessionViewModel {
+        if let viewModel = _practiceSessionViewModel {
+            return viewModel
+        }
+
+        let viewModel = PracticeSessionViewModel(coreDataService: coreDataService)
+        _practiceSessionViewModel = viewModel
+        return viewModel
+    }
+
     var competitionViewModel: CompetitionViewModel {
         if let viewModel = _competitionViewModel {
             return viewModel
@@ -263,6 +274,7 @@ final class DependencyContainer: ObservableObject {
         _stuntGroupViewModel = nil
         _routineViewModel = nil
         _practiceTrackerViewModel = nil
+        _practiceSessionViewModel = nil
         _competitionViewModel = nil
     }
 
@@ -283,6 +295,7 @@ final class DependencyContainer: ObservableObject {
         _stuntGroupViewModel = nil
         _routineViewModel = nil
         _practiceTrackerViewModel = nil
+        _practiceSessionViewModel = nil
         _competitionViewModel = nil
     }
 }

@@ -258,22 +258,25 @@ class PersistenceController {
                     // If file is suspiciously small or zero, it might be corrupted
                     if fileSize == 0 {
                         AppLogger.coreData(
-                            "WARNING: Store file is 0 bytes - deleting corrupted files!",
+                            "WARNING: Store file is 0 bytes - renaming potentially corrupted files.",
                             level: .warning)
-                        try Self.deleteStoreFiles(at: storeURL)
+                        
+                        // Instead of deleting, we rename them to preserve data in case of false positives
+                        // or for later forensic analysis.
+                        try Self.renameCorruptedStoreFiles(at: storeURL)
                     }
                 } catch {
                     AppLogger.coreData(
                         "Store file exists but couldn't read size: \(error.localizedDescription)",
                         level: .warning)
-                    // Try to delete corrupted files
+                    // Try to rename corrupted files
                     do {
-                        try Self.deleteStoreFiles(at: storeURL)
+                        try Self.renameCorruptedStoreFiles(at: storeURL)
                         AppLogger.coreData(
-                            "Deleted potentially corrupted store files", level: .info)
+                            "Renamed potentially corrupted store files", level: .info)
                     } catch {
                         AppLogger.coreData(
-                            "Failed to delete store files: \(error.localizedDescription)",
+                            "Failed to rename store files: \(error.localizedDescription)",
                             level: .error)
                     }
                 }
@@ -346,17 +349,24 @@ class PersistenceController {
         #endif
     }
 
-    /// Delete all store files at the given URL (main store, WAL, SHM)
-    private static func deleteStoreFiles(at storeURL: URL) throws {
+    /// Renames store files at the given URL to .corrupted extension
+    private static func renameCorruptedStoreFiles(at storeURL: URL) throws {
         let fileManager = FileManager.default
-
-        // Delete main store file
-        if fileManager.fileExists(atPath: storeURL.path) {
-            try fileManager.removeItem(at: storeURL)
+        let timestamp = Int(Date().timeIntervalSince1970)
+        
+        let files = [
+            storeURL,
+            storeURL.appendingPathExtension("wal"),
+            storeURL.appendingPathExtension("shm")
+        ]
+        
+        for file in files {
+            if fileManager.fileExists(atPath: file.path) {
+                let newURL = file.appendingPathExtension("corrupted.\(timestamp)")
+                try fileManager.moveItem(at: file, to: newURL)
+                AppLogger.coreData("Moved corrupted file \(file.lastPathComponent) to \(newURL.lastPathComponent)", level: .info)
+            }
         }
-
-        // Note: We rely on Core Data to handle WAL/SHM cleanup or simple deletion of the main file
-        // to trigger regeneration. Manually deleting WAL/SHM files can be risky if the store is active.
     }
 
     // MARK: - Data Seeding
@@ -538,7 +548,14 @@ final class DataSeeder {
             return
         }
 
-        let data = try Data(contentsOf: url)
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            AppLogger.coreData("ERROR: Failed to load seed_data.json: \(error.localizedDescription)", level: .error)
+            return
+        }
+        
         let decoder = JSONDecoder()
         let presetTeams = try decoder.decode([SeedTeam].self, from: data)
         let totalTeams = presetTeams.count

@@ -8,7 +8,6 @@ struct ContentView: View {
         Group {
             if let selectedTeam = appState.selectedTeam {
                 TeamWorkspaceView(team: selectedTeam)
-                    .environmentObjects(from: appState)
             } else {
                 TeamSelectionView { [weak appState] team in
                     appState?.switchTeam(team)
@@ -16,6 +15,12 @@ struct ContentView: View {
             }
         }
         .environmentObject(appState.globalUIState) // Inject GlobalUIState
+        // Inject ViewModels directly from DependencyContainer to ensure availability
+        .environmentObject(DependencyContainer.shared.athleteViewModel)
+        .environmentObject(DependencyContainer.shared.stuntGroupViewModel)
+        .environmentObject(DependencyContainer.shared.routineViewModel)
+        .environmentObject(DependencyContainer.shared.practiceTrackerViewModel) // Note: Maps to practiceSessionViewModel in AppState
+        .environmentObject(DependencyContainer.shared.skillViewModel)
         .alert("Error", isPresented: $appState.globalUIState.showingError) {
             Button("OK") { appState.globalUIState.dismissError() }
         } message: {
@@ -27,28 +32,7 @@ struct ContentView: View {
 // MARK: - View Extensions
 
 extension View {
-    /// Convenience method to apply all environment objects from AppStateManager
-    func environmentObjects(from appState: AppStateManager) -> some View {
-        var view = AnyView(self)
-
-        if let athleteVM = appState.athleteViewModel {
-            view = AnyView(view.environmentObject(athleteVM))
-        }
-        if let stuntGroupVM = appState.stuntGroupViewModel {
-            view = AnyView(view.environmentObject(stuntGroupVM))
-        }
-        if let routineVM = appState.routineViewModel {
-            view = AnyView(view.environmentObject(routineVM))
-        }
-        if let practiceSessionVM = appState.practiceSessionViewModel {
-            view = AnyView(view.environmentObject(practiceSessionVM))
-        }
-        if let skillVM = appState.skillViewModel {
-            view = AnyView(view.environmentObject(skillVM))
-        }
-
-        return view
-    }
+    // environmentObjects(from:) removed as it's no longer needed
 }
 
 #Preview {
