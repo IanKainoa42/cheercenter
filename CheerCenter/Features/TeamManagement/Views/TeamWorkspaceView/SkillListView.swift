@@ -54,13 +54,7 @@ struct SkillListView: View {
                 } else {
                     // Display a card for each skill
                     ForEach(skills, id: \.objectID) { skill in
-                        // Prepare data for the card
-                        let assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
-                        StuntSkillCard(
-                            skill: skill,
-                            assignedGroups: assignedGroups,
-                            onManageAssignments: onManageAssignments
-                        )
+                        SkillRowView(skill: skill, onManageAssignments: onManageAssignments)
                     }
                 }
             }
@@ -70,6 +64,35 @@ struct SkillListView: View {
             if let onRefresh = onRefresh {
                 await onRefresh()
             }
+        }
+    }
+}
+
+/// A dedicated row view for displaying a skill card.
+/// Optimization: Caches the sorted stunt groups to prevent O(N log N) sorting on every body evaluation of the list.
+private struct SkillRowView: View {
+    @ObservedObject var skill: Skill
+    let onManageAssignments: (Skill) -> Void
+
+    @State private var assignedGroups: [StuntGroup] = []
+
+    var body: some View {
+        StuntSkillCard(
+            skill: skill,
+            assignedGroups: assignedGroups,
+            onManageAssignments: onManageAssignments
+        )
+        .onAppear {
+            updateAssignedGroups()
+        }
+        .onChange(of: skill.stuntGroups) { _ in
+            updateAssignedGroups()
+        }
+    }
+
+    private func updateAssignedGroups() {
+        assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted {
+            ($0.name ?? "") < ($1.name ?? "")
         }
     }
 }
