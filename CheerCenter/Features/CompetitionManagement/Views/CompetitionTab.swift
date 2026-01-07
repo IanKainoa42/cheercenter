@@ -70,14 +70,15 @@ struct CompetitionTab: View {
                 ForEach(groupedCompetitions) { group in
                     SwiftUI.Section(header: Text(String(group.year))) {
                         ForEach(group.competitions) { competition in
-                            CompetitionRowView(competition: competition)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    competitionViewModel.selectedCompetition = competition
-                                    competitionViewModel.showingCompetitionDetail = true
-                                }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) {
+                            Button {
+                                competitionViewModel.selectedCompetition = competition
+                                competitionViewModel.showingCompetitionDetail = true
+                            } label: {
+                                CompetitionRowView(competition: competition)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
                                         competitionViewModel.competitionPendingDeletion =
                                             competition
                                         competitionViewModel.showingDeleteAlert = true
@@ -207,6 +208,7 @@ struct CompetitionRowView: View {
                 .font(.title2)
                 .foregroundColor(.accentColor)
                 .frame(width: 40)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(competition.name ?? "Unnamed Competition")
@@ -233,8 +235,34 @@ struct CompetitionRowView: View {
             if competition.placement > 0 {
                 PlacementBadge(placement: competition.placement)
             }
+
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabelText)
+        .accessibilityHint("Double tap to view competition details")
+    }
+
+    private var accessibilityLabelText: String {
+        var label = competition.name ?? "Unnamed Competition"
+        label += ", \(competition.formattedDate)"
+        if let location = competition.location, !location.isEmpty {
+            label += ", at \(location)"
+        }
+        if competition.placement > 0 {
+            label += ", placed \(formattedPlacement(competition.placement))"
+        }
+        return label
+    }
+
+    private func formattedPlacement(_ placement: Int16) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter.string(from: NSNumber(value: placement)) ?? "\(placement)"
     }
 }
 
@@ -255,14 +283,9 @@ struct PlacementBadge: View {
     }
 
     private var formattedPlacement: String {
-        let suffix: String
-        switch placement {
-        case 1: suffix = "st"
-        case 2: suffix = "nd"
-        case 3: suffix = "rd"
-        default: suffix = "th"
-        }
-        return "\(placement)\(suffix)"
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter.string(from: NSNumber(value: placement)) ?? "\(placement)"
     }
 
     private var badgeColor: Color {
