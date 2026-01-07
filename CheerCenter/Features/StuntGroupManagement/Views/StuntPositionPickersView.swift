@@ -44,7 +44,12 @@ struct FullStuntPositionPickersView: View {
                 positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
             }
 
-            SwiftUI.Section("Optional Positions") {
+            SwiftUI.Section(
+                header: Text("Optional Positions"),
+                footer: Text("Selecting an athlete already assigned to another position will automatically switch them.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            ) {
                 positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
                 positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
             }
@@ -70,7 +75,7 @@ struct FullStuntPositionPickersView: View {
         Picker(selection: binding) {
             // MARK: - Picker Content
             if config.isRequired {
-                Label("Missing", systemImage: "exclamationmark.circle")
+                Label("Missing (Required)", systemImage: "exclamationmark.circle")
                     .tag(nil as Athlete?)
                     .accessibilityLabel("Clear selection, required position")
             } else {
