@@ -54,7 +54,7 @@ struct SkillListView: View {
                 } else {
                     // Display a card for each skill
                     ForEach(skills, id: \.objectID) { skill in
-                        SkillRowView(skill: skill, onManageAssignments: onManageAssignments)
+                        StuntSkillRowView(skill: skill, onManageAssignments: onManageAssignments)
                     }
                 }
             }
@@ -70,11 +70,16 @@ struct SkillListView: View {
 
 /// A dedicated row view for displaying a skill card.
 /// Optimization: Caches the sorted stunt groups to prevent O(N log N) sorting on every body evaluation of the list.
-private struct SkillRowView: View {
+private struct StuntSkillRowView: View {
     @ObservedObject var skill: Skill
     let onManageAssignments: (Skill) -> Void
 
     @State private var assignedGroups: [StuntGroup] = []
+    
+    // Track the count of stunt groups to detect changes
+    private var stuntGroupsCount: Int {
+        (skill.stuntGroups as? Set<StuntGroup>)?.count ?? 0
+    }
 
     var body: some View {
         StuntSkillCard(
@@ -85,7 +90,10 @@ private struct SkillRowView: View {
         .onAppear {
             updateAssignedGroups()
         }
-        .onChange(of: skill.stuntGroups) { _ in
+        .onChange(of: stuntGroupsCount) { _, _ in
+            updateAssignedGroups()
+        }
+        .onChange(of: skill.objectID) { _, _ in
             updateAssignedGroups()
         }
     }
