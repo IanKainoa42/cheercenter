@@ -6,6 +6,9 @@ struct EditStuntGroupView: View {
     @StateObject private var viewModel: EditStuntGroupViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
+    // Optional environment value to detect if we are presented modally (approximate)
+    @Environment(\.isPresented) var isPresented
+
     init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
         _viewModel = StateObject(
             wrappedValue: EditStuntGroupViewModel(
@@ -13,50 +16,49 @@ struct EditStuntGroupView: View {
                 stuntGroupViewModel: stuntGroupViewModel
             ))
     }
-    var body: some View {
-        NavigationStack {
-            FullStuntPositionPickersView(
-                athletes: viewModel.availableAthletes,
-                stuntGroupState: viewModel.stuntGroupState,
-                groupName: viewModel.stuntGroupState.groupName
-            )
-            .navigationTitle(
-                NSLocalizedString(
-                    "Edit Stunt Group", comment: "Navigation title for editing stunt group")
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-                if shouldDismiss {
-                    dismiss()
-                }
-            }
-            .alert(
-                "Attention", isPresented: $viewModel.isShowingAlert,
-                presenting: viewModel.alertMessage
-            ) { _ in
-                Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
-                    viewModel.isShowingAlert = false
-                }
-            } message: { message in
-                Text(message)
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
-                        dismiss()
-                    }
-                }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: saveStuntGroup) {
-                        if viewModel.viewState.isLoading {
-                            ProgressView().tint(.white)
-                        } else {
-                            Text("Save")
-                        }
+    var body: some View {
+        FullStuntPositionPickersView(
+            athletes: viewModel.availableAthletes,
+            stuntGroupState: viewModel.stuntGroupState,
+            groupName: viewModel.stuntGroupState.groupName
+        )
+        .navigationTitle(
+            NSLocalizedString(
+                "Edit Stunt Group", comment: "Navigation title for editing stunt group")
+        )
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
+                dismiss()
+            }
+        }
+        .alert(
+            "Attention", isPresented: $viewModel.isShowingAlert,
+            presenting: viewModel.alertMessage
+        ) { _ in
+            Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
+                viewModel.isShowingAlert = false
+            }
+        } message: { message in
+            Text(message)
+        }
+        .toolbar {
+            // Only show Cancel if we suspect we are in a modal sheet where standard Back isn't available
+            // Note: In strict NavigationStack push, we rely on the back button.
+            // The usage of this view is migrating to Push, so Cancel is removed to prevent double-back confusion.
+            // Callers presenting this modally should wrap in NavigationStack and can provide their own Close button if needed,
+            // or rely on the swipe-down gesture.
+
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: saveStuntGroup) {
+                    if viewModel.viewState.isLoading {
+                        ProgressView().tint(.white)
+                    } else {
+                        Text("Save")
                     }
-                    .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
                 }
+                .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
             }
         }
     }
@@ -84,6 +86,8 @@ struct EditStuntGroupView: View {
     let stuntGroupVM = StuntGroupViewModel()
     stuntGroupVM.setTeam(team)
 
-    return EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupVM)  // Pass stuntGroup and VM
-        .environmentObject(stuntGroupVM)
+    return NavigationStack {
+        EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupVM)
+            .environmentObject(stuntGroupVM)
+    }
 }

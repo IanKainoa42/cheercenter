@@ -15,11 +15,12 @@ struct StuntGroupCard: View {
     let stuntGroupViewModel: StuntGroupViewModel
     let onDelete: () -> Void
 
-    @State private var showingEditSheet = false
     @State private var showingDeleteConfirmation = false
 
     var body: some View {
-        Button(action: { showingEditSheet = true }) {
+        NavigationLink {
+            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
+        } label: {
             VStack(alignment: .leading, spacing: 12) {
                 StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
 
@@ -42,11 +43,6 @@ struct StuntGroupCard: View {
             } label: {
                 Label("Delete", systemImage: "trash")
             }
-        }
-        .sheet(isPresented: $showingEditSheet) {
-            // The parent view is responsible for providing the correct environment objects
-            // for the sheet's content.
-            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
         }
         .confirmationDialog(
             "Delete Stunt Group",
@@ -208,18 +204,20 @@ struct StuntGroupAssignedSkills: View {
         }
 
         var body: some View {
-            StuntGroupCard(
-                stuntGroup: previewData.stuntGroup,
-                routine: previewData.routine,
-                assignedSkills: previewData.assignedSkills,
-                memberCount: previewData.memberCount,
-                stuntGroupViewModel: previewData.stuntGroupViewModel
-            ) {
-                AppLogger.ui("Delete action triggered for preview", level: .debug)
+            NavigationStack {
+                StuntGroupCard(
+                    stuntGroup: previewData.stuntGroup,
+                    routine: previewData.routine,
+                    assignedSkills: previewData.assignedSkills,
+                    memberCount: previewData.memberCount,
+                    stuntGroupViewModel: previewData.stuntGroupViewModel
+                ) {
+                    AppLogger.ui("Delete action triggered for preview", level: .debug)
+                }
+                .padding()
+                .background(Color.gray.opacity(0.1))
+                .environment(\.managedObjectContext, previewData.context)
             }
-            .padding()
-            .background(Color.gray.opacity(0.1))
-            .environment(\.managedObjectContext, previewData.context)
         }
 
         @MainActor

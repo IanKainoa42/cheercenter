@@ -102,8 +102,17 @@ struct StuntGroupManagementView: View {
             AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)  // Pass team and VM
         }
         .sheet(item: $stuntGroupToEdit) { stuntGroup in
-            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
-                .environmentObject(stuntGroupViewModel)
+            NavigationStack {
+                EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
+                    .environmentObject(stuntGroupViewModel)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") {
+                                stuntGroupToEdit = nil
+                            }
+                        }
+                    }
+            }
         }
         .onAppear {
             // Ensure data is loaded for this team
