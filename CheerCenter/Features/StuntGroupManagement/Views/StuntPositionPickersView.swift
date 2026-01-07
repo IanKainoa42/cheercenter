@@ -39,60 +39,24 @@ struct FullStuntPositionPickersView: View {
             }
 
             SwiftUI.Section("Required Positions") {
-                positionPicker(
-                    role: .flyer,
-                    title: "Flyer",
-                    selectedAthlete: $stuntGroupState.selectedFlyer,
-                    color: .blue,
-                    icon: "person.fill"
-                )
-
-                positionPicker(
-                    role: .spotter,
-                    title: "Spotter",
-                    selectedAthlete: $stuntGroupState.selectedSpotter,
-                    color: .green,
-                    icon: "person.fill"
-                )
-
-                positionPicker(
-                    role: .mainBase,
-                    title: "Main Base",
-                    selectedAthlete: $stuntGroupState.selectedMainBase,
-                    color: .orange,
-                    icon: "person.fill"
-                )
+                positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
+                positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
+                positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
             }
 
             SwiftUI.Section("Optional Positions") {
-                positionPicker(
-                    role: .sideBase,
-                    title: "Side Base",
-                    selectedAthlete: $stuntGroupState.selectedSideBase,
-                    color: .purple,
-                    icon: "person.fill"
-                )
-
-                positionPicker(
-                    role: .frontSpot,
-                    title: "Front Spot",
-                    selectedAthlete: $stuntGroupState.selectedFrontSpot,
-                    color: .red,
-                    icon: "person.fill"
-                )
+                positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
+                positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
             }
-
         }
     }
 
     @ViewBuilder
     private func positionPicker(
         role: StuntRole,
-        title: String,
-        selectedAthlete: Binding<Athlete?>,
-        color: Color,
-        icon: String
+        selectedAthlete: Binding<Athlete?>
     ) -> some View {
+        let config = StuntPosition.forRole(role)
         let binding = Binding<Athlete?>(
             get: { selectedAthlete.wrappedValue },
             set: { newValue in
@@ -105,10 +69,15 @@ struct FullStuntPositionPickersView: View {
 
         Picker(selection: binding) {
             // MARK: - Picker Content
-            // Using Label to provide visual cues in the picker list
-            Label("None", systemImage: "xmark.circle")
-                .tag(nil as Athlete?)
-                .accessibilityLabel("Clear selection")
+            if config.isRequired {
+                Label("Missing", systemImage: "exclamationmark.circle")
+                    .tag(nil as Athlete?)
+                    .accessibilityLabel("Clear selection, required position")
+            } else {
+                Label("None", systemImage: "xmark.circle")
+                    .tag(nil as Athlete?)
+                    .accessibilityLabel("Clear selection")
+            }
 
             ForEach(athletes, id: \.objectID) { athlete in
                 // Optimized lookup: use cached map instead of reconstructing it for each row
@@ -132,11 +101,11 @@ struct FullStuntPositionPickersView: View {
             }
         } label: {
             HStack {
-                Image(systemName: icon)
-                    .foregroundColor(color)
+                Image(systemName: config.icon)
+                    .foregroundColor(config.color)
                     .frame(width: 20)
                     .accessibilityHidden(true)
-                Text(title)
+                Text(config.title)
                     .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
         }
