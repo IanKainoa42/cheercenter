@@ -15,7 +15,13 @@
       "Bash(then grep -i \"error\" build-output.log)",
       "Bash(then grep -E \"\\(BUILD FAILED|fatal error|error:\\)\" build-output.log)",
       "Bash(then grep -A5 \"warning:\" build-output.log)",
-      "Bash(xcrun simctl list:*)"
+      "Bash(xcrun simctl list:*)",
+      "Bash(./add-feature.sh:*)",
+      "Bash(.claude-skills/add-feature.sh:*)",
+      "Bash(/Users/ianrichardson/Projects/CheerCenter/.claude-skills/add-feature.sh:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(.claude-skills/add-form.sh:*)"
     ]
   }
 }
