@@ -7,13 +7,11 @@
 
 import CoreData
 import SwiftUI
-import CoreData
 
-/// Full position picker view that shows all stunt positions
-struct FullStuntPositionPickersView: View {
+/// Reusable content view for stunt position pickers (without Form wrapper)
+struct StuntPositionPickersContent: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
-    var groupName: String? = nil
 
     // swiftlint:disable:next nsmanagedobjectid
     private var assignments: [NSManagedObjectID: StuntRole] {
@@ -21,38 +19,28 @@ struct FullStuntPositionPickersView: View {
     }
 
     var body: some View {
-        SwiftUI.Form {
-            if let groupName {
-                SwiftUI.Section {
-                    Text(groupName)
-                } header: {
-                    Text("Group Name")
-                }
-            }
-
-            if stuntGroupState.hasDuplicateAssignments {
-                SwiftUI.Section {
-                    Text(stuntGroupState.validationErrorMessage)
-                        .foregroundColor(.red)
-                        .font(.caption)
-                }
-            }
-
-            SwiftUI.Section("Required Positions") {
-                positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
-                positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
-                positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
-            }
-
-            SwiftUI.Section(
-                header: Text("Optional Positions"),
-                footer: Text("Selecting an athlete already assigned to another position will automatically switch them.")
+        if stuntGroupState.hasDuplicateAssignments {
+            SwiftUI.Section {
+                Text(stuntGroupState.validationErrorMessage)
+                    .foregroundColor(.red)
                     .font(.caption)
-                    .foregroundColor(.secondary)
-            ) {
-                positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
-                positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
             }
+        }
+
+        SwiftUI.Section("Required Positions") {
+            positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
+            positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
+            positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
+        }
+
+        SwiftUI.Section(
+            header: Text("Optional Positions"),
+            footer: Text("Selecting an athlete already assigned to another position will automatically switch them.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        ) {
+            positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
+            positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
         }
     }
 
@@ -113,6 +101,27 @@ struct FullStuntPositionPickersView: View {
                 Text(config.title)
                     .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
+        }
+    }
+}
+
+/// Full position picker view that shows all stunt positions within a Form
+struct FullStuntPositionPickersView: View {
+    let athletes: [Athlete]
+    @ObservedObject var stuntGroupState: StuntGroupState
+    var groupName: String? = nil
+
+    var body: some View {
+        SwiftUI.Form {
+            if let groupName {
+                SwiftUI.Section {
+                    Text(groupName)
+                } header: {
+                    Text("Group Name")
+                }
+            }
+
+            StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
         }
     }
 }
