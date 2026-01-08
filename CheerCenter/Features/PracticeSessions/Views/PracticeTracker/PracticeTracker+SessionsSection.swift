@@ -39,12 +39,9 @@ struct PracticeTrackerSessionsSection: View {
     }
     
     private func sessionRow(_ session: PracticeSession) -> some View {
-        Button {
-            onSessionSelected(session)
-        } label: {
+        NavigationLink(value: session) {
             PracticeSessionRow(session: session)
         }
-        .buttonStyle(.plain)
         .listRowSeparator(.visible)
         .swipeActions(edge: .trailing) {
             deleteButton(for: session)
@@ -58,26 +55,4 @@ struct PracticeTrackerSessionsSection: View {
             Label("Delete", systemImage: "trash")
         }
     }
-}
-
-// MARK: - Preview
-
-#Preview {
-    let context = PersistenceController.preview.container.viewContext
-    let session1 = PracticeSession(context: context)
-    session1.date = Date()
-    session1.focus = "Working on standing tucks"
-    
-    let session2 = PracticeSession(context: context)
-    session2.date = Date().addingTimeInterval(-86_400)
-    session2.focus = "Pyramid practice"
-    
-    return PracticeTrackerSessionsSection( // Pass sessions and closures
-        sessions: [session1, session2],
-        onSessionSelected: { _ in },
-        onDeleteSession: { _ in },
-        onAddSession: { }
-    )
-    .environment(\.managedObjectContext, context)
-    .padding()
 }

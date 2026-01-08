@@ -36,11 +36,12 @@ struct PracticeTrackerView: View {
             .toolbar {
                 practiceTrackerToolbar
             }
+            .navigationDestination(for: PracticeSession.self) { session in
+                PracticeSessionDetailView(session: session)
+                    .environmentObject(practiceTrackerViewModel)
+            }
             .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
                 AddPracticeSessionView(viewModel: practiceTrackerViewModel)
-            }
-            .sheet(isPresented: $practiceTrackerViewModel.showingSessionDetail) {
-                sessionDetailSheet
             }
             .modifier(PracticeTrackerAlerts())
     }
@@ -88,8 +89,7 @@ struct PracticeTrackerView: View {
                         PracticeTrackerSessionsSection(
                             sessions: group.sessions,
                             onSessionSelected: { session in
-                                practiceTrackerViewModel.selectedSession = session
-                                practiceTrackerViewModel.showingSessionDetail = true
+                                // NavigationLink handles selection now
                             },
                             onDeleteSession: { session in
                                 practiceTrackerViewModel.sessionPendingDeletion = session
@@ -125,16 +125,6 @@ struct PracticeTrackerView: View {
             } label: {
                 Label("Add Run-thru", systemImage: "plus")
             }
-        }
-    }
-
-    // MARK: - Sheet Content
-
-    @ViewBuilder
-    private var sessionDetailSheet: some View {
-        if practiceTrackerViewModel.selectedSession != nil {
-            PracticeSessionDetailView()
-                .environmentObject(practiceTrackerViewModel)
         }
     }
 }
