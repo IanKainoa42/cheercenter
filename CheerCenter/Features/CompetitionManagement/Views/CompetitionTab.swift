@@ -79,20 +79,20 @@ struct CompetitionTab: View {
                             .buttonStyle(.plain)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
-                                        competitionViewModel.competitionPendingDeletion =
-                                            competition
-                                        competitionViewModel.showingDeleteAlert = true
-                                    } label: {
-                                        Label("Delete", systemImage: "trash")
-                                    }
-
-                                    Button {
-                                        competitionViewModel.prepareForEdit(competition)
-                                    } label: {
-                                        Label("Edit", systemImage: "pencil")
-                                    }
-                                    .tint(.blue)
+                                    competitionViewModel.competitionPendingDeletion =
+                                        competition
+                                    competitionViewModel.showingDeleteAlert = true
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
                                 }
+
+                                Button {
+                                    competitionViewModel.prepareForEdit(competition)
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(.blue)
+                            }
                         }
                     }
                 }
@@ -102,38 +102,47 @@ struct CompetitionTab: View {
 
     private var overviewSection: some View {
         SwiftUI.Section {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Total Competitions")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Text("\(groupedCompetitions.flatMap { $0.competitions }.count)")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                }
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text("Best Placement")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    if let bestPlacement = bestPlacement {
-                        Text(formatPlacement(bestPlacement))
+            VStack(spacing: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Total Competitions")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text("\(allCompetitions.count)")
                             .font(.title2)
                             .fontWeight(.bold)
-                            .foregroundColor(.yellow)
-                    } else {
-                        Text("—")
-                            .font(.title2)
+                    }
+
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("Best Placement")
+                            .font(.caption)
                             .foregroundColor(.secondary)
+                        if let bestPlacement = bestPlacement {
+                            Text(formatPlacement(bestPlacement))
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(.yellow)
+                        } else {
+                            Text("—")
+                                .font(.title2)
+                                .foregroundColor(.secondary)
+                        }
                     }
                 }
+
+                // Seasonal Insights
+                SeasonalInsightsView(competitions: allCompetitions)
             }
             .padding(.vertical, 8)
         } header: {
             Text("Overview")
         }
+    }
+
+    private var allCompetitions: [Competition] {
+        groupedCompetitions.flatMap { $0.competitions }
     }
 
     private var bestPlacement: Int16? {

@@ -3,15 +3,33 @@ import SwiftUI
 struct CompetitionDetailView: View {
     let competition: Competition
     @EnvironmentObject private var viewModel: CompetitionViewModel
-
     @Environment(\.dismiss) private var dismiss
+
+    @State private var selectedTab = 0
 
     var body: some View {
         NavigationStack {
-            List {
-                overviewSection
-                scoresSection
-                notesSection
+            VStack(spacing: 0) {
+                // Tab selector
+                Picker("View", selection: $selectedTab) {
+                    Text("Details").tag(0)
+                    Text("Analytics").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding()
+
+                if selectedTab == 0 {
+                    // Traditional detail view
+                    List {
+                        overviewSection
+                        scoresSection
+                        deductionsSection
+                        notesSection
+                    }
+                } else {
+                    // Analytics dashboard
+                    CompetitionAnalyticsView(competition: competition)
+                }
             }
             .navigationTitle(competition.name ?? "Competition")
             .navigationBarTitleDisplayMode(.inline)
@@ -80,6 +98,42 @@ struct CompetitionDetailView: View {
             } else {
                 ForEach(competition.scoreSheetsArray) { sheet in
                     ScoreSheetRow(sheet: sheet)
+                }
+            }
+        }
+    }
+
+    // MARK: - Deductions Section
+
+    @ViewBuilder
+    private var deductionsSection: some View {
+        if !competition.deductionsArray.isEmpty {
+            SwiftUI.Section("Deductions") {
+                ForEach(competition.deductionsArray, id: \.self) { deduction in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(deduction.performanceStatus.rawValue)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            if let skill = deduction.skill {
+                                Text(skill.name ?? "Skill")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else if let group = deduction.stuntGroup {
+                                Text(group.name ?? "Group")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else if let athlete = deduction.athlete {
+                                Text(athlete.name ?? "Athlete")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Text(String(format: "-%.2f", deduction.amount))
+                            .font(.headline)
+                            .foregroundColor(.red)
+                    }
                 }
             }
         }

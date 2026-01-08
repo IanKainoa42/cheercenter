@@ -35,6 +35,8 @@ extension ScoreSheet {
 // MARK: - Score Category Enum
 enum ScoreCategory: String, CaseIterable, Identifiable {
     case stuntDifficulty = "Stunt Difficulty"
+    case stuntDOD = "Stunt DOD"
+    case stuntMPD = "Stunt MPD"
     case stuntExecution = "Stunt Execution"
     case stuntDrivers = "Stunt Drivers"
     case pyramidDifficulty = "Pyramid Difficulty"
@@ -42,8 +44,11 @@ enum ScoreCategory: String, CaseIterable, Identifiable {
     case tossesDifficulty = "Tosses Difficulty"
     case tossesExecution = "Tosses Execution"
     case standingTumblingDifficulty = "Standing Tumbling Difficulty"
+    case standingTumblingDOD = "Standing Tumbling DOD"
     case standingTumblingExecution = "Standing Tumbling Execution"
     case runningTumblingDifficulty = "Running Tumbling Difficulty"
+    case runningTumblingDOD = "Running Tumbling DOD"
+    case runningTumblingMPD = "Running Tumbling MPD"
     case runningTumblingExecution = "Running Tumbling Execution"
     case jumpsDifficulty = "Jumps Difficulty"
     case jumpsExecution = "Jumps Execution"
@@ -62,11 +67,15 @@ enum ScoreCategory: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .stuntDifficulty, .stuntExecution, .stuntDrivers: return "person.3.fill"
+        case .stuntDifficulty, .stuntDOD, .stuntMPD, .stuntExecution, .stuntDrivers:
+            return "person.3.fill"
         case .pyramidDifficulty, .pyramidExecution: return "triangle.fill"
         case .tossesDifficulty, .tossesExecution: return "arrow.up.circle.fill"
-        case .standingTumblingDifficulty, .standingTumblingExecution: return "figure.gymnastics"
-        case .runningTumblingDifficulty, .runningTumblingExecution: return "figure.run"
+        case .standingTumblingDifficulty, .standingTumblingDOD, .standingTumblingExecution:
+            return "figure.gymnastics"
+        case .runningTumblingDifficulty, .runningTumblingDOD, .runningTumblingMPD,
+            .runningTumblingExecution:
+            return "figure.run"
         case .jumpsDifficulty, .jumpsExecution: return "arrow.up.forward"
 
         case .danceDifficulty, .danceExecution: return "music.note"
@@ -81,28 +90,31 @@ enum ScoreCategory: String, CaseIterable, Identifiable {
     var displayOrder: Int {
         switch self {
         case .stuntDifficulty: return 0
-        case .stuntExecution: return 1
-        case .stuntDrivers: return 2
-        case .pyramidDifficulty: return 3
-        case .pyramidExecution: return 4
-        case .tossesDifficulty: return 5
-        case .tossesExecution: return 6
-        case .standingTumblingDifficulty: return 7
-        case .standingTumblingExecution: return 8
-        case .runningTumblingDifficulty: return 9
-        case .runningTumblingExecution: return 10
-        case .jumpsDifficulty: return 11
-        case .jumpsExecution: return 12
-
-        // motionDance (13) removed
-        case .danceDifficulty: return 14
-        case .danceExecution: return 15
-        case .routineComposition: return 16
-        case .routineCreativity: return 17
-        case .formationsTransitions: return 18
-        case .showmanship: return 19
-        case .overall: return 20
-        case .other: return 21
+        case .stuntDOD: return 1
+        case .stuntMPD: return 2
+        case .stuntExecution: return 3
+        case .stuntDrivers: return 4
+        case .pyramidDifficulty: return 5
+        case .pyramidExecution: return 6
+        case .tossesDifficulty: return 7
+        case .tossesExecution: return 8
+        case .standingTumblingDifficulty: return 9
+        case .standingTumblingDOD: return 10
+        case .standingTumblingExecution: return 11
+        case .runningTumblingDifficulty: return 12
+        case .runningTumblingDOD: return 13
+        case .runningTumblingMPD: return 14
+        case .runningTumblingExecution: return 15
+        case .jumpsDifficulty: return 16
+        case .jumpsExecution: return 17
+        case .danceDifficulty: return 18
+        case .danceExecution: return 19
+        case .routineComposition: return 20
+        case .routineCreativity: return 21
+        case .formationsTransitions: return 22
+        case .showmanship: return 23
+        case .overall: return 24
+        case .other: return 25
         }
     }
 }

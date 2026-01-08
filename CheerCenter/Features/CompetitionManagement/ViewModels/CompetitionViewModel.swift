@@ -53,18 +53,26 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         // setup default score sheets with MAX scores as defaults
         scoreSheets = [
             ScoreSheetFormData(category: .stuntDifficulty, maxScore: 4.5, defaultToMax: true),
+            ScoreSheetFormData(category: .stuntDOD, maxScore: 0.8, defaultToMax: true),
+            ScoreSheetFormData(category: .stuntMPD, maxScore: 0.7, defaultToMax: true),
             ScoreSheetFormData(category: .stuntExecution, maxScore: 4.0, defaultToMax: true),
             ScoreSheetFormData(category: .stuntDrivers, maxScore: 1.5, defaultToMax: true),
-            ScoreSheetFormData(category: .pyramidDifficulty, maxScore: 4.5, defaultToMax: true),
+            ScoreSheetFormData(category: .pyramidDifficulty, maxScore: 4.0, defaultToMax: true),
             ScoreSheetFormData(category: .pyramidExecution, maxScore: 4.0, defaultToMax: true),
             ScoreSheetFormData(category: .tossesDifficulty, maxScore: 2.0, defaultToMax: true),
             ScoreSheetFormData(category: .tossesExecution, maxScore: 2.0, defaultToMax: true),
             ScoreSheetFormData(
                 category: .standingTumblingDifficulty, maxScore: 3.0, defaultToMax: true),
             ScoreSheetFormData(
+                category: .standingTumblingDOD, maxScore: 1.0, defaultToMax: true),
+            ScoreSheetFormData(
                 category: .standingTumblingExecution, maxScore: 4.0, defaultToMax: true),
             ScoreSheetFormData(
                 category: .runningTumblingDifficulty, maxScore: 3.0, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .runningTumblingDOD, maxScore: 0.5, defaultToMax: true),
+            ScoreSheetFormData(
+                category: .runningTumblingMPD, maxScore: 0.5, defaultToMax: true),
             ScoreSheetFormData(
                 category: .runningTumblingExecution, maxScore: 4.0, defaultToMax: true),
             ScoreSheetFormData(category: .jumpsDifficulty, maxScore: 2.0, defaultToMax: true),

@@ -30,20 +30,23 @@ struct PracticeTrackerView: View {
     }
 
     var body: some View {
-        practiceTrackerList
-            .listStyle(.insetGrouped)
-            .navigationTitle("Run-thrus")
-            .toolbar {
-                practiceTrackerToolbar
-            }
-            .navigationDestination(for: PracticeSession.self) { session in
-                PracticeSessionDetailView(session: session)
-                    .environmentObject(practiceTrackerViewModel)
-            }
-            .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
-                AddPracticeSessionView(viewModel: practiceTrackerViewModel)
-            }
-            .modifier(PracticeTrackerAlerts())
+        // Wrap in Group to ensure navigationDestination is outside the List lazy container
+        Group {
+            practiceTrackerList
+                .listStyle(.insetGrouped)
+        }
+        .navigationTitle("Run-thrus")
+        .toolbar {
+            practiceTrackerToolbar
+        }
+        .navigationDestination(for: PracticeSession.self) { session in
+            PracticeSessionDetailView(session: session)
+                .environmentObject(practiceTrackerViewModel)
+        }
+        .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
+            AddPracticeSessionView(viewModel: practiceTrackerViewModel)
+        }
+        .modifier(PracticeTrackerAlerts())
     }
 
     @Environment(\.managedObjectContext) private var viewContext
