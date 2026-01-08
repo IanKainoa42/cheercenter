@@ -75,9 +75,15 @@ struct FullStuntPositionPickersView: View {
         Picker(selection: binding) {
             // MARK: - Picker Content
             if config.isRequired {
-                Label("Missing (Required)", systemImage: "exclamationmark.circle")
-                    .tag(nil as Athlete?)
-                    .accessibilityLabel("Clear selection, required position")
+                Label {
+                    Text("Missing (Required)")
+                        .foregroundColor(.red)
+                } icon: {
+                    Image(systemName: "exclamationmark.circle")
+                        .foregroundColor(.red)
+                }
+                .tag(nil as Athlete?)
+                .accessibilityLabel("Clear selection, required position")
             } else {
                 Label("None", systemImage: "xmark.circle")
                     .tag(nil as Athlete?)
