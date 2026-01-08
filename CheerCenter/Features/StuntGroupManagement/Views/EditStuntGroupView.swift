@@ -55,7 +55,7 @@ struct EditStuntGroupView: View {
                     if viewModel.viewState.isLoading {
                         ProgressView().tint(.white)
                     } else {
-                        Text("Save")
+                        Text("Update Group")
                     }
                 }
                 .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
