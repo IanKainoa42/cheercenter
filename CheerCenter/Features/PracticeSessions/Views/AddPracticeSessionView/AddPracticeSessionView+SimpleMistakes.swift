@@ -172,7 +172,7 @@ struct SimpleMistakeRow: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             } else if let athlete = mistake.athlete {
-                                Text(athlete.name ?? "Athlete")
+                                Text(AthleteNameFormatter.fullName(for: athlete))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             } else {
@@ -412,7 +412,7 @@ struct SkillPathSelector: View {
         }
         availableAthletes = Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
+            .sorted { (AthleteNameFormatter.fullName(for: $0)) < (AthleteNameFormatter.fullName(for: $1)) }
     }
 
     private func updateAvailableStuntGroups() {
@@ -438,7 +438,7 @@ struct SkillPathSelector: View {
                 .fontWeight(.medium)
 
             Picker("Skill", selection: $selectedSkill) {
-                Text("Choose skill...").tag(nil as Skill?)
+                Label("Choose skill...", systemImage: "figure.run").tag(nil as Skill?)
                 ForEach(filteredSkills, id: \.objectID) { skill in
                     Text(skill.name ?? "Unknown").tag(skill as Skill?)
                 }
@@ -459,9 +459,9 @@ struct SkillPathSelector: View {
                         .fontWeight(.medium)
 
                     Picker("Athlete", selection: $selectedAthlete) {
-                        Text("Choose athlete...").tag(nil as Athlete?)
+                        Label("Choose athlete...", systemImage: "person.badge.plus").tag(nil as Athlete?)
                         ForEach(availableAthletes, id: \.objectID) { athlete in
-                            Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                            Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
                         }
                     }
                     .pickerStyle(.menu)
@@ -471,7 +471,7 @@ struct SkillPathSelector: View {
                         .fontWeight(.medium)
 
                     Picker("Stunt Group", selection: $selectedStuntGroup) {
-                        Text("Choose group...").tag(nil as StuntGroup?)
+                        Label("Choose group...", systemImage: "person.3").tag(nil as StuntGroup?)
                         ForEach(availableStuntGroups, id: \.objectID) { group in
                             Text(group.name ?? "Unknown").tag(group as StuntGroup?)
                         }
@@ -519,7 +519,7 @@ struct AthletePathSelector: View {
 
         availableAthletes = Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
+            .sorted { (AthleteNameFormatter.fullName(for: $0)) < (AthleteNameFormatter.fullName(for: $1)) }
     }
 
     private func updateAvailableSkills() {
@@ -541,9 +541,9 @@ struct AthletePathSelector: View {
                 .fontWeight(.medium)
 
             Picker("Athlete", selection: $selectedAthlete) {
-                Text("Choose athlete...").tag(nil as Athlete?)
+                Label("Choose athlete...", systemImage: "person.badge.plus").tag(nil as Athlete?)
                 ForEach(availableAthletes, id: \.objectID) { athlete in
-                    Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                    Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
                 }
             }
             .pickerStyle(.menu)
@@ -558,7 +558,7 @@ struct AthletePathSelector: View {
                     .fontWeight(.medium)
 
                 Picker("Skill", selection: $selectedSkill) {
-                    Text("Choose skill...").tag(nil as Skill?)
+                    Label("Choose skill...", systemImage: "figure.run").tag(nil as Skill?)
                     ForEach(availableSkills, id: \.objectID) { skill in
                         Text(skill.name ?? "Unknown").tag(skill as Skill?)
                     }
@@ -580,7 +580,7 @@ struct AthletePathSelector: View {
     }
 }
 
-// MARK: - Stunt Group Path Selector
+// MARK: - StuntGroupPathSelector
 
 struct StuntGroupPathSelector: View {
     let allSkills: [Skill]
@@ -629,7 +629,7 @@ struct StuntGroupPathSelector: View {
                 .fontWeight(.medium)
 
             Picker("Stunt Group", selection: $selectedStuntGroup) {
-                Text("Choose group...").tag(nil as StuntGroup?)
+                Label("Choose group...", systemImage: "person.3").tag(nil as StuntGroup?)
                 ForEach(availableStuntGroups, id: \.objectID) { group in
                     Text(group.name ?? "Unknown").tag(group as StuntGroup?)
                 }
@@ -646,7 +646,7 @@ struct StuntGroupPathSelector: View {
                     .fontWeight(.medium)
 
                 Picker("Skill", selection: $selectedSkill) {
-                    Text("None (generic)").tag(nil as Skill?)
+                    Label("None (Generic Mistake)", systemImage: "xmark.circle").tag(nil as Skill?)
                     ForEach(availableSkills, id: \.objectID) { skill in
                         Text(skill.name ?? "Unknown").tag(skill as Skill?)
                     }
