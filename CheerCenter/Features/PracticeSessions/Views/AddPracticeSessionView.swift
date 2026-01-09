@@ -55,7 +55,7 @@ struct AddPracticeSessionView: View {
                 }
 
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button("Save Run-thru") {
+                    Button("Log Run-thru") {
                         Task { await viewModel.saveNewSession() }
                     }
                     .disabled(viewModel.isSavingSession || !viewModel.isFormValid)

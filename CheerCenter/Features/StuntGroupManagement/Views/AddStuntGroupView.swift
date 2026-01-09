@@ -56,7 +56,7 @@ struct AddStuntGroupView: View {
                     ProgressView()
                         .tint(.white)
                 } else {
-                    Text("Save")
+                    Text("Create Group")
                 }
             }
             .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
