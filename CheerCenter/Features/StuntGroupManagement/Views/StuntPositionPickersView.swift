@@ -88,7 +88,7 @@ struct FullStuntPositionPickersView: View {
                 // Optimized lookup: use cached map instead of reconstructing it for each row
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
-                let name = athlete.name ?? "Unknown Athlete"
+                let name = AthleteNameFormatter.fullName(for: athlete)
                 let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
 
                 if isTaken {
