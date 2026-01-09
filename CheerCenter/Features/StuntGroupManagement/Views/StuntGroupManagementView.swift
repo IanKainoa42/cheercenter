@@ -171,12 +171,16 @@ struct StuntGroupManagementRowView: View {
                     ], spacing: 8
                 ) {
                     ForEach(StuntPosition.all, id: \.key) { position in
+                        // Resolve athlete once here to avoid repeated Core Data validation calls inside the child view
+                        let rawAthlete = stuntGroup.athlete(for: position.key)
+                        let athlete = CoreDataSafetyUtils.isValidObject(rawAthlete) ? rawAthlete : nil
+
                         PositionSlotView(
                             positionKey: position.key,
                             positionName: position.title,
                             iconName: position.icon,
                             color: position.color,
-                            stuntGroup: stuntGroup
+                            athlete: athlete
                         )
                     }
                 }
@@ -196,32 +200,7 @@ struct PositionSlotView: View {
     let positionName: String
     let iconName: String
     let color: Color
-    let stuntGroup: StuntGroup
-
-    private var athlete: Athlete? {
-        let relationship = stuntGroup.athlete(for: positionKey)
-        guard let athlete = relationship else {
-            // Only log in debug mode to reduce noise
-            #if DEBUG
-                AppLogger.warning(
-                    "Warning: Expected Athlete object but got \(type(of: relationship)) in StuntGroupManagementView",
-                    category: .ui)
-            #endif
-            return nil
-        }
-
-        // Validate the athlete object is safe to use
-        guard CoreDataSafetyUtils.isValidObject(athlete) else {
-            // Only log in debug mode to reduce noise
-            #if DEBUG
-                AppLogger.warning(
-                    "Warning: Invalid Athlete object in StuntGroupManagementView", category: .ui)
-            #endif
-            return nil
-        }
-
-        return athlete
-    }
+    let athlete: Athlete?
 
     private var isFilled: Bool {
         athlete != nil
@@ -265,7 +244,7 @@ struct PositionSlotView: View {
 
     var body: some View {
         // Resolve athlete once to avoid repeated Core Data validation calls
-        let currentAthlete = self.athlete
+        let currentAthlete = athlete
         let hasAthlete = currentAthlete != nil
         let isMissingRequired = !hasAthlete && isRequired
 

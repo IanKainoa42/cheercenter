@@ -57,7 +57,6 @@ struct AddStuntGroupView: View {
                         .tint(.white)
                 } else {
                     Text("Create Group")
-                        .fontWeight(.bold)
                 }
             }
             .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)

@@ -96,7 +96,10 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         // Stunt Groups FRC
         let groupsRequest: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
         groupsRequest.predicate = NSPredicate(format: "team == %@", team)
-        groupsRequest.propertiesToFetch = ["name", "id"]  // Fetch only what's needed
+        // Optimization: Prefetch athlete relationships to prevent N+1 queries when rendering the list
+        groupsRequest.relationshipKeyPathsForPrefetching = [
+            "flyer", "spotter", "mainBase", "sideBase", "frontSpot",
+        ]
         groupsRequest.fetchBatchSize = 20  // Enable batch fetching
         groupsRequest.sortDescriptors = [
             NSSortDescriptor(keyPath: \StuntGroup.name, ascending: true)
