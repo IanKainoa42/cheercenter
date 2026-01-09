@@ -168,4 +168,20 @@ class StuntGroupState: ObservableObject {
             self.groupName = StuntGroupState.defaultGroupName
         }
     }
+
+    /// Configures the state from a StuntGroupAssignment struct
+    func configure(with assignment: StuntGroupAssignment) {
+        self.selectedFlyer = assignment.flyer
+        self.selectedSpotter = assignment.spotter
+        self.selectedMainBase = assignment.mainBase
+        self.selectedSideBase = assignment.sideBase
+        self.selectedFrontSpot = assignment.frontSpot
+        if let name = assignment.groupName?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !name.isEmpty
+        {
+            self.groupName = name
+        } else {
+            self.groupName = StuntGroupState.defaultGroupName
+        }
+    }
 }
