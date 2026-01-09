@@ -17,7 +17,11 @@ class StuntGroupState: ObservableObject {
     static let unknownFlyerName = NSLocalizedString(
         "Unknown Flyer", comment: "Default group name when flyer is unknown")
 
-    @Published var selectedFlyer: Athlete?
+    @Published var selectedFlyer: Athlete? {
+        didSet {
+            updateGroupName(from: selectedFlyer)
+        }
+    }
     @Published var selectedSpotter: Athlete?
     @Published var selectedMainBase: Athlete?
     @Published var selectedSideBase: Athlete?
