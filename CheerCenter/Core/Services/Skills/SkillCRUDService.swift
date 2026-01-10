@@ -53,11 +53,23 @@ class SkillCRUDService: BaseCoreDataService {
                     let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
                     request.predicate = NSPredicate(format: "name == %@", categoryName)
 
-                    if let category = try? context.fetch(request).first {
-                        skill.category = category
-                    } else {
-                        // If not found, create a new one to ensure the relationship is maintained
-                        // This allows isStuntOrTossSkill to check the category name string
+                    do {
+                        let results = try context.fetch(request)
+                        if let category = results.first {
+                            skill.category = category
+                        } else {
+                            // If not found, create a new one to ensure the relationship is maintained
+                            // This allows isStuntOrTossSkill to check the category name string
+                            let newCategory = SkillCategory(context: context)
+                            newCategory.id = UUID()
+                            newCategory.name = categoryName
+                            newCategory.displayOrder = 0
+                            newCategory.isMainCategory = false
+                            skill.category = newCategory
+                        }
+                    } catch {
+                        AppLogger.error("Failed to fetch SkillCategory '\(categoryName)': \(error.localizedDescription)", category: .coreData)
+                        // Create new category as fallback to prevent breaking the operation
                         let newCategory = SkillCategory(context: context)
                         newCategory.id = UUID()
                         newCategory.name = categoryName
@@ -112,10 +124,22 @@ class SkillCRUDService: BaseCoreDataService {
                     let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
                     request.predicate = NSPredicate(format: "name == %@", categoryName)
 
-                    if let category = try? context.fetch(request).first {
-                        skill.category = category
-                    } else {
-                        // If not found, create a new one to ensure the relationship is maintained
+                    do {
+                        let results = try context.fetch(request)
+                        if let category = results.first {
+                            skill.category = category
+                        } else {
+                            // If not found, create a new one to ensure the relationship is maintained
+                            let newCategory = SkillCategory(context: context)
+                            newCategory.id = UUID()
+                            newCategory.name = categoryName
+                            newCategory.displayOrder = 0
+                            newCategory.isMainCategory = false
+                            skill.category = newCategory
+                        }
+                    } catch {
+                        AppLogger.error("Failed to fetch SkillCategory '\(categoryName)': \(error.localizedDescription)", category: .coreData)
+                        // Create new category as fallback to prevent breaking the operation
                         let newCategory = SkillCategory(context: context)
                         newCategory.id = UUID()
                         newCategory.name = categoryName

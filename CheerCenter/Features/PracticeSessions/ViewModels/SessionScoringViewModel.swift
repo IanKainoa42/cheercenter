@@ -1,0 +1,111 @@
+//
+//  SessionScoringViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 1/9/26.
+//
+
+import CoreData
+import Foundation
+import SwiftUI
+
+/// Helper struct for holding transient execution score state
+struct ExecutionScoreState {
+    var stuntBasesDeduction: Double = 0.0
+    var stuntTopDeduction: Double = 0.0
+    var stuntTransitionsDeduction: Double = 0.0
+    var stuntSyncDeduction: Double = 0.0
+
+    var pyramidBasesDeduction: Double = 0.0
+    var pyramidTopDeduction: Double = 0.0
+    var pyramidTransitionsDeduction: Double = 0.0
+    var pyramidSyncDeduction: Double = 0.0
+
+    var tossTopDeduction: Double = 0.0
+    var tossBasesDeduction: Double = 0.0
+    var tossHeightDeduction: Double = 0.0
+
+    var jumpLegsDeduction: Double = 0.0
+    var jumpArmsDeduction: Double = 0.0
+    var jumpSyncDeduction: Double = 0.0
+
+    var standingTumbleApproachDeduction: Double = 0.0
+    var standingTumbleBodyDeduction: Double = 0.0
+    var standingTumbleLandingsDeduction: Double = 0.0
+    var standingTumbleSyncDeduction: Double = 0.0
+
+    var runningTumbleApproachDeduction: Double = 0.0
+    var runningTumbleBodyDeduction: Double = 0.0
+    var runningTumbleLandingsDeduction: Double = 0.0
+    var runningTumbleSyncDeduction: Double = 0.0
+}
+
+/// Manages scoring calculations for practice sessions
+@MainActor
+final class SessionScoringViewModel: ObservableObject {
+
+    // MARK: - Published Properties
+
+    @Published var calculatedScore: Double?
+    @Published var scoringGuidance: String?
+    @Published var isCalculatingScore = false
+    @Published var executionScoreState = ExecutionScoreState()
+    @Published var viewState = ViewState()
+
+    // MARK: - Dependencies
+
+    private let context: NSManagedObjectContext
+
+    // MARK: - Initialization
+
+    init(context: NSManagedObjectContext) {
+        self.context = context
+    }
+
+    // MARK: - Public Methods
+
+    func calculateScore(for team: Team) async {
+        await withLoading(
+            operation: {
+                let scoringService = ScoringService(context: self.context)
+                let score = try await scoringService.calculateRoutineScore(for: team)
+                let guidance = try await scoringService.generateScoringGuidance(for: team)
+
+                await MainActor.run {
+                    self.calculatedScore = score?.totalScore
+                    self.scoringGuidance =
+                        guidance.first?.message ?? "No specific guidance available"
+                }
+            },
+            onError: { error in
+                self.scoringGuidance = "Error calculating score: \(error.localizedDescription)"
+            })
+    }
+
+    // MARK: - Private Methods
+
+    private func withLoading<T>(
+        operation: @escaping () async throws -> T,
+        onSuccess: ((T) -> Void)? = nil,
+        onError: ((Error) -> Void)? = nil
+    ) async {
+        isCalculatingScore = true
+        viewState.clearError()
+
+        do {
+            let result = try await operation()
+            if let onSuccess = onSuccess {
+                await MainActor.run {
+                    onSuccess(result)
+                }
+            }
+        } catch {
+            await MainActor.run {
+                viewState.setError(error)
+                onError?(error)
+            }
+        }
+
+        isCalculatingScore = false
+    }
+}

@@ -19,28 +19,30 @@ struct StuntPositionPickersContent: View {
     }
 
     var body: some View {
-        if stuntGroupState.hasDuplicateAssignments {
-            SwiftUI.Section {
-                Text(stuntGroupState.validationErrorMessage)
-                    .foregroundColor(.red)
-                    .font(.caption)
+        Group {
+            if stuntGroupState.hasDuplicateAssignments {
+                SwiftUI.Section {
+                    Text(stuntGroupState.validationErrorMessage)
+                        .foregroundColor(.red)
+                        .font(.caption)
+                }
             }
-        }
 
-        SwiftUI.Section("Required Positions") {
-            positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
-            positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
-            positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
-        }
+            SwiftUI.Section("Required Positions") {
+                positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
+                positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
+                positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
+            }
 
-        SwiftUI.Section(
-            header: Text("Optional Positions"),
-            footer: Text("Selecting an athlete already assigned to another position will automatically switch them.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        ) {
-            positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
-            positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
+            SwiftUI.Section(
+                header: Text("Optional Positions"),
+                footer: Text("Selecting an athlete already assigned to another position will automatically switch them.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            ) {
+                positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
+                positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
+            }
         }
     }
 

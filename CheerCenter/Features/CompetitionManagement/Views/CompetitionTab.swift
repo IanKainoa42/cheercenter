@@ -16,11 +16,22 @@ struct CompetitionTab: View {
     @EnvironmentObject private var competitionViewModel: CompetitionViewModel
 
     // FetchRequest for competitions
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
-        animation: .default
-    )
+    @FetchRequest
     private var competitions: FetchedResults<Competition>
+
+    init() {
+        guard !TestConfig.isRunningTests else {
+            self._competitions = FetchRequest(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+            return
+        }
+        self._competitions = FetchRequest(
+            sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
+            animation: .default
+        )
+    }
 
     private struct CompetitionGroup: Identifiable {
         let id = UUID()

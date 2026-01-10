@@ -8,11 +8,22 @@ struct PracticeTrackerView: View {
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
 
     // FetchRequest for sessions
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
-        animation: .default
-    )
+    @FetchRequest
     private var sessions: FetchedResults<PracticeSession>
+
+    init() {
+        guard !TestConfig.isRunningTests else {
+            self._sessions = FetchRequest(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+            return
+        }
+        self._sessions = FetchRequest(
+            sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
+            animation: .default
+        )
+    }
 
     private struct SessionGroup: Identifiable {
         let id = UUID()

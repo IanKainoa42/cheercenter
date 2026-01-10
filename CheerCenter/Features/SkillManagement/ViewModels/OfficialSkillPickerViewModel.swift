@@ -53,11 +53,16 @@ struct SkillFilterOptions {
 /// Shared ViewModel for skill picker views to eliminate code duplication
 /// Handles loading, filtering, and grouping of official skills for a given team level
 @MainActor
-final class OfficialSkillPickerViewModel: ObservableObject {
+final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     @Published var allSkills: [OfficialSkill] = []
-    @Published var isLoading = false
     @Published var searchText = ""  // Kept for backwards compatibility, but not used in new filter UI
     @Published var filterOptions = SkillFilterOptions()
+
+    /// Convenience accessor for loading state
+    var isLoading: Bool {
+        viewState.isLoading
+    }
 
     let teamLevel: Int
 
@@ -207,11 +212,11 @@ final class OfficialSkillPickerViewModel: ObservableObject {
 
     /// Load skills asynchronously for the configured team level
     func loadSkills() async {
-        isLoading = true
+        viewState.setLoading(true)
         let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
         await MainActor.run {
             self.allSkills = skills
-            self.isLoading = false
+            self.viewState.setLoading(false)
         }
     }
 }

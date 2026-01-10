@@ -10,8 +10,7 @@ import CoreData
 import Foundation
 import SwiftUI
 
-
-
+@MainActor
 class PracticeSessionViewModel: BaseViewModel {
 
     @Published var sessionDate = Date()

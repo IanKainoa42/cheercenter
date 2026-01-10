@@ -11,7 +11,8 @@ import SwiftUI
 
 /// Team service that combines CRUD operations and data loading
 /// Provides comprehensive team management with integrated data loading and caching
-final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Sendable {
+@MainActor
+final class TeamService: TeamServiceProtocol, ObservableObject {
     // MARK: - Published Properties
 
     @Published private(set) var athleteCount: Int = 0
@@ -52,22 +53,22 @@ final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Senda
 
     // MARK: - DataServiceProtocol Implementation
 
-    func save() throws {
+    nonisolated func save() throws {
         guard context.hasChanges else { return }
         try context.save()
     }
 
-    func rollback() {
+    nonisolated func rollback() {
         context.rollback()
     }
 
-    func refresh<T: NSManagedObject>(_ object: T) {
+    nonisolated func refresh<T: NSManagedObject>(_ object: T) {
         context.refresh(object, mergeChanges: false)
     }
 
     // MARK: - TeamServiceProtocol Implementation (CRUD Operations)
 
-    func createTeam(name: String, level: Int16, division: String?) throws -> Team {
+    nonisolated func createTeam(name: String, level: Int16, division: String?) throws -> Team {
         // Validate input parameters
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DataServiceError.invalidParameter("Team name cannot be empty")
@@ -100,13 +101,15 @@ final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Senda
         return team
     }
 
-    func fetchTeams() throws -> [Team] {
+    nonisolated func fetchTeams() throws -> [Team] {
         let request: NSFetchRequest<Team> = Team.fetchRequest()
         request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         return try context.fetch(request)
     }
 
-    func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?) throws {
+    nonisolated func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
+        throws
+    {
         // Validate input parameters
         if let name = name {
             guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -134,12 +137,12 @@ final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Senda
         try save()
     }
 
-    func deleteTeam(_ team: Team) throws {
+    nonisolated func deleteTeam(_ team: Team) throws {
         context.delete(team)
         try save()
     }
 
-    func addAthlete(to team: Team, name: String) throws -> Athlete {
+    nonisolated func addAthlete(to team: Team, name: String) throws -> Athlete {
         // Validate input parameters
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DataServiceError.invalidParameter("Athlete name cannot be empty")
@@ -158,7 +161,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject, @unchecked Senda
         return athlete
     }
 
-    func removeAthlete(_ athlete: Athlete, from team: Team) throws {
+    nonisolated func removeAthlete(_ athlete: Athlete, from team: Team) throws {
         context.delete(athlete)
         try save()
     }

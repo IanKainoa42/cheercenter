@@ -121,7 +121,6 @@ class YodeckServiceTests: XCTestCase {
                     "Failed for input: '\(apiKey)'. Expected '\(expectedHeader)', got '\(authHeader)'"
                 )
 
-                return (
                 guard let url = request.url,
                       let response = HTTPURLResponse(
                         url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {

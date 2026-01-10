@@ -33,18 +33,26 @@ struct UnifiedStuntPositionView: View {
     }
 
     var body: some View {
-        Form {
+        formContent
+    }
+
+    @ViewBuilder
+    private var formContent: some View {
+        List {
             // Header
-            Section {
+            SwiftUI.Section {
                 if let skill = skill {
                     skillHeaderView(skill)
+                        #if os(iOS)
+                        .listRowBackground(Color.clear)
+                        #endif
+                } else {
+                    EmptyView()
                 }
             }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
 
             // Group Name
-            Section("Group Name") {
+            SwiftUI.Section("Group Name") {
                 TextField("Enter group name", text: $stuntGroupState.groupName)
                     .textInputAutocapitalization(.words)
             }
@@ -88,12 +96,14 @@ struct UnifiedStuntPositionView: View {
                 // Ensure default name logic is applied
                 stuntGroupState.updateGroupName(from: nil)
                 // If we have a skill but no initial name, use skill name as default
-                if stuntGroupState.groupName == StuntGroupState.defaultGroupName, let skillName = skill?.name {
+                if stuntGroupState.groupName == StuntGroupState.defaultGroupName,
+                    let skillName = skill?.name
+                {
                     stuntGroupState.groupName = skillName
                 }
             }
         }
-        .onChange(of: stuntGroupState.selectedFlyer) { newFlyer in
+        .onChange(of: stuntGroupState.selectedFlyer) { _, newFlyer in
             updateGroupName(for: newFlyer)
         }
     }
@@ -169,11 +179,10 @@ struct UnifiedStuntPositionView: View {
 
         // Update if empty, or if it matches the skill name (default), or looks like a generated name
         let currentName = stuntGroupState.groupName
-        if currentName.isEmpty ||
-           currentName == skill?.name ||
-           currentName.contains("Group") ||
-           currentName == StuntGroupState.defaultGroupName ||
-           currentName == StuntGroupState.unknownFlyerName {
+        if currentName.isEmpty || currentName == skill?.name || currentName.contains("Group")
+            || currentName == StuntGroupState.defaultGroupName
+            || currentName == StuntGroupState.unknownFlyerName
+        {
             stuntGroupState.groupName = newName
         }
     }
@@ -191,3 +200,4 @@ struct UnifiedStuntPositionView: View {
         )
     }
 }
+

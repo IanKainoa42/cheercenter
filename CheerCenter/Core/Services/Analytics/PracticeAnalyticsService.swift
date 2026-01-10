@@ -13,7 +13,17 @@ struct PracticeAnalyticsService {
         // For now, we'll simulate the calculation process.
 
         // This simulates a potentially long-running, cancellable task.
-        try? await Task.sleep(nanoseconds: 1_000_000_000)  // 1 second delay
+        do {
+            try await Task.sleep(nanoseconds: 1_000_000_000)  // 1 second delay
+        } catch is CancellationError {
+            // Task was cancelled - this is expected behavior
+            AppLogger.info("PracticeAnalyticsService: Calculation cancelled for \(sessions.count) session(s)", category: .analytics)
+            return nil
+        } catch {
+            // Unexpected error during sleep (should be rare)
+            AppLogger.error("PracticeAnalyticsService: Unexpected error during calculation delay: \(error.localizedDescription)", category: .analytics)
+        }
+
         guard !Task.isCancelled else {
             AppLogger.info("PracticeAnalyticsService: Calculation cancelled for \(sessions.count) session(s)", category: .analytics)
             return nil

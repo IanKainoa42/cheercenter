@@ -26,7 +26,7 @@ final class DependencyContainer: ObservableObject {
 
     private var _teamService: TeamService?
     private var _athleteCRUDService: AthleteCRUDService?
-    private var _skillService: SkillService?
+    private var _skillManagementService: SkillManagementService?
     private var _scoringService: ScoringService?
     private var _analyticsService: PracticeAnalyticsService?
     private var _categoryService: SkillCategoryService?
@@ -92,13 +92,13 @@ final class DependencyContainer: ObservableObject {
         return service
     }
 
-    var skillService: SkillService {
-        if let service = _skillService {
+    var skillManagementService: SkillManagementService {
+        if let service = _skillManagementService {
             return service
         }
 
-        let service = SkillService(context: coreDataService.context)
-        _skillService = service
+        let service = SkillManagementService(context: coreDataService.context)
+        _skillManagementService = service
         return service
     }
 
@@ -264,7 +264,7 @@ final class DependencyContainer: ObservableObject {
         _persistenceController = nil
         _teamService = nil
         _athleteCRUDService = nil
-        _skillService = nil
+        _skillManagementService = nil
         _scoringService = nil
         _analyticsService = nil
         _categoryService = nil
@@ -284,7 +284,7 @@ final class DependencyContainer: ObservableObject {
         // Reset dependent services when core data service changes
         _teamService = nil
         _athleteCRUDService = nil
-        _skillService = nil
+        _skillManagementService = nil
         _scoringService = nil
         _analyticsService = nil
         _categoryService = nil
@@ -307,15 +307,30 @@ extension DependencyContainer {
     func getViewModel<T: BaseViewModel>(_ type: T.Type) -> T {
         switch type {
         case is AthleteViewModel.Type:
-            return athleteViewModel as! T
+            guard let viewModel = athleteViewModel as? T else {
+                fatalError("Failed to cast AthleteViewModel to \(type)")
+            }
+            return viewModel
         case is SkillViewModel.Type:
-            return skillViewModel as! T
+            guard let viewModel = skillViewModel as? T else {
+                fatalError("Failed to cast SkillViewModel to \(type)")
+            }
+            return viewModel
         case is StuntGroupViewModel.Type:
-            return stuntGroupViewModel as! T
+            guard let viewModel = stuntGroupViewModel as? T else {
+                fatalError("Failed to cast StuntGroupViewModel to \(type)")
+            }
+            return viewModel
         case is RoutineViewModel.Type:
-            return routineViewModel as! T
+            guard let viewModel = routineViewModel as? T else {
+                fatalError("Failed to cast RoutineViewModel to \(type)")
+            }
+            return viewModel
         case is PracticeTrackerViewModel.Type:
-            return practiceTrackerViewModel as! T
+            guard let viewModel = practiceTrackerViewModel as? T else {
+                fatalError("Failed to cast PracticeTrackerViewModel to \(type)")
+            }
+            return viewModel
         default:
             fatalError("Unknown ViewModel type: \(type)")
         }
@@ -325,19 +340,40 @@ extension DependencyContainer {
     func getService<T>(_ type: T.Type) -> T {
         switch type {
         case is TeamService.Type:
-            return teamService as! T
+            guard let service = teamService as? T else {
+                fatalError("Failed to cast TeamService to \(type)")
+            }
+            return service
         case is AthleteCRUDService.Type:
-            return athleteCRUDService as! T
-        case is SkillService.Type:
-            return skillService as! T
+            guard let service = athleteCRUDService as? T else {
+                fatalError("Failed to cast AthleteCRUDService to \(type)")
+            }
+            return service
+        case is SkillManagementService.Type:
+            guard let service = skillManagementService as? T else {
+                fatalError("Failed to cast SkillManagementService to \(type)")
+            }
+            return service
         case is ScoringService.Type:
-            return scoringService as! T
+            guard let service = scoringService as? T else {
+                fatalError("Failed to cast ScoringService to \(type)")
+            }
+            return service
         case is PracticeAnalyticsService.Type:
-            return analyticsService as! T
+            guard let service = analyticsService as? T else {
+                fatalError("Failed to cast PracticeAnalyticsService to \(type)")
+            }
+            return service
         case is SkillCategoryService.Type:
-            return categoryService as! T
+            guard let service = categoryService as? T else {
+                fatalError("Failed to cast SkillCategoryService to \(type)")
+            }
+            return service
         case is RoutineCRUDService.Type:
-            return routineCRUDService as! T
+            guard let service = routineCRUDService as? T else {
+                fatalError("Failed to cast RoutineCRUDService to \(type)")
+            }
+            return service
         default:
             fatalError("Unknown service type: \(type)")
         }

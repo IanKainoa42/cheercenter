@@ -17,14 +17,26 @@ class SkillCategoryService {
     func getAllCategories() -> [SkillCategory] {
         let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
         request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-        return (try? viewContext.fetch(request)) ?? []
+
+        do {
+            return try viewContext.fetch(request)
+        } catch {
+            AppLogger.error("Failed to fetch skill categories: \(error.localizedDescription)", category: .coreData)
+            return []
+        }
     }
 
     /// Get category by name
     func getCategory(by name: String) -> SkillCategory? {
         let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
         request.predicate = NSPredicate(format: "name == %@", name)
-        return try? viewContext.fetch(request).first
+
+        do {
+            return try viewContext.fetch(request).first
+        } catch {
+            AppLogger.error("Failed to fetch skill category '\(name)': \(error.localizedDescription)", category: .coreData)
+            return nil
+        }
     }
 
     /// Get categories for a routine

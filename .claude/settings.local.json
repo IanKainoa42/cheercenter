@@ -21,7 +21,15 @@
       "Bash(/Users/ianrichardson/Projects/CheerCenter/.claude-skills/add-feature.sh:*)",
       "Bash(find:*)",
       "Bash(ls:*)",
-      "Bash(.claude-skills/add-form.sh:*)"
+      "Bash(.claude-skills/add-form.sh:*)",
+      "Bash(grep:*)",
+      "Bash(while read file)",
+      "Bash(do)",
+      "Bash(if ! grep -q \"TestConfig\\\\|guard.*TestConfig\" \"$file\")",
+      "Bash(then)",
+      "Bash(echo:*)",
+      "Bash(done)",
+      "Bash(wc:*)"
     ]
   }
 }

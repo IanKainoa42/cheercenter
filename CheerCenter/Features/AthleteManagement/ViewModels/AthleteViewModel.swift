@@ -8,6 +8,10 @@ import SwiftUI
 public final class AthleteViewModel: ObservableObject, BaseViewModel {
     @Published public var viewState = ViewState()
 
+    // MARK: - Form State Properties
+    @Published var showingAddAthlete = false
+    @Published var newAthleteName = ""
+
     // Service dependencies - injected via constructor
     private let crudService: AthleteCRUDService
     internal let skillAssignmentService: AthleteSkillAssignmentService
@@ -15,6 +19,7 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
 
     // MARK: - Private Properties
     private var cancellables = Set<AnyCancellable>()
+    private var currentTeam: Team?
 
     // MARK: - Initialization
 
@@ -31,9 +36,7 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
     }
 
     private func setupChangePropagation() {
-        crudService.objectWillChange
-            .sink { [weak self] _ in self?.objectWillChange.send() }
-            .store(in: &cancellables)
+        // Note: crudService no longer needs change propagation as it's now a pure service without @Published state
 
         skillAssignmentService.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
@@ -44,17 +47,7 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
             .store(in: &cancellables)
     }
 
-    // MARK: - Published Properties (delegated to services)
-
-    var showingAddAthlete: Bool {
-        get { crudService.showingAddAthlete }
-        set { crudService.showingAddAthlete = newValue }
-    }
-
-    var newAthleteName: String {
-        get { crudService.newAthleteName }
-        set { crudService.newAthleteName = newValue }
-    }
+    // MARK: - Computed Properties (delegated to services)
 
     var athleteSkillAssignments: [UUID: [SkillAssignment]] {
         get { skillAssignmentService.athleteSkillAssignments }
@@ -72,29 +65,36 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
     }
 
     var canSubmitAthlete: Bool {
-        crudService.canSubmitAthlete && !viewState.isLoading
+        let trimmedName = newAthleteName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmedName.isEmpty && currentTeam != nil && !viewState.isLoading
     }
 
     // MARK: - Team Management
 
     func setTeam(_ team: Team) {
-        crudService.setTeam(team)
+        currentTeam = team
         skillAssignmentService.setTeam(team)
     }
 
     // MARK: - Athlete CRUD Operations
 
     func prepareForAddAthlete() {
-        crudService.prepareForAddAthlete()
-        crudService.resetForm()
+        newAthleteName = ""
+        showingAddAthlete = false
     }
 
     func addAthlete() async {
+        guard let team = currentTeam else {
+            AppLogger.error("AthleteViewModel: No team selected when adding athlete", category: .business)
+            return
+        }
+
         await withLoading(operation: {
-            _ = try await self.crudService.addAthlete()
+            _ = try await self.crudService.addAthlete(name: self.newAthleteName, to: team)
             AppLogger.info(
                 "AthleteViewModel: Successfully added athlete", category: .business)
-            self.crudService.resetForm()
+            self.newAthleteName = ""
+            self.showingAddAthlete = false
             self.notifyAthleteDataChanged()
         })
     }

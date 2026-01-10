@@ -11,7 +11,8 @@ import SwiftUI
 
 /// ViewModel for AthleteAnalyticsRowView to handle heavy computations off the main thread
 @MainActor
-class AthleteAnalyticsRowViewModel: ObservableObject {
+class AthleteAnalyticsRowViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
     @Published var quickStats = AthleteQuickStats.empty
     @Published var primaryRole: String = NSLocalizedString("Unknown", comment: "Default role when athlete role is unknown")
     @Published var workloadIntensity: Double = 0.0
@@ -19,7 +20,11 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
     @Published var improvementSkills: [TopSkillPerformance] = []
     @Published var skillStats = AthleteSkillStats.empty
     @Published var skillAssignments: [SkillAssignment] = []
-    @Published var isLoading: Bool = false
+
+    /// Convenience accessor for loading state
+    var isLoading: Bool {
+        viewState.isLoading
+    }
     
     private let athlete: Athlete
     private let athleteViewModel: AthleteViewModel
@@ -31,8 +36,8 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
     }
     
     func loadAnalytics() {
-        guard !isLoading else { return }
-        isLoading = true
+        guard !viewState.isLoading else { return }
+        viewState.setLoading(true)
         
         // Cancel any existing task
         calculationTask?.cancel()
@@ -75,14 +80,14 @@ class AthleteAnalyticsRowViewModel: ObservableObject {
                 self.improvementSkills = results.4
                 self.skillStats = results.5
                 self.skillAssignments = results.6
-                self.isLoading = false
+                self.viewState.setLoading(false)
             }
         }
     }
     
     func cancelLoading() {
         calculationTask?.cancel()
-        isLoading = false
+        viewState.setLoading(false)
     }
     
     deinit {

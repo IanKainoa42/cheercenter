@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import CoreData
 
+@MainActor
 class EditSkillViewModel: ObservableObject {
     private let skill: Skill
 

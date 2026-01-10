@@ -22,7 +22,15 @@ struct SkillAssignmentView: View {
     init(skill: Skill, forceStuntGroupAssignment: Bool = false) {
         self.skill = skill
         self.forceStuntGroupAssignment = forceStuntGroupAssignment
+
         // Get athletes from the same team as this skill's routine
+        guard !TestConfig.isRunningTests else {
+            self._athletes = FetchRequest(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+            return
+        }
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(from: skill)
     }
 

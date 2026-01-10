@@ -68,16 +68,6 @@ public class TeamManager: ObservableObject {
         setTeam(team)
     }
 
-    /// Get the current team context (backward compatibility)
-    var team: Team? {
-        selectedTeam
-    }
-
-    /// Get the current team (alias for selectedTeam)
-    var currentTeam: Team? {
-        selectedTeam
-    }
-
     /// Ensure all data operations are scoped to the current team
     func ensureTeamScopedOperation<T>(_ operation: @escaping (Team) -> T) -> T? {
         guard let team = selectedTeam else {

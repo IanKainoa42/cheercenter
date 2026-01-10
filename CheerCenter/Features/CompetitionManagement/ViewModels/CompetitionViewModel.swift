@@ -203,12 +203,16 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                     [weak self] backgroundContext in
                     guard let self = self else { return }
 
-                    let teamInBackground = backgroundContext.object(with: team.objectID) as! Team
+                    guard let teamInBackground = backgroundContext.object(with: team.objectID) as? Team else {
+                        throw NSError(domain: "CompetitionViewModel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to get team in background context"])
+                    }
 
                     let competition: Competition
                     if let existing = self.selectedCompetition {
-                        competition =
-                            backgroundContext.object(with: existing.objectID) as! Competition
+                        guard let existingInBackground = backgroundContext.object(with: existing.objectID) as? Competition else {
+                            throw NSError(domain: "CompetitionViewModel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to get competition in background context"])
+                        }
+                        competition = existingInBackground
 
                         // Clear existing score sheets
                         if let existingSheets = competition.scoreSheets as? Set<ScoreSheet> {

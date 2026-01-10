@@ -1,0 +1,202 @@
+//
+//  SessionAnalyticsViewModel.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 1/9/26.
+//
+
+import Combine
+import CoreData
+import Foundation
+import SwiftUI
+
+/// Data model for the practice tracker overview section
+struct PracticeTrackerOverviewData {
+    let isCalculating: Bool
+    let totals: PracticeAnalytics.Totals
+    let sessionCount: Int
+    let topSkillIssues: [PracticeAnalytics.SkillSummary]
+    let athleteLoads: [PracticeAnalytics.AthleteSummary]
+}
+
+/// Encapsulates all state related to analytics to simplify management.
+struct AnalyticsCache {
+    var records: [SkillPerformanceRecord] = []
+    var totals: PracticeAnalytics.Totals?
+    var skillSummaries: [PracticeAnalytics.SkillSummary] = []
+    var isLoading = false
+}
+
+/// Data model for the grouped skills section in the detail view.
+struct GroupedSkillsData {
+    let name: String
+    let skills: [Skill]
+}
+
+/// Manages analytics calculations and data processing for practice sessions
+@MainActor
+final class SessionAnalyticsViewModel: ObservableObject {
+
+    // MARK: - Published Properties
+
+    @Published var isCalculating = false
+    @Published var overviewData: PracticeTrackerOverviewData?
+    @Published var detailAnalyticsCache = AnalyticsCache()
+    @Published var detailGroupedSkills: [GroupedSkillsData] = []
+
+    // MARK: - Private State
+
+    private var analyticsTask: Task<Void, Never>?
+    var selectedSession: PracticeSession?
+
+    // MARK: - Computed Properties
+
+    /// The calculated totals for the selected session's analytics.
+    var detailTotals: PracticeAnalytics.Totals {
+        detailAnalyticsCache.totals
+            ?? PracticeAnalytics.Totals(
+                attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0,
+                notAttempted: 0
+            )
+    }
+
+    /// The calculated skill summaries for the selected session's analytics.
+    var detailSkillSummaries: [PracticeAnalytics.SkillSummary] {
+        detailAnalyticsCache.skillSummaries
+    }
+
+    // MARK: - Public Methods
+
+    /// Loads all necessary data for the `PracticeSessionDetailView`.
+    /// - Parameter seedIfEmpty: If true, seeds default 'hit' performances if the session has none.
+    func loadDataForDetailView(
+        session: PracticeSession,
+        seedIfEmpty: Bool = false,
+        seedPerformancesHandler: ((PracticeSession) async -> Void)? = nil
+    ) async {
+        self.selectedSession = session
+
+        if seedIfEmpty
+            && (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self))?
+                .isEmpty ?? true,
+            let seedHandler = seedPerformancesHandler
+        {
+            await seedHandler(session)
+        }
+
+        // Build grouped skills synchronously as it's fast.
+        self.detailGroupedSkills = buildGroupedSkills(for: session)
+
+        // Load analytics asynchronously.
+        await loadAnalyticsForDetailView(session: session)
+    }
+
+    /// Returns the performance records for a specific skill, sorted by athlete name.
+    func performances(for skill: Skill) -> [SkillPerformance] {
+        guard let session = selectedSession,
+            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
+                session.performances, as: SkillPerformance.self)
+        else {
+            return []
+        }
+
+        return
+            rawPerformances
+            .filter { $0.skill?.objectID == skill.objectID }
+            .sorted { $0.displayAthleteName < $1.displayAthleteName }
+    }
+
+    /// Returns performances that are no longer linked to a skill (archived).
+    var archivedPerformances: [SkillPerformance] {
+        guard let session = selectedSession,
+            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
+                session.performances, as: SkillPerformance.self)
+        else {
+            return []
+        }
+
+        return
+            rawPerformances
+            .filter { $0.skill == nil }
+            .sorted { $0.displaySkillName < $1.displaySkillName }
+    }
+
+    /// Get performance data by category for a session
+    func getPerformanceDataByCategory(for session: PracticeSession) -> [String: [SkillPerformance]] {
+        guard let performances = session.performances?.allObjects as? [SkillPerformance] else {
+            return [:]
+        }
+
+        return Dictionary(grouping: performances) { performance in
+            performance.skill?.category?.name ?? "Unknown"
+        }
+    }
+
+    /// Get hit rate by category for a session
+    func getHitRateByCategory(for session: PracticeSession) -> [String: Double] {
+        let categoryPerformances = getPerformanceDataByCategory(for: session)
+
+        var hitRates: [String: Double] = [:]
+        for (categoryName, performances) in categoryPerformances {
+            let hits = performances.filter { $0.statusValue.isHit }.count
+            let hitRate = !performances.isEmpty ? Double(hits) / Double(performances.count) : 0.0
+            hitRates[categoryName] = hitRate
+        }
+        return hitRates
+    }
+
+    // MARK: - Private Methods
+
+    private func loadAnalyticsForDetailView(session: PracticeSession) async {
+        guard !detailAnalyticsCache.isLoading else { return }
+        detailAnalyticsCache.isLoading = true
+
+        let records = await MemoryOptimizer.processInChunksAsync([session], chunkSize: 1) { chunk in
+            chunk.compactMap { $0.performanceRecords() }
+        }
+
+        let flattenedRecords = records.flatMap { $0 }
+        let totals = PracticeAnalytics.totals(for: flattenedRecords)
+        let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50)
+        { chunk in
+            PracticeAnalytics.summariesBySkill(for: chunk)
+        }.compactMap { $0 }
+
+        guard !Task.isCancelled else { return }
+
+        self.detailAnalyticsCache.records = flattenedRecords
+        self.detailAnalyticsCache.totals = totals
+        self.detailAnalyticsCache.skillSummaries = summaries
+        self.detailAnalyticsCache.isLoading = false
+    }
+
+    private func buildGroupedSkills(for session: PracticeSession) -> [GroupedSkillsData] {
+        guard let routine = session.routine ?? session.team?.routine,
+            let rawSkills = CoreDataSafetyUtils.safeGetObjects(routine.skills, as: Skill.self)
+        else {
+            return []
+        }
+
+        let sorted = rawSkills.sorted { lhs, rhs in
+            if lhs.sectionOrder != rhs.sectionOrder {
+                return lhs.sectionOrder < rhs.sectionOrder
+            }
+            let leftName = (lhs.sectionName ?? lhs.name ?? "").lowercased()
+            let rightName = (rhs.sectionName ?? rhs.name ?? "").lowercased()
+            if leftName == rightName {
+                return (lhs.name ?? "") < (rhs.name ?? "")
+            }
+            return leftName < rightName
+        }
+
+        let groups = Dictionary(grouping: sorted) { $0.sectionName ?? "Unassigned" }
+
+        return groups.map { key, value in
+            GroupedSkillsData(name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
+        }.sorted { lhs, rhs in
+            (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
+                || (lhs.skills.first?.sectionOrder == rhs.skills.first?.sectionOrder
+                    && lhs.name < rhs.name)
+        }
+    }
+}

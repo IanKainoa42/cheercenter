@@ -4,9 +4,11 @@ import SwiftUI
 
 /// View model for handling skill row presentation logic
 @MainActor
-class SkillRowViewModel: ObservableObject {
+class SkillRowViewModel: ObservableObject, BaseViewModel {
+    @Published var viewState = ViewState()
+
     private let skillViewModel: SkillViewModel
-    
+
     init(skillViewModel: SkillViewModel) {
         self.skillViewModel = skillViewModel
     }

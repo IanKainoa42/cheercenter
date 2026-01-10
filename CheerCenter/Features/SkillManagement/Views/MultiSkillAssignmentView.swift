@@ -7,6 +7,7 @@ struct MultiSkillAssignmentView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
+    // swiftlint:disable:next nsmanagedobjectid
     @State private var selectedAthletes: Set<NSManagedObjectID> = []
     @State private var isAssigning = false
 
@@ -19,27 +20,35 @@ struct MultiSkillAssignmentView: View {
         let team = skills.first?.routine?.team
 
         // Fetch athletes for the team
+        guard !TestConfig.isRunningTests else {
+            self._athletes = FetchRequest(
+                sortDescriptors: [],
+                predicate: NSPredicate(value: false)
+            )
+            return
+        }
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
 
     // Handle both individual skills (athlete assignment) and stunt/toss skills (stunt group assignment)
     private var hasSkills: Bool { !skills.isEmpty }
-    
+
     private var hasStuntSkills: Bool {
         skills.contains { skill in
             skillViewModel.isStuntOrTossSkill(skill)
         }
     }
-    
+
     private var hasIndividualSkills: Bool {
         skills.contains { skill in
             !skillViewModel.isStuntOrTossSkill(skill)
         }
     }
-    
+
     private var assignmentDescriptionText: String {
         if hasStuntSkills && hasIndividualSkills {
-            return "Mixed skills: stunt/toss skills need stunt groups, individual skills need athletes"
+            return
+                "Mixed skills: stunt/toss skills need stunt groups, individual skills need athletes"
         } else if hasStuntSkills {
             return "Stunt/toss skills will be assigned to stunt groups"
         } else {
@@ -71,7 +80,7 @@ struct MultiSkillAssignmentView: View {
                         selectedAthletes: $selectedAthletes
                     )
                 }
-                
+
                 // Validation message
                 if selectedAthletes.isEmpty {
                     HStack(spacing: 8) {
@@ -119,7 +128,8 @@ struct MultiSkillAssignmentView: View {
                     let selectedAthleteObjects = selectedAthletes.compactMap { athleteID in
                         viewContext.object(with: athleteID) as? Athlete
                     }
-                    skillViewModel.bulkAssignAthletes(selectedAthleteObjects, to: skills, context: viewContext)
+                    skillViewModel.bulkAssignAthletes(
+                        selectedAthleteObjects, to: skills, context: viewContext)
                 }
 
                 isAssigning = false
