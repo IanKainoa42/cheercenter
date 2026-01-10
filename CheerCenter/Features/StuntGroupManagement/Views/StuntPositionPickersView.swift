@@ -28,7 +28,10 @@ struct StuntPositionPickersContent: View {
                 }
             }
 
-            SwiftUI.Section("Required Positions") {
+            SwiftUI.Section(
+                header: Text("Required Positions"),
+                footer: switchHelpText
+            ) {
                 positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
                 positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
                 positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
@@ -36,14 +39,18 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Optional Positions"),
-                footer: Text("Selecting an athlete already assigned to another position will automatically switch them.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                footer: switchHelpText
             ) {
                 positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
                 positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
             }
         }
+    }
+
+    private var switchHelpText: some View {
+        Text("Selecting an athlete moves them from any other position.")
+            .font(.caption)
+            .foregroundColor(.secondary)
     }
 
     @ViewBuilder
@@ -89,7 +96,7 @@ struct StuntPositionPickersContent: View {
 
                 if isTaken {
                     Label {
-                        Text("\(name) (Switch from \(roleName))")
+                        Text("\(name) • Move from \(roleName)")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
