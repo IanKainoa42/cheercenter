@@ -220,33 +220,35 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        if viewModel.selectedTab == .athletes {
-            athletesToolbarItem
-        }
-        if viewModel.selectedTab == .stunts {
-            stuntsToolbarItem
-        }
-        if viewModel.selectedTab == .practice {
-            practiceToolbarItem
-        }
-        if viewModel.selectedTab == .competition {
-            competitionToolbarItem
+        ToolbarItem(placement: .navigationBarTrailing) {
+            trailingToolbarContent
         }
     }
 
-    @ToolbarContentBuilder
-    private var athletesToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+    @ViewBuilder
+    private var trailingToolbarContent: some View {
+        switch viewModel.selectedTab {
+        case .athletes:
             Button("Add Athlete") {
                 viewModel.activeSheet = ActiveSheet.addAthlete
             }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var stuntsToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        case .stunts:
             stuntsMenu
+        case .practice:
+            Button {
+                viewModel.practiceTrackerViewModel.prepareForNewSession()
+            } label: {
+                Label("Add Run-thru", systemImage: "plus")
+            }
+        case .competition:
+            Button {
+                viewModel.competitionViewModel.prepareForNewCompetition()
+            } label: {
+                Label("Add Competition", systemImage: "plus")
+            }
+        case .overview, .routine:
+            // No trailing button for these tabs
+            EmptyView()
         }
     }
 
@@ -289,28 +291,6 @@ extension TeamWorkspaceView {
                 viewModel.activeSheet = ActiveSheet.addStuntGroup
             } label: {
                 Image(systemName: "plus")
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var practiceToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Button {
-                viewModel.practiceTrackerViewModel.prepareForNewSession()
-            } label: {
-                Label("Add Run-thru", systemImage: "plus")
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var competitionToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Button {
-                viewModel.competitionViewModel.prepareForNewCompetition()
-            } label: {
-                Label("Add Competition", systemImage: "plus")
             }
         }
     }

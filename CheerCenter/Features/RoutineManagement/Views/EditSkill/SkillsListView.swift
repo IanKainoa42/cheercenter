@@ -5,7 +5,7 @@ struct SkillsListView: View {
     let filteredSkills: [OfficialSkill]
     let isLoadingSkills: Bool
     @Binding var selectedSkill: OfficialSkill?
-    
+
     var body: some View {
         Group {
             if isLoadingSkills {
@@ -17,39 +17,51 @@ struct SkillsListView: View {
             }
         }
     }
-    
+
     private var loadingView: some View {
         VStack(spacing: AppConfiguration.UI.mediumPadding) {
             ProgressView()
                 .scaleEffect(AppConfiguration.UI.progressViewScale)
-            
-            Text(NSLocalizedString("Loading Level \(currentTeamLevel) skills...", comment: "Loading message for skills"))
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+
+            Text(
+                NSLocalizedString(
+                    "Loading Level \(currentTeamLevel) skills...",
+                    comment: "Loading message for skills")
+            )
+            .font(.subheadline)
+            .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    
+
     private var emptyStateView: some View {
         VStack(spacing: AppConfiguration.UI.mediumPadding) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 60))
                 .foregroundColor(.secondary)
-            
-            Text(NSLocalizedString("No Level \(currentTeamLevel) skills available", comment: "No skills available message"))
-                .font(.title2)
-                .foregroundColor(.secondary)
-            
-            Text(NSLocalizedString("Try adjusting your search or category filter", comment: "Suggestion for no skills found"))
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
+
+            Text(
+                NSLocalizedString(
+                    "No Level \(currentTeamLevel) skills available",
+                    comment: "No skills available message")
+            )
+            .font(.title2)
+            .foregroundColor(.secondary)
+
+            Text(
+                NSLocalizedString(
+                    "Try adjusting your search or category filter",
+                    comment: "Suggestion for no skills found")
+            )
+            .font(.body)
+            .foregroundColor(.secondary)
+            .multilineTextAlignment(.center)
         }
         .padding(AppConfiguration.UI.cardPadding)
     }
-    
+
     private var skillsList: some View {
-        List(filteredSkills, id: \.name) { officialSkill in
+        List(filteredSkills) { officialSkill in
             SkillRowView(skill: officialSkill) {
                 selectedSkill = officialSkill
             }

@@ -6,7 +6,7 @@ struct SkillSelectionListView: View {
     @Binding var buttonRefreshID: UUID
 
     var body: some View {
-        List(skills, id: \.name) { skill in
+        List(skills) { skill in
             SkillRowView(
                 skill: skill,
                 onTap: {
