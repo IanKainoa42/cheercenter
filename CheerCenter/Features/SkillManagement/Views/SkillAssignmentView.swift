@@ -1,6 +1,15 @@
+//
+//  SkillAssignmentView.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 10/20/24.
+//
+
 import CoreData
 import SwiftUI
 
+/// Main view for managing skill assignments (athletes or stunt groups)
+/// Extracted components are in SkillAssignmentView/ directory
 struct SkillAssignmentView: View {
     let skill: Skill
     let forceStuntGroupAssignment: Bool
@@ -62,18 +71,55 @@ struct SkillAssignmentView: View {
         NavigationStack {
             VStack(spacing: 20) {
                 // Skill Header
-                skillHeaderView
+                SkillHeaderView(skill: skill)
 
                 // Assignment Type Description
-                assignmentDescriptionView
+                AssignmentDescriptionView(isStuntSkill: isStuntSkill)
 
                 // Current Assignments
                 if hasAssignments {
-                    currentAssignmentsView
+                    CurrentAssignmentsView(assignmentCount: assignmentCount) {
+                        if isStuntSkill {
+                            StuntGroupAssignmentsView(
+                                skill: skill,
+                                onEdit: { assignment, group in
+                                    openStuntGroupAssignment(with: assignment, editingGroup: group)
+                                },
+                                onRemove: removeStuntGroup
+                            )
+                        } else {
+                            AthleteAssignmentsView(
+                                skill: skill,
+                                onRemove: removeAthlete
+                            )
+                        }
+                    }
                 }
 
                 // Assignment Actions
-                assignmentActionsView
+                AssignmentActionsView(
+                    isStuntSkill: isStuntSkill,
+                    hasAssignments: hasAssignments,
+                    hasIndividualAssignments: hasIndividualAssignments,
+                    isAssigning: isAssigning,
+                    onCreateStuntGroup: {
+                        openStuntGroupAssignment()
+                    },
+                    onAssignExistingGroup: {
+                        showingExistingGroupSelection = true
+                    },
+                    onConvertAthleteAssignment: {
+                        if let suggestion = suggestionFromIndividualAssignments() {
+                            openStuntGroupAssignment(with: suggestion)
+                        } else {
+                            openStuntGroupAssignment()
+                        }
+                    },
+                    onModifyAthletes: {
+                        showingAthleteSelection = true
+                    },
+                    onClearAll: clearAllAssignments
+                )
 
                 Spacer()
             }
@@ -172,211 +218,7 @@ struct SkillAssignmentView: View {
         }
     }
 
-    private var skillHeaderView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(skill.name ?? "Unknown Skill")
-                .font(.title2.weight(.semibold))
-
-            HStack {
-                Text(skill.difficulty ?? "Unknown Difficulty")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-
-                Spacer()
-
-                Text(skill.sectionName ?? "Unknown Section")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.gray.opacity(0.1))
-        )
-    }
-
-    private var assignmentDescriptionView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: isStuntSkill ? "person.3.fill" : "person.fill")
-                    .foregroundColor(.blue)
-
-                Text(isStuntSkill ? "Group Skill Assignment" : "Individual Skill Assignment")
-                    .font(.headline)
-            }
-
-            Text(
-                isStuntSkill
-                    ? "This skill requires a stunt group with specific positions (flyer, bases, spotter)."
-                    : "This skill can be assigned to individual athletes."
-            )
-            .font(.subheadline)
-            .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.blue.opacity(0.1))
-        )
-    }
-
-    private var currentAssignmentsView: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Current Assignments")
-                    .font(.headline)
-
-                Spacer()
-
-                Text("\(assignmentCount) assigned")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-            }
-
-            if isStuntSkill {
-                stuntGroupAssignmentsView
-            } else {
-                athleteAssignmentsView
-            }
-        }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.gray.opacity(0.1))
-        )
-    }
-
-    private var stuntGroupAssignmentsView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
-                skill.stuntGroups, as: StuntGroup.self)
-            {
-                ForEach(Array(stuntGroups), id: \.objectID) { stuntGroup in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(stuntGroup.name ?? "Unnamed Group")
-                                .font(.subheadline.weight(.medium))
-
-                            Text("Flyer: \(stuntGroup.flyer?.name ?? "None")")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-
-                        Spacer()
-
-                        Button("Edit") {
-                            if let assignment = assignment(from: stuntGroup) {
-                                openStuntGroupAssignment(with: assignment, editingGroup: stuntGroup)
-                            }
-                        }
-                        .font(.caption)
-                        .foregroundColor(.blue)
-
-                        Button("Remove") {
-                            removeStuntGroup(stuntGroup)
-                        }
-                        .font(.caption)
-                        .foregroundColor(.red)
-                    }
-                    .padding(.vertical, 4)
-                }
-            }
-        }
-    }
-
-    private var athleteAssignmentsView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) {
-                ForEach(Array(athletes), id: \.objectID) { athlete in
-                    HStack {
-                        Text(athlete.name ?? "Unknown Athlete")
-                            .font(.subheadline)
-
-                        Spacer()
-
-                        Button("Remove") {
-                            removeAthlete(athlete)
-                        }
-                        .font(.caption)
-                        .foregroundColor(.red)
-                    }
-                    .padding(.vertical, 4)
-                }
-            }
-        }
-    }
-
-    private var assignmentActionsView: some View {
-        VStack(spacing: 12) {
-            if isStuntSkill {
-                ActionButtonView(
-                    title: hasAssignments ? "Add Another Group" : "Create Stunt Group",
-                    action: {
-                        openStuntGroupAssignment()
-                    },
-                    style: .primary,
-                    isLoading: isAssigning,
-                    isDisabled: isAssigning,
-                    iconName: hasAssignments ? "plus.circle.fill" : "person.3.fill"
-                )
-
-                ActionButtonView(
-                    title: "Assign Existing Group",
-                    action: {
-                        showingExistingGroupSelection = true
-                    },
-                    style: .secondary,
-                    isLoading: isAssigning,
-                    isDisabled: isAssigning,
-                    iconName: "person.3"
-                )
-
-                if hasIndividualAssignments && !hasAssignments {
-                    ActionButtonView(
-                        title: "Convert Athlete Assignment",
-                        action: {
-                            if let suggestion = suggestionFromIndividualAssignments() {
-                                openStuntGroupAssignment(with: suggestion)
-                            } else {
-                                openStuntGroupAssignment()
-                            }
-                        },
-                        style: .secondary,
-                        isLoading: isAssigning,
-                        isDisabled: isAssigning,
-                        iconName: "person.fill.badge.plus"
-                    )
-                }
-            } else {
-                ActionButtonView(
-                    title: hasAssignments ? "Modify Athletes" : "Assign Athletes",
-                    action: {
-                        showingAthleteSelection = true
-                    },
-                    style: .primary,
-                    isLoading: isAssigning,
-                    isDisabled: isAssigning,
-                    iconName: "person.fill"
-                )
-            }
-
-            if hasAssignments {
-                ActionButtonView(
-                    title: "Clear All Assignments",
-                    action: {
-                        clearAllAssignments()
-                    },
-                    style: .destructive,
-                    isLoading: isAssigning,
-                    isDisabled: isAssigning,
-                    iconName: "trash"
-                )
-            }
-        }
-    }
+    // MARK: - Helper Methods
 
     private func loadExistingAssignments() {
         if isIndividualSkill {
@@ -413,7 +255,6 @@ struct SkillAssignmentView: View {
     }
 
     private var sortedAthletes: [Athlete] {
-        // Athletes are already sorted by the FetchRequest
         Array(athletes)
     }
 
@@ -449,31 +290,6 @@ struct SkillAssignmentView: View {
             flyer: flyer,
             groupName: skill.name
         )
-    }
-
-    private var primaryStuntGroup: StuntGroup? {
-        guard
-            let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
-                skill.stuntGroups, as: StuntGroup.self)
-        else { return nil }
-        return stuntGroups.sorted { ($0.name ?? "") < ($1.name ?? "") }.first
-    }
-
-    private func assignment(from group: StuntGroup) -> StuntGroupAssignment? {
-        return StuntGroupAssignment(
-            flyer: group.flyer,
-            spotter: group.spotter,
-            mainBase: group.mainBase,
-            sideBase: group.sideBase,
-            frontSpot: group.frontSpot,
-            groupName: group.name
-        )
-    }
-
-    private func existingGroupContext() -> (assignment: StuntGroupAssignment, group: StuntGroup)? {
-        guard let group = primaryStuntGroup else { return nil }
-        guard let assignment = assignment(from: group) else { return nil }
-        return (assignment, group)
     }
 
     @MainActor
@@ -536,5 +352,3 @@ struct SkillAssignmentView: View {
         }
     }
 }
-
-// Remove legacy preview as the structure and relay for assignment views have been changed and should be demoed elsewhere.

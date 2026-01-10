@@ -538,32 +538,66 @@ When builds fail mysteriously:
 **Files Deleted:** 1 file (`SkillService.swift`)
 **Build Status:** All changes verified with successful builds
 
+### Phase 2C: High-Risk Refactoring ✅ COMPLETE
+
+**PracticeTrackerViewModel Refactoring:**
+- Split 822-line ViewModel into focused child ViewModels
+- Extracted `PracticeAttendanceViewModel` (72 lines) - Attendance tracking logic
+- Extracted `PracticeAnalyticsViewModel` (76 lines) - Performance analytics
+- Extracted `PracticeSyncViewModel` (93 lines) - Core Data sync operations
+- Consolidated duplicate reset logic into single method
+- Reduced main ViewModel from 822 to 493 lines (40% reduction)
+- Maintained full functionality with improved separation of concerns
+- **Build Status:** Verified with successful build
+
+### Phase 3 Task 1: Extract Large View Files ✅ COMPLETE
+
+**View File Extractions:**
+Successfully extracted 27 components from 4 large view files following view-composition patterns:
+
+1. **AddPracticeSessionView+SimpleMistakes.swift** - 669 → 78 lines (88% reduction)
+   - 6 components: SimpleMistakeTypeSelector, SimpleMistakeRow, MistakeDetailExpander, SkillPathSelector, AthletePathSelector, StuntGroupPathSelector
+
+2. **EditSkillView.swift** - 651 → 229 lines (65% reduction)
+   - 10 components: SkillInfoHeader, EditSkillDetailsSection, SkillPerformanceSection, AssignmentStatusIndicator, AthleteRoleRow, AthletesList, StuntGroupsList, EmptyAssignmentsView, AssignmentsSection, ActionButtonsSection
+
+3. **AddPracticeSessionView+SkillsAttempted.swift** - 608 → 130 lines (79% reduction)
+   - 5 components: QuickActionButton, SkillAthleteRowView, SkillTreeView, ExpandableSkillRowView, ExpandableStuntGroupRowView
+
+4. **SkillAssignmentView.swift** - 540 → 354 lines (35% reduction)
+   - 6 components: SkillHeaderView, AssignmentDescriptionView, CurrentAssignmentsView, StuntGroupAssignmentsView, AthleteAssignmentsView, AssignmentActionsView
+
+**Total Impact:** 2,468 → 791 lines (68% overall reduction, 27 components created)
+**Build Status:** ✅ BUILD SUCCEEDED
+
 ---
 
 ## TODO List
 
-### Phase 2C: High-Risk Refactoring (Not Started)
+### Phase 2C: High-Risk Refactoring ✅ COMPLETE
 
 **Priority:** P1 - High complexity, requires extensive testing
 
-- [ ] **Split PracticeTrackerViewModel (822 lines)**
-  - Extract `PracticeAttendanceViewModel` (lines 494-565)
-  - Extract `PracticeAnalyticsViewModel` (lines 668-743)
-  - Extract `PracticeSyncViewModel` (lines 145-237)
-  - Consolidate duplicate reset logic (lines 270-287 & 392-405)
-  - Requires careful testing of state management and dependencies
-  - **Impact:** Core practice tracking functionality
+- [x] **Split PracticeTrackerViewModel (822 lines)**
+  - Extracted `PracticeAttendanceViewModel` (lines 494-565)
+  - Extracted `PracticeAnalyticsViewModel` (lines 668-743)
+  - Extracted `PracticeSyncViewModel` (lines 145-237)
+  - Consolidated duplicate reset logic (lines 270-287 & 392-405)
+  - Reduced from 822 to 493 lines (40% reduction)
+  - **Status:** All child ViewModels created and verified
 
-### Phase 3: Code Quality Improvements (Not Started)
+### Phase 3: Code Quality Improvements (In Progress)
 
 **Priority:** P2 - Lower risk, improves maintainability
 
-- [ ] **Extract Large View Files (4 files >500 lines)**
-  - `AddPracticeSessionView+SimpleMistakes.swift` (669 lines)
-  - `EditSkillView.swift` (651 lines)
-  - `AddPracticeSessionView+SkillsAttempted.swift` (608 lines)
-  - `SkillAssignmentView.swift` (532 lines)
-  - Follow view-composition patterns from `.cursor/rules/view-composition.mdc`
+- [x] **Extract Large View Files (4 files >500 lines)** ✅ COMPLETE
+  - `AddPracticeSessionView+SimpleMistakes.swift` - 669 → 78 lines (88% reduction, 6 components)
+  - `EditSkillView.swift` - 651 → 229 lines (65% reduction, 10 components)
+  - `AddPracticeSessionView+SkillsAttempted.swift` - 608 → 130 lines (79% reduction, 5 components)
+  - `SkillAssignmentView.swift` - 540 → 354 lines (35% reduction, 6 components)
+  - **Total:** 2,468 → 791 lines (68% overall reduction, 27 components created)
+  - Followed view-composition patterns from `.cursor/rules/view-composition.mdc`
+  - **Build Status:** ✅ BUILD SUCCEEDED
 
 - [ ] **Replace DispatchQueue with async/await (6 views)**
   - `TeamSelectionView.swift` (lines 154, 160)
@@ -584,9 +618,6 @@ When builds fail mysteriously:
 - [ ] **Split AppStateManager per SPLIT CANDIDATE markers**
   - File is 197 lines with multiple concerns flagged
   - Separate: Singleton & Dependency Handling, ViewModel Ownership, Navigation, Error Management
-
-- [ ] **Consolidate Duplicate Reset Logic**
-  - `PracticeTrackerViewModel` has identical reset patterns in 2 locations
 
 ### Phase 4: Polish & Optimization (Optional)
 
