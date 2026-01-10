@@ -6,7 +6,6 @@ struct StuntGroupManagementView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingAddStuntGroup = false
-    @State private var stuntGroupToEdit: StuntGroup?
     @State private var showingDeleteError = false
     @State private var deleteErrorMessage = ""
 
@@ -37,8 +36,9 @@ struct StuntGroupManagementView: View {
 
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                            Button {
-                                stuntGroupToEdit = stuntGroup
+                            NavigationLink {
+                                EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
+                                    .environmentObject(stuntGroupViewModel)
                             } label: {
                                 StuntGroupManagementRowView(stuntGroup: stuntGroup)
                             }
@@ -51,30 +51,6 @@ struct StuntGroupManagementView: View {
                                     }
                                 } label: {
                                     Label("Delete", systemImage: "trash")
-                                }
-
-                                Button {
-                                    stuntGroupToEdit = stuntGroup
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(.blue)
-                            }
-                            .contextMenu {
-                                Button {
-                                    DispatchQueue.main.async {
-                                        stuntGroupToEdit = stuntGroup
-                                    }
-                                } label: {
-                                    Label("Edit Stunt Group", systemImage: "pencil")
-                                }
-
-                                Button(role: .destructive) {
-                                    Task {
-                                        await deleteStuntGroup(stuntGroup)
-                                    }
-                                } label: {
-                                    Label("Delete Stunt Group", systemImage: "trash")
                                 }
                             }
                         }
@@ -100,19 +76,6 @@ struct StuntGroupManagementView: View {
         }
         .sheet(isPresented: $showingAddStuntGroup) {
             AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)  // Pass team and VM
-        }
-        .sheet(item: $stuntGroupToEdit) { stuntGroup in
-            NavigationStack {
-                EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
-                    .environmentObject(stuntGroupViewModel)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") {
-                                stuntGroupToEdit = nil
-                            }
-                        }
-                    }
-            }
         }
         .onAppear {
             // Ensure data is loaded for this team
@@ -158,9 +121,9 @@ struct StuntGroupManagementRowView: View {
                                 filledPositions == StuntPosition.all.count ? .green : .orange)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    // Image(systemName: "chevron.right") // NavigationLink adds its own chevron
+                    //    .font(.caption)
+                    //    .foregroundColor(.secondary)
                 }
 
                 // Show all positions with clear visual indicators
