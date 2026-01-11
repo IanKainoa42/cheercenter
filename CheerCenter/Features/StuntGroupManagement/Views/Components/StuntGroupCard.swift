@@ -18,9 +18,7 @@ struct StuntGroupCard: View {
     @State private var showingDeleteConfirmation = false
 
     var body: some View {
-        NavigationLink {
-            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
-        } label: {
+        NavigationLink(value: stuntGroup) {
             VStack(alignment: .leading, spacing: 12) {
                 StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
 

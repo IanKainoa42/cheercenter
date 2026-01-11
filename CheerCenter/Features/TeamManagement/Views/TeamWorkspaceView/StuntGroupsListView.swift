@@ -73,5 +73,8 @@ struct StuntGroupsListView: View {
             .padding()
         }
         .searchable(text: $searchText, prompt: "Search groups or members...")
+        .navigationDestination(for: StuntGroup.self) { group in
+            EditStuntGroupView(stuntGroup: group, stuntGroupViewModel: stuntGroupViewModel)
+        }
     }
 }
