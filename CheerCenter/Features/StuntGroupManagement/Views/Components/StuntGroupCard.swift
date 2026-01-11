@@ -8,21 +8,23 @@ import SwiftUI
 // MARK: - Stunt Group Card
 
 struct StuntGroupCard: View {
-    let stuntGroup: StuntGroup
+    @ObservedObject var stuntGroup: StuntGroup
     let routine: Routine?
-    let assignedSkills: [Skill]
-    let memberCount: Int
     let stuntGroupViewModel: StuntGroupViewModel
     let onDelete: () -> Void
 
     @State private var showingDeleteConfirmation = false
+
+    private var assignedSkills: [Skill] {
+        (stuntGroup.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
 
     var body: some View {
         NavigationLink {
             EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
         } label: {
             VStack(alignment: .leading, spacing: 12) {
-                StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
+                StuntGroupHeader(stuntGroup: stuntGroup, memberCount: stuntGroup.filledPositionsCount)
 
                 StuntGroupMemberGrid(stuntGroup: stuntGroup)
 
@@ -146,8 +148,6 @@ struct StuntGroupAssignedSkills: View {
         struct PreviewData {
             let stuntGroup: StuntGroup
             let routine: Routine
-            let assignedSkills: [Skill]
-            let memberCount: Int
             let context: NSManagedObjectContext
             let stuntGroupViewModel: StuntGroupViewModel
         }
@@ -157,8 +157,6 @@ struct StuntGroupAssignedSkills: View {
                 StuntGroupCard(
                     stuntGroup: previewData.stuntGroup,
                     routine: previewData.routine,
-                    assignedSkills: previewData.assignedSkills,
-                    memberCount: previewData.memberCount,
                     stuntGroupViewModel: previewData.stuntGroupViewModel
                 ) {
                     AppLogger.ui("Delete action triggered for preview", level: .debug)
@@ -234,8 +232,6 @@ struct StuntGroupAssignedSkills: View {
             return PreviewData(
                 stuntGroup: stuntGroup,
                 routine: routine,
-                assignedSkills: [skill1, skill2],
-                memberCount: stuntGroup.filledPositionsCount,
                 context: context,
                 stuntGroupViewModel: stuntGroupViewModel
             )
