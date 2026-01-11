@@ -49,26 +49,47 @@ struct TossesAndJumpsCalculations {
 
     // MARK: - Jumps Calculations
 
-    /// Calculate jump difficulty score
+    /// Calculate jump difficulty score based on block configuration and variety
+    /// Scoring rules:
+    /// - 3 jumps by MAX with 2+ different types = 2.0
+    /// - 3 jumps with only 1 type (no variety) = 1.5
+    /// - 2 jumps = 1.5
+    /// - Less than 2 jumps = 0.5 (minimum)
     static func jumpDifficulty(teamSize: Int, jumpSkills: [JumpSkill]) -> JumpDifficultyScore {
         guard let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) else {
-            return .none
+            return .minimum
         }
 
-        // Count level-appropriate jumps performed by MAJORITY or higher
-        let levelJumps = jumpSkills.filter { jump in
-            jump.participants >= thresholds.majority && jump.isLevelAppropriate
+        // Filter for level-appropriate jumps performed by MAX
+        let maxJumps = jumpSkills.filter { jump in
+            jump.participants >= thresholds.max && jump.isLevelAppropriate
         }
 
-        let uniqueJumpTypes = Set(levelJumps.map { $0.skillId })
+        // Also count jumps by any participation level for fallback scoring
+        let allLevelJumps = jumpSkills.filter { $0.isLevelAppropriate }
 
-        switch uniqueJumpTypes.count {
-        case 2...:
-            return .twoOrMore  // 1.5 points
-        case 1:
-            return .one  // 1.0 points
+        let totalJumps = maxJumps.count
+        let uniqueJumpTypes = Set(maxJumps.map { $0.skillName.lowercased() })
+        let hasVariety = uniqueJumpTypes.count >= 2
+
+        // Scoring logic based on block configuration
+        switch totalJumps {
+        case 3...:
+            // 3+ jumps by MAX
+            if hasVariety {
+                return .threeWithVariety  // 2.0 points
+            } else {
+                return .threeWithoutVariety  // 1.5 points (no variety)
+            }
+        case 2:
+            // 2 jumps by MAX
+            return .twoJumps  // 1.5 points
         default:
-            return .none  // 0.0 points
+            // Check if there are at least 2 jumps at any participation level
+            if allLevelJumps.count >= 2 {
+                return .twoJumps  // 1.5 points
+            }
+            return .minimum  // 0.5 points
         }
     }
 
@@ -77,7 +98,7 @@ struct TossesAndJumpsCalculations {
         let difficulty = Self.jumpDifficulty(teamSize: teamSize, jumpSkills: skills)
 
         return CategoryScore(
-            difficulty: difficulty.rawValue,
+            difficulty: difficulty.score,
             degreeOfDifficulty: 0.0,
             maxParticipationBonus: 0.0,
             maxDifficulty: 2.0,

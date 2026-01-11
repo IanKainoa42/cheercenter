@@ -9,11 +9,27 @@ public class Routine: NSManagedObject {
 
     @NSManaged public var createdDate: Date?
     @NSManaged public var id: UUID?
+    @NSManaged public var jumpBlockConfigurationData: Data?
     @NSManaged public var categories: NSSet?
     @NSManaged public var practiceSessions: NSSet?
     @NSManaged public var sections: NSSet?
     @NSManaged public var skills: NSSet?
     @NSManaged public var team: Team?
+
+    /// Computed property for accessing jump block configuration with JSON encoding/decoding
+    public var jumpBlockConfiguration: JumpBlockConfiguration? {
+        get {
+            guard let data = jumpBlockConfigurationData else { return nil }
+            return try? JSONDecoder().decode(JumpBlockConfiguration.self, from: data)
+        }
+        set {
+            if let config = newValue {
+                jumpBlockConfigurationData = try? JSONEncoder().encode(config)
+            } else {
+                jumpBlockConfigurationData = nil
+            }
+        }
+    }
 }
 
 // MARK: Generated accessors for categories

@@ -24,7 +24,7 @@ struct SkillsListPanel: View {
     @State private var targetSectionForMove: Int16?
     @State private var showingAddSkill = false
     @State private var showingBulkAdd = false
-    
+
     // Skill action sheet states
     @State private var skillToEdit: Skill?
     @State private var showingEditSkill = false
@@ -319,6 +319,13 @@ struct SkillsListPanel: View {
 
     private var skillsListView: some View {
         List {
+            // Jump Block Configuration Card
+            SwiftUI.Section {
+                JumpSectionCard(routine: routine)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
             if !isRoutineFullySetup {
                 SwiftUI.Section {
                     RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)

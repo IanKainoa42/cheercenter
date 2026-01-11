@@ -24,12 +24,26 @@ enum TossDifficultyScore: Double, CaseIterable {
     case sameSection = 2.0  // MAJORITY performs level toss in same section
 }
 
-/// Jump difficulty scores
-enum JumpDifficultyScore: Double, CaseIterable {
-    case none = 0.0  // Doesn't meet requirements
-    case one = 1.0  // 1 unique jump type
-    case twoOrMore = 1.5  // 2 or more unique jump types
-    case max = 2.0  // MAX performs required advanced jump combinations
+/// Jump difficulty scores based on block configuration and variety
+/// - minimum: Less than 2 jumps (0.5 points)
+/// - twoJumps: 2 jumps only (1.5 points)
+/// - threeWithoutVariety: 3 jumps with only 1 jump type (1.5 points)
+/// - threeWithVariety: 3 jumps by MAX with 2+ different types (2.0 points)
+enum JumpDifficultyScore: Int, CaseIterable {
+    case minimum = 0  // Less than 2 jumps
+    case twoJumps = 1  // 2 jumps (any variety)
+    case threeWithoutVariety = 2  // 3 jumps, only 1 type (no variety)
+    case threeWithVariety = 3  // 3 jumps by MAX, 2+ different types
+
+    /// The actual point value for this difficulty level
+    var score: Double {
+        switch self {
+        case .minimum: return 0.5
+        case .twoJumps: return 1.5
+        case .threeWithoutVariety: return 1.5
+        case .threeWithVariety: return 2.0
+        }
+    }
 }
 
 // MARK: - Participation Bands

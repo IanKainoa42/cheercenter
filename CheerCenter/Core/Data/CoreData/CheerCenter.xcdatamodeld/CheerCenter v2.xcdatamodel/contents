@@ -3,6 +3,8 @@
     <entity name="Athlete" representedClassName="Athlete" syncable="YES">
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="name" attributeType="String"/>
+        <attribute name="firstName" optional="YES" attributeType="String"/>
+        <attribute name="lastName" optional="YES" attributeType="String"/>
         <relationship name="performances" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillPerformance" inverseName="athlete" inverseEntity="SkillPerformance"/>
         <relationship name="skills" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Skill" inverseName="athletes" inverseEntity="Skill"/>
         <relationship name="stuntGroupsAsFlyer" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="flyer" inverseEntity="StuntGroup"/>
@@ -34,6 +36,7 @@
     <entity name="Routine" representedClassName="Routine" syncable="YES">
         <attribute name="createdDate" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="jumpBlockConfigurationData" optional="YES" attributeType="Binary"/>
         <relationship name="categories" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="SkillCategory" inverseName="routines" inverseEntity="SkillCategory"/>
         <relationship name="practiceSessions" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="PracticeSession" inverseName="routine" inverseEntity="PracticeSession"/>
         <relationship name="sections" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Section" inverseName="routine" inverseEntity="Section"/>

@@ -9,6 +9,8 @@ public class Athlete: NSManagedObject {
 
     @NSManaged public var id: UUID?
     @NSManaged public var name: String?
+    @NSManaged public var firstName: String?
+    @NSManaged public var lastName: String?
     @NSManaged public var performances: NSSet?
     @NSManaged public var skills: NSSet?
     @NSManaged public var stuntGroupsAsFlyer: NSSet?
@@ -17,6 +19,22 @@ public class Athlete: NSManagedObject {
     @NSManaged public var stuntGroupsAsSideBase: NSSet?
     @NSManaged public var stuntGroupsAsSpotter: NSSet?
     @NSManaged public var team: Team?
+
+    /// Returns the display name, preferring firstName/lastName if available, falling back to legacy name
+    public var displayName: String {
+        let first = firstName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let last = lastName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        if !first.isEmpty && !last.isEmpty {
+            return "\(first) \(last)"
+        } else if !first.isEmpty {
+            return first
+        } else if !last.isEmpty {
+            return last
+        } else {
+            return name ?? "Unknown Athlete"
+        }
+    }
 }
 
 // MARK: Generated accessors for performances
