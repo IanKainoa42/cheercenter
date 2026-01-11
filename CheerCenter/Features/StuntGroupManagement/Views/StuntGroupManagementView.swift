@@ -145,32 +145,10 @@ struct StuntGroupManagementRowView: View {
                                 filledPositions == StuntPosition.all.count ? .green : .orange)
                     }
                     Spacer()
-                    // Image(systemName: "chevron.right") // NavigationLink adds its own chevron
-                    //    .font(.caption)
-                    //    .foregroundColor(.secondary)
                 }
 
                 // Show all positions with clear visual indicators
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible()),
-                        GridItem(.flexible()),
-                    ], spacing: 8
-                ) {
-                    ForEach(StuntPosition.all, id: \.key) { position in
-                        // Resolve athlete once here to avoid repeated Core Data validation calls inside the child view
-                        let rawAthlete = stuntGroup.athlete(for: position.key)
-                        let athlete = CoreDataSafetyUtils.isValidObject(rawAthlete) ? rawAthlete : nil
-
-                        PositionSlotView(
-                            positionKey: position.key,
-                            positionName: position.title,
-                            iconName: position.icon,
-                            color: position.color,
-                            athlete: athlete
-                        )
-                    }
-                }
+                StuntGroupMemberGrid(stuntGroup: stuntGroup)
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
@@ -179,108 +157,6 @@ struct StuntGroupManagementRowView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled")
         .accessibilityHint("Double tap to edit this stunt group")
-    }
-}
-
-struct PositionSlotView: View {
-    let positionKey: String
-    let positionName: String
-    let iconName: String
-    let color: Color
-    let athlete: Athlete?
-
-    private var isFilled: Bool {
-        athlete != nil
-    }
-
-    private var isRequired: Bool {
-        StuntPosition.all.first { $0.key == positionKey }?.isRequired ?? false
-    }
-
-    private var backgroundColor: Color {
-        if isFilled {
-            return color.opacity(0.1)
-        } else if isRequired {
-            return Color.red.opacity(0.1)
-        } else {
-            return Color.gray.opacity(0.05)
-        }
-    }
-
-    private var borderColor: Color {
-        if isFilled {
-            return color.opacity(0.3)
-        } else if isRequired {
-            return Color.red.opacity(0.3)
-        } else {
-            return Color.gray.opacity(0.2)
-        }
-    }
-
-    private var accessibilityLabelText: String {
-        let status: String
-        if let athlete = athlete {
-            status = athlete.name ?? "Unknown"
-        } else if isRequired {
-            status = "Missing"
-        } else {
-            status = "Empty"
-        }
-        return "\(positionName): \(status)"
-    }
-
-    var body: some View {
-        // Resolve athlete once to avoid repeated Core Data validation calls
-        let currentAthlete = athlete
-        let hasAthlete = currentAthlete != nil
-        let isMissingRequired = !hasAthlete && isRequired
-
-        return VStack(spacing: 4) {
-            HStack {
-                Image(systemName: hasAthlete ? iconName : "person.circle.slash")
-                    .foregroundColor(hasAthlete ? color : (isMissingRequired ? .red : .secondary))
-                    .font(.system(size: 16, weight: .medium))
-                    .accessibilityHidden(true)
-
-                Text(positionName)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(hasAthlete ? .primary : .secondary)
-
-                Spacer()
-            }
-
-            if let athlete = currentAthlete {
-                Text(AthleteNameFormatter.shortName(for: athlete))
-                    .font(.caption2)
-                    .foregroundColor(color)
-                    .lineLimit(1)
-            } else {
-                if isRequired {
-                    Text("Missing")
-                        .font(.caption2)
-                        .foregroundColor(.red)
-                        .italic()
-                } else {
-                    Text("None")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-            }
-        }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(backgroundColor)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(borderColor, lineWidth: 1)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabelText)
-        .accessibilityAddTraits(.isStaticText)
     }
 }
 

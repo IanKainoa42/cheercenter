@@ -24,7 +24,7 @@ struct StuntGroupCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
 
-                StuntGroupMembers(stuntGroup: stuntGroup)
+                StuntGroupMemberGrid(stuntGroup: stuntGroup)
 
                 StuntGroupAssignedSkills(assignedSkills: assignedSkills)
             }
@@ -88,57 +88,6 @@ struct StuntGroupHeader: View {
     }
 }
 
-/// Component showing all assigned members of the stunt group
-struct StuntGroupMembers: View {
-    let stuntGroup: StuntGroup
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Members")
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.primary)
-
-            VStack(alignment: .leading, spacing: 6) {
-                if let flyer = stuntGroup.flyer {
-                    MemberRow(role: "Flyer", athlete: flyer)
-                }
-                if let spotter = stuntGroup.spotter {
-                    MemberRow(role: "Spotter", athlete: spotter)
-                }
-                if let mainBase = stuntGroup.mainBase {
-                    MemberRow(role: "Main Base", athlete: mainBase)
-                }
-                if let sideBase = stuntGroup.sideBase {
-                    MemberRow(role: "Side Base", athlete: sideBase)
-                }
-                if let frontSpot = stuntGroup.frontSpot {
-                    MemberRow(role: "Front Spot", athlete: frontSpot)
-                }
-            }
-        }
-    }
-}
-
-/// Individual member row showing role and athlete name
-private struct MemberRow: View {
-    let role: String
-    let athlete: Athlete
-
-    var body: some View {
-        HStack {
-            Text(role)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .frame(width: 80, alignment: .leading)
-
-            Text(AthleteNameFormatter.shortName(for: athlete))
-                .font(.subheadline)
-                .foregroundColor(.primary)
-
-            Spacer()
-        }
-    }
-}
 
 /// Component showing assigned skills for the stunt group
 struct StuntGroupAssignedSkills: View {
