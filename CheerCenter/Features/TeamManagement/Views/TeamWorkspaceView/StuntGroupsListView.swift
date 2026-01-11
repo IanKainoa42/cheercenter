@@ -12,6 +12,8 @@ struct StuntGroupsListView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     
     @State private var searchText = ""
+    @State private var showingDeleteConfirmation = false
+    @State private var stuntGroupToDelete: StuntGroup?
     
     private var filteredStuntGroups: [StuntGroup] {
         guard !searchText.isEmpty else { return stuntGroups }
@@ -55,23 +57,45 @@ struct StuntGroupsListView: View {
                         let assignedSkills = (group.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
                         let memberCount = group.filledPositionsCount
 
-                        StuntGroupCard(
-                            stuntGroup: group,
-                            routine: routine,
-                            assignedSkills: assignedSkills,
-                            memberCount: memberCount,
-                            stuntGroupViewModel: stuntGroupViewModel,
-                            onDelete: {
-                                Task {
-                                    try? await stuntGroupViewModel.deleteStuntGroup(group)
-                                }
+                        NavigationLink {
+                            EditStuntGroupView(stuntGroup: group, stuntGroupViewModel: stuntGroupViewModel)
+                                .environmentObject(stuntGroupViewModel)
+                        } label: {
+                            StuntGroupCard(
+                                stuntGroup: group,
+                                assignedSkills: assignedSkills,
+                                memberCount: memberCount
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                stuntGroupToDelete = group
+                                showingDeleteConfirmation = true
+                            } label: {
+                                Label("Delete", systemImage: "trash")
                             }
-                        )
+                        }
                     }
                 }
             }
             .padding()
         }
         .searchable(text: $searchText, prompt: "Search groups or members...")
+        .confirmationDialog(
+            "Delete Stunt Group",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible,
+            presenting: stuntGroupToDelete
+        ) { group in
+            Button("Delete", role: .destructive) {
+                Task {
+                    try? await stuntGroupViewModel.deleteStuntGroup(group)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { group in
+            Text("Are you sure you want to delete '\(group.name ?? "this group")'? This action cannot be undone.")
+        }
     }
 }

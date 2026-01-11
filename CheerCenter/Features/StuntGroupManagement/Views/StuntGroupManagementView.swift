@@ -38,14 +38,26 @@ struct StuntGroupManagementView: View {
 
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
+                            // Prepare data for the card
+                            // Note: We access skills via the relationship. In a real app, we might want to prefetch or use a VM helper.
+                            // StuntGroup is an NSManagedObject. accessing .skills might fault.
+                            // However, we are in a List, so faulting individually is okay for small lists.
+                            let assignedSkills = (stuntGroup.skills as? Set<Skill> ?? [])
+                                .sorted { ($0.name ?? "") < ($1.name ?? "") }
+
                             NavigationLink {
                                 EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
                                     .environmentObject(stuntGroupViewModel)
                             } label: {
-                                StuntGroupManagementRowView(stuntGroup: stuntGroup)
+                                StuntGroupCard(
+                                    stuntGroup: stuntGroup,
+                                    assignedSkills: assignedSkills,
+                                    memberCount: stuntGroup.filledPositionsCount
+                                )
                             }
                             .buttonStyle(.plain)
                             .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear) // Ensure the card background shows cleanly
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
                                     stuntGroupToDelete = stuntGroup
@@ -122,41 +134,6 @@ struct StuntGroupManagementView: View {
                 "Failed to delete stunt group: \(error.localizedDescription)", category: .ui
             )
         }
-    }
-}
-
-struct StuntGroupManagementRowView: View {
-    let stuntGroup: StuntGroup
-    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(stuntGroup.name ?? "Unnamed Group")
-                            .font(.headline)
-                            .foregroundColor(.primary)
-
-                        // Show completion status
-                        let filledPositions = stuntGroup.filledPositionsCount
-                        Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
-                            .font(.caption)
-                            .foregroundColor(
-                                filledPositions == StuntPosition.all.count ? .green : .orange)
-                    }
-                    Spacer()
-                }
-
-                // Show all positions with clear visual indicators
-                StuntGroupMemberGrid(stuntGroup: stuntGroup)
-            }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(12)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled")
-        .accessibilityHint("Double tap to edit this stunt group")
     }
 }
 
