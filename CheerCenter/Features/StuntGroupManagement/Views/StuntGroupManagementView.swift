@@ -8,6 +8,8 @@ struct StuntGroupManagementView: View {
     @State private var showingAddStuntGroup = false
     @State private var showingDeleteError = false
     @State private var deleteErrorMessage = ""
+    @State private var showingDeleteConfirmation = false
+    @State private var stuntGroupToDelete: StuntGroup?
 
     var body: some View {
         VStack {
@@ -46,9 +48,16 @@ struct StuntGroupManagementView: View {
                             .listRowSeparator(.hidden)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
-                                    Task {
-                                        await deleteStuntGroup(stuntGroup)
-                                    }
+                                    stuntGroupToDelete = stuntGroup
+                                    showingDeleteConfirmation = true
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    stuntGroupToDelete = stuntGroup
+                                    showingDeleteConfirmation = true
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
@@ -56,6 +65,21 @@ struct StuntGroupManagementView: View {
                         }
                     }
                     .listStyle(.plain)
+                    .confirmationDialog(
+                        "Delete Stunt Group",
+                        isPresented: $showingDeleteConfirmation,
+                        titleVisibility: .visible,
+                        presenting: stuntGroupToDelete
+                    ) { group in
+                        Button("Delete", role: .destructive) {
+                            Task {
+                                await deleteStuntGroup(group)
+                            }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: { group in
+                        Text("Are you sure you want to delete '\(group.name ?? "this group")'? This action cannot be undone.")
+                    }
                 }
             }
         }
