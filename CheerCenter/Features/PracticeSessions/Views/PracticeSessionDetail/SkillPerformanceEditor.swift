@@ -1,14 +1,32 @@
 import SwiftUI
 
 struct SkillPerformanceEditor: View {
-    let skill: Skill
+    @ObservedObject var skill: Skill
     let performances: [SkillPerformance]
     let saveAction: () -> Void
     let openAssignment: () -> Void
     
     @State private var showingAllPerformances = false
     
-    private var summaryPerformances: [SkillPerformance] {
+    // Cache for expensive computations
+    @State private var cachedSummaryPerformances: [SkillPerformance]
+    @State private var cachedAssignedAthletes: [Athlete]
+
+    init(skill: Skill, performances: [SkillPerformance], saveAction: @escaping () -> Void, openAssignment: @escaping () -> Void) {
+        self.skill = skill
+        self.performances = performances
+        self.saveAction = saveAction
+        self.openAssignment = openAssignment
+
+        // Initialize state with computed values to prevent initial flash
+        let summary = Self.computeSummaryPerformances(performances)
+        _cachedSummaryPerformances = State(initialValue: summary)
+
+        let athletes = Self.computeAssignedAthletes(skill)
+        _cachedAssignedAthletes = State(initialValue: athletes)
+    }
+
+    private static func computeSummaryPerformances(_ performances: [SkillPerformance]) -> [SkillPerformance] {
         // Group performances by athlete/stunt group and show summary
         let grouped = Dictionary(grouping: performances) { $0.displayAthleteName }
         return grouped.compactMap { _, group in
@@ -17,6 +35,22 @@ struct SkillPerformanceEditor: View {
         }.sorted { $0.displayAthleteName < $1.displayAthleteName }
     }
     
+    private static func computeAssignedAthletes(_ skill: Skill) -> [Athlete] {
+        // Get athletes assigned to this specific skill from routine overview
+        if let skillAthletes = skill.athletes as? Set<Athlete> {
+            return Array(skillAthletes).sorted { ($0.name ?? "") < ($1.name ?? "") }
+        }
+        return []
+    }
+
+    private func updateSummaryPerformances() {
+        cachedSummaryPerformances = Self.computeSummaryPerformances(performances)
+    }
+
+    private func updateAssignedAthletes() {
+        cachedAssignedAthletes = Self.computeAssignedAthletes(skill)
+    }
+
     private var totalDeductions: Double {
         performances.reduce(0) { $0 + $1.deductionValue }
     }
@@ -27,14 +61,6 @@ struct SkillPerformanceEditor: View {
     
     private var totalAttempts: Int {
         performances.count
-    }
-    
-    private var assignedAthletes: [Athlete] {
-        // Get athletes assigned to this specific skill from routine overview
-        if let skillAthletes = skill.athletes as? Set<Athlete> {
-            return Array(skillAthletes).sorted { ($0.name ?? "") < ($1.name ?? "") }
-        }
-        return []
     }
 
     var body: some View {
@@ -54,14 +80,14 @@ struct SkillPerformanceEditor: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 
                 VStack(alignment: .trailing, spacing: 4) {
-                    Button(assignedAthletes.isEmpty ? "Assign Athletes" : "Manage Athletes") {
+                    Button(cachedAssignedAthletes.isEmpty ? "Assign Athletes" : "Manage Athletes") {
                         openAssignment()
                     }
                     .font(.caption)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                     
-                    if performances.count > summaryPerformances.count {
+                    if performances.count > cachedSummaryPerformances.count {
                         Button(showingAllPerformances ? "Summary" : "All (\(performances.count))") {
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 showingAllPerformances.toggle()
@@ -99,8 +125,8 @@ struct SkillPerformanceEditor: View {
                 Spacer()
                 
                 // Show assigned athletes count
-                if !assignedAthletes.isEmpty {
-                    Text("\(assignedAthletes.count) athlete\(assignedAthletes.count == 1 ? "" : "s")")
+                if !cachedAssignedAthletes.isEmpty {
+                    Text("\(cachedAssignedAthletes.count) athlete\(cachedAssignedAthletes.count == 1 ? "" : "s")")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -117,7 +143,7 @@ struct SkillPerformanceEditor: View {
                         )
                     }
                 } else {
-                    ForEach(summaryPerformances, id: \.objectID) { performance in
+                    ForEach(cachedSummaryPerformances, id: \.objectID) { performance in
                         let athletePerformances = performances.filter { $0.displayAthleteName == performance.displayAthleteName }
                         SummaryPerformanceRow(
                             representativePerformance: performance,
@@ -133,5 +159,11 @@ struct SkillPerformanceEditor: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.white)
         )
+        .onChange(of: performances) { _ in
+            updateSummaryPerformances()
+        }
+        .onChange(of: skill.athletes) { _ in
+            updateAssignedAthletes()
+        }
     }
 }
