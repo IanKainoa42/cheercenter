@@ -4,16 +4,27 @@ Automatically convert handwritten iPad Quick Notes into GitHub Issues for Claude
 
 ## 🎯 What This Does
 
-When you're debugging on your iPad and find a bug:
+When you're debugging on your iPad and find a bug or have an idea:
 
 1. **Swipe from bottom-right corner** to create a Quick Note with Apple Pencil
-2. **Write the bug** details in your own handwriting
+2. **Write the bug/idea** details in your own handwriting
 3. **Every hour** (automatically):
    - System exports your Quick Notes
    - Apple's OCR converts handwriting to text
-   - GitHub issues are created automatically
+   - **Intelligent routing** determines which GitHub repo it belongs to
+   - GitHub issues are created automatically with proper labels
    - Notes are marked as processed
-4. **Claude Code / Jules** picks up the issues and fixes the bugs
+4. **Claude Code / Jules** picks up the issues and handles them
+
+## 🚀 **NEW:** Multi-Repo Intelligent Routing
+
+The system can now route notes to different repos automatically! See **[REPO_ROUTING.md](REPO_ROUTING.md)** for complete guide.
+
+**Quick examples:**
+- `@owner/repo` - Explicit repo (100% confidence)
+- `#projectname` - Use hashtag (95% confidence)
+- Keywords in note - Auto-detects project (60%+ confidence)
+- No match - Goes to inbox repo for triage (50% confidence)
 
 ## 📋 Prerequisites
 
