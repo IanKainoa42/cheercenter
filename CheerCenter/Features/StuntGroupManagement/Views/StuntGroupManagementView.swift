@@ -145,6 +145,10 @@ struct StuntGroupManagementRowView: View {
                                 filledPositions == StuntPosition.all.count ? .green : .orange)
                     }
                     Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
 
                 // Show all positions with clear visual indicators
