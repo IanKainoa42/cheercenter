@@ -1,0 +1,44 @@
+{
+  "repos": {
+    "cheercenter": {
+      "owner": "IanKainoa42",
+      "name": "cheercenter",
+      "keywords": [
+        "cheercenter",
+        "cheer center",
+        "cheerleading",
+        "routine",
+        "stunt",
+        "scoring",
+        "athlete",
+        "practice",
+        "tumbling",
+        "pyramid",
+        "basket toss",
+        "ios app",
+        "swiftui"
+      ],
+      "aliases": ["cc", "cheer"]
+    }
+  },
+  "inbox": {
+    "owner": "IanKainoa42",
+    "name": "cheercenter",
+    "description": "Default repo for ideas that don't match any specific project. Change this to a dedicated 'ideas' repo if you want."
+  },
+  "routing": {
+    "default_to_inbox": true,
+    "require_explicit_repo": false,
+    "confidence_threshold": 0.6
+  },
+  "instructions": {
+    "how_to_specify_repo": "In your Quick Note, you can specify the repo with:",
+    "examples": [
+      "@IanKainoa42/cheercenter - Explicit repo mention",
+      "#cheercenter - Use repo alias/name",
+      "[cc] - Use short alias at start of note",
+      "Include keywords like 'routine', 'scoring', 'athlete' for automatic detection"
+    ],
+    "adding_new_repos": "Add repos to the 'repos' section with keywords that help identify them"
+  }
+}
