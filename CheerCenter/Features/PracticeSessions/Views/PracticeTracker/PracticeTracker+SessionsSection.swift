@@ -8,29 +8,10 @@ struct PracticeTrackerSessionsSection: View {
     let onAddSession: () -> Void
     
     var body: some View {
-        Group {
-            if sessions.isEmpty {
-                emptyStateView
-            } else {
-                sessionsListView
-            }
-        }
+        sessionsListView
     }
     
     // MARK: - Subviews
-    
-    private var emptyStateView: some View {
-        EmptyStateView(
-            systemImage: "chart.line.uptrend.xyaxis",
-            title: "No run-thrus logged",
-            message: "Track run-throughs to spot weak skills early.",
-            actionTitle: "Add Run-thru"
-        ) {
-            onAddSession()
-        }
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
-    }
     
     private var sessionsListView: some View {
         ForEach(sessions, id: \.objectID) { session in

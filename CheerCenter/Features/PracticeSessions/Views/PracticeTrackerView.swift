@@ -82,20 +82,16 @@ struct PracticeTrackerView: View {
 
             if groupedSessions.isEmpty {
                 SwiftUI.Section {
-                    VStack(spacing: AppConfiguration.UI.mediumPadding) {
-                        Image(systemName: "chart.bar.doc.horizontal")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        Text("No Run-thrus Yet")
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                        Text("Tap the + button to log your first run-thru")
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                    EmptyStateView(
+                        systemImage: "chart.bar.doc.horizontal",
+                        title: "No Run-thrus Yet",
+                        message: "Tap the + button to log your first run-thru",
+                        actionTitle: "Add Run-thru"
+                    ) {
+                        practiceTrackerViewModel.prepareForNewSession()
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, AppConfiguration.UI.largePadding * 1.67)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
             } else {
                 ForEach(groupedSessions, id: \.date) { group in
