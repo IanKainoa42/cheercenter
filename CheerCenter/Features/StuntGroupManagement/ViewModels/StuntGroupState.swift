@@ -50,9 +50,9 @@ class StuntGroupState: ObservableObject {
     var isFormValid: Bool {
         let hasFlyer = selectedFlyer != nil
         let hasSpotter = selectedSpotter != nil
-        let hasAtLeastOneBase = selectedMainBase != nil || selectedSideBase != nil
+        let hasMainBase = selectedMainBase != nil
 
-        return hasFlyer && hasSpotter && hasAtLeastOneBase && !hasDuplicateAssignments
+        return hasFlyer && hasSpotter && hasMainBase && !hasDuplicateAssignments
     }
 
     /// Checks if any athlete is assigned to more than one position.
@@ -81,7 +81,7 @@ class StuntGroupState: ObservableObject {
         if hasDuplicateAssignments {
             return "Each athlete can only be assigned to one position."
         } else if !isFormValid {
-            return "A stunt group requires at least a flyer, a spotter, and one base."
+            return "A stunt group requires at least a flyer, a spotter, and a main base."
         }
         return "An unknown validation error occurred."
     }
