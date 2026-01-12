@@ -73,6 +73,12 @@ struct TeamWorkspaceView: View {
                 }
                 .environmentObject(viewModel.athleteViewModel)
             }
+            .navigationDestination(for: StuntGroup.self) { stuntGroup in
+                EditStuntGroupView(
+                    stuntGroup: stuntGroup,
+                    stuntGroupViewModel: viewModel.stuntGroupViewModel
+                )
+            }
         }
     }
 
