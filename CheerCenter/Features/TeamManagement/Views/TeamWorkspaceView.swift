@@ -220,35 +220,38 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            trailingToolbarContent
-        }
-    }
-
-    @ViewBuilder
-    private var trailingToolbarContent: some View {
+        // Only include ToolbarItem when there's actual content to display.
+        // Wrapping EmptyView in ToolbarItem causes NavigationButtonBar constraint conflicts.
         switch viewModel.selectedTab {
         case .athletes:
-            Button("Add Athlete") {
-                viewModel.activeSheet = ActiveSheet.addAthlete
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Add Athlete") {
+                    viewModel.activeSheet = ActiveSheet.addAthlete
+                }
             }
         case .stunts:
-            stuntsMenu
+            ToolbarItem(placement: .navigationBarTrailing) {
+                stuntsMenu
+            }
         case .practice:
-            Button {
-                viewModel.practiceTrackerViewModel.prepareForNewSession()
-            } label: {
-                Label("Add Run-thru", systemImage: "plus")
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    viewModel.practiceTrackerViewModel.prepareForNewSession()
+                } label: {
+                    Label("Add Run-thru", systemImage: "plus")
+                }
             }
         case .competition:
-            Button {
-                viewModel.competitionViewModel.prepareForNewCompetition()
-            } label: {
-                Label("Add Competition", systemImage: "plus")
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    viewModel.competitionViewModel.prepareForNewCompetition()
+                } label: {
+                    Label("Add Competition", systemImage: "plus")
+                }
             }
         case .overview, .routine:
-            // No trailing button for these tabs
-            EmptyView()
+            // No toolbar item for these tabs - omit entirely to avoid constraint conflicts
+            ToolbarItem(placement: .navigationBarTrailing) {}
         }
     }
 

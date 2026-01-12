@@ -319,13 +319,6 @@ struct SkillsListPanel: View {
 
     private var skillsListView: some View {
         List {
-            // Jump Block Configuration Card
-            SwiftUI.Section {
-                JumpSectionCard(routine: routine)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-
             if !isRoutineFullySetup {
                 SwiftUI.Section {
                     RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
@@ -410,13 +403,22 @@ struct SkillsListPanel: View {
     }
 
     private func moveSkills(from source: IndexSet, to destination: Int) {
-        // This would handle reordering skills within the section
-        // For now, we'll implement basic reordering
+        // Reorder skills within the section and persist to Core Data
         var updatedSkills = skills
         updatedSkills.move(fromOffsets: source, toOffset: destination)
 
-        // Update the order in Core Data if needed
-        // This is a simplified implementation
+        // Update displayOrder for all skills based on new positions
+        for (index, skill) in updatedSkills.enumerated() {
+            skill.displayOrder = Int16(index)
+        }
+
+        // Save changes to Core Data
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error("Error reordering skills: \(error.localizedDescription)", category: .ui)
+        }
     }
 
     private func deleteSkill(_ skill: Skill) {
