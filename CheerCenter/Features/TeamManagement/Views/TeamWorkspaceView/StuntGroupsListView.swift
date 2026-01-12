@@ -62,7 +62,7 @@ struct StuntGroupsListView: View {
                                     try? await stuntGroupViewModel.deleteStuntGroup(group)
                                 }
                             }
-                        }
+                        )
                     }
                 }
             }

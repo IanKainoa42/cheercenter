@@ -14,85 +14,11 @@ struct StuntGroupManagementView: View {
     var body: some View {
         VStack {
             if stuntGroupViewModel.viewState.isLoading {
-                VStack(spacing: 16) {
-                    ProgressView()
-                        .scaleEffect(1.2)
-                    Text("Loading stunt groups...")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 48)
+                loadingView
             } else if stuntGroupViewModel.items.isEmpty {
-                EmptyStateView(
-                    systemImage: "person.3.fill",
-                    title: "No Stunt Groups",
-                    message: "Create stunt groups to organize your athletes for stunting",
-                    actionTitle: "Add Stunt Group"
-                ) {
-                    showingAddStuntGroup = true
-                }
+                emptyStateView
             } else {
-                VStack(spacing: 16) {
-                    // Summary view
-                    StuntGroupSummaryView(team: team)
-
-                    List {
-                        ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                            // Prepare data for the card
-                            // Note: We access skills via the relationship. In a real app, we might want to prefetch or use a VM helper.
-                            // StuntGroup is an NSManagedObject. accessing .skills might fault.
-                            // However, we are in a List, so faulting individually is okay for small lists.
-                            let assignedSkills = (stuntGroup.skills as? Set<Skill> ?? [])
-                                .sorted { ($0.name ?? "") < ($1.name ?? "") }
-
-                            NavigationLink {
-                                EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
-                                    .environmentObject(stuntGroupViewModel)
-                            } label: {
-                                StuntGroupCard(
-                                    stuntGroup: stuntGroup,
-                                    assignedSkills: assignedSkills,
-                                    memberCount: stuntGroup.filledPositionsCount
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear) // Ensure the card background shows cleanly
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    stuntGroupToDelete = stuntGroup
-                                    showingDeleteConfirmation = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                            .contextMenu {
-                                Button(role: .destructive) {
-                                    stuntGroupToDelete = stuntGroup
-                                    showingDeleteConfirmation = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                        }
-                    }
-                    .listStyle(.plain)
-                    .confirmationDialog(
-                        "Delete Stunt Group",
-                        isPresented: $showingDeleteConfirmation,
-                        titleVisibility: .visible,
-                        presenting: stuntGroupToDelete
-                    ) { group in
-                        Button("Delete", role: .destructive) {
-                            Task {
-                                await deleteStuntGroup(group)
-                            }
-                        }
-                        Button("Cancel", role: .cancel) {}
-                    } message: { group in
-                        Text("Are you sure you want to delete '\(group.name ?? "this group")'? This action cannot be undone.")
-                    }
-                }
+                stuntGroupListView
             }
         }
         .navigationTitle("Stunt Groups")
@@ -111,16 +37,98 @@ struct StuntGroupManagementView: View {
             }
         }
         .sheet(isPresented: $showingAddStuntGroup) {
-            AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)  // Pass team and VM
+            AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
         }
         .onAppear {
-            // Ensure data is loaded for this team
             stuntGroupViewModel.setTeam(team)
         }
         .alert("Error", isPresented: $showingDeleteError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(deleteErrorMessage)
+        }
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .scaleEffect(1.2)
+            Text("Loading stunt groups...")
+                .font(.body)
+                .foregroundColor(.secondary)
+        }
+        .padding(.vertical, 48)
+    }
+
+    private var emptyStateView: some View {
+        EmptyStateView(
+            systemImage: "person.3.fill",
+            title: "No Stunt Groups",
+            message: "Create stunt groups to organize your athletes for stunting",
+            actionTitle: "Add Stunt Group"
+        ) {
+            showingAddStuntGroup = true
+        }
+    }
+
+    private var stuntGroupListView: some View {
+        VStack(spacing: 16) {
+            StuntGroupSummaryView(team: team)
+
+            List {
+                ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
+                    stuntGroupRow(for: stuntGroup)
+                }
+            }
+            .listStyle(.plain)
+            .confirmationDialog(
+                "Delete Stunt Group",
+                isPresented: $showingDeleteConfirmation,
+                titleVisibility: .visible,
+                presenting: stuntGroupToDelete
+            ) { group in
+                Button("Delete", role: .destructive) {
+                    Task {
+                        await deleteStuntGroup(group)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { group in
+                Text(
+                    "Are you sure you want to delete '\(group.name ?? "this group")'? This action cannot be undone."
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stuntGroupRow(for stuntGroup: StuntGroup) -> some View {
+        StuntGroupCard(
+            stuntGroup: stuntGroup,
+            routine: team.routine,
+            stuntGroupViewModel: stuntGroupViewModel
+        ) {
+            stuntGroupToDelete = stuntGroup
+            showingDeleteConfirmation = true
+        }
+        .buttonStyle(.plain)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                stuntGroupToDelete = stuntGroup
+                showingDeleteConfirmation = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .contextMenu {
+            Button(role: .destructive) {
+                stuntGroupToDelete = stuntGroup
+                showingDeleteConfirmation = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
         }
     }
 
@@ -143,35 +151,37 @@ struct StuntGroupManagementRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(stuntGroup.name ?? "Unnamed Group")
-                            .font(.headline)
-                            .foregroundColor(.primary)
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(stuntGroup.name ?? "Unnamed Group")
+                        .font(.headline)
+                        .foregroundColor(.primary)
 
-                        // Show completion status
-                        let filledPositions = stuntGroup.filledPositionsCount
-                        Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
-                            .font(.caption)
-                            .foregroundColor(
-                                filledPositions == StuntPosition.all.count ? .green : .orange)
-                    }
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
+                    // Show completion status
+                    let filledPositions = stuntGroup.filledPositionsCount
+                    Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(
+                            filledPositions == StuntPosition.all.count ? .green : .orange)
                 }
+                Spacer()
 
-                // Show all positions with clear visual indicators
-                StuntGroupMemberGrid(stuntGroup: stuntGroup)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(12)
+
+            // Show all positions with clear visual indicators
+            StuntGroupMemberGrid(stuntGroup: stuntGroup)
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(12)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled")
+        .accessibilityLabel(
+            "\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled"
+        )
         .accessibilityHint("Double tap to edit this stunt group")
     }
 }

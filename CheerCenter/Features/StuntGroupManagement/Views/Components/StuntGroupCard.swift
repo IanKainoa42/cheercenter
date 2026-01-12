@@ -15,97 +15,98 @@ struct StuntGroupCard: View {
     let routine: Routine?
     let stuntGroupViewModel: StuntGroupViewModel
     let onDelete: () -> Void
-
+    
     @State private var showingDeleteConfirmation = false
-
+    
     private var assignedSkills: [Skill] {
         (stuntGroup.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
-
+    
     var body: some View {
         NavigationLink(value: stuntGroup) {
             VStack(alignment: .leading, spacing: 12) {
                 StuntGroupHeader(stuntGroup: stuntGroup, memberCount: stuntGroup.filledPositionsCount)
-
-            StuntGroupMemberGrid(stuntGroup: stuntGroup)
-
-            StuntGroupAssignedSkills(assignedSkills: assignedSkills)
+                
+                StuntGroupMemberGrid(stuntGroup: stuntGroup)
+                
+                StuntGroupAssignedSkills(assignedSkills: assignedSkills)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(UIColor.secondarySystemGroupedBackground))
+                    .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+            )
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor.secondarySystemGroupedBackground))
-                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-        )
     }
-}
-
-// MARK: - Stunt Group Card Components
-
-/// Header component showing group name and member count
-struct StuntGroupHeader: View {
-    let stuntGroup: StuntGroup
-    let memberCount: Int
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(stuntGroup.name ?? "Unnamed Group")
-                    .font(.headline)
-                    .foregroundColor(.primary)
-
-                Text("\(memberCount)/5 members")
+    
+    // MARK: - Stunt Group Card Components
+    
+    /// Header component showing group name and member count
+    struct StuntGroupHeader: View {
+        let stuntGroup: StuntGroup
+        let memberCount: Int
+        
+        var body: some View {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(stuntGroup.name ?? "Unnamed Group")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    
+                    Text("\(memberCount)/5 members")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                // Chevron is decorative to indicate this is likely tappable
+                Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
-
-            Spacer()
-
-            // Chevron is decorative to indicate this is likely tappable
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundColor(.secondary)
         }
     }
-}
-
-
-/// Component showing assigned skills for the stunt group
-struct StuntGroupAssignedSkills: View {
-    let assignedSkills: [Skill]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Assigned Skills")
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.primary)
-
-            if assignedSkills.isEmpty {
-                Text("No skills assigned")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .italic()
-            } else {
-                // Use a Flow layout or simple wrap logic if skills are many?
-                // For now, keep vertical stack but limit if needed or horizontal scroll?
-                // The original had VStack. Let's keep it simple.
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(assignedSkills, id: \.objectID) { skill in
-                        HStack {
-                            Text(skill.name ?? "Unknown Skill")
-                                .font(.caption)
-
-                            Spacer()
-
-                            if let difficulty = skill.difficulty, !difficulty.isEmpty {
-                                Text(difficulty)
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                                    .padding(.horizontal, 4)
-                                    .padding(.vertical, 2)
-                                    .background(Color.gray.opacity(0.1))
-                                    .cornerRadius(3)
+    
+    
+    /// Component showing assigned skills for the stunt group
+    struct StuntGroupAssignedSkills: View {
+        let assignedSkills: [Skill]
+        
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Assigned Skills")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.primary)
+                
+                if assignedSkills.isEmpty {
+                    Text("No skills assigned")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .italic()
+                } else {
+                    // Use a Flow layout or simple wrap logic if skills are many?
+                    // For now, keep vertical stack but limit if needed or horizontal scroll?
+                    // The original had VStack. Let's keep it simple.
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(assignedSkills, id: \.objectID) { skill in
+                            HStack {
+                                Text(skill.name ?? "Unknown Skill")
+                                    .font(.caption)
+                                
+                                Spacer()
+                                
+                                if let difficulty = skill.difficulty, !difficulty.isEmpty {
+                                    Text(difficulty)
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 2)
+                                        .background(Color.gray.opacity(0.1))
+                                        .cornerRadius(3)
+                                }
                             }
                         }
                     }
@@ -113,68 +114,67 @@ struct StuntGroupAssignedSkills: View {
             }
         }
     }
-}
-
-
-// MARK: - Preview
-
+    
+    
+    // MARK: - Preview
+    
 #if DEBUG
     #Preview {
         StuntGroupCardPreview()
     }
-
+    
     @MainActor
     private struct StuntGroupCardPreview: View {
         // swiftlint:disable:next mainactor_context_access
         private let previewData = createPreviewData()
-
+        
         struct PreviewData {
             let stuntGroup: StuntGroup
             let routine: Routine
             let context: NSManagedObjectContext
         }
-
+        
         var body: some View {
             NavigationStack {
                 StuntGroupCard(
                     stuntGroup: previewData.stuntGroup,
                     routine: previewData.routine,
-                    stuntGroupViewModel: previewData.stuntGroupViewModel
+                    stuntGroupViewModel: StuntGroupViewModel()
                 ) {
                     AppLogger.ui("Delete action triggered for preview", level: .debug)
                 }
             }
             .environment(\.managedObjectContext, previewData.context)
         }
-
+        
         @MainActor
         private static func createPreviewData() -> PreviewData {
             let controller = PersistenceController(inMemory: true)
             let context = controller.container.viewContext
-
+            
             // Create a team with a routine
             let team = Team(context: context)
             team.id = UUID()
             team.name = "Preview Team"
             team.level = 1
             team.createdDate = Date()
-
+            
             let routine = Routine(context: context)
             routine.id = UUID()
             routine.createdDate = Date()
             routine.team = team
-
+            
             // Create athletes
             let athlete1 = Athlete(context: context)
             athlete1.id = UUID()
             athlete1.name = "Flyer Athlete"
             athlete1.team = team
-
+            
             let athlete2 = Athlete(context: context)
             athlete2.id = UUID()
             athlete2.name = "Main Base"
             athlete2.team = team
-
+            
             // Create skills
             let skill1 = Skill(context: context)
             skill1.id = UUID()
@@ -183,7 +183,7 @@ struct StuntGroupAssignedSkills: View {
             skill1.sectionName = "Stunts"
             skill1.sectionOrder = 1
             skill1.routine = routine
-
+            
             let skill2 = Skill(context: context)
             skill2.id = UUID()
             skill2.name = "Full Up"
@@ -191,7 +191,7 @@ struct StuntGroupAssignedSkills: View {
             skill2.sectionName = "Stunts"
             skill2.sectionOrder = 2
             skill2.routine = routine
-
+            
             // Create a stunt group and assign members and skills
             let stuntGroup = StuntGroup(context: context)
             stuntGroup.id = UUID()
@@ -202,15 +202,15 @@ struct StuntGroupAssignedSkills: View {
             stuntGroup.mainBase = athlete2
             stuntGroup.addToSkills(skill1)
             stuntGroup.addToSkills(skill2)
-
+            
             _ = try? context.save()
-
+            
             return PreviewData(
                 stuntGroup: stuntGroup,
                 routine: routine,
-                context: context,
-                stuntGroupViewModel: stuntGroupViewModel
+                context: context
             )
         }
     }
 #endif
+}
