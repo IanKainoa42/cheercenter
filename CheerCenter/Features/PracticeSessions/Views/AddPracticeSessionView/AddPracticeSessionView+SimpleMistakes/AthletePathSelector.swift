@@ -49,7 +49,7 @@ struct AthletePathSelector: View {
                 .fontWeight(.medium)
 
             Picker("Athlete", selection: $selectedAthlete) {
-                Label("Choose athlete...", systemImage: "person.badge.plus").tag(nil as Athlete?)
+                Label("None", systemImage: "xmark.circle").tag(nil as Athlete?)
                 ForEach(availableAthletes, id: \.objectID) { athlete in
                     Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
                 }
@@ -66,7 +66,7 @@ struct AthletePathSelector: View {
                     .fontWeight(.medium)
 
                 Picker("Skill", selection: $selectedSkill) {
-                    Label("Choose skill...", systemImage: "figure.run").tag(nil as Skill?)
+                    Label("None", systemImage: "xmark.circle").tag(nil as Skill?)
                     ForEach(availableSkills, id: \.objectID) { skill in
                         Text(skill.name ?? "Unknown").tag(skill as Skill?)
                     }

@@ -13,9 +13,12 @@ struct AthleteSelector: View {
             Picker(
                 "Athlete", selection: $selectedAthlete
             ) {
-                Text("Choose athlete...").tag(nil as Athlete?)
+                Label("None", systemImage: "xmark.circle")
+                    .tag(nil as Athlete?)
+
                 ForEach(athletes, id: \.objectID) { athlete in
-                    Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+                    Text(AthleteNameFormatter.fullName(for: athlete))
+                        .tag(athlete as Athlete?)
                 }
             }
             .pickerStyle(MenuPickerStyle())
