@@ -38,14 +38,26 @@ struct StuntGroupManagementView: View {
 
                     List {
                         ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
+                            // Prepare data for the card
+                            // Note: We access skills via the relationship. In a real app, we might want to prefetch or use a VM helper.
+                            // StuntGroup is an NSManagedObject. accessing .skills might fault.
+                            // However, we are in a List, so faulting individually is okay for small lists.
+                            let assignedSkills = (stuntGroup.skills as? Set<Skill> ?? [])
+                                .sorted { ($0.name ?? "") < ($1.name ?? "") }
+
                             NavigationLink {
                                 EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
                                     .environmentObject(stuntGroupViewModel)
                             } label: {
-                                StuntGroupManagementRowView(stuntGroup: stuntGroup)
+                                StuntGroupCard(
+                                    stuntGroup: stuntGroup,
+                                    assignedSkills: assignedSkills,
+                                    memberCount: stuntGroup.filledPositionsCount
+                                )
                             }
                             .buttonStyle(.plain)
                             .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear) // Ensure the card background shows cleanly
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
                                     stuntGroupToDelete = stuntGroup

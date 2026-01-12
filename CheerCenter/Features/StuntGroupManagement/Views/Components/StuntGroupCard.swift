@@ -7,6 +7,9 @@ import SwiftUI
 
 // MARK: - Stunt Group Card
 
+/// A pure display component for a Stunt Group Card.
+/// Wraps content in a styled card background.
+/// Note: Navigation and Actions should be handled by the parent container.
 struct StuntGroupCard: View {
     @ObservedObject var stuntGroup: StuntGroup
     let routine: Routine?
@@ -26,39 +29,17 @@ struct StuntGroupCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 StuntGroupHeader(stuntGroup: stuntGroup, memberCount: stuntGroup.filledPositionsCount)
 
-                StuntGroupMemberGrid(stuntGroup: stuntGroup)
+            StuntGroupMemberGrid(stuntGroup: stuntGroup)
 
-                StuntGroupAssignedSkills(assignedSkills: assignedSkills)
-            }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(UIColor.systemBackground))
-                    .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-            )
+            StuntGroupAssignedSkills(assignedSkills: assignedSkills)
         }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button(role: .destructive) {
-                showingDeleteConfirmation = true
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
-        .confirmationDialog(
-            "Delete Stunt Group",
-            isPresented: $showingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                onDelete()  // Call the provided closure
-            }
-        } message: {
-            Text(
-                "Are you sure you want to delete '\(stuntGroup.name ?? "this group")'? This action cannot be undone."
-            )
-        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(UIColor.secondarySystemGroupedBackground))
+                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+        )
     }
 }
 
@@ -83,6 +64,7 @@ struct StuntGroupHeader: View {
 
             Spacer()
 
+            // Chevron is decorative to indicate this is likely tappable
             Image(systemName: "chevron.right")
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -107,6 +89,9 @@ struct StuntGroupAssignedSkills: View {
                     .foregroundColor(.secondary)
                     .italic()
             } else {
+                // Use a Flow layout or simple wrap logic if skills are many?
+                // For now, keep vertical stack but limit if needed or horizontal scroll?
+                // The original had VStack. Let's keep it simple.
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(assignedSkills, id: \.objectID) { skill in
                         HStack {
@@ -149,7 +134,6 @@ struct StuntGroupAssignedSkills: View {
             let stuntGroup: StuntGroup
             let routine: Routine
             let context: NSManagedObjectContext
-            let stuntGroupViewModel: StuntGroupViewModel
         }
 
         var body: some View {
@@ -161,10 +145,8 @@ struct StuntGroupAssignedSkills: View {
                 ) {
                     AppLogger.ui("Delete action triggered for preview", level: .debug)
                 }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .environment(\.managedObjectContext, previewData.context)
             }
+            .environment(\.managedObjectContext, previewData.context)
         }
 
         @MainActor
@@ -224,10 +206,6 @@ struct StuntGroupAssignedSkills: View {
             stuntGroup.addToSkills(skill2)
 
             _ = try? context.save()
-
-            // Initialize the view model
-            let stuntGroupViewModel = StuntGroupViewModel(
-                coreDataService: BaseCoreDataService(context: context))
 
             return PreviewData(
                 stuntGroup: stuntGroup,
