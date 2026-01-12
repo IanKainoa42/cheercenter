@@ -51,15 +51,9 @@ struct StuntGroupsListView: View {
                 } else {
                     // Display a card for each stunt group
                     ForEach(filteredStuntGroups, id: \.objectID) { group in
-                        // Prepare data for the card
-                        let assignedSkills = (group.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
-                        let memberCount = group.filledPositionsCount
-
                         StuntGroupCard(
                             stuntGroup: group,
                             routine: routine,
-                            assignedSkills: assignedSkills,
-                            memberCount: memberCount,
                             stuntGroupViewModel: stuntGroupViewModel,
                             onDelete: {
                                 Task {
