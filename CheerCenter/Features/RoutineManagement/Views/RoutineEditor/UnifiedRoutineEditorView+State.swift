@@ -17,6 +17,7 @@ extension UnifiedRoutineEditorView {
     struct SkillSnapshot {
         let skill: Skill
         let sectionOrder: Int16
+        let displayOrder: Int16
         let hasParentSequence: Bool
     }
 
@@ -55,6 +56,7 @@ extension UnifiedRoutineEditorView {
                     SkillSnapshot(
                         skill: skill,
                         sectionOrder: skill.sectionOrder,
+                        displayOrder: skill.displayOrder,
                         hasParentSequence: skill.parentSequence != nil
                     )
                 }
@@ -80,6 +82,7 @@ extension UnifiedRoutineEditorView {
                                 SkillSnapshot(
                                     skill: skill,
                                     sectionOrder: skill.sectionOrder,
+                                    displayOrder: skill.displayOrder,
                                     hasParentSequence: skill.parentSequence != nil
                                 )
                             }
@@ -114,6 +117,7 @@ extension UnifiedRoutineEditorView {
                 SkillSnapshot(
                     skill: skill,
                     sectionOrder: skill.sectionOrder,
+                    displayOrder: skill.displayOrder,
                     hasParentSequence: skill.parentSequence != nil
                 )
             }
@@ -140,6 +144,7 @@ extension UnifiedRoutineEditorView {
                             SkillSnapshot(
                                 skill: skill,
                                 sectionOrder: skill.sectionOrder,
+                                displayOrder: skill.displayOrder,
                                 hasParentSequence: skill.parentSequence != nil
                             )
                         }
@@ -198,11 +203,13 @@ extension UnifiedRoutineEditorView {
 
             // Hop back to main actor to map snapshots back to Core Data objects and update state
             await MainActor.run { [finalSectionOrderCopy, groupedBySectionCopy] in
-                // Map back to Core Data objects on main thread
+                // Map back to Core Data objects on main thread, sorted by displayOrder
                 var newGroupedSkills: [Int16: [Skill]] = groupedBySectionCopy.reduce(into: [:]) {
                     result, pair in
                     let sectionOrder = pair.key
-                    let skills = pair.value.map { $0.skill }
+                    // Sort by displayOrder within each section
+                    let sortedSnapshots = pair.value.sorted { $0.displayOrder < $1.displayOrder }
+                    let skills = sortedSnapshots.map { $0.skill }
                     result[sectionOrder] = skills
                 }
 

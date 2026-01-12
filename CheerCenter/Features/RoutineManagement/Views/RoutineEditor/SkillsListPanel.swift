@@ -342,6 +342,7 @@ struct SkillsListPanel: View {
                         }
                     )
                     .environmentObject(skillViewModel)
+                    .draggable(skill.transferData)
                 } else {
                     UnifiedSkillRowView(
                         skill: skill,
@@ -374,6 +375,7 @@ struct SkillsListPanel: View {
                         }
                     )
                     .environmentObject(skillViewModel)
+                    .draggable(skill.transferData)
                 }
             }
             .onMove(perform: moveSkills)
