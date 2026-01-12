@@ -1,0 +1,123 @@
+name: Convert Notes to GitHub Issues
+
+on:
+  # Manual trigger
+  workflow_dispatch:
+    inputs:
+      file_path:
+        description: 'Path to markdown file (or directory) to process'
+        required: false
+        default: '.cursor/plans/'
+      dry_run:
+        description: 'Dry run (print without creating issues)'
+        required: false
+        type: boolean
+        default: false
+      priority_filter:
+        description: 'Minimum priority (critical, high, medium, low)'
+        required: false
+        type: choice
+        options:
+          - all
+          - critical
+          - high
+          - medium
+          - low
+        default: all
+
+  # Auto-trigger when markdown files are added to specific directories
+  push:
+    paths:
+      - '.cursor/plans/**.md'
+      - 'notes/**.md'
+      - 'docs/tasks/**.md'
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  create-issues:
+    runs-on: ubuntu-latest
+    name: Parse notes and create GitHub Issues
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Make script executable
+        run: chmod +x .github/scripts/notes_to_issues.py
+
+      - name: Find markdown files to process
+        id: find_files
+        run: |
+          if [ -n "${{ github.event.inputs.file_path }}" ]; then
+            FILE_PATH="${{ github.event.inputs.file_path }}"
+          else
+            # Auto-triggered: find changed markdown files
+            FILE_PATH=$(git diff --name-only HEAD~1 HEAD | grep -E '\.(md|markdown)$' | grep -E '(plans|notes|tasks)' || echo ".cursor/plans/")
+          fi
+
+          echo "Processing: $FILE_PATH"
+
+          # Convert to space-separated list of files
+          if [ -d "$FILE_PATH" ]; then
+            FILES=$(find "$FILE_PATH" -name "*.md" -type f)
+          elif [ -f "$FILE_PATH" ]; then
+            FILES="$FILE_PATH"
+          else
+            echo "No files found at: $FILE_PATH"
+            exit 0
+          fi
+
+          # Save files to output
+          echo "files<<EOF" >> $GITHUB_OUTPUT
+          echo "$FILES" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Process notes and create issues
+        if: steps.find_files.outputs.files != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          FILES="${{ steps.find_files.outputs.files }}"
+
+          # Build command
+          CMD=".github/scripts/notes_to_issues.py"
+
+          # Add dry-run flag if requested
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            CMD="$CMD --dry-run"
+          fi
+
+          # Add priority filter if specified
+          if [ "${{ github.event.inputs.priority_filter }}" != "all" ] && [ -n "${{ github.event.inputs.priority_filter }}" ]; then
+            CMD="$CMD --filter-priority ${{ github.event.inputs.priority_filter }}"
+          fi
+
+          # Add files
+          CMD="$CMD $FILES"
+
+          echo "Running: $CMD"
+          python3 $CMD
+
+      - name: Comment on commit (auto-trigger only)
+        if: github.event_name == 'push' && steps.find_files.outputs.files != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const files = `${{ steps.find_files.outputs.files }}`.split('\n').filter(f => f);
+            const fileList = files.map(f => `- \`${f}\``).join('\n');
+
+            github.rest.repos.createCommitComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+              body: `🤖 **Automated Task Creation**\n\nProcessed the following note files and created GitHub Issues:\n${fileList}\n\nView issues at: https://github.com/${context.repo.owner}/${context.repo.repo}/issues?q=is:issue+label:claude-code,automated`
+            });

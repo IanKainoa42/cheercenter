@@ -137,6 +137,45 @@ struct StuntGroupManagementView: View {
     }
 }
 
+struct StuntGroupManagementRowView: View {
+    let stuntGroup: StuntGroup
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(stuntGroup.name ?? "Unnamed Group")
+                            .font(.headline)
+                            .foregroundColor(.primary)
+
+                        // Show completion status
+                        let filledPositions = stuntGroup.filledPositionsCount
+                        Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
+                            .font(.caption)
+                            .foregroundColor(
+                                filledPositions == StuntPosition.all.count ? .green : .orange)
+                    }
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+
+                // Show all positions with clear visual indicators
+                StuntGroupMemberGrid(stuntGroup: stuntGroup)
+            }
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled")
+        .accessibilityHint("Double tap to edit this stunt group")
+    }
+}
+
 struct StuntGroupSummaryView: View {
     let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel

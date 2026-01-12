@@ -53,27 +53,14 @@ struct StuntGroupsListView: View {
                 } else {
                     // Display a card for each stunt group
                     ForEach(filteredStuntGroups, id: \.objectID) { group in
-                        // Prepare data for the card
-                        let assignedSkills = (group.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
-                        let memberCount = group.filledPositionsCount
-
-                        NavigationLink {
-                            EditStuntGroupView(stuntGroup: group, stuntGroupViewModel: stuntGroupViewModel)
-                                .environmentObject(stuntGroupViewModel)
-                        } label: {
-                            StuntGroupCard(
-                                stuntGroup: group,
-                                assignedSkills: assignedSkills,
-                                memberCount: memberCount
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                stuntGroupToDelete = group
-                                showingDeleteConfirmation = true
-                            } label: {
-                                Label("Delete", systemImage: "trash")
+                        StuntGroupCard(
+                            stuntGroup: group,
+                            routine: routine,
+                            stuntGroupViewModel: stuntGroupViewModel,
+                            onDelete: {
+                                Task {
+                                    try? await stuntGroupViewModel.deleteStuntGroup(group)
+                                }
                             }
                         }
                     }

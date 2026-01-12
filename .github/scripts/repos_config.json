@@ -1,0 +1,52 @@
+{
+  "repos": {
+    "cheercenter": {
+      "owner": "IanKainoa42",
+      "name": "cheercenter",
+      "keywords": [
+        "cheercenter",
+        "cheer center",
+        "cheerleading",
+        "routine",
+        "stunt",
+        "scoring",
+        "athlete",
+        "practice",
+        "tumbling",
+        "pyramid",
+        "basket toss",
+        "ios app",
+        "swiftui",
+        "core data"
+      ],
+      "aliases": ["cc", "cheer"]
+    }
+  },
+  "inbox": {
+    "owner": "IanKainoa42",
+    "name": "cheercenter",
+    "description": "Default repo for ideas and notes that don't match any specific project"
+  },
+  "routing": {
+    "default_to_inbox": true,
+    "require_explicit_repo": false,
+    "confidence_threshold": 0.5
+  },
+  "_instructions": {
+    "how_to_add_repos": "Add your repos to the 'repos' section above. Run the discover_repos.sh script to automatically find all your GitHub repos.",
+    "example_repo_entry": {
+      "repo-name": {
+        "owner": "YourUsername",
+        "name": "repo-name",
+        "keywords": ["unique", "project", "terms", "tech-stack"],
+        "aliases": ["short", "alias"]
+      }
+    },
+    "keywords_tips": [
+      "Use project-specific terminology",
+      "Add feature names unique to that project",
+      "Include tech stack if unique to that project",
+      "Avoid generic terms like 'bug', 'fix', 'user'"
+    ]
+  }
+}

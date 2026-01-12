@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Unique identifier for this launch daemon -->
+    <key>Label</key>
+    <string>com.cheercenter.quicknotes</string>
+
+    <!-- Path to the sync script -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>REPLACE_WITH_REPO_PATH/.github/scripts/sync_quick_notes.sh</string>
+    </array>
+
+    <!-- Run hourly -->
+    <key>StartInterval</key>
+    <integer>3600</integer>
+
+    <!-- Also run on load (when the daemon starts) -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Keep the job alive -->
+    <key>KeepAlive</key>
+    <false/>
+
+    <!-- Standard output and error -->
+    <key>StandardOutPath</key>
+    <string>REPLACE_WITH_HOME/.claude-notes-cache/quicknotes-stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>REPLACE_WITH_HOME/.claude-notes-cache/quicknotes-stderr.log</string>
+
+    <!-- Environment variables -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <!-- Working directory -->
+    <key>WorkingDirectory</key>
+    <string>REPLACE_WITH_REPO_PATH</string>
+
+    <!-- Success exit codes -->
+    <key>SuccessfulExit</key>
+    <dict>
+        <key>0</key>
+        <true/>
+    </dict>
+</dict>
+</plist>

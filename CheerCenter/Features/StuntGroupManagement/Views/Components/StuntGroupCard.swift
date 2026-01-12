@@ -11,13 +11,23 @@ import SwiftUI
 /// Wraps content in a styled card background.
 /// Note: Navigation and Actions should be handled by the parent container.
 struct StuntGroupCard: View {
-    let stuntGroup: StuntGroup
-    let assignedSkills: [Skill]
-    let memberCount: Int
+    @ObservedObject var stuntGroup: StuntGroup
+    let routine: Routine?
+    let stuntGroupViewModel: StuntGroupViewModel
+    let onDelete: () -> Void
+
+    @State private var showingDeleteConfirmation = false
+
+    private var assignedSkills: [Skill] {
+        (stuntGroup.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            StuntGroupHeader(stuntGroup: stuntGroup, memberCount: memberCount)
+        NavigationLink {
+            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                StuntGroupHeader(stuntGroup: stuntGroup, memberCount: stuntGroup.filledPositionsCount)
 
             StuntGroupMemberGrid(stuntGroup: stuntGroup)
 
@@ -122,23 +132,18 @@ struct StuntGroupAssignedSkills: View {
 
         struct PreviewData {
             let stuntGroup: StuntGroup
-            let assignedSkills: [Skill]
-            let memberCount: Int
+            let routine: Routine
             let context: NSManagedObjectContext
         }
 
         var body: some View {
-            ZStack {
-                Color(UIColor.systemGroupedBackground)
-                    .ignoresSafeArea()
-
-                VStack {
-                    StuntGroupCard(
-                        stuntGroup: previewData.stuntGroup,
-                        assignedSkills: previewData.assignedSkills,
-                        memberCount: previewData.memberCount
-                    )
-                    .padding()
+            NavigationStack {
+                StuntGroupCard(
+                    stuntGroup: previewData.stuntGroup,
+                    routine: previewData.routine,
+                    stuntGroupViewModel: previewData.stuntGroupViewModel
+                ) {
+                    AppLogger.ui("Delete action triggered for preview", level: .debug)
                 }
             }
             .environment(\.managedObjectContext, previewData.context)
@@ -204,9 +209,9 @@ struct StuntGroupAssignedSkills: View {
 
             return PreviewData(
                 stuntGroup: stuntGroup,
-                assignedSkills: [skill1, skill2],
-                memberCount: stuntGroup.filledPositionsCount,
-                context: context
+                routine: routine,
+                context: context,
+                stuntGroupViewModel: stuntGroupViewModel
             )
         }
     }
