@@ -9,13 +9,6 @@ import CoreData
 import SwiftUI
 import UniformTypeIdentifiers
 
-// MARK: - Custom UTType for Skill
-
-extension UTType {
-    /// Custom UTType for Skill objects, used for drag-and-drop within the app
-    static let skill = UTType(exportedAs: "com.cheercenter.skill")
-}
-
 // MARK: - Transfer Data Model
 
 /// Codable wrapper for Skill transfer data
@@ -24,7 +17,7 @@ public struct SkillTransferData: Codable, Transferable {
     let objectIDURI: URL
 
     public static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .skill)
+        CodableRepresentation(contentType: .json)
     }
 }
 
