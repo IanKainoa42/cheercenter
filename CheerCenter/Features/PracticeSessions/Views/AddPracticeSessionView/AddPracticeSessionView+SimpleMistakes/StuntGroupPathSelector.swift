@@ -56,7 +56,7 @@ struct StuntGroupPathSelector: View {
                 .fontWeight(.medium)
 
             Picker("Stunt Group", selection: $selectedStuntGroup) {
-                Label("Choose group...", systemImage: "person.3").tag(nil as StuntGroup?)
+                Label("None", systemImage: "xmark.circle").tag(nil as StuntGroup?)
                 ForEach(availableStuntGroups, id: \.objectID) { group in
                     Text(group.name ?? "Unknown").tag(group as StuntGroup?)
                 }
