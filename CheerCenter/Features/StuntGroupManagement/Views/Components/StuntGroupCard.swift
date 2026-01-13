@@ -99,13 +99,7 @@ struct StuntGroupCard: View {
                                 Spacer()
                                 
                                 if let difficulty = skill.difficulty, !difficulty.isEmpty {
-                                    Text(difficulty)
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 2)
-                                        .background(Color.gray.opacity(0.1))
-                                        .cornerRadius(3)
+                                    DifficultyBadge(difficulty: difficulty)
                                 }
                             }
                         }
