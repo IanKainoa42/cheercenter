@@ -58,6 +58,7 @@ struct StuntGroupCard: View {
                     Text("\(memberCount)/5 members")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                        .accessibilityLabel("\(memberCount) of 5 positions filled")
                 }
                 
                 Spacer()
@@ -66,6 +67,7 @@ struct StuntGroupCard: View {
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
         }
     }
