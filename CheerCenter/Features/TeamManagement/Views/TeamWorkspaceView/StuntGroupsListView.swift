@@ -58,9 +58,8 @@ struct StuntGroupsListView: View {
                             routine: routine,
                             stuntGroupViewModel: stuntGroupViewModel,
                             onDelete: {
-                                Task {
-                                    try? await stuntGroupViewModel.deleteStuntGroup(group)
-                                }
+                                stuntGroupToDelete = group
+                                showingDeleteConfirmation = true
                             }
                         )
                     }
