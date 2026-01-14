@@ -88,13 +88,7 @@ struct SkillPathSelector: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
 
-                    Picker("Athlete", selection: $selectedAthlete) {
-                        Label("None", systemImage: "xmark.circle").tag(nil as Athlete?)
-                        ForEach(availableAthletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
-                        }
-                    }
-                    .pickerStyle(.menu)
+                    AthletePicker("Athlete", selection: $selectedAthlete, athletes: availableAthletes)
                 } else if skillType == .stunting {
                     Text("Select Stunt Group:")
                         .font(.subheadline)
