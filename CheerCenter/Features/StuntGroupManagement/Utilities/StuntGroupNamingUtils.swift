@@ -54,6 +54,12 @@ struct StuntGroupNamingUtils {
         return generateUniqueName(team: team, context: context)
     }
 
+    /// Helper to format the base group name from a flyer's name (e.g. "Sarah's Group")
+    static func formatFlyerGroupName(athleteName: String) -> String {
+        let firstName = athleteName.components(separatedBy: " ").first ?? athleteName
+        return "\(firstName)'s Group"
+    }
+
     /// Generate a name for a stunt group based on valid flyer name
     /// Format: "[Flyer Name]'s Group" (e.g. "Sarah's Group")
     /// If name exists, appends a number (e.g. "Sarah's Group 2")
@@ -69,9 +75,7 @@ struct StuntGroupNamingUtils {
             return "Unassigned Group"
         }
 
-        // Get first name for shorter groups
-        let firstName = flyerName.components(separatedBy: " ").first ?? flyerName
-        let baseName = "\(firstName)'s Group"
+        let baseName = formatFlyerGroupName(athleteName: flyerName)
 
         if let context = context {
             return generateUniqueName(baseName: baseName, team: team, context: context)

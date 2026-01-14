@@ -29,8 +29,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions"),
-                footer: switchHelpText
+                header: Text("Required Positions")
             ) {
                 positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
                 positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
@@ -130,16 +129,13 @@ struct StuntPositionPickersContent: View {
 struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
-    var groupName: String? = nil
 
     var body: some View {
         SwiftUI.Form {
-            if let groupName {
-                SwiftUI.Section {
-                    Text(groupName)
-                } header: {
-                    Text("Group Name")
-                }
+            SwiftUI.Section {
+                Text(stuntGroupState.groupName)
+            } header: {
+                Text("Group Name")
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)

@@ -20,8 +20,7 @@ struct EditStuntGroupView: View {
     var body: some View {
         FullStuntPositionPickersView(
             athletes: viewModel.availableAthletes,
-            stuntGroupState: viewModel.stuntGroupState,
-            groupName: viewModel.stuntGroupState.groupName
+            stuntGroupState: viewModel.stuntGroupState
         )
         .navigationTitle(
             NSLocalizedString(
