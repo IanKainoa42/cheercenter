@@ -45,9 +45,7 @@ struct StuntSkillHeader: View {
                     .foregroundColor(.primary)
                 
                 if let difficulty = skill.difficulty, !difficulty.isEmpty {
-                    Text(difficulty)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    DifficultyBadge(difficulty: difficulty)
                 }
             }
             
