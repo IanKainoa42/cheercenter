@@ -48,13 +48,7 @@ struct AthletePathSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Athlete", selection: $selectedAthlete) {
-                Label("None", systemImage: "xmark.circle").tag(nil as Athlete?)
-                ForEach(availableAthletes, id: \.objectID) { athlete in
-                    Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
-                }
-            }
-            .pickerStyle(.menu)
+            AthletePicker("Athlete", selection: $selectedAthlete, athletes: availableAthletes)
             .onChange(of: selectedAthlete) { _, _ in
                 selectedSkill = nil
                 updateAvailableSkills()
