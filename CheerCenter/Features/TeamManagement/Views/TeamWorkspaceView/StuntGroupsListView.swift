@@ -66,30 +66,6 @@ struct StuntGroupsListView: View {
                             showingDeleteConfirmation = true
                         }
                     )
-                    .padding(.top, 40)
-                } else if stuntGroups.isEmpty {
-                    // Display an empty state view if there are no stunt groups
-                    EmptyStateView(
-                        systemImage: "person.3.fill",
-                        title: "No Stunt Groups",
-                        message: "Create stunt groups to assign to your stunt and toss skills",
-                        actionTitle: "Add Stunt Group",
-                        action: onAddGroup
-                    )
-                    .padding(.top, 40)
-                } else {
-                    // Display a card for each stunt group
-                    ForEach(filteredStuntGroups, id: \.objectID) { group in
-                        StuntGroupCard(
-                            stuntGroup: group,
-                            routine: routine,
-                            stuntGroupViewModel: stuntGroupViewModel,
-                            onDelete: {
-                                stuntGroupToDelete = group
-                                showingDeleteConfirmation = true
-                            }
-                        )
-                    }
                 }
             }
         }
