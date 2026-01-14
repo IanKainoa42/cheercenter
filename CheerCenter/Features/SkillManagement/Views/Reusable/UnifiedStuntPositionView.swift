@@ -138,13 +138,7 @@ struct UnifiedStuntPositionView: View {
             }
 
             let difficulty = skill.difficulty ?? "Unknown"
-            Text(difficulty)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
-                .background(Color.gray.opacity(0.2))
-                .cornerRadius(8)
+            DifficultyBadge(difficulty: difficulty)
         }
         .padding()
         .frame(maxWidth: .infinity)

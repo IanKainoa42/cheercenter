@@ -48,7 +48,7 @@ struct StuntPositionPickersContent: View {
     }
 
     private var switchHelpText: some View {
-        Text("Selecting an athlete moves them from any other position.")
+        Text("Assigning an athlete automatically removes them from their previous position.")
             .font(.caption)
             .foregroundColor(.secondary)
     }
@@ -82,9 +82,15 @@ struct StuntPositionPickersContent: View {
                 .tag(nil as Athlete?)
                 .accessibilityLabel("Clear selection, required position")
             } else {
-                Label("None", systemImage: "xmark.circle")
-                    .tag(nil as Athlete?)
-                    .accessibilityLabel("Clear selection")
+                Label {
+                    Text("None")
+                        .foregroundColor(.secondary)
+                } icon: {
+                    Image(systemName: "person.circle.slash")
+                        .foregroundColor(.secondary)
+                }
+                .tag(nil as Athlete?)
+                .accessibilityLabel("Clear selection")
             }
 
             ForEach(athletes, id: \.objectID) { athlete in

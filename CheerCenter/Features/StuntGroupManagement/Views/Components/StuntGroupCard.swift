@@ -16,8 +16,6 @@ struct StuntGroupCard: View {
     let stuntGroupViewModel: StuntGroupViewModel
     let onDelete: () -> Void
     
-    @State private var showingDeleteConfirmation = false
-    
     private var assignedSkills: [Skill] {
         (stuntGroup.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
@@ -38,6 +36,11 @@ struct StuntGroupCard: View {
                     .fill(Color(UIColor.secondarySystemGroupedBackground))
                     .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
             )
+        }
+        .contextMenu {
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete", systemImage: "trash")
+            }
         }
     }
     
@@ -101,13 +104,7 @@ struct StuntGroupCard: View {
                                 Spacer()
                                 
                                 if let difficulty = skill.difficulty, !difficulty.isEmpty {
-                                    Text(difficulty)
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 2)
-                                        .background(Color.gray.opacity(0.1))
-                                        .cornerRadius(3)
+                                    DifficultyBadge(difficulty: difficulty)
                                 }
                             }
                         }
