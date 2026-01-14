@@ -42,7 +42,7 @@ class SkillCountingServiceTests: XCTestCase {
         stuntSkill.name = "Switch Up"
         stuntSkill.sectionName = "Stunts"
         // derivedCategoryType should detect Stunts
-        let category = Category(context: context)
+        let category = SkillCategory(context: context)
         category.name = "Stunts"
         stuntSkill.category = category
 
@@ -75,7 +75,7 @@ class SkillCountingServiceTests: XCTestCase {
         tumbleSkill.id = UUID()
         tumbleSkill.name = "Back Handspring"
         tumbleSkill.sectionName = "Standing Tumbling"
-        let category = Category(context: context)
+        let category = SkillCategory(context: context)
         category.name = "Standing Tumbling"
         tumbleSkill.category = category
 
@@ -107,7 +107,7 @@ class SkillCountingServiceTests: XCTestCase {
         jumpSkill.name = "Toe Touch"
         jumpSkill.sectionName = "Jumps"
         // Ensure "Jump" keyword triggers categorization if category nil, or set category
-        let category = Category(context: context)
+        let category = SkillCategory(context: context)
         category.name = "Jumps"
         jumpSkill.category = category
 
@@ -136,7 +136,7 @@ class SkillCountingServiceTests: XCTestCase {
         s1.id = UUID()
         s1.sectionName = "Stunts"
         s1.difficulty = "Level Appropriate"
-        let c1 = Category(context: context)
+        let c1 = SkillCategory(context: context)
         c1.name = "Stunts"
         s1.category = c1
         let g1 = StuntGroup(context: context)

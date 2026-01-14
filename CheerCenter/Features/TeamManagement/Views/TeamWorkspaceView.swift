@@ -58,21 +58,6 @@ struct TeamWorkspaceView: View {
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
-            .sheet(
-                item: Binding(
-                    get: { viewModel.athleteViewModel.selectedAthleteForAnalytics },
-                    set: { viewModel.athleteViewModel.selectedAthleteForAnalytics = $0 }
-                )
-            ) { selectedAthlete in
-                NavigationStack {
-                    AthleteAnalyticsView(
-                        athlete: selectedAthlete,
-                        context: selectedAthlete.managedObjectContext
-                            ?? PersistenceController.shared.container.viewContext
-                    )
-                }
-                .environmentObject(viewModel.athleteViewModel)
-            }
             .navigationDestination(for: StuntGroup.self) { stuntGroup in
                 EditStuntGroupView(
                     stuntGroup: stuntGroup,
@@ -195,6 +180,19 @@ struct TeamWorkspaceView: View {
             } else {
                 EmptyView()  // Should not happen as button is disabled
             }
+        case .settings:
+            NavigationStack {
+                SettingsView()
+            }
+        case .athleteAnalytics(let athlete):
+            NavigationStack {
+                AthleteAnalyticsView(
+                    athlete: athlete,
+                    context: athlete.managedObjectContext
+                        ?? PersistenceController.shared.container.viewContext
+                )
+            }
+            .environmentObject(viewModel.athleteViewModel)
         }
     }
 }
@@ -205,6 +203,7 @@ extension TeamWorkspaceView {
     private var dynamicToolbar: some ToolbarContent {
         leadingToolbarItem
         trailingToolbarItems
+        settingsToolbarItem
     }
 
     @ToolbarContentBuilder
@@ -258,6 +257,17 @@ extension TeamWorkspaceView {
         case .overview, .routine:
             // No toolbar item for these tabs - omit entirely to avoid constraint conflicts
             ToolbarItem(placement: .navigationBarTrailing) {}
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var settingsToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.activeSheet = .settings
+            } label: {
+                Image(systemName: "gear")
+            }
         }
     }
 

@@ -102,11 +102,12 @@ class MemoryLeakTests: XCTestCase {
 
     // MARK: - Service Memory Leak Tests
 
+    @MainActor
     func testServicesDeallocateProperly() {
         // Given: Create services
-        var baseService: BaseCoreDataService? = BaseCoreDataService(context: testContext)  // This is correct
-        var teamService: TeamService? = TeamService(context: testContext)  // Corrected
-        var skillService: SkillService? = SkillService(context: testContext)  // Corrected
+        var baseService: BaseCoreDataService? = BaseCoreDataService(context: testContext)
+        var teamService: TeamService? = TeamService(context: testContext)
+        var skillService: SkillManagementService? = SkillManagementService(context: testContext)
 
         // Create weak references after ensuring objects are retained
         weak var weakBaseService = baseService
@@ -116,7 +117,7 @@ class MemoryLeakTests: XCTestCase {
         // Verify services exist while referenced
         XCTAssertNotNil(weakBaseService, "BaseCoreDataService should exist while referenced")
         XCTAssertNotNil(weakTeamService, "TeamService should exist while referenced")
-        XCTAssertNotNil(weakSkillService, "SkillService should exist while referenced")
+        XCTAssertNotNil(weakSkillService, "SkillManagementService should exist while referenced")
 
         // When: Clear strong references
         baseService = nil
@@ -132,7 +133,7 @@ class MemoryLeakTests: XCTestCase {
         XCTAssertNil(
             weakTeamService, "TeamService should be deallocated after strong reference is cleared")
         XCTAssertNil(
-            weakSkillService, "SkillService should be deallocated after strong reference is cleared"
+            weakSkillService, "SkillManagementService should be deallocated after strong reference is cleared"
         )
     }
 
@@ -256,11 +257,12 @@ class MemoryLeakTests: XCTestCase {
         XCTAssertNotNil(optimizer, "Memory optimizer should handle stress test")
     }
 
+    @MainActor
     func testServiceLayerMemoryEfficiency() {
         // Given: Multiple services
         let baseService = BaseCoreDataService(context: testContext)
-        let teamService = TeamService(context: testContext)  // Corrected
-        let skillService = SkillService(context: testContext)  // Corrected
+        let teamService = TeamService(context: testContext)
+        let skillService = SkillManagementService(context: testContext)
 
         // When: Perform many operations on main thread to avoid Core Data concurrency issues
         for i in 0..<50 {
@@ -274,10 +276,8 @@ class MemoryLeakTests: XCTestCase {
         }
 
         // Then: Verify services remain functional
-        // Note: We can't easily measure memory usage in unit tests,
-        // but we can verify that operations complete without memory-related crashes
         XCTAssertNotNil(baseService, "Base service should remain available")
         XCTAssertNotNil(teamService, "Team service should remain available")
-        XCTAssertNotNil(skillService, "Skill service should remain available")
+        XCTAssertNotNil(skillService, "SkillManagementService should remain available")
     }
 }

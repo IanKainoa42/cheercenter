@@ -217,9 +217,9 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     }
 
     private func initializeCacheIfNeeded() {
-        Task {
+        Task { [weak self] in
             // Check if data is ready asynchronously
-            guard !cacheInitialized, !cacheInitializing, await OfficialSkillsData.shared.isDataReady
+            guard let self = self, !cacheInitialized, !cacheInitializing, await OfficialSkillsData.shared.isDataReady
             else {
                 return
             }

@@ -14,6 +14,7 @@ struct TeamSelectionView: View {
     @State private var activeSheet: SheetType?
     @State private var teamToDelete: Team?
     @State private var showingDeleteConfirmation = false
+    @State private var showingSettings = false
 
     @FetchRequest private var teams: FetchedResults<Team>
 
@@ -77,6 +78,11 @@ struct TeamSelectionView: View {
                             }
                         }
                         Button("Add Team") { activeSheet = .addTeam }
+                        Button {
+                            showingSettings = true
+                        } label: {
+                            Image(systemName: "gear")
+                        }
                     }
                 }
         }
@@ -91,6 +97,11 @@ struct TeamSelectionView: View {
                     activeSheet = nil
                 }
                 .environment(\.managedObjectContext, teamDataService.context)
+            }
+        }
+        .sheet(isPresented: $showingSettings) {
+            NavigationStack {
+                SettingsView()
             }
         }
         .confirmationDialog(
@@ -150,14 +161,14 @@ struct TeamSelectionView: View {
                     }
                     .contextMenu {
                         Button("Edit Team") {
-                            // Delay the action to avoid context menu interaction warnings
-                            DispatchQueue.main.async {
+                            // Use Task to avoid context menu interaction warnings
+                            Task { @MainActor in
                                 activeSheet = .editTeam(team)
                             }
                         }
                         Button("Delete Team", role: .destructive) {
-                            // Delay the action to avoid context menu interaction warnings
-                            DispatchQueue.main.async {
+                            // Use Task to avoid context menu interaction warnings
+                            Task { @MainActor in
                                 teamToDelete = team
                                 showingDeleteConfirmation = true
                             }

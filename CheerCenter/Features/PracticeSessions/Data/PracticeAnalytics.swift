@@ -188,6 +188,49 @@ public enum PerformanceStatus: String, CaseIterable, Identifiable {
             return [.tumbling, .stunting, .jumping, .dancing, .other]
         }
     }
+
+    private static let deductionMatchTolerance = 0.005
+    private static let statusOrderLookup: [PerformanceStatus: Int] = {
+        Dictionary(uniqueKeysWithValues: allCases.enumerated().map { ($1, $0) })
+    }()
+
+    static func status(forDeduction deduction: Double, skillType: SkillType? = nil)
+        -> PerformanceStatus
+    {
+        let normalized = max(0, deduction)
+        if normalized <= deductionMatchTolerance {
+            return .hit
+        }
+
+        let candidates = applicableStatuses(for: skillType).filter { $0.recommendedDeduction > 0 }
+        guard !candidates.isEmpty else {
+            return .multipleIssues
+        }
+
+        if let exact = candidates.first(where: {
+            abs($0.recommendedDeduction - normalized) <= deductionMatchTolerance
+        }) {
+            return exact
+        }
+
+        let sortedByDistance = candidates.sorted { lhs, rhs in
+            let lhsDistance = abs(lhs.recommendedDeduction - normalized)
+            let rhsDistance = abs(rhs.recommendedDeduction - normalized)
+            if lhsDistance != rhsDistance {
+                return lhsDistance < rhsDistance
+            }
+            return (statusOrderLookup[lhs] ?? 0) < (statusOrderLookup[rhs] ?? 0)
+        }
+
+        return sortedByDistance.first ?? .multipleIssues
+    }
+
+    private static func applicableStatuses(for skillType: SkillType?) -> [PerformanceStatus] {
+        guard let skillType else {
+            return allCases
+        }
+        return allCases.filter { $0.applicableSkillTypes.contains(skillType) }
+    }
 }
 
 struct SkillPerformanceRecord {

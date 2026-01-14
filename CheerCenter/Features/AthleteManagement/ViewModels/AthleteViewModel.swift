@@ -64,6 +64,10 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
         set { analyticsService.selectedAthleteForAnalytics = newValue }
     }
 
+    var selectedAthleteForAnalyticsPublisher: Published<Athlete?>.Publisher {
+        analyticsService.$selectedAthleteForAnalytics
+    }
+
     var canSubmitAthlete: Bool {
         let trimmedName = newAthleteName.trimmingCharacters(in: .whitespacesAndNewlines)
         return !trimmedName.isEmpty && currentTeam != nil && !viewState.isLoading
@@ -85,7 +89,8 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
 
     func addAthlete() async {
         guard let team = currentTeam else {
-            AppLogger.error("AthleteViewModel: No team selected when adding athlete", category: .business)
+            AppLogger.error(
+                "AthleteViewModel: No team selected when adding athlete", category: .business)
             return
         }
 

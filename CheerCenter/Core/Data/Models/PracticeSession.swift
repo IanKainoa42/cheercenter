@@ -88,15 +88,23 @@ public class ExecutionScoreSheet: NSManagedObject {
 extension ExecutionScoreSheet: Identifiable {}
 
 extension ExecutionScoreSheet {
+    struct ExecutionCategoryScore: Identifiable {
+        let id: String
+        let category: ScoreCategory
+        let title: String
+        let score: Double
+        let maxScore: Double
+    }
+
     var stuntScore: Double {
-        let startValue = 4.0
+        let startValue = maxScore(for: .stuntExecution, fallback: 4.0)
         let deductions =
             stuntBasesDeduction + stuntTopDeduction + stuntTransitionsDeduction + stuntSyncDeduction
         return max(0, startValue - deductions)
     }
 
     var pyramidScore: Double {
-        let startValue = 4.0
+        let startValue = maxScore(for: .pyramidExecution, fallback: 4.0)
         let deductions =
             pyramidBasesDeduction + pyramidTopDeduction + pyramidTransitionsDeduction
             + pyramidSyncDeduction
@@ -104,19 +112,19 @@ extension ExecutionScoreSheet {
     }
 
     var tossScore: Double {
-        let startValue = 2.0
+        let startValue = maxScore(for: .tossesExecution, fallback: 2.0)
         let deductions = tossTopDeduction + tossBasesDeduction + tossHeightDeduction
         return max(0, startValue - deductions)
     }
 
     var jumpScore: Double {
-        let startValue = 2.0
+        let startValue = maxScore(for: .jumpsExecution, fallback: 2.0)
         let deductions = jumpLegsDeduction + jumpArmsDeduction + jumpSyncDeduction
         return max(0, startValue - deductions)
     }
 
     var standingTumbleScore: Double {
-        let startValue = 4.0
+        let startValue = maxScore(for: .standingTumblingExecution, fallback: 4.0)
         let deductions =
             standingTumbleApproachDeduction + standingTumbleBodyDeduction
             + standingTumbleLandingsDeduction + standingTumbleSyncDeduction
@@ -124,18 +132,54 @@ extension ExecutionScoreSheet {
     }
 
     var runningTumbleScore: Double {
-        let startValue = 4.0
+        let startValue = maxScore(for: .runningTumblingExecution, fallback: 4.0)
         let deductions =
             runningTumbleApproachDeduction + runningTumbleBodyDeduction
             + runningTumbleLandingsDeduction + runningTumbleSyncDeduction
         return max(0, startValue - deductions)
     }
 
+    var executionScores: [ExecutionCategoryScore] {
+        ScoreSheetDefaults.executionOrder.compactMap { category in
+            guard let maxScore = ScoreSheetDefaults.maxScore(for: category) else { return nil }
+            return ExecutionCategoryScore(
+                id: category.rawValue,
+                category: category,
+                title: ScoreSheetDefaults.executionTitle(for: category),
+                score: score(for: category),
+                maxScore: maxScore
+            )
+        }
+    }
+
     var totalExecutionScore: Double {
-        stuntScore + pyramidScore + tossScore + jumpScore + standingTumbleScore + runningTumbleScore
+        executionScores.reduce(0) { $0 + $1.score }
     }
 
     var maxTotalScore: Double {
-        4.0 + 4.0 + 2.0 + 2.0 + 4.0 + 4.0
+        executionScores.reduce(0) { $0 + $1.maxScore }
+    }
+
+    private func maxScore(for category: ScoreCategory, fallback: Double) -> Double {
+        ScoreSheetDefaults.maxScore(for: category) ?? fallback
+    }
+
+    private func score(for category: ScoreCategory) -> Double {
+        switch category {
+        case .stuntExecution:
+            return stuntScore
+        case .pyramidExecution:
+            return pyramidScore
+        case .tossesExecution:
+            return tossScore
+        case .jumpsExecution:
+            return jumpScore
+        case .standingTumblingExecution:
+            return standingTumbleScore
+        case .runningTumblingExecution:
+            return runningTumbleScore
+        default:
+            return 0.0
+        }
     }
 }

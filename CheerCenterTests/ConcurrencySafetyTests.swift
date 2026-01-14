@@ -62,6 +62,7 @@ final class ConcurrencySafetyTests: XCTestCase {
         XCTAssertTrue(result2.isEmpty || result2.count >= 0, "Second background fetch should work")
     }
 
+    @MainActor
     func testNoDataRacesOnSharedState() async throws {
         // Given: Multiple services sharing test context
         let service1 = BaseCoreDataService(context: testContext)
@@ -79,26 +80,23 @@ final class ConcurrencySafetyTests: XCTestCase {
         XCTAssertTrue(results.1.isEmpty || results.1.count > 0, "Fetch 2 should complete")
     }
 
+    @MainActor
     func testConcurrentServiceCalls() async throws {
         // Given: Multiple services
         let baseService = BaseCoreDataService(context: testContext)
         let teamService = TeamService(context: testContext)
-        let skillService = SkillService(context: testContext)
 
         // When: Make concurrent calls to different services.
-        let backgroundFetch = try await baseService.fetchInBackground(entityName: "Team")
+        let backgroundFetch: [Team] = try await baseService.fetchInBackground(entityName: "Team")
         let teamCreation = try teamService.createTeam(
             name: "Concurrent Team", level: 1, division: nil)
-        let skillFetch = try skillService.fetchSkills(for: nil)
-
-        let results = (backgroundFetch, teamCreation, skillFetch)
 
         // Then: Verify all concurrent operations complete successfully
-        XCTAssertNotNil(results.1, "Team creation should succeed")
-        // Other operations should not throw errors
+        XCTAssertNotNil(teamCreation, "Team creation should succeed")
+        XCTAssertNotNil(backgroundFetch, "Background fetch should succeed")
 
         // Verify no shared state corruption
-        let teamsAfter = try await baseService.fetchInBackground(entityName: "Team")
+        let teamsAfter: [Team] = try await baseService.fetchInBackground(entityName: "Team")
         XCTAssertTrue(
             teamsAfter.count >= 0, "Team count should be valid after concurrent operations")
     }

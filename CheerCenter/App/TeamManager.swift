@@ -25,11 +25,17 @@ public class TeamManager: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private let refreshDebounceInterval: TimeInterval = 0.3  // Debounce rapid changes
 
+    private var hasSetupObserver = false
+
     private init() {
-        // Delay Core Data observer setup to prevent crashes during initialization
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            self.setupCoreDataObserver()
-        }
+        // Observer setup is now deferred to first team selection for faster launch
+    }
+
+    /// Lazily setup Core Data observer on first use
+    private func ensureObserverSetup() {
+        guard !hasSetupObserver else { return }
+        hasSetupObserver = true
+        setupCoreDataObserver()
     }
 
     deinit {
@@ -50,6 +56,8 @@ public class TeamManager: ObservableObject {
                 selectedTeam = nil
                 return
             }
+            // Setup observer lazily on first team selection
+            ensureObserverSetup()
             selectedTeam = team
             loadTeamDataIfNeeded(team)
         } else {

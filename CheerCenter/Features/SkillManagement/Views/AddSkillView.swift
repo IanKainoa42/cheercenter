@@ -210,7 +210,8 @@ struct AddSkillView: View {
         }
 
         // Auto-hide after 1.5 seconds
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5s
             withAnimation {
                 showingSuccessBanner = false
             }

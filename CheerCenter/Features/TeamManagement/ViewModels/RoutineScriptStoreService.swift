@@ -72,7 +72,8 @@ final class RoutineScriptStoreService {
 
                 return RoutineDifficultyCategoryPlan(
                     id: category.id, type: category.type, overview: category.overview,
-                    skillSlots: [], participationDriver: nil, notes: category.notes,
+                    skillSlots: category.skillSlots,
+                    participationDriver: category.participationDriver, notes: category.notes,
                     skillGroups: skillGroups
                 )
             }

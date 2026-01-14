@@ -38,7 +38,8 @@ class AthleteSkillAssignmentService: ObservableObject {
     func loadAthleteSkillAssignments() {
         guard let team = team else { return }
 
-        Task {
+        Task { [weak self] in
+            guard let self = self else { return }
             // Create background context from same coordinator as service's context for test isolation
             guard let coordinator = await getCoordinator() else {
                 return

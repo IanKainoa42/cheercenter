@@ -92,6 +92,7 @@ class SkillCRUDService: BaseCoreDataService {
     func deleteSkill(_ skill: Skill) {
         do {
             try deleteEntity(skill)
+            try saveContext()
         } catch {
             setError("Failed to delete skill: \(error.localizedDescription)")
         }
@@ -149,6 +150,7 @@ class SkillCRUDService: BaseCoreDataService {
                     }
                 }
             }
+            try saveContext()
         } catch {
             setError("Failed to update skill: \(error.localizedDescription)")
         }

@@ -83,30 +83,29 @@ struct LoadingScreen: View {
     private func startLoadingSequence() {
         isAnimating = true
 
-        // Simulate loading steps with realistic timing
-        let stepDuration: Double = 0.8
-        let totalSteps = loadingSteps.count
+        Task {
+            // Simulate loading steps with realistic timing
+            let stepDuration: UInt64 = 800_000_000 // 0.8s
+            let totalSteps = loadingSteps.count
 
-        for (index, step) in loadingSteps.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * stepDuration) {
+            for (index, step) in loadingSteps.enumerated() {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     loadingText = step
                     progress = Double(index + 1) / Double(totalSteps)
                 }
+                try? await Task.sleep(nanoseconds: stepDuration)
             }
-        }
 
-        // Complete loading after all steps
-        DispatchQueue.main.asyncAfter(deadline: .now() + Double(totalSteps) * stepDuration + 0.5) {
+            // Complete loading after all steps
+            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s
             withAnimation(.easeInOut(duration: 0.5)) {
                 progress = 1.0
                 loadingText = "Ready!"
             }
 
             // Call completion after a brief delay
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                onComplete()
-            }
+            try? await Task.sleep(nanoseconds: 800_000_000) // 0.8s
+            onComplete()
         }
     }
 }

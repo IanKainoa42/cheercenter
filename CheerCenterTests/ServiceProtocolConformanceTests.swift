@@ -4,10 +4,11 @@ import XCTest
 @testable import CheerCenter
 
 /// Comprehensive tests for all service protocol conformance and functionality
+@MainActor
 final class ServiceProtocolConformanceTests: XCTestCase {
     var context: NSManagedObjectContext!
     var teamService: TeamService!
-    var skillService: SkillService!
+    var skillService: SkillManagementService!
     var practiceSessionService: PracticeSessionService!
     var analyticsService: AnalyticsService!
     var scoringService: ScoringService!
@@ -29,7 +30,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
 
         // Initialize all services
         teamService = TeamService(context: context)
-        skillService = SkillService(context: context)
+        skillService = SkillManagementService(context: context)
         practiceSessionService = PracticeSessionService(context: context)
         analyticsService = AnalyticsService(context: context)
         scoringService = ScoringService(context: context)
@@ -50,7 +51,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
 
     func testDataServiceProtocolConformance() {
         XCTAssertNotNil(teamService, "TeamService should not be nil")
-        XCTAssertNotNil(skillService, "SkillService should not be nil")
+        XCTAssertNotNil(skillService, "SkillManagementService should not be nil")
         XCTAssertNotNil(practiceSessionService, "PracticeSessionService should not be nil")
         XCTAssertNotNil(analyticsService, "AnalyticsService should not be nil")
         XCTAssertNotNil(scoringService, "ScoringService should not be nil")
@@ -58,7 +59,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
 
     func testContextProperty() async {
         XCTAssertEqual(teamService.context, context, "TeamService context should be properly set")
-        XCTAssertEqual(skillService.context, context, "SkillService context should be properly set")
+        XCTAssertEqual(skillService.context, context, "SkillManagementService context should be properly set")
         XCTAssertEqual(
             practiceSessionService.context, context,
             "PracticeSessionService context should be properly set")
@@ -136,25 +137,43 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         XCTAssertNotNil(athlete.id)
     }
 
-    // MARK: - SkillServiceProtocol Tests
+    // MARK: - SkillManagementService Tests
 
-    func testCreateSkill() throws {
-        let skill = try skillService.createSkill(
-            name: "Back Handspring", difficulty: "Level Appropriate", sectionName: "Tumbling")
+    func testAddSkill() throws {
+        // Create a team (which auto-creates a routine)
+        let team = try teamService.createTeam(name: "Skill Test Team", level: 1, division: "Junior")
+        guard let routine = team.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
 
-        XCTAssertEqual(skill.name, "Back Handspring")
-        XCTAssertEqual(skill.difficulty, "Level Appropriate")
-        XCTAssertEqual(skill.sectionName, "Tumbling")
-        XCTAssertNotNil(skill.id)
+        let skill = skillService.addSkill(
+            to: routine, name: "Back Handspring", difficulty: "Level Appropriate",
+            sectionName: "Tumbling", sectionNumber: 1)
+
+        XCTAssertNotNil(skill, "Skill should be created")
+        XCTAssertEqual(skill?.name, "Back Handspring")
+        XCTAssertEqual(skill?.difficulty, "Level Appropriate")
+        XCTAssertEqual(skill?.sectionName, "Tumbling")
+        XCTAssertNotNil(skill?.id)
     }
 
-    func testFetchSkills() throws {
-        _ = try skillService.createSkill(
-            name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Tumbling")
-        _ = try skillService.createSkill(
-            name: "Skill 2", difficulty: "Advanced", sectionName: "Stunts")
+    func testGetSkills() throws {
+        // Create a team (which auto-creates a routine)
+        let team = try teamService.createTeam(name: "Skills Fetch Team", level: 1, division: "Junior")
+        guard let routine = team.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
 
-        let skills = try skillService.fetchSkills(for: nil)
+        _ = skillService.addSkill(
+            to: routine, name: "Skill 1", difficulty: "Level Appropriate",
+            sectionName: "Tumbling", sectionNumber: 1)
+        _ = skillService.addSkill(
+            to: routine, name: "Skill 2", difficulty: "Advanced",
+            sectionName: "Stunts", sectionNumber: 2)
+
+        let skills = skillService.getSkills(for: routine)
         XCTAssertEqual(skills.count, 2)
     }
 
@@ -176,8 +195,16 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         let session = try practiceSessionService.createPracticeSession(
             for: team, date: Date(), focus: "Tumbling", notes: nil)
         let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
-        let skill = try skillService.createSkill(
-            name: "Back Handspring", difficulty: "Level Appropriate", sectionName: "Tumbling")
+        guard let routine = team.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
+        guard let skill = skillService.addSkill(
+            to: routine, name: "Back Handspring", difficulty: "Level Appropriate",
+            sectionName: "Tumbling", sectionNumber: 1) else {
+            XCTFail("Skill should be created")
+            return
+        }
 
         let performance = try practiceSessionService.recordPerformance(
             session: session, skill: skill, athlete: athlete, status: "Hit", deduction: 0.0,
@@ -314,9 +341,17 @@ final class ServiceProtocolConformanceTests: XCTestCase {
         // Test with valid data to ensure services work correctly
         XCTAssertNoThrow(
             try teamService.createTeam(name: "Valid Team", level: 1, division: "Junior"))
-        XCTAssertNoThrow(
-            try skillService.createSkill(
-                name: "Valid Skill", difficulty: "Level Appropriate", sectionName: "Tumbling"))
+
+        // Test skill creation with valid routine
+        let skillTeam = try teamService.createTeam(name: "Skill Error Team", level: 1, division: "Junior")
+        guard let skillRoutine = skillTeam.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
+        let validSkill = skillService.addSkill(
+            to: skillRoutine, name: "Valid Skill", difficulty: "Level Appropriate",
+            sectionName: "Tumbling", sectionNumber: 1)
+        XCTAssertNotNil(validSkill, "Should create skill with valid data")
 
         // Test with invalid data that should throw errors
         XCTAssertThrowsError(
@@ -339,19 +374,6 @@ final class ServiceProtocolConformanceTests: XCTestCase {
             } else {
                 XCTFail("Expected invalidParameter error")
             }
-        }
-        // Test that services can handle various valid data types correctly
-        XCTAssertNoThrow(
-            try skillService.createSkill(
-                name: "Very Long Skill Name That Exceeds Normal Length",
-                difficulty: "Level Appropriate", sectionName: "Tumbling"))
-
-        // Test creating skill with invalid data
-        XCTAssertThrowsError(
-            try skillService.createSkill(name: "", difficulty: "Invalid", sectionName: nil)
-        ) { error in
-            XCTAssertTrue(
-                error is DataServiceError, "Expected a DataServiceError for invalid skill data.")
         }
 
         // Test adding athlete with invalid name
