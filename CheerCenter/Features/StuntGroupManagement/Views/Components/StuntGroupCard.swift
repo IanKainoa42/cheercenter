@@ -16,10 +16,6 @@ struct StuntGroupCard: View {
     let stuntGroupViewModel: StuntGroupViewModel
     let onDelete: () -> Void
     
-    private var assignedSkills: [Skill] {
-        (stuntGroup.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-    
     var body: some View {
         NavigationLink(value: stuntGroup) {
             VStack(alignment: .leading, spacing: 12) {
@@ -27,7 +23,8 @@ struct StuntGroupCard: View {
                 
                 StuntGroupMemberGrid(stuntGroup: stuntGroup)
                 
-                StuntGroupAssignedSkills(assignedSkills: assignedSkills)
+                StuntGroupAssignedSkills(skills: stuntGroup.skills)
+                    .equatable()
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,11 +74,21 @@ struct StuntGroupCard: View {
     
     
     /// Component showing assigned skills for the stunt group
-    struct StuntGroupAssignedSkills: View {
-        let assignedSkills: [Skill]
+    /// Conforms to Equatable to prevent unnecessary re-sorting of skills when the skill set hasn't changed
+    struct StuntGroupAssignedSkills: View, Equatable {
+        let skills: NSSet?
+
+        static func == (lhs: StuntGroupAssignedSkills, rhs: StuntGroupAssignedSkills) -> Bool {
+            // Using pointer equality for the NSSet prevents re-rendering (and re-sorting)
+            // if the relationship object hasn't changed.
+            lhs.skills === rhs.skills
+        }
         
         var body: some View {
-            VStack(alignment: .leading, spacing: 8) {
+            // Sorting happens here, only when body is re-evaluated
+            let assignedSkills = (skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+
+            return VStack(alignment: .leading, spacing: 8) {
                 Text("Assigned Skills")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.primary)
@@ -92,9 +99,6 @@ struct StuntGroupCard: View {
                         .foregroundColor(.secondary)
                         .italic()
                 } else {
-                    // Use a Flow layout or simple wrap logic if skills are many?
-                    // For now, keep vertical stack but limit if needed or horizontal scroll?
-                    // The original had VStack. Let's keep it simple.
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(assignedSkills, id: \.objectID) { skill in
                             HStack {
