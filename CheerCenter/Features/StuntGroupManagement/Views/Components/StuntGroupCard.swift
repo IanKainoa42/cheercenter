@@ -16,8 +16,6 @@ struct StuntGroupCard: View {
     let stuntGroupViewModel: StuntGroupViewModel
     let onDelete: () -> Void
     
-    @State private var showingDeleteConfirmation = false
-    
     private var assignedSkills: [Skill] {
         (stuntGroup.skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
     }
@@ -39,6 +37,11 @@ struct StuntGroupCard: View {
                     .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
             )
         }
+        .contextMenu {
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete", systemImage: "trash")
+            }
+        }
     }
     
     // MARK: - Stunt Group Card Components
@@ -58,6 +61,7 @@ struct StuntGroupCard: View {
                     Text("\(memberCount)/5 members")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                        .accessibilityLabel("\(memberCount) of 5 positions filled")
                 }
                 
                 Spacer()
@@ -66,6 +70,7 @@ struct StuntGroupCard: View {
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -99,13 +104,7 @@ struct StuntGroupCard: View {
                                 Spacer()
                                 
                                 if let difficulty = skill.difficulty, !difficulty.isEmpty {
-                                    Text(difficulty)
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 2)
-                                        .background(Color.gray.opacity(0.1))
-                                        .cornerRadius(3)
+                                    DifficultyBadge(difficulty: difficulty)
                                 }
                             }
                         }

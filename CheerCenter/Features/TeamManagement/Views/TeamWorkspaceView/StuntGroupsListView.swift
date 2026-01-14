@@ -66,24 +66,29 @@ struct StuntGroupsListView: View {
                             showingDeleteConfirmation = true
                         }
                     )
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .padding(.vertical, 4) // Restore spacing between cards
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            stuntGroupToDelete = group
-                            showingDeleteConfirmation = true
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            stuntGroupToDelete = group
-                            showingDeleteConfirmation = true
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
+                    .padding(.top, 40)
+                } else if stuntGroups.isEmpty {
+                    // Display an empty state view if there are no stunt groups
+                    EmptyStateView(
+                        systemImage: "person.3.fill",
+                        title: "No Stunt Groups",
+                        message: "Create stunt groups to assign to your stunt and toss skills",
+                        actionTitle: "Add Stunt Group",
+                        action: onAddGroup
+                    )
+                    .padding(.top, 40)
+                } else {
+                    // Display a card for each stunt group
+                    ForEach(filteredStuntGroups, id: \.objectID) { group in
+                        StuntGroupCard(
+                            stuntGroup: group,
+                            routine: routine,
+                            stuntGroupViewModel: stuntGroupViewModel,
+                            onDelete: {
+                                stuntGroupToDelete = group
+                                showingDeleteConfirmation = true
+                            }
+                        )
                     }
                 }
             }
