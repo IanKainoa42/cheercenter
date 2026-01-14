@@ -28,6 +28,10 @@ class StuntGroupState: ObservableObject {
     @Published var selectedFrontSpot: Athlete?
     @Published var groupName: String = StuntGroupState.defaultGroupName
 
+    /// Whether the group name should automatically update when the flyer changes.
+    /// Defaults to true for new groups, but should be set to false when editing existing groups.
+    var shouldAutoUpdateName: Bool = true
+
     // MARK: - Computed Properties
 
     var hasAnyAssignments: Bool {
@@ -141,11 +145,14 @@ class StuntGroupState: ObservableObject {
     }
 
     func updateGroupName(from flyer: Athlete?) {
+        guard shouldAutoUpdateName else { return }
+
         if let flyer = flyer {
             if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
                 !name.isEmpty
             {
-                groupName = name
+                // Use centralized naming logic
+                groupName = StuntGroupNamingUtils.formatFlyerGroupName(athleteName: name)
             } else {
                 groupName = StuntGroupState.unknownFlyerName
             }
@@ -171,6 +178,7 @@ class StuntGroupState: ObservableObject {
         } else {
             self.groupName = StuntGroupState.defaultGroupName
         }
+        self.shouldAutoUpdateName = false
     }
 
     /// Configures the state from a StuntGroupAssignment struct
