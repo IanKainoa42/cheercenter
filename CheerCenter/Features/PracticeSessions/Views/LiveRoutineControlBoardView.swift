@@ -15,48 +15,40 @@ struct LiveRoutineControlBoardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            header
-
-            Divider()
-
-            // Full-screen skills grid
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16, pinnedViews: []) {
-                    ForEach(sections) { section in
-                        SectionSkillsView(
-                            routine: routine,
-                            section: section,
-                            viewModel: viewModel,
-                            attendanceStatuses: attendanceStatuses
-                        )
-                    }
+        // Full-screen skills grid
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16, pinnedViews: []) {
+                HStack {
+                    Spacer()
+                    Text("\(viewModel.partialMistakes.count) mistakes")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
                 }
-                .padding()
+                .padding(.bottom, 8)
+
+                ForEach(sections) { section in
+                    SectionSkillsView(
+                        routine: routine,
+                        section: section,
+                        viewModel: viewModel,
+                        attendanceStatuses: attendanceStatuses
+                    )
+                }
+            }
+            .padding()
+        }
+        .navigationTitle("Live Routine Tracker")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") {
+                    let allMistakes = viewModel.allMistakes()  // Changed: returns ALL mistakes
+                    onComplete(allMistakes)
+                    dismiss()
+                }
             }
         }
-    }
-
-    private var header: some View {
-        HStack {
-            Text("Live Routine Tracker")
-                .font(.headline)
-
-            Spacer()
-
-            Text("\(viewModel.partialMistakes.count) mistakes")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-
-            Button("Done") {
-                let allMistakes = viewModel.allMistakes()  // Changed: returns ALL mistakes
-                onComplete(allMistakes)
-                dismiss()
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .padding()
     }
 }
 
