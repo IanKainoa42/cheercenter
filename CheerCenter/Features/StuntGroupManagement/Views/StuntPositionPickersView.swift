@@ -129,13 +129,56 @@ struct StuntPositionPickersContent: View {
 struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
+    let isEditing: Bool
+
+    init(athletes: [Athlete], stuntGroupState: StuntGroupState, isEditing: Bool = false) {
+        self.athletes = athletes
+        self.stuntGroupState = stuntGroupState
+        self.isEditing = isEditing
+    }
+
+    private var groupNameBinding: Binding<String> {
+        Binding(
+            get: { stuntGroupState.groupName },
+            set: { newValue in
+                stuntGroupState.groupName = newValue
+                stuntGroupState.shouldAutoUpdateName = false
+            }
+        )
+    }
 
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section {
-                Text(stuntGroupState.groupName)
+                if isEditing {
+                    // Read-only in edit mode (due to backend restrictions)
+                    Text(stuntGroupState.groupName)
+                        .foregroundColor(.primary)
+                } else {
+                    // Editable in creation mode
+                    HStack {
+                        TextField("Group Name", text: groupNameBinding)
+                            .accessibilityLabel("Group Name")
+
+                        if !stuntGroupState.groupName.isEmpty {
+                            Button(action: {
+                                stuntGroupState.groupName = ""
+                                stuntGroupState.shouldAutoUpdateName = false
+                            }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear group name")
+                        }
+                    }
+                }
             } header: {
                 Text("Group Name")
+            } footer: {
+                if !isEditing {
+                    Text("Name automatically updates when a flyer is selected, unless you customize it.")
+                }
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)

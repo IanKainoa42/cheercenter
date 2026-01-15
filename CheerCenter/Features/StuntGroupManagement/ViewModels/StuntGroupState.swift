@@ -55,8 +55,9 @@ class StuntGroupState: ObservableObject {
         let hasFlyer = selectedFlyer != nil
         let hasSpotter = selectedSpotter != nil
         let hasMainBase = selectedMainBase != nil
+        let hasValidName = !groupName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
-        return hasFlyer && hasSpotter && hasMainBase && !hasDuplicateAssignments
+        return hasFlyer && hasSpotter && hasMainBase && !hasDuplicateAssignments && hasValidName
     }
 
     /// Checks if any athlete is assigned to more than one position.
