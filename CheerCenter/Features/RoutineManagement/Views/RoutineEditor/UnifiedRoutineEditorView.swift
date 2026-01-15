@@ -108,6 +108,7 @@ struct UnifiedRoutineEditorView: View {
 // MARK: - Toolbar and Layout
 
 extension UnifiedRoutineEditorView {
+    @ToolbarContentBuilder
     fileprivate func editorToolbar() -> some ToolbarContent {
         // Leading items
         if isMultiSelectMode {

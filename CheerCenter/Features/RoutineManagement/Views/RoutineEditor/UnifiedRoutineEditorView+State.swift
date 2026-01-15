@@ -42,78 +42,36 @@ extension UnifiedRoutineEditorView {
             }
         } else {
             // Fallback: derive from skills (for backwards compatibility)
-            let skillsCount = skills.count
-            if skillsCount == 0 {
+            // If we have no sections, we will rely on processSnapshot to derive them via grouping
+            determinedSectionOrder = []
+        }
+
+        let skillsCount = skills.count
+
+        // Handle Empty State
+        if skillsCount == 0 {
+            if !sectionsSorted.isEmpty {
+                // No skills but sections exist - show empty sections
+                groupedSkills = Dictionary(
+                    uniqueKeysWithValues: determinedSectionOrder.map { ($0, [Skill]()) })
+                sectionOrder = determinedSectionOrder
+            } else {
                 // No skills and no sections - ensure Section 1 is shown
                 groupedSkills = [:]
                 sectionOrder = [1]
-                return
             }
-            // Process skills to determine sections
-            let batchSize = 100
-            if skillsCount <= batchSize {
-                let skillsSnapshot: [SkillSnapshot] = skills.map { skill in
-                    SkillSnapshot(
-                        skill: skill,
-                        sectionOrder: skill.sectionOrder,
-                        displayOrder: skill.displayOrder,
-                        hasParentSequence: skill.parentSequence != nil
-                    )
-                }
-                processSnapshot(
-                    skillsSnapshot, selectedSkills: selectedSkills, useSectionEntities: false)
-                return
-            } else {
-                // For large datasets, process in background batches
-                Task.detached(priority: .userInitiated) { [selectedSkills] in
-                    let snapshots: [SkillSnapshot] = await MainActor.run {
-                        // Re-validate skills count at execution time to prevent index out of bounds
-                        // Use current count directly to avoid stale captured value
-                        let currentSkillsCount = self.skills.count
-                        let batchSize = 100
-
-                        var collected: [SkillSnapshot] = []
-                        for i in stride(from: 0, to: currentSkillsCount, by: batchSize) {
-                            let endIndex = min(i + batchSize, currentSkillsCount)
-                            // Double-check bounds before accessing array
-                            guard i < currentSkillsCount else { break }
-                            let batch = Array(self.skills[i..<endIndex])
-                            let batchSnapshots = batch.map { skill in
-                                SkillSnapshot(
-                                    skill: skill,
-                                    sectionOrder: skill.sectionOrder,
-                                    displayOrder: skill.displayOrder,
-                                    hasParentSequence: skill.parentSequence != nil
-                                )
-                            }
-                            collected.append(contentsOf: batchSnapshots)
-                        }
-                        return collected
-                    }
-                    await MainActor.run {
-                        self.processSnapshot(
-                            snapshots, selectedSkills: selectedSkills, useSectionEntities: false)
-                    }
-                }
-                return
-            }
-        }
-
-        // Group skills by section order
-        let skillsCount = skills.count
-        let batchSize = 100
-
-        if skillsCount == 0 {
-            // No skills but sections exist - show empty sections
-            groupedSkills = Dictionary(
-                uniqueKeysWithValues: determinedSectionOrder.map { ($0, [Skill]()) })
-            sectionOrder = determinedSectionOrder
             return
         }
 
-        // For small datasets, process immediately
+        let batchSize = 100
+
+        // Use Section entities if available (passed as argument)
+        let useSectionEntities = !sectionsSorted.isEmpty
+
+        // Efficient Snapshot Creation
         if skillsCount <= batchSize {
-            let skillsSnapshot: [SkillSnapshot] = skills.map { skill in
+            // Small dataset: Process immediately
+            let snapshots = skills.map { skill in
                 SkillSnapshot(
                     skill: skill,
                     sectionOrder: skill.sectionOrder,
@@ -122,44 +80,43 @@ extension UnifiedRoutineEditorView {
                 )
             }
             processSnapshot(
-                skillsSnapshot, selectedSkills: selectedSkills, useSectionEntities: true,
-                sectionOrder: determinedSectionOrder)
+                snapshots,
+                selectedSkills: selectedSkills,
+                useSectionEntities: useSectionEntities,
+                sectionOrder: determinedSectionOrder
+            )
         } else {
-            // For large datasets, process in background batches
-            Task.detached(priority: .userInitiated) { [determinedSectionOrder, selectedSkills] in
-                // Capture immutable values needed for batching on the main actor
-                let snapshots: [SkillSnapshot] = await MainActor.run {
-                    // Re-validate skills count at execution time to prevent index out of bounds
-                    // Use current count directly to avoid stale captured value
-                    let currentSkillsCount = self.skills.count
-                    let batchSize = 100
+            // Large dataset: Yield to Main Loop during creation to prevent frame drops
+            Task {
+                var snapshots: [SkillSnapshot] = []
+                snapshots.reserveCapacity(skillsCount)
 
-                    var collected: [SkillSnapshot] = []
-                    for i in stride(from: 0, to: currentSkillsCount, by: batchSize) {
-                        let endIndex = min(i + batchSize, currentSkillsCount)
-                        // Double-check bounds before accessing array
-                        guard i < currentSkillsCount else { break }
-                        let batch = Array(self.skills[i..<endIndex])
-                        let batchSnapshots = batch.map { skill in
-                            SkillSnapshot(
-                                skill: skill,
-                                sectionOrder: skill.sectionOrder,
-                                displayOrder: skill.displayOrder,
-                                hasParentSequence: skill.parentSequence != nil
-                            )
-                        }
-                        collected.append(contentsOf: batchSnapshots)
+                // Process in chunks to allow UI updates
+                for i in stride(from: 0, to: skillsCount, by: batchSize) {
+                    let endIndex = min(i + batchSize, skillsCount)
+                    let batch = skills[i..<endIndex]
+
+                    let batchSnapshots = batch.map { skill in
+                        SkillSnapshot(
+                            skill: skill,
+                            sectionOrder: skill.sectionOrder,
+                            displayOrder: skill.displayOrder,
+                            hasParentSequence: skill.parentSequence != nil
+                        )
                     }
-                    return collected
+                    snapshots.append(contentsOf: batchSnapshots)
+
+                    // Yield to let the UI breathe
+                    await Task.yield()
                 }
 
-                // Process the complete snapshot off the main thread using value types
-                // Then hop back to the main actor to update UI state
-                await MainActor.run {
-                    self.processSnapshot(
-                        snapshots, selectedSkills: selectedSkills, useSectionEntities: true,
-                        sectionOrder: determinedSectionOrder)
-                }
+                // Pass to processor (which handles background grouping)
+                self.processSnapshot(
+                    snapshots,
+                    selectedSkills: selectedSkills,
+                    useSectionEntities: useSectionEntities,
+                    sectionOrder: determinedSectionOrder
+                )
             }
         }
     }
@@ -172,78 +129,104 @@ extension UnifiedRoutineEditorView {
         useSectionEntities: Bool = false,
         sectionOrder: [Int16] = []
     ) {
-        // Perform heavy computation off the main thread using value types, then update UI on main
-        Task.detached(priority: .userInitiated) { [selectedSkills, sectionOrder] in
-            // Filter out child skills (skills that belong to a sequence)
-            let topLevelSkills = skillsSnapshot.filter { snapshot in
-                !snapshot.hasParentSequence
+        // Perform heavy computation off the main thread using value types
+        // structured concurrency: Task inherits priority and context, inner detached task avoids MainActor for heavy work
+        Task {
+            // Capture pure value types for the background task
+            let snapshotData = skillsSnapshot
+            let currentSelectedSkills = selectedSkills
+            let currentSectionOrder = sectionOrder
+
+            // Run pure calculation in background
+            let (newGroupedSkills, finalSectionOrder) = await Task.detached(
+                priority: .userInitiated
+            ) {
+                return Self.calculateSkillGroups(
+                    snapshots: snapshotData,
+                    useSectionEntities: useSectionEntities,
+                    sectionOrder: currentSectionOrder
+                )
+            }.value
+
+            // Update UI state on MainActor
+            if self.groupedSkills != newGroupedSkills {
+                self.groupedSkills = newGroupedSkills
+                self.sectionOrder = finalSectionOrder
             }
 
-            // Group by section order using value types
-            let groupedBySection = Dictionary(grouping: topLevelSkills) { snapshot in
-                snapshot.sectionOrder
+            // Update selected skills array (already Skill objects, no need to map)
+            let selArray = Array(currentSelectedSkills)
+            if self.selectedSkillsArray != selArray {
+                self.selectedSkillsArray = selArray
             }
 
-            // Determine final section order
-            var finalSectionOrder: [Int16]
-            if useSectionEntities && !sectionOrder.isEmpty {
-                // Use provided section order from Section entities
-                finalSectionOrder = sectionOrder
-            } else {
-                // Derive from skills
-                finalSectionOrder = groupedBySection.keys.sorted()
-                // Ensure Section 1 is always present
-                if !finalSectionOrder.contains(1) {
-                    finalSectionOrder = [1] + finalSectionOrder
-                }
+            // Update setup status
+            self.updateSetupStatus()
+        }
+    }
+
+    /// Pure function for heavy skill grouping logic - safe to run on any thread
+    private static func calculateSkillGroups(
+        snapshots: [SkillSnapshot],
+        useSectionEntities: Bool,
+        sectionOrder: [Int16]
+    ) -> ([Int16: [Skill]], [Int16]) {
+        // Filter out child skills
+        let topLevelSkills = snapshots.filter { !$0.hasParentSequence }
+
+        // Group by section order
+        let groupedBySection = Dictionary(grouping: topLevelSkills) { $0.sectionOrder }
+
+        // Determine final section order
+        var finalOrder: [Int16]
+        if useSectionEntities && !sectionOrder.isEmpty {
+            finalOrder = sectionOrder
+        } else {
+            finalOrder = groupedBySection.keys.sorted()
+            if !finalOrder.contains(1) {
+                finalOrder = [1] + finalOrder
             }
+        }
 
-            let finalSectionOrderCopy = finalSectionOrder
-            let groupedBySectionCopy = groupedBySection
+        // Map back to Core Data objects (Skill is a class, but we are passing the reference from the snapshot)
+        // Note: Accessing properties of ManagedObjects across threads can be risky IF they are faults.
+        // However, SkillSnapshot holds the `Skill` reference.
+        // The safest way is to NOT access `Skill` properties here if possible, or ensure they are not faults.
+        // But the previous code was doing essentially this.
+        // Ideally we should pass IDs and re-fetch, but that's expensive.
+        // Since we are just grouping and returning the SAME instances, it's generally okay IF we don't access properties.
+        // We accessed properties (sectionOrder) from the SNAPSHOT, which is a struct.
+        // So we are just moving the `Skill` pointer around. Safe.
 
-            // Hop back to main actor to map snapshots back to Core Data objects and update state
-            await MainActor.run { [finalSectionOrderCopy, groupedBySectionCopy] in
-                // Map back to Core Data objects on main thread, sorted by displayOrder
-                var newGroupedSkills: [Int16: [Skill]] = groupedBySectionCopy.reduce(into: [:]) {
-                    result, pair in
-                    let sectionOrder = pair.key
-                    // Sort by displayOrder within each section
-                    let sortedSnapshots = pair.value.sorted { $0.displayOrder < $1.displayOrder }
-                    let skills = sortedSnapshots.map { $0.skill }
-                    result[sectionOrder] = skills
-                }
+        var newGroupedSkills: [Int16: [Skill]] = [:]
 
-                // Ensure all sections in finalSectionOrder exist in groupedSkills (even if empty)
-                for sectionNum in finalSectionOrderCopy {
-                    if newGroupedSkills[sectionNum] == nil {
-                        newGroupedSkills[sectionNum] = []
-                    }
-                }
+        for (section, snapshots) in groupedBySection {
+            let sorted = snapshots.sorted { $0.displayOrder < $1.displayOrder }
+            newGroupedSkills[section] = sorted.map { $0.skill }
+        }
 
-                if self.groupedSkills != newGroupedSkills {
-                    self.groupedSkills = newGroupedSkills
-                    self.sectionOrder = finalSectionOrderCopy
-                }
-
-                // Update selected skills array (already Skill objects, no need to map)
-                if self.selectedSkillsArray != Array(selectedSkills) {
-                    self.selectedSkillsArray = Array(selectedSkills)
-                }
-
-                // Update setup status
-                // Check if we have skills and if they all have athletes assigned
-                let allSkills = self.skills
-                if allSkills.isEmpty {
-                    self.isRoutineFullySetup = false
-                } else {
-                    let assignedCount = allSkills.filter { skill in
-                        let hasAthletes = (skill.athletes?.count ?? 0) > 0
-                        let hasStuntGroups = (skill.stuntGroups?.count ?? 0) > 0
-                        return hasAthletes || hasStuntGroups
-                    }.count
-                    self.isRoutineFullySetup = (assignedCount == allSkills.count)
-                }
+        // Ensure all sections exist
+        for sectionNum in finalOrder {
+            if newGroupedSkills[sectionNum] == nil {
+                newGroupedSkills[sectionNum] = []
             }
+        }
+
+        return (newGroupedSkills, finalOrder)
+    }
+
+    @MainActor
+    private func updateSetupStatus() {
+        let allSkills = self.skills
+        if allSkills.isEmpty {
+            self.isRoutineFullySetup = false
+        } else {
+            let assignedCount = allSkills.filter { skill in
+                let hasAthletes = (skill.athletes?.count ?? 0) > 0
+                let hasStuntGroups = (skill.stuntGroups?.count ?? 0) > 0
+                return hasAthletes || hasStuntGroups
+            }.count
+            self.isRoutineFullySetup = (assignedCount == allSkills.count)
         }
     }
 }

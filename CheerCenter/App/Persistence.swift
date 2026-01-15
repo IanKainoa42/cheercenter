@@ -7,6 +7,7 @@
 
 import CoreData
 import Foundation
+import UIKit
 import os.log
 import os.signpost
 
@@ -260,7 +261,7 @@ class PersistenceController {
                         AppLogger.coreData(
                             "WARNING: Store file is 0 bytes - renaming potentially corrupted files.",
                             level: .warning)
-                        
+
                         // Instead of deleting, we rename them to preserve data in case of false positives
                         // or for later forensic analysis.
                         try Self.renameCorruptedStoreFiles(at: storeURL)
@@ -288,7 +289,22 @@ class PersistenceController {
         AppLogger.coreData("Calling loadPersistentStores (async)...", level: .info)
         let loadStartTime = Date()
 
+        // Begin background task to prevent termination during store load/migration
+        var bgTask: UIBackgroundTaskIdentifier = .invalid
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "CoreDataStoreLoad") {
+            // Expiration handler
+            AppLogger.coreData("CoreDataStoreLoad background task expired!", level: .error)
+            UIApplication.shared.endBackgroundTask(bgTask)
+            bgTask = .invalid
+        }
+
         container.loadPersistentStores { [self] _, error in
+
+            // End background task when complete
+            if bgTask != .invalid {
+                UIApplication.shared.endBackgroundTask(bgTask)
+                bgTask = .invalid
+            }
 
             let loadDuration = Date().timeIntervalSince(loadStartTime)
             AppLogger.coreData(
@@ -353,18 +369,20 @@ class PersistenceController {
     private static func renameCorruptedStoreFiles(at storeURL: URL) throws {
         let fileManager = FileManager.default
         let timestamp = Int(Date().timeIntervalSince1970)
-        
+
         let files = [
             storeURL,
             storeURL.appendingPathExtension("wal"),
-            storeURL.appendingPathExtension("shm")
+            storeURL.appendingPathExtension("shm"),
         ]
-        
+
         for file in files {
             if fileManager.fileExists(atPath: file.path) {
                 let newURL = file.appendingPathExtension("corrupted.\(timestamp)")
                 try fileManager.moveItem(at: file, to: newURL)
-                AppLogger.coreData("Moved corrupted file \(file.lastPathComponent) to \(newURL.lastPathComponent)", level: .info)
+                AppLogger.coreData(
+                    "Moved corrupted file \(file.lastPathComponent) to \(newURL.lastPathComponent)",
+                    level: .info)
             }
         }
     }
@@ -552,10 +570,12 @@ final class DataSeeder {
         do {
             data = try Data(contentsOf: url)
         } catch {
-            AppLogger.coreData("ERROR: Failed to load seed_data.json: \(error.localizedDescription)", level: .error)
+            AppLogger.coreData(
+                "ERROR: Failed to load seed_data.json: \(error.localizedDescription)", level: .error
+            )
             return
         }
-        
+
         let decoder = JSONDecoder()
         let presetTeams = try decoder.decode([SeedTeam].self, from: data)
         let totalTeams = presetTeams.count
