@@ -134,7 +134,9 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     var availableAthletes: [Athlete] {
         guard let team = team else { return [] }
         let athletes = team.athletes?.allObjects as? [Athlete] ?? []
-        return athletes.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        return athletes.sorted {
+            AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
+        }
     }
 
     var availableStuntGroups: [StuntGroup] {
