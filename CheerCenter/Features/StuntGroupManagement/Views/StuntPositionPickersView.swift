@@ -20,7 +20,7 @@ struct StuntPositionPickersContent: View {
 
     var body: some View {
         Group {
-            if stuntGroupState.hasDuplicateAssignments {
+            if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
                     Text(stuntGroupState.validationErrorMessage)
                         .foregroundColor(.red)
@@ -29,7 +29,8 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions")
+                header: Text("Required Positions"),
+                footer: switchHelpText
             ) {
                 positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
                 positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
@@ -150,29 +151,14 @@ struct FullStuntPositionPickersView: View {
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section {
-                if isEditing {
-                    // Read-only in edit mode (due to backend restrictions)
-                    Text(stuntGroupState.groupName)
-                        .foregroundColor(.primary)
-                } else {
-                    // Editable in creation mode
-                    HStack {
-                        TextField("Group Name", text: groupNameBinding)
-                            .accessibilityLabel("Group Name")
-
-                        if !stuntGroupState.groupName.isEmpty {
-                            Button(action: {
-                                stuntGroupState.groupName = ""
-                                stuntGroupState.shouldAutoUpdateName = false
-                            }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Clear group name")
-                        }
+                TextField("Group Name", text: Binding(
+                    get: { stuntGroupState.groupName },
+                    set: {
+                        stuntGroupState.shouldAutoUpdateName = false
+                        stuntGroupState.groupName = $0
                     }
-                }
+                ))
+                .textInputAutocapitalization(.words)
             } header: {
                 Text("Group Name")
             } footer: {
