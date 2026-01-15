@@ -130,6 +130,23 @@ struct StuntPositionPickersContent: View {
 struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
+    let isEditing: Bool
+
+    init(athletes: [Athlete], stuntGroupState: StuntGroupState, isEditing: Bool = false) {
+        self.athletes = athletes
+        self.stuntGroupState = stuntGroupState
+        self.isEditing = isEditing
+    }
+
+    private var groupNameBinding: Binding<String> {
+        Binding(
+            get: { stuntGroupState.groupName },
+            set: { newValue in
+                stuntGroupState.groupName = newValue
+                stuntGroupState.shouldAutoUpdateName = false
+            }
+        )
+    }
 
     var body: some View {
         SwiftUI.Form {
@@ -144,6 +161,10 @@ struct FullStuntPositionPickersView: View {
                 .textInputAutocapitalization(.words)
             } header: {
                 Text("Group Name")
+            } footer: {
+                if !isEditing {
+                    Text("Name automatically updates when a flyer is selected, unless you customize it.")
+                }
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)

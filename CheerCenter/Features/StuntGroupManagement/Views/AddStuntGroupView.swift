@@ -18,7 +18,8 @@ struct AddStuntGroupView: View {
         NavigationStack {
             FullStuntPositionPickersView(
                 athletes: viewModel.availableAthletes,
-                stuntGroupState: viewModel.stuntGroupState
+                stuntGroupState: viewModel.stuntGroupState,
+                isEditing: false
             )
             .navigationTitle("New Stunt Group")
             .navigationBarTitleDisplayMode(.inline)
