@@ -164,18 +164,12 @@ struct CompetitionDeductionForm: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            Picker("Athlete", selection: $deduction.athlete) {
-                Text("None").tag(nil as Athlete?)
-                ForEach(availableAthletes) { athlete in
-                    Text(athlete.name ?? "Unnamed Athlete").tag(athlete as Athlete?)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(.primary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-            .background(Color(.systemBackground))
-            .cornerRadius(8)
+            AthletePicker("Athlete", selection: $deduction.athlete, athletes: availableAthletes)
+                .tint(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+                .background(Color(.systemBackground))
+                .cornerRadius(8)
         }
     }
 

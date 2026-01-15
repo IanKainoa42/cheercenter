@@ -54,7 +54,9 @@ struct InlineMistakeDetailForm: View {
         {
             return Array(athletesSet)
                 .filter { attendanceStatuses[$0] == .present }
-                .sorted { ($0.name ?? "") < ($1.name ?? "") }
+                .sorted {
+                    AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
+                }
         }
         // Otherwise return empty (athlete selection requires skill or will be set via athlete-first path)
         return []
@@ -173,16 +175,10 @@ struct InlineMistakeDetailForm: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            Picker("Select Athlete", selection: $selectedAthlete) {
-                Text("Choose...").tag(nil as Athlete?)
-                ForEach(availableAthletes) { athlete in
-                    Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
+            AthletePicker("Select Athlete", selection: $selectedAthlete, athletes: availableAthletes)
+                .onChange(of: selectedAthlete) { _, _ in
+                    save()
                 }
-            }
-            .pickerStyle(.menu)
-            .onChange(of: selectedAthlete) { _, _ in
-                save()
-            }
         }
     }
 
