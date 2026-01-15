@@ -168,7 +168,7 @@ All Core Data services inherit from `BaseCoreDataService` which provides:
 **Purpose**: Single source of truth for team selection and coordination
 
 **Key Responsibilities**:
-- Manages currently selected team (`currentTeam`)
+- Manages currently selected team (`selectedTeam`)
 - Observes Core Data changes with debouncing
 - Team-scoped data caching and invalidation
 - Environment injection: `@Environment(\.teamManager)`
@@ -178,7 +178,7 @@ All Core Data services inherit from `BaseCoreDataService` which provides:
 @Environment(\.teamManager) var teamManager
 
 // Access current team
-let team = teamManager.currentTeam
+let team = teamManager.selectedTeam
 
 // Change team
 teamManager.setTeam(newTeam)
@@ -186,7 +186,7 @@ teamManager.setTeam(newTeam)
 
 ### Test Isolation
 
-**TestConfig System** (`CheerCenter/Core/Utilities/TestConfig.swift`):
+**TestConfig System** (`CheerCenter/App/TestConfig.swift`):
 
 The app uses `TestConfig.isRunningTests` to prevent UI and Core Data initialization during tests.
 
@@ -492,168 +492,6 @@ When builds fail mysteriously:
 - **Persistence**: Core Data with async/await
 - **UI Framework**: SwiftUI
 - **Concurrency**: Swift async/await + Combine
-
----
-
-## Recent Changes (January 2026)
-
-### Phase 2A: Low-Risk Architecture Improvements ✅ COMPLETE
-
-**Team Manager Consolidation:**
-- Removed redundant `team` and `currentTeam` property aliases from `TeamManager`
-- Standardized on `selectedTeam` as the primary property
-
-**Error Handling Improvements:**
-- Fixed silent error suppression (replaced `try?` with proper error logging) in:
-  - `SkillCRUDService.swift` (lines 56, 115)
-  - `SkillCategoryService.swift` (lines 20, 27)
-  - `PracticeAnalyticsService.swift` (line 16) - now distinguishes `CancellationError` from unexpected errors
-
-**ViewModel Standardization (BaseViewModel + ViewState pattern):**
-- Standardized 3 ViewModels to use `BaseViewModel` protocol and `ViewState`:
-  - `SkillRowViewModel.swift`
-  - `OfficialSkillPickerViewModel.swift`
-  - `AthleteAnalyticsRowViewModel.swift`
-- All now have `@Published var viewState = ViewState()` for consistent loading/error state management
-
-### Phase 2B: Medium-Risk Architecture Improvements ✅ COMPLETE
-
-**AthleteCRUDService Refactoring:**
-- Removed `@MainActor` annotation (services shouldn't be MainActor)
-- Now inherits from `BaseCoreDataService` for consistent Core Data patterns
-- Removed `@Published` properties (`newAthleteName`, `showingAddAthlete`) - moved to ViewModel
-- Changed `addAthlete()` to `addAthlete(name: String, to team: Team)` for better API
-- Updated to use `performInBackgroundAndSave()` from base class
-- **AthleteViewModel** now manages form state directly with `@Published` properties
-
-**Skill Service Consolidation:**
-- Removed obsolete `SkillService.swift` (102 lines, never used)
-- Updated `DependencyContainer` to use `SkillManagementService` (the actively used service)
-- `SkillManagementService` delegates to specialized services:
-  - `SkillCRUDService` - Basic CRUD operations
-  - `SkillSectionService` - Section management
-  - `SkillStuntAssignmentService` - Stunt group assignments
-
-**Files Modified:** 10 files
-**Files Deleted:** 1 file (`SkillService.swift`)
-**Build Status:** All changes verified with successful builds
-
-### Phase 2C: High-Risk Refactoring ✅ COMPLETE
-
-**PracticeTrackerViewModel Refactoring:**
-- Split 822-line ViewModel into focused child ViewModels
-- Extracted `PracticeAttendanceViewModel` (72 lines) - Attendance tracking logic
-- Extracted `PracticeAnalyticsViewModel` (76 lines) - Performance analytics
-- Extracted `PracticeSyncViewModel` (93 lines) - Core Data sync operations
-- Consolidated duplicate reset logic into single method
-- Reduced main ViewModel from 822 to 493 lines (40% reduction)
-- Maintained full functionality with improved separation of concerns
-- **Build Status:** Verified with successful build
-
-### Phase 3 Task 1: Extract Large View Files ✅ COMPLETE
-
-**View File Extractions:**
-Successfully extracted 27 components from 4 large view files following view-composition patterns:
-
-1. **AddPracticeSessionView+SimpleMistakes.swift** - 669 → 78 lines (88% reduction)
-   - 6 components: SimpleMistakeTypeSelector, SimpleMistakeRow, MistakeDetailExpander, SkillPathSelector, AthletePathSelector, StuntGroupPathSelector
-
-2. **EditSkillView.swift** - 651 → 229 lines (65% reduction)
-   - 10 components: SkillInfoHeader, EditSkillDetailsSection, SkillPerformanceSection, AssignmentStatusIndicator, AthleteRoleRow, AthletesList, StuntGroupsList, EmptyAssignmentsView, AssignmentsSection, ActionButtonsSection
-
-3. **AddPracticeSessionView+SkillsAttempted.swift** - 608 → 130 lines (79% reduction)
-   - 5 components: QuickActionButton, SkillAthleteRowView, SkillTreeView, ExpandableSkillRowView, ExpandableStuntGroupRowView
-
-4. **SkillAssignmentView.swift** - 540 → 354 lines (35% reduction)
-   - 6 components: SkillHeaderView, AssignmentDescriptionView, CurrentAssignmentsView, StuntGroupAssignmentsView, AthleteAssignmentsView, AssignmentActionsView
-
-**Total Impact:** 2,468 → 791 lines (68% overall reduction, 27 components created)
-**Build Status:** ✅ BUILD SUCCEEDED
-
----
-
-## TODO List
-
-### Phase 2C: High-Risk Refactoring ✅ COMPLETE
-
-**Priority:** P1 - High complexity, requires extensive testing
-
-- [x] **Split PracticeTrackerViewModel (822 lines)**
-  - Extracted `PracticeAttendanceViewModel` (lines 494-565)
-  - Extracted `PracticeAnalyticsViewModel` (lines 668-743)
-  - Extracted `PracticeSyncViewModel` (lines 145-237)
-  - Consolidated duplicate reset logic (lines 270-287 & 392-405)
-  - Reduced from 822 to 493 lines (40% reduction)
-  - **Status:** All child ViewModels created and verified
-
-### Phase 3: Code Quality Improvements (In Progress)
-
-**Priority:** P2 - Lower risk, improves maintainability
-
-- [x] **Extract Large View Files (4 files >500 lines)** ✅ COMPLETE
-  - `AddPracticeSessionView+SimpleMistakes.swift` - 669 → 78 lines (88% reduction, 6 components)
-  - `EditSkillView.swift` - 651 → 229 lines (65% reduction, 10 components)
-  - `AddPracticeSessionView+SkillsAttempted.swift` - 608 → 130 lines (79% reduction, 5 components)
-  - `SkillAssignmentView.swift` - 540 → 354 lines (35% reduction, 6 components)
-  - **Total:** 2,468 → 791 lines (68% overall reduction, 27 components created)
-  - Followed view-composition patterns from `.cursor/rules/view-composition.mdc`
-  - **Build Status:** ✅ BUILD SUCCEEDED
-
-- [ ] **Replace DispatchQueue with async/await (6 views)**
-  - `TeamSelectionView.swift` (lines 154, 160)
-  - `AthleteSkillSelectionView.swift` (lines 278, 302)
-  - `StuntGroupManagementView.swift` (line 65)
-  - `CompetitionDetailView.swift` (line 46)
-  - `AddSkillView.swift` (line 213)
-  - `LoadingScreen.swift` (lines 91, 100, 107)
-
-- [ ] **Replace Hardcoded Colors with AppConfiguration (6+ files)**
-  - `LiveRoutineControlBoardView.swift`
-  - `EnhancedSkillRowView.swift`
-  - `BulkAddSkillsView.swift`
-  - `CompetitionTab.swift` (lines 300-306)
-  - `StuntGroupManagementView.swift`
-  - `TeamSelectionView.swift` (lines 184-186)
-
-- [ ] **Split AppStateManager per SPLIT CANDIDATE markers**
-  - File is 197 lines with multiple concerns flagged
-  - Separate: Singleton & Dependency Handling, ViewModel Ownership, Navigation, Error Management
-
-### Phase 4: Polish & Optimization (Optional)
-
-**Priority:** P3 - Low risk enhancements
-
-- [ ] **Add Accessibility Identifiers**
-  - No files in `Features/` currently use `accessibilityIdentifier`
-  - Needed for UI testing and accessibility
-
-- [ ] **Remove Unused Imports (7 files)**
-  - `AthleteSelectionSection.swift`
-  - `RoutineScoringView.swift`
-  - `AddSkillView.swift`
-  - `SkillCountersView.swift`
-  - `StuntGroup+ComputedProperties.swift`
-  - `StuntGroupManagementView.swift`
-  - `TeamSelectionView.swift`
-
-- [ ] **Standardize Navigation Patterns**
-  - Currently mix of `navigationDestination`, sheets, and context menu workarounds
-  - Document and standardize approach
-
-- [ ] **Run Final SwiftLint Audit**
-  - Fix remaining violations
-  - Verify all files pass linting
-
-### Known Issues
-
-**Deferred/Blocked:**
-- [ ] **UnifiedStuntPositionView.swift Build Error (line 36)**
-  - Pre-existing compiler issue: "trailing closure passed to parameter of type 'FormStyleConfiguration'"
-  - Attempted 5+ fixes, all failed with bizarre errors
-  - Likely compiler state corruption, requires deeper investigation
-  - **Status:** Deferred - not blocking other work
-
----
 
 ## Service Architecture Reference
 
