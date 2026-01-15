@@ -20,7 +20,7 @@ struct StuntPositionPickersContent: View {
 
     var body: some View {
         Group {
-            if stuntGroupState.hasDuplicateAssignments {
+            if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
                     Text(stuntGroupState.validationErrorMessage)
                         .foregroundColor(.red)
@@ -29,7 +29,8 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions")
+                header: Text("Required Positions"),
+                footer: switchHelpText
             ) {
                 positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
                 positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
@@ -129,13 +130,41 @@ struct StuntPositionPickersContent: View {
 struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
+    let isEditing: Bool
+
+    init(athletes: [Athlete], stuntGroupState: StuntGroupState, isEditing: Bool = false) {
+        self.athletes = athletes
+        self.stuntGroupState = stuntGroupState
+        self.isEditing = isEditing
+    }
+
+    private var groupNameBinding: Binding<String> {
+        Binding(
+            get: { stuntGroupState.groupName },
+            set: { newValue in
+                stuntGroupState.groupName = newValue
+                stuntGroupState.shouldAutoUpdateName = false
+            }
+        )
+    }
 
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section {
-                Text(stuntGroupState.groupName)
+                TextField("Group Name", text: Binding(
+                    get: { stuntGroupState.groupName },
+                    set: {
+                        stuntGroupState.shouldAutoUpdateName = false
+                        stuntGroupState.groupName = $0
+                    }
+                ))
+                .textInputAutocapitalization(.words)
             } header: {
                 Text("Group Name")
+            } footer: {
+                if !isEditing {
+                    Text("Name automatically updates when a flyer is selected, unless you customize it.")
+                }
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
