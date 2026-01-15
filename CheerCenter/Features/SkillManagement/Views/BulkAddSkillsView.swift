@@ -150,6 +150,9 @@ struct BulkAddSkillsView: View {
                                     toggleSkillSelection(skill)
                                 }
                             )
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         }
                     } header: {
                         HStack {
@@ -260,6 +263,8 @@ struct BulkAddSkillsView: View {
 
 // MARK: - Selectable Skill Row
 
+// MARK: - Selectable Skill Row
+
 private struct SelectableSkillRow: View {
     let skill: OfficialSkill
     let isSelected: Bool
@@ -267,17 +272,30 @@ private struct SelectableSkillRow: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack(alignment: .top, spacing: 12) {
-                // Checkbox
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(isSelected ? .blue : .secondary)
-                    .imageScale(.large)
+            HStack(spacing: 16) {
+                // Leading Icon
+                ZStack {
+                    if isSelected {
+                        Circle()
+                            .fill(Color.blue)
+                            .frame(width: 24, height: 24)
 
-                VStack(alignment: .leading, spacing: 4) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white)
+                    } else {
+                        Circle()
+                            .strokeBorder(Color.secondary.opacity(0.3), lineWidth: 2)
+                            .frame(width: 24, height: 24)
+                    }
+                }
+                .frame(width: 24, height: 24)
+
+                VStack(alignment: .leading, spacing: 6) {
                     Text(skill.name)
                         .font(.body)
-                        .fontWeight(.medium)
-                        .foregroundColor(.primary)
+                        .fontWeight(isSelected ? .semibold : .medium)
+                        .foregroundColor(isSelected ? .primary : .primary)
                         .multilineTextAlignment(.leading)
 
                     HStack(spacing: 8) {
@@ -286,14 +304,28 @@ private struct SelectableSkillRow: View {
                         if skill.isSequence {
                             Label("Sequence", systemImage: "link")
                                 .font(.caption2)
-                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.secondary.opacity(0.1))
+                                .cornerRadius(4)
                         }
                     }
                 }
 
                 Spacer()
             }
-            .padding(.vertical, 4)
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(
+                        isSelected
+                            ? Color.blue.opacity(0.1)
+                            : Color(UIColor.secondarySystemGroupedBackground))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

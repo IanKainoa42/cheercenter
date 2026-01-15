@@ -35,6 +35,7 @@ struct TeamAthletesTab: View {
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
 
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @Environment(\.managedObjectContext) private var viewContext
 
     private var filteredAthletes: [Athlete] {
@@ -147,12 +148,9 @@ struct TeamAthletesTab: View {
         }
     }
 
-    // MARK: - Subviews
-
     // MARK: - Private Methods
     private func startAddAthleteFlow() {
-        athleteViewModel.prepareForAddAthlete()
-        athleteViewModel.showingAddAthlete = true
+        workspaceViewModel.activeSheet = .addAthlete
     }
 
     private func deleteAthletes(offsets: IndexSet) {

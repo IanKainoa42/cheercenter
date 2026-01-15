@@ -28,6 +28,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingBulkAdd = false
     @State var showingRoutineScoring = false
     @State var showingSectionManagement = false
+    @State var showingBulkAddConfirmation = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
@@ -107,7 +108,6 @@ struct UnifiedRoutineEditorView: View {
 // MARK: - Toolbar and Layout
 
 extension UnifiedRoutineEditorView {
-    @ToolbarContentBuilder
     fileprivate func editorToolbar() -> some ToolbarContent {
         // Leading items
         if isMultiSelectMode {
@@ -123,39 +123,54 @@ extension UnifiedRoutineEditorView {
 
         // Trailing items
         ToolbarItem(placement: .navigationBarTrailing) {
-            HStack {
-                Menu(
-                    content: {
-                        Button("Add Skill") {
-                            selectedSection = sectionOrder.first ?? 1
-                            showingAddSkill = true
-                        }
-                        Button("Bulk Add Skills") {
-                            selectedSection = sectionOrder.first ?? 1
-                            showingBulkAdd = true
-                        }
-                        Divider()
-                        Button("Routine Scoring") {
-                            // Navigate to scoring view
-                            if routine.team != nil {
-                                showingRoutineScoring = true
-                            }
-                        }
-                        Button("Manage Sections") {
-                            showingSectionManagement = true
-                        }
-                        Divider()
-                        Button("Assign Stunt Groups") {
-                            Task { @MainActor in
-                                await skillViewModel.assignStuntGroupsToRoutine(routine)
-                            }
-                        }
-                    },
-                    label: {
-                        Image(systemName: "ellipsis.circle")
-                            .accessibilityLabel("Routine Actions")
+            HStack(spacing: 16) {
+                // Primary Action: Add Skill
+                Button(action: {
+                    selectedSection = sectionOrder.first ?? 1
+                    showingAddSkill = true
+                }) {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                }
+                .accessibilityLabel("Add Skill")
+
+                // Secondary Actions Menu
+                Menu {
+                    Button {
+                        showingBulkAddConfirmation = true
+                    } label: {
+                        Label("Bulk Add Skills", systemImage: "plus.square.on.square")
                     }
-                )
+
+                    Divider()
+
+                    Button {
+                        if routine.team != nil {
+                            showingRoutineScoring = true
+                        }
+                    } label: {
+                        Label("Routine Scoring", systemImage: "chart.bar")
+                    }
+
+                    Button {
+                        showingSectionManagement = true
+                    } label: {
+                        Label("Manage Sections", systemImage: "list.number")
+                    }
+
+                    Divider()
+
+                    Button {
+                        Task { @MainActor in
+                            await skillViewModel.assignStuntGroupsToRoutine(routine)
+                        }
+                    } label: {
+                        Label("Assign Stunt Groups", systemImage: "person.3")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel("More Options")
+                }
 
                 if isMultiSelectMode {
                     Button("Select All") {
@@ -232,6 +247,15 @@ extension UnifiedRoutineEditorView {
                 .background(Color.white)
             }
         }
+        .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Continue") {
+                selectedSection = sectionOrder.first ?? 1
+                showingBulkAdd = true
+            }
+        } message: {
+            Text("This allows adding multiple skills at once. Continue?")
+        }
     }
 
     fileprivate var iPhoneStack: some View {
@@ -239,7 +263,7 @@ extension UnifiedRoutineEditorView {
             if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
         }
         .navigationTitle("Routine Editor")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)  // Match parent to avoid layout shifts
         .toolbar { editorToolbar() }
         .sheet(isPresented: $showingInspector) {
             SkillInspectorPanel(
@@ -257,6 +281,15 @@ extension UnifiedRoutineEditorView {
                     showingInspector = false
                 }
             )
+        }
+        .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Continue") {
+                selectedSection = sectionOrder.first ?? 1
+                showingBulkAdd = true
+            }
+        } message: {
+            Text("This allows adding multiple skills at once. Continue?")
         }
     }
 }
