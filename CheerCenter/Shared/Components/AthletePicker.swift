@@ -27,7 +27,7 @@ struct AthletePicker: View {
                 Text("None")
                     .foregroundColor(.secondary)
             } icon: {
-                Image(systemName: "person.circle.slash")
+                Image(systemName: "person.slash")
                     .foregroundColor(.secondary)
             }
             .tag(nil as Athlete?)
