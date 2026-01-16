@@ -59,13 +59,7 @@ struct AthletePathSelector: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
 
-                Picker("Skill", selection: $selectedSkill) {
-                    Label("None", systemImage: "xmark.circle").tag(nil as Skill?)
-                    ForEach(availableSkills, id: \.objectID) { skill in
-                        Text(skill.name ?? "Unknown").tag(skill as Skill?)
-                    }
-                }
-                .pickerStyle(.menu)
+                SkillPicker("Skill", selection: $selectedSkill, skills: availableSkills)
             }
         }
         .onAppear {

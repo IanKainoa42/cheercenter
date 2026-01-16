@@ -67,20 +67,14 @@ struct SkillPathSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Skill", selection: $selectedSkill) {
-                Label("None", systemImage: "xmark.circle").tag(nil as Skill?)
-                ForEach(filteredSkills, id: \.objectID) { skill in
-                    Text(skill.name ?? "Unknown").tag(skill as Skill?)
+            SkillPicker("Skill", selection: $selectedSkill, skills: filteredSkills)
+                .onChange(of: selectedSkill) { _ in
+                    // Clear athlete/group when skill changes
+                    selectedAthlete = nil
+                    selectedStuntGroup = nil
+                    updateAvailableAthletes()
+                    updateAvailableStuntGroups()
                 }
-            }
-            .pickerStyle(.menu)
-            .onChange(of: selectedSkill) { _, _ in
-                // Clear athlete/group when skill changes
-                selectedAthlete = nil
-                selectedStuntGroup = nil
-                updateAvailableAthletes()
-                updateAvailableStuntGroups()
-            }
 
             if let skillType = skillType {
                 if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
