@@ -7,38 +7,39 @@ struct PracticeTrackerView: View {
     // Unify ViewModels into a single source of truth for this view.
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
 
-    // FetchRequest for sessions
-    @FetchRequest
-    private var sessions: FetchedResults<PracticeSession>
+    // SectionedFetchRequest for sessions (Optimization: Grouping in CoreData)
+    @SectionedFetchRequest<String, PracticeSession>(
+        sectionIdentifier: \.sectionIdentifier,
+        sortDescriptors: [SortDescriptor(\.date, order: .reverse)],
+        animation: .default
+    )
+    private var sessions: SectionedFetchedResults<String, PracticeSession>
 
-    init() {
-        guard !TestConfig.isRunningTests else {
-            self._sessions = FetchRequest(
-                sortDescriptors: [],
-                predicate: NSPredicate(value: false)
-            )
-            return
+    init(team: Team?) {
+        let predicate: NSPredicate
+        if let team = team, !TestConfig.isRunningTests {
+            predicate = NSPredicate(format: "team == %@", team)
+        } else {
+            // Hide all if testing or no team provided
+            predicate = NSPredicate(value: false)
         }
-        self._sessions = FetchRequest(
-            sortDescriptors: [NSSortDescriptor(keyPath: \PracticeSession.date, ascending: false)],
+
+        // Initialize SectionedFetchRequest
+        self._sessions = SectionedFetchRequest(
+            sectionIdentifier: \.sectionIdentifier,
+            sortDescriptors: [SortDescriptor(\.date, order: .reverse)],
+            predicate: predicate,
             animation: .default
         )
     }
 
-    private struct SessionGroup: Identifiable {
-        let id = UUID()
-        let date: Date
-        let sessions: [PracticeSession]
-    }
-
-    private var groupedSessions: [SessionGroup] {
-        let filteredSessions = sessions.filter { $0.team == practiceTrackerViewModel.team }
-        let grouped = Dictionary(grouping: filteredSessions) { session in
-            Calendar.current.startOfDay(for: session.date ?? Date())
-        }
-        return grouped.map { SessionGroup(date: $0.key, sessions: $0.value) }
-            .sorted { $0.date > $1.date }
-    }
+    // Helper formatter for displaying section headers
+    private static let displayDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter
+    }()
 
     var body: some View {
         // Wrap in Group to ensure navigationDestination is outside the List lazy container
@@ -80,7 +81,7 @@ struct PracticeTrackerView: View {
                 }
             }
 
-            if groupedSessions.isEmpty {
+            if sessions.isEmpty {
                 SwiftUI.Section {
                     EmptyStateView(
                         systemImage: "chart.bar.doc.horizontal",
@@ -94,10 +95,23 @@ struct PracticeTrackerView: View {
                     .listRowBackground(Color.clear)
                 }
             } else {
-                ForEach(groupedSessions, id: \.date) { group in
-                    SwiftUI.Section(header: Text(group.date, style: .date)) {
+                ForEach(sessions) { section in
+                    // section.id is the "yyyy-MM-dd" string.
+                    // We can use the date from the first item to display the header nicely.
+                    let displayDate: String = {
+                        if let firstSession = section.first, let date = firstSession.date {
+                            return Self.displayDateFormatter.string(from: date)
+                        }
+                        return section.id // Fallback
+                    }()
+
+                    SwiftUI.Section(header: Text(displayDate)) {
+                        // Pass the section directly as it conforms to RandomAccessCollection
+                        // However, PracticeTrackerSessionsSection expects [PracticeSession]
+                        // We can convert, but that defeats the purpose of optimization if the section is huge.
+                        // But usually sections are small. Array(section) is fine.
                         PracticeTrackerSessionsSection(
-                            sessions: group.sessions,
+                            sessions: Array(section),
                             onSessionSelected: { session in
                                 // NavigationLink handles selection now
                             },
@@ -191,7 +205,7 @@ struct PracticeTrackerAlerts: ViewModifier {
 // MARK: - Preview
 
 #Preview {
-    PracticeTrackerView()
+    PracticeTrackerView(team: nil)
         .environmentObject(
             PracticeTrackerViewModel(
                 coreDataService: BaseCoreDataService(

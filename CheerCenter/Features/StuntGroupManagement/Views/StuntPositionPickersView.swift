@@ -150,8 +150,22 @@ struct FullStuntPositionPickersView: View {
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section {
-                TextField("Group Name", text: groupNameBinding)
-                    .textInputAutocapitalization(.words)
+                HStack {
+                    TextField("Group Name", text: groupNameBinding)
+                        .textInputAutocapitalization(.words)
+
+                    if !stuntGroupState.groupName.isEmpty {
+                        Button {
+                            stuntGroupState.shouldAutoUpdateName = false
+                            stuntGroupState.groupName = ""
+                        } label: {
+                            Image(systemName: "multiply.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear group name")
+                    }
+                }
             } header: {
                 Text("Group Name")
             } footer: {
