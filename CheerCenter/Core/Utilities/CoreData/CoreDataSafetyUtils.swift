@@ -27,8 +27,8 @@ struct CoreDataSafetyUtils {
         guard object.entity.name != nil else { return false }
 
         // Additional safety check: ensure the object ID is valid
-        // Note: uriRepresentation() doesn't throw, but we'll keep this for future safety
-        _ = object.objectID.uriRepresentation()
+        // Note: uriRepresentation() check removed for performance (it allocates a URL).
+        // The objectID access above is sufficient to ensure basic validity.
 
         return true
     }
@@ -133,10 +133,6 @@ struct CoreDataSafetyUtils {
         // Additional validation: ensure the object ID is valid
         let objectID = object.objectID
         guard !objectID.isTemporaryID else { return nil }
-
-        // Test if the object ID can be safely used
-        // Note: uriRepresentation() doesn't throw, but we'll keep this for future safety
-        _ = objectID.uriRepresentation()
 
         return objectID
     }
