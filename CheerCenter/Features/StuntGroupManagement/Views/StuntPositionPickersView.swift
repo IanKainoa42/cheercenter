@@ -29,7 +29,8 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions")
+                header: Text("Required Positions"),
+                footer: switchHelpText
             ) {
                 positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
                 positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
@@ -37,8 +38,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Optional Positions"),
-                footer: switchHelpText
+                header: Text("Optional Positions")
             ) {
                 positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
                 positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
@@ -101,7 +101,7 @@ struct StuntPositionPickersContent: View {
 
                 if isTaken {
                     Label {
-                        Text("\(name) • Move from \(roleName)")
+                        Text("\(name) (Moves from \(roleName))")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
@@ -150,8 +150,22 @@ struct FullStuntPositionPickersView: View {
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section {
-                TextField("Group Name", text: groupNameBinding)
-                    .textInputAutocapitalization(.words)
+                HStack {
+                    TextField("Group Name", text: groupNameBinding)
+                        .textInputAutocapitalization(.words)
+
+                    if !stuntGroupState.groupName.isEmpty {
+                        Button {
+                            stuntGroupState.shouldAutoUpdateName = false
+                            stuntGroupState.groupName = ""
+                        } label: {
+                            Image(systemName: "multiply.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear group name")
+                    }
+                }
             } header: {
                 Text("Group Name")
             } footer: {

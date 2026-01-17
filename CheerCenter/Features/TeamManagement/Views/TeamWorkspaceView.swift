@@ -18,6 +18,23 @@ struct TeamWorkspaceView: View {
         self._viewModel = StateObject(wrappedValue: viewModel)
     }
 
+    private var navigationTitle: String {
+        switch viewModel.selectedTab {
+        case .overview:
+            return team.name ?? "Team"
+        case .athletes:
+            return "Athletes"
+        case .stunts:
+            return "Stunts"
+        case .routine:
+            return "Routine"
+        case .practice:
+            return "Run-thrus"
+        case .competition:
+            return "Competitions"
+        }
+    }
+
     private func handleSwitchTeam() {
         appState.clearSelection()
     }
@@ -45,7 +62,7 @@ struct TeamWorkspaceView: View {
                 }
             }
             .environmentObject(viewModel)
-            .navigationTitle(team.name ?? "Team")
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 dynamicToolbar
@@ -130,7 +147,7 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var practiceTab: some View {
-        PracticeTrackerView()
+        PracticeTrackerView(team: team)
             .environmentObject(viewModel.practiceTrackerViewModel)
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
