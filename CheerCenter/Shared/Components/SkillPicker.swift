@@ -34,14 +34,8 @@ struct SkillPicker: View {
             .accessibilityLabel("Clear selection")
 
             ForEach(skills, id: \.objectID) { skill in
-                HStack {
-                    Text(skill.name ?? "Unknown")
-                    if let difficulty = skill.difficulty {
-                        Spacer()
-                        DifficultyBadge(difficulty: difficulty)
-                    }
-                }
-                .tag(skill as Skill?)
+                SkillRow(skill: skill)
+                    .tag(skill as Skill?)
             }
         }
         .pickerStyle(.menu)

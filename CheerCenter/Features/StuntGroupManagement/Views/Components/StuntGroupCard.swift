@@ -102,16 +102,8 @@ struct StuntGroupCard: View {
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(assignedSkills, id: \.objectID) { skill in
-                            HStack {
-                                Text(skill.name ?? "Unknown Skill")
-                                    .font(.caption)
-                                
-                                Spacer()
-                                
-                                if let difficulty = skill.difficulty, !difficulty.isEmpty {
-                                    DifficultyBadge(difficulty: difficulty)
-                                }
-                            }
+                            SkillRow(skill: skill)
+                                .font(.caption)
                         }
                     }
                 }
