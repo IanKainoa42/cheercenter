@@ -147,7 +147,7 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var practiceTab: some View {
-        PracticeTrackerView()
+        PracticeTrackerView(team: team)
             .environmentObject(viewModel.practiceTrackerViewModel)
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
