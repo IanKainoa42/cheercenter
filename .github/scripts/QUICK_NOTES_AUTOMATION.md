@@ -39,7 +39,32 @@ Before installing, ensure you have:
 
 ## 🚀 Installation
 
-### Quick Install (Recommended)
+### ⚡ **NEW: One-Command Install (Recommended)**
+
+```bash
+# From anywhere - finds cheercenter automatically!
+/path/to/cheercenter/.github/scripts/quickstart.sh
+
+# Or if you're already in the cheercenter directory:
+./.github/scripts/quickstart.sh
+```
+
+**What it does automatically:**
+- ✓ Finds cheercenter repo (no need to cd!)
+- ✓ Checks & installs prerequisites (Python, gh CLI)
+- ✓ Auto-discovers all your GitHub repos
+- ✓ Generates smart configuration
+- ✓ Tests routing before installing
+- ✓ Installs hourly automation
+- ✓ Creates convenient shell aliases
+
+**Interactive & friendly** - guides you through each step!
+
+---
+
+### Alternative: Step-by-Step Install
+
+If you prefer more control:
 
 ```bash
 cd /path/to/cheercenter
@@ -54,7 +79,7 @@ This will:
 
 ### Manual Install
 
-If you prefer to set it up manually:
+If you want full manual control:
 
 ```bash
 # 1. Make scripts executable

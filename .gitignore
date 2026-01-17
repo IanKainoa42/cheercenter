@@ -43,3 +43,6 @@ trace_*.trace/
 
 # Build logs
 *.log
+
+# Claude Code
+**/.claude/settings.local.json

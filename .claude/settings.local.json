@@ -29,7 +29,11 @@
       "Bash(then)",
       "Bash(echo:*)",
       "Bash(done)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(git checkout:*)",
+      "Bash(./.github/scripts/quickstart.sh)",
+      "Bash(printf:*)",
+      "Bash(expect:*)"
     ]
   }
 }

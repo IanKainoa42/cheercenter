@@ -24,8 +24,9 @@ struct EditStuntGroupView: View {
             isEditing: true
         )
         .navigationTitle(
-            NSLocalizedString(
-                "Edit Stunt Group", comment: "Navigation title for editing stunt group")
+            viewModel.stuntGroupState.groupName.isEmpty
+                ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")
+                : viewModel.stuntGroupState.groupName
         )
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
