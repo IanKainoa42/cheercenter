@@ -2,7 +2,29 @@
 
 You have many GitHub repos and want Quick Notes to route to the right one automatically.
 
-## 🚀 Quick Setup (3 commands)
+## 🚀 **NEW: One-Command Setup (Recommended)**
+
+```bash
+# Just run the quickstart script - it does everything!
+./.github/scripts/quickstart.sh
+```
+
+**What it does:**
+- ✓ Finds cheercenter automatically (no cd needed!)
+- ✓ Checks/installs prerequisites (Python, gh CLI)
+- ✓ Auto-discovers all your GitHub repos
+- ✓ Generates configuration with smart keywords
+- ✓ Tests routing before installing
+- ✓ Installs hourly automation
+- ✓ Creates convenient shell aliases
+
+**Done in ~2 minutes!** ✅
+
+---
+
+## 📝 Alternative: Manual Setup (3 commands)
+
+If you prefer to run steps separately:
 
 ```bash
 # 1. Make scripts executable
@@ -14,8 +36,6 @@ chmod +x .github/scripts/*.sh .github/scripts/*.py .github/scripts/*.applescript
 # 3. Install the automation
 ./.github/scripts/install_quick_notes_automation.sh
 ```
-
-Done! ✅
 
 ---
 
