@@ -55,10 +55,11 @@ struct StuntGroupCard: View {
                         .font(.headline)
                         .foregroundColor(.primary)
                     
-                    Text("\(memberCount)/5 members")
+                    let isComplete = memberCount == StuntPosition.all.count
+                    Text("\(memberCount)/\(StuntPosition.all.count) members")
                         .font(.caption)
-                        .foregroundColor(.secondary)
-                        .accessibilityLabel("\(memberCount) of 5 positions filled")
+                        .foregroundColor(isComplete ? .green : .orange)
+                        .accessibilityLabel("\(memberCount) of \(StuntPosition.all.count) positions filled, \(isComplete ? "Complete" : "Incomplete")")
                 }
                 
                 Spacer()
