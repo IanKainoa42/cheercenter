@@ -55,7 +55,7 @@ struct PositionSlotView: View {
 
         return VStack(spacing: 4) {
             HStack {
-                Image(systemName: hasAthlete ? iconName : (isMissingRequired ? "exclamationmark.circle" : "person.circle.slash"))
+                Image(systemName: hasAthlete ? iconName : (isMissingRequired ? "exclamationmark.circle" : "person.slash"))
                     .foregroundColor(hasAthlete ? color : (isMissingRequired ? .red : .secondary))
                     .font(.system(size: 16, weight: .medium))
                     .accessibilityHidden(true)
