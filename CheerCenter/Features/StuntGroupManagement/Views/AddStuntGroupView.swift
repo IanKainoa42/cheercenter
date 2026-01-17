@@ -30,7 +30,7 @@ struct AddStuntGroupView: View {
                 }
             }
             .alert(
-                "Attention", isPresented: $viewModel.isShowingAlert,
+                "Unable to Save", isPresented: $viewModel.isShowingAlert,
                 presenting: viewModel.alertMessage
             ) { _ in
                 Button("OK") {
