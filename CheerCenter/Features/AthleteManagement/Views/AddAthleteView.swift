@@ -201,6 +201,7 @@ struct AddAthleteView: View {
                                     .foregroundColor(.secondary)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Clear first name")
                         }
                     }
                     .padding(12)
@@ -238,6 +239,7 @@ struct AddAthleteView: View {
                                     .foregroundColor(.secondary)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Clear last name")
                         }
                     }
                     .padding(12)
