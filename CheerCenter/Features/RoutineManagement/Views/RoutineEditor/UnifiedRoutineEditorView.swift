@@ -125,53 +125,15 @@ extension UnifiedRoutineEditorView {
         // Trailing items
         ToolbarItem(placement: .navigationBarTrailing) {
             HStack(spacing: 16) {
-                // Primary Action: Add Skill
+                // Primary Action: Add Skill (Bulk)
                 Button(action: {
                     selectedSection = sectionOrder.first ?? 1
-                    showingAddSkill = true
+                    showingBulkAdd = true
                 }) {
                     Image(systemName: "plus")
                         .font(.body.weight(.semibold))
                 }
-                .accessibilityLabel("Add Skill")
-
-                // Secondary Actions Menu
-                Menu {
-                    Button {
-                        showingBulkAddConfirmation = true
-                    } label: {
-                        Label("Bulk Add Skills", systemImage: "plus.square.on.square")
-                    }
-
-                    Divider()
-
-                    Button {
-                        if routine.team != nil {
-                            showingRoutineScoring = true
-                        }
-                    } label: {
-                        Label("Routine Scoring", systemImage: "chart.bar")
-                    }
-
-                    Button {
-                        showingSectionManagement = true
-                    } label: {
-                        Label("Manage Sections", systemImage: "list.number")
-                    }
-
-                    Divider()
-
-                    Button {
-                        Task { @MainActor in
-                            await skillViewModel.assignStuntGroupsToRoutine(routine)
-                        }
-                    } label: {
-                        Label("Assign Stunt Groups", systemImage: "person.3")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .accessibilityLabel("More Options")
-                }
+                .accessibilityLabel("Add Skills")
 
                 if isMultiSelectMode {
                     Button("Select All") {
