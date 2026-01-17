@@ -49,4 +49,17 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
             viewState.setError(StuntGroupError.updateFailed(error))
         }
     }
+
+    /// Deletes the stunt group and dismisses the view.
+    func deleteGroup() async {
+        viewState.setLoading(true)
+        do {
+            try await stuntGroupViewModel.deleteStuntGroup(stuntGroup)
+            viewState.setLoading(false)
+            shouldDismiss = true
+        } catch {
+            viewState.setLoading(false)
+            viewState.setError(StuntGroupError.updateFailed(error)) // Reusing updateFailed or generic error
+        }
+    }
 }

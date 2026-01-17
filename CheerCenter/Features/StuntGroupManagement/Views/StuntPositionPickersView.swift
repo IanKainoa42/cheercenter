@@ -130,11 +130,18 @@ struct FullStuntPositionPickersView: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
     let isEditing: Bool
+    let onDelete: (() -> Void)?
 
-    init(athletes: [Athlete], stuntGroupState: StuntGroupState, isEditing: Bool = false) {
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil
+    ) {
         self.athletes = athletes
         self.stuntGroupState = stuntGroupState
         self.isEditing = isEditing
+        self.onDelete = onDelete
     }
 
     private var groupNameBinding: Binding<String> {
@@ -175,6 +182,18 @@ struct FullStuntPositionPickersView: View {
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
+
+            if let onDelete = onDelete {
+                Section {
+                    Button(role: .destructive, action: onDelete) {
+                        HStack {
+                            Spacer()
+                            Text("Delete Group")
+                            Spacer()
+                        }
+                    }
+                }
+            }
         }
     }
 }
