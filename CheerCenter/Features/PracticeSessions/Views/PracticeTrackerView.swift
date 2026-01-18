@@ -8,12 +8,12 @@ struct PracticeTrackerView: View {
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
 
     // SectionedFetchRequest for sessions (Optimization: Grouping in CoreData)
-    @SectionedFetchRequest<String, PracticeSession>(
-        sectionIdentifier: \.sectionIdentifier,
-        sortDescriptors: [SortDescriptor(\.date, order: .reverse)],
+    @SectionedFetchRequest(
+        sectionIdentifier: \PracticeSession.sectionIdentifier,
+        sortDescriptors: [SortDescriptor(\PracticeSession.date, order: .reverse)],
         animation: .default
     )
-    private var sessions: SectionedFetchedResults<String, PracticeSession>
+    private var sessions
 
     init(team: Team?) {
         let predicate: NSPredicate
@@ -26,8 +26,8 @@ struct PracticeTrackerView: View {
 
         // Initialize SectionedFetchRequest
         self._sessions = SectionedFetchRequest(
-            sectionIdentifier: \.sectionIdentifier,
-            sortDescriptors: [SortDescriptor(\.date, order: .reverse)],
+            sectionIdentifier: \PracticeSession.sectionIdentifier,
+            sortDescriptors: [SortDescriptor(\PracticeSession.date, order: .reverse)],
             predicate: predicate,
             animation: .default
         )
@@ -102,7 +102,7 @@ struct PracticeTrackerView: View {
                         if let firstSession = section.first, let date = firstSession.date {
                             return Self.displayDateFormatter.string(from: date)
                         }
-                        return section.id // Fallback
+                        return section.id  // Fallback
                     }()
 
                     SwiftUI.Section(header: Text(displayDate)) {

@@ -44,6 +44,7 @@ struct UnifiedRoutineEditorView: View {
     @State var isInitialLoad = true
     @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @State var isRoutineFullySetup = false
+    @State var expandedSections: Set<Int16> = []
 
     var scoringEngine: RoutineScoringEngine {
         workspaceViewModel.scoringEngine

@@ -39,7 +39,7 @@ struct ContentView: View {
         .onAppear {
             updateOnboardingState()
         }
-        .onChange(of: onboardingResetPending) { newValue in
+        .onChange(of: onboardingResetPending) { _, newValue in
             if newValue {
                 onboardingResetPending = false
                 shouldShowOnboarding = true
@@ -47,10 +47,10 @@ struct ContentView: View {
             }
             updateOnboardingState()
         }
-        .onChange(of: onboardingCompleted) { _ in
+        .onChange(of: onboardingCompleted) { _, _ in
             updateOnboardingState()
         }
-        .onChange(of: shouldShowOnboarding) { newValue in
+        .onChange(of: shouldShowOnboarding) { _, newValue in
             onboardingPresenting = newValue
         }
         .task {

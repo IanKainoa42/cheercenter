@@ -1,0 +1,556 @@
+//
+//  RoutineTreeView.swift
+//  CheerCenter
+//
+//  A tree/folder directory view for displaying routine sections and skills
+//
+
+import CoreData
+import SwiftUI
+
+/// Tree view component that displays routine as a hierarchical folder structure
+struct RoutineTreeView: View {
+    let routine: Routine
+    let sectionOrder: [Int16]
+    let groupedSkills: [Int16: [Skill]]
+    @Binding var expandedSections: Set<Int16>
+    @Binding var selectedSkills: Set<Skill>
+    @Binding var isMultiSelectMode: Bool
+
+    // Scoring engine for setup guide
+    @ObservedObject var scoringEngine: RoutineScoringEngine
+    let isRoutineFullySetup: Bool
+
+    // Callbacks
+    let onSkillSelected: (Skill) -> Void
+    let onBulkAction: (BulkAction) -> Void
+
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
+    @Environment(\.managedObjectContext) private var viewContext
+
+    // Skill action sheet states
+    @State private var skillToEdit: Skill?
+    @State private var showingEditSkill = false
+    @State private var skillToAssign: Skill?
+    @State private var showingAssignSkill = false
+    @State private var skillToReplace: Skill?
+    @State private var showingReplaceSkill = false
+    @State private var skillToDelete: Skill?
+    @State private var showingDeleteConfirmation = false
+
+    var body: some View {
+        List {
+            // Setup guide if routine not fully configured
+            if !isRoutineFullySetup {
+                SwiftUI.Section {
+                    RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            // Tree structure with sections as folders
+            ForEach(sectionOrder, id: \.self) { sectionNumber in
+                TreeSectionView(
+                    sectionNumber: sectionNumber,
+                    skills: groupedSkills[sectionNumber] ?? [],
+                    isExpanded: expandedSections.contains(sectionNumber),
+                    selectedSkills: $selectedSkills,
+                    isMultiSelectMode: isMultiSelectMode,
+                    onToggleExpanded: {
+                        toggleSection(sectionNumber)
+                    },
+                    onSkillSelected: onSkillSelected,
+                    onSkillEdit: { skill in
+                        skillToEdit = skill
+                        showingEditSkill = true
+                    },
+                    onSkillDelete: { skill in
+                        skillToDelete = skill
+                        showingDeleteConfirmation = true
+                    },
+                    onSkillReplace: { skill in
+                        skillToReplace = skill
+                        showingReplaceSkill = true
+                    },
+                    onSkillAssign: { skill in
+                        skillToAssign = skill
+                        showingAssignSkill = true
+                    },
+                    onSkillDuplicate: { skill in
+                        duplicateSkill(skill)
+                    },
+                    onSkillDropped: { transferData in
+                        moveSkillToSection(transferData: transferData, targetSection: sectionNumber)
+                    }
+                )
+                .environmentObject(skillViewModel)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .sheet(isPresented: $showingEditSkill) {
+            if let skill = skillToEdit {
+                EditSkillView(skill: skill) {
+                    skillToEdit = nil
+                    showingEditSkill = false
+                }
+                .environmentObject(skillViewModel)
+            }
+        }
+        .sheet(isPresented: $showingAssignSkill) {
+            if let skill = skillToAssign {
+                SkillAssignmentView(
+                    skill: skill,
+                    forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+                )
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
+            }
+        }
+        .sheet(isPresented: $showingReplaceSkill) {
+            if let skill = skillToReplace {
+                SkillReplacementView(skill: skill)
+                    .environmentObject(skillViewModel)
+            }
+        }
+        .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
+            Button("Cancel", role: .cancel) {
+                skillToDelete = nil
+            }
+            Button("Delete", role: .destructive) {
+                if let skill = skillToDelete {
+                    deleteSkill(skill)
+                }
+                skillToDelete = nil
+            }
+        } message: {
+            if let skill = skillToDelete {
+                Text(
+                    "Are you sure you want to delete '\(skill.name ?? "this skill")'? This action cannot be undone."
+                )
+            }
+        }
+    }
+
+    private func toggleSection(_ sectionNumber: Int16) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            if expandedSections.contains(sectionNumber) {
+                expandedSections.remove(sectionNumber)
+            } else {
+                expandedSections.insert(sectionNumber)
+            }
+        }
+    }
+
+    private func deleteSkill(_ skill: Skill) {
+        skillViewModel.deleteSkill(skill, context: viewContext)
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error("Error deleting skill: \(error.localizedDescription)", category: .ui)
+        }
+    }
+
+    private func duplicateSkill(_ skill: Skill) {
+        let skillService = SkillManagementService(context: viewContext)
+        let duplicateName = "\(skill.name ?? "Skill") (Copy)"
+
+        if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+            guard let routine = skill.routine else { return }
+            _ = skillService.addSkill(
+                to: routine,
+                name: duplicateName,
+                difficulty: skill.difficulty ?? "Level Appropriate",
+                sectionName: skill.sectionName ?? "Section 1",
+                sectionNumber: skill.sectionOrder,
+                isSequence: true,
+                sequenceSkills: sequenceSkills,
+                categoryName: (skill.category?.value(forKey: "name") as? String)
+            )
+        } else {
+            guard let routine = skill.routine else { return }
+            _ = skillService.addSkill(
+                to: routine,
+                name: duplicateName,
+                difficulty: skill.difficulty ?? "Level Appropriate",
+                sectionName: skill.sectionName ?? "Section 1",
+                sectionNumber: skill.sectionOrder,
+                categoryName: (skill.category?.value(forKey: "name") as? String)
+            )
+        }
+
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error("Error duplicating skill: \(error.localizedDescription)", category: .ui)
+        }
+    }
+
+    private func moveSkillToSection(transferData: SkillTransferData, targetSection: Int16) {
+        guard
+            let objectID = viewContext.persistentStoreCoordinator?.managedObjectID(
+                forURIRepresentation: transferData.objectIDURI),
+            let skill = try? viewContext.existingObject(with: objectID) as? Skill
+        else {
+            AppLogger.error("Failed to resolve skill from transfer data", category: .ui)
+            return
+        }
+
+        guard skill.sectionOrder != targetSection else { return }
+
+        skill.sectionOrder = targetSection
+        let targetSkills = groupedSkills[targetSection] ?? []
+        let maxDisplayOrder = targetSkills.map { $0.displayOrder }.max() ?? -1
+        skill.displayOrder = maxDisplayOrder + 1
+
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error(
+                "Error moving skill to section: \(error.localizedDescription)", category: .ui)
+        }
+    }
+}
+
+// MARK: - Tree Section View (Folder)
+
+/// A collapsible section that looks like a folder in a file tree
+struct TreeSectionView: View {
+    let sectionNumber: Int16
+    let skills: [Skill]
+    let isExpanded: Bool
+    @Binding var selectedSkills: Set<Skill>
+    let isMultiSelectMode: Bool
+    let onToggleExpanded: () -> Void
+    let onSkillSelected: (Skill) -> Void
+    let onSkillEdit: (Skill) -> Void
+    let onSkillDelete: (Skill) -> Void
+    let onSkillReplace: (Skill) -> Void
+    let onSkillAssign: (Skill) -> Void
+    let onSkillDuplicate: (Skill) -> Void
+    let onSkillDropped: (SkillTransferData) -> Void
+
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @State private var isDropTargeted = false
+
+    var body: some View {
+        SwiftUI.Section {
+            // Section header (folder row)
+            Button(action: onToggleExpanded) {
+                HStack(spacing: 12) {
+                    // Chevron indicator
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .frame(width: 12)
+
+                    // Folder icon
+                    Image(systemName: isExpanded ? "folder.fill.badge.minus" : "folder.fill")
+                        .font(.body)
+                        .foregroundColor(isDropTargeted ? .green : .accentColor)
+
+                    // Section name
+                    Text("Section \(sectionNumber)")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+
+                    Spacer()
+
+                    // Skill count badge
+                    Text("\(skills.count)")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.secondary))
+                }
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(isDropTargeted ? Color.green.opacity(0.15) : Color.clear)
+                )
+            }
+            .buttonStyle(.plain)
+            .dropDestination(for: SkillTransferData.self) { items, _ in
+                guard let transferData = items.first else { return false }
+                onSkillDropped(transferData)
+                return true
+            } isTargeted: { targeted in
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    isDropTargeted = targeted
+                }
+            }
+
+            // Nested skills (only when expanded)
+            if isExpanded {
+                ForEach(skills, id: \.objectID) { skill in
+                    TreeSkillRowView(
+                        skill: skill,
+                        isSelected: selectedSkills.contains(skill),
+                        isMultiSelectMode: isMultiSelectMode,
+                        onTap: {
+                            if isMultiSelectMode {
+                                toggleSkillSelection(skill)
+                            } else {
+                                onSkillSelected(skill)
+                            }
+                        },
+                        onToggleSelection: {
+                            toggleSkillSelection(skill)
+                        },
+                        onEdit: onSkillEdit,
+                        onDelete: onSkillDelete,
+                        onReplace: onSkillReplace,
+                        onAssign: onSkillAssign,
+                        onDuplicate: onSkillDuplicate
+                    )
+                    .environmentObject(skillViewModel)
+                    .draggable(skill.transferData)
+                }
+                .onMove(perform: moveSkills)
+            }
+        }
+    }
+
+    private func toggleSkillSelection(_ skill: Skill) {
+        if selectedSkills.contains(skill) {
+            selectedSkills.remove(skill)
+        } else {
+            selectedSkills.insert(skill)
+        }
+    }
+
+    private func moveSkills(from source: IndexSet, to destination: Int) {
+        // This would require access to viewContext - delegate to parent if needed
+        // For now, rely on drag-and-drop between sections
+    }
+}
+
+// MARK: - Tree Skill Row View
+
+/// A skill row styled for the tree view with indentation
+struct TreeSkillRowView: View {
+    @ObservedObject var skill: Skill
+    let isSelected: Bool
+    let isMultiSelectMode: Bool
+    let onTap: () -> Void
+    let onToggleSelection: () -> Void
+    let onEdit: (Skill) -> Void
+    let onDelete: (Skill) -> Void
+    let onReplace: (Skill) -> Void
+    let onAssign: (Skill) -> Void
+    let onDuplicate: (Skill) -> Void
+
+    @EnvironmentObject var skillViewModel: SkillViewModel
+    @State private var isSequenceExpanded = false
+
+    private var childSkills: [Skill] {
+        if let childSkillsSet = skill.childSkills as? Set<Skill> {
+            return Array(childSkillsSet).sorted { ($0.name ?? "") < ($1.name ?? "") }
+        }
+        return []
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Main skill row
+            HStack(spacing: 10) {
+                // Tree connector line
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.3))
+                        .frame(width: 1, height: 20)
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.3))
+                        .frame(width: 12, height: 1)
+                }
+                .frame(width: 20)
+
+                // Multi-select checkbox
+                if isMultiSelectMode {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.body)
+                        .foregroundColor(isSelected ? .accentColor : .gray)
+                        .onTapGesture {
+                            onToggleSelection()
+                        }
+                }
+
+                // Sequence expand/collapse or skill icon
+                if skill.isSequence {
+                    Button(action: {
+                        withAnimation {
+                            isSequenceExpanded.toggle()
+                        }
+                    }) {
+                        Image(systemName: isSequenceExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .frame(width: 16)
+                    }
+                    .buttonStyle(.plain)
+
+                    Image(systemName: "square.stack.3d.up.fill")
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                } else {
+                    // Document/file icon for regular skills
+                    Image(systemName: "doc.fill")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.leading, 16)  // Offset to align with sequence chevrons
+                }
+
+                // Skill info
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(skill.name ?? "Unnamed Skill")
+                            .font(.subheadline)
+                            .foregroundColor(.primary)
+                            .lineLimit(1)
+
+                        if let type = skillType {
+                            Text(type)
+                                .font(.caption2)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color.secondary.opacity(0.2)))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        Text(skill.difficulty ?? "Unknown")
+                            .font(.caption2)
+                            .fontWeight(.medium)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
+                            .cornerRadius(4)
+
+                        Text(assignmentText)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Spacer()
+            }
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onTap()
+            }
+            .contextMenu {
+                skillContextMenu
+            }
+
+            // Nested sequence children
+            if skill.isSequence && isSequenceExpanded && !childSkills.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(childSkills, id: \.objectID) { childSkill in
+                        HStack(spacing: 8) {
+                            // Deeper indent for child skills
+                            Spacer().frame(width: 32)
+
+                            HStack(spacing: 0) {
+                                Rectangle()
+                                    .fill(Color.secondary.opacity(0.2))
+                                    .frame(width: 1, height: 16)
+                                Rectangle()
+                                    .fill(Color.secondary.opacity(0.2))
+                                    .frame(width: 8, height: 1)
+                            }
+
+                            Image(systemName: "doc.text")
+                                .font(.caption2)
+                                .foregroundColor(.secondary.opacity(0.7))
+
+                            Text(childSkill.name ?? "Unnamed")
+                                .font(.caption)
+                                .foregroundColor(.primary)
+
+                            Spacer()
+
+                            Text(childSkill.difficulty ?? "")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                .padding(.leading, 20)
+            }
+        }
+    }
+
+    private var skillType: String? {
+        if let categoryName = skill.category?.name {
+            return categoryName
+        }
+        if let sectionName = skill.sectionName {
+            let lower = sectionName.lowercased()
+            if lower.contains("stunt") { return "Stunts" }
+            if lower.contains("pyramid") { return "Pyramid" }
+            if lower.contains("toss") { return "Tosses" }
+            if lower.contains("jump") { return "Jumps" }
+            if lower.contains("standing") { return "Standing" }
+            if lower.contains("running") { return "Running" }
+            if lower.contains("tumbling") { return "Tumbling" }
+        }
+        return nil
+    }
+
+    private var assignmentText: String {
+        if skillViewModel.isStuntOrTossSkill(skill) {
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
+                return "\(stuntGroups.count) groups"
+            }
+            return "No groups"
+        } else {
+            let count = skill.athletes?.count ?? 0
+            if count == 0 { return "Unassigned" }
+            return "\(count) athlete\(count == 1 ? "" : "s")"
+        }
+    }
+
+    @ViewBuilder
+    private var skillContextMenu: some View {
+        Button(action: { onEdit(skill) }) {
+            Label("Edit Skill", systemImage: "pencil")
+        }
+
+        Button(action: { onAssign(skill) }) {
+            Label(
+                skillViewModel.isStuntOrTossSkill(skill)
+                    ? "Assign Stunt Groups" : "Assign Athletes",
+                systemImage: skillViewModel.isStuntOrTossSkill(skill)
+                    ? "person.3.fill" : "person.fill"
+            )
+        }
+
+        Button(action: { onReplace(skill) }) {
+            Label("Replace Skill", systemImage: "arrow.triangle.2.circlepath")
+        }
+
+        Button(action: { onDuplicate(skill) }) {
+            Label("Duplicate Skill", systemImage: "doc.on.doc")
+        }
+
+        Divider()
+
+        Button(role: .destructive, action: { onDelete(skill) }) {
+            Label("Delete Skill", systemImage: "trash")
+        }
+    }
+}
