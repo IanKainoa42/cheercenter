@@ -153,7 +153,7 @@ struct AddAthleteView: View {
                 focusedField = .firstName
             }
         }
-        .onChange(of: addMode) { _ in
+        .onChange(of: addMode) {
             errorMessage = nil
             if addMode == .bulk {
                 calculateNextAthleteNumber()

@@ -195,14 +195,6 @@ private struct AthleteListView: View {
                         index, data in
                         let isSelected = selectedAthletes.contains(data.athlete.id ?? UUID())
 
-                        // Create the row view model on the fly.
-                        // Note: In a production app, this might be better handled by a parent ViewModel
-                        // or a more persistent store to avoid recreation, but for this integration it's acceptable.
-                        let rowViewModel = AthleteAnalyticsRowViewModel(
-                            athlete: data.athlete,
-                            athleteViewModel: athleteViewModel
-                        )
-
                         EnhancedAthleteRowView(
                             index: index + 1,
                             athlete: data.athlete,

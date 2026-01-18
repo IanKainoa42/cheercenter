@@ -41,7 +41,8 @@ struct StuntPositionPickersContent: View {
                 header: Text("Optional Positions")
             ) {
                 positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
-                positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
+                positionPicker(
+                    role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
             }
         }
     }
@@ -155,7 +156,7 @@ struct FullStuntPositionPickersView: View {
     }
 
     var body: some View {
-        SwiftUI.Form {
+        Form {
             SwiftUI.Section {
                 HStack {
                     TextField("Group Name", text: groupNameBinding)
@@ -177,14 +178,16 @@ struct FullStuntPositionPickersView: View {
                 Text("Group Name")
             } footer: {
                 if !isEditing {
-                    Text("Name automatically updates when a flyer is selected, unless you customize it.")
+                    Text(
+                        "Name automatically updates when a flyer is selected, unless you customize it."
+                    )
                 }
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
 
             if let onDelete = onDelete {
-                Section {
+                SwiftUI.Section {
                     Button(role: .destructive, action: onDelete) {
                         HStack {
                             Spacer()

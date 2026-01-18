@@ -42,7 +42,9 @@ struct SkillPathSelector: View {
         }
         availableAthletes = Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
-            .sorted { (AthleteNameFormatter.fullName(for: $0)) < (AthleteNameFormatter.fullName(for: $1)) }
+            .sorted {
+                (AthleteNameFormatter.fullName(for: $0)) < (AthleteNameFormatter.fullName(for: $1))
+            }
     }
 
     private func updateAvailableStuntGroups() {
@@ -68,7 +70,7 @@ struct SkillPathSelector: View {
                 .fontWeight(.medium)
 
             SkillPicker("Skill", selection: $selectedSkill, skills: filteredSkills)
-                .onChange(of: selectedSkill) { _ in
+                .onChange(of: selectedSkill) {
                     // Clear athlete/group when skill changes
                     selectedAthlete = nil
                     selectedStuntGroup = nil
@@ -82,7 +84,8 @@ struct SkillPathSelector: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
 
-                    AthletePicker("Athlete", selection: $selectedAthlete, athletes: availableAthletes)
+                    AthletePicker(
+                        "Athlete", selection: $selectedAthlete, athletes: availableAthletes)
                 } else if skillType == .stunting {
                     Text("Select Stunt Group:")
                         .font(.subheadline)
