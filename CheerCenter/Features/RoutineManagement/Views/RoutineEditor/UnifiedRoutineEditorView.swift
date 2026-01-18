@@ -157,21 +157,37 @@ extension UnifiedRoutineEditorView {
 
     fileprivate var iPadSplitView: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            SectionsSidebarView(
+            // Tree view as primary sidebar with all sections and skills
+            RoutineTreeView(
                 routine: routine,
                 sectionOrder: sectionOrder,
                 groupedSkills: groupedSkills,
-                selectedSection: $selectedSection
-            ) { section in
-                selectedSection = section
-                selectedSkill = nil
-                selectedSkills.removeAll()
-                inspectorMode = .none
+                expandedSections: $expandedSections,
+                selectedSkills: $selectedSkills,
+                isMultiSelectMode: $isMultiSelectMode,
+                scoringEngine: scoringEngine,
+                isRoutineFullySetup: isRoutineFullySetup,
+                onSkillSelected: { skill in
+                    if isMultiSelectMode {
+                        toggleSkillSelection(skill)
+                    } else {
+                        selectedSkill = skill
+                        selectedSkills = [skill]
+                        inspectorMode = .edit
+                    }
+                },
+                onBulkAction: { action in handleBulkAction(action) }
+            )
+            .navigationTitle("Routine")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { editorToolbar() }
+            .onAppear {
+                // Expand all sections by default
+                if expandedSections.isEmpty {
+                    expandedSections = Set(sectionOrder)
+                }
             }
-            .navigationSplitViewColumnWidth(min: 60, ideal: 80, max: 100)
-        } content: {
-            iPadContentColumn
-                .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
+            .navigationSplitViewColumnWidth(min: 320, ideal: 400, max: 500)
         } detail: {
             if inspectorMode != .none {
                 SkillInspectorPanel(
@@ -181,7 +197,6 @@ extension UnifiedRoutineEditorView {
                     skillViewModel: skillViewModel,
                     onModeChanged: { newMode in inspectorMode = newMode },
                     onSkillUpdated: {
-                        // Debounce to prevent blocking gestures during rapid updates
                         uiDebouncer.debounce {
                             Task { @MainActor in
                                 updateCachedProperties()
@@ -189,7 +204,6 @@ extension UnifiedRoutineEditorView {
                         }
                     },
                     onDismiss: {
-                        // Clear selection state to dismiss inspector and allow skill list to expand
                         selectedSkill = nil
                         selectedSkills.removeAll()
                         inspectorMode = .none
@@ -197,7 +211,6 @@ extension UnifiedRoutineEditorView {
                 )
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
             } else {
-                // Empty state when no inspector is shown - this allows the content column to expand
                 VStack {
                     Image(systemName: "sidebar.right")
                         .font(.system(size: 48))
@@ -208,7 +221,7 @@ extension UnifiedRoutineEditorView {
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.white)
+                .background(Color(uiColor: .systemBackground))
             }
         }
         .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
