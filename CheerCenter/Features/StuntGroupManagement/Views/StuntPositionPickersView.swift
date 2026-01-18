@@ -123,6 +123,7 @@ struct StuntPositionPickersContent: View {
                     .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
         }
+        .pickerStyle(.menu)
     }
 }
 
