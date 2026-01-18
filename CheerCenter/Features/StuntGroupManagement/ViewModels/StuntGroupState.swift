@@ -32,6 +32,10 @@ class StuntGroupState: ObservableObject {
     /// Defaults to true for new groups, but should be set to false when editing existing groups.
     var shouldAutoUpdateName: Bool = true
 
+    /// Context for uniqueness checks
+    weak var team: Team?
+    var context: NSManagedObjectContext?
+
     // MARK: - Computed Properties
 
     var hasAnyAssignments: Bool {
@@ -148,18 +152,12 @@ class StuntGroupState: ObservableObject {
     func updateGroupName(from flyer: Athlete?) {
         guard shouldAutoUpdateName else { return }
 
-        if let flyer = flyer {
-            if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-                !name.isEmpty
-            {
-                // Use centralized naming logic
-                groupName = StuntGroupNamingUtils.formatFlyerGroupName(athleteName: name)
-            } else {
-                groupName = StuntGroupState.unknownFlyerName
-            }
-        } else {
-            groupName = StuntGroupState.defaultGroupName
-        }
+        // Use centralized naming logic with uniqueness check if context is available
+        groupName = StuntGroupNamingUtils.generateNameFromFlyer(
+            flyer,
+            team: team,
+            context: context
+        )
     }
 
     // MARK: - Initialization
@@ -176,6 +174,8 @@ class StuntGroupState: ObservableObject {
             !name.isEmpty
         {
             self.groupName = name
+            // If a custom name is loaded, prevent auto-updating
+            self.shouldAutoUpdateName = false
         } else {
             self.groupName = StuntGroupState.defaultGroupName
         }
