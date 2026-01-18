@@ -6,6 +6,8 @@ struct EditStuntGroupView: View {
     @StateObject private var viewModel: EditStuntGroupViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
+    @State private var showingDeleteConfirmation = false
+
     // Optional environment value to detect if we are presented modally (approximate)
     @Environment(\.isPresented) var isPresented
 
@@ -21,7 +23,10 @@ struct EditStuntGroupView: View {
         FullStuntPositionPickersView(
             athletes: viewModel.availableAthletes,
             stuntGroupState: viewModel.stuntGroupState,
-            isEditing: true
+            isEditing: true,
+            onDelete: {
+                showingDeleteConfirmation = true
+            }
         )
         .navigationTitle(
             viewModel.stuntGroupState.groupName.isEmpty
@@ -43,6 +48,18 @@ struct EditStuntGroupView: View {
             }
         } message: { message in
             Text(message)
+        }
+        .confirmationDialog(
+            "Delete Stunt Group",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                deleteStuntGroup()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to delete this group? This action cannot be undone.")
         }
         .toolbar {
             // Only show Cancel if we suspect we are in a modal sheet where standard Back isn't available
@@ -67,6 +84,12 @@ struct EditStuntGroupView: View {
     private func saveStuntGroup() {
         Task {
             await viewModel.saveChanges()
+        }
+    }
+
+    private func deleteStuntGroup() {
+        Task {
+            await viewModel.deleteGroup()
         }
     }
 }
