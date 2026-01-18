@@ -60,10 +60,8 @@ struct ExpandableSkillRowView: View {
                 }
 
                 // Skill name
-                Text(skill.name ?? "Unnamed Skill")
+                SkillRow(skill: skill)
                     .font(.subheadline)
-
-                Spacer()
 
                 // Selection indicator
                 Button(action: onToggleSelection) {
