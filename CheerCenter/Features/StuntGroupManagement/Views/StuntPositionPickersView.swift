@@ -148,22 +148,25 @@ struct StuntPositionPickersContent: View {
 }
 
 /// Full position picker view that shows all stunt positions within a Form
-struct FullStuntPositionPickersView: View {
+struct FullStuntPositionPickersView<Header: View>: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
     let isEditing: Bool
     let onDelete: (() -> Void)?
+    let header: Header
 
     init(
         athletes: [Athlete],
         stuntGroupState: StuntGroupState,
         isEditing: Bool = false,
-        onDelete: (() -> Void)? = nil
+        onDelete: (() -> Void)? = nil,
+        @ViewBuilder header: () -> Header
     ) {
         self.athletes = athletes
         self.stuntGroupState = stuntGroupState
         self.isEditing = isEditing
         self.onDelete = onDelete
+        self.header = header()
     }
 
     private var groupNameBinding: Binding<String> {
@@ -178,6 +181,8 @@ struct FullStuntPositionPickersView: View {
 
     var body: some View {
         Form {
+            header
+
             SwiftUI.Section {
                 HStack {
                     TextField("Group Name", text: groupNameBinding)
@@ -219,5 +224,22 @@ struct FullStuntPositionPickersView: View {
                 }
             }
         }
+    }
+}
+
+extension FullStuntPositionPickersView where Header == EmptyView {
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil
+    ) {
+        self.init(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            isEditing: isEditing,
+            onDelete: onDelete,
+            header: { EmptyView() }
+        )
     }
 }
