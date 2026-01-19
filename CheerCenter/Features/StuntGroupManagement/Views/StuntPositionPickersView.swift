@@ -13,12 +13,11 @@ struct StuntPositionPickersContent: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
 
-    // swiftlint:disable:next nsmanagedobjectid
-    private var assignments: [NSManagedObjectID: StuntRole] {
-        stuntGroupState.currentAssignments
-    }
-
     var body: some View {
+        // Compute assignments once for the entire view update to avoid O(N^2) in the loop
+        // swiftlint:disable:next nsmanagedobjectid
+        let assignments = stuntGroupState.currentAssignments
+
         Group {
             if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
@@ -32,17 +31,36 @@ struct StuntPositionPickersContent: View {
                 header: Text("Required Positions"),
                 footer: switchHelpText
             ) {
-                positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
-                positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
-                positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
+                positionPicker(
+                    role: .flyer,
+                    selectedAthlete: $stuntGroupState.selectedFlyer,
+                    assignments: assignments
+                )
+                positionPicker(
+                    role: .spotter,
+                    selectedAthlete: $stuntGroupState.selectedSpotter,
+                    assignments: assignments
+                )
+                positionPicker(
+                    role: .mainBase,
+                    selectedAthlete: $stuntGroupState.selectedMainBase,
+                    assignments: assignments
+                )
             }
 
             SwiftUI.Section(
                 header: Text("Optional Positions")
             ) {
-                positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
                 positionPicker(
-                    role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
+                    role: .sideBase,
+                    selectedAthlete: $stuntGroupState.selectedSideBase,
+                    assignments: assignments
+                )
+                positionPicker(
+                    role: .frontSpot,
+                    selectedAthlete: $stuntGroupState.selectedFrontSpot,
+                    assignments: assignments
+                )
             }
         }
     }
@@ -56,7 +74,8 @@ struct StuntPositionPickersContent: View {
     @ViewBuilder
     private func positionPicker(
         role: StuntRole,
-        selectedAthlete: Binding<Athlete?>
+        selectedAthlete: Binding<Athlete?>,
+        assignments: [NSManagedObjectID: StuntRole]
     ) -> some View {
         let config = StuntPosition.forRole(role)
         let binding = Binding<Athlete?>(
@@ -94,13 +113,14 @@ struct StuntPositionPickersContent: View {
             }
 
             ForEach(athletes, id: \.objectID) { athlete in
-                // Optimized lookup: use cached map instead of reconstructing it for each row
+                // Optimized lookup: use passed map instead of reconstructing it for each row
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
                 let name = AthleteNameFormatter.fullName(for: athlete)
-                let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
 
                 if isTaken {
+                    // If taken, we need to know the role name. We can find it from the role enum.
+                    let roleName = assignedRole?.rawValue.capitalized ?? "Assigned"
                     Label {
                         Text("\(name) (Moves from \(roleName))")
                     } icon: {

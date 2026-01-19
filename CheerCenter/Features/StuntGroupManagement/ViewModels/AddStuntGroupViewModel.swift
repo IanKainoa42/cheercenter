@@ -14,9 +14,14 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
         stuntGroupState: StuntGroupState? = nil
     ) {
         self.team = team
+        let state = stuntGroupState ?? StuntGroupState()
+        // Configure state for smart naming
+        state.team = team
+        state.context = team.managedObjectContext
+
         super.init(
             stuntGroupViewModel: stuntGroupViewModel,
-            stuntGroupState: stuntGroupState ?? StuntGroupState())
+            stuntGroupState: state)
     }
 
     /// Validates the form and initiates the save operation.
