@@ -279,42 +279,25 @@ struct SkillsListPanel: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "star.circle")
-                .font(.system(size: 64))
-                .foregroundColor(.secondary.opacity(0.7))
-
-            VStack(spacing: 8) {
-                Text("No Skills Yet")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.primary)
-
-                Text("Add skills to build this section")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+        VStack {
+            EmptyStateView(
+                systemImage: "star.circle",
+                title: "No Skills Yet",
+                message: "Add skills to build this section",
+                actionTitle: "Add First Skill"
+            ) {
+                showingAddSkill = true
             }
 
-            VStack(spacing: 12) {
-                Button("Add First Skill") {
-                    showingAddSkill = true
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
-                .accessibilityLabel("Add First Skill to Section")
-
-                Button("Bulk Add Skills") {
-                    showingBulkAdd = true
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.regular)
-                .accessibilityLabel("Bulk Add Multiple Skills")
+            // Secondary action not supported by standard component, adding manually below
+            Button("Bulk Add Skills") {
+                showingBulkAdd = true
             }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
+            .accessibilityLabel("Bulk Add Multiple Skills")
+            .padding(.top, -AppConfiguration.UI.largePadding) // Reduce spacing to group with primary action
         }
-        .padding(.vertical, 48)
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var skillsListView: some View {
