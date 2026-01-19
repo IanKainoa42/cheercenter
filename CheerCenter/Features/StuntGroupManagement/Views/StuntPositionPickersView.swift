@@ -66,7 +66,7 @@ struct StuntPositionPickersContent: View {
     }
 
     private var switchHelpText: some View {
-        Text("Assigning an athlete automatically removes them from their previous position.")
+        Text("Athletes move automatically if assigned to a new position.")
             .font(.caption)
             .foregroundColor(.secondary)
     }
@@ -122,7 +122,7 @@ struct StuntPositionPickersContent: View {
                     // If taken, we need to know the role name. We can find it from the role enum.
                     let roleName = assignedRole?.rawValue.capitalized ?? "Assigned"
                     Label {
-                        Text("\(name) (Moves from \(roleName))")
+                        Text("\(name) • Moves from \(roleName)")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
@@ -207,6 +207,10 @@ struct FullStuntPositionPickersView<Header: View>: View {
                     Text(
                         "Name automatically updates when a flyer is selected, unless you customize it."
                     )
+                } else if !stuntGroupState.shouldAutoUpdateName {
+                    Text("Auto-naming is disabled for custom names.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
 
