@@ -5,3 +5,7 @@
 ## 2025-10-18 - Input Field Clear Actions
 **Learning:** The app uses `multiply.circle.fill` with `.buttonStyle(.borderless)` (inside Forms) or `.plain` (custom containers) and a specific accessibility label pattern ("Clear [field name]") for text input clearing.
 **Action:** Always verify if text inputs in forms need a clear action, especially if they are auto-populated (like Group Name).
+
+## 2025-05-18 - Generic Stepper Accessibility
+**Learning:** Generic UI components like `ScoreStepper` often fail accessibility checks because they lack context (reading only "plus" or "minus").
+**Action:** Refactor generic components to accept a `label` or `context` string (e.g., "Stunts Score") to generate descriptive accessibility labels like "Increase Stunts Score".
