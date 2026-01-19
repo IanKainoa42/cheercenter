@@ -52,9 +52,36 @@ struct UnifiedStuntPositionView: View {
             }
 
             // Group Name
-            SwiftUI.Section("Group Name") {
-                TextField("Enter group name", text: $stuntGroupState.groupName)
+            SwiftUI.Section(
+                header: Text("Group Name"),
+                footer: Text(
+                    "Name automatically updates when a flyer is selected, unless you customize it.")
+            ) {
+                HStack {
+                    TextField(
+                        "Enter group name",
+                        text: Binding(
+                            get: { stuntGroupState.groupName },
+                            set: { newValue in
+                                stuntGroupState.shouldAutoUpdateName = false
+                                stuntGroupState.groupName = newValue
+                            }
+                        )
+                    )
                     .textInputAutocapitalization(.words)
+
+                    if !stuntGroupState.groupName.isEmpty {
+                        Button {
+                            stuntGroupState.shouldAutoUpdateName = false
+                            stuntGroupState.groupName = ""
+                        } label: {
+                            Image(systemName: "multiply.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear group name")
+                    }
+                }
             }
 
             // Positions
