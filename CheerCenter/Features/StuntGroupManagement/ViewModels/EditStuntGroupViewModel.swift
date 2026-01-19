@@ -9,9 +9,16 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
 
     init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
         self.stuntGroup = stuntGroup
+        let state = StuntGroupState(from: stuntGroup)
+        // Configure state for smart naming
+        state.team = stuntGroup.team
+        state.context = stuntGroup.managedObjectContext
+        // Prevent auto-updating name when editing an existing group
+        state.shouldAutoUpdateName = false
+
         super.init(
             stuntGroupViewModel: stuntGroupViewModel,
-            stuntGroupState: StuntGroupState(from: stuntGroup))
+            stuntGroupState: state)
     }
 
     // MARK: - Methods

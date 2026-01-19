@@ -90,6 +90,10 @@ struct UnifiedStuntPositionView: View {
         }
         .interactiveDismissDisabled()
         .onAppear {
+            // Configure context and team for smart naming
+            stuntGroupState.context = viewContext
+            stuntGroupState.team = skill?.routine?.team ?? skill?.section?.routine?.team
+
             if let assignment = initialAssignment {
                 stuntGroupState.configure(with: assignment)
             } else {
@@ -102,9 +106,6 @@ struct UnifiedStuntPositionView: View {
                     stuntGroupState.groupName = skillName
                 }
             }
-        }
-        .onChange(of: stuntGroupState.selectedFlyer) { _, newFlyer in
-            updateGroupName(for: newFlyer)
         }
     }
 
@@ -165,21 +166,6 @@ struct UnifiedStuntPositionView: View {
         isAssigning = false
     }
 
-    private func updateGroupName(for flyer: Athlete?) {
-        guard let team = skill?.routine?.team ?? skill?.section?.routine?.team else { return }
-
-        let newName = StuntGroupNamingUtils.generateNameFromFlyer(
-            flyer, team: team, context: viewContext)
-
-        // Update if empty, or if it matches the skill name (default), or looks like a generated name
-        let currentName = stuntGroupState.groupName
-        if currentName.isEmpty || currentName == skill?.name || currentName.contains("Group")
-            || currentName == StuntGroupState.defaultGroupName
-            || currentName == StuntGroupState.unknownFlyerName
-        {
-            stuntGroupState.groupName = newName
-        }
-    }
 }
 
 // MARK: - Preview

@@ -77,7 +77,11 @@ struct TeamSelectionView: View {
                                 }
                             }
                         }
-                        Button("Add Team") { activeSheet = .addTeam }
+                        Button {
+                            activeSheet = .addTeam
+                        } label: {
+                            Label("Add Team", systemImage: "plus")
+                        }
                         Button {
                             showingSettings = true
                         } label: {

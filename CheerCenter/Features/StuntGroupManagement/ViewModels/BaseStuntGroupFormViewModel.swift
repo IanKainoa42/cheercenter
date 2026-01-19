@@ -28,7 +28,7 @@ class BaseStuntGroupFormViewModel: ObservableObject, BaseViewModel {
         // Use the cached athletes from the shared ViewModel
         self.availableAthletes = stuntGroupViewModel.athletes.sorted {
             (athlete1: Athlete, athlete2: Athlete) in
-            (athlete1.name ?? "") < (athlete2.name ?? "")
+            AthleteNameFormatter.fullName(for: athlete1) < AthleteNameFormatter.fullName(for: athlete2)
         }
 
         // Create a lookup dictionary for efficient O(1) athlete retrieval.
