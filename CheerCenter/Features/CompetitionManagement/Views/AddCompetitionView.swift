@@ -68,6 +68,7 @@ struct AddCompetitionView: View {
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Clear placement")
                 }
             }
         }
@@ -156,7 +157,8 @@ struct ScoreSheetFormRow: View {
                         value: $scoreSheet.rawScore,
                         step: 0.1,
                         range: 0...scoreSheet.maxScore,
-                        color: .blue
+                        color: .blue,
+                        label: "\(scoreSheet.category.rawValue) Score"
                     )
                 }
 
@@ -193,10 +195,11 @@ struct ScoreStepper: View {
     let step: Double
     let range: ClosedRange<Double>
     let color: Color
+    let label: String
 
     var body: some View {
         HStack(spacing: 12) {
-            StepperButton(systemName: "minus", color: color) {
+            StepperButton(systemName: "minus", color: color, accessibilityLabel: "Decrease \(label)") {
                 if value > range.lowerBound {
                     let newValue = value - step
                     value = (newValue * 10).rounded() / 10
@@ -205,8 +208,9 @@ struct ScoreStepper: View {
 
             Slider(value: $value, in: range, step: step)
                 .tint(color)
+                .accessibilityLabel(label)
 
-            StepperButton(systemName: "plus", color: color) {
+            StepperButton(systemName: "plus", color: color, accessibilityLabel: "Increase \(label)") {
                 if value < range.upperBound {
                     let newValue = value + step
                     value = (newValue * 10).rounded() / 10
@@ -219,6 +223,7 @@ struct ScoreStepper: View {
 struct StepperButton: View {
     let systemName: String
     let color: Color
+    let accessibilityLabel: String?
     let action: () -> Void
 
     var body: some View {
@@ -232,6 +237,7 @@ struct StepperButton: View {
                 .clipShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel ?? systemName)
     }
 }
 

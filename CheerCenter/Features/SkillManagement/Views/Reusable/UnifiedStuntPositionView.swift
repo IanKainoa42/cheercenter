@@ -33,60 +33,20 @@ struct UnifiedStuntPositionView: View {
     }
 
     var body: some View {
-        formContent
-    }
-
-    @ViewBuilder
-    private var formContent: some View {
-        List {
-            // Header
-            SwiftUI.Section {
+        FullStuntPositionPickersView(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            header: {
                 if let skill = skill {
-                    skillHeaderView(skill)
-                        #if os(iOS)
-                        .listRowBackground(Color.clear)
-                        #endif
-                } else {
-                    EmptyView()
-                }
-            }
-
-            // Group Name
-            SwiftUI.Section(
-                header: Text("Group Name"),
-                footer: Text(
-                    "Name automatically updates when a flyer is selected, unless you customize it.")
-            ) {
-                HStack {
-                    TextField(
-                        "Enter group name",
-                        text: Binding(
-                            get: { stuntGroupState.groupName },
-                            set: { newValue in
-                                stuntGroupState.shouldAutoUpdateName = false
-                                stuntGroupState.groupName = newValue
-                            }
-                        )
-                    )
-                    .textInputAutocapitalization(.words)
-
-                    if !stuntGroupState.groupName.isEmpty {
-                        Button {
-                            stuntGroupState.shouldAutoUpdateName = false
-                            stuntGroupState.groupName = ""
-                        } label: {
-                            Image(systemName: "multiply.circle.fill")
-                                .foregroundColor(.secondary)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Clear group name")
+                    SwiftUI.Section {
+                        skillHeaderView(skill)
+                            #if os(iOS)
+                            .listRowBackground(Color.clear)
+                            #endif
                     }
                 }
             }
-
-            // Positions
-            StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
-        }
+        )
         .navigationTitle("Stunt Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -207,4 +167,3 @@ struct UnifiedStuntPositionView: View {
         )
     }
 }
-
