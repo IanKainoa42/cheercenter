@@ -33,33 +33,20 @@ struct UnifiedStuntPositionView: View {
     }
 
     var body: some View {
-        formContent
-    }
-
-    @ViewBuilder
-    private var formContent: some View {
-        List {
-            // Header
-            SwiftUI.Section {
+        FullStuntPositionPickersView(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            header: {
                 if let skill = skill {
-                    skillHeaderView(skill)
-                        #if os(iOS)
-                        .listRowBackground(Color.clear)
-                        #endif
-                } else {
-                    EmptyView()
+                    SwiftUI.Section {
+                        skillHeaderView(skill)
+                            #if os(iOS)
+                            .listRowBackground(Color.clear)
+                            #endif
+                    }
                 }
             }
-
-            // Group Name
-            SwiftUI.Section("Group Name") {
-                TextField("Enter group name", text: $stuntGroupState.groupName)
-                    .textInputAutocapitalization(.words)
-            }
-
-            // Positions
-            StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
-        }
+        )
         .navigationTitle("Stunt Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -180,4 +167,3 @@ struct UnifiedStuntPositionView: View {
         )
     }
 }
-
