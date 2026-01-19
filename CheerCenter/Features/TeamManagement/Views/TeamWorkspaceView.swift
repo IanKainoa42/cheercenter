@@ -247,8 +247,10 @@ extension TeamWorkspaceView {
         switch viewModel.selectedTab {
         case .athletes:
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Add Athlete") {
+                Button {
                     viewModel.activeSheet = ActiveSheet.addAthlete
+                } label: {
+                    Label("Add Athlete", systemImage: "plus")
                 }
             }
         case .stunts:
