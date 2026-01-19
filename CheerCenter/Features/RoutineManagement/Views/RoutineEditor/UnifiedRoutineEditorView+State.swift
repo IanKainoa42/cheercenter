@@ -14,14 +14,18 @@ extension UnifiedRoutineEditorView {
 
     /// Lightweight snapshot of skill data for background processing
     /// Extracted from Core Data objects to minimize faulting and enable off-main-thread processing
-    struct SkillSnapshot {
-        let skill: Skill
+    struct SkillSnapshot: Sendable {
+        let objectIDURI: URL
         let sectionOrder: Int16
         let displayOrder: Int16
         let hasParentSequence: Bool
     }
 
     // MARK: - State Management
+
+    // Accessors for Core Data on MainActor; adjust to match your environment
+    private var managedObjectContext: NSManagedObjectContext { routine.managedObjectContext! }
+    private var persistentStoreCoordinator: NSPersistentStoreCoordinator? { managedObjectContext.persistentStoreCoordinator }
 
     /// Updates cached properties asynchronously to prevent blocking the main thread
     /// Heavy operations are performed off the main thread, with UI updates on MainActor
@@ -73,7 +77,7 @@ extension UnifiedRoutineEditorView {
             // Small dataset: Process immediately
             let snapshots = skills.map { skill in
                 SkillSnapshot(
-                    skill: skill,
+                    objectIDURI: skill.objectID.uriRepresentation(),
                     sectionOrder: skill.sectionOrder,
                     displayOrder: skill.displayOrder,
                     hasParentSequence: skill.parentSequence != nil
@@ -98,7 +102,7 @@ extension UnifiedRoutineEditorView {
 
                     let batchSnapshots = batch.map { skill in
                         SkillSnapshot(
-                            skill: skill,
+                            objectIDURI: skill.objectID.uriRepresentation(),
                             sectionOrder: skill.sectionOrder,
                             displayOrder: skill.displayOrder,
                             hasParentSequence: skill.parentSequence != nil
@@ -129,53 +133,63 @@ extension UnifiedRoutineEditorView {
         useSectionEntities: Bool = false,
         sectionOrder: [Int16] = []
     ) {
-        // Perform heavy computation off the main thread using value types
-        // structured concurrency: Task inherits priority and context, inner detached task avoids MainActor for heavy work
-        Task {
-            // Capture pure value types for the background task
-            let snapshotData = skillsSnapshot
-            let currentSelectedSkills = selectedSkills
-            let currentSectionOrder = sectionOrder
+        // Capture immutable inputs for concurrency
+        let snapshotData = skillsSnapshot
+        let currentSectionOrder = sectionOrder
+        let useSections = useSectionEntities
 
-            // Run pure calculation in background
-            let (newGroupedSkills, finalSectionOrder) = await Task.detached(
-                priority: .userInitiated
-            ) {
-                return Self.calculateSkillGroups(
-                    snapshots: snapshotData,
-                    useSectionEntities: useSectionEntities,
-                    sectionOrder: currentSectionOrder
-                )
-            }.value
+        Task(priority: .userInitiated) {
+            // Perform pure calculation off the main actor
+            let (groupedBySection, finalSectionOrder) = await Self.calculateSkillGroups(
+                snapshots: snapshotData,
+                useSectionEntities: useSections,
+                sectionOrder: currentSectionOrder
+            )
 
-            // Update UI state on MainActor
-            if self.groupedSkills != newGroupedSkills {
-                self.groupedSkills = newGroupedSkills
-                self.sectionOrder = finalSectionOrder
+            // Hop back to MainActor to resolve objectIDs and update UI state
+            await MainActor.run {
+                // Resolve object IDs back to Skill instances using the current context
+                var newGroupedSkills: [Int16: [Skill]] = [:]
+
+                for (section, idURIs) in groupedBySection {
+                    var skillsForSection: [Skill] = []
+                    skillsForSection.reserveCapacity(idURIs.count)
+                    for uri in idURIs {
+                        if let objectID = persistentStoreCoordinator?.managedObjectID(forURIRepresentation: uri),
+                           let skill = try? managedObjectContext.existingObject(with: objectID) as? Skill {
+                            skillsForSection.append(skill)
+                        }
+                    }
+                    newGroupedSkills[section] = skillsForSection
+                }
+
+                if self.groupedSkills != newGroupedSkills {
+                    self.groupedSkills = newGroupedSkills
+                    self.sectionOrder = finalSectionOrder
+                }
+
+                // Update selected skills array (already Skill objects, no need to map)
+                let selArray = Array(selectedSkills)
+                if self.selectedSkillsArray != selArray {
+                    self.selectedSkillsArray = selArray
+                }
+
+                // Update setup status
+                self.updateSetupStatus()
             }
-
-            // Update selected skills array (already Skill objects, no need to map)
-            let selArray = Array(currentSelectedSkills)
-            if self.selectedSkillsArray != selArray {
-                self.selectedSkillsArray = selArray
-            }
-
-            // Update setup status
-            self.updateSetupStatus()
         }
     }
 
-    /// Pure function for heavy skill grouping logic - safe to run on any thread
-    private static func calculateSkillGroups(
+    nonisolated private static func calculateSkillGroups(
         snapshots: [SkillSnapshot],
         useSectionEntities: Bool,
         sectionOrder: [Int16]
-    ) -> ([Int16: [Skill]], [Int16]) {
+    ) async -> ([Int16: [URL]], [Int16]) {
         // Filter out child skills
-        let topLevelSkills = snapshots.filter { !$0.hasParentSequence }
+        let topLevel = snapshots.filter { !$0.hasParentSequence }
 
         // Group by section order
-        let groupedBySection = Dictionary(grouping: topLevelSkills) { $0.sectionOrder }
+        let groupedBySection = Dictionary(grouping: topLevel) { $0.sectionOrder }
 
         // Determine final section order
         var finalOrder: [Int16]
@@ -188,31 +202,19 @@ extension UnifiedRoutineEditorView {
             }
         }
 
-        // Map back to Core Data objects (Skill is a class, but we are passing the reference from the snapshot)
-        // Note: Accessing properties of ManagedObjects across threads can be risky IF they are faults.
-        // However, SkillSnapshot holds the `Skill` reference.
-        // The safest way is to NOT access `Skill` properties here if possible, or ensure they are not faults.
-        // But the previous code was doing essentially this.
-        // Ideally we should pass IDs and re-fetch, but that's expensive.
-        // Since we are just grouping and returning the SAME instances, it's generally okay IF we don't access properties.
-        // We accessed properties (sectionOrder) from the SNAPSHOT, which is a struct.
-        // So we are just moving the `Skill` pointer around. Safe.
-
-        var newGroupedSkills: [Int16: [Skill]] = [:]
-
-        for (section, snapshots) in groupedBySection {
-            let sorted = snapshots.sorted { $0.displayOrder < $1.displayOrder }
-            newGroupedSkills[section] = sorted.map { $0.skill }
+        // Sort within sections and return URIs only
+        var result: [Int16: [URL]] = [:]
+        for (section, snaps) in groupedBySection {
+            let sorted = snaps.sorted { $0.displayOrder < $1.displayOrder }
+            result[section] = sorted.map { $0.objectIDURI }
         }
 
         // Ensure all sections exist
-        for sectionNum in finalOrder {
-            if newGroupedSkills[sectionNum] == nil {
-                newGroupedSkills[sectionNum] = []
-            }
+        for sectionNum in finalOrder where result[sectionNum] == nil {
+            result[sectionNum] = []
         }
 
-        return (newGroupedSkills, finalOrder)
+        return (result, finalOrder)
     }
 
     @MainActor

@@ -33,7 +33,10 @@
       "Bash(git checkout:*)",
       "Bash(./.github/scripts/quickstart.sh)",
       "Bash(printf:*)",
-      "Bash(expect:*)"
+      "Bash(expect:*)",
+      "Bash(git config:*)",
+      "Bash(git pull:*)",
+      "Bash(git stash:*)"
     ]
   }
 }

@@ -7,6 +7,7 @@ enum TeamTab: String, CaseIterable {
     case overview = "Overview"
     case athletes = "Athletes"
     case routine = "Routine"
+    case scoresheet = "Scoresheet"
     case practice = "Practice"
     case stunts = "Stunts"
     case competition = "Competition"
