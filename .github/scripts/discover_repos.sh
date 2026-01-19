@@ -85,7 +85,8 @@ while IFS='|' read -r name desc lang; do
       "name": "$name",
       "keywords": [$KEYWORDS],
       "aliases": ["$ALIAS"]
-    }EOF
+    }
+EOF
 done <<< "$REPOS"
 
 echo ""
