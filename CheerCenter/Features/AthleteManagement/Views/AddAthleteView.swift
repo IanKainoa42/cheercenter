@@ -285,11 +285,24 @@ struct AddAthleteView: View {
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
 
-                    TextField("Prefix", text: $bulkPrefix)
-                        .focused($focusedField, equals: .bulkPrefix)
-                        .padding(12)
-                        .background(Color(UIColor.tertiarySystemBackground))
-                        .cornerRadius(10)
+                    HStack {
+                        TextField("Prefix", text: $bulkPrefix)
+                            .focused($focusedField, equals: .bulkPrefix)
+
+                        if !bulkPrefix.isEmpty {
+                            Button {
+                                bulkPrefix = ""
+                            } label: {
+                                Image(systemName: "multiply.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear prefix")
+                        }
+                    }
+                    .padding(12)
+                    .background(Color(UIColor.tertiarySystemBackground))
+                    .cornerRadius(10)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
