@@ -33,7 +33,20 @@
       "Bash(git checkout:*)",
       "Bash(./.github/scripts/quickstart.sh)",
       "Bash(printf:*)",
-      "Bash(expect:*)"
+      "Bash(expect:*)",
+      "Bash(./.github/scripts/quickstart.sh:*)",
+      "Bash(launchctl list:*)",
+      "Bash(osascript:*)",
+      "Bash(bash:*)",
+      "Bash(gh label create:*)",
+      "Bash(for label in \"needs-triage\" \"auto-routed\" \"priority:high\" \"priority:medium\" \"priority:low\" \"component:ui\" \"component:scoring\" \"component:routine\" \"component:athlete\" \"component:stunt\" \"component:practice\" \"component:analytics\" \"component:performance\")",
+      "Bash(quick-notes-sync)",
+      "WebFetch(domain:jules.google.com)",
+      "WebSearch",
+      "Bash(gh label:*)",
+      "Bash(python3:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ]
   }
 }

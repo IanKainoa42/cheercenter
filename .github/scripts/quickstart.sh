@@ -150,6 +150,8 @@ find_cheercenter_repo() {
 }
 
 detect_existing_installation() {
+    INSTALLATION_MODE="fresh"  # Default to fresh install
+
     if [[ -f "$PLIST_FILE" ]]; then
         warn "Existing installation detected"
         echo ""
@@ -164,12 +166,12 @@ detect_existing_installation() {
         case $choice in
             1)
                 info "Updating existing installation..."
-                return 1  # Continue with update
+                INSTALLATION_MODE="update"
                 ;;
             2)
                 info "Reinstalling from scratch..."
                 launchctl unload "$PLIST_FILE" 2>/dev/null || true
-                return 0  # Fresh install
+                INSTALLATION_MODE="fresh"
                 ;;
             3)
                 uninstall_automation
@@ -185,7 +187,6 @@ detect_existing_installation() {
                 ;;
         esac
     fi
-    return 0  # Fresh install
 }
 
 uninstall_automation() {
@@ -811,28 +812,33 @@ main() {
         fi
     fi
 
-    # Phase 3: Configuration
-    print_phase "⚙️ " "Configuration"
-    interactive_config_wizard "$REPO_PATH"
+    # Phase 3: Configuration (skip for updates)
+    if [[ "$INSTALLATION_MODE" != "update" ]]; then
+        print_phase "⚙️ " "Configuration"
+        interactive_config_wizard "$REPO_PATH"
 
-    # Phase 4: Testing
-    print_phase "🧪" "Testing"
-    run_dry_run_tests "$REPO_PATH"
+        # Phase 4: Testing
+        print_phase "🧪" "Testing"
+        run_dry_run_tests "$REPO_PATH"
 
-    # Confirm before installing
-    echo ""
-    echo "Ready to install automation?"
-    echo ""
-    echo "This will:"
-    echo "  • Create hourly background task (LaunchAgent)"
-    echo "  • Export Quick Notes every hour"
-    echo "  • Create GitHub issues automatically"
-    echo "  • Add helpful shell aliases"
-    echo ""
-    read -p "Continue? [Y/n]: " -r confirm
-    if [[ $confirm =~ ^[Nn]$ ]]; then
-        echo "Installation cancelled."
-        exit 0
+        # Confirm before installing
+        echo ""
+        echo "Ready to install automation?"
+        echo ""
+        echo "This will:"
+        echo "  • Create hourly background task (LaunchAgent)"
+        echo "  • Export Quick Notes every hour"
+        echo "  • Create GitHub issues automatically"
+        echo "  • Add helpful shell aliases"
+        echo ""
+        read -p "Continue? [Y/n]: " -r confirm
+        if [[ $confirm =~ ^[Nn]$ ]]; then
+            echo "Installation cancelled."
+            exit 0
+        fi
+    else
+        echo ""
+        info "Updating scripts and LaunchAgent..."
     fi
 
     # Phase 5: Installation
