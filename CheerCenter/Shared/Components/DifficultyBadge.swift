@@ -12,15 +12,7 @@ struct DifficultyBadge: View {
     let difficulty: String
     
     private var color: Color {
-        DifficultyColorHelper.color(
-            for: OfficialSkill(
-                name: "",
-                difficulty: difficulty,
-                isSequence: false,
-                sequenceSkills: nil,
-                category: "",
-                level: 1
-            ))
+        DifficultyColorHelper.color(for: difficulty)
     }
     
     var body: some View {
@@ -34,4 +26,3 @@ struct DifficultyBadge: View {
             .cornerRadius(6)
     }
 }
-
