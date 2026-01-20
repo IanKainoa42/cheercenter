@@ -67,7 +67,7 @@ actor ScoringService {
         let classifier = ensureClassifierReady(using: skills)
 
         // Create team snapshot for pure calculations
-        let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
+        let teamSnapshot = createTeamSnapshot(from: team, skills: skills, routine: routine)
 
         // Use pure calculation functions from PureScoringCalculations
         return CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
@@ -95,7 +95,7 @@ actor ScoringService {
         let classifier = ensureClassifierReady(using: skills)
 
         // Create team snapshot and classifier
-        let teamSnapshot = createTeamSnapshot(from: team, skills: skills)
+        let teamSnapshot = createTeamSnapshot(from: team, skills: skills, routine: routine)
 
         // Calculate scores first
         let score = CheerCenter.calculateRoutineScore(
@@ -192,7 +192,9 @@ actor ScoringService {
                 do {
                     let allSkills = try self.context.fetch(request)
                     // Extract data to DTOs to safely pass to the actor
-                    let skillDTOs = allSkills.map { SkillDTO(name: $0.name, sectionName: $0.sectionName) }
+                    let skillDTOs = allSkills.map {
+                        SkillDTO(name: $0.name, sectionName: $0.sectionName)
+                    }
 
                     Task {
                         await self.updateSkills(skillDTOs)
@@ -213,8 +215,11 @@ actor ScoringService {
         self.isInitialized = true
     }
 
-    private func createTeamSnapshot(from team: Team, skills: [Skill]) -> TeamSnapshot {
+    private func createTeamSnapshot(from team: Team, skills: [Skill], routine: Routine? = nil)
+        -> TeamSnapshot
+    {
         let teamSize = team.athletes?.count ?? 0
+        let jumpBlockConfig = routine?.jumpBlockConfiguration
 
         let skillSnapshots = skills.compactMap { skill -> SkillSnapshot? in
             guard let name = skill.name, !name.isEmpty else { return nil }  // Use non-optional name
@@ -261,7 +266,8 @@ actor ScoringService {
             )
         }
 
-        return TeamSnapshot(size: teamSize, skills: skillSnapshots)
+        return TeamSnapshot(
+            size: teamSize, skills: skillSnapshots, jumpBlockConfiguration: jumpBlockConfig)
     }
 
     private func createSkillClassifier() -> SkillClassifier {

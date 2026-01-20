@@ -130,7 +130,8 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
     let tossesScore = TossesAndJumpsCalculations.calculateTossesScore(
         skills: tossSkills, teamSize: teamSnapshot.size)
     let jumpsScore = TossesAndJumpsCalculations.calculateJumpsScore(
-        skills: jumpSkills, teamSize: teamSnapshot.size)
+        skills: jumpSkills, teamSize: teamSnapshot.size,
+        jumpBlockConfiguration: teamSnapshot.jumpBlockConfiguration)
     let pyramidScore = calculatePyramidScore(skills: pyramidSkills, teamSize: teamSnapshot.size)
 
     return RoutineScore(

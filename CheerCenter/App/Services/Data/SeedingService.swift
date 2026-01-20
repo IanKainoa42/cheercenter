@@ -18,7 +18,7 @@ public struct SeedingConfig {
     var advancedStandingTumblingAthletes: Int = 6
     // Basket toss specifications
     var basketTossStuntGroups: Int = 2
-    // Running tumbling specifications
+    // Running tumbling specifications22
     var eliteRunningTumblingAthletes: Int = 7
     var advancedRunningTumblingSkills: Int = 5
     // Jump specifications

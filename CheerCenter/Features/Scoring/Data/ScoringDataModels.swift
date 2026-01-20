@@ -18,6 +18,14 @@ public struct SkillSnapshot: Sendable {
 public struct TeamSnapshot: Sendable {
     let size: Int
     let skills: [SkillSnapshot]
+    let jumpBlockConfiguration: JumpBlockConfiguration?
+
+    init(size: Int, skills: [SkillSnapshot], jumpBlockConfiguration: JumpBlockConfiguration? = nil)
+    {
+        self.size = size
+        self.skills = skills
+        self.jumpBlockConfiguration = jumpBlockConfiguration
+    }
 }
 
 // MARK: - Skill Tiers

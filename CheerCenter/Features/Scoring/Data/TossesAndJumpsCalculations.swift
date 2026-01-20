@@ -94,7 +94,24 @@ struct TossesAndJumpsCalculations {
     }
 
     /// Calculate complete jumps score
-    static func calculateJumpsScore(skills: [JumpSkill], teamSize: Int) -> CategoryScore {
+    /// If a JumpBlockConfiguration is provided, use its expectedScore directly
+    /// Otherwise, calculate based on individual jump skills in the routine
+    static func calculateJumpsScore(
+        skills: [JumpSkill], teamSize: Int, jumpBlockConfiguration: JumpBlockConfiguration? = nil
+    ) -> CategoryScore {
+        // If jump block configuration is available, use its expected score
+        if let config = jumpBlockConfiguration, config.isComplete {
+            return CategoryScore(
+                difficulty: config.expectedScore,
+                degreeOfDifficulty: 0.0,
+                maxParticipationBonus: 0.0,
+                maxDifficulty: 2.0,
+                maxDegreeOfDifficulty: 0.0,
+                maxParticipationBonusPossible: 0.0
+            )
+        }
+
+        // Fall back to skill-based calculation
         let difficulty = Self.jumpDifficulty(teamSize: teamSize, jumpSkills: skills)
 
         return CategoryScore(
