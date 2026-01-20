@@ -9,7 +9,7 @@ import CoreData
 import SwiftUI
 
 /// Standardized picker for selecting a single Stunt Group.
-/// Complies with UX standards for "None" icon and name formatting.
+/// Complies with UX standards for "None" icon and consistent picker styling.
 struct StuntGroupPicker: View {
     let title: String
     @Binding var selection: StuntGroup?
@@ -27,13 +27,14 @@ struct StuntGroupPicker: View {
                 Text("None")
                     .foregroundColor(.secondary)
             } icon: {
-                Image(systemName: "person.slash") // Standard 'None' icon
+                Image(systemName: "person.slash")
                     .foregroundColor(.secondary)
             }
             .tag(nil as StuntGroup?)
+            .accessibilityLabel("Clear selection")
 
             ForEach(stuntGroups, id: \.objectID) { group in
-                Text(group.name ?? "Unknown")
+                Text(group.name ?? "Unnamed Group")
                     .tag(group as StuntGroup?)
             }
         }
