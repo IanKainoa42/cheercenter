@@ -779,6 +779,25 @@ public final class SeedingService {
                 skill.addToAthletes(athlete)
             }
         }
+
+        // Set up JumpBlockConfiguration for proper jump scoring
+        // Use standard jumps with variety (2+ different types) for max score
+        let standardJumps = JumpOptions.standardJumps.shuffled()
+        let jump1 = standardJumps[0]  // e.g., "Toe Touch"
+        let jump2 = standardJumps[1]  // e.g., "Pike Jump" (different for variety)
+        let jump3 = standardJumps[0]  // Can repeat one for triple
+
+        let jumpConfig = JumpBlockConfiguration(
+            blockType: .triple,
+            jump1: jump1,
+            jump2: jump2,
+            jump3: jump3
+        )
+        routine.jumpBlockConfiguration = jumpConfig
+
+        AppLogger.coreData(
+            "Seeding: Configured jump block - \(jumpConfig.blockType.rawValue) with variety: \(jumpConfig.hasVariety)",
+            level: AppLogger.Level.info)
     }
 
     private func seedPyramidSection(
