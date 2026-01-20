@@ -187,6 +187,7 @@ struct FullStuntPositionPickersView<Header: View>: View {
                 HStack {
                     TextField("Group Name", text: groupNameBinding)
                         .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
 
                     if !stuntGroupState.groupName.isEmpty {
                         Button {
@@ -228,6 +229,7 @@ struct FullStuntPositionPickersView<Header: View>: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 }
 
