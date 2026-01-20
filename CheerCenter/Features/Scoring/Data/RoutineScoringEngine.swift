@@ -73,6 +73,7 @@ public class RoutineScoringEngine: ObservableObject {
             let routineSkills: [Skill] =
                 CoreDataSafetyUtils.safeGetObjects(team.routine?.skills, as: Skill.self).map(
                     Array.init) ?? []
+            let jumpBlockConfig = team.routine?.jumpBlockConfiguration
 
             // Early return if no skills to process
             guard !routineSkills.isEmpty else {
@@ -93,8 +94,9 @@ public class RoutineScoringEngine: ObservableObject {
                 self.createSkillSnapshot(from: skill)
             }
 
-            // Create team snapshot
-            let teamSnapshot = TeamSnapshot(size: teamSize, skills: snapshots)
+            // Create team snapshot with jump block configuration
+            let teamSnapshot = TeamSnapshot(
+                size: teamSize, skills: snapshots, jumpBlockConfiguration: jumpBlockConfig)
 
             // Compute off the main actor using a detached task with Sendable inputs
             let scoringResult: (RoutineScore, [ScoringGuidance], [String], ScoringReadiness) =
