@@ -188,13 +188,9 @@ struct InlineMistakeDetailForm: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            Picker("Select Group", selection: $selectedStuntGroup) {
-                Text("Choose...").tag(nil as StuntGroup?)
-                ForEach(availableStuntGroups) { group in
-                    Text(group.name ?? "Unknown").tag(group as StuntGroup?)
-                }
-            }
-            .pickerStyle(.menu)
+            StuntGroupPicker(
+                "Select Group", selection: $selectedStuntGroup, stuntGroups: availableStuntGroups
+            )
             .onChange(of: selectedStuntGroup) { _, _ in
                 save()
             }
