@@ -105,33 +105,6 @@ struct GroupProficiency: Identifiable {
 
 /// Analytics engine for competition score analysis
 struct CompetitionAnalytics {
-    /// Base subtractions represent "expected minimum" scores - the controllable points are above this
-    static let baseSubtractions: [ScoreCategory: Double] = [
-        .stuntDifficulty: 2.5,
-        .stuntDOD: 0.0,
-        .stuntMPD: 0.0,
-        .stuntExecution: 2.8,
-        .stuntDrivers: 0.0,
-        .pyramidDifficulty: 2.0,
-        .pyramidExecution: 2.8,
-        .tossesDifficulty: 1.0,
-        .tossesExecution: 1.3,
-        .standingTumblingDifficulty: 1.5,
-        .standingTumblingDOD: 0.0,
-        .standingTumblingExecution: 2.8,
-        .runningTumblingDifficulty: 1.5,
-        .runningTumblingDOD: 0.0,
-        .runningTumblingMPD: 0.0,
-        .runningTumblingExecution: 2.8,
-        .jumpsDifficulty: 0.5,
-        .jumpsExecution: 1.3,
-        .formationsTransitions: 1.0,
-        .danceDifficulty: 0.5,
-        .danceExecution: 0.5,
-        .routineCreativity: 1.5,
-        .showmanship: 1.0,
-    ]
-
     /// Transform score sheets into analytics items
     static func analyzeScores(_ scoreSheets: [ScoreSheet]) -> [ScoreAnalyticsItem] {
         scoreSheets.compactMap { sheet -> ScoreAnalyticsItem? in
@@ -145,7 +118,7 @@ struct CompetitionAnalytics {
                 label: category.rawValue,
                 current: sheet.finalScore,
                 maxScore: sheet.maxScore,
-                baseSubtraction: baseSubtractions[category] ?? 0
+                baseSubtraction: category.baseSubtraction
             )
         }
     }
@@ -165,7 +138,7 @@ struct CompetitionAnalytics {
                 label: category.rawValue,
                 current: sheet.rawScore,
                 maxScore: sheet.maxScore,
-                baseSubtraction: baseSubtractions[category] ?? 0
+                baseSubtraction: category.baseSubtraction
             )
         }
     }

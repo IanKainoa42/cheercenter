@@ -51,50 +51,7 @@ final class RoutineScriptSyncService {
         self.continuation = continuation
 
         setupCoreDataObservers()
-        performIdentityMigration()
-    }
-
-    private func performIdentityMigration() {
-        Task {
-            do {
-                try await coreDataService.performInBackgroundAndSave {
-                    [weak self] (context: NSManagedObjectContext) in
-                    guard let self = self else { return }
-
-                    // Fetch team in background context
-                    guard
-                        let teamInContext = try context.existingObject(with: self.team.objectID)
-                            as? Team,
-                        let routine = teamInContext.routine
-                    else { return }
-
-                    // Fetch all skills for the team's routine with nil definitionId
-                    let request = NSFetchRequest<Skill>(entityName: EntityName.skill)
-                    request.predicate = NSPredicate(
-                        format: "routine == %@ AND definitionId == nil", routine)
-                    let skills = try context.fetch(request)
-
-                    guard !skills.isEmpty else { return }
-
-                    // Group by name + category (legacy identity)
-                    let groupedSkills = Dictionary(
-                        grouping: skills,
-                        by: { skill -> String in
-                            "\(skill.name ?? "")|\(skill.category?.name ?? "")"
-                        })
-
-                    // Assign new definition UUID to each group
-                    for (_, group) in groupedSkills {
-                        let newDefinitionId = UUID()
-                        for skill in group {
-                            skill.definitionId = newDefinitionId
-                        }
-                    }
-                }
-            } catch {
-                CoreDataErrorLogger.log(error, context: "Identity Migration")
-            }
-        }
+        LegacyIdentityMigrationService.performMigration(for: team, coreDataService: coreDataService)
     }
 
     deinit {

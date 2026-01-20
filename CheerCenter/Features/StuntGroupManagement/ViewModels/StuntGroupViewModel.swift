@@ -76,7 +76,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                             entityName: "StuntGroup", team: team,
                             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)],
                             relationshipKeyPathsForPrefetching: [
-                                "flyer", "spotter", "mainBase", "sideBase", "frontSpot",
+                                "flyer", "spotter", "mainBase", "sideBase", "frontSpot", "skills"
                             ])
                     async let athletes: [Athlete] = try self.coreDataService
                         .fetchForTeamInBackground(
@@ -132,8 +132,10 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                         finalGroupName = StuntGroupNamingUtils.generateName(
                             for: skill, team: teamInContext, context: context)
                     } else {
-                        finalGroupName = StuntGroupNamingUtils.generateName(
-                            for: "Stunt", team: teamInContext, context: context)
+                        // Auto-generate name from flyer if available, otherwise use default
+                        let flyerInContext = self.resolve(flyer, in: context)
+                        finalGroupName = StuntGroupNamingUtils.generateNameFromFlyer(
+                            flyerInContext, team: teamInContext, context: context)
                     }
 
                     if let validationError = ValidationUtils.validateNotEmpty(

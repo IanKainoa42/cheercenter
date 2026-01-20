@@ -6,6 +6,8 @@ struct EditStuntGroupView: View {
     @StateObject private var viewModel: EditStuntGroupViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
+    @State private var showingDeleteConfirmation = false
+
     // Optional environment value to detect if we are presented modally (approximate)
     @Environment(\.isPresented) var isPresented
 
@@ -21,11 +23,15 @@ struct EditStuntGroupView: View {
         FullStuntPositionPickersView(
             athletes: viewModel.availableAthletes,
             stuntGroupState: viewModel.stuntGroupState,
-            groupName: viewModel.stuntGroupState.groupName
+            isEditing: true,
+            onDelete: {
+                showingDeleteConfirmation = true
+            }
         )
         .navigationTitle(
-            NSLocalizedString(
-                "Edit Stunt Group", comment: "Navigation title for editing stunt group")
+            viewModel.stuntGroupState.groupName.isEmpty
+                ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")
+                : viewModel.stuntGroupState.groupName
         )
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -34,7 +40,7 @@ struct EditStuntGroupView: View {
             }
         }
         .alert(
-            "Attention", isPresented: $viewModel.isShowingAlert,
+            "Unable to Save", isPresented: $viewModel.isShowingAlert,
             presenting: viewModel.alertMessage
         ) { _ in
             Button(NSLocalizedString("OK", comment: "Button to dismiss alert")) {
@@ -42,6 +48,18 @@ struct EditStuntGroupView: View {
             }
         } message: { message in
             Text(message)
+        }
+        .confirmationDialog(
+            "Delete Stunt Group",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                deleteStuntGroup()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to delete this group? This action cannot be undone.")
         }
         .toolbar {
             // Only show Cancel if we suspect we are in a modal sheet where standard Back isn't available
@@ -66,6 +84,12 @@ struct EditStuntGroupView: View {
     private func saveStuntGroup() {
         Task {
             await viewModel.saveChanges()
+        }
+    }
+
+    private func deleteStuntGroup() {
+        Task {
+            await viewModel.deleteGroup()
         }
     }
 }

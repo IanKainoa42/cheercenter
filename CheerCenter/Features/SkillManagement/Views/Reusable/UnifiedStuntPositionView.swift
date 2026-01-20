@@ -33,33 +33,20 @@ struct UnifiedStuntPositionView: View {
     }
 
     var body: some View {
-        formContent
-    }
-
-    @ViewBuilder
-    private var formContent: some View {
-        List {
-            // Header
-            SwiftUI.Section {
+        FullStuntPositionPickersView(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            header: {
                 if let skill = skill {
-                    skillHeaderView(skill)
-                        #if os(iOS)
-                        .listRowBackground(Color.clear)
-                        #endif
-                } else {
-                    EmptyView()
+                    SwiftUI.Section {
+                        skillHeaderView(skill)
+                            #if os(iOS)
+                            .listRowBackground(Color.clear)
+                            #endif
+                    }
                 }
             }
-
-            // Group Name
-            SwiftUI.Section("Group Name") {
-                TextField("Enter group name", text: $stuntGroupState.groupName)
-                    .textInputAutocapitalization(.words)
-            }
-
-            // Positions
-            StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
-        }
+        )
         .navigationTitle("Stunt Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -90,6 +77,10 @@ struct UnifiedStuntPositionView: View {
         }
         .interactiveDismissDisabled()
         .onAppear {
+            // Configure context and team for smart naming
+            stuntGroupState.context = viewContext
+            stuntGroupState.team = skill?.routine?.team ?? skill?.section?.routine?.team
+
             if let assignment = initialAssignment {
                 stuntGroupState.configure(with: assignment)
             } else {
@@ -102,9 +93,6 @@ struct UnifiedStuntPositionView: View {
                     stuntGroupState.groupName = skillName
                 }
             }
-        }
-        .onChange(of: stuntGroupState.selectedFlyer) { _, newFlyer in
-            updateGroupName(for: newFlyer)
         }
     }
 
@@ -138,13 +126,7 @@ struct UnifiedStuntPositionView: View {
             }
 
             let difficulty = skill.difficulty ?? "Unknown"
-            Text(difficulty)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
-                .background(Color.gray.opacity(0.2))
-                .cornerRadius(8)
+            DifficultyBadge(difficulty: difficulty)
         }
         .padding()
         .frame(maxWidth: .infinity)
@@ -171,21 +153,6 @@ struct UnifiedStuntPositionView: View {
         isAssigning = false
     }
 
-    private func updateGroupName(for flyer: Athlete?) {
-        guard let team = skill?.routine?.team ?? skill?.section?.routine?.team else { return }
-
-        let newName = StuntGroupNamingUtils.generateNameFromFlyer(
-            flyer, team: team, context: viewContext)
-
-        // Update if empty, or if it matches the skill name (default), or looks like a generated name
-        let currentName = stuntGroupState.groupName
-        if currentName.isEmpty || currentName == skill?.name || currentName.contains("Group")
-            || currentName == StuntGroupState.defaultGroupName
-            || currentName == StuntGroupState.unknownFlyerName
-        {
-            stuntGroupState.groupName = newName
-        }
-    }
 }
 
 // MARK: - Preview
@@ -200,4 +167,3 @@ struct UnifiedStuntPositionView: View {
         )
     }
 }
-

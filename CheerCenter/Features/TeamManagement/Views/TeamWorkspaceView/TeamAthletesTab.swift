@@ -35,6 +35,7 @@ struct TeamAthletesTab: View {
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
 
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @Environment(\.managedObjectContext) private var viewContext
 
     private var filteredAthletes: [Athlete] {
@@ -60,66 +61,55 @@ struct TeamAthletesTab: View {
     }
 
     var body: some View {
-        ZStack {
-            backgroundGradient
-            mainContent
-        }
-        .searchable(text: $searchText, prompt: "Search athletes...")
-        .navigationTitle("Athletes (\(athletes.count))")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {
-                    isMultiSelectMode.toggle()
-                    if !isMultiSelectMode {
-                        selectedAthletes.removeAll()
-                        showingInspector = false
+        mainContent
+            .background(Color(uiColor: .systemGroupedBackground))
+            .searchable(text: $searchText, prompt: "Search athletes...")
+            .navigationTitle("Athletes (\(athletes.count))")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        isMultiSelectMode.toggle()
+                        if !isMultiSelectMode {
+                            selectedAthletes.removeAll()
+                            showingInspector = false
+                        }
+                    }) {
+                        Label(
+                            isMultiSelectMode ? "Done" : "Select",
+                            systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
+                        )
+                        .font(.caption)
                     }
-                }) {
-                    Label(
-                        isMultiSelectMode ? "Done" : "Select",
-                        systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                    )
-                    .font(.caption)
                 }
             }
-        }
-        .refreshable {
-            await refreshAthletes()
-        }
-        .onReceive(
-            NotificationCenter.default.publisher(
-                for: NSNotification.Name.athleteDataChanged, object: nil)
-        ) { _ in
-            // FetchRequest automatically reflects changes; no manual refresh needed
-        }
-        .sheet(item: $athleteEditorConfig) { config in
-            AddAthleteView.editAthlete(team: team, athlete: config.athlete) {
-                athleteEditorConfig = nil
+            .refreshable {
+                await refreshAthletes()
             }
-        }
-        .sheet(isPresented: $showingInspector) {
-            if !selectedAthletes.isEmpty {
-                MultipleAthletesInspectorView(
-                    selectedAthleteIDs: selectedAthletes,
-                    team: team
-                )
-                .environmentObject(athleteViewModel)
-                .environmentObject(skillViewModel)
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: NSNotification.Name.athleteDataChanged, object: nil)
+            ) { _ in
+                // FetchRequest automatically reflects changes; no manual refresh needed
             }
-        }
+            .sheet(item: $athleteEditorConfig) { config in
+                AddAthleteView.editAthlete(team: team, athlete: config.athlete) {
+                    athleteEditorConfig = nil
+                }
+            }
+            .sheet(isPresented: $showingInspector) {
+                if !selectedAthletes.isEmpty {
+                    MultipleAthletesInspectorView(
+                        selectedAthleteIDs: selectedAthletes,
+                        team: team
+                    )
+                    .environmentObject(athleteViewModel)
+                    .environmentObject(skillViewModel)
+                }
+            }
     }
 
     // MARK: - Subviews
-
-    private var backgroundGradient: some View {
-        LinearGradient(
-            colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
-    }
 
     private var mainContent: some View {
         Group {
@@ -147,12 +137,9 @@ struct TeamAthletesTab: View {
         }
     }
 
-    // MARK: - Subviews
-
     // MARK: - Private Methods
     private func startAddAthleteFlow() {
-        athleteViewModel.prepareForAddAthlete()
-        athleteViewModel.showingAddAthlete = true
+        workspaceViewModel.activeSheet = .addAthlete
     }
 
     private func deleteAthletes(offsets: IndexSet) {
@@ -196,41 +183,47 @@ private struct AthleteListView: View {
     let onSelectionChanged: (Set<UUID>) -> Void
 
     var body: some View {
-        List {
-            ForEach(athletesData, id: \.athlete.id) { data in
-                let isSelected = selectedAthletes.contains(data.athlete.id ?? UUID())
+        ScrollView {
+            VStack(spacing: 16) {
+                // Summary Header
+                AthleteSummaryView(athleteCount: athletesData.count)
+                    .padding(.horizontal)
+                    .padding(.top)
 
-                // Create the row view model on the fly.
-                // Note: In a production app, this might be better handled by a parent ViewModel
-                // or a more persistent store to avoid recreation, but for this integration it's acceptable.
-                let rowViewModel = AthleteAnalyticsRowViewModel(
-                    athlete: data.athlete,
-                    athleteViewModel: athleteViewModel
-                )
+                LazyVStack(spacing: 8) {
+                    ForEach(Array(athletesData.enumerated()), id: \.element.athlete.id) {
+                        index, data in
+                        let isSelected = selectedAthletes.contains(data.athlete.id ?? UUID())
 
-                AthleteAnalyticsRowView(
-                    athlete: data.athlete,
-                    athleteViewModel: athleteViewModel,
-                    rowViewModel: rowViewModel,
-                    isMultiSelectMode: isMultiSelectMode,
-                    isSelected: isSelected,
-                    onToggleSelection: {
-                        if selectedAthletes.contains(data.athlete.id ?? UUID()) {
-                            selectedAthletes.remove(data.athlete.id ?? UUID())
-                        } else {
-                            selectedAthletes.insert(data.athlete.id ?? UUID())
-                        }
-                        onSelectionChanged(selectedAthletes)
-                    },
-                    onEdit: { selectedAthlete in
-                        onEdit(selectedAthlete)
+                        EnhancedAthleteRowView(
+                            index: index + 1,
+                            athlete: data.athlete,
+                            skillStats: data.skillStats,
+                            groupedSkills: data.groupedSkills,
+                            onEdit: { selectedAthlete in
+                                onEdit(selectedAthlete)
+                            },
+                            isMultiSelectMode: isMultiSelectMode,
+                            isSelected: isSelected,
+                            onToggleSelection: {
+                                if selectedAthletes.contains(data.athlete.id ?? UUID()) {
+                                    selectedAthletes.remove(data.athlete.id ?? UUID())
+                                } else {
+                                    selectedAthletes.insert(data.athlete.id ?? UUID())
+                                }
+                                onSelectionChanged(selectedAthletes)
+                            }
+                        )
+                        .padding(.horizontal)
+                        .environmentObject(athleteViewModel)
                     }
-                )
-                .environmentObject(athleteViewModel)
+                    .onDelete(perform: onDelete)
+                }
             }
-            .onDelete(perform: onDelete)
+            .padding(.bottom)
         }
         .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemGroupedBackground))  // Use consistent background
     }
 }
 

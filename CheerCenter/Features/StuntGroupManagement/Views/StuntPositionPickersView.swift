@@ -13,14 +13,13 @@ struct StuntPositionPickersContent: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
 
-    // swiftlint:disable:next nsmanagedobjectid
-    private var assignments: [NSManagedObjectID: StuntRole] {
-        stuntGroupState.currentAssignments
-    }
-
     var body: some View {
+        // Compute assignments once for the entire view update to avoid O(N^2) in the loop
+        // swiftlint:disable:next nsmanagedobjectid
+        let assignments = stuntGroupState.currentAssignments
+
         Group {
-            if stuntGroupState.hasDuplicateAssignments {
+            if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
                     Text(stuntGroupState.validationErrorMessage)
                         .foregroundColor(.red)
@@ -32,23 +31,42 @@ struct StuntPositionPickersContent: View {
                 header: Text("Required Positions"),
                 footer: switchHelpText
             ) {
-                positionPicker(role: .flyer, selectedAthlete: $stuntGroupState.selectedFlyer)
-                positionPicker(role: .spotter, selectedAthlete: $stuntGroupState.selectedSpotter)
-                positionPicker(role: .mainBase, selectedAthlete: $stuntGroupState.selectedMainBase)
+                positionPicker(
+                    role: .flyer,
+                    selectedAthlete: $stuntGroupState.selectedFlyer,
+                    assignments: assignments
+                )
+                positionPicker(
+                    role: .spotter,
+                    selectedAthlete: $stuntGroupState.selectedSpotter,
+                    assignments: assignments
+                )
+                positionPicker(
+                    role: .mainBase,
+                    selectedAthlete: $stuntGroupState.selectedMainBase,
+                    assignments: assignments
+                )
             }
 
             SwiftUI.Section(
-                header: Text("Optional Positions"),
-                footer: switchHelpText
+                header: Text("Optional Positions")
             ) {
-                positionPicker(role: .sideBase, selectedAthlete: $stuntGroupState.selectedSideBase)
-                positionPicker(role: .frontSpot, selectedAthlete: $stuntGroupState.selectedFrontSpot)
+                positionPicker(
+                    role: .sideBase,
+                    selectedAthlete: $stuntGroupState.selectedSideBase,
+                    assignments: assignments
+                )
+                positionPicker(
+                    role: .frontSpot,
+                    selectedAthlete: $stuntGroupState.selectedFrontSpot,
+                    assignments: assignments
+                )
             }
         }
     }
 
     private var switchHelpText: some View {
-        Text("Selecting an athlete moves them from any other position.")
+        Text("Athletes move automatically if assigned to a new position.")
             .font(.caption)
             .foregroundColor(.secondary)
     }
@@ -56,7 +74,8 @@ struct StuntPositionPickersContent: View {
     @ViewBuilder
     private func positionPicker(
         role: StuntRole,
-        selectedAthlete: Binding<Athlete?>
+        selectedAthlete: Binding<Athlete?>,
+        assignments: [NSManagedObjectID: StuntRole]
     ) -> some View {
         let config = StuntPosition.forRole(role)
         let binding = Binding<Athlete?>(
@@ -73,30 +92,37 @@ struct StuntPositionPickersContent: View {
             // MARK: - Picker Content
             if config.isRequired {
                 Label {
-                    Text("Missing (Required)")
+                    Text("None")
                         .foregroundColor(.red)
                 } icon: {
-                    Image(systemName: "exclamationmark.circle")
+                    Image(systemName: "person.slash")
                         .foregroundColor(.red)
                 }
                 .tag(nil as Athlete?)
                 .accessibilityLabel("Clear selection, required position")
             } else {
-                Label("None", systemImage: "xmark.circle")
-                    .tag(nil as Athlete?)
-                    .accessibilityLabel("Clear selection")
+                Label {
+                    Text("None")
+                        .foregroundColor(.secondary)
+                } icon: {
+                    Image(systemName: "person.slash")
+                        .foregroundColor(.secondary)
+                }
+                .tag(nil as Athlete?)
+                .accessibilityLabel("Clear selection")
             }
 
             ForEach(athletes, id: \.objectID) { athlete in
-                // Optimized lookup: use cached map instead of reconstructing it for each row
+                // Optimized lookup: use passed map instead of reconstructing it for each row
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
                 let name = AthleteNameFormatter.fullName(for: athlete)
-                let roleName = stuntGroupState.getAssignedRole(for: athlete) ?? "Assigned"
 
                 if isTaken {
+                    // If taken, we need to know the role name. We can find it from the role enum.
+                    let roleName = assignedRole?.rawValue.capitalized ?? "Assigned"
                     Label {
-                        Text("\(name) • Move from \(roleName)")
+                        Text("\(name) • Moves from \(roleName)")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
@@ -117,26 +143,109 @@ struct StuntPositionPickersContent: View {
                     .fontWeight(selectedAthlete.wrappedValue != nil ? .semibold : .regular)
             }
         }
+        .pickerStyle(.menu)
     }
 }
 
 /// Full position picker view that shows all stunt positions within a Form
-struct FullStuntPositionPickersView: View {
+struct FullStuntPositionPickersView<Header: View>: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
-    var groupName: String? = nil
+    let isEditing: Bool
+    let onDelete: (() -> Void)?
+    let header: Header
+
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.athletes = athletes
+        self.stuntGroupState = stuntGroupState
+        self.isEditing = isEditing
+        self.onDelete = onDelete
+        self.header = header()
+    }
+
+    private var groupNameBinding: Binding<String> {
+        Binding(
+            get: { stuntGroupState.groupName },
+            set: { newValue in
+                stuntGroupState.shouldAutoUpdateName = false
+                stuntGroupState.groupName = newValue
+            }
+        )
+    }
 
     var body: some View {
-        SwiftUI.Form {
-            if let groupName {
-                SwiftUI.Section {
-                    Text(groupName)
-                } header: {
-                    Text("Group Name")
+        Form {
+            header
+
+            SwiftUI.Section {
+                HStack {
+                    TextField("Group Name", text: groupNameBinding)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+
+                    if !stuntGroupState.groupName.isEmpty {
+                        Button {
+                            stuntGroupState.shouldAutoUpdateName = false
+                            stuntGroupState.groupName = ""
+                        } label: {
+                            Image(systemName: "multiply.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear group name")
+                    }
+                }
+            } header: {
+                Text("Group Name")
+            } footer: {
+                if !isEditing {
+                    Text(
+                        "Name automatically updates when a flyer is selected, unless you customize it."
+                    )
+                } else if !stuntGroupState.shouldAutoUpdateName {
+                    Text("Auto-naming is disabled for custom names.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
 
             StuntPositionPickersContent(athletes: athletes, stuntGroupState: stuntGroupState)
+
+            if let onDelete = onDelete {
+                SwiftUI.Section {
+                    Button(role: .destructive, action: onDelete) {
+                        HStack {
+                            Spacer()
+                            Text("Delete Group")
+                            Spacer()
+                        }
+                    }
+                }
+            }
         }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+extension FullStuntPositionPickersView where Header == EmptyView {
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil
+    ) {
+        self.init(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            isEditing: isEditing,
+            onDelete: onDelete,
+            header: { EmptyView() }
+        )
     }
 }

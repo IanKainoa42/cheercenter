@@ -17,9 +17,22 @@ struct AddAthleteView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
-    // Form fields
+    // Edit Mode
+    enum AddMode {
+        case single
+        case bulk
+    }
+    @State private var addMode: AddMode = .single
+
+    // Form fields (Single)
     @State private var firstName = ""
     @State private var lastName = ""
+
+    // Form fields (Bulk)
+    @State private var bulkCount = 5
+    @State private var bulkPrefix = "Athlete"
+    @State private var bulkStartNumber = 1
+
     @State private var isLoading = false
     @State private var errorMessage: String?
 
@@ -32,15 +45,24 @@ struct AddAthleteView: View {
     enum FocusedField {
         case firstName
         case lastName
+        case bulkPrefix
     }
 
     var canSubmit: Bool {
-        !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading
+        if isLoading { return false }
+        switch addMode {
+        case .single:
+            return !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case .bulk:
+            return bulkCount > 0
+                && !bulkPrefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
     }
 
     var title: String {
-        existingAthlete == nil ? "New Athlete" : "Edit Athlete"
+        if existingAthlete != nil { return "Edit Athlete" }
+        return addMode == .single ? "New Athlete" : "Bulk Add Athletes"
     }
 
     /// Returns the routine for this team, if available
@@ -81,7 +103,7 @@ struct AddAthleteView: View {
     var body: some View {
         ModalFormContainer(
             title: title,
-            primaryButtonTitle: "Save",
+            primaryButtonTitle: addMode == .single ? "Save" : "Add \(bulkCount) Athletes",
             primaryButtonDisabled: !canSubmit,
             leadingAction: {
                 resetForm()
@@ -92,29 +114,63 @@ struct AddAthleteView: View {
             isProcessing: isLoading,
             primaryAction: {
                 Task {
-                    await saveAthlete()
+                    if addMode == .single {
+                        await saveAthlete()
+                    } else {
+                        await saveBulkAthletes()
+                    }
                 }
             }
         ) {
-            // Name Section
-            nameSection
+            if existingAthlete == nil {
+                modePicker
+            }
 
-            // Routine Assignment Section
-            if !routineSkills.isEmpty {
-                routineAssignmentSection
+            if addMode == .single {
+                // Name Section
+                nameSection
+
+                // Routine Assignment Section
+                if !routineSkills.isEmpty {
+                    routineAssignmentSection
+                }
+            } else {
+                bulkAddSection
             }
         }
         .onAppear {
             loadExistingData()
+            if existingAthlete == nil {
+                calculateNextAthleteNumber()
+            }
         }
         .task {
             // Delay focus to allow view transition to complete
             try? await Task.sleep(nanoseconds: 500_000_000)
-            focusedField = .firstName
+            if existingAthlete == nil {
+                focusedField = addMode == .single ? .firstName : .bulkPrefix
+            } else {
+                focusedField = .firstName
+            }
+        }
+        .onChange(of: addMode) {
+            errorMessage = nil
+            if addMode == .bulk {
+                calculateNextAthleteNumber()
+            }
         }
     }
 
     // MARK: - Form Sections
+
+    private var modePicker: some View {
+        Picker("Mode", selection: $addMode) {
+            Text("Single").tag(AddMode.single)
+            Text("Bulk Add").tag(AddMode.bulk)
+        }
+        .pickerStyle(.segmented)
+        .padding(.vertical, 8)
+    }
 
     private var nameSection: some View {
         SwiftUI.Section {
@@ -145,6 +201,7 @@ struct AddAthleteView: View {
                                     .foregroundColor(.secondary)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Clear first name")
                         }
                     }
                     .padding(12)
@@ -182,6 +239,7 @@ struct AddAthleteView: View {
                                     .foregroundColor(.secondary)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Clear last name")
                         }
                     }
                     .padding(12)
@@ -192,6 +250,77 @@ struct AddAthleteView: View {
             .padding(.vertical, 4)
         } header: {
             Label("Athlete Information", systemImage: "person.fill")
+        }
+    }
+
+    private var bulkAddSection: some View {
+        SwiftUI.Section {
+            VStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(
+                        "This will create multiple athletes with sequential names (e.g., Athlete 1, Athlete 2). You can assign skills later."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Number of Athletes")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
+
+                    Stepper(value: $bulkCount, in: 1...50) {
+                        Text("\(bulkCount)")
+                            .fontWeight(.semibold)
+                    }
+                    .padding(12)
+                    .background(Color(UIColor.tertiarySystemBackground))
+                    .cornerRadius(10)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Name Prefix")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
+
+                    HStack {
+                        TextField("Prefix", text: $bulkPrefix)
+                            .focused($focusedField, equals: .bulkPrefix)
+
+                        if !bulkPrefix.isEmpty {
+                            Button {
+                                bulkPrefix = ""
+                            } label: {
+                                Image(systemName: "multiply.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear prefix")
+                        }
+                    }
+                    .padding(12)
+                    .background(Color(UIColor.tertiarySystemBackground))
+                    .cornerRadius(10)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Start Numbering At")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
+
+                    TextField("Start Number", value: $bulkStartNumber, format: .number)
+                        .keyboardType(.numberPad)
+                        .padding(12)
+                        .background(Color(UIColor.tertiarySystemBackground))
+                        .cornerRadius(10)
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Label("Bulk Add Configuration", systemImage: "person.3.fill")
         }
     }
 
@@ -390,6 +519,70 @@ struct AddAthleteView: View {
         }
 
         isLoading = false
+    }
+
+    private func saveBulkAthletes() async {
+        isLoading = true
+        errorMessage = nil
+
+        let prefix = bulkPrefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        let start = bulkStartNumber
+        let count = bulkCount
+
+        guard !prefix.isEmpty, count > 0 else {
+            errorMessage = "Invalid bulk configuration"
+            isLoading = false
+            return
+        }
+
+        for i in 0..<count {
+            let number = start + i
+            let fullName = "\(prefix) \(number)"
+
+            let athlete = Athlete(context: viewContext)
+            athlete.id = UUID()
+            athlete.firstName = prefix
+            athlete.lastName = "\(number)"
+            athlete.name = fullName
+            athlete.team = team
+        }
+
+        do {
+            try viewContext.save()
+            resetForm()
+            onSave()
+            dismiss()
+        } catch {
+            AppLogger.error(
+                "Error bulk saving athletes: \(error.localizedDescription)", category: .ui)
+            errorMessage = "Failed to save athletes. Please try again."
+        }
+
+        isLoading = false
+    }
+
+    private func calculateNextAthleteNumber() {
+        let athletes = team.athletes?.allObjects as? [Athlete] ?? []
+        if athletes.isEmpty {
+            bulkStartNumber = 1
+            return
+        }
+
+        // Try to find the highest number in existing athletes with the current prefix
+        let prefix = bulkPrefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        var maxNumber = 0
+
+        for athlete in athletes {
+            guard let name = athlete.name, name.hasPrefix(prefix) else { continue }
+            // Extract the number part
+            let suffix = name.dropFirst(prefix.count).trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            if let number = Int(suffix) {
+                maxNumber = max(maxNumber, number)
+            }
+        }
+
+        bulkStartNumber = maxNumber + 1
     }
 
     private func updateAthleteSkillAssignments(_ athlete: Athlete) async {

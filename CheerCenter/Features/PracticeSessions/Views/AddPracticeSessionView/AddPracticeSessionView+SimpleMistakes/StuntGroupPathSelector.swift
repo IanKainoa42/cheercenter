@@ -56,7 +56,7 @@ struct StuntGroupPathSelector: View {
                 .fontWeight(.medium)
 
             Picker("Stunt Group", selection: $selectedStuntGroup) {
-                Label("Choose group...", systemImage: "person.3").tag(nil as StuntGroup?)
+                Label("None", systemImage: "xmark.circle").tag(nil as StuntGroup?)
                 ForEach(availableStuntGroups, id: \.objectID) { group in
                     Text(group.name ?? "Unknown").tag(group as StuntGroup?)
                 }
@@ -72,13 +72,7 @@ struct StuntGroupPathSelector: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
 
-                Picker("Skill", selection: $selectedSkill) {
-                    Label("None (Generic Mistake)", systemImage: "xmark.circle").tag(nil as Skill?)
-                    ForEach(availableSkills, id: \.objectID) { skill in
-                        Text(skill.name ?? "Unknown").tag(skill as Skill?)
-                    }
-                }
-                .pickerStyle(.menu)
+                SkillPicker("Skill", selection: $selectedSkill, skills: availableSkills)
             }
         }
         .onAppear {

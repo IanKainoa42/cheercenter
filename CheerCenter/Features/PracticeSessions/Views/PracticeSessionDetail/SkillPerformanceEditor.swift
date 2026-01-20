@@ -5,14 +5,17 @@ struct SkillPerformanceEditor: View {
     let performances: [SkillPerformance]
     let saveAction: () -> Void
     let openAssignment: () -> Void
-    
+
     @State private var showingAllPerformances = false
-    
+
     // Cache for expensive computations
     @State private var cachedSummaryPerformances: [SkillPerformance]
     @State private var cachedAssignedAthletes: [Athlete]
 
-    init(skill: Skill, performances: [SkillPerformance], saveAction: @escaping () -> Void, openAssignment: @escaping () -> Void) {
+    init(
+        skill: Skill, performances: [SkillPerformance], saveAction: @escaping () -> Void,
+        openAssignment: @escaping () -> Void
+    ) {
         self.skill = skill
         self.performances = performances
         self.saveAction = saveAction
@@ -26,7 +29,9 @@ struct SkillPerformanceEditor: View {
         _cachedAssignedAthletes = State(initialValue: athletes)
     }
 
-    private static func computeSummaryPerformances(_ performances: [SkillPerformance]) -> [SkillPerformance] {
+    private static func computeSummaryPerformances(_ performances: [SkillPerformance])
+        -> [SkillPerformance]
+    {
         // Group performances by athlete/stunt group and show summary
         let grouped = Dictionary(grouping: performances) { $0.displayAthleteName }
         return grouped.compactMap { _, group in
@@ -34,7 +39,7 @@ struct SkillPerformanceEditor: View {
             group.first
         }.sorted { $0.displayAthleteName < $1.displayAthleteName }
     }
-    
+
     private static func computeAssignedAthletes(_ skill: Skill) -> [Athlete] {
         // Get athletes assigned to this specific skill from routine overview
         if let skillAthletes = skill.athletes as? Set<Athlete> {
@@ -54,11 +59,11 @@ struct SkillPerformanceEditor: View {
     private var totalDeductions: Double {
         performances.reduce(0) { $0 + $1.deductionValue }
     }
-    
+
     private var hitCount: Int {
         performances.filter { $0.statusValue.isHit }.count
     }
-    
+
     private var totalAttempts: Int {
         performances.count
     }
@@ -78,7 +83,7 @@ struct SkillPerformanceEditor: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                
+
                 VStack(alignment: .trailing, spacing: 4) {
                     Button(cachedAssignedAthletes.isEmpty ? "Assign Athletes" : "Manage Athletes") {
                         openAssignment()
@@ -86,7 +91,7 @@ struct SkillPerformanceEditor: View {
                     .font(.caption)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
-                    
+
                     if performances.count > cachedSummaryPerformances.count {
                         Button(showingAllPerformances ? "Summary" : "All (\(performances.count))") {
                             withAnimation(.easeInOut(duration: 0.2)) {
@@ -98,7 +103,7 @@ struct SkillPerformanceEditor: View {
                     }
                 }
             }
-            
+
             // Summary stats in fixed layout
             HStack(spacing: 16) {
                 HStack(spacing: 4) {
@@ -109,7 +114,7 @@ struct SkillPerformanceEditor: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
-                
+
                 if totalDeductions > 0 {
                     HStack(spacing: 4) {
                         Text("\(totalDeductions, format: .number.precision(.fractionLength(2)))")
@@ -121,14 +126,16 @@ struct SkillPerformanceEditor: View {
                             .foregroundColor(.secondary)
                     }
                 }
-                
+
                 Spacer()
-                
+
                 // Show assigned athletes count
                 if !cachedAssignedAthletes.isEmpty {
-                    Text("\(cachedAssignedAthletes.count) athlete\(cachedAssignedAthletes.count == 1 ? "" : "s")")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                    Text(
+                        "\(cachedAssignedAthletes.count) athlete\(cachedAssignedAthletes.count == 1 ? "" : "s")"
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
                 }
             }
 
@@ -144,7 +151,9 @@ struct SkillPerformanceEditor: View {
                     }
                 } else {
                     ForEach(cachedSummaryPerformances, id: \.objectID) { performance in
-                        let athletePerformances = performances.filter { $0.displayAthleteName == performance.displayAthleteName }
+                        let athletePerformances = performances.filter {
+                            $0.displayAthleteName == performance.displayAthleteName
+                        }
                         SummaryPerformanceRow(
                             representativePerformance: performance,
                             allPerformances: athletePerformances,
@@ -159,10 +168,10 @@ struct SkillPerformanceEditor: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.white)
         )
-        .onChange(of: performances) { _ in
+        .onChange(of: performances) {
             updateSummaryPerformances()
         }
-        .onChange(of: skill.athletes) { _ in
+        .onChange(of: skill.athletes) {
             updateAssignedAthletes()
         }
     }

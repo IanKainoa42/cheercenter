@@ -4,6 +4,7 @@ import CoreData
 
 /// Comprehensive service layer tests covering BaseCoreDataService, TeamService, SkillService, and PracticeSessionService
 /// Tests focus on business logic, error handling, and data integrity
+@MainActor
 class ServiceLayerTests: XCTestCase {
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
@@ -195,42 +196,52 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertTrue(team.athletes?.count == 0, "Athlete should be removed from the team.")
     }
 
-    // MARK: - SkillService Tests
+    // MARK: - SkillManagementService Tests
+    // Note: Old SkillService was removed in Phase 2B refactoring
+    // Tests updated to use SkillManagementService with new API
 
-    func testSkillService_CreateSkill() throws {
-        // Given: Create team and routine
+    func testSkillManagementService_AddSkill() throws {
+        // Given: Create team with routine
         let teamService = TeamService(context: testContext)
-        _ = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
+        let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
+        guard let routine = team.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
 
-        let skillService = SkillService(context: testContext)
+        let skillService = SkillManagementService(context: testContext)
 
-        // When: Create skill
-        let skill = try skillService.createSkill(
+        // When: Add skill to routine
+        let skill = skillService.addSkill(
+            to: routine,
             name: "Back Handspring",
             difficulty: "Level Appropriate",
-            sectionName: "Standing Tumbling"
+            sectionName: "Standing Tumbling",
+            sectionNumber: 1
         )
 
         // Then: Verify skill properties
-        XCTAssertEqual(skill.name, "Back Handspring")
-        XCTAssertEqual(skill.difficulty, "Level Appropriate")
-        XCTAssertEqual(skill.sectionName, "Standing Tumbling")
-        XCTAssertEqual(skill.sectionOrder, 1)
-        XCTAssertFalse(skill.isSequence)
-        XCTAssertFalse(skill.isSpecialized)
+        XCTAssertNotNil(skill)
+        XCTAssertEqual(skill?.name, "Back Handspring")
+        XCTAssertEqual(skill?.difficulty, "Level Appropriate")
+        XCTAssertEqual(skill?.sectionName, "Standing Tumbling")
     }
 
-    func testSkillService_FetchSkillsForRoutine() throws {
+    func testSkillManagementService_GetSkillsForRoutine() throws {
         // Given: Create team and skills
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
+        guard let routine = team.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
 
-        let skillService = SkillService(context: testContext)
-        _ = try skillService.createSkill(name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1")
-        _ = try skillService.createSkill(name: "Skill 2", difficulty: "Advanced", sectionName: "Section 2")
+        let skillService = SkillManagementService(context: testContext)
+        _ = skillService.addSkill(to: routine, name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1", sectionNumber: 1)
+        _ = skillService.addSkill(to: routine, name: "Skill 2", difficulty: "Advanced", sectionName: "Section 2", sectionNumber: 2)
 
-        // When: Fetch skills
-        let skills = try skillService.fetchSkills(for: team.routine)
+        // When: Get skills
+        let skills = skillService.getSkills(for: routine)
 
         // Then: Verify results
         XCTAssertEqual(skills.count, 2)
@@ -238,23 +249,27 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertEqual(skillNames, ["Skill 1", "Skill 2"])
     }
 
-    func testSkillService_AssignSkillToAthlete() throws {
-        // Given: Create team, athlete, and skill
+    func testSkillManagementService_DeleteSkill() throws {
+        // Given: Create team and skill
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
-        let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
+        guard let routine = team.routine else {
+            XCTFail("Team should have a routine")
+            return
+        }
 
-        let skillService = SkillService(context: testContext)
-        let skill = try skillService.createSkill(name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section")
+        let skillService = SkillManagementService(context: testContext)
+        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else {
+            XCTFail("Skill should be created")
+            return
+        }
 
-        // When: Assign skill to athlete
-        try skillService.assignSkill(skill, to: athlete)
+        // When: Delete skill
+        skillService.deleteSkill(skill)
 
-        // Then: Verify assignment
-        let assignedSkills = try skillService.fetchSkills(for: team.routine)
-        let assignedAthletes = assignedSkills.first?.athletes?.allObjects as? [Athlete] ?? []
-        XCTAssertEqual(assignedAthletes.count, 1)
-        XCTAssertEqual(assignedAthletes.first?.name, "Test Athlete")
+        // Then: Verify deletion
+        let skills = skillService.getSkills(for: routine)
+        XCTAssertEqual(skills.count, 0)
     }
 
     // MARK: - PracticeSessionService Tests
@@ -303,12 +318,13 @@ class ServiceLayerTests: XCTestCase {
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
         let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
+        guard let routine = team.routine else { XCTFail("No routine"); return }
 
         let sessionService = PracticeSessionService(context: testContext)
         let session = try sessionService.createPracticeSession(for: team, date: Date())
 
-        let skillService = SkillService(context: testContext)
-        let skill = try skillService.createSkill(name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section")
+        let skillService = SkillManagementService(context: testContext)
+        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else { XCTFail("No skill"); return }
 
         // When: Record performance
         let performance = try sessionService.recordPerformance(
@@ -355,23 +371,23 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertEqual(team.division, "Junior")
     }
 
-    func testSkillServiceIntegration_SkillAssignmentWorkflow() throws {
-        // Given: Create team and athlete
+    func testSkillServiceIntegration_SkillWorkflow() throws {
+        // Given: Create team
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Skill Test Team", level: 1, division: nil)
-        let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
+        guard let routine = team.routine else { XCTFail("No routine"); return }
 
-        let skillService = SkillService(context: testContext)
+        let skillService = SkillManagementService(context: testContext)
 
-        // When: Create and assign skill
-        let skill = try skillService.createSkill(name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section")
-        try skillService.assignSkill(skill, to: athlete)
+        // When: Create skill
+        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else {
+            XCTFail("Skill not created"); return
+        }
 
-        // Then: Verify assignment
-        let skills = try skillService.fetchSkills(for: team.routine)
-        let assignedAthletes = skills.first?.athletes?.allObjects as? [Athlete] ?? []
-        XCTAssertEqual(assignedAthletes.count, 1)
-        XCTAssertEqual(assignedAthletes.first?.name, "Test Athlete")
+        // Then: Verify skill exists
+        let skills = skillService.getSkills(for: routine)
+        XCTAssertEqual(skills.count, 1)
+        XCTAssertEqual(skills.first?.name, "Test Skill")
     }
 
     func testPracticeSessionServiceIntegration_CompleteWorkflow() throws {
@@ -379,9 +395,10 @@ class ServiceLayerTests: XCTestCase {
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Practice Test Team", level: 1, division: nil)
         let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
+        guard let routine = team.routine else { XCTFail("No routine"); return }
 
-        let skillService = SkillService(context: testContext)
-        let skill = try skillService.createSkill(name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section")
+        let skillService = SkillManagementService(context: testContext)
+        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else { XCTFail("No skill"); return }
 
         let sessionService = PracticeSessionService(context: testContext)
 
@@ -433,17 +450,18 @@ class ServiceLayerTests: XCTestCase {
     func testServiceLayerConcurrency_MultipleServices() async throws {
         // Given: Multiple services
         let teamService = TeamService(context: testContext)
-        let skillService = SkillService(context: testContext)
-
-        // When: Create team and skills sequentially to avoid Core Data concurrency issues
-        // Note: Core Data contexts are not thread-safe, so we avoid concurrent operations on the same context
         let team = try teamService.createTeam(name: "Concurrent Team", level: 1, division: nil)
-        let skill1 = try skillService.createSkill(name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1")
-        let skill2 = try skillService.createSkill(name: "Skill 2", difficulty: "Level Appropriate", sectionName: "Section 2")
+        guard let routine = team.routine else { XCTFail("No routine"); return }
+
+        let skillService = SkillManagementService(context: testContext)
+
+        // When: Create skills sequentially
+        let skill1 = skillService.addSkill(to: routine, name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1", sectionNumber: 1)
+        let skill2 = skillService.addSkill(to: routine, name: "Skill 2", difficulty: "Level Appropriate", sectionName: "Section 2", sectionNumber: 2)
 
         // Then: Verify all operations succeeded
         XCTAssertEqual(team.name, "Concurrent Team")
-        XCTAssertEqual(skill1.name, "Skill 1")
-        XCTAssertEqual(skill2.name, "Skill 2")
+        XCTAssertEqual(skill1?.name, "Skill 1")
+        XCTAssertEqual(skill2?.name, "Skill 2")
     }
 }

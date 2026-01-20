@@ -234,13 +234,7 @@ struct DeductionDetailForm: View {
                 Text("Athlete (optional)")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Picker("Athlete", selection: $deduction.athlete) {
-                    Text("None").tag(nil as Athlete?)
-                    ForEach(availableAthletes, id: \.objectID) { athlete in
-                        Text(athlete.name ?? "Unknown").tag(athlete as Athlete?)
-                    }
-                }
-                .pickerStyle(.menu)
+                AthletePicker("Athlete", selection: $deduction.athlete, athletes: availableAthletes)
             }
 
             // Stunt Group picker

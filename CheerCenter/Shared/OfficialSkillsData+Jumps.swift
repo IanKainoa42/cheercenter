@@ -41,6 +41,46 @@ extension OfficialSkillsData {
                 level: level,
                 tags: [.jump, .level(level), .difficulty(SkillConstants.Difficulty.advanced)]
             ),
+            OfficialSkill(
+                name: "Tuck Jump",
+                difficulty: SkillConstants.Difficulty.levelAppropriate,
+                isSequence: false,
+                sequenceSkills: nil,
+                category: SkillConstants.Category.jumps,
+                level: level,
+                tags: [
+                    .jump, .level(level), .difficulty(SkillConstants.Difficulty.levelAppropriate),
+                ]
+            ),
+            OfficialSkill(
+                name: "Spread Eagle",
+                difficulty: SkillConstants.Difficulty.levelAppropriate,
+                isSequence: false,
+                sequenceSkills: nil,
+                category: SkillConstants.Category.jumps,
+                level: level,
+                tags: [
+                    .jump, .level(level), .difficulty(SkillConstants.Difficulty.levelAppropriate),
+                ]
+            ),
+            OfficialSkill(
+                name: "Double Nine",
+                difficulty: SkillConstants.Difficulty.advanced,
+                isSequence: false,
+                sequenceSkills: nil,
+                category: SkillConstants.Category.jumps,
+                level: level,
+                tags: [.jump, .level(level), .difficulty(SkillConstants.Difficulty.advanced)]
+            ),
+            OfficialSkill(
+                name: "Herkie",
+                difficulty: SkillConstants.Difficulty.advanced,
+                isSequence: false,
+                sequenceSkills: nil,
+                category: SkillConstants.Category.jumps,
+                level: level,
+                tags: [.jump, .level(level), .difficulty(SkillConstants.Difficulty.advanced)]
+            ),
         ]
     }
 }

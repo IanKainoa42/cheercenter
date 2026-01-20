@@ -13,17 +13,15 @@ struct RoutineTab: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        ZStack {
-            backgroundGradient
-
-            Group {
-                if let routine = routine {
-                    UnifiedRoutineEditorView(routine: routine)
-                } else {
-                    noRoutineView
-                }
+        Group {
+            if let routine = routine {
+                UnifiedRoutineEditorView(routine: routine)
+            } else {
+                noRoutineView
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(backgroundGradient)
     }
 
     // MARK: - Background Gradient

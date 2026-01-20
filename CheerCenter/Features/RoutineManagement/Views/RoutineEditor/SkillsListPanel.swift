@@ -279,53 +279,29 @@ struct SkillsListPanel: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "star.circle")
-                .font(.system(size: 64))
-                .foregroundColor(.secondary.opacity(0.7))
-
-            VStack(spacing: 8) {
-                Text("No Skills Yet")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.primary)
-
-                Text("Add skills to build this section")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+        VStack {
+            EmptyStateView(
+                systemImage: "star.circle",
+                title: "No Skills Yet",
+                message: "Add skills to build this section",
+                actionTitle: "Add First Skill"
+            ) {
+                showingAddSkill = true
             }
 
-            VStack(spacing: 12) {
-                Button("Add First Skill") {
-                    showingAddSkill = true
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
-                .accessibilityLabel("Add First Skill to Section")
-
-                Button("Bulk Add Skills") {
-                    showingBulkAdd = true
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.regular)
-                .accessibilityLabel("Bulk Add Multiple Skills")
+            // Secondary action not supported by standard component, adding manually below
+            Button("Bulk Add Skills") {
+                showingBulkAdd = true
             }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
+            .accessibilityLabel("Bulk Add Multiple Skills")
+            .padding(.top, -AppConfiguration.UI.largePadding) // Reduce spacing to group with primary action
         }
-        .padding(.vertical, 48)
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var skillsListView: some View {
         List {
-            // Jump Block Configuration Card
-            SwiftUI.Section {
-                JumpSectionCard(routine: routine)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-
             if !isRoutineFullySetup {
                 SwiftUI.Section {
                     RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
@@ -349,6 +325,7 @@ struct SkillsListPanel: View {
                         }
                     )
                     .environmentObject(skillViewModel)
+                    .draggable(skill.transferData)
                 } else {
                     UnifiedSkillRowView(
                         skill: skill,
@@ -381,6 +358,7 @@ struct SkillsListPanel: View {
                         }
                     )
                     .environmentObject(skillViewModel)
+                    .draggable(skill.transferData)
                 }
             }
             .onMove(perform: moveSkills)
@@ -410,13 +388,22 @@ struct SkillsListPanel: View {
     }
 
     private func moveSkills(from source: IndexSet, to destination: Int) {
-        // This would handle reordering skills within the section
-        // For now, we'll implement basic reordering
+        // Reorder skills within the section and persist to Core Data
         var updatedSkills = skills
         updatedSkills.move(fromOffsets: source, toOffset: destination)
 
-        // Update the order in Core Data if needed
-        // This is a simplified implementation
+        // Update displayOrder for all skills based on new positions
+        for (index, skill) in updatedSkills.enumerated() {
+            skill.displayOrder = Int16(index)
+        }
+
+        // Save changes to Core Data
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error("Error reordering skills: \(error.localizedDescription)", category: .ui)
+        }
     }
 
     private func deleteSkill(_ skill: Skill) {

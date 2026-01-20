@@ -26,25 +26,23 @@ struct StuntsTab: View {
     }
 
     var body: some View {
-        ZStack {
-            backgroundGradient
-
-            VStack(spacing: 0) {
-                if routine != nil {
-                    RoutineIntegrationHeader(onShowRoutineTab: onShowRoutineTab)
-                }
-                StuntViewModePicker(selectedView: $viewModel.selectedView)
-
-                Divider()
-
-                StuntsTabContentView(
-                    viewModel: viewModel,
-                    routine: routine,
-                    onShowRoutineTab: onShowRoutineTab
-                )
-                .environmentObject(stuntGroupViewModel)
+        VStack(spacing: 0) {
+            if routine != nil {
+                RoutineIntegrationHeader(onShowRoutineTab: onShowRoutineTab)
             }
+            StuntViewModePicker(selectedView: $viewModel.selectedView)
+
+            Divider()
+
+            StuntsTabContentView(
+                viewModel: viewModel,
+                routine: routine,
+                onShowRoutineTab: onShowRoutineTab
+            )
+            .environmentObject(stuntGroupViewModel)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(backgroundGradient)
         .onAppear {
             if viewModel.routine != nil {
                 viewModel.fetchData()

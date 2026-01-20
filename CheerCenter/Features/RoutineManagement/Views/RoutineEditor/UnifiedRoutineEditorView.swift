@@ -28,6 +28,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingBulkAdd = false
     @State var showingRoutineScoring = false
     @State var showingSectionManagement = false
+    @State var showingBulkAddConfirmation = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
@@ -43,6 +44,7 @@ struct UnifiedRoutineEditorView: View {
     @State var isInitialLoad = true
     @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @State var isRoutineFullySetup = false
+    @State var expandedSections: Set<Int16> = []
 
     var scoringEngine: RoutineScoringEngine {
         workspaceViewModel.scoringEngine
@@ -123,39 +125,16 @@ extension UnifiedRoutineEditorView {
 
         // Trailing items
         ToolbarItem(placement: .navigationBarTrailing) {
-            HStack {
-                Menu(
-                    content: {
-                        Button("Add Skill") {
-                            selectedSection = sectionOrder.first ?? 1
-                            showingAddSkill = true
-                        }
-                        Button("Bulk Add Skills") {
-                            selectedSection = sectionOrder.first ?? 1
-                            showingBulkAdd = true
-                        }
-                        Divider()
-                        Button("Routine Scoring") {
-                            // Navigate to scoring view
-                            if routine.team != nil {
-                                showingRoutineScoring = true
-                            }
-                        }
-                        Button("Manage Sections") {
-                            showingSectionManagement = true
-                        }
-                        Divider()
-                        Button("Assign Stunt Groups") {
-                            Task { @MainActor in
-                                await skillViewModel.assignStuntGroupsToRoutine(routine)
-                            }
-                        }
-                    },
-                    label: {
-                        Image(systemName: "ellipsis.circle")
-                            .accessibilityLabel("Routine Actions")
-                    }
-                )
+            HStack(spacing: 16) {
+                // Primary Action: Add Skill (Bulk)
+                Button(action: {
+                    selectedSection = sectionOrder.first ?? 1
+                    showingBulkAdd = true
+                }) {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                }
+                .accessibilityLabel("Add Skills")
 
                 if isMultiSelectMode {
                     Button("Select All") {
@@ -178,21 +157,37 @@ extension UnifiedRoutineEditorView {
 
     fileprivate var iPadSplitView: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            SectionsSidebarView(
+            // Tree view as primary sidebar with all sections and skills
+            RoutineTreeView(
                 routine: routine,
                 sectionOrder: sectionOrder,
                 groupedSkills: groupedSkills,
-                selectedSection: $selectedSection
-            ) { section in
-                selectedSection = section
-                selectedSkill = nil
-                selectedSkills.removeAll()
-                inspectorMode = .none
+                expandedSections: $expandedSections,
+                selectedSkills: $selectedSkills,
+                isMultiSelectMode: $isMultiSelectMode,
+                scoringEngine: scoringEngine,
+                isRoutineFullySetup: isRoutineFullySetup,
+                onSkillSelected: { skill in
+                    if isMultiSelectMode {
+                        toggleSkillSelection(skill)
+                    } else {
+                        selectedSkill = skill
+                        selectedSkills = [skill]
+                        inspectorMode = .edit
+                    }
+                },
+                onBulkAction: { action in handleBulkAction(action) }
+            )
+            .navigationTitle("Routine")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { editorToolbar() }
+            .onAppear {
+                // Expand all sections by default
+                if expandedSections.isEmpty {
+                    expandedSections = Set(sectionOrder)
+                }
             }
-            .navigationSplitViewColumnWidth(min: 60, ideal: 80, max: 100)
-        } content: {
-            iPadContentColumn
-                .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
+            .navigationSplitViewColumnWidth(min: 320, ideal: 400, max: 500)
         } detail: {
             if inspectorMode != .none {
                 SkillInspectorPanel(
@@ -202,7 +197,6 @@ extension UnifiedRoutineEditorView {
                     skillViewModel: skillViewModel,
                     onModeChanged: { newMode in inspectorMode = newMode },
                     onSkillUpdated: {
-                        // Debounce to prevent blocking gestures during rapid updates
                         uiDebouncer.debounce {
                             Task { @MainActor in
                                 updateCachedProperties()
@@ -210,7 +204,6 @@ extension UnifiedRoutineEditorView {
                         }
                     },
                     onDismiss: {
-                        // Clear selection state to dismiss inspector and allow skill list to expand
                         selectedSkill = nil
                         selectedSkills.removeAll()
                         inspectorMode = .none
@@ -218,7 +211,6 @@ extension UnifiedRoutineEditorView {
                 )
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
             } else {
-                // Empty state when no inspector is shown - this allows the content column to expand
                 VStack {
                     Image(systemName: "sidebar.right")
                         .font(.system(size: 48))
@@ -229,8 +221,17 @@ extension UnifiedRoutineEditorView {
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.white)
+                .background(Color(uiColor: .systemBackground))
             }
+        }
+        .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Continue") {
+                selectedSection = sectionOrder.first ?? 1
+                showingBulkAdd = true
+            }
+        } message: {
+            Text("This allows adding multiple skills at once. Continue?")
         }
     }
 
@@ -239,7 +240,7 @@ extension UnifiedRoutineEditorView {
             if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
         }
         .navigationTitle("Routine Editor")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)  // Match parent to avoid layout shifts
         .toolbar { editorToolbar() }
         .sheet(isPresented: $showingInspector) {
             SkillInspectorPanel(
@@ -257,6 +258,15 @@ extension UnifiedRoutineEditorView {
                     showingInspector = false
                 }
             )
+        }
+        .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Continue") {
+                selectedSection = sectionOrder.first ?? 1
+                showingBulkAdd = true
+            }
+        } message: {
+            Text("This allows adding multiple skills at once. Continue?")
         }
     }
 }

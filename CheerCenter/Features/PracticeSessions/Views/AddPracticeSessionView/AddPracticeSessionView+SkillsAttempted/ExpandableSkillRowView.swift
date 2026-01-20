@@ -30,14 +30,16 @@ struct ExpandableSkillRowView: View {
 
     private var athletes: [Athlete] {
         guard let athletesSet = skill.athletes as? Set<Athlete> else { return [] }
-        return Array(athletesSet).sorted { ($0.name ?? "") < ($1.name ?? "") }
+        return Array(athletesSet).sorted {
+            AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
+        }
     }
 
     private var hasChildren: Bool {
         if skillType == .stunting {
-            return !stuntGroups.isEmpty
+            return (skill.stuntGroups?.count ?? 0) > 0
         } else {
-            return !athletes.isEmpty
+            return (skill.athletes?.count ?? 0) > 0
         }
     }
 
@@ -60,10 +62,8 @@ struct ExpandableSkillRowView: View {
                 }
 
                 // Skill name
-                Text(skill.name ?? "Unnamed Skill")
+                SkillRow(skill: skill)
                     .font(.subheadline)
-
-                Spacer()
 
                 // Selection indicator
                 Button(action: onToggleSelection) {

@@ -96,9 +96,12 @@ class SharedTestCoreDataStack {
         }
         
         // Delete objects in reverse dependency order to avoid constraint violations
-        // Order: SkillPerformance -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Categories
-        // Note: We don't need to nullify relationships manually - Core Data's deletion rules will handle this automatically
-        let entityNames = ["SkillPerformance", "Skill", "Section", "Routine", "Athlete", "Team", "PracticeSession", "StuntGroup", "Category"]
+        // Order: Performances -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Competition related
+        let entityNames = [
+            "SkillPerformance", "Skill", "Section", "Routine", "Athlete", 
+            "Team", "PracticeSession", "StuntGroup", "SkillCategory",
+            "Competition", "ScoreSheet", "CompetitionDeduction"
+        ]
         
         for entityName in entityNames {
             let fetchRequest = NSFetchRequest<NSManagedObject>(entityName: entityName)

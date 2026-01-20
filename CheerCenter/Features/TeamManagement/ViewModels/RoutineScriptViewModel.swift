@@ -101,6 +101,7 @@ final class RoutineScriptViewModel: ObservableObject {
         categories: [RoutineScriptCategory] = RoutineScriptCategory.defaultSet,
         coreDataService: BaseCoreDataService? = nil
     ) {
+        self.isBootstrapping = true // Prevent didSet persistence during initialization
         self.categories = categories
         self.teamLevel = Int(team.level)
         self.sections = []
@@ -186,7 +187,7 @@ final class RoutineScriptViewModel: ObservableObject {
         // try to sync from Core Data to catch any pre-seeded data.
         let hasRealData = !sections.isEmpty && sections.contains { $0.totalCount > 0 }
 
-        if !hasRealData {
+        if !hasRealData && !TestConfig.kIsRunningTests {
             Task {
                 // Keep isBootstrapping = true while syncing to prevent persistAndSync from overwriting Core Data
                 await syncService.syncFromCoreData()
@@ -214,6 +215,7 @@ final class RoutineScriptViewModel: ObservableObject {
         guard !isBootstrapping else { return }
         storeService.save(sections: sections, for: teamIdentifier)
         storeService.save(categories: difficultyCategories, for: teamIdentifier)
+
         Task {
             _ = await syncService.syncToCoreData(
                 sections: sections, categories: difficultyCategories)

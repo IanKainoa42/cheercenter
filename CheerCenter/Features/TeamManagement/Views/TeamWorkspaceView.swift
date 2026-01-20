@@ -18,6 +18,23 @@ struct TeamWorkspaceView: View {
         self._viewModel = StateObject(wrappedValue: viewModel)
     }
 
+    private var navigationTitle: String {
+        switch viewModel.selectedTab {
+        case .overview:
+            return team.name ?? "Team"
+        case .athletes:
+            return "Athletes"
+        case .stunts:
+            return "Stunts"
+        case .routine:
+            return "Routine"
+        case .practice:
+            return "Run-thrus"
+        case .competition:
+            return "Competitions"
+        }
+    }
+
     private func handleSwitchTeam() {
         appState.clearSelection()
     }
@@ -45,7 +62,7 @@ struct TeamWorkspaceView: View {
                 }
             }
             .environmentObject(viewModel)
-            .navigationTitle(team.name ?? "Team")
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 dynamicToolbar
@@ -58,20 +75,11 @@ struct TeamWorkspaceView: View {
             .sheet(item: $viewModel.activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
-            .sheet(
-                item: Binding(
-                    get: { viewModel.athleteViewModel.selectedAthleteForAnalytics },
-                    set: { viewModel.athleteViewModel.selectedAthleteForAnalytics = $0 }
+            .navigationDestination(for: StuntGroup.self) { stuntGroup in
+                EditStuntGroupView(
+                    stuntGroup: stuntGroup,
+                    stuntGroupViewModel: viewModel.stuntGroupViewModel
                 )
-            ) { selectedAthlete in
-                NavigationStack {
-                    AthleteAnalyticsView(
-                        athlete: selectedAthlete,
-                        context: selectedAthlete.managedObjectContext
-                            ?? PersistenceController.shared.container.viewContext
-                    )
-                }
-                .environmentObject(viewModel.athleteViewModel)
             }
         }
     }
@@ -139,7 +147,7 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var practiceTab: some View {
-        PracticeTrackerView()
+        PracticeTrackerView(team: team)
             .environmentObject(viewModel.practiceTrackerViewModel)
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
@@ -189,6 +197,19 @@ struct TeamWorkspaceView: View {
             } else {
                 EmptyView()  // Should not happen as button is disabled
             }
+        case .settings:
+            NavigationStack {
+                SettingsView()
+            }
+        case .athleteAnalytics(let athlete):
+            NavigationStack {
+                AthleteAnalyticsView(
+                    athlete: athlete,
+                    context: athlete.managedObjectContext
+                        ?? PersistenceController.shared.container.viewContext
+                )
+            }
+            .environmentObject(viewModel.athleteViewModel)
         }
     }
 }
@@ -199,6 +220,7 @@ extension TeamWorkspaceView {
     private var dynamicToolbar: some ToolbarContent {
         leadingToolbarItem
         trailingToolbarItems
+        settingsToolbarItem
     }
 
     @ToolbarContentBuilder
@@ -220,35 +242,51 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            trailingToolbarContent
+        // Only include ToolbarItem when there's actual content to display.
+        // Wrapping EmptyView in ToolbarItem causes NavigationButtonBar constraint conflicts.
+        switch viewModel.selectedTab {
+        case .athletes:
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    viewModel.activeSheet = ActiveSheet.addAthlete
+                } label: {
+                    Label("Add Athlete", systemImage: "plus")
+                }
+            }
+        case .stunts:
+            ToolbarItem(placement: .navigationBarTrailing) {
+                stuntsMenu
+            }
+        case .practice:
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    viewModel.practiceTrackerViewModel.prepareForNewSession()
+                } label: {
+                    Label("Add Run-thru", systemImage: "plus")
+                }
+            }
+        case .competition:
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    viewModel.competitionViewModel.prepareForNewCompetition()
+                } label: {
+                    Label("Add Competition", systemImage: "plus")
+                }
+            }
+        case .overview, .routine:
+            // No toolbar item for these tabs - omit entirely to avoid constraint conflicts
+            ToolbarItem(placement: .navigationBarTrailing) {}
         }
     }
 
-    @ViewBuilder
-    private var trailingToolbarContent: some View {
-        switch viewModel.selectedTab {
-        case .athletes:
-            Button("Add Athlete") {
-                viewModel.activeSheet = ActiveSheet.addAthlete
-            }
-        case .stunts:
-            stuntsMenu
-        case .practice:
+    @ToolbarContentBuilder
+    private var settingsToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
             Button {
-                viewModel.practiceTrackerViewModel.prepareForNewSession()
+                viewModel.activeSheet = .settings
             } label: {
-                Label("Add Run-thru", systemImage: "plus")
+                Image(systemName: "gear")
             }
-        case .competition:
-            Button {
-                viewModel.competitionViewModel.prepareForNewCompetition()
-            } label: {
-                Label("Add Competition", systemImage: "plus")
-            }
-        case .overview, .routine:
-            // No trailing button for these tabs
-            EmptyView()
         }
     }
 

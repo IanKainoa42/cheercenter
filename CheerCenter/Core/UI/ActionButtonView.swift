@@ -49,6 +49,7 @@ struct ActionButtonView: View {
                         .progressViewStyle(CircularProgressViewStyle(tint: textColor))
                 } else if let iconName = iconName {
                     Image(systemName: iconName)
+                        .accessibilityHidden(true) // Icon is decorative since title is present
                 }
                 
                 Text(isLoading ? "Loading..." : title)
@@ -62,6 +63,11 @@ struct ActionButtonView: View {
         }
         .disabled(isDisabled || isLoading)
         .opacity(isDisabled ? 0.6 : 1.0)
+        // Ensure screen readers read the action name even when loading
+        .accessibilityLabel(title)
+        // Inform users of the loading state
+        .accessibilityValue(isLoading ? "Loading" : "")
+        // Combine traits if needed, though Button trait is automatic
     }
     
     private var backgroundColor: Color {
@@ -84,4 +90,3 @@ struct ActionButtonView: View {
         }
     }
 }
-

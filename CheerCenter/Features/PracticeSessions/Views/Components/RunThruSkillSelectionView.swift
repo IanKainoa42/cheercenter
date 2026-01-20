@@ -67,9 +67,8 @@ struct RunThruSkillSelectionView: View {
                     ForEach(group.skills, id: \.objectID) { skill in
                         VStack(spacing: 0) {
                             HStack {
-                                Text(skill.name ?? "Unnamed Skill")
-                                    .foregroundColor(.primary)
-                                Spacer()
+                                SkillRow(skill: skill)
+
                                 if selectedSkills.contains(skill) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundColor(.blue)

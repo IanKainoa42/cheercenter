@@ -402,21 +402,14 @@ public struct OfficialSkill: Identifiable, Sendable {
     }
 
     private static func sanitizeID(_ str: String) -> String {
-        str.replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "\\", with: "_")
-            .replacingOccurrences(of: "|", with: "_")
-            .replacingOccurrences(of: ":", with: "_")
-            .replacingOccurrences(of: ";", with: "_")
-            .replacingOccurrences(of: ",", with: "_")
-            .replacingOccurrences(of: ".", with: "_")
-            .replacingOccurrences(of: "?", with: "_")
-            .replacingOccurrences(of: "!", with: "_")
-            .replacingOccurrences(of: "(", with: "_")
-            .replacingOccurrences(of: ")", with: "_")
-            .replacingOccurrences(of: "[", with: "_")
-            .replacingOccurrences(of: "]", with: "_")
-            .replacingOccurrences(of: "{", with: "_")
-            .replacingOccurrences(of: "}", with: "_")
+        String(str.map { char in
+            switch char {
+            case "/", "\\", "|", ":", ";", ",", ".", "?", "!", "(", ")", "[", "]", "{", "}":
+                return "_"
+            default:
+                return char
+            }
+        })
     }
 }
 

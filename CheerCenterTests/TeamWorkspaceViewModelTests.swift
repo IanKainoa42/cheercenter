@@ -37,7 +37,7 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
         skillVM = SkillViewModel(coreDataService: coreDataService)
         routineVM = RoutineViewModel(
-            categoryService: CategoryService.shared,
+            categoryService: SkillCategoryService.shared,
             routineCRUDService: RoutineCRUDService(context: testContext))
         practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
         stuntsTabVM = StuntsTabViewModel(

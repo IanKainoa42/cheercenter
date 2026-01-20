@@ -42,7 +42,9 @@ struct SkillPathSelector: View {
         }
         availableAthletes = Array(athletesSet)
             .filter { attendanceStatuses[$0] == .present }
-            .sorted { (AthleteNameFormatter.fullName(for: $0)) < (AthleteNameFormatter.fullName(for: $1)) }
+            .sorted {
+                (AthleteNameFormatter.fullName(for: $0)) < (AthleteNameFormatter.fullName(for: $1))
+            }
     }
 
     private func updateAvailableStuntGroups() {
@@ -67,20 +69,14 @@ struct SkillPathSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Skill", selection: $selectedSkill) {
-                Label("Choose skill...", systemImage: "figure.run").tag(nil as Skill?)
-                ForEach(filteredSkills, id: \.objectID) { skill in
-                    Text(skill.name ?? "Unknown").tag(skill as Skill?)
+            SkillPicker("Skill", selection: $selectedSkill, skills: filteredSkills)
+                .onChange(of: selectedSkill) {
+                    // Clear athlete/group when skill changes
+                    selectedAthlete = nil
+                    selectedStuntGroup = nil
+                    updateAvailableAthletes()
+                    updateAvailableStuntGroups()
                 }
-            }
-            .pickerStyle(.menu)
-            .onChange(of: selectedSkill) { _, _ in
-                // Clear athlete/group when skill changes
-                selectedAthlete = nil
-                selectedStuntGroup = nil
-                updateAvailableAthletes()
-                updateAvailableStuntGroups()
-            }
 
             if let skillType = skillType {
                 if skillType == .tumbling || skillType == .jumping || skillType == .dancing {
@@ -88,20 +84,15 @@ struct SkillPathSelector: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
 
-                    Picker("Athlete", selection: $selectedAthlete) {
-                        Label("Choose athlete...", systemImage: "person.badge.plus").tag(nil as Athlete?)
-                        ForEach(availableAthletes, id: \.objectID) { athlete in
-                            Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
-                        }
-                    }
-                    .pickerStyle(.menu)
+                    AthletePicker(
+                        "Athlete", selection: $selectedAthlete, athletes: availableAthletes)
                 } else if skillType == .stunting {
                     Text("Select Stunt Group:")
                         .font(.subheadline)
                         .fontWeight(.medium)
 
                     Picker("Stunt Group", selection: $selectedStuntGroup) {
-                        Label("Choose group...", systemImage: "person.3").tag(nil as StuntGroup?)
+                        Label("None", systemImage: "xmark.circle").tag(nil as StuntGroup?)
                         ForEach(availableStuntGroups, id: \.objectID) { group in
                             Text(group.name ?? "Unknown").tag(group as StuntGroup?)
                         }

@@ -8,7 +8,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
     var context: NSManagedObjectContext!
     var mockFactory: MockDataFactory!
     var teamService: TeamService!
-    var skillService: SkillService!
+    var skillService: SkillManagementService!
     var athleteAnalyticsService: AthleteAnalyticsService!
     
     override func setUpWithError() throws {
@@ -30,7 +30,7 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
         // Initialize services with error handling
         mockFactory = MockDataFactory(context: context)
         teamService = TeamService(context: context)
-        skillService = SkillService(context: context)
+        skillService = SkillManagementService(context: context)
         athleteAnalyticsService = AthleteAnalyticsService(context: context)
     }
     
@@ -355,17 +355,16 @@ final class TeamWorkflowIntegrationTests: XCTestCase {
             XCTAssertNotNil(error)
         }
         
-        // Test creating skill without routine
-        do {
-            _ = try skillService.createSkill(
-                name: "",
-                difficulty: "Invalid",
-                sectionName: nil
-            )
-            XCTFail("Should have thrown error for invalid skill data")
-        } catch {
-            // Expected error
-            XCTAssertNotNil(error)
+        // Test creating skill with empty name (addSkill returns nil for invalid data)
+        let skillTeam = try teamService.createTeam(name: "Skill Error Test Team", level: 1, division: nil)
+        guard let skillRoutine = skillTeam.routine else {
+            XCTFail("Team should have a routine")
+            return
         }
+        let invalidSkill = skillService.addSkill(
+            to: skillRoutine, name: "", difficulty: "Invalid",
+            sectionName: "Test", sectionNumber: 1)
+        // addSkill returns nil for invalid data instead of throwing
+        XCTAssertNil(invalidSkill, "Should return nil for skill with empty name")
     }
 }

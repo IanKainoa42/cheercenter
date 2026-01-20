@@ -23,7 +23,9 @@ struct StuntGroupSelector: View {
                 .fontWeight(.medium)
 
             Picker("Stunt Group", selection: $selectedStuntGroup) {
-                Text("Choose group...").tag(nil as StuntGroup?)
+                Label("None", systemImage: "xmark.circle")
+                    .tag(nil as StuntGroup?)
+
                 ForEach(stuntGroups, id: \.objectID) { group in
                     Text(group.name ?? "Group").tag(group as StuntGroup?)
                 }

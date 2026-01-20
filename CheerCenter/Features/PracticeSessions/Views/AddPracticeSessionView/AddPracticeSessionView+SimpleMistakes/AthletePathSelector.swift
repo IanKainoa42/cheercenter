@@ -48,13 +48,7 @@ struct AthletePathSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Athlete", selection: $selectedAthlete) {
-                Label("Choose athlete...", systemImage: "person.badge.plus").tag(nil as Athlete?)
-                ForEach(availableAthletes, id: \.objectID) { athlete in
-                    Text(AthleteNameFormatter.fullName(for: athlete)).tag(athlete as Athlete?)
-                }
-            }
-            .pickerStyle(.menu)
+            AthletePicker("Athlete", selection: $selectedAthlete, athletes: availableAthletes)
             .onChange(of: selectedAthlete) { _, _ in
                 selectedSkill = nil
                 updateAvailableSkills()
@@ -65,13 +59,7 @@ struct AthletePathSelector: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
 
-                Picker("Skill", selection: $selectedSkill) {
-                    Label("Choose skill...", systemImage: "figure.run").tag(nil as Skill?)
-                    ForEach(availableSkills, id: \.objectID) { skill in
-                        Text(skill.name ?? "Unknown").tag(skill as Skill?)
-                    }
-                }
-                .pickerStyle(.menu)
+                SkillPicker("Skill", selection: $selectedSkill, skills: availableSkills)
             }
         }
         .onAppear {

@@ -7,34 +7,31 @@ import SwiftUI
 
 extension UnifiedRoutineEditorView {
     var iPhoneContentView: some View {
-        VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(sectionOrder, id: \.self) { sectionNumber in
-                        SectionSelectorButton(
-                            sectionNumber: sectionNumber,
-                            skillCount: groupedSkills[sectionNumber]?.count ?? 0,
-                            isSelected: selectedSection == sectionNumber
-                        ) {
-                            selectedSection = sectionNumber
-                            selectedSkill = nil
-                            selectedSkills.removeAll()
-                            inspectorMode = .none
-                        }
-                    }
+        RoutineTreeView(
+            routine: routine,
+            sectionOrder: sectionOrder,
+            groupedSkills: groupedSkills,
+            expandedSections: $expandedSections,
+            selectedSkills: $selectedSkills,
+            isMultiSelectMode: $isMultiSelectMode,
+            scoringEngine: scoringEngine,
+            isRoutineFullySetup: isRoutineFullySetup,
+            onSkillSelected: { skill in
+                if isMultiSelectMode {
+                    toggleSkillSelection(skill)
+                } else {
+                    selectedSkill = skill
+                    selectedSkills = [skill]
+                    inspectorMode = .edit
+                    showingInspector = true
                 }
-                .padding(.horizontal)
-            }
-            .padding(.vertical, 8)
-
-            Divider()
-
-            if let section = selectedSection {
-                iPhoneSkillsPanel(for: section)
-            } else {
-                Text("Select a section to view skills")
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            },
+            onBulkAction: { action in handleBulkAction(action) }
+        )
+        .onAppear {
+            // Expand all sections by default for better UX
+            if expandedSections.isEmpty {
+                expandedSections = Set(sectionOrder)
             }
         }
     }

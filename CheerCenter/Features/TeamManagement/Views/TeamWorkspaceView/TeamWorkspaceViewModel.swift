@@ -16,8 +16,19 @@ enum ActiveSheet: Identifiable {
     case addAthlete
     case addStuntGroup
     case addStuntSkill
+    case settings
+    case athleteAnalytics(Athlete)
 
-    var id: Self { self }
+    var id: String {
+        switch self {
+        case .addAthlete: return "addAthlete"
+        case .addStuntGroup: return "addStuntGroup"
+        case .addStuntSkill: return "addStuntSkill"
+        case .settings: return "settings"
+        case .athleteAnalytics(let athlete):
+            return "athleteAnalytics_\(athlete.id?.uuidString ?? "")"
+        }
+    }
 }
 
 struct TeamWorkspaceDependencies {
@@ -37,7 +48,11 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
     // MARK: - Published Properties
     @Published var selectedTab: TeamTab = .overview
     @Published var loadingMessage: String?
-    @Published var activeSheet: ActiveSheet?
+    @Published var activeSheet: ActiveSheet? {
+        didSet {
+            handleActiveSheetChange(oldValue: oldValue, newValue: activeSheet)
+        }
+    }
 
     // MARK: - ViewModels
 
@@ -73,6 +88,7 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
         self.competitionViewModel = dependencies.competitionViewModel
 
         setupNotifications()
+        setupSheetObservations()
     }
 
     // MARK: - Private Properties
@@ -117,5 +133,36 @@ final class TeamWorkspaceViewModel: ObservableObject, BaseViewModel {
                 self.scoringEngine.scoreRoutine(for: self.team)
             }
             .store(in: &cancellables)
+    }
+
+    private func setupSheetObservations() {
+        // Observer for AthleteViewModel's selectedAthleteForAnalytics
+        // This allows child views to trigger the sheet via the child view model
+        athleteViewModel.selectedAthleteForAnalyticsPublisher
+            .dropFirst()  // Ignore initial nil
+            .sink { [weak self] athlete in
+                guard let self = self else { return }
+                if let athlete = athlete {
+                    self.activeSheet = .athleteAnalytics(athlete)
+                } else if case .athleteAnalytics = self.activeSheet {
+                    // Only dismiss if we are currently showing analytics
+                    // This prevents accidental dismissal of other sheets
+                    self.activeSheet = nil
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func handleActiveSheetChange(oldValue: ActiveSheet?, newValue: ActiveSheet?) {
+        // When activeSheet becomes nil (dismissed), we might need to cleanup child view models
+        if newValue == nil {
+            if case .athleteAnalytics = oldValue {
+                // Determine if we need to clear the child view model state
+                // We only clear if it's not already nil (to avoid infinite loops from the sink above)
+                if athleteViewModel.selectedAthleteForAnalytics != nil {
+                    athleteViewModel.selectedAthleteForAnalytics = nil
+                }
+            }
+        }
     }
 }

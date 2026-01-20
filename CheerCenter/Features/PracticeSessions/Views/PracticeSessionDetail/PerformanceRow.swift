@@ -6,6 +6,15 @@ struct PerformanceRow: View {
     let label: String
 
     @FocusState private var isNotesFocused: Bool
+    @FocusState private var isDeductionFocused: Bool
+
+    // Local state for debounced text input
+    @State private var localDeduction: Double = 0
+    @State private var localNotes: String = ""
+    @State private var saveTask: Task<Void, Never>?
+
+    // Debounce delay in seconds
+    private let debounceDelay: UInt64 = 500_000_000  // 500ms in nanoseconds
 
     private var statusBinding: Binding<PerformanceStatus> {
         Binding {
@@ -15,6 +24,7 @@ struct PerformanceRow: View {
             performance.status = newStatus.rawValue
             if shouldAutofill(oldStatus: oldStatus, newStatus: newStatus) {
                 performance.deductionValue = newStatus.recommendedDeduction
+                localDeduction = newStatus.recommendedDeduction
             }
             saveAction()
         }
@@ -22,23 +32,45 @@ struct PerformanceRow: View {
 
     private var deductionBinding: Binding<Double> {
         Binding {
-            performance.deductionValue
+            localDeduction
         } set: { newValue in
-            performance.deductionValue = max(0, newValue)
-            // Auto-update status based on deduction value
-            updateStatusFromDeduction(newValue)
-            saveAction()
+            localDeduction = max(0, newValue)
+            // Update Core Data immediately (for display) but debounce save
+            performance.deductionValue = localDeduction
+            updateStatusFromDeduction(localDeduction)
+            debouncedSave()
         }
     }
 
     private var notesBinding: Binding<String> {
         Binding {
-            performance.notes ?? ""
+            localNotes
         } set: { newValue in
+            localNotes = newValue
+            // Update Core Data immediately but debounce save
             performance.notes =
                 newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : newValue
-            saveAction()
+            debouncedSave()
         }
+    }
+
+    private func debouncedSave() {
+        // Cancel any pending save
+        saveTask?.cancel()
+        // Schedule new save after delay
+        saveTask = Task {
+            try? await Task.sleep(nanoseconds: debounceDelay)
+            if !Task.isCancelled {
+                await MainActor.run {
+                    saveAction()
+                }
+            }
+        }
+    }
+
+    private func saveImmediately() {
+        saveTask?.cancel()
+        saveAction()
     }
 
     var body: some View {
@@ -71,6 +103,7 @@ struct PerformanceRow: View {
                         "0.0", value: deductionBinding,
                         format: .number.precision(.fractionLength(2))
                     )
+                    .focused($isDeductionFocused)
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 80)
@@ -146,12 +179,14 @@ struct PerformanceRow: View {
                         Button("Not Attempted") {
                             performance.status = PerformanceStatus.notAttempted.rawValue
                             performance.deductionValue = 0
-                            saveAction()
+                            localDeduction = 0
+                            saveImmediately()
                         }
                         Button("Missed Skill") {
                             performance.status = PerformanceStatus.missedSkill.rawValue
                             performance.deductionValue = 0
-                            saveAction()
+                            localDeduction = 0
+                            saveImmediately()
                         }
                         Text("Special")
                             .font(.caption2)
@@ -181,71 +216,49 @@ struct PerformanceRow: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(backgroundColorForPerformance(performance))
         )
+        .onAppear {
+            // Initialize local state from Core Data
+            localDeduction = performance.deductionValue
+            localNotes = performance.notes ?? ""
+        }
+        .onChange(of: isDeductionFocused) { _, focused in
+            // Save immediately when focus is lost
+            if !focused {
+                saveImmediately()
+            }
+        }
+        .onChange(of: isNotesFocused) { _, focused in
+            // Save immediately when focus is lost
+            if !focused {
+                saveImmediately()
+            }
+        }
     }
 
     private func applyDeduction(_ deduction: Double) {
         withAnimation(.easeInOut(duration: 0.15)) {
             // Additive logic: Add to existing deduction
-            let currentDeduction = performance.deductionValue
-            let newDeduction = currentDeduction + deduction
+            let newDeduction = localDeduction + deduction
+            localDeduction = newDeduction
             performance.deductionValue = newDeduction
 
             updateStatusFromDeduction(newDeduction)
-            saveAction()
+            saveImmediately()
         }
     }
 
     private func clearDeduction() {
         withAnimation(.easeInOut(duration: 0.15)) {
+            localDeduction = 0
             performance.deductionValue = 0
             performance.status = PerformanceStatus.hit.rawValue
-            saveAction()
+            saveImmediately()
         }
     }
 
     private func updateStatusFromDeduction(_ deduction: Double) {
-        var newStatus: PerformanceStatus
-
-        // Check for exact matches first
-        switch deduction {
-        case 0:
-            newStatus = .hit
-        case 0.01:
-            newStatus = .imagePolicyUniform
-        case 0.05:
-            newStatus = .boundaryViolation
-        case 0.10:
-            newStatus = .usasfBuildingOutOfLevel
-        case 0.15:
-            newStatus = .athleteFall
-        case 0.25:
-            newStatus = .buildingBobble
-        case 0.75:
-            newStatus = .buildingFall
-        case 1.25:
-            newStatus = .majorBuildingFall
-        default:
-            // For custom deduction values, determine closest status
-            if deduction <= 0.005 {
-                newStatus = .hit
-            } else if deduction <= 0.2 {
-                newStatus = .athleteFall
-            } else if deduction <= 0.375 {
-                newStatus = .multipleIssues
-            } else if deduction <= 0.625 {
-                newStatus = .usasfAllLevelRules
-            } else if deduction <= 1.0 {
-                newStatus = .buildingFall
-            } else {
-                newStatus = .majorBuildingFall
-            }
-        }
-
-        // Override for specific sums if needed, e.g. 0.30
-        if abs(deduction - 0.30) < 0.001 {
-            newStatus = .multipleIssues
-        }
-
+        let skillType = performance.skill.map { SkillType.type(for: $0) }
+        let newStatus = PerformanceStatus.status(forDeduction: deduction, skillType: skillType)
         performance.status = newStatus.rawValue
     }
 

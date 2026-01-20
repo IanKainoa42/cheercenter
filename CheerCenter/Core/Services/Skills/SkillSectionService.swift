@@ -133,6 +133,7 @@ class SkillSectionService: BaseCoreDataService {
                     skill.isSpecialized = newName.lowercased().contains("jump")
                 }
             }
+            try saveContext()
         } catch {
             setError("Failed to rename section: \(error.localizedDescription)")
         }
@@ -153,6 +154,7 @@ class SkillSectionService: BaseCoreDataService {
             for skill in sectionSkills {
                 try deleteEntity(skill)
             }
+            try saveContext()
         } catch {
             setError("Failed to delete section: \(error.localizedDescription)")
         }
@@ -176,6 +178,7 @@ class SkillSectionService: BaseCoreDataService {
                     }
                 }
             }
+            try saveContext()
         } catch {
             setError("Failed to reorder sections: \(error.localizedDescription)")
         }

@@ -9,9 +9,16 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
 
     init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
         self.stuntGroup = stuntGroup
+        let state = StuntGroupState(from: stuntGroup)
+        // Configure state for smart naming
+        state.team = stuntGroup.team
+        state.context = stuntGroup.managedObjectContext
+        // Prevent auto-updating name when editing an existing group
+        state.shouldAutoUpdateName = false
+
         super.init(
             stuntGroupViewModel: stuntGroupViewModel,
-            stuntGroupState: StuntGroupState(from: stuntGroup))
+            stuntGroupState: state)
     }
 
     // MARK: - Methods
@@ -47,6 +54,19 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
             shouldDismiss = true
         } catch {
             viewState.setError(StuntGroupError.updateFailed(error))
+        }
+    }
+
+    /// Deletes the stunt group and dismisses the view.
+    func deleteGroup() async {
+        viewState.setLoading(true)
+        do {
+            try await stuntGroupViewModel.deleteStuntGroup(stuntGroup)
+            viewState.setLoading(false)
+            shouldDismiss = true
+        } catch {
+            viewState.setLoading(false)
+            viewState.setError(StuntGroupError.updateFailed(error)) // Reusing updateFailed or generic error
         }
     }
 }

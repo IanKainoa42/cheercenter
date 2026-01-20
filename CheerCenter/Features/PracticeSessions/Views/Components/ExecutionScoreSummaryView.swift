@@ -18,12 +18,9 @@ struct ExecutionScoreSummaryView: View {
             Divider()
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
-                ScoreItem(title: "Stunts", score: scoreSheet.stuntScore, max: 4.0)
-                ScoreItem(title: "Pyramids", score: scoreSheet.pyramidScore, max: 4.0)
-                ScoreItem(title: "Tosses", score: scoreSheet.tossScore, max: 2.0)
-                ScoreItem(title: "Jumps", score: scoreSheet.jumpScore, max: 2.0)
-                ScoreItem(title: "Standing Tumble", score: scoreSheet.standingTumbleScore, max: 4.0)
-                ScoreItem(title: "Running Tumble", score: scoreSheet.runningTumbleScore, max: 4.0)
+                ForEach(scoreSheet.executionScores) { item in
+                    ScoreItem(title: item.title, score: item.score, max: item.maxScore)
+                }
             }
         }
         .padding()

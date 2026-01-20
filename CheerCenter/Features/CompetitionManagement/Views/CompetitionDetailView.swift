@@ -43,7 +43,9 @@ struct CompetitionDetailView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        Task {
+                            // Delay the action to avoid UI conflicts during dismissal
+                            try? await Task.sleep(nanoseconds: 300_000_000) // 0.3s
                             viewModel.prepareForEdit(competition)
                         }
                     } label: {

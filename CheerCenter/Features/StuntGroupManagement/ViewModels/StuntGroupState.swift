@@ -28,6 +28,14 @@ class StuntGroupState: ObservableObject {
     @Published var selectedFrontSpot: Athlete?
     @Published var groupName: String = StuntGroupState.defaultGroupName
 
+    /// Whether the group name should automatically update when the flyer changes.
+    /// Defaults to true for new groups, but should be set to false when editing existing groups.
+    var shouldAutoUpdateName: Bool = true
+
+    /// Context for uniqueness checks
+    weak var team: Team?
+    var context: NSManagedObjectContext?
+
     // MARK: - Computed Properties
 
     var hasAnyAssignments: Bool {
@@ -50,9 +58,10 @@ class StuntGroupState: ObservableObject {
     var isFormValid: Bool {
         let hasFlyer = selectedFlyer != nil
         let hasSpotter = selectedSpotter != nil
-        let hasAtLeastOneBase = selectedMainBase != nil || selectedSideBase != nil
+        let hasMainBase = selectedMainBase != nil
+        let hasValidName = !groupName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
-        return hasFlyer && hasSpotter && hasAtLeastOneBase && !hasDuplicateAssignments
+        return hasFlyer && hasSpotter && hasMainBase && !hasDuplicateAssignments && hasValidName
     }
 
     /// Checks if any athlete is assigned to more than one position.
@@ -81,7 +90,7 @@ class StuntGroupState: ObservableObject {
         if hasDuplicateAssignments {
             return "Each athlete can only be assigned to one position."
         } else if !isFormValid {
-            return "A stunt group requires at least a flyer, a spotter, and one base."
+            return "A stunt group requires at least a flyer, a spotter, and a main base."
         }
         return "An unknown validation error occurred."
     }
@@ -141,17 +150,14 @@ class StuntGroupState: ObservableObject {
     }
 
     func updateGroupName(from flyer: Athlete?) {
-        if let flyer = flyer {
-            if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-                !name.isEmpty
-            {
-                groupName = name
-            } else {
-                groupName = StuntGroupState.unknownFlyerName
-            }
-        } else {
-            groupName = StuntGroupState.defaultGroupName
-        }
+        guard shouldAutoUpdateName else { return }
+
+        // Use centralized naming logic with uniqueness check if context is available
+        groupName = StuntGroupNamingUtils.generateNameFromFlyer(
+            flyer,
+            team: team,
+            context: context
+        )
     }
 
     // MARK: - Initialization
@@ -168,9 +174,12 @@ class StuntGroupState: ObservableObject {
             !name.isEmpty
         {
             self.groupName = name
+            // If a custom name is loaded, prevent auto-updating
+            self.shouldAutoUpdateName = false
         } else {
             self.groupName = StuntGroupState.defaultGroupName
         }
+        self.shouldAutoUpdateName = false
     }
 
     /// Configures the state from a StuntGroupAssignment struct

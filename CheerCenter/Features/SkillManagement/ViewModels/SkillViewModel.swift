@@ -217,9 +217,9 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     }
 
     private func initializeCacheIfNeeded() {
-        Task {
+        Task { [weak self] in
             // Check if data is ready asynchronously
-            guard !cacheInitialized, !cacheInitializing, await OfficialSkillsData.shared.isDataReady
+            guard let self = self, !cacheInitialized, !cacheInitializing, await OfficialSkillsData.shared.isDataReady
             else {
                 return
             }
@@ -294,6 +294,19 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
     /// Check if a skill is a stunt/toss skill using both cache and Core Data metadata plus heuristics
     func isStuntOrTossSkill(_ skill: Skill) -> Bool {
+        // IMPORTANT: First check if this is a jump skill - jumps should never be classified as stunts
+        if let skillName = skill.name {
+            if OfficialSkillsData.shared.isJumpSkillName(skillName) {
+                // Unless explicitly marked as a toss/stunt (e.g., "Toss Jump")
+                let lowerName = skillName.lowercased()
+                if !lowerName.contains("toss") && !lowerName.contains("stunt")
+                    && !lowerName.contains("throw")
+                {
+                    return false
+                }
+            }
+        }
+
         // 1. Check Cache (Fastest and most reliable for official skills)
         if let skillName = skill.name {
             if isStuntSkill(skillName) || isTossSkill(skillName) {

@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 
 struct EnhancedAthleteRowView: View {
+    let index: Int?
     let athlete: Athlete
     let skillStats: AthleteSkillStats
     let groupedSkills: [EnhancedAthleteSkillSection]
@@ -31,6 +32,7 @@ struct EnhancedAthleteRowView: View {
                 }
 
                 AthleteRowHeader(
+                    index: index,
                     athlete: athlete,
                     skillStats: skillStats,
                     isExpanded: $isExpanded,
@@ -108,6 +110,7 @@ struct EnhancedAthleteRowView: View {
 
 /// Header component for athlete row showing name, stats, and action buttons
 struct AthleteRowHeader: View {
+    var index: Int?
     let athlete: Athlete
     let skillStats: AthleteSkillStats
     @Binding var isExpanded: Bool
@@ -117,6 +120,18 @@ struct AthleteRowHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            // Index Number
+            if let index = index {
+                Text("\(index)")
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundColor(.secondary)
+                    .frame(minWidth: 20, alignment: .center)
+                    .padding(6)
+                    .background(Color.secondary.opacity(0.1))
+                    .clipShape(Circle())
+            }
+
             // Athlete name
             VStack(alignment: .leading, spacing: 4) {
                 Text(AthleteNameFormatter.shortName(for: athlete))
@@ -243,6 +258,7 @@ private struct EnhancedAthleteRowViewPreview: View {
 
     var body: some View {
         EnhancedAthleteRowView(
+            index: 1,
             athlete: previewData.athlete,
             skillStats: previewData.skillStats,
             groupedSkills: previewData.groupedSkills

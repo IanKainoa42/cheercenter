@@ -275,7 +275,7 @@ struct AthleteSkillSelectionView: View {
                 viewModel.assignmentState.showingStuntGroupAssignment = true
 
                 // Defer notification
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     NotificationCenter.default.post(
                         name: NSNotification.Name("AthleteDataChanged"), object: nil)
                 }
@@ -299,7 +299,7 @@ struct AthleteSkillSelectionView: View {
                     skillName: skill.name, sectionName: viewModel.assignmentState.selectedSection)
 
                 // Defer notification
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     NotificationCenter.default.post(
                         name: NSNotification.Name("AthleteDataChanged"), object: nil)
                 }

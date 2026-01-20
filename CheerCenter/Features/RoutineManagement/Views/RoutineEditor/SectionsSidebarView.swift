@@ -36,6 +36,10 @@ struct SectionsSidebarView: View {
                             onDelete: {
                                 sectionToDelete = sectionNumber
                                 showingDeleteConfirmation = true
+                            },
+                            onSkillDropped: { transferData in
+                                moveSkillToSection(
+                                    transferData: transferData, targetSection: sectionNumber)
                             }
                         )
                     }
@@ -72,7 +76,7 @@ struct SectionsSidebarView: View {
     private func addNewSection() {
         // Create a new Section entity
         let newSectionNumber = Int16((sectionOrder.max() ?? 0) + 1)
-        
+
         let newSection = Section(context: viewContext)
         newSection.id = UUID()
         newSection.name = "Section \(newSectionNumber)"
@@ -102,20 +106,21 @@ struct SectionsSidebarView: View {
 
         // Get Section entities for updating
         let sections = (routine.sections?.allObjects as? [Section] ?? [])
-        
+
         // Create a dictionary mapping original orders to sections BEFORE modifying any orders
         // This prevents collisions when orders are modified during iteration
-        let sectionsByOriginalOrder = Dictionary(uniqueKeysWithValues: sections.map { ($0.order, $0) })
+        let sectionsByOriginalOrder = Dictionary(
+            uniqueKeysWithValues: sections.map { ($0.order, $0) })
 
         // Update section numbers to match new order
         for (index, sectionNumber) in updatedSections.enumerated() {
             let newOrder = Int16(index + 1)
-            
+
             // Update Section entity order using the pre-computed dictionary
             if let section = sectionsByOriginalOrder[sectionNumber] {
                 section.order = newOrder
             }
-            
+
             // Update skill sectionOrders
             let skills = groupedSkills[sectionNumber] ?? []
             for skill in skills {
@@ -140,8 +145,10 @@ struct SectionsSidebarView: View {
 
     private func renumberAllSections() {
         // Get all Section entities and sort by current order
-        let sections = (routine.sections?.allObjects as? [Section] ?? []).sorted { $0.order < $1.order }
-        
+        let sections = (routine.sections?.allObjects as? [Section] ?? []).sorted {
+            $0.order < $1.order
+        }
+
         // Get all skills from the routine
         let allSkills = routine.skills?.allObjects as? [Skill] ?? []
 
@@ -161,12 +168,12 @@ struct SectionsSidebarView: View {
         // Renumber sections sequentially starting from 1
         for (newIndex, oldSectionNumber) in sortedSections.enumerated() {
             let newOrder = Int16(newIndex + 1)
-            
+
             // Update Section entity order
             if let section = sections.first(where: { $0.order == oldSectionNumber }) {
                 section.order = newOrder
             }
-            
+
             // Update skill sectionOrders
             let skills = currentGroupedSkills[oldSectionNumber] ?? []
             for skill in skills {
@@ -206,7 +213,7 @@ struct SectionsSidebarView: View {
                     viewContext.delete(skill)
                 }
             }
-            
+
             // Delete the Section entity itself
             if let sections = routine.sections?.allObjects as? [Section] {
                 if let sectionToDelete = sections.first(where: { $0.order == sectionNumber }) {
@@ -236,6 +243,39 @@ struct SectionsSidebarView: View {
         }
 
         sectionToDelete = nil
+    }
+
+    /// Move a dropped skill to the target section
+    private func moveSkillToSection(transferData: SkillTransferData, targetSection: Int16) {
+        // Resolve the skill from its object ID URI
+        guard
+            let objectID = viewContext.persistentStoreCoordinator?.managedObjectID(
+                forURIRepresentation: transferData.objectIDURI),
+            let skill = try? viewContext.existingObject(with: objectID) as? Skill
+        else {
+            AppLogger.error("Failed to resolve skill from transfer data", category: .ui)
+            return
+        }
+
+        // Skip if skill is already in the target section
+        guard skill.sectionOrder != targetSection else { return }
+
+        // Move the skill to the new section
+        skill.sectionOrder = targetSection
+
+        // Set displayOrder to end of the target section
+        let targetSkills = groupedSkills[targetSection] ?? []
+        let maxDisplayOrder = targetSkills.map { $0.displayOrder }.max() ?? -1
+        skill.displayOrder = maxDisplayOrder + 1
+
+        // Save changes
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error(
+                "Error moving skill to section: \(error.localizedDescription)", category: .ui)
+        }
     }
 }
 
