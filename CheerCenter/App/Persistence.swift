@@ -339,7 +339,7 @@ class PersistenceController {
                 AppLogger.coreData(
                     "Data seeding check/execution complete. Calling completion handler...",
                     level: .info)
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     completion?(self)
                     // Clear completion handler to allow deallocation after initialization
                     self.initializationCompletion = nil
@@ -426,7 +426,7 @@ final class DataSeeder {
 
             if !self.checkIfSeedingNeeded(in: backgroundContext) {
                 AppLogger.coreData("Data seeding check complete (no seeding needed).", level: .info)
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     completion()
                 }
                 return
@@ -548,7 +548,7 @@ final class DataSeeder {
         }
 
         // No existing teams found, creating preset data
-        DispatchQueue.main.async {
+        Task { @MainActor in
             NotificationCenter.default.post(
                 name: .dataSeedingProgress,
                 object: nil,
@@ -608,7 +608,7 @@ final class DataSeeder {
 
             let progress = 0.05 + (Double(index + 1) / Double(totalTeams)) * 0.75  // Progress from 0.05 to 0.8
             let message = "Creating team: \(seedTeam.name)"
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 NotificationCenter.default.post(
                     name: .dataSeedingProgress,
                     object: nil,

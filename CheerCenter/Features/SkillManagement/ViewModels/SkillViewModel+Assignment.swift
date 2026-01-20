@@ -217,9 +217,7 @@ extension SkillViewModel {
 
     /// Posts a notification when skill assignments change
     func notifyAssignmentChange() {
-        // Defer notification to avoid state modification during view updates
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
-        }
+        // Since SkillViewModel is @MainActor, we're already on the main thread
+        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
     }
 }
