@@ -143,18 +143,12 @@ struct CompetitionDeductionForm: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            Picker("Stunt Group", selection: $deduction.stuntGroup) {
-                Text("None").tag(nil as StuntGroup?)
-                ForEach(availableStuntGroups) { group in
-                    Text(group.name ?? "Unnamed Group").tag(group as StuntGroup?)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(.primary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-            .background(Color(.systemBackground))
-            .cornerRadius(8)
+            StuntGroupPicker("Stunt Group", selection: $deduction.stuntGroup, stuntGroups: availableStuntGroups)
+                .tint(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+                .background(Color(.systemBackground))
+                .cornerRadius(8)
         }
     }
 
