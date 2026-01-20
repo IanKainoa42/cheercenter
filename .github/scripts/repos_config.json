@@ -3,23 +3,74 @@
     "cheercenter": {
       "owner": "IanKainoa42",
       "name": "cheercenter",
-      "keywords": [
-        "cheercenter",
-        "cheer center",
-        "cheerleading",
-        "routine",
-        "stunt",
-        "scoring",
-        "athlete",
-        "practice",
-        "tumbling",
-        "pyramid",
-        "basket toss",
-        "ios app",
-        "swiftui",
-        "core data"
-      ],
+      "keywords": ["cheercenter", "cheer center", "ios app", "swift", "core data", "swiftui"],
       "aliases": ["cc", "cheer"]
+    },
+    "PixelPet": {
+      "owner": "IanKainoa42",
+      "name": "PixelPet",
+      "keywords": ["PixelPet", "swift", "game", "pet"],
+      "aliases": ["pp", "pixel"]
+    },
+    "CheerStatsSolo": {
+      "owner": "IanKainoa42",
+      "name": "CheerStatsSolo",
+      "keywords": ["CheerStatsSolo", "swift", "individual", "athlete", "skills", "tracker", "stats"],
+      "aliases": ["css", "stats"]
+    },
+    "cheer-motion-metronome": {
+      "owner": "IanKainoa42",
+      "name": "cheer-motion-metronome",
+      "keywords": ["cheer-motion-metronome", "html", "8count", "metronome", "timing"],
+      "aliases": ["cmm", "metronome"]
+    },
+    "stunt-track-routines": {
+      "owner": "IanKainoa42",
+      "name": "stunt-track-routines",
+      "keywords": ["stunt-track-routines", "swift", "track", "routine", "stats", "practice", "stunt"],
+      "aliases": ["str", "stunt"]
+    },
+    "CheerCOM": {
+      "owner": "IanKainoa42",
+      "name": "CheerCOM",
+      "keywords": ["CheerCOM", "swift", "visualization", "tool", "calculate", "display", "composition"],
+      "aliases": ["com", "cheercom"]
+    },
+    "CheerPose": {
+      "owner": "IanKainoa42",
+      "name": "CheerPose",
+      "keywords": ["CheerPose", "swift", "video", "analysis", "cheerleading", "positioning", "pose"],
+      "aliases": ["cp", "pose"]
+    },
+    "StuntSimulator": {
+      "owner": "IanKainoa42",
+      "name": "StuntSimulator",
+      "keywords": ["StuntSimulator", "javascript", "calculate", "simulate", "stunt", "skills", "groups"],
+      "aliases": ["ss", "simulator"]
+    },
+    "cheerform-app": {
+      "owner": "IanKainoa42",
+      "name": "cheerform-app",
+      "keywords": ["cheerform-app", "swift", "cheerleading", "form", "analysis", "app"],
+      "aliases": ["cfa", "form"]
+    },
+    "MovementAnalysis": {
+      "owner": "IanKainoa42",
+      "name": "MovementAnalysis",
+      "keywords": ["MovementAnalysis", "swift", "movement", "analysis", "video"],
+      "aliases": ["ma", "movement"]
+    },
+    "CheerSkillTagger": {
+      "owner": "IanKainoa42",
+      "name": "CheerSkillTagger",
+      "keywords": ["CheerSkillTagger", "swift", "skill", "tagger", "tag"],
+      "aliases": ["cst", "tagger"]
+    },
+    "TumSim": {
+      "owner": "IanKainoa42",
+      "name": "TumSim",
+      "keywords": ["TumSim", "swift", "tumbling", "simulator"],
+      "aliases": ["ts", "tumsim"]
     }
   },
   "inbox": {
@@ -33,20 +84,18 @@
     "confidence_threshold": 0.5
   },
   "_instructions": {
-    "how_to_add_repos": "Add your repos to the 'repos' section above. Run the discover_repos.sh script to automatically find all your GitHub repos.",
-    "example_repo_entry": {
-      "repo-name": {
-        "owner": "YourUsername",
-        "name": "repo-name",
-        "keywords": ["unique", "project", "terms", "tech-stack"],
-        "aliases": ["short", "alias"]
-      }
-    },
-    "keywords_tips": [
-      "Use project-specific terminology",
-      "Add feature names unique to that project",
-      "Include tech stack if unique to that project",
-      "Avoid generic terms like 'bug', 'fix', 'user'"
+    "how_to_add_repos": "Run: bash .github/scripts/discover_repos.sh to automatically find new repos and update this config",
+    "how_to_use_quick_notes": [
+      "Tag with repo name: #cheercenter Fix the login bug",
+      "Or use alias: #cc Fix the login bug",
+      "Or explicit mention: @IanKainoa42/cheercenter Fix the login bug",
+      "All issues automatically get 'jules' label for autonomous agent processing"
+    ],
+    "example_quick_notes": [
+      "#cheercenter athlete roster crashes on iOS 18",
+      "#stunt-track-routines add analytics dashboard",
+      "@IanKainoa42/CheerPose video playback is slow",
+      "#tum implement new flipping algorithm"
     ]
   }
 }

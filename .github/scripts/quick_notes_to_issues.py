@@ -158,9 +158,14 @@ class QuickNoteParser:
         """
         Parse the note as a bug report or idea.
         Returns a dict with title, description, labels, repo, etc.
+        Only processes notes that have an explicit repo tag.
         """
         # Skip if note is too short
         if len(self.body) < 10:
+            return None
+
+        # Check if note has explicit repo tag - skip if not
+        if not self._has_repo_tag():
             return None
 
         # Try to extract structured information
@@ -181,15 +186,18 @@ class QuickNoteParser:
                 self.body, self.name
             )
 
-        # Add type-specific labels
+        # Add type-specific labels (only safe ones)
         if note_type == 'bug':
-            labels.extend(['bug', 'from-quick-notes', 'ipad-debugging'])
+            labels.extend(['bug', 'from-quick-notes'])
         elif note_type == 'idea':
-            labels.extend(['enhancement', 'idea', 'from-quick-notes'])
+            labels.extend(['enhancement', 'from-quick-notes'])
         elif note_type == 'task':
-            labels.extend(['task', 'from-quick-notes'])
+            labels.extend(['from-quick-notes'])
         else:
             labels.extend(['from-quick-notes'])
+
+        # ALWAYS add jules label for autonomous agent processing
+        labels.append('jules')
 
         # Add priority and component labels
         if priority:
@@ -313,12 +321,37 @@ class QuickNoteParser:
 
         return None
 
+    def _has_repo_tag(self) -> bool:
+        """Check if note has an explicit repo tag like #cheercenter or #repo/name."""
+        body_lower = self.body.lower()
+
+        # Check for explicit @owner/repo mention
+        if re.search(r'@[\w-]+/[\w-]+', self.body):
+            return True
+
+        # Check for #repo/name pattern
+        if re.search(r'#repo/[\w-]+', body_lower):
+            return True
+
+        # Check for known repo aliases (from router config if available)
+        if self.repo_router:
+            for repo_key, repo_config in self.repo_router.repos.items():
+                # Check repo name hashtag
+                if f"#{repo_key}" in body_lower or f"[{repo_key}]" in body_lower:
+                    return True
+                # Check aliases
+                for alias in repo_config.get('aliases', []):
+                    if f"#{alias}" in body_lower or f"[{alias}]" in body_lower:
+                        return True
+
+        return False
+
     def _extract_labels(self) -> List[str]:
         """Extract additional labels from hashtags."""
         # Find hashtags in the note
         hashtags = re.findall(r'#(\w+)', self.body)
-        # Clean and return
-        return [tag.lower() for tag in hashtags if tag.lower() != 'processed']
+        # Clean and return - exclude processed and repo tags
+        return [tag.lower() for tag in hashtags if tag.lower() != 'processed' and tag.lower() != 'jules']
 
 
 class GitHubIssueCreator:
