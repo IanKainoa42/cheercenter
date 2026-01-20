@@ -96,63 +96,42 @@ extension UnifiedRoutineEditorView {
     }
 
     var emptyStateView: some View {
-        VStack(spacing: 24) {
-            Image(systemName: "star.circle")
-                .font(.system(size: 64))
-                .foregroundColor(.secondary.opacity(0.7))
-            emptyHeader
-            emptyButtons
-        }
-        .padding(.vertical, 48)
-        .padding(.horizontal)
-    }
+        EmptyStateView(
+            systemImage: "star.circle",
+            title: "No skills yet",
+            message: "Add skills to build your routine"
+        ) {
+            VStack(spacing: 12) {
+                Button(
+                    action: {
+                        selectedSection = 1
+                        showingAddSkill = true
+                    },
+                    label: {
+                        Label("Add First Skill", systemImage: "plus.square.on.square")
+                            .font(.headline)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
+                    }
+                )
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
 
-    var emptyHeader: some View {
-        VStack(spacing: 8) {
-            Text("No skills yet")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundColor(.primary)
-
-            Text("Add skills to build your routine")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-        }
-    }
-
-    var emptyButtons: some View {
-        VStack(spacing: 12) {
-            Button(
-                action: {
-                    selectedSection = 1
-                    showingAddSkill = true
-                },
-                label: {
-                    Label("Add First Skill", systemImage: "plus.square.on.square")
-                        .font(.headline)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
-                }
-            )
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
-
-            Button(
-                action: {
-                    selectedSection = 1
-                    showingBulkAdd = true
-                },
-                label: {
-                    Label("Bulk Add Skills", systemImage: "plus.rectangle.on.rectangle")
-                        .font(.subheadline)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                }
-            )
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
+                Button(
+                    action: {
+                        selectedSection = 1
+                        showingBulkAdd = true
+                    },
+                    label: {
+                        Label("Bulk Add Skills", systemImage: "plus.rectangle.on.rectangle")
+                            .font(.subheadline)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                    }
+                )
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
         }
     }
 }
