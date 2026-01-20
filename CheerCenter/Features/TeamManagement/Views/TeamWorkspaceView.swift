@@ -28,6 +28,8 @@ struct TeamWorkspaceView: View {
             return "Stunts"
         case .routine:
             return "Routine"
+        case .scoresheet:
+            return "Scoresheet"
         case .practice:
             return "Run-thrus"
         case .competition:
@@ -47,6 +49,7 @@ struct TeamWorkspaceView: View {
                     athletesTab
                     stuntsTab
                     routineTab
+                    scoresheetTab
                     practiceTab
                     competitionTab
                 }
@@ -143,6 +146,17 @@ struct TeamWorkspaceView: View {
                 .accessibilityHint("View and edit team routine")
         }
         .tag(TeamTab.routine)
+    }
+
+    @ViewBuilder
+    private var scoresheetTab: some View {
+        ScoresheetTab(team: team)
+            .tabItem {
+                Label("Scoresheet", systemImage: "doc.text.fill")
+                    .accessibilityLabel("Scoresheet")
+                    .accessibilityHint("View skills grouped by scoring category")
+            }
+            .tag(TeamTab.scoresheet)
     }
 
     @ViewBuilder
@@ -273,7 +287,7 @@ extension TeamWorkspaceView {
                     Label("Add Competition", systemImage: "plus")
                 }
             }
-        case .overview, .routine:
+        case .overview, .routine, .scoresheet:
             // No toolbar item for these tabs - omit entirely to avoid constraint conflicts
             ToolbarItem(placement: .navigationBarTrailing) {}
         }

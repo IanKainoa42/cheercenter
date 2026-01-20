@@ -123,34 +123,35 @@ extension UnifiedRoutineEditorView {
             }
         }
 
-        // Trailing items
+        // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
         ToolbarItem(placement: .navigationBarTrailing) {
-            HStack(spacing: 16) {
-                // Primary Action: Add Skill (Bulk)
-                Button(action: {
-                    selectedSection = sectionOrder.first ?? 1
-                    showingBulkAdd = true
-                }) {
-                    Image(systemName: "plus")
-                        .font(.body.weight(.semibold))
-                }
-                .accessibilityLabel("Add Skills")
+            Button(action: {
+                selectedSection = sectionOrder.first ?? 1
+                showingBulkAdd = true
+            }) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+            }
+            .accessibilityLabel("Add Skills")
+        }
 
-                if isMultiSelectMode {
-                    Button("Select All") {
-                        let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
-                        selectedSkills = Set(allSkills.map { $0 })
-                    }
-                    .accessibilityLabel("Select All Skills")
+        if isMultiSelectMode {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Select All") {
+                    let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
+                    selectedSkills = Set(allSkills.map { $0 })
                 }
+                .accessibilityLabel("Select All Skills")
+            }
+        }
 
-                if !selectedSkills.isEmpty {
-                    Button("Actions (\(selectedSkills.count))") {
-                        showingInspector = true
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
+        if !selectedSkills.isEmpty {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Actions (\(selectedSkills.count))") {
+                    showingInspector = true
                 }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
             }
         }
     }
