@@ -9,3 +9,7 @@
 ## 2025-05-18 - Generic Stepper Accessibility
 **Learning:** Generic UI components like `ScoreStepper` often fail accessibility checks because they lack context (reading only "plus" or "minus").
 **Action:** Refactor generic components to accept a `label` or `context` string (e.g., "Stunts Score") to generate descriptive accessibility labels like "Increase Stunts Score".
+
+## 2025-10-22 - Nested Button Anti-Pattern
+**Learning:** Nesting a `Button` inside another `Button` (or a clickable row) creates ambiguous touch targets and confuses screen readers.
+**Action:** Use a `ZStack` to overlay secondary actions (like a delete button) on top of the primary card action, or separate them into sibling views. Ensure the secondary action has a sufficient touch target and uses `.accessibilityLabel`.
