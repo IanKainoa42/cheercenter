@@ -55,13 +55,9 @@ struct StuntGroupPathSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Stunt Group", selection: $selectedStuntGroup) {
-                Label("None", systemImage: "xmark.circle").tag(nil as StuntGroup?)
-                ForEach(availableStuntGroups, id: \.objectID) { group in
-                    Text(group.name ?? "Unknown").tag(group as StuntGroup?)
-                }
-            }
-            .pickerStyle(.menu)
+            StuntGroupPicker(
+                "Stunt Group", selection: $selectedStuntGroup, stuntGroups: availableStuntGroups
+            )
             .onChange(of: selectedStuntGroup) { _, _ in
                 selectedSkill = nil
                 updateAvailableSkills()

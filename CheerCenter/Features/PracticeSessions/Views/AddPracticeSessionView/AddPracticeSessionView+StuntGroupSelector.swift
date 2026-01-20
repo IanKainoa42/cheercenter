@@ -22,16 +22,8 @@ struct StuntGroupSelector: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            Picker("Stunt Group", selection: $selectedStuntGroup) {
-                Label("None", systemImage: "xmark.circle")
-                    .tag(nil as StuntGroup?)
-
-                ForEach(stuntGroups, id: \.objectID) { group in
-                    Text(group.name ?? "Group").tag(group as StuntGroup?)
-                }
-            }
-            .pickerStyle(MenuPickerStyle())
-            .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
+            StuntGroupPicker("Stunt Group", selection: $selectedStuntGroup, stuntGroups: stuntGroups)
+                .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         }
     }
 
