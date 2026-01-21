@@ -81,6 +81,9 @@ struct PracticeSessionRow: View {
             worstSkillRow
         }
         .padding(.vertical, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabelString)
+        .accessibilityHint("Double tap to view details")
         .onAppear {
             viewModel.loadAnalytics(for: session)
         }
@@ -172,6 +175,49 @@ struct PracticeSessionRow: View {
     private var hitRateString: String {
         let percentage = totals.hitRate * 100
         return percentage.formatted(FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))) + "% hits"
+    }
+
+    private var accessibilityLabelString: String {
+        var components: [String] = []
+
+        // Date
+        components.append(sessionDate.formatted(date: .long, time: .shortened))
+
+        if viewModel.isLoading {
+            components.append("Loading metrics")
+            return components.joined(separator: ", ")
+        }
+
+        // Metrics
+        components.append("Total deduction \(totals.totalDeduction.formatted(.number.precision(.fractionLength(2)))) points")
+
+        // Hit Rate
+        let hitRatePercent = Int(totals.hitRate * 100)
+        components.append("Hit rate \(hitRatePercent) percent")
+
+        // Faults
+        if totals.majorFaults == 0 {
+            components.append("No major faults")
+        } else {
+            components.append("\(totals.majorFaults) major fault\(totals.majorFaults == 1 ? "" : "s")")
+        }
+
+        // No throws
+        if totals.notAttempted > 0 {
+            components.append("\(totals.notAttempted) no throw\(totals.notAttempted == 1 ? "" : "s")")
+        }
+
+        // Focus
+        if let focus = session.focus, !focus.isEmpty {
+            components.append("Focus: \(focus)")
+        }
+
+        // Worst Skill
+        if let worst = worstSkill {
+            components.append("Needs work on \(worst.skillName)")
+        }
+
+        return components.joined(separator: ". ")
     }
 }
 
