@@ -13,13 +13,15 @@ enum CompetitionError: LocalizedError {
 }
 
 struct CompetitionTab: View {
+    let team: Team
     @EnvironmentObject private var competitionViewModel: CompetitionViewModel
 
     // FetchRequest for competitions
     @FetchRequest
     private var competitions: FetchedResults<Competition>
 
-    init() {
+    init(team: Team) {
+        self.team = team
         guard !TestConfig.isRunningTests else {
             self._competitions = FetchRequest(
                 sortDescriptors: [],
@@ -29,6 +31,7 @@ struct CompetitionTab: View {
         }
         self._competitions = FetchRequest(
             sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
+            predicate: NSPredicate(format: "team == %@", team),
             animation: .default
         )
     }
@@ -40,10 +43,9 @@ struct CompetitionTab: View {
     }
 
     private var groupedCompetitions: [CompetitionGroup] {
-        let filteredCompetitions = competitions.filter {
-            $0.team == competitionViewModel.team
-        }
-        let grouped = Dictionary(grouping: filteredCompetitions) { competition in
+        // Optimized: Filtering is now done via FetchRequest predicate (DB level) instead of in-memory.
+        // Also avoids O(N) filtering on every view update.
+        let grouped = Dictionary(grouping: competitions) { competition in
             Calendar.current.component(.year, from: competition.date ?? Date())
         }
         return grouped.map { CompetitionGroup(year: $0.key, competitions: $0.value) }
@@ -369,9 +371,14 @@ struct CompetitionAlerts: ViewModifier {
 // MARK: - Preview
 
 #Preview {
-    CompetitionTab()
+    let context = PersistenceController.preview.container.viewContext
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Preview Team"
+
+    return CompetitionTab(team: team)
         .environmentObject(
             CompetitionViewModel(
                 coreDataService: BaseCoreDataService(
-                    context: PersistenceController.preview.container.viewContext)))
+                    context: context)))
 }
