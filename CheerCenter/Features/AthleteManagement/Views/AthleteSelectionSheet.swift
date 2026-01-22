@@ -19,7 +19,7 @@ struct AthleteSelectionSheet: View {
                     title: "No athletes available",
                     message: "Add athletes to the team first"
                 )
-                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationTitle("Select Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -27,7 +27,7 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Assign") {
+                        Button(assignButtonTitle) {
                             assignSelectedAthletes()
                         }
                         .fontWeight(.bold)
@@ -37,15 +37,16 @@ struct AthleteSelectionSheet: View {
                 .interactiveDismissDisabled()
             } else {
                 List {
-                    SwiftUI.Section(header:
-                        HStack {
+                    SwiftUI.Section(
+                        header: HStack {
                             Text("\(selectedAthletes.count) Selected")
                             Spacer()
                             Button(areAllSelected ? "Deselect All" : "Select All") {
                                 toggleSelectAll()
                             }
                             .font(.subheadline)
-                        }
+                        },
+                        footer: Text("Selected athletes will be assigned to this skill.")
                     ) {
                         ForEach(athletes, id: \.objectID) { athlete in
                             AthleteSelectionRow(
@@ -61,7 +62,7 @@ struct AthleteSelectionSheet: View {
                     }
                 }
                 .listStyle(PlainListStyle())
-                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationTitle("Select Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -69,7 +70,7 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Assign") {
+                        Button(assignButtonTitle) {
                             assignSelectedAthletes()
                         }
                         .fontWeight(.bold)
@@ -83,6 +84,13 @@ struct AthleteSelectionSheet: View {
 
     private var areAllSelected: Bool {
         !athletes.isEmpty && selectedAthletes.count == athletes.count
+    }
+
+    private var assignButtonTitle: String {
+        if selectedAthletes.isEmpty {
+            return "Assign"
+        }
+        return "Assign (\(selectedAthletes.count))"
     }
 
     private func toggleSelectAll() {
