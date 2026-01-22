@@ -57,10 +57,11 @@ struct CompetitionTab: View {
                     systemImage: "trophy",
                     title: "No Competitions Yet",
                     message: "Tap the + button to add your first competition",
-                    actionTitle: "Add Competition"
-                ) {
-                    competitionViewModel.prepareForNewCompetition()
-                }
+                    actionTitle: "Add Competition",
+                    action: {
+                        competitionViewModel.prepareForNewCompetition()
+                    }
+                )
             } else {
                 competitionList
                     .listStyle(.insetGrouped)
