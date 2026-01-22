@@ -57,7 +57,9 @@ struct CompetitionTab: View {
                     systemImage: "trophy",
                     title: "No Competitions Yet",
                     message: "Tap the + button to add your first competition"
-                )
+                ) {
+                    EmptyView()
+                }
             } else {
                 competitionList
                     .listStyle(.insetGrouped)
