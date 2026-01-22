@@ -27,10 +27,10 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(assignButtonTitle) {
-                            assignSelectedAthletes()
+                        Button(action: assignSelectedAthletes) {
+                            Text(assignButtonTitle)
+                                .fontWeight(.bold)
                         }
-                        .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
                     }
                 }
@@ -70,10 +70,10 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(assignButtonTitle) {
-                            assignSelectedAthletes()
+                        Button(action: assignSelectedAthletes) {
+                            Text(assignButtonTitle)
+                                .fontWeight(.bold)
                         }
-                        .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
                     }
                 }
