@@ -27,10 +27,10 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(action: assignSelectedAthletes) {
-                            Text(assignButtonTitle)
-                                .fontWeight(.bold)
+                        Button("Assign") {
+                            assignSelectedAthletes()
                         }
+                        .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
                     }
                 }
@@ -70,10 +70,10 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(action: assignSelectedAthletes) {
-                            Text(assignButtonTitle)
-                                .fontWeight(.bold)
+                        Button("Assign") {
+                            assignSelectedAthletes()
                         }
+                        .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
                     }
                 }
@@ -84,13 +84,6 @@ struct AthleteSelectionSheet: View {
 
     private var areAllSelected: Bool {
         !athletes.isEmpty && selectedAthletes.count == athletes.count
-    }
-
-    private var assignButtonTitle: String {
-        if selectedAthletes.isEmpty {
-            return "Assign"
-        }
-        return "Assign (\(selectedAthletes.count))"
     }
 
     private func toggleSelectAll() {
