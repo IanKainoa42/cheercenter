@@ -84,9 +84,7 @@ struct CompetitionTab: View {
 
     private var competitionList: some View {
         List {
-            if !groupedCompetitions.isEmpty {
-                overviewSection
-            }
+            overviewSection
 
             ForEach(groupedCompetitions) { group in
                 SwiftUI.Section(header: Text(String(group.year))) {
