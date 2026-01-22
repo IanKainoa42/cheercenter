@@ -53,7 +53,7 @@ struct CompetitionTab: View {
     var body: some View {
         ZStack {
             if groupedCompetitions.isEmpty {
-                EmptyStateView(
+                EmptyStateView<AnyView>(
                     systemImage: "trophy",
                     title: "No Competitions Yet",
                     message: "Tap the + button to add your first competition",
