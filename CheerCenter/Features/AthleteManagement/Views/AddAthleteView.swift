@@ -780,36 +780,26 @@ private struct RoleChip: View {
     let isSelected: Bool
     let onTap: () -> Void
 
-    private var isOccupied: Bool {
-        guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
-            let group = stuntGroups.first
-        else { return false }
-
-        switch role {
-        case .flyer: return group.flyer != nil
-        case .mainBase: return group.mainBase != nil
-        case .sideBase: return group.sideBase != nil
-        case .frontSpot: return group.frontSpot != nil
-        case .spotter: return group.spotter != nil
-        }
-    }
-
-    private var occupantName: String? {
+    private var assignedAthlete: Athlete? {
         guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
             let group = stuntGroups.first
         else { return nil }
 
-        let athlete: Athlete? = {
-            switch role {
-            case .flyer: return group.flyer
-            case .mainBase: return group.mainBase
-            case .sideBase: return group.sideBase
-            case .frontSpot: return group.frontSpot
-            case .spotter: return group.spotter
-            }
-        }()
+        switch role {
+        case .flyer: return group.flyer
+        case .mainBase: return group.mainBase
+        case .sideBase: return group.sideBase
+        case .frontSpot: return group.frontSpot
+        case .spotter: return group.spotter
+        }
+    }
 
-        return athlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    private var isOccupied: Bool {
+        assignedAthlete != nil
+    }
+
+    private var occupantName: String? {
+        assignedAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
     }
 
     var body: some View {
@@ -839,6 +829,12 @@ private struct RoleChip: View {
             .foregroundColor(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(
+            Text(
+                "\(role.rawValue), \(assignedAthlete?.name.map { "occupied by \($0)" } ?? "available")"
+            ))
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
+        .accessibilityHint("Double tap to assign this role.")
     }
 }
 
