@@ -802,6 +802,16 @@ private struct RoleChip: View {
         assignedAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
     }
 
+    private var accessibilityLabelString: String {
+        let status: String
+        if let name = assignedAthlete?.name {
+            status = "occupied by \(name)"
+        } else {
+            status = "available"
+        }
+        return "\(role.rawValue), \(status)"
+    }
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 2) {
@@ -829,10 +839,7 @@ private struct RoleChip: View {
             .foregroundColor(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(
-            Text(
-                "\(role.rawValue), \(assignedAthlete?.name.map { "occupied by \($0)" } ?? "available")"
-            ))
+        .accessibilityLabel(accessibilityLabelString)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityHint("Double tap to assign this role.")
     }
