@@ -21,10 +21,13 @@ struct StuntPositionPickersContent: View {
         Group {
             if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
-                    Text(stuntGroupState.validationErrorMessage)
+                    Label(stuntGroupState.validationErrorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
                         .foregroundColor(.red)
-                        .font(.caption)
+                        .multilineTextAlignment(.leading)
+                        .accessibilityLabel("Validation Error: \(stuntGroupState.validationErrorMessage)")
                 }
+                .listRowBackground(Color.red.opacity(0.08))
             }
 
             SwiftUI.Section(
