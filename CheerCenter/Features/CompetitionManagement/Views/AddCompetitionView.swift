@@ -2,37 +2,32 @@ import SwiftUI
 
 struct AddCompetitionView: View {
     @EnvironmentObject private var viewModel: CompetitionViewModel
-    @Environment(\.dismiss) private var dismiss
+
+    // Note: 'dismiss' environment value is not strictly needed here as we rely on viewModel state
+    // to control presentation, but keeping it clean.
 
     var body: some View {
-        NavigationStack {
-            Form {
-                competitionDetailsSection
-                scoreSheetSection
-                deductionSection
-                notesSection
+        ModalFormContainer(
+            title: viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition",
+            primaryButtonTitle: "Save",
+            primaryButtonDisabled: !viewModel.isFormValid,
+            leadingButtonTitle: "Cancel",
+            leadingAction: {
+                // Resetting the form clears the state and sets showingAddCompetition = false
+                viewModel.resetForm()
+            },
+            errorMessage: viewModel.viewState.error?.localizedDescription,
+            isProcessing: viewModel.viewState.isLoading,
+            primaryAction: {
+                // saveCompetition handles success by resetting form (closing sheet)
+                // and failure by setting error state (keeping sheet open)
+                await viewModel.saveCompetition()
             }
-            .navigationTitle(
-                viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition"
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        viewModel.resetForm()
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        Task {
-                            await viewModel.saveCompetition()
-                            dismiss()
-                        }
-                    }
-                    .disabled(!viewModel.isFormValid)
-                }
-            }
+        ) {
+            competitionDetailsSection
+            scoreSheetSection
+            deductionSection
+            notesSection
         }
     }
 
