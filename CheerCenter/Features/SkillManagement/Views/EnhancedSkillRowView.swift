@@ -21,10 +21,10 @@ struct EnhancedSkillRowView: View {
         if skillViewModel.isStuntSkill(skill.name ?? "")
             || skillViewModel.isTossSkill(skill.name ?? "")
         {
-            return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
+            return (skill.stuntGroups?.count ?? 0) > 0
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
-            return !(skill.athletes?.allObjects.isEmpty ?? true)
+            return (skill.athletes?.count ?? 0) > 0
         }
     }
 
@@ -34,10 +34,7 @@ struct EnhancedSkillRowView: View {
             || skillViewModel.isTossSkill(skill.name ?? "")
         {
             // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
-            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                return stuntGroups.count
-            }
-            return 0
+            return skill.stuntGroups?.count ?? 0
         } else {
             // For individual skills (tumbling, jumps): 1 athlete = 1 skill instance
             return skill.athletes?.count ?? 0
