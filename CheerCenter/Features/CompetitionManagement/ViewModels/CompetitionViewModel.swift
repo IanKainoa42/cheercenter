@@ -9,7 +9,6 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     // MARK: - Published Properties
     @Published var showingAddCompetition = false
-    @Published var showingCompetitionDetail = false
     @Published var selectedCompetition: Competition?
     @Published var competitionPendingDeletion: Competition?
     @Published var showingDeleteAlert = false
