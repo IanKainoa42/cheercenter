@@ -794,22 +794,33 @@ private struct RoleChip: View {
         }
     }
 
-    private var occupantName: String? {
+    private var occupantAthlete: Athlete? {
         guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
-            let group = stuntGroups.first
+              let group = stuntGroups.first
         else { return nil }
 
-        let athlete: Athlete? = {
-            switch role {
-            case .flyer: return group.flyer
-            case .mainBase: return group.mainBase
-            case .sideBase: return group.sideBase
-            case .frontSpot: return group.frontSpot
-            case .spotter: return group.spotter
-            }
-        }()
+        switch role {
+        case .flyer: return group.flyer
+        case .mainBase: return group.mainBase
+        case .sideBase: return group.sideBase
+        case .frontSpot: return group.frontSpot
+        case .spotter: return group.spotter
+        }
+    }
 
-        return athlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    private var occupantName: String? {
+        occupantAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    }
+
+    private var occupantFullName: String? {
+        occupantAthlete.flatMap { AthleteNameFormatter.fullName(for: $0) }
+    }
+
+    private var accessibilityLabelString: String {
+        if let occupant = occupantFullName {
+            return "\(role.rawValue), Occupied by \(occupant)"
+        }
+        return role.rawValue
     }
 
     var body: some View {
@@ -839,6 +850,9 @@ private struct RoleChip: View {
             .foregroundColor(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(accessibilityLabelString))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Double tap to assign this role")
     }
 }
 
