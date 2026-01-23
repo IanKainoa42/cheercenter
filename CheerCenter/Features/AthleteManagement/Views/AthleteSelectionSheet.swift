@@ -19,7 +19,7 @@ struct AthleteSelectionSheet: View {
                     title: "No athletes available",
                     message: "Add athletes to the team first"
                 )
-                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationTitle("Select Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -45,7 +45,8 @@ struct AthleteSelectionSheet: View {
                                 toggleSelectAll()
                             }
                             .font(.subheadline)
-                        }
+                        },
+                        footer: Text("Selected athletes will be assigned to \(skill.name ?? "Skill").")
                     ) {
                         ForEach(athletes, id: \.objectID) { athlete in
                             AthleteSelectionRow(
@@ -61,7 +62,7 @@ struct AthleteSelectionSheet: View {
                     }
                 }
                 .listStyle(PlainListStyle())
-                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationTitle("Select Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
