@@ -19,16 +19,19 @@ struct CompetitionTab: View {
     @FetchRequest
     private var competitions: FetchedResults<Competition>
 
-    init() {
-        guard !TestConfig.isRunningTests else {
-            self._competitions = FetchRequest(
-                sortDescriptors: [],
-                predicate: NSPredicate(value: false)
-            )
-            return
+    private let team: Team?
+
+    init(team: Team? = nil) {
+        self.team = team
+        let predicate: NSPredicate
+        if let team = team, !TestConfig.isRunningTests {
+            predicate = NSPredicate(format: "team == %@", team)
+        } else {
+            predicate = NSPredicate(value: false)
         }
         self._competitions = FetchRequest(
             sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
+            predicate: predicate,
             animation: .default
         )
     }
@@ -40,10 +43,7 @@ struct CompetitionTab: View {
     }
 
     private var groupedCompetitions: [CompetitionGroup] {
-        let filteredCompetitions = competitions.filter {
-            $0.team == competitionViewModel.team
-        }
-        let grouped = Dictionary(grouping: filteredCompetitions) { competition in
+        let grouped = Dictionary(grouping: competitions) { competition in
             Calendar.current.component(.year, from: competition.date ?? Date())
         }
         return grouped.map { CompetitionGroup(year: $0.key, competitions: $0.value) }
@@ -51,59 +51,66 @@ struct CompetitionTab: View {
     }
 
     var body: some View {
-        competitionList
-            .listStyle(.insetGrouped)
-            .navigationTitle("Competitions")
-            .toolbar {
-                competitionToolbar
+        ZStack {
+            if groupedCompetitions.isEmpty {
+                EmptyStateView(
+                    systemImage: "trophy",
+                    title: "No Competitions Yet",
+                    message: "Tap the + button to add your first competition",
+                    actionTitle: "Add Competition"
+                ) {
+                    competitionViewModel.prepareForNewCompetition()
+                }
+            } else {
+                competitionList
+                    .listStyle(.insetGrouped)
             }
-            .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
-                AddCompetitionView()
-                    .environmentObject(competitionViewModel)
-            }
-            .sheet(isPresented: $competitionViewModel.showingCompetitionDetail) {
-                competitionDetailSheet
-            }
-            .modifier(CompetitionAlerts())
+        }
+        .navigationTitle("Competitions")
+        .toolbar {
+            competitionToolbar
+        }
+        .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
+            AddCompetitionView()
+                .environmentObject(competitionViewModel)
+        }
+        .sheet(isPresented: $competitionViewModel.showingCompetitionDetail) {
+            competitionDetailSheet
+        }
+        .modifier(CompetitionAlerts())
     }
 
     // MARK: - List Content
 
     private var competitionList: some View {
         List {
-            if !groupedCompetitions.isEmpty {
-                overviewSection
-            }
+            overviewSection
 
-            if groupedCompetitions.isEmpty {
-                emptyStateSection
-            } else {
-                ForEach(groupedCompetitions) { group in
-                    SwiftUI.Section(header: Text(String(group.year))) {
-                        ForEach(group.competitions) { competition in
-                            Button {
-                                competitionViewModel.selectedCompetition = competition
-                                competitionViewModel.showingCompetitionDetail = true
+            ForEach(groupedCompetitions) { group in
+                SwiftUI.Section(header: Text(String(group.year))) {
+                    ForEach(group.competitions) { competition in
+                        Button {
+                            competitionViewModel.selectedCompetition = competition
+                            competitionViewModel.showingCompetitionDetail = true
+                        } label: {
+                            CompetitionRowView(competition: competition)
+                        }
+                        .buttonStyle(.plain)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                competitionViewModel.competitionPendingDeletion =
+                                    competition
+                                competitionViewModel.showingDeleteAlert = true
                             } label: {
-                                CompetitionRowView(competition: competition)
+                                Label("Delete", systemImage: "trash")
                             }
-                            .buttonStyle(.plain)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    competitionViewModel.competitionPendingDeletion =
-                                        competition
-                                    competitionViewModel.showingDeleteAlert = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
 
-                                Button {
-                                    competitionViewModel.prepareForEdit(competition)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(.blue)
+                            Button {
+                                competitionViewModel.prepareForEdit(competition)
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
                             }
+                            .tint(.blue)
                         }
                     }
                 }
@@ -172,25 +179,6 @@ struct CompetitionTab: View {
         default: suffix = "th"
         }
         return "\(placement)\(suffix)"
-    }
-
-    private var emptyStateSection: some View {
-        SwiftUI.Section {
-            VStack(spacing: 16) {
-                Image(systemName: "trophy")
-                    .font(.system(size: 48))
-                    .foregroundColor(.secondary)
-                Text("No Competitions Yet")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                Text("Tap the + button to add your first competition")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 40)
-        }
     }
 
     // MARK: - Toolbar

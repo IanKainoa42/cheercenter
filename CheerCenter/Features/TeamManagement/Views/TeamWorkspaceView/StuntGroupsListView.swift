@@ -28,20 +28,8 @@ struct StuntGroupsListView: View {
     }
 
     var body: some View {
-        List {
-            if filteredStuntGroups.isEmpty && !searchText.isEmpty {
-                // Search-specific empty state
-                EmptyStateView(
-                    systemImage: "magnifyingglass",
-                    title: "No matches found",
-                    message: "No stunt groups match '\(searchText)'",
-                    actionTitle: nil,
-                    action: nil
-                )
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .padding(.top, 20)
-            } else if stuntGroups.isEmpty {
+        ZStack {
+            if stuntGroups.isEmpty {
                 // Display an empty state view if there are no stunt groups
                 EmptyStateView(
                     systemImage: "person.3.fill",
@@ -50,26 +38,32 @@ struct StuntGroupsListView: View {
                     actionTitle: "Add Stunt Group",
                     action: onAddGroup
                 )
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .padding(.top, 20)
+            } else if filteredStuntGroups.isEmpty && !searchText.isEmpty {
+                // Search-specific empty state
+                EmptyStateView(
+                    systemImage: "magnifyingglass",
+                    title: "No matches found",
+                    message: "No stunt groups match '\(searchText)'"
+                )
             } else {
-                // Display a card for each stunt group
-                ForEach(filteredStuntGroups, id: \.objectID) { group in
-                    StuntGroupCard(
-                        stuntGroup: group,
-                        routine: routine,
-                        stuntGroupViewModel: stuntGroupViewModel,
-                        onDelete: {
-                            // Wire up the delete action to the confirmation dialog
-                            stuntGroupToDelete = group
-                            showingDeleteConfirmation = true
-                        }
-                    )
+                List {
+                    // Display a card for each stunt group
+                    ForEach(filteredStuntGroups, id: \.objectID) { group in
+                        StuntGroupCard(
+                            stuntGroup: group,
+                            routine: routine,
+                            stuntGroupViewModel: stuntGroupViewModel,
+                            onDelete: {
+                                // Wire up the delete action to the confirmation dialog
+                                stuntGroupToDelete = group
+                                showingDeleteConfirmation = true
+                            }
+                        )
+                    }
                 }
+                .listStyle(.plain)
             }
         }
-        .listStyle(.plain)
         .searchable(text: $searchText, prompt: "Search groups or members...")
         .confirmationDialog(
             "Delete Stunt Group",

@@ -42,10 +42,20 @@ struct PracticeTrackerView: View {
     }()
 
     var body: some View {
-        // Wrap in Group to ensure navigationDestination is outside the List lazy container
-        Group {
-            practiceTrackerList
-                .listStyle(.insetGrouped)
+        ZStack {
+            if sessions.isEmpty {
+                EmptyStateView(
+                    systemImage: "chart.bar.doc.horizontal",
+                    title: "No Run-thrus Yet",
+                    message: "Tap the + button to log your first run-thru",
+                    actionTitle: "Add Run-thru"
+                ) {
+                    practiceTrackerViewModel.prepareForNewSession()
+                }
+            } else {
+                practiceTrackerList
+                    .listStyle(.insetGrouped)
+            }
         }
         .navigationTitle("Run-thrus")
         .toolbar {
@@ -67,7 +77,7 @@ struct PracticeTrackerView: View {
 
     private var practiceTrackerList: some View {
         List {
-            if let overviewData = practiceTrackerViewModel.overviewData, !sessions.isEmpty {
+            if let overviewData = practiceTrackerViewModel.overviewData {
                 SwiftUI.Section {
                     PracticeTrackerOverviewSection(
                         isCalculating: practiceTrackerViewModel.isCalculating,
@@ -81,49 +91,34 @@ struct PracticeTrackerView: View {
                 }
             }
 
-            if sessions.isEmpty {
-                SwiftUI.Section {
-                    EmptyStateView(
-                        systemImage: "chart.bar.doc.horizontal",
-                        title: "No Run-thrus Yet",
-                        message: "Tap the + button to log your first run-thru",
-                        actionTitle: "Add Run-thru"
-                    ) {
-                        practiceTrackerViewModel.prepareForNewSession()
+            ForEach(sessions) { section in
+                // section.id is the "yyyy-MM-dd" string.
+                // We can use the date from the first item to display the header nicely.
+                let displayDate: String = {
+                    if let firstSession = section.first, let date = firstSession.date {
+                        return Self.displayDateFormatter.string(from: date)
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                }
-            } else {
-                ForEach(sessions) { section in
-                    // section.id is the "yyyy-MM-dd" string.
-                    // We can use the date from the first item to display the header nicely.
-                    let displayDate: String = {
-                        if let firstSession = section.first, let date = firstSession.date {
-                            return Self.displayDateFormatter.string(from: date)
-                        }
-                        return section.id  // Fallback
-                    }()
+                    return section.id  // Fallback
+                }()
 
-                    SwiftUI.Section(header: Text(displayDate)) {
-                        // Pass the section directly as it conforms to RandomAccessCollection
-                        // However, PracticeTrackerSessionsSection expects [PracticeSession]
-                        // We can convert, but that defeats the purpose of optimization if the section is huge.
-                        // But usually sections are small. Array(section) is fine.
-                        PracticeTrackerSessionsSection(
-                            sessions: Array(section),
-                            onSessionSelected: { session in
-                                // NavigationLink handles selection now
-                            },
-                            onDeleteSession: { session in
-                                practiceTrackerViewModel.sessionPendingDeletion = session
-                                practiceTrackerViewModel.showingDeleteAlert = true
-                            },
-                            onAddSession: {
-                                practiceTrackerViewModel.prepareForNewSession()
-                            }
-                        )
-                    }
+                SwiftUI.Section(header: Text(displayDate)) {
+                    // Pass the section directly as it conforms to RandomAccessCollection
+                    // However, PracticeTrackerSessionsSection expects [PracticeSession]
+                    // We can convert, but that defeats the purpose of optimization if the section is huge.
+                    // But usually sections are small. Array(section) is fine.
+                    PracticeTrackerSessionsSection(
+                        sessions: Array(section),
+                        onSessionSelected: { session in
+                            // NavigationLink handles selection now
+                        },
+                        onDeleteSession: { session in
+                            practiceTrackerViewModel.sessionPendingDeletion = session
+                            practiceTrackerViewModel.showingDeleteAlert = true
+                        },
+                        onAddSession: {
+                            practiceTrackerViewModel.prepareForNewSession()
+                        }
+                    )
                 }
             }
         }
