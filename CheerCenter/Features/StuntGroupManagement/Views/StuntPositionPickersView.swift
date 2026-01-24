@@ -18,6 +18,13 @@ struct StuntPositionPickersContent: View {
         // swiftlint:disable:next nsmanagedobjectid
         let assignments = stuntGroupState.currentAssignments
 
+        let requiredFilled = (stuntGroupState.selectedFlyer != nil ? 1 : 0) +
+            (stuntGroupState.selectedSpotter != nil ? 1 : 0) +
+            (stuntGroupState.selectedMainBase != nil ? 1 : 0)
+
+        let optionalFilled = (stuntGroupState.selectedSideBase != nil ? 1 : 0) +
+            (stuntGroupState.selectedFrontSpot != nil ? 1 : 0)
+
         Group {
             if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
@@ -31,7 +38,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions"),
+                header: Text("Required Positions (\(requiredFilled)/3)"),
                 footer: switchHelpText
             ) {
                 positionPicker(
@@ -52,7 +59,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Optional Positions")
+                header: Text("Optional Positions (\(optionalFilled)/2)")
             ) {
                 positionPicker(
                     role: .sideBase,
