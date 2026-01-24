@@ -780,36 +780,36 @@ private struct RoleChip: View {
     let isSelected: Bool
     let onTap: () -> Void
 
-    private var isOccupied: Bool {
-        guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
-            let group = stuntGroups.first
-        else { return false }
-
-        switch role {
-        case .flyer: return group.flyer != nil
-        case .mainBase: return group.mainBase != nil
-        case .sideBase: return group.sideBase != nil
-        case .frontSpot: return group.frontSpot != nil
-        case .spotter: return group.spotter != nil
-        }
-    }
-
-    private var occupantName: String? {
+    private var occupant: Athlete? {
         guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
             let group = stuntGroups.first
         else { return nil }
 
-        let athlete: Athlete? = {
-            switch role {
-            case .flyer: return group.flyer
-            case .mainBase: return group.mainBase
-            case .sideBase: return group.sideBase
-            case .frontSpot: return group.frontSpot
-            case .spotter: return group.spotter
-            }
-        }()
+        switch role {
+        case .flyer: return group.flyer
+        case .mainBase: return group.mainBase
+        case .sideBase: return group.sideBase
+        case .frontSpot: return group.frontSpot
+        case .spotter: return group.spotter
+        }
+    }
 
-        return athlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    private var isOccupied: Bool {
+        occupant != nil
+    }
+
+    private var occupantName: String? {
+        occupant.flatMap { AthleteNameFormatter.initials(for: $0) }
+    }
+
+    private var accessibilityLabelString: String {
+        var label = role.rawValue
+        if let athlete = occupant {
+            label += ", occupied by \(AthleteNameFormatter.fullName(for: athlete))"
+        } else {
+            label += ", unassigned"
+        }
+        return label
     }
 
     var body: some View {
@@ -839,6 +839,9 @@ private struct RoleChip: View {
             .foregroundColor(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: accessibilityLabelString))
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityHint(Text(verbatim: "Double tap to assign to this position"))
     }
 }
 

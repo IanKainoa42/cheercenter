@@ -13,3 +13,7 @@
 ## 2025-10-22 - Nested Button Anti-Pattern
 **Learning:** Nesting a `Button` inside another `Button` (or a clickable row) creates ambiguous touch targets and confuses screen readers.
 **Action:** Use a `ZStack` to overlay secondary actions (like a delete button) on top of the primary card action, or separate them into sibling views. Ensure the secondary action has a sufficient touch target and uses `.accessibilityLabel`.
+
+## 2025-10-24 - Custom Control Accessibility
+**Learning:** Custom interactive elements (like chips for `StuntRole`) often display abbreviated data (e.g., initials) which is insufficient for VoiceOver users.
+**Action:** Always implement a dedicated `accessibilityLabelString` computed property that expands abbreviations to full names (using `AthleteNameFormatter`) and explicitly states the state (e.g., "occupied by..."). Use `Text(verbatim:)` for `accessibilityLabel` to avoid type ambiguity in strict build environments.
