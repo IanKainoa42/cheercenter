@@ -56,7 +56,7 @@ struct CompetitionTab: View {
                 EmptyStateView(
                     systemImage: "trophy",
                     title: "No Competitions Yet",
-                    message: "Add your first competition to start tracking results.",
+                    message: "Add your first competition to start tracking your team's performance.",
                     actionTitle: "Add Competition",
                     action: { competitionViewModel.prepareForNewCompetition() }
                 )
@@ -83,9 +83,7 @@ struct CompetitionTab: View {
 
     private var competitionList: some View {
         List {
-            if !groupedCompetitions.isEmpty {
-                overviewSection
-            }
+            overviewSection
 
             ForEach(groupedCompetitions) { group in
                 SwiftUI.Section(header: Text(String(group.year))) {
