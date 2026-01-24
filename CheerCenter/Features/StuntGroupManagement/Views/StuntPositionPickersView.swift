@@ -157,8 +157,9 @@ struct StuntPositionPickersContent: View {
     }
 }
 
-/// Full position picker view that shows all stunt positions within a Form
-struct FullStuntPositionPickersView<Header: View>: View {
+/// Reusable content for Stunt Group Form (Group Name, Pickers, Delete).
+/// Intended to be placed inside a Form (managed by parent or ModalFormContainer).
+struct StuntGroupFormContent<Header: View>: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
     let isEditing: Bool
@@ -190,7 +191,7 @@ struct FullStuntPositionPickersView<Header: View>: View {
     }
 
     var body: some View {
-        Form {
+        Group {
             header
 
             SwiftUI.Section {
@@ -237,6 +238,60 @@ struct FullStuntPositionPickersView<Header: View>: View {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+extension StuntGroupFormContent where Header == EmptyView {
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil
+    ) {
+        self.init(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            isEditing: isEditing,
+            onDelete: onDelete,
+            header: { EmptyView() }
+        )
+    }
+}
+
+/// Full position picker view that shows all stunt positions within a Form
+/// Preserved for backward compatibility with pushed views (e.g. EditStuntGroupView).
+struct FullStuntPositionPickersView<Header: View>: View {
+    let athletes: [Athlete]
+    @ObservedObject var stuntGroupState: StuntGroupState
+    let isEditing: Bool
+    let onDelete: (() -> Void)?
+    let header: Header
+
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.athletes = athletes
+        self.stuntGroupState = stuntGroupState
+        self.isEditing = isEditing
+        self.onDelete = onDelete
+        self.header = header()
+    }
+
+    var body: some View {
+        Form {
+            StuntGroupFormContent(
+                athletes: athletes,
+                stuntGroupState: stuntGroupState,
+                isEditing: isEditing,
+                onDelete: onDelete
+            ) {
+                header
             }
         }
         .scrollDismissesKeyboard(.interactively)
