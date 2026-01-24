@@ -1,3 +1,4 @@
+// swiftlint:disable force_try force_unwrapping force_cast
 //
 //  AthleteCRUDServiceTests.swift
 //  CheerCenterTests

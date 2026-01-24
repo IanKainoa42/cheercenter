@@ -27,10 +27,10 @@ struct RoutineScriptView: View {
 // MARK: - Preview
 
 #Preview {
-    RoutineScriptView_Preview()
+    RoutineScriptViewPreview()
 }
 
-private struct RoutineScriptView_Preview: View {
+private struct RoutineScriptViewPreview: View {
     var body: some View {
         let context = PersistenceController.preview.container.viewContext
         let team = Team(context: context)
