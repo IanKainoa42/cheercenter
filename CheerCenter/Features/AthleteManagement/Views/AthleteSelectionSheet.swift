@@ -19,7 +19,7 @@ struct AthleteSelectionSheet: View {
                     title: "No athletes available",
                     message: "Add athletes to the team first"
                 )
-                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationTitle("Select Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -37,16 +37,7 @@ struct AthleteSelectionSheet: View {
                 .interactiveDismissDisabled()
             } else {
                 List {
-                    SwiftUI.Section(header:
-                        HStack {
-                            Text("\(selectedAthletes.count) Selected")
-                            Spacer()
-                            Button(areAllSelected ? "Deselect All" : "Select All") {
-                                toggleSelectAll()
-                            }
-                            .font(.subheadline)
-                        }
-                    ) {
+                    SwiftUI.Section {
                         ForEach(athletes, id: \.objectID) { athlete in
                             AthleteSelectionRow(
                                 athlete: athlete,
@@ -58,10 +49,23 @@ struct AthleteSelectionSheet: View {
                                 showFullName: true
                             )
                         }
+                    } header: {
+                        HStack {
+                            Text("\(selectedAthletes.count) Selected")
+                            Spacer()
+                            Button(action: {
+                                toggleSelectAll()
+                            }, label: {
+                                Text(areAllSelected ? "Deselect All" : "Select All")
+                            })
+                            .font(.subheadline)
+                        }
+                    } footer: {
+                        Text("Selected athletes will be assigned to \(skill.name ?? "Skill").")
                     }
                 }
                 .listStyle(PlainListStyle())
-                .navigationTitle("Assign to \(skill.name ?? "Skill")")
+                .navigationTitle("Select Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
