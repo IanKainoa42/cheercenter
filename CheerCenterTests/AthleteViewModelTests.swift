@@ -13,7 +13,6 @@ import XCTest
 /// Tests for AthleteViewModel covering CRUD operations and form state management
 @MainActor
 final class AthleteViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var coreDataService: BaseCoreDataService!

@@ -5,7 +5,6 @@ import XCTest
 
 @MainActor
 final class EditStuntGroupViewModelTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var mockStuntGroupVM: MockStuntGroupViewModel!
     private var sut: EditStuntGroupViewModel!

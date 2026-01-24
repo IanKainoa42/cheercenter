@@ -103,8 +103,7 @@ struct AddCompetitionView: View {
                     availableStuntGroups: viewModel.availableStuntGroups,
                     availableSkills: viewModel.availableSkills
                 ) {
-                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id })
-                    {
+                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id }) {
                         viewModel.removeDeduction(at: index)
                     }
                 }

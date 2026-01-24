@@ -12,7 +12,6 @@ import SwiftUI
 
 @MainActor
 class PracticeSessionViewModel: BaseViewModel {
-
     @Published var sessionDate = Date()
     @Published var focus = ""
     @Published var notes = ""

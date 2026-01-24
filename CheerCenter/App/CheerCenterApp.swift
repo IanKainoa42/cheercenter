@@ -56,8 +56,7 @@ struct CheerCenterApp: App {
             } else {
                 Group {
                     if isAppReady && isCoreDataReady,
-                        let persistenceController = persistenceController
-                    {
+                        let persistenceController = persistenceController {
                         ContentView()
                             .environment(
                                 \.managedObjectContext, persistenceController.container.viewContext
@@ -92,8 +91,7 @@ struct CheerCenterApp: App {
     private func setupProgressNotificationObserver() {
         progressObserverTask = Task {
             for await notification in NotificationCenter.default.notifications(
-                named: .dataSeedingProgress)
-            {
+                named: .dataSeedingProgress) {
                 guard let userInfo = notification.userInfo,
                     let progress = userInfo["progress"] as? Double,
                     let message = userInfo["message"] as? String

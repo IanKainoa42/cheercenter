@@ -53,24 +53,20 @@ struct AddPracticeSessionViewSkillsAttempted: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     QuickActionButton(
-                        title: "Full Out",
-                        action: { selectFullOut() }
-                    )
+                        title: "Full Out"
+                    )                        { selectFullOut() }
 
                     QuickActionButton(
-                        title: "Stunts",
-                        action: { selectStunts() }
-                    )
+                        title: "Stunts"
+                    )                        { selectStunts() }
 
                     QuickActionButton(
-                        title: "Tumbling",
-                        action: { selectTumbling() }
-                    )
+                        title: "Tumbling"
+                    )                        { selectTumbling() }
 
                     QuickActionButton(
-                        title: "Jumps",
-                        action: { addJumps() }
-                    )
+                        title: "Jumps"
+                    )                        { addJumps() }
                 }
                 .padding(.vertical, 4)
             }

@@ -106,8 +106,7 @@ struct RoutineDifficultySnapshot: Identifiable {
     }
 
     /// Determines if the category type uses stunt groups (stunts, tosses, pyramids)
-    private static func isStuntTossOrPyramidCategory(_ type: RoutineDifficultyCategoryType) -> Bool
-    {
+    private static func isStuntTossOrPyramidCategory(_ type: RoutineDifficultyCategoryType) -> Bool {
         switch type {
         case .stunts, .tosses, .pyramid:
             return true

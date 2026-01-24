@@ -5,12 +5,11 @@ import Foundation
 /// Service responsible for analyzing skill data and generating semantic tags
 /// This service is designed to be robust against ambiguous naming (e.g. "Toss Extension" is a stunt, not a toss)
 public struct TaggingService {
-
     // Define keywords that strongly suggest a stunt context
     // Used for both identifying stunts and excluding them from toss categorization
     private static let stuntKeywords = [
         "extension", "lib", "stunt", "hands", "press", "chair",
-        "shoulder", "walk in", "mount", "cupie", "platform", "thigh stand"
+        "shoulder", "walk in", "mount", "cupie", "platform", "thigh stand",
     ]
 
     // Strong Toss Indicators
@@ -50,7 +49,7 @@ public struct TaggingService {
 
         // Helper to check words
         func has(_ word: String, in text: String) -> Bool {
-            return text.contains(word)
+            text.contains(word)
         }
 
         let isExplicitStunt = lowerCategory.contains("stunt")
@@ -92,8 +91,7 @@ public struct TaggingService {
             // Inference: Only count as toss if it looks like a basket toss
 
             if tossKeywords.contains(where: { has($0, in: lowerName) })
-                || (has("kick", in: lowerName) && has("toss", in: lowerName))
-            {
+                || (has("kick", in: lowerName) && has("toss", in: lowerName)) {
                 isToss = true
             } else if has("toss", in: lowerName) {
                 // Ambiguous "toss" keyword.
@@ -121,8 +119,7 @@ public struct TaggingService {
         if isExplicitJump {
             isJump = true
         } else if lowerName.contains("jump") || lowerName.contains("toe touch")
-            || lowerName.contains("hurdler")
-        {
+            || lowerName.contains("hurdler") {
             isJump = true
         }
 
@@ -137,8 +134,7 @@ public struct TaggingService {
         } else if !isExplicitStunt && !isExplicitToss && !isExplicitJump && !isExplicitPyramid {
             if has("roll", in: lowerName) || has("handspring", in: lowerName)
                 || has("walkover", in: lowerName) || has("cartwheel", in: lowerName)
-                || has("round off", in: lowerName)
-            {
+                || has("round off", in: lowerName) {
                 isTumbling = true
             }
         }
@@ -148,8 +144,7 @@ public struct TaggingService {
             if lowerCategory.contains("standing") || has("standing", in: lowerName) {
                 tags.insert(.standing)
             } else if lowerCategory.contains("running") || has("running", in: lowerName)
-                || has("round off", in: lowerName)
-            {
+                || has("round off", in: lowerName) {
                 tags.insert(.running)
             } else if has("back handspring", in: lowerName) && !has("round off", in: lowerName) {
                 // heuristic: simple BHS often standing if not preceded by RO
@@ -167,7 +162,7 @@ public struct TaggingService {
         // 3. Attribute Extraction (Stunts/Tosses mostly)
 
         func nameHas(_ word: String) -> Bool {
-            return lowerName.contains(word)
+            lowerName.contains(word)
         }
 
         // Heights
@@ -193,8 +188,7 @@ public struct TaggingService {
         if nameHas("lib") { tags.insert(.lib) }
         if nameHas("body position") || nameHas("arabesque") || nameHas("scale")
             || nameHas("heel stretch")
-            || nameHas("bow and arrow")
-        {
+            || nameHas("bow and arrow") {
             tags.insert(.bodyPosition)
         }
 

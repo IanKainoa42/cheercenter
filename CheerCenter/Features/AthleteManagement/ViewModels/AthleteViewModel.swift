@@ -94,24 +94,24 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
             return
         }
 
-        await withLoading(operation: {
+        await withLoading {
             _ = try await self.crudService.addAthlete(name: self.newAthleteName, to: team)
             AppLogger.info(
                 "AthleteViewModel: Successfully added athlete", category: .business)
             self.newAthleteName = ""
             self.showingAddAthlete = false
             self.notifyAthleteDataChanged()
-        })
+        }
     }
 
     func deleteAthlete(_ athlete: Athlete) async {
-        await withLoading(operation: {
+        await withLoading {
             AppLogger.info(
                 "AthleteViewModel: Deleting athlete",
                 category: .business)
             try await self.crudService.deleteAthlete(athlete)
             self.notifyAthleteDataChanged()
-        })
+        }
     }
 
     // MARK: - Convenience Methods

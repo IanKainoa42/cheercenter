@@ -68,7 +68,6 @@ class MockStuntGroupViewModel: StuntGroupViewModel {
 
 @MainActor
 final class AddStuntGroupViewModelTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var mockStuntGroupVM: MockStuntGroupViewModel!
     private var sut: AddStuntGroupViewModel!

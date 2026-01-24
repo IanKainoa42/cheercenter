@@ -98,9 +98,9 @@ class SharedTestCoreDataStack {
         // Delete objects in reverse dependency order to avoid constraint violations
         // Order: Performances -> Skills -> Sections -> Routines -> Athletes -> Teams -> PracticeSessions -> StuntGroups -> Competition related
         let entityNames = [
-            "SkillPerformance", "Skill", "Section", "Routine", "Athlete", 
+            "SkillPerformance", "Skill", "Section", "Routine", "Athlete",
             "Team", "PracticeSession", "StuntGroup", "SkillCategory",
-            "Competition", "ScoreSheet", "CompetitionDeduction"
+            "Competition", "ScoreSheet", "CompetitionDeduction",
         ]
         
         for entityName in entityNames {

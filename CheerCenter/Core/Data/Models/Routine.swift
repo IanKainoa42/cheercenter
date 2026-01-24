@@ -4,7 +4,7 @@ import Foundation
 @objc(Routine)
 public class Routine: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<Routine> {
-        return NSFetchRequest<Routine>(entityName: "Routine")
+        NSFetchRequest<Routine>(entityName: "Routine")
     }
 
     @NSManaged public var createdDate: Date?

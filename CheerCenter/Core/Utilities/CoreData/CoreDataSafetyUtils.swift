@@ -177,8 +177,7 @@ struct CoreDataSafetyUtils {
     /// Safely accesses a string property on a Core Data object
     /// This prevents NSIndirectTaggedPointerString errors when accessing string attributes
     static func safeGetString<T: NSManagedObject>(_ object: T?, keyPath: KeyPath<T, String?>)
-        -> String?
-    {
+        -> String? {
         guard let object = object else { return nil }
 
         // Validate the object first

@@ -32,11 +32,10 @@ struct AddPracticeSessionViewAttendance: View {
                     status: Binding(
                         get: { attendanceStatuses[athlete] ?? .present },
                         set: { attendanceStatuses[athlete] = $0 }
-                    ),
-                    onSettingsTapped: {
+                    )
+                )                    {
                         selectedAthleteForParticipation = athlete
                     }
-                )
             }
         }
         .sheet(item: $selectedAthleteForParticipation) { athlete in

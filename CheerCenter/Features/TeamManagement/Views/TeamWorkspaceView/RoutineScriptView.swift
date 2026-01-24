@@ -14,7 +14,6 @@ struct RoutineScriptView: View {
             )
 
             RoutineScriptCategorySummaryRow(totals: viewModel.totalsByCategory)
-
         }
         .padding()
         .background(
@@ -35,7 +34,7 @@ private struct RoutineScriptView_Preview: View {
     var body: some View {
         let context = PersistenceController.preview.container.viewContext
         let team = Team(context: context)
-        let _ = {
+        _ = {
             team.id = UUID()
             team.name = "Preview Team"
         }()

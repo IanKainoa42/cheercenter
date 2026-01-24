@@ -5,7 +5,6 @@ import XCTest
 
 @MainActor
 final class StuntGroupStateTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var state: StuntGroupState!
 

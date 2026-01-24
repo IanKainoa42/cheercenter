@@ -85,6 +85,7 @@ struct StuntPositionPickersContent: View {
     private func positionPicker(
         role: StuntRole,
         selectedAthlete: Binding<Athlete?>,
+        // swiftlint:disable:next nsmanagedobjectid
         assignments: [NSManagedObjectID: StuntRole]
     ) -> some View {
         let config = StuntPosition.forRole(role)
@@ -254,9 +255,8 @@ extension StuntGroupFormContent where Header == EmptyView {
             athletes: athletes,
             stuntGroupState: stuntGroupState,
             isEditing: isEditing,
-            onDelete: onDelete,
-            header: { EmptyView() }
-        )
+            onDelete: onDelete
+        )            { EmptyView() }
     }
 }
 
@@ -309,8 +309,7 @@ extension FullStuntPositionPickersView where Header == EmptyView {
             athletes: athletes,
             stuntGroupState: stuntGroupState,
             isEditing: isEditing,
-            onDelete: onDelete,
-            header: { EmptyView() }
-        )
+            onDelete: onDelete
+        )            { EmptyView() }
     }
 }

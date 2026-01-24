@@ -13,7 +13,6 @@ import XCTest
 /// Tests for AthleteCRUDService covering athlete creation, deletion, and validation
 @MainActor
 final class AthleteCRUDServiceTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var sut: AthleteCRUDService!

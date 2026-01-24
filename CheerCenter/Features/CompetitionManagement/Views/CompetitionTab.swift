@@ -57,9 +57,8 @@ struct CompetitionTab: View {
                     systemImage: "trophy",
                     title: "No Competitions Yet",
                     message: "Add your first competition to start tracking your team's performance.",
-                    actionTitle: "Add Competition",
-                    action: { competitionViewModel.prepareForNewCompetition() }
-                )
+                    actionTitle: "Add Competition"
+                )                    { competitionViewModel.prepareForNewCompetition() }
             } else {
                 competitionList
                     .listStyle(.insetGrouped)
@@ -192,7 +191,6 @@ struct CompetitionTab: View {
             }
         }
     }
-
 }
 
 // MARK: - Competition Row View
