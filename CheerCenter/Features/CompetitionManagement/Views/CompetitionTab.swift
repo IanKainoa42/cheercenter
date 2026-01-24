@@ -193,15 +193,6 @@ struct CompetitionTab: View {
         }
     }
 
-    // MARK: - Sheet Content
-
-    @ViewBuilder
-    private var competitionDetailSheet: some View {
-        if let competition = competitionViewModel.selectedCompetition {
-            CompetitionDetailView(competition: competition)
-                .environmentObject(competitionViewModel)
-        }
-    }
 }
 
 // MARK: - Competition Row View
@@ -242,11 +233,6 @@ struct CompetitionRowView: View {
             if competition.placement > 0 {
                 PlacementBadge(placement: competition.placement)
             }
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .accessibilityHidden(true)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
