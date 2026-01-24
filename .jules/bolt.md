@@ -5,3 +5,7 @@
 ## 2024-10-24 - Hidden Costs of Computed Properties in SwiftUI
 **Learning:** Computed properties that convert Core Data `NSSet` to Array and sort it are expensive (O(N log N)). If these properties are accessed in the `body` (e.g., to check `isEmpty` for UI logic), they run on every render, causing scroll hitching. Caching with `@State` can introduce staleness bugs if data changes externally.
 **Action:** For simple existence checks (like `hasChildren`), ALWAYS check the underlying `NSSet.count` directly (O(1)). Only access the expensive sorted property when the data is actually needed (e.g., when expanded).
+
+## 2024-10-27 - Caching ViewModel Computed Properties
+**Learning:** Computed properties on `ObservableObject` that perform expensive operations (like sorting Core Data arrays) are re-evaluated every time the View body refreshes, which can happen frequently (e.g., on every keystroke in a Form).
+**Action:** For static data needed in a form (like picker options), cache the sorted arrays in the ViewModel and invalidate only when the underlying data context changes or the form is reset. This prevents O(N log N) sorts on every render frame.
