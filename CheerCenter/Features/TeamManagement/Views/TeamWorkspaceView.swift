@@ -84,6 +84,10 @@ struct TeamWorkspaceView: View {
                     stuntGroupViewModel: viewModel.stuntGroupViewModel
                 )
             }
+            .navigationDestination(for: Competition.self) { competition in
+                CompetitionDetailView(competition: competition)
+                    .environmentObject(viewModel.competitionViewModel)
+            }
         }
     }
 

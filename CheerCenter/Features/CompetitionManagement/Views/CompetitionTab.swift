@@ -72,9 +72,6 @@ struct CompetitionTab: View {
             AddCompetitionView()
                 .environmentObject(competitionViewModel)
         }
-        .sheet(isPresented: $competitionViewModel.showingCompetitionDetail) {
-            competitionDetailSheet
-        }
         .modifier(CompetitionAlerts())
     }
 
@@ -87,13 +84,9 @@ struct CompetitionTab: View {
             ForEach(groupedCompetitions) { group in
                 SwiftUI.Section(header: Text(String(group.year))) {
                     ForEach(group.competitions) { competition in
-                        Button {
-                            competitionViewModel.selectedCompetition = competition
-                            competitionViewModel.showingCompetitionDetail = true
-                        } label: {
+                        NavigationLink(value: competition) {
                             CompetitionRowView(competition: competition)
                         }
-                        .buttonStyle(.plain)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
                                 competitionViewModel.competitionPendingDeletion =
