@@ -24,6 +24,11 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     @Published var scoreSheets: [ScoreSheetFormData] = []
     @Published var deductions: [DeductionFormData] = []
 
+    // MARK: - Cached Assets
+    @Published var availableAthletes: [Athlete] = []
+    @Published var availableStuntGroups: [StuntGroup] = []
+    @Published var availableSkills: [Skill] = []
+
     // MARK: - Dependencies
     private let coreDataService: BaseCoreDataService
     private(set) var team: Team?
@@ -42,11 +47,13 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     func setTeam(_ team: Team) {
         self.team = team
+        refreshTeamAssets()
     }
 
     // MARK: - Form Management
 
     func prepareForNewCompetition() {
+        refreshTeamAssets()
         resetForm()
         showingAddCompetition = true
 
@@ -61,6 +68,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     }
 
     func prepareForEdit(_ competition: Competition) {
+        refreshTeamAssets()
         competitionName = competition.name ?? ""
         competitionDate = competition.date ?? Date()
         competitionLocation = competition.location ?? ""
@@ -131,29 +139,35 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     // MARK: - Team Assets Helper
 
-    var availableAthletes: [Athlete] {
-        guard let team = team else { return [] }
+    private func refreshTeamAssets() {
+        guard let team = team else {
+            availableAthletes = []
+            availableStuntGroups = []
+            availableSkills = []
+            return
+        }
+
+        // Refresh Athletes
         let athletes = team.athletes?.allObjects as? [Athlete] ?? []
-        return athletes.sorted {
+        availableAthletes = athletes.sorted {
             AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
         }
-    }
 
-    var availableStuntGroups: [StuntGroup] {
-        guard let team = team else { return [] }
+        // Refresh Stunt Groups
         let groups = team.stuntGroups?.allObjects as? [StuntGroup] ?? []
-        return groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
+        availableStuntGroups = groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
 
-    var availableSkills: [Skill] {
-        guard let team = team, let routine = team.routine else { return [] }
-        let skills = routine.skills?.allObjects as? [Skill] ?? []
-        // Sort by section order then name for better organization
-        return skills.sorted {
-            if $0.sectionOrder != $1.sectionOrder {
-                return $0.sectionOrder < $1.sectionOrder
+        // Refresh Skills
+        if let routine = team.routine {
+            let skills = routine.skills?.allObjects as? [Skill] ?? []
+            availableSkills = skills.sorted {
+                if $0.sectionOrder != $1.sectionOrder {
+                    return $0.sectionOrder < $1.sectionOrder
+                }
+                return ($0.name ?? "") < ($1.name ?? "")
             }
-            return ($0.name ?? "") < ($1.name ?? "")
+        } else {
+            availableSkills = []
         }
     }
 
