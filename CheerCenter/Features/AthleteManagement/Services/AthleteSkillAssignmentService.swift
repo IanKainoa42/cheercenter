@@ -99,20 +99,16 @@ class AthleteSkillAssignmentService: ObservableObject {
 
     func getSkillAssignments(for athlete: Athlete) -> [SkillAssignment] {
         guard let athleteId = athlete.id else { return [] }
+        return getSkillAssignments(for: athleteId)
+    }
+
+    func getSkillAssignments(for athleteId: UUID) -> [SkillAssignment] {
         return athleteSkillAssignments[athleteId] ?? []
     }
 
     func getSkillAssignmentStats(for athlete: Athlete) -> AthleteSkillStats {
         let assignments = getSkillAssignments(for: athlete)
-        let sections = Set(assignments.map { $0.sectionName }).sorted()
-        let totalSkills = assignments.count
-        let sequenceSkills = assignments.filter { $0.isSequence }.count
-
-        return AthleteSkillStats(
-            totalSkills: totalSkills,
-            sections: sections,
-            sequenceSkills: sequenceSkills
-        )
+        return AthleteAnalyticsCalculator.getSkillAssignmentStats(assignments: assignments)
     }
 
     func getSkillsForCategory(_ category: SkillCategory, for athlete: Athlete) -> [Skill] {
@@ -151,8 +147,7 @@ class AthleteSkillAssignmentService: ObservableObject {
 
     func getWorkloadIntensity(for athlete: Athlete) -> Double {
         let assignments = getSkillAssignments(for: athlete)
-        let maxReasonableSkills = 15.0
-        return min(Double(assignments.count) / maxReasonableSkills, 1.0)
+        return AthleteAnalyticsCalculator.getWorkloadIntensity(assignments: assignments)
     }
 
     // MARK: - Private Helpers
