@@ -72,7 +72,7 @@ final class RoutineScriptFromCoreDataMapper {
     // MARK: - Build Sections from Skills
 
     func buildSectionsFromSkills(_ skills: [Skill]) -> [RoutineScriptSection] {
-        let sectionsByOrder = Dictionary(grouping: skills, by: { $0.sectionOrder })
+        let sectionsByOrder = Dictionary(grouping: skills) { $0.sectionOrder }
         return sectionsByOrder.keys.sorted().compactMap { order in
             guard let sectionSkills = sectionsByOrder[order] else { return nil }
             let sectionName = sectionSkills.first?.sectionName ?? "Section \(order)"
@@ -89,14 +89,12 @@ final class RoutineScriptFromCoreDataMapper {
     // MARK: - Build Categories from Skills
 
     func buildCategoriesFromSkills(_ skills: [Skill])
-        -> [RoutineDifficultyCategoryPlan]
-    {
+        -> [RoutineDifficultyCategoryPlan] {
         // Group skills by their mapped category type
         let skillsByCategory = Dictionary(
-            grouping: skills,
-            by: { skill -> RoutineDifficultyCategoryType? in
+            grouping: skills)            { skill -> RoutineDifficultyCategoryType? in
                 skill.derivedCategoryType
-            })
+            }
 
         return UnitedDifficultyTemplate.defaultCategories().map { categoryPlan in
             var mutablePlan = categoryPlan
@@ -115,9 +113,7 @@ final class RoutineScriptFromCoreDataMapper {
                     if let maxSkill = mutablePlan.skillGroups.max(by: {
                         $0.participantCount < $1.participantCount
                     }),
-                        maxSkill.participantCount > 0
-                    {
-
+                        maxSkill.participantCount > 0 {
                         let athleteCount = self.team.athletes?.count ?? 0
                         if let rubricRow = UnitedBuildingRubric.row(forAthleteCount: athleteCount) {
                             let maxRequired = rubricRow.maxGroups
@@ -139,14 +135,13 @@ final class RoutineScriptFromCoreDataMapper {
     ) -> [SkillGroupEntry] {
         // Prefer grouping by definitionId if available, fall back to name for legacy data
         let groupedSkills = Dictionary(
-            grouping: skills,
-            by: { skill in
+            grouping: skills)            { skill in
                 // If we have a definition ID, use its UUID string as key, otherwise use name
                 if let defId = skill.definitionId {
                     return defId.uuidString
                 }
                 return skill.name ?? ""
-            })
+            }
 
         let skillGroups = groupedSkills.mapValues {
             skills -> (groupCount: Int, unassignedCount: Int, name: String, definitionId: UUID?) in
@@ -190,6 +185,6 @@ final class RoutineScriptFromCoreDataMapper {
     // MARK: - Helper Functions
 
     private func getMinEntries(for categoryType: RoutineDifficultyCategoryType) -> Int {
-        return ScoringParticipationRules.minEntries(for: categoryType)
+        ScoringParticipationRules.minEntries(for: categoryType)
     }
 }

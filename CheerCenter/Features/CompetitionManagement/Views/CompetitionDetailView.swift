@@ -1,60 +1,46 @@
 import SwiftUI
 
 struct CompetitionDetailView: View {
-    let competition: Competition
+    @ObservedObject var competition: Competition
     @EnvironmentObject private var viewModel: CompetitionViewModel
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab = 0
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // Tab selector
-                Picker("View", selection: $selectedTab) {
-                    Text("Details").tag(0)
-                    Text("Analytics").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .padding()
-
-                if selectedTab == 0 {
-                    // Traditional detail view
-                    List {
-                        overviewSection
-                        scoresSection
-                        deductionsSection
-                        notesSection
-                    }
-                } else {
-                    // Analytics dashboard
-                    CompetitionAnalyticsView(competition: competition)
-                }
+        VStack(spacing: 0) {
+            // Tab selector
+            Picker("View", selection: $selectedTab) {
+                Text("Details").tag(0)
+                Text("Analytics").tag(1)
             }
-            .navigationTitle(competition.name ?? "Competition")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
+            .pickerStyle(.segmented)
+            .padding()
 
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        dismiss()
-                        Task {
-                            // Delay the action to avoid UI conflicts during dismissal
-                            try? await Task.sleep(nanoseconds: 300_000_000) // 0.3s
-                            viewModel.prepareForEdit(competition)
-                        }
-                    } label: {
-                        Label("Edit", systemImage: "pencil")
-                    }
+            if selectedTab == 0 {
+                // Traditional detail view
+                List {
+                    overviewSection
+                    scoresSection
+                    deductionsSection
+                    notesSection
+                }
+            } else {
+                // Analytics dashboard
+                CompetitionAnalyticsView(competition: competition)
+            }
+        }
+        .navigationTitle(competition.name ?? "Competition")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    viewModel.prepareForEdit(competition)
+                } label: {
+                    Label("Edit", systemImage: "pencil")
                 }
             }
         }
-
     }
 
     // MARK: - Overview Section

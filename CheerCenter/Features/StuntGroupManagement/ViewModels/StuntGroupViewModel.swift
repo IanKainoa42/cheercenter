@@ -9,7 +9,6 @@ import CoreData
 import Foundation
 
 
-
 @MainActor
 public class StuntGroupViewModel: ObservableObject, BaseViewModel {
     @Published public var viewState = ViewState()
@@ -84,7 +83,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                             sortDescriptors: [NSSortDescriptor(key: "name", ascending: true)])
                     return try await (stuntGroups, athletes)
                 },
-                onSuccess: { (stuntGroups, athletes) in
+                onSuccess: { stuntGroups, athletes in
                     guard !Task.isCancelled else { return }
                     self.stuntGroups = stuntGroups
                     self.athletes = athletes
@@ -125,8 +124,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                     let teamInContext = context.object(with: team.objectID) as? Team
                     let finalGroupName: String
                     if let providedName = groupName,
-                        !providedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    {
+                        !providedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         finalGroupName = providedName
                     } else if let skill = skill {
                         finalGroupName = StuntGroupNamingUtils.generateName(
@@ -139,8 +137,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                     }
 
                     if let validationError = ValidationUtils.validateNotEmpty(
-                        finalGroupName, fieldName: "Stunt group name")
-                    {
+                        finalGroupName, fieldName: "Stunt group name") {
                         throw StuntGroupError.validationFailed(validationError)
                     }
 
@@ -157,8 +154,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
 
                     // If a skill is provided, associate it
                     if let skill,
-                        let skillInContext = context.object(with: skill.objectID) as? Skill
-                    {
+                        let skillInContext = context.object(with: skill.objectID) as? Skill {
                         skillInContext.addToStuntGroups(stuntGroup)
                     }
 
@@ -249,8 +245,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
     // MARK: - Helper Methods
 
     /// Safely resolves a managed object in the given context.
-    private func resolve<T: NSManagedObject>(_ object: T?, in context: NSManagedObjectContext) -> T?
-    {
+    private func resolve<T: NSManagedObject>(_ object: T?, in context: NSManagedObjectContext) -> T? {
         guard let object = object else { return nil }
         return context.object(with: object.objectID) as? T
     }

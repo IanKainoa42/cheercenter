@@ -4,7 +4,7 @@ import Foundation
 @objc(SkillPerformance)
 public class SkillPerformance: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<SkillPerformance> {
-        return NSFetchRequest<SkillPerformance>(entityName: "SkillPerformance")
+        NSFetchRequest<SkillPerformance>(entityName: "SkillPerformance")
     }
 
     @NSManaged public var athleteNameSnapshot: String?

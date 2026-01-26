@@ -81,16 +81,14 @@ struct SectionSkillsView: View {
                     SkillButtonRow(
                         skill: skill,
                         mistakeCount: viewModel.mistakeCount(for: skill),
-                        isExpanded: viewModel.isSkillExpanded(skill),
-                        onTap: {
+                        isExpanded: viewModel.isSkillExpanded(skill)
+                    )                        {
                             viewModel.skillTapped(skill)
                         }
-                    )
 
                     // Inline detail form (expands when tapped)
                     if viewModel.isSkillExpanded(skill),
-                        let latestMistake = viewModel.latestMistake(for: skill)
-                    {
+                        let latestMistake = viewModel.latestMistake(for: skill) {
                         InlineMistakeDetailForm(
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
@@ -180,4 +178,3 @@ struct SkillButtonRow: View {
 }
 
 // MARK: - Inline Detail Form
-

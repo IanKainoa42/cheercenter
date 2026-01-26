@@ -4,7 +4,7 @@ import Foundation
 @objc(Competition)
 public class Competition: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<Competition> {
-        return NSFetchRequest<Competition>(entityName: "Competition")
+        NSFetchRequest<Competition>(entityName: "Competition")
     }
 
     @NSManaged public var id: UUID?

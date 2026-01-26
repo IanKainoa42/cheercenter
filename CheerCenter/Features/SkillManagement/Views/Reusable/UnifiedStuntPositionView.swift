@@ -35,8 +35,8 @@ struct UnifiedStuntPositionView: View {
     var body: some View {
         FullStuntPositionPickersView(
             athletes: athletes,
-            stuntGroupState: stuntGroupState,
-            header: {
+            stuntGroupState: stuntGroupState
+        )            {
                 if let skill = skill {
                     SwiftUI.Section {
                         skillHeaderView(skill)
@@ -46,7 +46,6 @@ struct UnifiedStuntPositionView: View {
                     }
                 }
             }
-        )
         .navigationTitle("Stunt Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -88,8 +87,7 @@ struct UnifiedStuntPositionView: View {
                 stuntGroupState.updateGroupName(from: nil)
                 // If we have a skill but no initial name, use skill name as default
                 if stuntGroupState.groupName == StuntGroupState.defaultGroupName,
-                    let skillName = skill?.name
-                {
+                    let skillName = skill?.name {
                     stuntGroupState.groupName = skillName
                 }
             }
@@ -152,7 +150,6 @@ struct UnifiedStuntPositionView: View {
         onSave(assignment)
         isAssigning = false
     }
-
 }
 
 // MARK: - Preview

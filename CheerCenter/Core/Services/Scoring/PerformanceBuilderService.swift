@@ -33,7 +33,6 @@ enum AttemptKey: Hashable {
 
 /// A service responsible for building skill performance data for a practice session.
 struct PerformanceBuilderService {
-
     /// Builds a list of all attempted performances based on routine skills, run-thru type, and attendance. // swiftlint:disable:this function_body_length
     static func buildAttemptedPerformances(
         allRoutineSkills: [Skill],
@@ -44,7 +43,6 @@ struct PerformanceBuilderService {
         selectedSkills: Set<NSManagedObjectID>,
         attemptedStuntGroups: [NSManagedObjectID: Set<NSManagedObjectID>] = [:]
     ) -> [AttemptKey: SkillPerformanceData] {
-
         func isIncluded(_ skill: Skill) -> Bool {
             // If specific skills are selected, use that as the primary filter
             if !selectedSkills.isEmpty {
@@ -107,8 +105,7 @@ struct PerformanceBuilderService {
                     for athlete in athletes where athleteIsPresent(athlete) {
                         // Check if this specific skill is excluded for this athlete
                         if let exclusions = excludedSkills[athlete.objectID],
-                            exclusions.contains(skill.objectID)
-                        {
+                            exclusions.contains(skill.objectID) {
                             continue
                         }
 

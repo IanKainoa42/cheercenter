@@ -26,8 +26,7 @@ final class RoutineScriptToCoreDataMapper {
     func ensureRoutineExists(for team: Team, in context: NSManagedObjectContext) -> Routine {
         if let existingRoutine = team.routine,
             let routineInContext = try? context.existingObject(with: existingRoutine.objectID)
-                as? Routine
-        {
+                as? Routine {
             return routineInContext
         }
 
@@ -50,8 +49,7 @@ final class RoutineScriptToCoreDataMapper {
             for section in existingSections {
                 if let name = section.name,
                     let sectionInContext = try? context.existingObject(with: section.objectID)
-                        as? Section
-                {
+                        as? Section {
                     sectionMap[name] = sectionInContext
                 }
             }
@@ -88,8 +86,7 @@ final class RoutineScriptToCoreDataMapper {
                 if let sectionName = skillInContext.sectionName?.trimmingCharacters(
                     in: .whitespacesAndNewlines),
                     !sectionName.isEmpty,
-                    let section = sectionMap[sectionName]
-                {
+                    let section = sectionMap[sectionName] {
                     skillInContext.sectionOrder = section.order
                     skillInContext.section = section
                 }
@@ -130,8 +127,7 @@ final class RoutineScriptToCoreDataMapper {
 
                 // Try to match by definitionId first (Robust Identity)
                 if let definitionId = skillGroup.definitionId,
-                    let candidates = existingSkillsById[definitionId]
-                {
+                    let candidates = existingSkillsById[definitionId] {
                     matched = candidates
                 }
                 // Fallback to name-based matching (Legacy Support)
@@ -229,8 +225,7 @@ final class RoutineScriptToCoreDataMapper {
     // MARK: - Helper Functions
 
     private func fetchExistingSkills(for routine: Routine, in context: NSManagedObjectContext)
-        -> [Skill]
-    {
+        -> [Skill] {
         (routine.skills as? Set<Skill> ?? []).compactMap { skill -> Skill? in
             try? context.existingObject(with: skill.objectID) as? Skill
         }
@@ -250,7 +245,7 @@ final class RoutineScriptToCoreDataMapper {
                     return nil
                 }
                 return (name, category)
-            }, uniquingKeysWith: { (first, _) in first })
+            }) { first, _ in first }
     }
 
     private func groupSkillsByKey(_ skills: [Skill]) -> [String: [Skill]] {

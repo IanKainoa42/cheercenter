@@ -122,8 +122,7 @@ struct RoutineScoringView: View {
     }
 
     private func populatePlans(_ plans: [RoutineDifficultyCategoryPlan], with skills: [Skill])
-        -> [RoutineDifficultyCategoryPlan]
-    {
+        -> [RoutineDifficultyCategoryPlan] {
         var updatedPlans = plans
 
         // Helper struct for aggregation
@@ -140,7 +139,7 @@ struct RoutineScoringView: View {
 
             // Aggregate skills by name
             let grouped = Dictionary(grouping: categorySkills) { $0.name ?? "Unknown Skill" }
-            let aggregatedSkills = grouped.map { (name, instances) -> AggregatedSkill in
+            let aggregatedSkills = grouped.map { name, instances -> AggregatedSkill in
                 // instances is guaranteed non-empty by Dictionary(grouping:)
                 let first = instances[0]
                 let totalParticipants = instances.reduce(0) { $0 + ($1.athletes?.count ?? 0) }
@@ -209,8 +208,7 @@ struct RoutineScoringView: View {
     }
 
     private func skillMatchesCategory(_ skill: Skill, category: RoutineDifficultyCategoryType)
-        -> Bool
-    {
+        -> Bool {
         guard let skillCategory = skill.category?.name else { return false }
 
         switch category {
