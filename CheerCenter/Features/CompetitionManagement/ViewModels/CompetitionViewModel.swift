@@ -34,6 +34,11 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     private(set) var team: Team?
     private var context: NSManagedObjectContext { coreDataService.context }
 
+    // MARK: - Caches
+    private var _cachedAthletes: [Athlete]?
+    private var _cachedStuntGroups: [StuntGroup]?
+    private var _cachedSkills: [Skill]?
+
     // MARK: - Validation Constants
     static let maxNameLength = 100
     static let maxLocationLength = 200
@@ -47,7 +52,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     func setTeam(_ team: Team) {
         self.team = team
-        refreshTeamAssets()
+        invalidateTeamAssets()
     }
 
     // MARK: - Form Management
@@ -82,6 +87,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         scoreSheets.sort { $0.category.displayOrder < $1.category.displayOrder }
 
         selectedCompetition = competition
+        invalidateTeamAssets()
         showingAddCompetition = true
     }
 
@@ -95,6 +101,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         scoreSheets = []
         deductions = []
         selectedCompetition = nil
+        invalidateTeamAssets()
         showingAddCompetition = false
     }
 
@@ -139,36 +146,46 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     // MARK: - Team Assets Helper
 
-    private func refreshTeamAssets() {
-        guard let team = team else {
-            availableAthletes = []
-            availableStuntGroups = []
-            availableSkills = []
-            return
-        }
+    private func invalidateTeamAssets() {
+        _cachedAthletes = nil
+        _cachedStuntGroups = nil
+        _cachedSkills = nil
+    }
 
-        // Refresh Athletes
+    var availableAthletes: [Athlete] {
+        if let cached = _cachedAthletes { return cached }
+        guard let team = team else { return [] }
         let athletes = team.athletes?.allObjects as? [Athlete] ?? []
-        availableAthletes = athletes.sorted {
+        let sorted = athletes.sorted {
             AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
         }
+        _cachedAthletes = sorted
+        return sorted
+    }
 
-        // Refresh Stunt Groups
+    var availableStuntGroups: [StuntGroup] {
+        if let cached = _cachedStuntGroups { return cached }
+        guard let team = team else { return [] }
         let groups = team.stuntGroups?.allObjects as? [StuntGroup] ?? []
-        availableStuntGroups = groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        let sorted = groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        _cachedStuntGroups = sorted
+        return sorted
+    }
 
-        // Refresh Skills
-        if let routine = team.routine {
-            let skills = routine.skills?.allObjects as? [Skill] ?? []
-            availableSkills = skills.sorted {
-                if $0.sectionOrder != $1.sectionOrder {
-                    return $0.sectionOrder < $1.sectionOrder
-                }
-                return ($0.name ?? "") < ($1.name ?? "")
+    var availableSkills: [Skill] {
+        if let cached = _cachedSkills { return cached }
+        guard let team = team, let routine = team.routine else { return [] }
+        let skills = routine.skills?.allObjects as? [Skill] ?? []
+        // Sort by section order then name for better organization
+        let sorted = skills.sorted {
+            if $0.sectionOrder != $1.sectionOrder {
+                return $0.sectionOrder < $1.sectionOrder
             }
         } else {
             availableSkills = []
         }
+        _cachedSkills = sorted
+        return sorted
     }
 
     // MARK: - Deduction Management

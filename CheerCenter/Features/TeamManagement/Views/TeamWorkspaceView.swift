@@ -84,6 +84,10 @@ struct TeamWorkspaceView: View {
                     stuntGroupViewModel: viewModel.stuntGroupViewModel
                 )
             }
+            .navigationDestination(for: Competition.self) { competition in
+                CompetitionDetailView(competition: competition)
+                    .environmentObject(viewModel.competitionViewModel)
+            }
         }
     }
 
@@ -175,7 +179,7 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var competitionTab: some View {
-        CompetitionTab()
+        CompetitionTab(team: team)
             .environmentObject(viewModel.competitionViewModel)
             .tabItem {
                 Label("Competition", systemImage: "trophy")
