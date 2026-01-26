@@ -24,6 +24,11 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     @Published var scoreSheets: [ScoreSheetFormData] = []
     @Published var deductions: [DeductionFormData] = []
 
+    // MARK: - Cached Assets
+    @Published var availableAthletes: [Athlete] = []
+    @Published var availableStuntGroups: [StuntGroup] = []
+    @Published var availableSkills: [Skill] = []
+
     // MARK: - Dependencies
     private let coreDataService: BaseCoreDataService
     private(set) var team: Team?
@@ -53,6 +58,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     // MARK: - Form Management
 
     func prepareForNewCompetition() {
+        refreshTeamAssets()
         resetForm()
         showingAddCompetition = true
 
@@ -67,6 +73,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     }
 
     func prepareForEdit(_ competition: Competition) {
+        refreshTeamAssets()
         competitionName = competition.name ?? ""
         competitionDate = competition.date ?? Date()
         competitionLocation = competition.location ?? ""
@@ -174,7 +181,8 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
             if $0.sectionOrder != $1.sectionOrder {
                 return $0.sectionOrder < $1.sectionOrder
             }
-            return ($0.name ?? "") < ($1.name ?? "")
+        } else {
+            availableSkills = []
         }
         _cachedSkills = sorted
         return sorted
