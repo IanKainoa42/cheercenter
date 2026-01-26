@@ -11,7 +11,6 @@ import os.log
 /// Centralized logging utility for CheerCenter
 /// Provides structured logging with different levels and categories
 public struct AppLogger {
-
     // MARK: - Log Levels
 
     public enum Level: String, CaseIterable, Comparable {
@@ -32,7 +31,7 @@ public struct AppLogger {
         }
 
         public static func < (lhs: Level, rhs: Level) -> Bool {
-            return lhs.severity < rhs.severity
+            lhs.severity < rhs.severity
         }
 
         var osLogType: OSLogType {
@@ -66,7 +65,7 @@ public struct AppLogger {
         case lifecycle = "Lifecycle"
 
         var subsystem: String {
-            return "com.cheercenter.\(rawValue.lowercased())"
+            "com.cheercenter.\(rawValue.lowercased())"
         }
     }
 

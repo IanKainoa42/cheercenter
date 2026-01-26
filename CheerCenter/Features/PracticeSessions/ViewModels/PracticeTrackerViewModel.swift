@@ -14,7 +14,6 @@ import Foundation
 /// Delegates to specialized ViewModels for specific responsibilities
 @MainActor
 final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
-
     // MARK: - Published Properties
 
     @Published var viewState = ViewState()
@@ -285,11 +284,10 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
         await analyticsViewModel.loadDataForDetailView(
             session: session,
-            seedIfEmpty: seedIfEmpty,
-            seedPerformancesHandler: { [weak self] session in
+            seedIfEmpty: seedIfEmpty
+        )            { [weak self] session in
                 await self?.seedPerformances(for: session)
             }
-        )
     }
 
     func refreshDataForDetailView() async {
@@ -477,7 +475,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     ///   - session: The practice session to seed performances for
     ///   - context: The Core Data context to perform operations in
     func seedPerformances(for session: PracticeSession) async {
-        await withLoading(operation: {
+        await withLoading {
             try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                 guard
                     let sessionInContext = backgroundContext.object(with: session.objectID)
@@ -488,6 +486,6 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                 PerformanceSeedingService.seedPerformances(
                     for: sessionInContext, in: backgroundContext)
             }
-        })
+        }
     }
 }

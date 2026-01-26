@@ -117,7 +117,7 @@ struct StuntSectionsListView: View {
                                 teamSize: teamSize
                             ) {
                                 onAddSkill(sectionOrder)
-                            }
+                             }
                         }
                     }
                 }
@@ -135,12 +135,11 @@ struct StuntSectionsListView: View {
     }
 
     private func isToss(_ skill: Skill) -> Bool {
-        return skillViewModel.isTossSkill(skill.name ?? "") || (skill.category?.name ?? "").lowercased().contains("toss")
+        skillViewModel.isTossSkill(skill.name ?? "") || (skill.category?.name ?? "").lowercased().contains("toss")
     }
 
     private func isStunt(_ skill: Skill) -> Bool {
         // If it's a stunt/toss skill but not pyramid and not toss, assume it's a stunt
-        return skillViewModel.isStuntOrTossSkill(skill) && !isPyramid(skill) && !isToss(skill)
+        skillViewModel.isStuntOrTossSkill(skill) && !isPyramid(skill) && !isToss(skill)
     }
 }
-

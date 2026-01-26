@@ -10,7 +10,6 @@ import Foundation
 
 /// Utility functions for validating Core Data relationships and data integrity
 struct ValidationUtils {
-
     // MARK: - Stunt Group Form Validation
 
     /// Validates stunt group form data
@@ -29,7 +28,7 @@ struct ValidationUtils {
         selectedFrontSpotId: String?
     ) -> Bool {
         // Basic validation - at least flyer, spotter, and main base should be selected
-        return selectedFlyerId != nil && selectedSpotterId != nil && selectedMainBaseId != nil
+        selectedFlyerId != nil && selectedSpotterId != nil && selectedMainBaseId != nil
     }
 
     /// Checks for duplicate assignments in stunt group
@@ -70,8 +69,7 @@ struct ValidationUtils {
     ///   - expectedTeam: The expected team
     /// - Returns: True if all stunt groups belong to the expected team
     static func validateStuntGroupsBelongToTeam(stuntGroups: [StuntGroup], expectedTeam: Team?)
-        -> Bool
-    {
+        -> Bool {
         guard let expectedTeam = expectedTeam else {
             return stuntGroups.isEmpty
         }
@@ -123,8 +121,7 @@ struct ValidationUtils {
         ///   - expectedTeam: The expected team
         /// - Returns: True if all stunt groups belong to the expected team
         static func validateStuntGroupFiltering(stuntGroups: [StuntGroup], expectedTeam: Team?)
-            -> Bool
-        {
+            -> Bool {
             let isValid = validateStuntGroupsBelongToTeam(
                 stuntGroups: stuntGroups, expectedTeam: expectedTeam)
 
@@ -239,6 +236,6 @@ struct ValidationUtils {
     ///   - fieldName: The name of the field being validated, used in the error message.
     /// - Returns: An error message string if validation fails, otherwise `nil`.
     static func validateNotNil<T>(_ value: T?, fieldName: String) -> String? {
-        return value == nil ? "\(fieldName) is required" : nil
+        value == nil ? "\(fieldName) is required" : nil
     }
 }

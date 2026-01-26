@@ -4,7 +4,7 @@ struct AddPracticeSessionViewSessionDetails: View {
     @Binding var sessionDate: Date
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
             Text("Session Date")
                 .font(.subheadline)
                 .fontWeight(.medium)

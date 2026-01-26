@@ -178,7 +178,7 @@ struct ScoringTickerView: View {
         VStack(spacing: 0) {
             Divider()
 
-            GeometryReader { geometry in
+            GeometryReader { _ in
                 ZStack(alignment: .leading) {
                     HStack(spacing: Layout.contentDuplicationSpacing) {
                         tickerContent
@@ -263,8 +263,7 @@ struct ScoringTickerView: View {
     }
 
     private func categoryMetrics(for categoryScore: CategoryScore, category: TickerCategory)
-        -> some View
-    {
+        -> some View {
         Group {
             scoreMetric(
                 label: "DIFF",

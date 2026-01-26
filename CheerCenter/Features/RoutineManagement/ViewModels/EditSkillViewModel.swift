@@ -22,10 +22,10 @@ class EditSkillViewModel: ObservableObject {
 
     private func updateSortedLists() {
         let newAthletes = (skill.athletes?.allObjects as? [Athlete])?
-            .sorted(by: { ($0.name ?? "") < ($1.name ?? "") }) ?? []
+            .sorted { ($0.name ?? "") < ($1.name ?? "") }?? []
 
         let newStuntGroups = (skill.stuntGroups?.allObjects as? [StuntGroup])?
-            .sorted(by: { ($0.name ?? "") < ($1.name ?? "") }) ?? []
+            .sorted { ($0.name ?? "") < ($1.name ?? "") }?? []
 
         if newAthletes != sortedAthletes {
             sortedAthletes = newAthletes

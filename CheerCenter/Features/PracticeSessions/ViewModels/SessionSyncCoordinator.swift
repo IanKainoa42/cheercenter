@@ -13,7 +13,6 @@ import SwiftUI
 /// Coordinates synchronization between attendance, skills, stunt groups, and run-thru types
 @MainActor
 final class SessionSyncCoordinator: ObservableObject {
-
     // MARK: - Dependencies
 
     private let formViewModel: SessionFormViewModel

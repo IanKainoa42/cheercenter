@@ -17,11 +17,11 @@ struct QuickActionButton: View {
             Text(title)
                 .font(.subheadline)
                 .fontWeight(.medium)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+                .padding(.vertical, AppConfiguration.UI.smallPadding)
                 .background(Color.blue)
                 .foregroundColor(.white)
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
     }
 }

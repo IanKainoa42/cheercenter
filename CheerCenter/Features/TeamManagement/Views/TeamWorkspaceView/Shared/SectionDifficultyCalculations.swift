@@ -5,15 +5,13 @@ import Foundation
 
 /// Calculate difficulty status for a section of skills
 struct SectionDifficultyCalculations {
-
     /// Calculate difficulty status for stunts
-    static func calculateStuntsDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus
-    {
+    static func calculateStuntsDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus {
         // Group skills by name first to handle duplicate entries
         let groupedByName = Dictionary(grouping: skills) { $0.name ?? "" }
 
         // Convert to StuntSkill objects, unioning stunt group IDs for same-named skills
-        let stuntSkills = groupedByName.compactMap { (name, instances) -> StuntSkill? in
+        let stuntSkills = groupedByName.compactMap { name, instances -> StuntSkill? in
             guard !name.isEmpty else { return nil }
 
             // Union stunt group object IDs across all instances of the same skill
@@ -57,8 +55,7 @@ struct SectionDifficultyCalculations {
 
     /// Calculate difficulty status for pyramids
     static func calculatePyramidsDifficulty(skills: [Skill], teamSize: Int)
-        -> SectionDifficultyStatus
-    {
+        -> SectionDifficultyStatus {
         let pyramidSkills = skills.map { skill in
             let difficulty = skill.difficulty ?? ""
             let tier = SkillTier.from(difficulty: difficulty)
@@ -107,13 +104,12 @@ struct SectionDifficultyCalculations {
     }
 
     /// Calculate difficulty status for tosses
-    static func calculateTossesDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus
-    {
+    static func calculateTossesDifficulty(skills: [Skill], teamSize: Int) -> SectionDifficultyStatus {
         // Group skills by name first to handle duplicate entries
         let groupedByName = Dictionary(grouping: skills) { $0.name ?? "" }
 
         // Convert to TossSkill objects, unioning stunt group IDs for same-named skills
-        let tossSkills = groupedByName.compactMap { (name, instances) -> TossSkill? in
+        let tossSkills = groupedByName.compactMap { name, instances -> TossSkill? in
             guard !name.isEmpty else { return nil }
 
             // Union stunt group object IDs across all instances of the same skill
