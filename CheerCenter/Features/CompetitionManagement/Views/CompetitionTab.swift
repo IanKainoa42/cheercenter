@@ -113,7 +113,7 @@ struct CompetitionTab: View {
 
     private var overviewSection: some View {
         SwiftUI.Section {
-            VStack(spacing: 16) {
+            VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Total Competitions")
@@ -146,7 +146,7 @@ struct CompetitionTab: View {
                 // Seasonal Insights
                 SeasonalInsightsView(competitions: allCompetitions)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, AppConfiguration.UI.smallPadding)
         } header: {
             Text("Overview")
         }
