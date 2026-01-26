@@ -65,7 +65,6 @@ struct CompetitionDeductionForm: View {
     @ViewBuilder
     private var expandedContent: some View {
         VStack(alignment: .leading, spacing: 16) {
-
             // Type Selector
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -124,8 +123,7 @@ struct CompetitionDeductionForm: View {
                     || deduction.performanceStatus.applicableSkillTypes.contains(.jumping)
                     || deduction.performanceStatus.applicableSkillTypes.contains(.dancing)
                     // Allow for "Other" or generic rules
-                    || deduction.performanceStatus.applicableSkillTypes.contains(.other)
-                {
+                    || deduction.performanceStatus.applicableSkillTypes.contains(.other) {
                     athleteSelector
                 }
             }

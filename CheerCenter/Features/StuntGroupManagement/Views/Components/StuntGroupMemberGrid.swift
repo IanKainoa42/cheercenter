@@ -6,7 +6,7 @@ struct StuntGroupMemberGrid: View {
     // We use a fixed layout for consistency
     private let columns = [
         GridItem(.flexible()),
-        GridItem(.flexible())
+        GridItem(.flexible()),
     ]
 
     var body: some View {

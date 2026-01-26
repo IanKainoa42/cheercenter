@@ -13,7 +13,6 @@ import XCTest
 /// Comprehensive tests for SkillManagementService covering CRUD operations and section management
 @MainActor
 final class SkillManagementServiceTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var sut: SkillManagementService!

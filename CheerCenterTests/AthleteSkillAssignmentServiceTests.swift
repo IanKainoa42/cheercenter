@@ -13,7 +13,6 @@ import XCTest
 /// Tests for AthleteSkillAssignmentService covering skill assignment loading and statistics
 @MainActor
 final class AthleteSkillAssignmentServiceTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var sut: AthleteSkillAssignmentService!

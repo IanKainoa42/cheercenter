@@ -225,5 +225,4 @@ struct EditSkillView: View {
             .environmentObject(skillViewModel)
             .environmentObject(stuntGroupViewModel)
     }
-
 }

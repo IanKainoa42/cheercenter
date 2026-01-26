@@ -13,3 +13,7 @@
 ## 2025-10-22 - Nested Button Anti-Pattern
 **Learning:** Nesting a `Button` inside another `Button` (or a clickable row) creates ambiguous touch targets and confuses screen readers.
 **Action:** Use a `ZStack` to overlay secondary actions (like a delete button) on top of the primary card action, or separate them into sibling views. Ensure the secondary action has a sufficient touch target and uses `.accessibilityLabel`.
+
+## 2025-10-25 - List Row Accessibility
+**Learning:** Complex list rows with multiple labels (date, metrics, status) create a fragmented VoiceOver experience where users must swipe multiple times to get the full picture.
+**Action:** Use `.accessibilityElement(children: .ignore)` combined with a custom computed `.accessibilityLabel` to group the row's content into a single, cohesive summary that describes the item's state and key metrics in one go.

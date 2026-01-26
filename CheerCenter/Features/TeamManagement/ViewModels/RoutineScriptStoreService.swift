@@ -10,8 +10,7 @@ final class RoutineScriptStoreService {
 
     /// Loads the stored sections for a given team, providing default sections if none exist.
     func loadStoredSections(for teamIdentifier: String, defaultCategories: [RoutineScriptCategory])
-        -> [RoutineScriptSection]
-    {
+        -> [RoutineScriptSection] {
         let storedSections = store.loadSections(for: teamIdentifier)
         if storedSections.isEmpty {
             return Self.defaultSections(for: defaultCategories)
@@ -22,8 +21,7 @@ final class RoutineScriptStoreService {
 
     /// Loads the stored difficulty categories for a given team, providing a default template if none exist.
     func loadStoredDifficultyCategories(for teamIdentifier: String)
-        -> [RoutineDifficultyCategoryPlan]
-    {
+        -> [RoutineDifficultyCategoryPlan] {
         let storedCategories = store.loadDifficultyCategories(for: teamIdentifier)
         if storedCategories.isEmpty {
             return UnitedDifficultyTemplate.defaultCategories()
@@ -49,8 +47,7 @@ final class RoutineScriptStoreService {
     ]
 
     private func migrateAndSort(_ categories: [RoutineDifficultyCategoryPlan])
-        -> [RoutineDifficultyCategoryPlan]
-    {
+        -> [RoutineDifficultyCategoryPlan] {
         let migrated = categories.map { category -> RoutineDifficultyCategoryPlan in
             if Self.skillGroupCategoryTypes.contains(category.type) {
                 // If already using skillGroups, no migration needed for this item.
@@ -90,8 +87,7 @@ final class RoutineScriptStoreService {
     }
 
     private static func defaultSections(for categories: [RoutineScriptCategory])
-        -> [RoutineScriptSection]
-    {
+        -> [RoutineScriptSection] {
         let emptyCounts = categories.reduce(into: [:]) { result, category in
             result[category.name] = 0
         }

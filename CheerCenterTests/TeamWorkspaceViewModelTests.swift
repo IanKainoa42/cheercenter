@@ -7,7 +7,6 @@ import XCTest
 
 @MainActor
 final class TeamWorkspaceViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var factory: MockDataFactory!
     var team: Team!

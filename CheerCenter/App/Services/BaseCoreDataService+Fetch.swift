@@ -98,7 +98,7 @@ extension BaseCoreDataService {
         sortDescriptors: [NSSortDescriptor] = [],
         context: NSManagedObjectContext? = nil
     ) async throws -> [T] {
-        return try await fetch(
+        try await fetch(
             entityName: entityName,
             predicate: nil,
             sortDescriptors: sortDescriptors,
@@ -349,6 +349,6 @@ extension BaseCoreDataService {
 
     /// Count all entities of a type on a background thread
     func countAll(entityName: String) async throws -> Int {
-        return try await count(entityName: entityName, predicate: nil)
+        try await count(entityName: entityName, predicate: nil)
     }
 }

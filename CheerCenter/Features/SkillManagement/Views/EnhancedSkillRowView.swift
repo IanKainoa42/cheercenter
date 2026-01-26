@@ -19,8 +19,7 @@ struct EnhancedSkillRowView: View {
     private var isAssigned: Bool {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "")
-        {
+            || skillViewModel.isTossSkill(skill.name ?? "") {
             return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
         } else {
             // For individual skills (tumbling, jumps), check athlete assignments
@@ -31,8 +30,7 @@ struct EnhancedSkillRowView: View {
     private var skillInstanceCount: Int {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "")
-        {
+            || skillViewModel.isTossSkill(skill.name ?? "") {
             // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 return stuntGroups.count
@@ -143,8 +141,7 @@ struct EnhancedSkillRowView: View {
     private var trailingActions: some View {
         HStack(spacing: 8) {
             if skillViewModel.isStuntSkill(skill.name ?? "")
-                || skillViewModel.isTossSkill(skill.name ?? "")
-            {
+                || skillViewModel.isTossSkill(skill.name ?? "") {
                 Button(
                     action: onAssignAthletes
                 ) {
@@ -174,8 +171,7 @@ struct EnhancedSkillRowView: View {
     private var assignmentText: String {
         // Check if this is a stunt/toss skill (uses stunt group assignment)
         if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "")
-        {
+            || skillViewModel.isTossSkill(skill.name ?? "") {
             // Single attempt stunt skill
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
                 let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
@@ -209,5 +205,4 @@ struct EnhancedSkillRowView: View {
             }
         }
     }
-
 }

@@ -37,9 +37,8 @@ struct StuntGroupNamingUtils {
     ///   - context: CoreData context to check existing names
     /// - Returns: A unique code name like "Maverick" or "Phoenix"
     static func generateName(for skill: Skill, team: Team?, context: NSManagedObjectContext)
-        -> String
-    {
-        return generateUniqueName(team: team, context: context)
+        -> String {
+        generateUniqueName(team: team, context: context)
     }
 
     /// Generate a unique secret agent code name for a stunt group (overload for string skill name)
@@ -49,9 +48,8 @@ struct StuntGroupNamingUtils {
     ///   - context: CoreData context to check existing names
     /// - Returns: A unique code name like "Maverick" or "Phoenix"
     static func generateName(for skillName: String, team: Team?, context: NSManagedObjectContext)
-        -> String
-    {
-        return generateUniqueName(team: team, context: context)
+        -> String {
+        generateUniqueName(team: team, context: context)
     }
 
     /// Helper to format the base group name from a flyer's name (e.g. "Sarah's Group")
@@ -86,8 +84,7 @@ struct StuntGroupNamingUtils {
 
     /// Generate a unique name based on a root name
     static func generateUniqueName(baseName: String, team: Team?, context: NSManagedObjectContext)
-        -> String
-    {
+        -> String {
         // Get existing group names for this team
         let existingNames: Set<String>
         if let team = team {
@@ -125,7 +122,7 @@ struct StuntGroupNamingUtils {
 
     /// Backwards compatibility wrapper for code name generation (now uses Unassigned Group)
     private static func generateUniqueName(team: Team?, context: NSManagedObjectContext) -> String {
-        return generateUniqueName(baseName: "Group", team: team, context: context)
+        generateUniqueName(baseName: "Group", team: team, context: context)
     }
 
     // MARK: - Legacy Methods (for backward compatibility)
@@ -134,8 +131,7 @@ struct StuntGroupNamingUtils {
     static func generateName(for skill: Skill) -> String {
         // Try to get context from skill if possible
         if let context = skill.managedObjectContext,
-            let team = (skill.routine?.team ?? skill.section?.routine?.team)
-        {
+            let team = (skill.routine?.team ?? skill.section?.routine?.team) {
             return generateUniqueName(team: team, context: context)
         }
         return codeNames.randomElement() ?? "Maverick"
@@ -143,6 +139,6 @@ struct StuntGroupNamingUtils {
 
     /// Legacy method - generates code name
     static func generateName(for skillName: String) -> String {
-        return codeNames.randomElement() ?? "Maverick"
+        codeNames.randomElement() ?? "Maverick"
     }
 }

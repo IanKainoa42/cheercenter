@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CompetitionDetailView: View {
-    let competition: Competition
+    @ObservedObject var competition: Competition
     @EnvironmentObject private var viewModel: CompetitionViewModel
     @Environment(\.dismiss) private var dismiss
 
@@ -31,6 +31,7 @@ struct CompetitionDetailView: View {
             }
         }
         .navigationTitle(competition.name ?? "Competition")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {

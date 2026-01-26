@@ -13,13 +13,15 @@ enum CompetitionError: LocalizedError {
 }
 
 struct CompetitionTab: View {
+    let team: Team
     @EnvironmentObject private var competitionViewModel: CompetitionViewModel
 
     // FetchRequest for competitions
     @FetchRequest
     private var competitions: FetchedResults<Competition>
 
-    init() {
+    init(team: Team) {
+        self.team = team
         guard !TestConfig.isRunningTests else {
             self._competitions = FetchRequest(
                 sortDescriptors: [],
@@ -29,6 +31,7 @@ struct CompetitionTab: View {
         }
         self._competitions = FetchRequest(
             sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
+            predicate: NSPredicate(format: "team == %@", team),
             animation: .default
         )
     }
@@ -40,10 +43,9 @@ struct CompetitionTab: View {
     }
 
     private var groupedCompetitions: [CompetitionGroup] {
-        let filteredCompetitions = competitions.filter {
-            $0.team == competitionViewModel.team
-        }
-        let grouped = Dictionary(grouping: filteredCompetitions) { competition in
+        // Optimized: Filtering is now done via FetchRequest predicate (DB level) instead of in-memory.
+        // Also avoids O(N) filtering on every view update.
+        let grouped = Dictionary(grouping: competitions) { competition in
             Calendar.current.component(.year, from: competition.date ?? Date())
         }
         return grouped.map { CompetitionGroup(year: $0.key, competitions: $0.value) }
@@ -51,52 +53,57 @@ struct CompetitionTab: View {
     }
 
     var body: some View {
-        competitionList
-            .listStyle(.insetGrouped)
-            .navigationTitle("Competitions")
-            .toolbar {
-                competitionToolbar
+        ZStack {
+            if groupedCompetitions.isEmpty {
+                EmptyStateView(
+                    systemImage: "trophy",
+                    title: "No Competitions Yet",
+                    message: "Add your first competition to start tracking your team's performance.",
+                    actionTitle: "Add Competition"
+                )                    { competitionViewModel.prepareForNewCompetition() }
+            } else {
+                competitionList
+                    .listStyle(.insetGrouped)
             }
-            .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
-                AddCompetitionView()
-                    .environmentObject(competitionViewModel)
-            }
-            .modifier(CompetitionAlerts())
+        }
+        .navigationTitle("Competitions")
+        .toolbar {
+            competitionToolbar
+        }
+        .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
+            AddCompetitionView()
+                .environmentObject(competitionViewModel)
+        }
+        .modifier(CompetitionAlerts())
     }
 
     // MARK: - List Content
 
     private var competitionList: some View {
         List {
-            if !groupedCompetitions.isEmpty {
-                overviewSection
-            }
+            overviewSection
 
-            if groupedCompetitions.isEmpty {
-                emptyStateSection
-            } else {
-                ForEach(groupedCompetitions) { group in
-                    SwiftUI.Section(header: Text(String(group.year))) {
-                        ForEach(group.competitions) { competition in
-                            NavigationLink(value: competition) {
-                                CompetitionRowView(competition: competition)
+            ForEach(groupedCompetitions) { group in
+                SwiftUI.Section(header: Text(String(group.year))) {
+                    ForEach(group.competitions) { competition in
+                        NavigationLink(value: competition) {
+                            CompetitionRowView(competition: competition)
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                competitionViewModel.competitionPendingDeletion =
+                                    competition
+                                competitionViewModel.showingDeleteAlert = true
+                            } label: {
+                                Label("Delete", systemImage: "trash")
                             }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    competitionViewModel.competitionPendingDeletion =
-                                        competition
-                                    competitionViewModel.showingDeleteAlert = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
 
-                                Button {
-                                    competitionViewModel.prepareForEdit(competition)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(.blue)
+                            Button {
+                                competitionViewModel.prepareForEdit(competition)
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
                             }
+                            .tint(.blue)
                         }
                     }
                 }
@@ -106,7 +113,7 @@ struct CompetitionTab: View {
 
     private var overviewSection: some View {
         SwiftUI.Section {
-            VStack(spacing: 16) {
+            VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Total Competitions")
@@ -139,7 +146,7 @@ struct CompetitionTab: View {
                 // Seasonal Insights
                 SeasonalInsightsView(competitions: allCompetitions)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, AppConfiguration.UI.smallPadding)
         } header: {
             Text("Overview")
         }
@@ -167,25 +174,6 @@ struct CompetitionTab: View {
         return "\(placement)\(suffix)"
     }
 
-    private var emptyStateSection: some View {
-        SwiftUI.Section {
-            VStack(spacing: 16) {
-                Image(systemName: "trophy")
-                    .font(.system(size: 48))
-                    .foregroundColor(.secondary)
-                Text("No Competitions Yet")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                Text("Tap the + button to add your first competition")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 40)
-        }
-    }
-
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
@@ -198,7 +186,6 @@ struct CompetitionTab: View {
             }
         }
     }
-
 }
 
 // MARK: - Competition Row View
@@ -239,11 +226,6 @@ struct CompetitionRowView: View {
             if competition.placement > 0 {
                 PlacementBadge(placement: competition.placement)
             }
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .accessibilityHidden(true)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -353,9 +335,14 @@ struct CompetitionAlerts: ViewModifier {
 // MARK: - Preview
 
 #Preview {
-    CompetitionTab()
+    let context = PersistenceController.preview.container.viewContext
+    let team = Team(context: context)
+    team.id = UUID()
+    team.name = "Preview Team"
+
+    return CompetitionTab(team: team)
         .environmentObject(
             CompetitionViewModel(
                 coreDataService: BaseCoreDataService(
-                    context: PersistenceController.preview.container.viewContext)))
+                    context: context)))
 }

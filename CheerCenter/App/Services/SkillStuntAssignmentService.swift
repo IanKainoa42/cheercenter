@@ -29,8 +29,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
         // Use the official skills data service for accurate classification
         if OfficialSkillsData.shared.isStuntSkillName(skillName)
-            || OfficialSkillsData.shared.isTossSkillName(skillName)
-        {
+            || OfficialSkillsData.shared.isTossSkillName(skillName) {
             return true
         }
 
@@ -39,8 +38,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
             || normalized.contains("liberty") || normalized.contains("cupie")
             || normalized.contains("rewind") || normalized.contains("full up")
             || normalized.contains("basket") || normalized.contains("toss")
-            || normalized.contains("ball up")
-        {
+            || normalized.contains("ball up") {
             return true
         }
 
@@ -55,7 +53,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         }
 
         // Check if skill already has a stunt group assigned
-        if let existingGroups = skill.stuntGroups, existingGroups.count > 0 {
+        if let existingGroups = skill.stuntGroups, !existingGroups.isEmpty {
             AppLogger.business(
                 "Skill '\(skill.name ?? "Unknown")' already has stunt group assigned", level: .info)
             return  // Already has a stunt group
@@ -85,7 +83,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
         // Look for a group that doesn't have any skills assigned yet
         for group in teamGroups {
-            if let groupSkills = group.skills, groupSkills.count == 0 {
+            if let groupSkills = group.skills, groupSkills.isEmpty {
                 return group
             }
         }
@@ -187,8 +185,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Assign a specific stunt group to a skill
     func assignStuntGroup(_ group: StuntGroup, to skill: Skill) {
         // Check if already assigned
-        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
-        {
+        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group) {
             return
         }
 
@@ -208,8 +205,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
     /// Toggle assignment of a stunt group to a skill
     func toggleStuntGroupAssignment(group: StuntGroup, skill: Skill) {
-        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
-        {
+        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group) {
             unassignStuntGroup(group, from: skill)
         } else {
             assignStuntGroup(group, to: skill)

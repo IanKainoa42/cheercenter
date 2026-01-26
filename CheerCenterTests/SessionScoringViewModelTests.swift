@@ -13,7 +13,6 @@ import XCTest
 /// Tests for SessionScoringViewModel
 /// Covers score calculation, guidance generation, and loading state management
 final class SessionScoringViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
 

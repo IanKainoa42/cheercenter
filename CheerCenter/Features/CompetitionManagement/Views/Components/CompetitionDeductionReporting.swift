@@ -84,11 +84,10 @@ struct CompetitionDeductionReporting: View {
                             deduction: $deduction,
                             availableAthletes: availableAthletes,
                             availableStuntGroups: availableStuntGroups,
-                            availableSkills: availableSkills,
-                            onRemove: {
+                            availableSkills: availableSkills
+                        )                            {
                                 onRemove(deduction)
                             }
-                        )
                     }
                 }
             }
@@ -174,13 +173,12 @@ struct CompetitionDeductionRow: View {
                     deduction: $deduction,
                     availableAthletes: availableAthletes,
                     availableStuntGroups: availableStuntGroups,
-                    availableSkills: availableSkills,
-                    onDone: {
+                    availableSkills: availableSkills
+                )                    {
                         withAnimation {
                             deduction.isExpanded = false
                         }
                     }
-                )
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }

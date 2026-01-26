@@ -9,7 +9,6 @@ import XCTest
 @testable import CheerCenter
 
 final class OfficialSkillsDataTests: XCTestCase {
-    
     /// Clears the cache before each test to ensure clean state
     /// This is called at the start of each async test method to avoid race conditions
     private func clearCacheBeforeTest() async {
