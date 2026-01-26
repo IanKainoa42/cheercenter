@@ -2,7 +2,6 @@ import Foundation
 
 /// Defines the "United Scoring System" rubric for Tumbling and Jumps.
 struct UnitedTumblingRubric {
-
     // MARK: - Tumbling & Jump Quantity Chart
 
     struct QuantityRow {

@@ -77,8 +77,7 @@ struct AddSkillToSequenceView: View {
         }
 
         if let selectedCategory = selectedCategory,
-            let categoryName = selectedCategory.name
-        {
+            let categoryName = selectedCategory.name {
             filtered = filtered.filter { skill in
                 switch categoryName {
                 case "Stunt":

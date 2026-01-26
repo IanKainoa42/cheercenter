@@ -19,12 +19,11 @@ struct SkillsGroupsView: View {
                         SkillPerformanceEditor(
                             skill: skill,
                             performances: performances(skill),
-                            saveAction: saveAction,
-                            openAssignment: {
+                            saveAction: saveAction
+                        )                            {
                                 selectedSkillForAssignment = skill
                                 showingAssignmentSheet = true
                             }
-                        )
                         
                         if skill != group.skills.last {
                             Divider()

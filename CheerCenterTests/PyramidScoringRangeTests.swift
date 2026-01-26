@@ -3,7 +3,6 @@ import XCTest
 
 /// Tests for pyramid difficulty range scoring system
 final class PyramidScoringRangeTests: XCTestCase {
-    
     // MARK: - Difficulty Range Tests
     
     func test_GivenZeroLevelSkills_ThenLowRange() {
@@ -111,4 +110,3 @@ final class PyramidScoringRangeTests: XCTestCase {
         XCTAssertEqual(score.maxTotal, 4.0, accuracy: 0.01)
     }
 }
-

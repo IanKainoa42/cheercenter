@@ -9,8 +9,7 @@ import CoreData
 import Foundation
 
 extension SkillViewModel {
-    func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext)
-    {
+    func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
         Task {
             viewState.setLoading(true)
 

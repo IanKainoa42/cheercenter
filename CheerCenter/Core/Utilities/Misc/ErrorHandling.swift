@@ -302,8 +302,7 @@ extension Result {
         }
     }
 
-    func flatMapError<T: Error>(_ transform: (Failure) -> Result<Success, T>) -> Result<Success, T>
-    {
+    func flatMapError<T: Error>(_ transform: (Failure) -> Result<Success, T>) -> Result<Success, T> {
         switch self {
         case .success(let value):
             return .success(value)

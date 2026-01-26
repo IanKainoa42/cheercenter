@@ -3,7 +3,6 @@ import Foundation
 /// Defines the "United Scoring System" rubric for building skills.
 /// This includes Stunt Quantity, Pyramid Difficulty, and other readiness checks.
 struct UnitedBuildingRubric {
-
     // MARK: - Stunt Quantity (Building Quantity Chart)
 
     struct StuntQuantityRow {

@@ -18,6 +18,13 @@ struct StuntPositionPickersContent: View {
         // swiftlint:disable:next nsmanagedobjectid
         let assignments = stuntGroupState.currentAssignments
 
+        let requiredFilled = (stuntGroupState.selectedFlyer != nil ? 1 : 0) +
+            (stuntGroupState.selectedSpotter != nil ? 1 : 0) +
+            (stuntGroupState.selectedMainBase != nil ? 1 : 0)
+
+        let optionalFilled = (stuntGroupState.selectedSideBase != nil ? 1 : 0) +
+            (stuntGroupState.selectedFrontSpot != nil ? 1 : 0)
+
         Group {
             if !stuntGroupState.isFormValid {
                 SwiftUI.Section {
@@ -31,7 +38,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions"),
+                header: Text("Required Positions (\(requiredFilled)/3)"),
                 footer: switchHelpText
             ) {
                 positionPicker(
@@ -52,7 +59,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Optional Positions")
+                header: Text("Optional Positions (\(optionalFilled)/2)")
             ) {
                 positionPicker(
                     role: .sideBase,
@@ -78,6 +85,7 @@ struct StuntPositionPickersContent: View {
     private func positionPicker(
         role: StuntRole,
         selectedAthlete: Binding<Athlete?>,
+        // swiftlint:disable:next nsmanagedobjectid
         assignments: [NSManagedObjectID: StuntRole]
     ) -> some View {
         let config = StuntPosition.forRole(role)
@@ -150,8 +158,9 @@ struct StuntPositionPickersContent: View {
     }
 }
 
-/// Full position picker view that shows all stunt positions within a Form
-struct FullStuntPositionPickersView<Header: View>: View {
+/// Reusable content for Stunt Group Form (Group Name, Pickers, Delete).
+/// Intended to be placed inside a Form (managed by parent or ModalFormContainer).
+struct StuntGroupFormContent<Header: View>: View {
     let athletes: [Athlete]
     @ObservedObject var stuntGroupState: StuntGroupState
     let isEditing: Bool
@@ -183,7 +192,7 @@ struct FullStuntPositionPickersView<Header: View>: View {
     }
 
     var body: some View {
-        Form {
+        Group {
             header
 
             SwiftUI.Section {
@@ -232,6 +241,59 @@ struct FullStuntPositionPickersView<Header: View>: View {
                 }
             }
         }
+    }
+}
+
+extension StuntGroupFormContent where Header == EmptyView {
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil
+    ) {
+        self.init(
+            athletes: athletes,
+            stuntGroupState: stuntGroupState,
+            isEditing: isEditing,
+            onDelete: onDelete
+        )            { EmptyView() }
+    }
+}
+
+/// Full position picker view that shows all stunt positions within a Form
+/// Preserved for backward compatibility with pushed views (e.g. EditStuntGroupView).
+struct FullStuntPositionPickersView<Header: View>: View {
+    let athletes: [Athlete]
+    @ObservedObject var stuntGroupState: StuntGroupState
+    let isEditing: Bool
+    let onDelete: (() -> Void)?
+    let header: Header
+
+    init(
+        athletes: [Athlete],
+        stuntGroupState: StuntGroupState,
+        isEditing: Bool = false,
+        onDelete: (() -> Void)? = nil,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.athletes = athletes
+        self.stuntGroupState = stuntGroupState
+        self.isEditing = isEditing
+        self.onDelete = onDelete
+        self.header = header()
+    }
+
+    var body: some View {
+        Form {
+            StuntGroupFormContent(
+                athletes: athletes,
+                stuntGroupState: stuntGroupState,
+                isEditing: isEditing,
+                onDelete: onDelete
+            ) {
+                header
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
     }
 }
@@ -247,8 +309,7 @@ extension FullStuntPositionPickersView where Header == EmptyView {
             athletes: athletes,
             stuntGroupState: stuntGroupState,
             isEditing: isEditing,
-            onDelete: onDelete,
-            header: { EmptyView() }
-        )
+            onDelete: onDelete
+        )            { EmptyView() }
     }
 }

@@ -9,7 +9,6 @@ import Foundation
 
 /// Centralized constants for skill properties to avoid magic strings and ensure consistency.
 public struct SkillConstants {
-
     /// Difficulty levels for skills
     public struct Difficulty {
         public static let levelAppropriate = "Level Appropriate"

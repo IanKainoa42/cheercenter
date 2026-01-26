@@ -144,7 +144,7 @@ extension SkillViewModel {
     /// Assign a category to a skill
     func assignCategoryToSkill(_ skill: Skill, category: SkillCategory) {
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
                     guard let skillInContext = self.context.object(with: skill.objectID) as? Skill,
                         let categoryInContext = self.context.object(with: category.objectID)
@@ -155,14 +155,14 @@ extension SkillViewModel {
                     skillInContext.category = categoryInContext
                     return ()
                 }
-            })
+            }
         }
     }
 
     /// Add a category to a routine
     func addCategoryToRoutine(_ category: SkillCategory, routine: Routine) {
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
                     guard
                         let routineInContext = self.context.object(with: routine.objectID)
@@ -175,14 +175,14 @@ extension SkillViewModel {
                     routineInContext.addToCategories(categoryInContext)
                     return ()
                 }
-            })
+            }
         }
     }
 
     /// Add a category to a section
     func addCategoryToSection(_ category: SkillCategory, section: Section) {
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
                     guard
                         let sectionInContext = self.context.object(with: section.objectID)
@@ -195,13 +195,13 @@ extension SkillViewModel {
                     sectionInContext.addToCategories(categoryInContext)
                     return ()
                 }
-            })
+            }
         }
     }
 
     /// Assign stunt groups to all stunt/toss skills in a routine
     func assignStuntGroupsToRoutine(_ routine: Routine) async {
-        await withLoading(operation: {
+        await withLoading {
             try await self.coreDataService.performInBackgroundAndSave { _ in
                 guard let routineInContext = self.context.object(with: routine.objectID) as? Routine
                 else { return () }
@@ -210,7 +210,7 @@ extension SkillViewModel {
                 skillService.ensureOneSkillPerGroup(in: routineInContext)
                 return ()
             }
-        })
+        }
     }
 
     // MARK: - Assignment Notifications

@@ -167,11 +167,10 @@ struct StuntSkillCardActions: View {
 
         return StuntSkillCard(
             skill: skill,
-            assignedGroups: assignedGroups,
-            onManageAssignments: { skill in
+            assignedGroups: assignedGroups
+        )            { skill in
                 AppLogger.ui("Manage assignments for \(skill.name ?? "Unknown")", level: .debug)
             }
-        )
         .padding()
         .background(Color.gray.opacity(0.1))
         .environment(\.managedObjectContext, context)
