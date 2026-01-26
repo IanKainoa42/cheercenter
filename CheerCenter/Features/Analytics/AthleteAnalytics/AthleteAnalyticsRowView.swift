@@ -511,7 +511,6 @@ struct AthleteAnalyticsRowView: View {
         default: return .red
         }
     }
-
 }
 
 // MARK: - Supporting Structures

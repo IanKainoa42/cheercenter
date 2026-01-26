@@ -13,7 +13,6 @@ import os.signpost
 /// Handles preloading of official skills and other startup tasks
 @MainActor
 class AppInitializationService: ObservableObject {
-
     // Instruments profiling support
     private static let signpostLog = OSLog(
         subsystem: "com.cheercenter.app", category: .pointsOfInterest)

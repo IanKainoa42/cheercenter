@@ -57,12 +57,11 @@ struct SheetModifiers: ViewModifier {
                         routine: routine,
                         sectionOrder: sectionOrder,
                         groupedSkills: groupedSkills,
-                        selectedSection: $selectedSection,
-                        onSectionSelected: { section in
+                        selectedSection: $selectedSection
+                    )                        { section in
                             selectedSection = section
                             showingSectionManagement = false
                         }
-                    )
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showingSectionManagement = false }

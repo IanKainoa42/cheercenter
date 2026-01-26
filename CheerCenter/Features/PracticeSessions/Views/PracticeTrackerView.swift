@@ -112,7 +112,7 @@ struct PracticeTrackerView: View {
                         // But usually sections are small. Array(section) is fine.
                         PracticeTrackerSessionsSection(
                             sessions: Array(section),
-                            onSessionSelected: { session in
+                            onSessionSelected: { _ in
                                 // NavigationLink handles selection now
                             },
                             onDeleteSession: { session in

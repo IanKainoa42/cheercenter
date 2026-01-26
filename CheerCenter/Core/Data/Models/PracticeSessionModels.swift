@@ -78,20 +78,16 @@ enum SkillType {
             || skillName.lowercased().contains("cartwheel")
             || skillName.lowercased().contains("aerial")
             || skillName.lowercased().contains("standing")
-            || skillName.lowercased().contains("running")
-        {
+            || skillName.lowercased().contains("running") {
             return .tumbling
         } else if sectionName.lowercased().contains("stunt")
-            || sectionName.lowercased().contains("pyramid")
-        {
+            || sectionName.lowercased().contains("pyramid") {
             return .stunting
         } else if sectionName.lowercased().contains("jump")
-            || sectionName.lowercased().contains("leap")
-        {
+            || sectionName.lowercased().contains("leap") {
             return .jumping
         } else if sectionName.lowercased().contains("dance")
-            || sectionName.lowercased().contains("motion")
-        {
+            || sectionName.lowercased().contains("motion") {
             return .dancing
         } else {
             return .other

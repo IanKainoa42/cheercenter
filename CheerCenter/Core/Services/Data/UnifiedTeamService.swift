@@ -38,8 +38,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     }
 
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
-    convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration)
-    {
+    convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
         // Only access PersistenceController.shared when not in test mode
         guard !TestConfig.kIsRunningTests else {
             fatalError(
@@ -108,8 +107,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     }
 
     nonisolated func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
-        throws
-    {
+        throws {
         // Validate input parameters
         if let name = name {
             guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

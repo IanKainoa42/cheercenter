@@ -1,10 +1,10 @@
+// swiftlint:disable force_try force_unwrapping force_cast
 import XCTest
 import CoreData
 @testable import CheerCenter
 
 @MainActor
 final class StuntGroupComputedPropertiesTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var stuntGroup: StuntGroup!
     private var team: Team!

@@ -15,7 +15,6 @@ import XCTest
 /// These tests verify the public API works correctly with Core Data entities
 @MainActor
 final class SkillCategoryServiceTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var factory: MockDataFactory!

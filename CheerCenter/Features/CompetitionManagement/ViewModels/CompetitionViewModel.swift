@@ -29,6 +29,11 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     private(set) var team: Team?
     private var context: NSManagedObjectContext { coreDataService.context }
 
+    // MARK: - Caches
+    private var _cachedAthletes: [Athlete]?
+    private var _cachedStuntGroups: [StuntGroup]?
+    private var _cachedSkills: [Skill]?
+
     // MARK: - Validation Constants
     static let maxNameLength = 100
     static let maxLocationLength = 200
@@ -42,6 +47,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     func setTeam(_ team: Team) {
         self.team = team
+        invalidateTeamAssets()
     }
 
     // MARK: - Form Management
@@ -74,6 +80,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         scoreSheets.sort { $0.category.displayOrder < $1.category.displayOrder }
 
         selectedCompetition = competition
+        invalidateTeamAssets()
         showingAddCompetition = true
     }
 
@@ -87,6 +94,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
         scoreSheets = []
         deductions = []
         selectedCompetition = nil
+        invalidateTeamAssets()
         showingAddCompetition = false
     }
 
@@ -131,30 +139,45 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
     // MARK: - Team Assets Helper
 
+    private func invalidateTeamAssets() {
+        _cachedAthletes = nil
+        _cachedStuntGroups = nil
+        _cachedSkills = nil
+    }
+
     var availableAthletes: [Athlete] {
+        if let cached = _cachedAthletes { return cached }
         guard let team = team else { return [] }
         let athletes = team.athletes?.allObjects as? [Athlete] ?? []
-        return athletes.sorted {
+        let sorted = athletes.sorted {
             AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
         }
+        _cachedAthletes = sorted
+        return sorted
     }
 
     var availableStuntGroups: [StuntGroup] {
+        if let cached = _cachedStuntGroups { return cached }
         guard let team = team else { return [] }
         let groups = team.stuntGroups?.allObjects as? [StuntGroup] ?? []
-        return groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        let sorted = groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        _cachedStuntGroups = sorted
+        return sorted
     }
 
     var availableSkills: [Skill] {
+        if let cached = _cachedSkills { return cached }
         guard let team = team, let routine = team.routine else { return [] }
         let skills = routine.skills?.allObjects as? [Skill] ?? []
         // Sort by section order then name for better organization
-        return skills.sorted {
+        let sorted = skills.sorted {
             if $0.sectionOrder != $1.sectionOrder {
                 return $0.sectionOrder < $1.sectionOrder
             }
             return ($0.name ?? "") < ($1.name ?? "")
         }
+        _cachedSkills = sorted
+        return sorted
     }
 
     // MARK: - Deduction Management
@@ -199,8 +222,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
                         // Clear existing deductions
                         if let existingDeductions = competition.deductions
-                            as? Set<CompetitionDeduction>
-                        {
+                            as? Set<CompetitionDeduction> {
                             for deduction in existingDeductions {
                                 backgroundContext.delete(deduction)
                             }
@@ -337,5 +359,4 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
             skill = deduction.skill
         }
     }
-
 }

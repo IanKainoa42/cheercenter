@@ -7,7 +7,7 @@ struct RunThruSkillSelectionView: View {
     // Group skills by section
     private var groupedSkills: [(name: String, skills: [Skill])] {
         let grouped = Dictionary(grouping: allSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { (key, value) in
+        return grouped.map { key, value in
             (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
         }.sorted { $0.name < $1.name }
     }

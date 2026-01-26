@@ -4,7 +4,7 @@ import Foundation
 @objc(SkillCategory)
 public class SkillCategory: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<SkillCategory> {
-        return NSFetchRequest<SkillCategory>(entityName: "SkillCategory")
+        NSFetchRequest<SkillCategory>(entityName: "SkillCategory")
     }
 
     @NSManaged public var displayOrder: Int16
