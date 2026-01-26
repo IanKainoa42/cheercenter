@@ -24,8 +24,7 @@ import SwiftUI
 /// Calculate complete routine score using pure functions
 /// This is the main entry point for scoring calculations
 public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillClassifier)
-    -> RoutineScore
-{
+    -> RoutineScore {
     // Process skills into category-specific arrays
     // Process skills into category-specific arrays
     let standingPasses = processAndAggregateSkills(
@@ -107,7 +106,7 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
 
     // Aggregate pyramid skills by name
     let groupedPyramidSkills = Dictionary(grouping: rawPyramidSkills) { $0.name }
-    let pyramidSkills = groupedPyramidSkills.map { (name, instances) -> PyramidSkill in
+    let pyramidSkills = groupedPyramidSkills.map { name, instances -> PyramidSkill in
         let totalParticipants = instances.reduce(0) { $0 + $1.groupCount }
         // instances is non-empty by definition of Dictionary(grouping:)
         let first = instances[0]
@@ -205,8 +204,7 @@ public func generateScoringGuidance(
 
 /// Extract pyramid skills from team snapshot
 public func extractPyramidSkills(teamSnapshot: TeamSnapshot, classifier: SkillClassifier)
-    -> [String]
-{
+    -> [String] {
     teamSnapshot.skills.compactMap { skill in
         guard classifier.isPyramidSection(skill.sectionName) else { return nil }
         return skill.name
@@ -216,8 +214,7 @@ public func extractPyramidSkills(teamSnapshot: TeamSnapshot, classifier: SkillCl
 /// Assess the readiness of the routine based on scoring requirements
 /// Assess the readiness of the routine based on scoring requirements
 public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: SkillClassifier)
-    -> ScoringReadiness
-{
+    -> ScoringReadiness {
     let teamSize = teamSnapshot.size
 
     // Group skills by section once
@@ -310,11 +307,10 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
 
     // 2. Sync: Most performing same skill in same section
     let maxRunningSync = calculateMaxSync(
-        skillsBySection: skillsBySection,
-        classifier: { tags in
-            return classifier.isRunningTumblingSkill(tags)
+        skillsBySection: skillsBySection
+    )        { tags in
+            classifier.isRunningTumblingSkill(tags)
         }
-    )
 
     let runningCumulativeStatus = QuantityStatus(
         current: totalLevelPasses,
@@ -437,7 +433,7 @@ private func processAndAggregateSkills<T>(
     let filtered = skills.filter { !$0.name.isEmpty && classifier($0.tags) }
     let grouped = Dictionary(grouping: filtered) { $0.name }
 
-    return grouped.map { (name, instances) in
+    return grouped.map { name, instances in
         let totalParticipants = instances.reduce(0) { $0 + countSelector($1) }
         let allAthleteIDs = instances.reduce(into: Set<String>()) { $0.formUnion($1.athleteIDs) }
 

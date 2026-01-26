@@ -138,8 +138,7 @@ class AthleteSkillAssignmentService: ObservableObject {
         var categoryCounts: [String: Int] = [:]
         for skill in skills {
             if let category = skill.category,
-                let categoryName = category.value(forKey: "name") as? String
-            {
+                let categoryName = category.value(forKey: "name") as? String {
                 categoryCounts[categoryName, default: 0] += 1
             }
         }

@@ -20,8 +20,7 @@ public struct TeamSnapshot: Sendable {
     let skills: [SkillSnapshot]
     let jumpBlockConfiguration: JumpBlockConfiguration?
 
-    init(size: Int, skills: [SkillSnapshot], jumpBlockConfiguration: JumpBlockConfiguration? = nil)
-    {
+    init(size: Int, skills: [SkillSnapshot], jumpBlockConfiguration: JumpBlockConfiguration? = nil) {
         self.size = size
         self.skills = skills
         self.jumpBlockConfiguration = jumpBlockConfiguration

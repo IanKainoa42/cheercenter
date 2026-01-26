@@ -147,12 +147,10 @@ public struct RoutineDifficultyCategoryPlan: Identifiable, Codable, Equatable {
         notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
 
         // Try to decode skillGroups first, fall back to pyramidSkills for backward compatibility
-        if let groups = try? container.decodeIfPresent([SkillGroupEntry].self, forKey: .skillGroups)
-        {
+        if let groups = try? container.decodeIfPresent([SkillGroupEntry].self, forKey: .skillGroups) {
             skillGroups = groups
         } else if let pyramidSkills = try? container.decodeIfPresent(
-            [SkillGroupEntry].self, forKey: .pyramidSkills)
-        {
+            [SkillGroupEntry].self, forKey: .pyramidSkills) {
             skillGroups = pyramidSkills
         } else {
             skillGroups = []

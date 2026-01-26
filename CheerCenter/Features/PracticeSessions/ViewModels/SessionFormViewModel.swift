@@ -13,7 +13,6 @@ import SwiftUI
 /// Manages form state and validation for creating practice sessions
 @MainActor
 final class SessionFormViewModel: ObservableObject {
-
     // MARK: - Published Properties
 
     @Published var sessionDate = Date()

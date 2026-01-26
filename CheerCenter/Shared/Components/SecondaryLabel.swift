@@ -4,7 +4,7 @@ import SwiftUI
 /// Ensures consistent styling (color, font) across the application.
 struct SecondaryLabel: View {
     let text: String
-    var icon: String? = nil
+    var icon: String?
     var font: Font = .caption
 
     var body: some View {

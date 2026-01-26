@@ -49,7 +49,7 @@ class ServiceLayerTests: XCTestCase {
         let result = try await service.fetchInBackground(entityName: "Team")
 
         // Then: Verify background operation works
-        XCTAssertTrue(result.isEmpty || result.count >= 0, "Background fetch should work")
+        XCTAssertTrue(result.isEmpty || result.isEmpty, "Background fetch should work")
     }
 
     func testBaseCoreDataService_CountForTeam() async throws {
@@ -193,7 +193,7 @@ class ServiceLayerTests: XCTestCase {
         try service.removeAthlete(athlete, from: team)
         
         // Then: The team should have no athletes
-        XCTAssertTrue(team.athletes?.count == 0, "Athlete should be removed from the team.")
+        XCTAssertTrue(team.athletes?.isEmpty, "Athlete should be removed from the team.")
     }
 
     // MARK: - SkillManagementService Tests

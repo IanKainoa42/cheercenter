@@ -60,7 +60,7 @@ public class RoutineScoringEngine: ObservableObject {
             scoringReadiness = nil
             scoringGuidance = [
                 ScoringGuidance(
-                    category: "General", message: "No routine found for this team", priority: .high)
+                    category: "General", message: "No routine found for this team", priority: .high),
             ]
             return
         }
@@ -83,7 +83,7 @@ public class RoutineScoringEngine: ObservableObject {
                     self.scoringGuidance = [
                         ScoringGuidance(
                             category: "General", message: "No skills found in routine",
-                            priority: .high)
+                            priority: .high),
                     ]
                 }
                 return
@@ -153,8 +153,7 @@ public class RoutineScoringEngine: ObservableObject {
         let categoryName = skill.category?.name?.uppercased() ?? ""
 
         if categoryName.contains("STUNT") || categoryName.contains("TOSS")
-            || categoryName.contains("PYRAMID")
-        {
+            || categoryName.contains("PYRAMID") {
             if stuntGroupCount > 0 {
                 finalCount = stuntGroupCount
             }

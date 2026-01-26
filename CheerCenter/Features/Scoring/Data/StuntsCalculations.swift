@@ -45,7 +45,7 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     
     // Find skills performed by MAJORITY or MOST (including MAX) that are Advanced/Elite
     // Ensure a single instance meets both tier and participation requirements
-    let validSkills = groupedBySkill.compactMap { (skillId, group) -> StuntSkill? in
+    let validSkills = groupedBySkill.compactMap { _, group -> StuntSkill? in
         // For stunts, participants is group count, but we check threshold using group count
         // Find an instance that meets both tier and participation requirements
         let maxParticipants = group.map { $0.participants }.max() ?? 0

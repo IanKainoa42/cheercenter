@@ -61,7 +61,7 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
 
                     return (athletes, stuntGroups)
                 },
-                onSuccess: { (athletes, stuntGroups) in
+                onSuccess: { athletes, stuntGroups in
                     self?.athletes = athletes
                     self?.stuntGroups = stuntGroups
                     self?.routine = team.routine

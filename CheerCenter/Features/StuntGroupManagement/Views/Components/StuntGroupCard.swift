@@ -86,20 +86,21 @@ struct StuntGroupCard: View {
         }
         
         var body: some View {
-            // Sorting happens here, only when body is re-evaluated
-            let assignedSkills = (skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
-
-            return VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Assigned Skills")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.primary)
                 
-                if assignedSkills.isEmpty {
+                // Optimization: Check count before sorting to avoid expensive operations when empty
+                if (skills?.count ?? 0) == 0 {
                     Text("No skills assigned")
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .italic()
                 } else {
+                    // Only perform sort when we actually have content to display
+                    let assignedSkills = (skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(assignedSkills, id: \.objectID) { skill in
                             SkillRow(skill: skill)

@@ -337,8 +337,7 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         XCTAssertEqual(stunts.participationDriver?.label, "Max Participation Skill")
     }
 
-    func test_GivenDifficultyTemplate_WhenInspectingTumblingBuckets_ThenChecklistMatchesScoreSheet()
-    {
+    func test_GivenDifficultyTemplate_WhenInspectingTumblingBuckets_ThenChecklistMatchesScoreSheet() {
         // Given
         let template = UnitedDifficultyTemplate.defaultCategories()
 
@@ -585,8 +584,7 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         let viewModel = RoutineScriptViewModel(team: team1, store: testStore)
 
         // Set skill group counts for stunts category
-        if var stuntsCategory = viewModel.difficultyCategories.first(where: { $0.type == .stunts })
-        {
+        if var stuntsCategory = viewModel.difficultyCategories.first(where: { $0.type == .stunts }) {
             // Update skill groups with new counts
             var updatedSkillGroups = stuntsCategory.skillGroups
             if updatedSkillGroups.count >= 2 {
@@ -602,8 +600,7 @@ final class RoutineScriptPersistenceTests: XCTestCase {
                 ]
             }
             stuntsCategory.skillGroups = updatedSkillGroups
-            if let index = viewModel.difficultyCategories.firstIndex(where: { $0.type == .stunts })
-            {
+            if let index = viewModel.difficultyCategories.firstIndex(where: { $0.type == .stunts }) {
                 viewModel.difficultyCategories[index] = stuntsCategory
             }
         }
@@ -702,7 +699,7 @@ final class RoutineScriptPersistenceTests: XCTestCase {
             stuntsCategory.skillGroups[0] = SkillGroupEntry(
                 id: newId,
                 definitionId: newId, // Simulate established identity
-                skillName: skillName, 
+                skillName: skillName,
                 participantCount: 5
             )
             if let index = viewModel.difficultyCategories.firstIndex(where: { $0.type == .stunts }) {
@@ -751,5 +748,4 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         let oldSkills = try? testContext.fetch(oldNameRequest)
         XCTAssertTrue(oldSkills?.isEmpty ?? true, "Old skill names should not exist")
     }
-
 }

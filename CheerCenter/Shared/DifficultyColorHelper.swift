@@ -25,6 +25,6 @@ public struct DifficultyColorHelper {
     /// - Parameter skill: The OfficialSkill to get the difficulty color for
     /// - Returns: A SwiftUI Color representing the skill's difficulty level
     public static func color(for skill: OfficialSkill) -> Color {
-        return color(for: skill.difficulty)
+        color(for: skill.difficulty)
     }
 }

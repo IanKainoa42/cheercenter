@@ -46,7 +46,7 @@ class TeamDashboardViewModelTests: XCTestCase {
     func testHitStreakCalculation() {
         // Create sessions
         let session1 = PracticeSession(context: context)
-        session1.date = Date().addingTimeInterval(-86400 * 3)  // 3 days ago
+        session1.date = Date().addingTimeInterval(-86_400 * 3)  // 3 days ago
         session1.id = UUID()
 
         // Session 1: Hit (0 deductions)
@@ -64,7 +64,7 @@ class TeamDashboardViewModelTests: XCTestCase {
 
         // Session 2: Miss (deduction)
         let session2 = PracticeSession(context: context)
-        session2.date = Date().addingTimeInterval(-86400 * 2)  // 2 days ago
+        session2.date = Date().addingTimeInterval(-86_400 * 2)  // 2 days ago
         session2.id = UUID()
 
         let note2 = SkillPerformance(context: context)
@@ -77,7 +77,7 @@ class TeamDashboardViewModelTests: XCTestCase {
 
         // Session 3: Hit
         let session3 = PracticeSession(context: context)
-        session3.date = Date().addingTimeInterval(-86400 * 1)  // 1 day ago
+        session3.date = Date().addingTimeInterval(-86_400 * 1)  // 1 day ago
         session3.id = UUID()
         let note3 = SkillPerformance(context: context)
         note3.deductionValue = 0.0

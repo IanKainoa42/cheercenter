@@ -19,7 +19,7 @@ struct AddPracticeSessionViewSimpleMistakes: View {
     let onRemove: (PartialMistakeReport) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             // Header
             HStack {
                 Text("What mistakes were there?")
@@ -52,9 +52,9 @@ struct AddPracticeSessionViewSimpleMistakes: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .italic()
-                    .padding(.vertical, 8)
+                    .padding(.vertical, AppConfiguration.UI.smallPadding)
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
                     ForEach(reportedMistakes) { mistake in
                         SimpleMistakeRow(
                             mistake: mistake,
@@ -73,6 +73,6 @@ struct AddPracticeSessionViewSimpleMistakes: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
     }
 }

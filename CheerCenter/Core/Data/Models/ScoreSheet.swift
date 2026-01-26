@@ -4,7 +4,7 @@ import Foundation
 @objc(ScoreSheet)
 public class ScoreSheet: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<ScoreSheet> {
-        return NSFetchRequest<ScoreSheet>(entityName: "ScoreSheet")
+        NSFetchRequest<ScoreSheet>(entityName: "ScoreSheet")
     }
 
     @NSManaged public var id: UUID?
