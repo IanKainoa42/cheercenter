@@ -179,7 +179,7 @@ struct TeamWorkspaceView: View {
 
     @ViewBuilder
     private var competitionTab: some View {
-        CompetitionTab()
+        CompetitionTab(team: team)
             .environmentObject(viewModel.competitionViewModel)
             .tabItem {
                 Label("Competition", systemImage: "trophy")
