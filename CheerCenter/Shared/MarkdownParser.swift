@@ -53,8 +53,7 @@ struct MarkdownParser {
         var contents: String?
         if let url = Bundle.main.url(
             forResource: name, withExtension: "md", subdirectory: "OfficialScoring"),
-            let text = try? String(contentsOf: url, encoding: .utf8)
-        {
+            let text = try? String(contentsOf: url, encoding: .utf8) {
             contents = text
         }
         // Fallback: try without subdirectory if the folder isn't a folder reference
@@ -63,8 +62,7 @@ struct MarkdownParser {
         }
         // Fallback: search all markdown resources in bundle
         if contents == nil,
-            let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil)
-        {
+            let urls = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) {
             for url in urls {
                 if url.lastPathComponent == "\(name).md" {
                     contents = try? String(contentsOf: url, encoding: .utf8)

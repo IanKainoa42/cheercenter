@@ -31,7 +31,7 @@ public struct SkillTypeBadge: View {
 
     private var displayTitle: String {
         // Handle specific renames or shortening here if needed
-        return type.uppercased()
+        type.uppercased()
     }
 
     private var badgeColor: Color {

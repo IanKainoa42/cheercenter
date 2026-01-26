@@ -2,8 +2,6 @@ import XCTest
 import CoreData
 @testable import CheerCenter
 import SwiftUI
-@testable import CheerCenter
-
 final class CoreDataRequestBuilderTests: XCTestCase {
     var context: NSManagedObjectContext!
     
@@ -25,19 +23,19 @@ final class CoreDataRequestBuilderTests: XCTestCase {
     // MARK: - Test Data Setup
     
     private func createTestTeam(name: String = "Test Team", level: Int16 = 1) -> Team {
-        return SharedTestCoreDataStack.shared.createTestTeam(name: name, level: level)
+        SharedTestCoreDataStack.shared.createTestTeam(name: name, level: level)
     }
     
     private func createTestRoutine(team: Team) -> Routine {
-        return SharedTestCoreDataStack.shared.createTestRoutine(team: team)
+        SharedTestCoreDataStack.shared.createTestRoutine(team: team)
     }
     
     private func createTestAthlete(name: String = "Test Athlete", team: Team) -> Athlete {
-        return SharedTestCoreDataStack.shared.createTestAthlete(name: name, team: team)
+        SharedTestCoreDataStack.shared.createTestAthlete(name: name, team: team)
     }
     
     private func createTestSkill(name: String = "Test Skill", routine: Routine) -> Skill {
-        return SharedTestCoreDataStack.shared.createTestSkill(name: name, routine: routine)
+        SharedTestCoreDataStack.shared.createTestSkill(name: name, routine: routine)
     }
     
     private func createTestStuntGroup(name: String = "Test Stunt Group", team: Team) -> StuntGroup {

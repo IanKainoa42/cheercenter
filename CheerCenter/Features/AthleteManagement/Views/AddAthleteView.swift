@@ -339,8 +339,7 @@ struct AddAthleteView: View {
                                 AthleteSkillAssignmentRow(
                                     skill: skill,
                                     isSelected: selectedSkillAssignments[skill.id ?? UUID()] != nil,
-                                    selectedRole: selectedSkillAssignments[skill.id ?? UUID()]
-                                        ?? nil,
+                                    selectedRole: selectedSkillAssignments[skill.id ?? UUID()],
                                     onToggle: { toggleSkillAssignment(skill) },
                                     onRoleChange: { role in
                                         setRole(role, for: skill)
@@ -695,8 +694,7 @@ private struct AthleteSkillAssignmentRow: View {
         // Show who's already assigned
         if isStuntSkill {
             if let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
-                let group = stuntGroups.first
-            {
+                let group = stuntGroups.first {
                 var positions: [String] = []
                 if let flyer = group.flyer {
                     positions.append("F: \(AthleteNameFormatter.shortName(for: flyer))")
@@ -759,9 +757,8 @@ private struct AthleteSkillAssignmentRow: View {
                             RoleChip(
                                 role: role,
                                 skill: skill,
-                                isSelected: selectedRole == role,
-                                onTap: { onRoleChange(role) }
-                            )
+                                isSelected: selectedRole == role
+                            )                                { onRoleChange(role) }
                         }
                     }
                 }
@@ -780,36 +777,36 @@ private struct RoleChip: View {
     let isSelected: Bool
     let onTap: () -> Void
 
-    private var isOccupied: Bool {
-        guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
-            let group = stuntGroups.first
-        else { return false }
-
-        switch role {
-        case .flyer: return group.flyer != nil
-        case .mainBase: return group.mainBase != nil
-        case .sideBase: return group.sideBase != nil
-        case .frontSpot: return group.frontSpot != nil
-        case .spotter: return group.spotter != nil
-        }
-    }
-
-    private var occupantName: String? {
+    private var assignedAthlete: Athlete? {
         guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
             let group = stuntGroups.first
         else { return nil }
 
-        let athlete: Athlete? = {
-            switch role {
-            case .flyer: return group.flyer
-            case .mainBase: return group.mainBase
-            case .sideBase: return group.sideBase
-            case .frontSpot: return group.frontSpot
-            case .spotter: return group.spotter
-            }
-        }()
+        switch role {
+        case .flyer: return group.flyer
+        case .mainBase: return group.mainBase
+        case .sideBase: return group.sideBase
+        case .frontSpot: return group.frontSpot
+        case .spotter: return group.spotter
+        }
+    }
 
-        return athlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    private var isOccupied: Bool {
+        assignedAthlete != nil
+    }
+
+    private var occupantName: String? {
+        assignedAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    }
+
+    private var accessibilityLabelString: String {
+        let status: String
+        if let name = assignedAthlete?.name {
+            status = "occupied by \(name)"
+        } else {
+            status = "available"
+        }
+        return "\(role.rawValue), \(status)"
     }
 
     var body: some View {
@@ -839,6 +836,9 @@ private struct RoleChip: View {
             .foregroundColor(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: accessibilityLabelString))
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
+        .accessibilityHint("Double tap to assign this role.")
     }
 }
 
@@ -854,8 +854,7 @@ extension AddAthleteView {
     }
 
     static func editAthlete(team: Team, athlete: Athlete, onSave: @escaping () -> Void = {})
-        -> AddAthleteView
-    {
+        -> AddAthleteView {
         AddAthleteView(
             team: team,
             existingAthlete: athlete,

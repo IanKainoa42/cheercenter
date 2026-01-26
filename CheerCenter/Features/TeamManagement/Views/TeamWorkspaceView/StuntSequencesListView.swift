@@ -50,15 +50,14 @@ struct StuntSequencesListView: View {
                                 ForEach(suggestedSequences, id: \.sectionName) { suggestion in
                                     SuggestionCard(
                                         sectionName: suggestion.sectionName,
-                                        skills: suggestion.skills,
-                                        onCreate: {
+                                        skills: suggestion.skills
+                                    )                                        {
                                             onCreateSmartSequence(
                                                 "\(suggestion.sectionName) Sequence",
                                                 suggestion.sectionName,
                                                 suggestion.skills
                                             )
                                         }
-                                    )
                                 }
                             }
                             .padding(.horizontal)

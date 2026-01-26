@@ -43,7 +43,6 @@ struct ExecutionScoreState {
 /// Manages scoring calculations for practice sessions
 @MainActor
 final class SessionScoringViewModel: ObservableObject {
-
     // MARK: - Published Properties
 
     @Published var calculatedScore: Double?

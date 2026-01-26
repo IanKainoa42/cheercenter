@@ -199,8 +199,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
                         // Clear existing deductions
                         if let existingDeductions = competition.deductions
-                            as? Set<CompetitionDeduction>
-                        {
+                            as? Set<CompetitionDeduction> {
                             for deduction in existingDeductions {
                                 backgroundContext.delete(deduction)
                             }
@@ -337,5 +336,4 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
             skill = deduction.skill
         }
     }
-
 }

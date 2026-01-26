@@ -360,7 +360,6 @@ public final class SeedingService {
             AppLogger.coreData(
                 "Seeding: Assigned \(targetCount) groups to '\(skill.name ?? "")' (Stunt-like)",
                 level: AppLogger.Level.info)
-
         } else if isStandingTumbling || isRunningTumbling || isJump {
             // Individual Skill Logic
             // Majority (50%+1) = 11 (for 20)
@@ -420,7 +419,7 @@ public final class SeedingService {
         ]
 
         // Group skills by their actual category
-        let skillsBySkillCategory = Dictionary(grouping: skills, by: { $0.category })
+        let skillsBySkillCategory = Dictionary(grouping: skills) { $0.category }
 
         for (broadSkillCategory, specificCategories) in categoryMapping {
             var pool: [OfficialSkill] = []
@@ -507,7 +506,7 @@ public final class SeedingService {
                 if categorySelected.count < takeCount {
                     let remainingNeeded = takeCount - categorySelected.count
                     let remainingPool = pool.filter { skill in
-                        !categorySelected.contains(where: { $0.id == skill.id })
+                        !categorySelected.contains { $0.id == skill.id }
                     }
                     categorySelected.append(
                         contentsOf: remainingPool.shuffled().prefix(remainingNeeded))
@@ -527,8 +526,7 @@ public final class SeedingService {
         if normalizedSkill.contains("jump") { return "Jumps" }
         if normalizedSkillCategory.contains("standing tumbling") { return "Standing Tumbling" }
         if normalizedSkillCategory.contains("running tumbling")
-            || normalizedSkillCategory.contains("tumbling")
-        {
+            || normalizedSkillCategory.contains("tumbling") {
             return "Running Tumbling"
         }
 
@@ -831,5 +829,4 @@ public final class SeedingService {
             }
         }
     }
-
 }

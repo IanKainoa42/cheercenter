@@ -12,6 +12,7 @@ struct AddCompetitionView: View {
                 deductionSection
                 notesSection
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(
                 viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition"
             )
@@ -41,6 +42,7 @@ struct AddCompetitionView: View {
     private var competitionDetailsSection: some View {
         SwiftUI.Section("Competition Details") {
             TextField("Competition Name", text: $viewModel.competitionName)
+                .submitLabel(.done)
 
             DatePicker("Date", selection: $viewModel.competitionDate, displayedComponents: .date)
 
@@ -64,10 +66,10 @@ struct AddCompetitionView: View {
                     Button {
                         viewModel.placement = nil
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: "multiply.circle.fill")
                             .foregroundColor(.secondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                     .accessibilityLabel("Clear placement")
                 }
             }
@@ -101,8 +103,7 @@ struct AddCompetitionView: View {
                     availableStuntGroups: viewModel.availableStuntGroups,
                     availableSkills: viewModel.availableSkills
                 ) {
-                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id })
-                    {
+                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id }) {
                         viewModel.removeDeduction(at: index)
                     }
                 }

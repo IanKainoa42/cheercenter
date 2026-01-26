@@ -4,7 +4,7 @@ import Foundation
 @objc(StuntGroup)
 public class StuntGroup: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<StuntGroup> {
-        return NSFetchRequest<StuntGroup>(entityName: "StuntGroup")
+        NSFetchRequest<StuntGroup>(entityName: "StuntGroup")
     }
 
     @NSManaged public var createdDate: Date?

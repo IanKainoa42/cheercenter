@@ -94,8 +94,7 @@ struct SkillFilteringHelpers {
 
         // Apply category filter
         if let selectedCategory = category,
-            let categoryName = selectedCategory.value(forKey: "name") as? String
-        {
+            let categoryName = selectedCategory.value(forKey: "name") as? String {
             filtered = filtered.filter { skill in
                 switch categoryName {
                 case "Stunt":

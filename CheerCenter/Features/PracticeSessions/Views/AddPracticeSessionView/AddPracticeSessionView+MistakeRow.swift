@@ -32,9 +32,8 @@ struct AddPracticeSessionViewMistakeRow: View {
                         updated.stuntGroup = group
                         onUpdate(updated)
                     },
-                    onDelete: onRemove,
-                    onCollapse: { isExpanded = false }
-                )
+                    onDelete: onRemove
+                )                    { isExpanded = false }
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

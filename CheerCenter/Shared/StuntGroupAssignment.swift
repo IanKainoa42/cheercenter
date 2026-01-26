@@ -68,8 +68,7 @@ struct StuntGroupAssignmentState {
     mutating func updateGroupName(from flyer: Athlete?) {
         if let flyer = flyer {
             if let name = flyer.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-                !name.isEmpty
-            {
+                !name.isEmpty {
                 groupName = name
             } else {
                 groupName = "Unknown Flyer"

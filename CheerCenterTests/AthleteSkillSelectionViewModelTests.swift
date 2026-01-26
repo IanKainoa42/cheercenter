@@ -14,7 +14,6 @@ import XCTest
 /// Covers skill loading, section loading, and skill creation
 @MainActor
 final class AthleteSkillSelectionViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var appState: AppStateManager!

@@ -1,3 +1,4 @@
+// swiftlint:disable force_try force_unwrapping force_cast
 import XCTest
 import CoreData
 @testable import CheerCenter
@@ -39,7 +40,7 @@ class MockSkillViewModel: SkillViewModelProtocol {
     }
 
     func isTossSkill(_ skillName: String) -> Bool {
-        return tossSkillNames.contains(skillName)
+        tossSkillNames.contains(skillName)
     }
 
     func assignStuntGroup(_ group: StuntGroup, to skill: Skill, context: NSManagedObjectContext) {
@@ -59,7 +60,6 @@ class MockSkillViewModel: SkillViewModelProtocol {
 
 @MainActor
 final class StuntsTabViewModelTests: XCTestCase {
-
     var coreDataStack: TestCoreDataStack!
     var context: NSManagedObjectContext!
     var mockSkillViewModel: MockSkillViewModel!

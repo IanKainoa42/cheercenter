@@ -235,7 +235,7 @@ class TeamDashboardViewModel: ObservableObject {
             .filter { $0.2 >= 5 }
             .sorted { $0.1 > $1.1 }
             .prefix(5)
-            .map { (athlete, rate, attempts) in
+            .map { athlete, rate, attempts in
                 AthleteStat(
                     id: athlete.id ?? UUID(),
                     name: athlete.name ?? "Unknown",
@@ -249,7 +249,7 @@ class TeamDashboardViewModel: ObservableObject {
             workloads
             .sorted { $0.1 > $1.1 }
             .prefix(5)
-            .map { (athlete, count, deductions) in
+            .map { athlete, count, deductions in
                 AthleteStat(
                     id: athlete.id ?? UUID(),
                     name: athlete.name ?? "Unknown",
@@ -265,7 +265,7 @@ class TeamDashboardViewModel: ObservableObject {
             .filter { $0.2 >= 5 && $0.1 < 1.0 }
             .sorted { $0.1 < $1.1 }
             .prefix(3)
-            .map { (athlete, rate, attempts) in
+            .map { athlete, rate, attempts in
                 AthleteStat(
                     id: athlete.id ?? UUID(),
                     name: athlete.name ?? "Unknown",
@@ -279,7 +279,7 @@ class TeamDashboardViewModel: ObservableObject {
             workloads
             .sorted { $0.1 < $1.1 }
             .prefix(5)
-            .map { (athlete, count, deductions) in
+            .map { athlete, count, deductions in
                 AthleteStat(
                     id: athlete.id ?? UUID(),
                     name: athlete.name ?? "Unknown",

@@ -66,8 +66,7 @@ struct TeamSelectionView: View {
                                         format: "id == %@", newTeamID as CVarArg)
 
                                     if let team = try? teamDataService.context.fetch(request)
-                                        .first
-                                    {
+                                        .first {
                                         onTeamSelected(team)
                                     }
                                 } catch {
@@ -263,9 +262,9 @@ private struct TeamSelectionRowView: View {
 
             _ = try? context.save()
 
-            return TeamSelectionView(onTeamSelected: { _ in
+            return TeamSelectionView { _ in
                 AppLogger.ui("Team selected in preview", level: .debug)
-            })
+            }
             .environment(\.managedObjectContext, context)
         }
         return makePreview()
