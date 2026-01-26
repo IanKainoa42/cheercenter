@@ -35,7 +35,7 @@ struct AddPracticeSessionViewSkillsAttempted: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             // Header
             HStack {
                 Text("What skills are attempted?")
@@ -51,33 +51,29 @@ struct AddPracticeSessionViewSkillsAttempted: View {
 
             // Quick Action Buttons
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppConfiguration.UI.listSpacing) {
                     QuickActionButton(
-                        title: "Full Out",
-                        action: { selectFullOut() }
-                    )
+                        title: "Full Out"
+                    )                        { selectFullOut() }
 
                     QuickActionButton(
-                        title: "Stunts",
-                        action: { selectStunts() }
-                    )
+                        title: "Stunts"
+                    )                        { selectStunts() }
 
                     QuickActionButton(
-                        title: "Tumbling",
-                        action: { selectTumbling() }
-                    )
+                        title: "Tumbling"
+                    )                        { selectTumbling() }
 
                     QuickActionButton(
-                        title: "Jumps",
-                        action: { addJumps() }
-                    )
+                        title: "Jumps"
+                    )                        { addJumps() }
                 }
                 .padding(.vertical, 4)
             }
 
             // Expandable Detail View
             if isExpanded {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
                     // Skill Tree View with integrated athlete/stunt group details
                     SkillTreeView(
                         allSkills: allSkills,
@@ -88,7 +84,7 @@ struct AddPracticeSessionViewSkillsAttempted: View {
                 }
                 .padding()
                 .background(Color(.systemGray6))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
@@ -106,7 +102,7 @@ struct AddPracticeSessionViewSkillsAttempted: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
     }
 
     // MARK: - Quick Actions

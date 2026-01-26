@@ -99,7 +99,7 @@ struct RoutineTab: View {
     }
 }
 
-private enum RoutineTab_Previews {
+private enum RoutineTabPreviews {
     @MainActor
     static func makePreview() -> (
         context: NSManagedObjectContext, team: Team, skillViewModel: SkillViewModel,
@@ -153,7 +153,7 @@ private enum RoutineTab_Previews {
 
     @MainActor
     private struct RoutineTabPreviewWrapper: View {
-        private let preview = RoutineTab_Previews.makePreview()
+        private let preview = RoutineTabPreviews.makePreview()
 
         var body: some View {
             RoutineTab(

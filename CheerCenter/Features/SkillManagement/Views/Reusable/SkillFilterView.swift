@@ -82,8 +82,7 @@ struct SkillFilterView: View {
 
             // Tumbling Style Filter (Only visible when Tumbling category is selected)
             if filterOptions.category == .standingTumbling
-                || filterOptions.category == .runningTumbling
-            {
+                || filterOptions.category == .runningTumbling {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Tumbling Type")
                         .font(.caption)

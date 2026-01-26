@@ -36,7 +36,6 @@ struct GroupedSkillsData {
 /// Manages analytics calculations and data processing for practice sessions
 @MainActor
 final class SessionAnalyticsViewModel: ObservableObject {
-
     // MARK: - Published Properties
 
     @Published var isCalculating = false
@@ -79,8 +78,7 @@ final class SessionAnalyticsViewModel: ObservableObject {
         if seedIfEmpty
             && (CoreDataSafetyUtils.safeGetObjects(session.performances, as: SkillPerformance.self))?
                 .isEmpty ?? true,
-            let seedHandler = seedPerformancesHandler
-        {
+            let seedHandler = seedPerformancesHandler {
             await seedHandler(session)
         }
 
@@ -157,8 +155,7 @@ final class SessionAnalyticsViewModel: ObservableObject {
 
         let flattenedRecords = records.flatMap { $0 }
         let totals = PracticeAnalytics.totals(for: flattenedRecords)
-        let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50)
-        { chunk in
+        let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50) { chunk in
             PracticeAnalytics.summariesBySkill(for: chunk)
         }.compactMap { $0 }
 

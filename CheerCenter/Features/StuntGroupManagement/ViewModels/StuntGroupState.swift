@@ -75,7 +75,9 @@ class StuntGroupState: ObservableObject {
 
     /// Returns a map of currently assigned athlete IDs to their roles.
     /// Optimized for O(1) lookup in UI loops to prevent redundant dictionary construction.
+    // swiftlint:disable:next nsmanagedobjectid
     var currentAssignments: [NSManagedObjectID: StuntRole] {
+        // swiftlint:disable:next nsmanagedobjectid
         var map = [NSManagedObjectID: StuntRole]()
         if let flyer = selectedFlyer { map[flyer.objectID] = .flyer }
         if let spotter = selectedSpotter { map[spotter.objectID] = .spotter }
@@ -171,8 +173,7 @@ class StuntGroupState: ObservableObject {
         self.selectedSideBase = stuntGroup.sideBase
         self.selectedFrontSpot = stuntGroup.frontSpot
         if let name = stuntGroup.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !name.isEmpty
-        {
+            !name.isEmpty {
             self.groupName = name
             // If a custom name is loaded, prevent auto-updating
             self.shouldAutoUpdateName = false
@@ -190,8 +191,7 @@ class StuntGroupState: ObservableObject {
         self.selectedSideBase = assignment.sideBase
         self.selectedFrontSpot = assignment.frontSpot
         if let name = assignment.groupName?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !name.isEmpty
-        {
+            !name.isEmpty {
             self.groupName = name
         } else {
             self.groupName = StuntGroupState.defaultGroupName

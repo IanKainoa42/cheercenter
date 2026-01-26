@@ -4,7 +4,7 @@ import Foundation
 @objc(PracticeSession)
 public class PracticeSession: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<PracticeSession> {
-        return NSFetchRequest<PracticeSession>(entityName: "PracticeSession")
+        NSFetchRequest<PracticeSession>(entityName: "PracticeSession")
     }
 
     @NSManaged public var date: Date?
@@ -37,7 +37,7 @@ extension PracticeSession: Identifiable {}
 @objc(ExecutionScoreSheet)
 public class ExecutionScoreSheet: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<ExecutionScoreSheet> {
-        return NSFetchRequest<ExecutionScoreSheet>(entityName: "ExecutionScoreSheet")
+        NSFetchRequest<ExecutionScoreSheet>(entityName: "ExecutionScoreSheet")
     }
 
     @NSManaged public var id: UUID?

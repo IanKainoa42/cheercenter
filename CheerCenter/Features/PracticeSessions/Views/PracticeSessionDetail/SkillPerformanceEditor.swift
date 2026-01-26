@@ -30,8 +30,7 @@ struct SkillPerformanceEditor: View {
     }
 
     private static func computeSummaryPerformances(_ performances: [SkillPerformance])
-        -> [SkillPerformance]
-    {
+        -> [SkillPerformance] {
         // Group performances by athlete/stunt group and show summary
         let grouped = Dictionary(grouping: performances) { $0.displayAthleteName }
         return grouped.compactMap { _, group in

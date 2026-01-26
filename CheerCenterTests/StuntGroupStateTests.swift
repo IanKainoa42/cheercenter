@@ -1,3 +1,4 @@
+// swiftlint:disable force_try force_unwrapping force_cast
 import CoreData
 import XCTest
 
@@ -5,7 +6,6 @@ import XCTest
 
 @MainActor
 final class StuntGroupStateTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var state: StuntGroupState!
 

@@ -13,7 +13,6 @@ import XCTest
 /// Tests for EditSkillViewModel
 /// Covers initialization, athlete sorting, stunt group sorting, and refresh behavior
 final class EditSkillViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
 

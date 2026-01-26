@@ -154,8 +154,7 @@ struct CompetitionAnalytics {
 
     /// Get priority targets - areas with highest point loss
     static func priorityTargets(_ items: [ScoreAnalyticsItem], limit: Int = 4)
-        -> [ScoreAnalyticsItem]
-    {
+        -> [ScoreAnalyticsItem] {
         items
             .filter { $0.lost > 0 }
             .sorted { $0.lost > $1.lost }
@@ -227,8 +226,7 @@ struct SeasonalAnalytics {
             if let latestCompetition = self.competitions.last,
                 let latestSheet = latestCompetition.scoreSheetsArray.first(where: {
                     $0.categoryEnum == category
-                })
-            {
+                }) {
                 let trend = latestSheet.finalScore - avgScore
                 trends.append(
                     CategoryTrend(

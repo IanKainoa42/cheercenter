@@ -4,7 +4,7 @@ extension OfficialSkillsData {
     /// Returns the standard list of jump skills available for any level.
     /// These are typically considered "Advanced Level Appropriate" as requested.
     static func getStandardJumps(for level: Int) -> [OfficialSkill] {
-        return [
+        [
             OfficialSkill(
                 name: "Toe Touch",
                 difficulty: SkillConstants.Difficulty.advanced,

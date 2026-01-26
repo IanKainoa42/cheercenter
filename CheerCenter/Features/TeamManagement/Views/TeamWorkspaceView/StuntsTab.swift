@@ -291,7 +291,6 @@ private struct StuntsTabSheetContent: View {
             }
         }
     }
-
 }
 
 // MARK: - Supporting Types
