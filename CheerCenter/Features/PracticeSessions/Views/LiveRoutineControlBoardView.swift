@@ -125,6 +125,16 @@ struct SkillButtonRow: View {
         skill.name ?? "Unknown"
     }
 
+    private var accessibilityLabelString: String {
+        if mistakeCount == 1 {
+            return "\(skillName), 1 mistake"
+        } else if mistakeCount > 1 {
+            return "\(skillName), \(mistakeCount) mistakes"
+        } else {
+            return "\(skillName), no mistakes"
+        }
+    }
+
     private var backgroundColor: Color {
         if isExpanded {
             return Color.green.opacity(0.2)
@@ -172,8 +182,12 @@ struct SkillButtonRow: View {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(borderColor, lineWidth: isExpanded ? 2 : 1)
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabelString)
+            .accessibilityHint("Double tap to view or edit details")
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isExpanded ? .isSelected : [])
     }
 }
 
