@@ -29,7 +29,7 @@ class AppStateManager: ObservableObject {
     @Published private(set) var practiceSessionViewModel: PracticeSessionViewModel?
 
     // MARK: - UI State
-    //isLoading, errorMessage, and showingError are now managed by GlobalUIState
+    // isLoading, errorMessage, and showingError are now managed by GlobalUIState
 
     // MARK: - Navigation State
     /// Delegates to TeamManager for single source of truth
@@ -77,27 +77,27 @@ class AppStateManager: ObservableObject {
 
     /// Get or create the AthleteViewModel
     func getAthleteViewModel() -> AthleteViewModel? {
-        return DependencyContainer.shared.athleteViewModel
+        DependencyContainer.shared.athleteViewModel
     }
 
     /// Get or create the SkillViewModel
     func getSkillViewModel() -> SkillViewModel? {
-        return DependencyContainer.shared.skillViewModel
+        DependencyContainer.shared.skillViewModel
     }
 
     /// Get or create the RoutineViewModel
     func getRoutineViewModel() -> RoutineViewModel? {
-        return DependencyContainer.shared.routineViewModel
+        DependencyContainer.shared.routineViewModel
     }
 
     /// Get or create the StuntGroupViewModel
     func getStuntGroupViewModel() -> StuntGroupViewModel? {
-        return DependencyContainer.shared.stuntGroupViewModel
+        DependencyContainer.shared.stuntGroupViewModel
     }
 
     /// Get or create the PracticeSessionViewModel
     func getPracticeSessionViewModel() -> PracticeSessionViewModel? {
-        return DependencyContainer.shared.practiceSessionViewModel
+        DependencyContainer.shared.practiceSessionViewModel
     }
 
     // MARK: - Setup

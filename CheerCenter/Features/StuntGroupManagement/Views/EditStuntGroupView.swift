@@ -23,11 +23,10 @@ struct EditStuntGroupView: View {
         FullStuntPositionPickersView(
             athletes: viewModel.availableAthletes,
             stuntGroupState: viewModel.stuntGroupState,
-            isEditing: true,
-            onDelete: {
+            isEditing: true
+        )            {
                 showingDeleteConfirmation = true
             }
-        )
         .navigationTitle(
             viewModel.stuntGroupState.groupName.isEmpty
                 ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")

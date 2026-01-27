@@ -6,8 +6,7 @@ struct StandingTumblingCalculations {
     /// Calculate standing tumbling difficulty score
     /// Based on maximum participant count performing level appropriate skills
     static func standingTumblingDifficulty(teamSize: Int, maxLevelAppropriateParticipants: Int)
-        -> DifficultyScore
-    {
+        -> DifficultyScore {
         guard let thresholds = UnitedTumblingRubric.row(forAthleteCount: teamSize) else {
             return .low  // Default if team size is out of range
         }
@@ -65,7 +64,7 @@ struct StandingTumblingCalculations {
 
         var skillAScore = 0.0
         var skillBScore = 0.0
-        var skillBUsed: String? = nil
+        var skillBUsed: String?
         var skillBAthleteIDs: Set<String> = []
         var skillBExcessAthletes: Int = 0
 
@@ -169,8 +168,7 @@ struct StandingTumblingCalculations {
 
     /// Calculate complete standing tumbling score
     static func calculateStandingTumblingScore(passes: [StandingPass], teamSize: Int)
-        -> CategoryScore
-    {
+        -> CategoryScore {
         // Find maximum participant count among level appropriate skills
         let levelAppropriatePasses = passes.filter { $0.isLevelAppropriate }
         let maxLevelAppropriateParticipants =

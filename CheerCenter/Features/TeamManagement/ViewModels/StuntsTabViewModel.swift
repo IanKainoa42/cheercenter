@@ -5,9 +5,7 @@ import SwiftUI
 
 @MainActor
 final class StuntsTabViewModel: NSObject, ObservableObject,
-    @preconcurrency NSFetchedResultsControllerDelegate
-{
-
+    @preconcurrency NSFetchedResultsControllerDelegate {
     // Provide sheet options formerly defined elsewhere
     enum SheetType: Identifiable {
         case addStuntGroup
@@ -151,7 +149,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
             processFetchedSkills(skillsFRC.fetchedObjects ?? [])
             processFetchedStuntGroups(stuntGroupsFRC.fetchedObjects ?? [])
             processFetchedStuntSequences(stuntSequencesFRC.fetchedObjects ?? [])
-
         } catch {
             self.errorMessage = "Failed to load stunts data: \(error.localizedDescription)"
         }
@@ -177,23 +174,22 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         // Group all top-level skills by sectionOrder (numbered sections to match RoutineTab)
         let allSkills = stuntSkills + tossSkills
         let groupedBySection = Dictionary(
-            grouping: allSkills,
-            by: { skill in
+            grouping: allSkills)            { skill in
                 skill.sectionOrder
-            })
+            }
 
         // Convert to named sections format with "Section X" naming to match RoutineTab
-        self.sections = groupedBySection.map { (sectionOrder, skills) in
+        self.sections = groupedBySection.map { sectionOrder, skills in
             let sectionName = "Section \(sectionOrder)"
             return (
-                name: sectionName, skills: skills.sorted(by: { ($0.name ?? "") < ($1.name ?? "") })
+                name: sectionName, skills: skills.sorted { ($0.name ?? "") < ($1.name ?? "") }
             )
-        }.sorted(by: { lhs, rhs in
+        }.sorted { lhs, rhs in
             // Extract section number for proper numeric sorting
             let lhsOrder = lhs.skills.first?.sectionOrder ?? 0
             let rhsOrder = rhs.skills.first?.sectionOrder ?? 0
             return lhsOrder < rhsOrder
-        })
+        }
     }
 
     private func processFetchedStuntGroups(_ groups: [StuntGroup]) {
@@ -302,8 +298,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     // MARK: - NSFetchedResultsControllerDelegate
 
-    func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>)
-    {
+    func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
         // When any of the FRCs detect a change, re-run the main fetch function.
         // This is the simplest and most robust way to keep all data sources in sync.
         fetchData()
@@ -315,7 +310,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
 // MARK: - Data Mutation
 extension StuntsTabViewModel {
-
     func moveSkill(from source: IndexSet, to destination: Int, in sequence: Skill) async {
         do {
             _ = try await coreDataService.performInBackgroundAndSave { context in

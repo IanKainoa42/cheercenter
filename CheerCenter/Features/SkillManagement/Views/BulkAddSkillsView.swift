@@ -145,11 +145,10 @@ struct BulkAddSkillsView: View {
                         ForEach(group.skills, id: \.id) { skill in
                             SelectableSkillRow(
                                 skill: skill,
-                                isSelected: selectedSkills.contains(skill.id),
-                                onToggle: {
+                                isSelected: selectedSkills.contains(skill.id)
+                            )                                {
                                     toggleSkillSelection(skill)
                                 }
-                            )
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))

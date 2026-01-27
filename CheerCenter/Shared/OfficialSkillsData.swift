@@ -101,7 +101,6 @@ public actor OfficialSkillsData {
     }
 
 
-
     /// Retrieves skills for a specific level asynchronously
     /// - Parameter level: The skill level (1-6)
     /// - Returns: Array of skills for the specified level
@@ -130,7 +129,6 @@ public actor OfficialSkillsData {
             return []
         }
     }
-
 
 
     /// Finds a specific official skill by name and difficulty asynchronously

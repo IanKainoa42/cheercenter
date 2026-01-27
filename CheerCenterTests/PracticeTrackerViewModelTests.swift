@@ -5,7 +5,6 @@ import XCTest
 
 @MainActor
 final class PracticeTrackerViewModelTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var sut: PracticeTrackerViewModel!
     private var team: Team!

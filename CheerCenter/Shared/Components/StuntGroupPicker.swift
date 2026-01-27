@@ -24,7 +24,7 @@ struct StuntGroupPicker: View {
     var body: some View {
         Picker(title, selection: $selection) {
             Label {
-                Text("None")
+                Text("No Group")
                     .foregroundColor(.secondary)
             } icon: {
                 Image(systemName: "person.slash")

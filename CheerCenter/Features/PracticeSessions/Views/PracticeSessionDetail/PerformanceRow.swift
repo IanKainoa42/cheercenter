@@ -262,8 +262,7 @@ struct PerformanceRow: View {
         performance.status = newStatus.rawValue
     }
 
-    private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool
-    {
+    private func shouldAutofill(oldStatus: PerformanceStatus, newStatus: PerformanceStatus) -> Bool {
         let tolerance = 0.05
         return performance.deductionValue <= tolerance
             || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance

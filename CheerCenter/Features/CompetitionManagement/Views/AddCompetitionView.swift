@@ -11,17 +11,17 @@ struct AddCompetitionView: View {
             title: viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition",
             primaryButtonTitle: "Save",
             primaryButtonDisabled: !viewModel.isFormValid,
-            leadingButtonTitle: "Cancel",
             leadingAction: {
-                // Resetting the form clears the state and sets showingAddCompetition = false
                 viewModel.resetForm()
+                dismiss()
             },
             errorMessage: viewModel.viewState.error?.localizedDescription,
             isProcessing: viewModel.viewState.isLoading,
             primaryAction: {
-                // saveCompetition handles success by resetting form (closing sheet)
-                // and failure by setting error state (keeping sheet open)
-                await viewModel.saveCompetition()
+                Task {
+                    await viewModel.saveCompetition()
+                    dismiss()
+                }
             }
         ) {
             competitionDetailsSection
@@ -36,6 +36,7 @@ struct AddCompetitionView: View {
     private var competitionDetailsSection: some View {
         SwiftUI.Section("Competition Details") {
             TextField("Competition Name", text: $viewModel.competitionName)
+                .submitLabel(.done)
 
             DatePicker("Date", selection: $viewModel.competitionDate, displayedComponents: .date)
 
@@ -59,10 +60,10 @@ struct AddCompetitionView: View {
                     Button {
                         viewModel.placement = nil
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: "multiply.circle.fill")
                             .foregroundColor(.secondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                     .accessibilityLabel("Clear placement")
                 }
             }
@@ -96,8 +97,7 @@ struct AddCompetitionView: View {
                     availableStuntGroups: viewModel.availableStuntGroups,
                     availableSkills: viewModel.availableSkills
                 ) {
-                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id })
-                    {
+                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id }) {
                         viewModel.removeDeduction(at: index)
                     }
                 }

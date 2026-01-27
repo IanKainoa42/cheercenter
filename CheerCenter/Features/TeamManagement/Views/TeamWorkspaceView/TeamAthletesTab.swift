@@ -124,15 +124,14 @@ struct TeamAthletesTab: View {
                     selectedAthletes: $selectedAthletes,
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
-                    onDelete: deleteAthletes,
-                    onSelectionChanged: { selectedAthletes in
+                    onDelete: deleteAthletes
+                )                    { selectedAthletes in
                         if !selectedAthletes.isEmpty {
                             showingInspector = true
                         } else {
                             showingInspector = false
                         }
                     }
-                )
             }
         }
     }
@@ -204,8 +203,8 @@ private struct AthleteListView: View {
                                 onEdit(selectedAthlete)
                             },
                             isMultiSelectMode: isMultiSelectMode,
-                            isSelected: isSelected,
-                            onToggleSelection: {
+                            isSelected: isSelected
+                        )                            {
                                 if selectedAthletes.contains(data.athlete.id ?? UUID()) {
                                     selectedAthletes.remove(data.athlete.id ?? UUID())
                                 } else {
@@ -213,7 +212,6 @@ private struct AthleteListView: View {
                                 }
                                 onSelectionChanged(selectedAthletes)
                             }
-                        )
                         .padding(.horizontal)
                         .environmentObject(athleteViewModel)
                     }
