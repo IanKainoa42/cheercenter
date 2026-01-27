@@ -2,7 +2,9 @@ import SwiftUI
 
 struct AddCompetitionView: View {
     @EnvironmentObject private var viewModel: CompetitionViewModel
-    @Environment(\.dismiss) private var dismiss
+
+    // Note: 'dismiss' environment value is not strictly needed here as we rely on viewModel state
+    // to control presentation, but keeping it clean.
 
     var body: some View {
         ModalFormContainer(
