@@ -278,10 +278,55 @@ final class RoutineScriptToCoreDataMapper {
         sectionMap: [String: Section],
         context: NSManagedObjectContext
     ) {
-        for i in 0..<count {
-            // Distribute across sections - simple round robin for now or default
-            let sectionIndex = i % max(sections.count, 1)
-            let targetSection = sections.isEmpty ? nil : sections[max(0, sectionIndex)]
+        guard count > 0 else { return }
+
+        // Snapshot current utilization to guide distribution
+        // Map: SectionName -> Count of skills in this category
+        var sectionUtilization = calculateSectionUtilization(
+            for: category?.name,
+            sections: sections,
+            sectionMap: sectionMap
+        )
+
+        let categoryName = category?.name ?? ""
+        let totalPlanned = sections.reduce(0) { $0 + ($1.counts[categoryName] ?? 0) }
+
+        for _ in 0..<count {
+            var targetSection: RoutineScriptSection?
+
+            // Strategy 1: Planner Fulfillment
+            // Find sections where Planned > Current
+            // We verify the plan actually wants this category
+            let plannerCandidates = sections.filter { section in
+                let planned = section.counts[categoryName] ?? 0
+                let current = sectionUtilization[section.title] ?? 0
+                return planned > current
+            }
+
+            if !plannerCandidates.isEmpty {
+                // Pick one randomly to spread load among valid options
+                targetSection = plannerCandidates.randomElement()
+            } else if totalPlanned > 0 {
+                // If the user has an explicit plan and we've filled it, stop creating skills.
+                // We do NOT want to overflow the user's plan with random extra skills.
+                break
+            }
+
+            // Strategy 2: Heuristic / Name Match (Only if NO plan exists)
+            // If we are here, it means totalPlanned == 0 (otherwise we would have broken above)
+            if targetSection == nil, !categoryName.isEmpty {
+                let heuristicCandidates = sections.filter { section in
+                    section.title.localizedCaseInsensitiveContains(categoryName)
+                }
+                if !heuristicCandidates.isEmpty {
+                    targetSection = heuristicCandidates.randomElement()
+                }
+            }
+
+            // Strategy 3: Fallback (Random Distribution)
+            if targetSection == nil, !sections.isEmpty {
+                targetSection = sections.randomElement()
+            }
 
             createSkill(
                 name: name,
@@ -293,7 +338,36 @@ final class RoutineScriptToCoreDataMapper {
                 sectionMap: sectionMap,
                 context: context
             )
+
+            // Update utilization tracker so subsequent iterations respect the new state
+            if let assignedSectionName = targetSection?.title {
+                sectionUtilization[assignedSectionName, default: 0] += 1
+            }
         }
+    }
+
+    private func calculateSectionUtilization(
+        for categoryName: String?,
+        sections: [RoutineScriptSection],
+        sectionMap: [String: Section]
+    ) -> [String: Int] {
+        guard let categoryName = categoryName, !categoryName.isEmpty else { return [:] }
+
+        var utilization: [String: Int] = [:]
+
+        // Initialize with 0 for all known sections
+        for section in sections {
+            utilization[section.title] = 0
+        }
+
+        // Count existing skills in Core Data sections
+        for (name, sectionEntity) in sectionMap {
+            guard let skills = sectionEntity.skills as? Set<Skill> else { continue }
+            let count = skills.filter { $0.category?.name == categoryName }.count
+            utilization[name] = count
+        }
+
+        return utilization
     }
 
     private func createSkill(
