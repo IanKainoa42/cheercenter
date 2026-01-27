@@ -13,7 +13,6 @@ import XCTest
 /// Tests for SkillViewModel covering skill CRUD operations and classification logic
 @MainActor
 final class SkillViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var coreDataService: BaseCoreDataService!
@@ -511,7 +510,7 @@ final class SkillViewModelTests: XCTestCase {
             "difficulty": "Elite Level Appropriate",
             "isSequence": true,
             "sequenceSkills": "Skill A, Skill B",
-            "category": "Stunt"
+            "category": "Stunt",
         ]
 
         // When

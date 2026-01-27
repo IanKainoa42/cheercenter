@@ -1,6 +1,5 @@
 /// A service dedicated to calculating practice analytics from session data.
 struct PracticeAnalyticsService {
-
     /// Asynchronously calculates analytics for a given set of practice sessions.
     /// - Parameter sessions: An array of `PracticeSession` objects.
     /// - Returns: A tuple containing totals, top skill issues, and athlete loads, or `nil` if calculation fails or is cancelled.

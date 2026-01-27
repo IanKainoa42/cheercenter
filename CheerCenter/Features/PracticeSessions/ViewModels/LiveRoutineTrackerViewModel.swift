@@ -33,12 +33,12 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Returns true if the skill's inline form is expanded
     func isSkillExpanded(_ skill: Skill) -> Bool {
-        return expandedSkillIDs.contains(skill.objectID)
+        expandedSkillIDs.contains(skill.objectID)
     }
 
     /// Returns the most recent mistake for this skill (the one being edited)
     func latestMistake(for skill: Skill) -> PartialMistakeReport? {
-        return partialMistakes.last { mistake in
+        partialMistakes.last { mistake in
             guard let mistakeSkill = mistake.skill else { return false }
             return mistakeSkill.objectID == skill.objectID
         }
@@ -83,18 +83,18 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Converts all mistakes to MistakeReports (skipping incomplete ones)
     func completedMistakes() -> [MistakeReport] {
-        return partialMistakes.compactMap { $0.toMistakeReport() }
+        partialMistakes.compactMap { $0.toMistakeReport() }
     }
 
     /// Returns ALL mistakes including incomplete ones (for logging)
     /// Incomplete mistakes will appear in log as "Details pending"
     func allMistakes() -> [PartialMistakeReport] {
-        return partialMistakes
+        partialMistakes
     }
 
     /// Returns count of mistakes for a specific skill
     func mistakeCount(for skill: Skill) -> Int {
-        return partialMistakes.filter { mistake in
+        partialMistakes.filter { mistake in
             guard let mistakeSkill = mistake.skill else { return false }
             return mistakeSkill.objectID == skill.objectID
         }.count

@@ -13,7 +13,6 @@ import XCTest
 
 /// Tests to ensure concurrency patterns are consistent and safe
 final class ConcurrencySafetyTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
 
     override func setUp() {
@@ -46,7 +45,7 @@ final class ConcurrencySafetyTests: XCTestCase {
         // Then: Verify background operations don't access main context
         // Note: This test verifies that our fetchInBackground method works correctly
         // and doesn't cause concurrency issues
-        XCTAssertTrue(result.isEmpty || result.count >= 0, "Background fetch should work safely")
+        XCTAssertTrue(result.isEmpty || result.isEmpty, "Background fetch should work safely")
     }
 
     func testBackgroundContextCreationIsIsolated() async throws {
@@ -58,8 +57,8 @@ final class ConcurrencySafetyTests: XCTestCase {
         let result2 = try await service.fetchInBackground(entityName: "Team")
 
         // Then: Verify operations complete successfully
-        XCTAssertTrue(result1.isEmpty || result1.count >= 0, "First background fetch should work")
-        XCTAssertTrue(result2.isEmpty || result2.count >= 0, "Second background fetch should work")
+        XCTAssertTrue(result1.isEmpty || result1.isEmpty, "First background fetch should work")
+        XCTAssertTrue(result2.isEmpty || result2.isEmpty, "Second background fetch should work")
     }
 
     @MainActor
@@ -76,8 +75,8 @@ final class ConcurrencySafetyTests: XCTestCase {
 
         // Then: Verify no data races occurred
         // Both operations should complete successfully without conflicts
-        XCTAssertTrue(results.0.isEmpty || results.0.count > 0, "Fetch 1 should complete")
-        XCTAssertTrue(results.1.isEmpty || results.1.count > 0, "Fetch 2 should complete")
+        XCTAssertTrue(results.0.isEmpty || !results.0.isEmpty, "Fetch 1 should complete")
+        XCTAssertTrue(results.1.isEmpty || !results.1.isEmpty, "Fetch 2 should complete")
     }
 
     @MainActor
@@ -98,7 +97,7 @@ final class ConcurrencySafetyTests: XCTestCase {
         // Verify no shared state corruption
         let teamsAfter: [Team] = try await baseService.fetchInBackground(entityName: "Team")
         XCTAssertTrue(
-            teamsAfter.count >= 0, "Team count should be valid after concurrent operations")
+            teamsAfter.isEmpty, "Team count should be valid after concurrent operations")
     }
 
     // MARK: - Actor Isolation Tests
@@ -118,13 +117,13 @@ final class ConcurrencySafetyTests: XCTestCase {
             try? self.testContext.save()
             // Create service on main actor (no await needed since we're already on MainActor)
             let mainActorService = AthleteAnalyticsService(context: self.testContext)
-            let _ = await mainActorService.generatePerformanceProfile(for: athlete)
+            _ = await mainActorService.generatePerformanceProfile(for: athlete)
             expectation.fulfill()
         }
 
         await Task.detached {
             // This should work on background thread
-            let _ = try? await nonIsolatedService.fetchInBackground(entityName: "Team")
+            _ = try? await nonIsolatedService.fetchInBackground(entityName: "Team")
         }.value
 
         // Then: Verify actor boundaries are maintained
@@ -151,7 +150,7 @@ final class ConcurrencySafetyTests: XCTestCase {
         // When: Pass Sendable types across concurrency boundaries
         let detachedTask = Task.detached {
             // This should work without warnings
-            return teamSnapshot.size > 0
+            teamSnapshot.size > 0
         }
 
         let result = await detachedTask.value
@@ -207,7 +206,7 @@ final class ConcurrencySafetyTests: XCTestCase {
         // Then: Verify thread safety
         // Both operations should complete without data corruption
         for result in results {
-            XCTAssertTrue(result.isEmpty || result.count >= 0, "Results should be valid")
+            XCTAssertTrue(result.isEmpty || result.isEmpty, "Results should be valid")
         }
     }
 }

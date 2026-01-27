@@ -2,7 +2,6 @@ import CoreData
 
 /// A service responsible for seeding default 'hit' performances for a practice session.
 struct PerformanceSeedingService {
-
     /// Key for tracking unique skill performance combinations to avoid duplicates during seeding.
     private struct PerformanceKey: Hashable {
         let skill: Skill
@@ -10,7 +9,7 @@ struct PerformanceSeedingService {
         let stuntGroup: StuntGroup?
 
         static func == (lhs: PerformanceKey, rhs: PerformanceKey) -> Bool {
-            return lhs.skill == rhs.skill && lhs.athlete == rhs.athlete
+            lhs.skill == rhs.skill && lhs.athlete == rhs.athlete
                 && lhs.stuntGroup == rhs.stuntGroup
         }
 
@@ -48,13 +47,11 @@ struct PerformanceSeedingService {
     private static func updatePerformanceSnapshots(_ performances: Set<SkillPerformance>) {
         for performance in performances {
             if let skillName = performance.skill?.name,
-                performance.skillNameSnapshot != skillName
-            {
+                performance.skillNameSnapshot != skillName {
                 performance.skillNameSnapshot = skillName
             }
             if let athleteName = performance.athlete?.name,
-                performance.athleteNameSnapshot != athleteName
-            {
+                performance.athleteNameSnapshot != athleteName {
                 performance.athleteNameSnapshot = athleteName
             }
         }
@@ -62,8 +59,7 @@ struct PerformanceSeedingService {
 
     /// Builds a lookup set of existing performance keys to avoid duplicates.
     private static func buildExistingPerformanceLookup(_ performances: Set<SkillPerformance>)
-        -> Set<PerformanceKey>
-    {
+        -> Set<PerformanceKey> {
         Set(
             performances.compactMap { performance in
                 guard let skill = performance.skill else { return nil }
@@ -88,8 +84,7 @@ struct PerformanceSeedingService {
         let categoryName = skill.category?.name ?? ""
         if SkillCategoryConstants.isStuntCategory(categoryName)
             || SkillCategoryConstants.isTossCategory(categoryName)
-            || categoryName.localizedCaseInsensitiveContains("Pyramid")
-        {
+            || categoryName.localizedCaseInsensitiveContains("Pyramid") {
             return true
         }
 
@@ -97,8 +92,7 @@ struct PerformanceSeedingService {
         if sectionName.localizedCaseInsensitiveContains("Stunt")
             || sectionName.localizedCaseInsensitiveContains("Toss")
             || sectionName.localizedCaseInsensitiveContains("Basket")
-            || sectionName.localizedCaseInsensitiveContains("Pyramid")
-        {
+            || sectionName.localizedCaseInsensitiveContains("Pyramid") {
             return true
         }
 

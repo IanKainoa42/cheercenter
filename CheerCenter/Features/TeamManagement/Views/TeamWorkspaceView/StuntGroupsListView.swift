@@ -59,13 +59,12 @@ struct StuntGroupsListView: View {
                     StuntGroupCard(
                         stuntGroup: group,
                         routine: routine,
-                        stuntGroupViewModel: stuntGroupViewModel,
-                        onDelete: {
+                        stuntGroupViewModel: stuntGroupViewModel
+                    )                        {
                             // Wire up the delete action to the confirmation dialog
                             stuntGroupToDelete = group
                             showingDeleteConfirmation = true
                         }
-                    )
                 }
             }
         }

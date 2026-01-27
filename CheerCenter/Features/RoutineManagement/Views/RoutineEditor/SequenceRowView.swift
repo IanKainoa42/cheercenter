@@ -134,5 +134,4 @@ struct SequenceRowView: View {
             }
         }
     }
-    
 }

@@ -57,7 +57,6 @@ struct AthleteSkillSelectionSkillsList: View {
             isSelected ? Color.blue.opacity(0.1) : Color.clear
         )
     }
-
     }
 
 #Preview {

@@ -106,8 +106,7 @@ struct RoutineDifficultySnapshot: Identifiable {
     }
 
     /// Determines if the category type uses stunt groups (stunts, tosses, pyramids)
-    private static func isStuntTossOrPyramidCategory(_ type: RoutineDifficultyCategoryType) -> Bool
-    {
+    private static func isStuntTossOrPyramidCategory(_ type: RoutineDifficultyCategoryType) -> Bool {
         switch type {
         case .stunts, .tosses, .pyramid:
             return true
@@ -177,15 +176,10 @@ struct RoutineDifficultyRundownView: View {
             }
 
             if snapshots.isEmpty {
-                Text(
-                    "No difficulty checklist entries yet. Add skills in the Routine tab to populate this view."
+                CompactEmptyStateView(
+                    message: "No difficulty checklist entries yet. Add skills in the Routine tab to populate this view.",
+                    style: .card
                 )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(10)
             } else {
                 VStack(spacing: 12) {
                     ForEach(snapshots) { snapshot in
@@ -250,10 +244,7 @@ private struct RoutineDifficultySnapshotCard: View {
             }
 
             if snapshot.skills.isEmpty {
-                Text("No skills selected yet.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .italic()
+                CompactEmptyStateView(message: "No skills selected yet.")
             } else {
                 VStack(spacing: 8) {
                     ForEach(snapshot.skills) { skill in

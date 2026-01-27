@@ -78,9 +78,8 @@ extension EmptyStateView where Content == AnyView {
         systemImage: "person.3.fill",
         title: "No teams yet",
         message: "Create your first team to start organizing athletes and routines",
-        actionTitle: "Create First Team",
-        action: {}
-    )
+        actionTitle: "Create First Team"
+    )        {}
 }
 
 #Preview("Custom Content") {

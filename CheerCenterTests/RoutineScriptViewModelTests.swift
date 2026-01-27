@@ -12,7 +12,6 @@ import XCTest
 
 @MainActor
 final class RoutineScriptViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var viewModel: RoutineScriptViewModel!

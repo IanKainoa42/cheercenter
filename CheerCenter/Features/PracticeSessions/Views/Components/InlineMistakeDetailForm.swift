@@ -50,8 +50,7 @@ struct InlineMistakeDetailForm: View {
     private var availableAthletes: [Athlete] {
         // If skill is set, filter to athletes assigned to that skill
         if let skill = mistake.skill,
-            let athletesSet = skill.athletes as? Set<Athlete>
-        {
+            let athletesSet = skill.athletes as? Set<Athlete> {
             return Array(athletesSet)
                 .filter { attendanceStatuses[$0] == .present }
                 .sorted {
@@ -65,8 +64,7 @@ struct InlineMistakeDetailForm: View {
     private var availableStuntGroups: [StuntGroup] {
         // If skill is set, filter to stunt groups assigned to that skill
         if let skill = mistake.skill,
-            let groupsSet = skill.stuntGroups as? Set<StuntGroup>
-        {
+            let groupsSet = skill.stuntGroups as? Set<StuntGroup> {
             return Array(groupsSet)
                 .sorted { ($0.name ?? "") < ($1.name ?? "") }
         }
@@ -103,6 +101,7 @@ struct InlineMistakeDetailForm: View {
                         .foregroundColor(.green)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Save details")
                 .padding(.trailing, 8)
 
                 Button(action: onDelete) {
@@ -111,6 +110,7 @@ struct InlineMistakeDetailForm: View {
                         .foregroundColor(.red)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Delete mistake")
             }
 
             // Mistake type buttons
@@ -137,6 +137,8 @@ struct InlineMistakeDetailForm: View {
                                 .cornerRadius(16)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(selectedMistakeType == type ? .isSelected : [])
+                        .accessibilityHint("Double tap to select this mistake type")
                     }
                 }
             }
