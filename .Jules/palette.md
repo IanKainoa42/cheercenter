@@ -17,3 +17,7 @@
 ## 2025-10-25 - List Row Accessibility
 **Learning:** Complex list rows with multiple labels (date, metrics, status) create a fragmented VoiceOver experience where users must swipe multiple times to get the full picture.
 **Action:** Use `.accessibilityElement(children: .ignore)` combined with a custom computed `.accessibilityLabel` to group the row's content into a single, cohesive summary that describes the item's state and key metrics in one go.
+
+## 2025-10-27 - Custom Selection Chips
+**Learning:** Custom selection controls (like filter chips) built with `Button` do not report selection state to VoiceOver by default.
+**Action:** Always append `.accessibilityAddTraits(isSelected ? .isSelected : [])` and provide an `.accessibilityHint` to custom selection buttons.
