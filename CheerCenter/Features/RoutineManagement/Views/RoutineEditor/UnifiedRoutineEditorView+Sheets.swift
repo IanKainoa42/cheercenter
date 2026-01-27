@@ -27,20 +27,22 @@ struct SheetModifiers: ViewModifier {
         content
             .sheet(isPresented: $showingAddSkill) {
                 if let section = selectedSection {
-                    AddSkillView(
+                    UnifiedSkillPickerView(
                         routine: routine,
                         sectionName: "Section \(section)",
-                        sectionNumber: section
+                        sectionNumber: section,
+                        selectionMode: .single
                     )
                     .environmentObject(skillViewModel)
                 }
             }
             .sheet(isPresented: $showingBulkAdd) {
                 if let section = selectedSection {
-                    BulkAddSkillsView(
+                    UnifiedSkillPickerView(
                         routine: routine,
                         sectionName: "Section \(section)",
-                        sectionNumber: section
+                        sectionNumber: section,
+                        selectionMode: .multi
                     )
                     .environmentObject(skillViewModel)
                 }
@@ -58,10 +60,10 @@ struct SheetModifiers: ViewModifier {
                         sectionOrder: sectionOrder,
                         groupedSkills: groupedSkills,
                         selectedSection: $selectedSection
-                    )                        { section in
-                            selectedSection = section
-                            showingSectionManagement = false
-                        }
+                    ) { section in
+                        selectedSection = section
+                        showingSectionManagement = false
+                    }
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showingSectionManagement = false }

@@ -155,16 +155,22 @@ struct SkillsListPanel: View {
         }
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
-                AddSkillView(
-                    routine: routine, sectionName: "Section \(section)", sectionNumber: section
+                UnifiedSkillPickerView(
+                    routine: routine,
+                    sectionName: "Section \(section)",
+                    sectionNumber: section,
+                    selectionMode: .single
                 )
                 .environmentObject(skillViewModel)
             }
         }
         .sheet(isPresented: $showingBulkAdd) {
             if let section = selectedSection {
-                BulkAddSkillsView(
-                    routine: routine, sectionName: "Section \(section)", sectionNumber: section
+                UnifiedSkillPickerView(
+                    routine: routine,
+                    sectionName: "Section \(section)",
+                    sectionNumber: section,
+                    selectionMode: .multi
                 )
                 .environmentObject(skillViewModel)
             }
@@ -296,7 +302,7 @@ struct SkillsListPanel: View {
             .buttonStyle(.bordered)
             .controlSize(.regular)
             .accessibilityLabel("Bulk Add Multiple Skills")
-            .padding(.top, -AppConfiguration.UI.largePadding) // Reduce spacing to group with primary action
+            .padding(.top, -AppConfiguration.UI.largePadding)  // Reduce spacing to group with primary action
         }
     }
 

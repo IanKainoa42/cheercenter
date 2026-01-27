@@ -53,7 +53,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         }
 
         // Check if skill already has a stunt group assigned
-        if let existingGroups = skill.stuntGroups, !existingGroups.isEmpty {
+        if let existingGroups = skill.stuntGroups as? Set<StuntGroup>, !existingGroups.isEmpty {
             AppLogger.business(
                 "Skill '\(skill.name ?? "Unknown")' already has stunt group assigned", level: .info)
             return  // Already has a stunt group
@@ -83,7 +83,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
         // Look for a group that doesn't have any skills assigned yet
         for group in teamGroups {
-            if let groupSkills = group.skills, groupSkills.isEmpty {
+            if let groupSkills = group.skills as? Set<Skill>, groupSkills.isEmpty {
                 return group
             }
         }
@@ -212,3 +212,4 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         }
     }
 }
+

@@ -14,7 +14,7 @@ struct RoutineDifficultyChecklistView: View {
                     RoutineDifficultyCategoryCard(
                         category: Binding(
                             get: {
-                                categories.first { $0.id == category.id }?? category
+                                categories.first { $0.id == category.id } ?? category
                             },
                             set: { newValue in
                                 if let index = categories.firstIndex(where: { $0.id == category.id }) {

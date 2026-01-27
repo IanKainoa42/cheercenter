@@ -56,8 +56,14 @@ struct SkillFilterOptions {
 final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
     @Published var viewState = ViewState()
     @Published var allSkills: [OfficialSkill] = []
-    @Published var searchText = ""  // Kept for backwards compatibility, but not used in new filter UI
+    @Published var searchText = ""  // Kept for backwards compatibility
     @Published var filterOptions = SkillFilterOptions()
+
+    // Selection State (for Unified Picker)
+    @Published var selectedSkills: Set<String> = []
+
+    // Configuration
+    var isStuntOnlyMode = false
 
     /// Convenience accessor for loading state
     var isLoading: Bool {
@@ -81,6 +87,15 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
     /// Filtered skills based on filter options
     var filteredSkills: [OfficialSkill] {
         var skills = allSkills
+
+        // Apply Stunt Only Mode (Pre-filter)
+        if isStuntOnlyMode {
+            skills = skills.filter { skill in
+                let name = skill.name.lowercased()
+                return name.contains("stunt") || name.contains("toss") || name.contains("lib")
+                    || name.contains("extension") || skill.category.lowercased().contains("stunt")
+            }
+        }
 
         // Apply difficulty filter
         switch filterOptions.difficultyLevel {
@@ -218,5 +233,30 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
             self.allSkills = skills
             self.viewState.setLoading(false)
         }
+    }
+
+    // MARK: - Selection Management
+
+    func toggleSelection(_ skill: OfficialSkill) {
+        if selectedSkills.contains(skill.id) {
+            selectedSkills.remove(skill.id)
+        } else {
+            selectedSkills.insert(skill.id)
+        }
+    }
+
+    func selectAll(in category: String?) {
+        let skillsToSelect: [OfficialSkill]
+        if let category = category {
+            skillsToSelect = filteredSkills.filter { $0.category == category }
+        } else {
+            skillsToSelect = filteredSkills
+        }
+
+        selectedSkills.formUnion(skillsToSelect.map { $0.id })
+    }
+
+    func clearSelection() {
+        selectedSkills.removeAll()
     }
 }
