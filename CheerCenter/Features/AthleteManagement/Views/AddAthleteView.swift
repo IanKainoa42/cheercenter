@@ -748,6 +748,7 @@ private struct AthleteSkillAssignmentRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
 
             // Position picker for stunt skills when selected
             if isSelected && isStuntSkill {
