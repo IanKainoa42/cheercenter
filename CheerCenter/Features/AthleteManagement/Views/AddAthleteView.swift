@@ -339,8 +339,7 @@ struct AddAthleteView: View {
                                 AthleteSkillAssignmentRow(
                                     skill: skill,
                                     isSelected: selectedSkillAssignments[skill.id ?? UUID()] != nil,
-                                    selectedRole: selectedSkillAssignments[skill.id ?? UUID()]
-                                        ?? nil,
+                                    selectedRole: selectedSkillAssignments[skill.id ?? UUID()],
                                     onToggle: { toggleSkillAssignment(skill) },
                                     onRoleChange: { role in
                                         setRole(role, for: skill)
@@ -695,8 +694,7 @@ private struct AthleteSkillAssignmentRow: View {
         // Show who's already assigned
         if isStuntSkill {
             if let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
-                let group = stuntGroups.first
-            {
+                let group = stuntGroups.first {
                 var positions: [String] = []
                 if let flyer = group.flyer {
                     positions.append("F: \(AthleteNameFormatter.shortName(for: flyer))")
@@ -750,6 +748,7 @@ private struct AthleteSkillAssignmentRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
 
             // Position picker for stunt skills when selected
             if isSelected && isStuntSkill {
@@ -759,9 +758,8 @@ private struct AthleteSkillAssignmentRow: View {
                             RoleChip(
                                 role: role,
                                 skill: skill,
-                                isSelected: selectedRole == role,
-                                onTap: { onRoleChange(role) }
-                            )
+                                isSelected: selectedRole == role
+                            )                                { onRoleChange(role) }
                         }
                     }
                 }
@@ -780,7 +778,7 @@ private struct RoleChip: View {
     let isSelected: Bool
     let onTap: () -> Void
 
-    private var occupant: Athlete? {
+    private var assignedAthlete: Athlete? {
         guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
             let group = stuntGroups.first
         else { return nil }
@@ -795,21 +793,21 @@ private struct RoleChip: View {
     }
 
     private var isOccupied: Bool {
-        occupant != nil
+        assignedAthlete != nil
     }
 
     private var occupantName: String? {
-        occupant.flatMap { AthleteNameFormatter.initials(for: $0) }
+        assignedAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
     }
 
     private var accessibilityLabelString: String {
-        var label = role.rawValue
-        if let athlete = occupant {
-            label += ", occupied by \(AthleteNameFormatter.fullName(for: athlete))"
+        let status: String
+        if let name = assignedAthlete?.name {
+            status = "occupied by \(name)"
         } else {
-            label += ", unassigned"
+            status = "available"
         }
-        return label
+        return "\(role.rawValue), \(status)"
     }
 
     var body: some View {
@@ -840,8 +838,8 @@ private struct RoleChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: accessibilityLabelString))
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityHint(Text(verbatim: "Double tap to assign to this position"))
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
+        .accessibilityHint("Double tap to assign this role.")
     }
 }
 
@@ -857,8 +855,7 @@ extension AddAthleteView {
     }
 
     static func editAthlete(team: Team, athlete: Athlete, onSave: @escaping () -> Void = {})
-        -> AddAthleteView
-    {
+        -> AddAthleteView {
         AddAthleteView(
             team: team,
             existingAthlete: athlete,

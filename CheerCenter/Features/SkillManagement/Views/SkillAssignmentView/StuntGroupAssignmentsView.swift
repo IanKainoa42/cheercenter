@@ -17,8 +17,7 @@ struct StuntGroupAssignmentsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
-                skill.stuntGroups, as: StuntGroup.self)
-            {
+                skill.stuntGroups, as: StuntGroup.self) {
                 ForEach(Array(stuntGroups), id: \.objectID) { stuntGroup in
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
@@ -53,7 +52,7 @@ struct StuntGroupAssignmentsView: View {
     }
 
     private func assignment(from group: StuntGroup) -> StuntGroupAssignment? {
-        return StuntGroupAssignment(
+        StuntGroupAssignment(
             flyer: group.flyer,
             spotter: group.spotter,
             mainBase: group.mainBase,

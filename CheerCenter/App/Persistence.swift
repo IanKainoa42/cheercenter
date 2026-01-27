@@ -299,7 +299,6 @@ class PersistenceController {
         }
 
         container.loadPersistentStores { [self] _, error in
-
             // End background task when complete
             if bgTask != .invalid {
                 UIApplication.shared.endBackgroundTask(bgTask)
@@ -397,7 +396,6 @@ class PersistenceController {
 
 /// Responsible for seeding the Core Data store with initial data.
 final class DataSeeder {
-
     // MARK: - Properties
 
     private let container: NSPersistentContainer

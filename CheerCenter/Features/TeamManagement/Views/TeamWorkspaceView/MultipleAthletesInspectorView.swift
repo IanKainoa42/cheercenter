@@ -52,7 +52,7 @@ struct MultipleAthletesInspectorView: View {
                 loadAggregatedSkills()
             }
             .alert("Remove Skills", isPresented: $showingDeleteConfirmation) {
-                Button("Cancel", role: .cancel, action: {})
+                Button("Cancel", role: .cancel) {}
                 Button("Remove", role: .destructive) {
                     removeSelectedSkills()
                 }
@@ -173,15 +173,14 @@ struct MultipleAthletesInspectorView: View {
                             AggregatedSkillRowView(
                                 aggregatedSkill: aggregatedSkill,
                                 isSelected: selectedSkills.contains(
-                                    aggregatedSkill.skill.id ?? UUID()),
-                                onToggle: {
+                                    aggregatedSkill.skill.id ?? UUID())
+                            )                                {
                                     if selectedSkills.contains(aggregatedSkill.skill.id ?? UUID()) {
                                         selectedSkills.remove(aggregatedSkill.skill.id ?? UUID())
                                     } else {
                                         selectedSkills.insert(aggregatedSkill.skill.id ?? UUID())
                                     }
                                 }
-                            )
                         }
                     }
                     .padding()

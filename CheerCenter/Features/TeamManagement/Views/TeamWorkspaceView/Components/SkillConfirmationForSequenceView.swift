@@ -83,8 +83,7 @@ struct SkillConfirmationForSequenceView: View {
                     // Link to section if it exists
                     // The skill service should handle this, but ensure it's set
                     if let sections = routine.sections?.allObjects as? [Section],
-                        sections.first(where: { $0.name == sectionName }) != nil
-                    {
+                        sections.first(where: { $0.name == sectionName }) != nil {
                         // Section exists and will be linked by the skill service
                     }
 

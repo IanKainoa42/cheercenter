@@ -157,10 +157,9 @@ struct AddSkillView: View {
                     SwiftUI.Section {
                         ForEach(group.skills, id: \.id) { skill in
                             SkillRowButton(
-                                skill: skill,
-                                onTap: {
+                                skill: skill)                                {
                                     addSkillToRoutine(skill)
-                                })
+                                }
                         }
                     } header: {
                         Text(group.category)

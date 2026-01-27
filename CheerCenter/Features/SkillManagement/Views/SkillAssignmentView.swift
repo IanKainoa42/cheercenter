@@ -172,8 +172,7 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingExistingGroupSelection) {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
-                skill.stuntGroups, as: StuntGroup.self)
-            {
+                skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
@@ -239,8 +238,7 @@ struct SkillAssignmentView: View {
     private func clearAllAssignments() {
         if isStuntSkill {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
-                skill.stuntGroups, as: StuntGroup.self)
-            {
+                skill.stuntGroups, as: StuntGroup.self) {
                 for stuntGroup in stuntGroups {
                     skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
                 }

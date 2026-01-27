@@ -1,3 +1,4 @@
+// swiftlint:disable force_try force_unwrapping force_cast
 //
 //  AthleteViewModelTests.swift
 //  CheerCenterTests
@@ -13,7 +14,6 @@ import XCTest
 /// Tests for AthleteViewModel covering CRUD operations and form state management
 @MainActor
 final class AthleteViewModelTests: XCTestCase {
-
     var testContext: NSManagedObjectContext!
     var testStack: SharedTestCoreDataStack!
     var coreDataService: BaseCoreDataService!

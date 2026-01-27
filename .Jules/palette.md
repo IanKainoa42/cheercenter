@@ -14,6 +14,10 @@
 **Learning:** Nesting a `Button` inside another `Button` (or a clickable row) creates ambiguous touch targets and confuses screen readers.
 **Action:** Use a `ZStack` to overlay secondary actions (like a delete button) on top of the primary card action, or separate them into sibling views. Ensure the secondary action has a sufficient touch target and uses `.accessibilityLabel`.
 
-## 2025-10-24 - Custom Control Accessibility
-**Learning:** Custom interactive elements (like chips for `StuntRole`) often display abbreviated data (e.g., initials) which is insufficient for VoiceOver users.
-**Action:** Always implement a dedicated `accessibilityLabelString` computed property that expands abbreviations to full names (using `AthleteNameFormatter`) and explicitly states the state (e.g., "occupied by..."). Use `Text(verbatim:)` for `accessibilityLabel` to avoid type ambiguity in strict build environments.
+## 2025-10-25 - List Row Accessibility
+**Learning:** Complex list rows with multiple labels (date, metrics, status) create a fragmented VoiceOver experience where users must swipe multiple times to get the full picture.
+**Action:** Use `.accessibilityElement(children: .ignore)` combined with a custom computed `.accessibilityLabel` to group the row's content into a single, cohesive summary that describes the item's state and key metrics in one go.
+
+## 2025-10-27 - Custom Selection Chips
+**Learning:** Custom selection controls (like filter chips) built with `Button` do not report selection state to VoiceOver by default.
+**Action:** Always append `.accessibilityAddTraits(isSelected ? .isSelected : [])` and provide an `.accessibilityHint` to custom selection buttons.

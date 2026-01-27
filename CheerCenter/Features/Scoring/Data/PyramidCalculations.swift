@@ -43,8 +43,7 @@ public enum PyramidDifficultyRange {
 /// Score pyramid difficulty based on total pyramid skills and level-appropriate count
 /// Pyramid scoring uses difficulty ranges, not DoD or MP bonuses
 func scorePyramid(teamSize: Int, pyramidSkills: [String], levelAppropriateCount: Int)
-    -> CategoryScore
-{
+    -> CategoryScore {
     // Determine range based on level-appropriate skill count
     let range = PyramidDifficultyRange.range(forLevelAppropriateCount: levelAppropriateCount)
     

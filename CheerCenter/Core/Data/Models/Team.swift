@@ -4,7 +4,7 @@ import Foundation
 @objc(Team)
 public class Team: NSManagedObject {
     @nonobjc public class func fetchRequest() -> NSFetchRequest<Team> {
-        return NSFetchRequest<Team>(entityName: "Team")
+        NSFetchRequest<Team>(entityName: "Team")
     }
 
     @NSManaged public var ageCategory: String?

@@ -81,16 +81,14 @@ struct SectionSkillsView: View {
                     SkillButtonRow(
                         skill: skill,
                         mistakeCount: viewModel.mistakeCount(for: skill),
-                        isExpanded: viewModel.isSkillExpanded(skill),
-                        onTap: {
+                        isExpanded: viewModel.isSkillExpanded(skill)
+                    )                        {
                             viewModel.skillTapped(skill)
                         }
-                    )
 
                     // Inline detail form (expands when tapped)
                     if viewModel.isSkillExpanded(skill),
-                        let latestMistake = viewModel.latestMistake(for: skill)
-                    {
+                        let latestMistake = viewModel.latestMistake(for: skill) {
                         InlineMistakeDetailForm(
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
@@ -125,6 +123,16 @@ struct SkillButtonRow: View {
 
     private var skillName: String {
         skill.name ?? "Unknown"
+    }
+
+    private var accessibilityLabelString: String {
+        if mistakeCount == 1 {
+            return "\(skillName), 1 mistake"
+        } else if mistakeCount > 1 {
+            return "\(skillName), \(mistakeCount) mistakes"
+        } else {
+            return "\(skillName), no mistakes"
+        }
     }
 
     private var backgroundColor: Color {
@@ -174,10 +182,13 @@ struct SkillButtonRow: View {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(borderColor, lineWidth: isExpanded ? 2 : 1)
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabelString)
+            .accessibilityHint("Double tap to view or edit details")
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isExpanded ? .isSelected : [])
     }
 }
 
 // MARK: - Inline Detail Form
-

@@ -195,8 +195,7 @@ public enum PerformanceStatus: String, CaseIterable, Identifiable {
     }()
 
     static func status(forDeduction deduction: Double, skillType: SkillType? = nil)
-        -> PerformanceStatus
-    {
+        -> PerformanceStatus {
         let normalized = max(0, deduction)
         if normalized <= deductionMatchTolerance {
             return .hit

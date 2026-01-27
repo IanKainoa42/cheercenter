@@ -166,8 +166,7 @@ struct AthleteSkillSelectionView: View {
             // Stunt Group Assignment Sheet
             .sheet(isPresented: $viewModel.assignmentState.showingStuntGroupAssignment) {
                 if let assignment = viewModel.assignmentState.initialStuntGroupAssignment,
-                    let stuntGroupVM = appState.stuntGroupViewModel
-                {
+                    let stuntGroupVM = appState.stuntGroupViewModel {
                     UnifiedStuntPositionView(
                         athletes: stuntGroupVM.athletes,
                         initialAssignment: assignment,
@@ -180,7 +179,6 @@ struct AthleteSkillSelectionView: View {
                         }
                     )
                 }
-
             }
 
             // Error Alert
@@ -268,8 +266,7 @@ struct AthleteSkillSelectionView: View {
                 )
                 // Ensure team is set on stuntGroupViewModel
                 if let team = viewModel.athlete.team,  // Access athlete from ViewModel
-                    let stuntGroupVM = appState.stuntGroupViewModel
-                {
+                    let stuntGroupVM = appState.stuntGroupViewModel {
                     stuntGroupVM.setTeam(team)
                 }
                 viewModel.assignmentState.showingStuntGroupAssignment = true

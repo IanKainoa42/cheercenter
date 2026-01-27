@@ -18,20 +18,20 @@ public struct SkillTypeBadge: View {
         Text(displayTitle)
             .font(.caption2)
             .fontWeight(.bold)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, AppConfiguration.UI.smallPadding)
+            .padding(.vertical, AppConfiguration.UI.smallPadding / 4)
             .background(badgeColor.opacity(0.2))
             .foregroundColor(badgeColor)
-            .cornerRadius(4)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
             .overlay(
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius / 2)
                     .stroke(badgeColor.opacity(0.5), lineWidth: 1)
             )
     }
 
     private var displayTitle: String {
         // Handle specific renames or shortening here if needed
-        return type.uppercased()
+        type.uppercased()
     }
 
     private var badgeColor: Color {

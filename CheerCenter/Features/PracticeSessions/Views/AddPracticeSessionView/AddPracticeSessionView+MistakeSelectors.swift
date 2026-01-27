@@ -77,8 +77,7 @@ struct SkillSelector: View {
             .onChange(of: selectedMistakeType) { _, _ in
                 // Clear selected skill if it's no longer in the filtered list
                 if let skill = selectedSkill,
-                    !filteredSkills.contains(where: { $0.objectID == skill.objectID })
-                {
+                    !filteredSkills.contains(where: { $0.objectID == skill.objectID }) {
                     selectedSkill = nil
                 }
             }

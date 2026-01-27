@@ -73,14 +73,16 @@ struct PracticeSessionDetailView: View {
         .navigationTitle("Run-thru Details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Sync assignments") {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
                     Task {
                         if let sessionToSeed = practiceSessionViewModel.selectedSession {
                             await practiceSessionViewModel.seedPerformances(
                                 for: sessionToSeed)
                         }
                     }
+                } label: {
+                    Label("Sync Assignments", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
         }

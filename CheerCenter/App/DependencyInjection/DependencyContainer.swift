@@ -12,7 +12,6 @@ import Foundation
 /// Provides a clean way to manage dependencies and enable proper testing
 @MainActor
 final class DependencyContainer: ObservableObject {
-
     // MARK: - Singleton
 
     static let shared = DependencyContainer()
@@ -247,7 +246,7 @@ final class DependencyContainer: ObservableObject {
     /// Creates a StuntsTabViewModel for a specific team.
     /// This is not cached as it is team-specific.
     private func createStuntsTabViewModel(team: Team) -> StuntsTabViewModel {
-        return StuntsTabViewModel(
+        StuntsTabViewModel(
             team: team,
             routine: team.routine,
             viewContext: coreDataService.context,

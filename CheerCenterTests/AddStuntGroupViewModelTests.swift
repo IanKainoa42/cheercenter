@@ -1,3 +1,4 @@
+// swiftlint:disable force_try force_unwrapping force_cast
 import CoreData
 import XCTest
 
@@ -68,7 +69,6 @@ class MockStuntGroupViewModel: StuntGroupViewModel {
 
 @MainActor
 final class AddStuntGroupViewModelTests: XCTestCase {
-
     private var testContext: NSManagedObjectContext!
     private var mockStuntGroupVM: MockStuntGroupViewModel!
     private var sut: AddStuntGroupViewModel!
