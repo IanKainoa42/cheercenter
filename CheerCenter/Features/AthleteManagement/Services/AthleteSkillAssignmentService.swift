@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 class AthleteSkillAssignmentService: ObservableObject {
     @Published var athleteSkillAssignments: [UUID: [SkillAssignment]] = [:]
+    @Published var athleteGroupedSkills: [UUID: [EnhancedAthleteSkillSection]] = [:]
 
     private var team: Team?
     private let context: NSManagedObjectContext
@@ -52,16 +53,24 @@ class AthleteSkillAssignmentService: ObservableObject {
 
             let teamObjectID = team.objectID
 
-            let assignments = await withCheckedContinuation {
-                (continuation: CheckedContinuation<[UUID: [SkillAssignment]], Never>) in
+            let (assignments, groupedAssignments) = await withCheckedContinuation {
+                (
+                    continuation: CheckedContinuation<
+                        (
+                            [UUID: [SkillAssignment]],
+                            [UUID: [EnhancedAthleteSkillSection]]
+                        ), Never
+                    >
+                ) in
                 backgroundContext.perform {
                     let teamInContext = backgroundContext.object(with: teamObjectID) as? Team
                     guard let athletes = teamInContext?.athletes?.allObjects as? [Athlete] else {
-                        continuation.resume(returning: [:])
+                        continuation.resume(returning: ([:], [:]))
                         return
                     }
 
                     var assignments: [UUID: [SkillAssignment]] = [:]
+                    var groupedAssignments: [UUID: [EnhancedAthleteSkillSection]] = [:]
 
                     for athlete in athletes {
                         guard let athleteId = athlete.id else { continue }
@@ -85,16 +94,31 @@ class AthleteSkillAssignmentService: ObservableObject {
                         }.sorted { $0.sectionOrder < $1.sectionOrder }
 
                         assignments[athleteId] = skillAssignments
+
+                        let grouped = Dictionary(grouping: skillAssignments) { $0.sectionName }
+                        let groupedSkills = grouped.map { sectionName, skills in
+                            EnhancedAthleteSkillSection(
+                                sectionName: sectionName,
+                                skills: skills.sorted { $0.sectionOrder < $1.sectionOrder }
+                            )
+                        }.sorted { $0.sectionName < $1.sectionName }
+
+                        groupedAssignments[athleteId] = groupedSkills
                     }
 
-                    continuation.resume(returning: assignments)
+                    continuation.resume(returning: (assignments, groupedAssignments))
                 }
             }
 
             await MainActor.run {
                 self.athleteSkillAssignments = assignments
+                self.athleteGroupedSkills = groupedAssignments
             }
         }
+    }
+
+    func getGroupedSkillAssignments(for athleteId: UUID) -> [EnhancedAthleteSkillSection] {
+        return athleteGroupedSkills[athleteId] ?? []
     }
 
     func getSkillAssignments(for athlete: Athlete) -> [SkillAssignment] {
