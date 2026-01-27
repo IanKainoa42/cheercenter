@@ -23,11 +23,6 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     @Published var scoreSheets: [ScoreSheetFormData] = []
     @Published var deductions: [DeductionFormData] = []
 
-    // MARK: - Cached Assets
-    @Published var availableAthletes: [Athlete] = []
-    @Published var availableStuntGroups: [StuntGroup] = []
-    @Published var availableSkills: [Skill] = []
-
     // MARK: - Dependencies
     private let coreDataService: BaseCoreDataService
     private(set) var team: Team?
@@ -57,7 +52,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     // MARK: - Form Management
 
     func prepareForNewCompetition() {
-        refreshTeamAssets()
+
         resetForm()
         showingAddCompetition = true
 
@@ -72,7 +67,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     }
 
     func prepareForEdit(_ competition: Competition) {
-        refreshTeamAssets()
+
         competitionName = competition.name ?? ""
         competitionDate = competition.date ?? Date()
         competitionLocation = competition.location ?? ""
@@ -180,8 +175,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
             if $0.sectionOrder != $1.sectionOrder {
                 return $0.sectionOrder < $1.sectionOrder
             }
-        } else {
-            availableSkills = []
+            return ($0.name ?? "") < ($1.name ?? "")
         }
         _cachedSkills = sorted
         return sorted
@@ -209,14 +203,30 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                     [weak self] backgroundContext in
                     guard let self = self else { return }
 
-                    guard let teamInBackground = backgroundContext.object(with: team.objectID) as? Team else {
-                        throw NSError(domain: "CompetitionViewModel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to get team in background context"])
+                    guard
+                        let teamInBackground = backgroundContext.object(with: team.objectID)
+                            as? Team
+                    else {
+                        throw NSError(
+                            domain: "CompetitionViewModel", code: -1,
+                            userInfo: [
+                                NSLocalizedDescriptionKey:
+                                    "Failed to get team in background context"
+                            ])
                     }
 
                     let competition: Competition
                     if let existing = self.selectedCompetition {
-                        guard let existingInBackground = backgroundContext.object(with: existing.objectID) as? Competition else {
-                            throw NSError(domain: "CompetitionViewModel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to get competition in background context"])
+                        guard
+                            let existingInBackground = backgroundContext.object(
+                                with: existing.objectID) as? Competition
+                        else {
+                            throw NSError(
+                                domain: "CompetitionViewModel", code: -1,
+                                userInfo: [
+                                    NSLocalizedDescriptionKey:
+                                        "Failed to get competition in background context"
+                                ])
                         }
                         competition = existingInBackground
 
@@ -229,7 +239,8 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
                         // Clear existing deductions
                         if let existingDeductions = competition.deductions
-                            as? Set<CompetitionDeduction> {
+                            as? Set<CompetitionDeduction>
+                        {
                             for deduction in existingDeductions {
                                 backgroundContext.delete(deduction)
                             }

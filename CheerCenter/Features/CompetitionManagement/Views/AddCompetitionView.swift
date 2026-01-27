@@ -1,7 +1,9 @@
+import Foundation
 import SwiftUI
 
 struct AddCompetitionView: View {
     @EnvironmentObject private var viewModel: CompetitionViewModel
+    @Environment(\.dismiss) private var dismiss
 
     // Note: 'dismiss' environment value is not strictly needed here as we rely on viewModel state
     // to control presentation, but keeping it clean.
@@ -97,7 +99,8 @@ struct AddCompetitionView: View {
                     availableStuntGroups: viewModel.availableStuntGroups,
                     availableSkills: viewModel.availableSkills
                 ) {
-                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id }) {
+                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id })
+                    {
                         viewModel.removeDeduction(at: index)
                     }
                 }
@@ -194,7 +197,9 @@ struct ScoreStepper: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            StepperButton(systemName: "minus", color: color, accessibilityLabel: "Decrease \(label)") {
+            StepperButton(
+                systemName: "minus", color: color, accessibilityLabel: "Decrease \(label)"
+            ) {
                 if value > range.lowerBound {
                     let newValue = value - step
                     value = (newValue * 10).rounded() / 10
@@ -205,7 +210,8 @@ struct ScoreStepper: View {
                 .tint(color)
                 .accessibilityLabel(label)
 
-            StepperButton(systemName: "plus", color: color, accessibilityLabel: "Increase \(label)") {
+            StepperButton(systemName: "plus", color: color, accessibilityLabel: "Increase \(label)")
+            {
                 if value < range.upperBound {
                     let newValue = value + step
                     value = (newValue * 10).rounded() / 10

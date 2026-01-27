@@ -50,7 +50,7 @@ struct CompactEmptyStateView: View {
 
 #Preview("Inside List") {
     List {
-        Section("Items") {
+        SwiftUI.Section("Items") {
             CompactEmptyStateView(message: "No items yet")
         }
     }

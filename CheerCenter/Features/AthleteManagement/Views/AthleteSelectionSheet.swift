@@ -61,19 +61,6 @@ struct AthleteSelectionSheet: View {
                                 showFullName: true
                             )
                         }
-                    } header: {
-                        HStack {
-                            Text("\(selectedAthletes.count) Selected")
-                            Spacer()
-                            Button(action: {
-                                toggleSelectAll()
-                            }, label: {
-                                Text(areAllSelected ? "Deselect All" : "Select All")
-                            })
-                            .font(.subheadline)
-                        }
-                    } footer: {
-                        Text("Selected athletes will be assigned to \(skill.name ?? "Skill").")
                     }
                 }
                 .listStyle(PlainListStyle())
