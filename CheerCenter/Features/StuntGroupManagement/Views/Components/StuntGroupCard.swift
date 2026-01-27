@@ -93,10 +93,7 @@ struct StuntGroupCard: View {
                 
                 // Optimization: Check count before sorting to avoid expensive operations when empty
                 if (skills?.count ?? 0) == 0 {
-                    Text("No skills assigned")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .italic()
+                    CompactEmptyStateView(message: "No skills assigned", style: .plain)
                 } else {
                     // Only perform sort when we actually have content to display
                     let assignedSkills = (skills as? Set<Skill> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }

@@ -15,11 +15,7 @@ struct MostDeductedSkillsCard: View {
             }
 
             if stats.isEmpty {
-                Text("No deductions recorded yet")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 8)
+                CompactEmptyStateView(message: "No deductions recorded yet", style: .plain)
             } else {
                 VStack(spacing: 12) {
                     ForEach(stats) { stat in
