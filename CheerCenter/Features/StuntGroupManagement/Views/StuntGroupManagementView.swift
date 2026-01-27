@@ -50,7 +50,7 @@ struct StuntGroupManagementView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppConfiguration.UI.mediumPadding) {
             ProgressView()
                 .scaleEffect(1.2)
             Text("Loading stunt groups...")
@@ -72,7 +72,7 @@ struct StuntGroupManagementView: View {
     }
 
     private var stuntGroupListView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppConfiguration.UI.mediumPadding) {
             StuntGroupSummaryView(team: team)
 
             List {
@@ -174,10 +174,10 @@ struct StuntGroupManagementRowView: View {
             // Show all positions with clear visual indicators
             StuntGroupMemberGrid(stuntGroup: stuntGroup)
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled"
@@ -258,10 +258,10 @@ struct StuntGroupSummaryView: View {
                     .font(.caption)
                     .foregroundColor(.orange)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 .padding(.vertical, 6)
                 .background(Color.orange.opacity(0.1))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             } else {
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
@@ -271,15 +271,15 @@ struct StuntGroupSummaryView: View {
                         .font(.caption)
                         .foregroundColor(.green)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 .padding(.vertical, 6)
                 .background(Color.green.opacity(0.1))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
         }
         .padding()
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
     }
 }
 
