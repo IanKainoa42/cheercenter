@@ -81,16 +81,18 @@ struct AddPracticeSessionView: View {
             .onChange(of: viewModel.shouldDismissAddSession) { _, shouldDismiss in
                 if shouldDismiss { dismiss() }
             }
-            .navigationDestination(isPresented: $showingLiveTracker) {
+            .fullScreenCover(isPresented: $showingLiveTracker) {
                 if let routine = viewModel.team?.routine {
-                    LiveRoutineControlBoardView(
-                        routine: routine,
-                        attendanceStatuses: viewModel.attendanceStatuses
-                    ) { partialMistakes in
-                        // Add ALL mistakes including incomplete ones
-                        // Complete mistakes will have full details
-                        // Incomplete mistakes will show as "Details pending" in the log
-                        viewModel.reportedMistakes.append(contentsOf: partialMistakes)
+                    NavigationStack {
+                        LiveRoutineControlBoardView(
+                            routine: routine,
+                            attendanceStatuses: viewModel.attendanceStatuses
+                        ) { partialMistakes in
+                            // Add ALL mistakes including incomplete ones
+                            // Complete mistakes will have full details
+                            // Incomplete mistakes will show as "Details pending" in the log
+                            viewModel.reportedMistakes.append(contentsOf: partialMistakes)
+                        }
                     }
                 }
             }
