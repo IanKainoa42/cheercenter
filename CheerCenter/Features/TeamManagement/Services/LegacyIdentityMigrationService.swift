@@ -14,7 +14,6 @@ struct LegacyIdentityMigrationService {
             do {
                 try await coreDataService.performInBackgroundAndSave {
                     (context: NSManagedObjectContext) in
-
                     // Fetch team in background context
                     guard
                         let teamInContext = try context.existingObject(with: team.objectID)
@@ -32,10 +31,9 @@ struct LegacyIdentityMigrationService {
 
                     // Group by name + category (legacy identity)
                     let groupedSkills = Dictionary(
-                        grouping: skills,
-                        by: { skill -> String in
+                        grouping: skills)                        { skill -> String in
                             "\(skill.name ?? "")|\(skill.category?.name ?? "")"
-                        })
+                        }
 
                     // Assign new definition UUID to each group
                     for (_, group) in groupedSkills {

@@ -12,7 +12,6 @@ import XCTest
 /// Comprehensive tests for routine scoring calculations
 /// Tests all scoring functions with known inputs and expected outputs
 final class RoutineScoringTests: XCTestCase {
-
     // MARK: - Test Data Setup
 
     private var testClassifier: SkillClassifier!
@@ -440,7 +439,7 @@ final class RoutineScoringTests: XCTestCase {
                     groupCount: 0,
                     athleteIDs: [],
                     tags: [.standing, .tumbling]
-                )
+                ),
             ]
         )
 
@@ -457,7 +456,7 @@ final class RoutineScoringTests: XCTestCase {
                     groupCount: 0,
                     athleteIDs: [],
                     tags: [.standing, .tumbling]
-                )
+                ),
             ]
         )
 
@@ -474,7 +473,7 @@ final class RoutineScoringTests: XCTestCase {
                     groupCount: 0,
                     athleteIDs: [],
                     tags: [.standing, .tumbling]
-                )
+                ),
             ]
         )
 
@@ -517,7 +516,7 @@ final class RoutineScoringTests: XCTestCase {
                     groupCount: 0,
                     athleteIDs: [],
                     tags: []
-                )
+                ),
             ]
         )
 
@@ -538,7 +537,7 @@ final class RoutineScoringTests: XCTestCase {
                     groupCount: 0,
                     athleteIDs: [],
                     tags: []
-                )
+                ),
             ]
         )
 
@@ -551,7 +550,6 @@ final class RoutineScoringTests: XCTestCase {
 // MARK: - Tagging Service Tests
 
 final class TaggingServiceTests: XCTestCase {
-
     func testGenerateBasicTags() {
         // Test basic category-based generation
         let stuntTags = TaggingService.generateTags(

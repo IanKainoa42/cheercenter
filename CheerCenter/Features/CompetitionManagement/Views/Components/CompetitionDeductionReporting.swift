@@ -84,11 +84,10 @@ struct CompetitionDeductionReporting: View {
                             deduction: $deduction,
                             availableAthletes: availableAthletes,
                             availableStuntGroups: availableStuntGroups,
-                            availableSkills: availableSkills,
-                            onRemove: {
+                            availableSkills: availableSkills
+                        )                            {
                                 onRemove(deduction)
                             }
-                        )
                     }
                 }
             }
@@ -174,13 +173,12 @@ struct CompetitionDeductionRow: View {
                     deduction: $deduction,
                     availableAthletes: availableAthletes,
                     availableStuntGroups: availableStuntGroups,
-                    availableSkills: availableSkills,
-                    onDone: {
+                    availableSkills: availableSkills
+                )                    {
                         withAnimation {
                             deduction.isExpanded = false
                         }
                     }
-                )
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -220,13 +218,7 @@ struct DeductionDetailForm: View {
                 Text("Skill (optional)")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Picker("Skill", selection: $deduction.skill) {
-                    Text("None").tag(nil as Skill?)
-                    ForEach(availableSkills, id: \.objectID) { skill in
-                        Text(skill.name ?? "Unknown").tag(skill as Skill?)
-                    }
-                }
-                .pickerStyle(.menu)
+                SkillPicker("Skill", selection: $deduction.skill, skills: availableSkills)
             }
 
             // Athlete picker
@@ -242,13 +234,7 @@ struct DeductionDetailForm: View {
                 Text("Stunt Group (optional)")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Picker("Stunt Group", selection: $deduction.stuntGroup) {
-                    Text("None").tag(nil as StuntGroup?)
-                    ForEach(availableStuntGroups, id: \.objectID) { group in
-                        Text(group.name ?? "Unknown").tag(group as StuntGroup?)
-                    }
-                }
-                .pickerStyle(.menu)
+                StuntGroupPicker("Stunt Group", selection: $deduction.stuntGroup, stuntGroups: availableStuntGroups)
             }
 
             // Notes

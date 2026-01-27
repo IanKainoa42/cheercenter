@@ -63,7 +63,7 @@ class SkillCountingServiceTests: XCTestCase {
         let counts = service.countSkills(for: routine)
 
         // Assert
-        let stunts = counts.first(where: { $0.categoryName == "Stunts" })
+        let stunts = counts.first { $0.categoryName == "Stunts" }
         XCTAssertNotNil(stunts, "Should have Stunts category")
         XCTAssertEqual(stunts?.elite, 3, "Should count 3 groups for elite skill")
         XCTAssertEqual(stunts?.total, 3)
@@ -94,7 +94,7 @@ class SkillCountingServiceTests: XCTestCase {
         let counts = service.countSkills(for: routine)
 
         // Assert
-        let tumbling = counts.first(where: { $0.categoryName == "Standing Tumbling" })
+        let tumbling = counts.first { $0.categoryName == "Standing Tumbling" }
         XCTAssertNotNil(tumbling, "Should have Standing Tumbling category")
         XCTAssertEqual(tumbling?.levelAppropriate, 5, "Should count 5 athletes")
         XCTAssertEqual(tumbling?.total, 5)
@@ -125,7 +125,7 @@ class SkillCountingServiceTests: XCTestCase {
         let counts = service.countSkills(for: routine)
 
         // Assert
-        let jumps = counts.first(where: { $0.categoryName == "Jumps" })
+        let jumps = counts.first { $0.categoryName == "Jumps" }
         XCTAssertEqual(jumps?.advanced, 10)
     }
 
@@ -164,7 +164,7 @@ class SkillCountingServiceTests: XCTestCase {
         let counts = service.countSkills(for: routine)
 
         // Assert
-        let stunts = counts.first(where: { $0.categoryName == "Stunts" })
+        let stunts = counts.first { $0.categoryName == "Stunts" }
         XCTAssertEqual(stunts?.levelAppropriate, 2)
         XCTAssertEqual(stunts?.elite, 2)
         XCTAssertEqual(stunts?.total, 4)

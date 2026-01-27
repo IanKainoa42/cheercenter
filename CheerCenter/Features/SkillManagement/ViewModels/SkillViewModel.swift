@@ -120,8 +120,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     ) {
         // Basic validation
         if let validationError = ValidationUtils.validateNotEmpty(
-            sequenceSkills, fieldName: "Sequence skills")
-        {
+            sequenceSkills, fieldName: "Sequence skills") {
             viewState.setError(SkillError.validationFailed(validationError))
             return
         }
@@ -139,14 +138,14 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
     func deleteSkill(_ skill: Skill, context: NSManagedObjectContext) {
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { _ in
                     // Get the object in the current context before deleting
                     let skillInContext = context.object(with: skill.objectID)
                     context.delete(skillInContext)
                     return true
                 }
-            })
+            }
         }
     }
 
@@ -168,7 +167,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         }
 
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { context in
                     // Use the section directly
 
@@ -191,14 +190,13 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                     if let categoryName = categoryName,
                         let category = self.getCategory(by: categoryName),
                         let categoryInContext = context.object(with: category.objectID)
-                            as? SkillCategory
-                    {
+                            as? SkillCategory {
                         skill.category = categoryInContext
                     }
 
                     return skill
                 }
-            })
+            }
         }
     }
 
@@ -300,8 +298,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                 // Unless explicitly marked as a toss/stunt (e.g., "Toss Jump")
                 let lowerName = skillName.lowercased()
                 if !lowerName.contains("toss") && !lowerName.contains("stunt")
-                    && !lowerName.contains("throw")
-                {
+                    && !lowerName.contains("throw") {
                     return false
                 }
             }
@@ -316,11 +313,9 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
         // 2. Check Core Data category (User assigned category)
         if let category = skill.category,
-            let categoryName = category.value(forKey: "name") as? String
-        {
+            let categoryName = category.value(forKey: "name") as? String {
             if SkillCategoryConstants.isStuntCategory(categoryName)
-                || SkillCategoryConstants.isTossCategory(categoryName)
-            {
+                || SkillCategoryConstants.isTossCategory(categoryName) {
                 return true
             }
         }
@@ -337,8 +332,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
         // Positive Heuristic Check: Trust explicit stunt keywords over ambiguous tumbling keywords
         if OfficialSkillsData.shared.isStuntSkillName(name)
-            || OfficialSkillsData.shared.isTossSkillName(name)
-        {
+            || OfficialSkillsData.shared.isTossSkillName(name) {
             return true
         }
 
@@ -353,8 +347,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         let isJump = localJumpKeywords.contains { lowerName.contains($0) }
         if isJump {
             if !lowerName.contains("toss") && !lowerName.contains("stunt")
-                && !lowerName.contains("throw")
-            {
+                && !lowerName.contains("throw") {
                 return false
             }
         }
@@ -363,16 +356,14 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         let isTumbling = localTumblingKeywords.contains { lowerName.contains($0) }
         if isTumbling {
             if !lowerName.contains("basket") && !lowerName.contains("toss")
-                && !lowerName.contains("stunt")
-            {
+                && !lowerName.contains("stunt") {
                 return false
             }
         }
 
         // Use name heuristics for manually entered skills
         if OfficialSkillsData.shared.isStuntSkillName(name)
-            || OfficialSkillsData.shared.isTossSkillName(name)
-        {
+            || OfficialSkillsData.shared.isTossSkillName(name) {
             return true
         }
 
@@ -401,7 +392,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         }
 
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { context in
                     guard let skillInContext = context.object(with: skill.objectID) as? Skill else {
                         return false
@@ -418,7 +409,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
                     return true
                 }
-            })
+            }
         }
     }
 
@@ -426,7 +417,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         _ skill: Skill, with officialSkill: [String: Any], context: NSManagedObjectContext
     ) {
         Task {
-            await withLoading(operation: {
+            await withLoading {
                 try await self.coreDataService.performInBackgroundAndSave { context in
                     guard let skillInContext = context.object(with: skill.objectID) as? Skill else {
                         return false
@@ -448,7 +439,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
                     return true
                 }
-            })
+            }
         }
     }
 

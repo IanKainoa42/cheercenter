@@ -77,7 +77,7 @@ actor ScoringService {
         guard let routine = team.routine else {
             return [
                 ScoringGuidance(
-                    category: "General", message: "No routine found for team", priority: .high)
+                    category: "General", message: "No routine found for team", priority: .high),
             ]
         }
 
@@ -87,7 +87,7 @@ actor ScoringService {
         guard !skills.isEmpty else {
             return [
                 ScoringGuidance(
-                    category: "General", message: "No skills found in routine", priority: .high)
+                    category: "General", message: "No skills found in routine", priority: .high),
             ]
         }
 
@@ -216,8 +216,7 @@ actor ScoringService {
     }
 
     private func createTeamSnapshot(from team: Team, skills: [Skill], routine: Routine? = nil)
-        -> TeamSnapshot
-    {
+        -> TeamSnapshot {
         let teamSize = team.athletes?.count ?? 0
         let jumpBlockConfig = routine?.jumpBlockConfiguration
 
@@ -230,8 +229,7 @@ actor ScoringService {
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 for group in stuntGroups {
                     if group.flyer != nil || group.spotter != nil || group.mainBase != nil
-                        || group.sideBase != nil || group.frontSpot != nil
-                    {
+                        || group.sideBase != nil || group.frontSpot != nil {
                         stuntGroupHasMembers = true
                         break
                     }

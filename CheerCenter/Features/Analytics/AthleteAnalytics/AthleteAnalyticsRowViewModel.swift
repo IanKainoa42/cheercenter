@@ -51,21 +51,37 @@ class AthleteAnalyticsRowViewModel: ObservableObject, BaseViewModel {
             let results: (AthleteQuickStats, String, Double, [TopSkillPerformance], [TopSkillPerformance], AthleteSkillStats, [SkillAssignment]) = await Task.detached(priority: .userInitiated) {
                 // Create a background context for safe access
                 let backgroundContext = PersistenceController.shared.container.newBackgroundContext()
-                
-                guard let athleteInContext = try? backgroundContext.existingObject(with: athleteObjectID) as? Athlete else {
+
+                // 1. Get Athlete ID safely on background context
+                var athleteId: UUID?
+                backgroundContext.performAndWait {
+                    if let athlete = try? backgroundContext.existingObject(with: athleteObjectID) as? Athlete {
+                        athleteId = athlete.id
+                    }
+                }
+
+                guard let id = athleteId else {
                     return (AthleteQuickStats.empty, NSLocalizedString("Unknown", comment: "Default role when athlete role is unknown"), 0.0, [], [], AthleteSkillStats.empty, [])
                 }
-                
-                // Perform all calculations in background
-                let quickStats = await self.athleteViewModel.analyticsService.getPerformanceSummary(for: athleteInContext)
-                let primaryRole = await self.athleteViewModel.getPrimaryRole(for: athleteInContext)
-                let workloadIntensity = await self.athleteViewModel.skillAssignmentService.getWorkloadIntensity(for: athleteInContext)
-                let topSkills = await self.athleteViewModel.analyticsService.getTopPerformingSkills(for: athleteInContext, limit: 3)
-                let improvementSkills = await self.athleteViewModel.analyticsService.getSkillsNeedingImprovement(for: athleteInContext, limit: 2)
-                let skillStats = await self.athleteViewModel.skillAssignmentService.getSkillAssignmentStats(for: athleteInContext)
-                let skillAssignments = await self.athleteViewModel.skillAssignmentService.getSkillAssignments(for: athleteInContext)
-                
-                return (quickStats, primaryRole, workloadIntensity, topSkills, improvementSkills, skillStats, skillAssignments)
+
+                // 2. Fetch assignments from Main Actor (thread hop) using UUID
+                let skillAssignments = await self.athleteViewModel.skillAssignmentService.getSkillAssignments(for: id)
+
+                // 3. Perform heavy calculations on Background Context safely
+                return backgroundContext.performAndWait {
+                    guard let athleteInContext = try? backgroundContext.existingObject(with: athleteObjectID) as? Athlete else {
+                        return (AthleteQuickStats.empty, NSLocalizedString("Unknown", comment: "Default role when athlete role is unknown"), 0.0, [], [], AthleteSkillStats.empty, [])
+                    }
+
+                    let quickStats = AthleteAnalyticsCalculator.getPerformanceSummary(for: athleteInContext)
+                    let primaryRole = AthleteAnalyticsCalculator.getPrimaryRole(for: athleteInContext, skillAssignments: skillAssignments)
+                    let workloadIntensity = AthleteAnalyticsCalculator.getWorkloadIntensity(assignments: skillAssignments)
+                    let topSkills = AthleteAnalyticsCalculator.getTopPerformingSkills(for: athleteInContext, limit: 3)
+                    let improvementSkills = AthleteAnalyticsCalculator.getSkillsNeedingImprovement(for: athleteInContext, limit: 2)
+                    let skillStats = AthleteAnalyticsCalculator.getSkillAssignmentStats(assignments: skillAssignments)
+
+                    return (quickStats, primaryRole, workloadIntensity, topSkills, improvementSkills, skillStats, skillAssignments)
+                }
             }.value
             
             // Check if task was cancelled before updating UI

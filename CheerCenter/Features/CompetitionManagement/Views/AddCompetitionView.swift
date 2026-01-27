@@ -5,34 +5,27 @@ struct AddCompetitionView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Form {
-                competitionDetailsSection
-                scoreSheetSection
-                deductionSection
-                notesSection
-            }
-            .navigationTitle(
-                viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition"
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        viewModel.resetForm()
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        Task {
-                            await viewModel.saveCompetition()
-                            dismiss()
-                        }
-                    }
-                    .disabled(!viewModel.isFormValid)
+        ModalFormContainer(
+            title: viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition",
+            primaryButtonTitle: "Save",
+            primaryButtonDisabled: !viewModel.isFormValid,
+            leadingAction: {
+                viewModel.resetForm()
+                dismiss()
+            },
+            errorMessage: viewModel.viewState.error?.localizedDescription,
+            isProcessing: viewModel.viewState.isLoading,
+            primaryAction: {
+                Task {
+                    await viewModel.saveCompetition()
+                    dismiss()
                 }
             }
+        ) {
+            competitionDetailsSection
+            scoreSheetSection
+            deductionSection
+            notesSection
         }
     }
 
@@ -41,6 +34,7 @@ struct AddCompetitionView: View {
     private var competitionDetailsSection: some View {
         SwiftUI.Section("Competition Details") {
             TextField("Competition Name", text: $viewModel.competitionName)
+                .submitLabel(.done)
 
             DatePicker("Date", selection: $viewModel.competitionDate, displayedComponents: .date)
 
@@ -64,10 +58,10 @@ struct AddCompetitionView: View {
                     Button {
                         viewModel.placement = nil
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: "multiply.circle.fill")
                             .foregroundColor(.secondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                     .accessibilityLabel("Clear placement")
                 }
             }
@@ -101,8 +95,7 @@ struct AddCompetitionView: View {
                     availableStuntGroups: viewModel.availableStuntGroups,
                     availableSkills: viewModel.availableSkills
                 ) {
-                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id })
-                    {
+                    if let index = viewModel.deductions.firstIndex(where: { $0.id == deduction.id }) {
                         viewModel.removeDeduction(at: index)
                     }
                 }

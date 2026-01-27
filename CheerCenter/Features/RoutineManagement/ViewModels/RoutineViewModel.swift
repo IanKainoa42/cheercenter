@@ -67,8 +67,7 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
 
     /// Get skills for a specific category in a routine
     func getSkillsForCategory(_ category: SkillCategory, in routine: Routine)
-        -> [Skill]
-    {
+        -> [Skill] {
         categoryService.getSkillsForCategory(category, in: routine)
     }
 

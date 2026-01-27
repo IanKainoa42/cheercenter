@@ -15,52 +15,26 @@ struct AddStuntGroupView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            FullStuntPositionPickersView(
+        ModalFormContainer(
+            title: "New Stunt Group",
+            primaryButtonTitle: "Create Group",
+            primaryButtonDisabled: !viewModel.isFormValid,
+            leadingButtonTitle: "Cancel",
+            leadingAction: { dismiss() },
+            errorMessage: viewModel.viewState.error?.localizedDescription,
+            isProcessing: viewModel.viewState.isLoading,
+            primaryAction: saveStuntGroup
+        ) {
+            StuntGroupFormContent(
                 athletes: viewModel.availableAthletes,
                 stuntGroupState: viewModel.stuntGroupState,
                 isEditing: false
             )
-            .navigationTitle("New Stunt Group")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbarContent }
-            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-                if shouldDismiss {
-                    dismiss()
-                }
-            }
-            .alert(
-                "Unable to Save", isPresented: $viewModel.isShowingAlert,
-                presenting: viewModel.alertMessage
-            ) { _ in
-                Button("OK") {
-                    // The ViewModel now controls the alert state.
-                    viewModel.isShowingAlert = false
-                }
-            } message: { message in
-                Text(message)
-            }
         }
-    }
-
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") {
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
                 dismiss()
             }
-        }
-
-        ToolbarItem(placement: .confirmationAction) {
-            Button(action: saveStuntGroup) {
-                if viewModel.viewState.isLoading {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Text("Create Group")
-                }
-            }
-            .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
         }
     }
 

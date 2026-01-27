@@ -31,7 +31,7 @@ struct OnboardingView: View {
             icon: "list.bullet.rectangle",
             title: "Build routines",
             subtitle: "Keep sections organized."
-        )
+        ),
     ]
 
     var body: some View {
