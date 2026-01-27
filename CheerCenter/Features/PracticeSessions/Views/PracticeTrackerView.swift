@@ -48,13 +48,6 @@ struct PracticeTrackerView: View {
                 .listStyle(.insetGrouped)
         }
         .navigationTitle("Run-thrus")
-        .toolbar {
-            practiceTrackerToolbar
-        }
-        .navigationDestination(for: PracticeSession.self) { session in
-            PracticeSessionDetailView(session: session)
-                .environmentObject(practiceTrackerViewModel)
-        }
         .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
             AddPracticeSessionView(viewModel: practiceTrackerViewModel)
         }
@@ -140,17 +133,6 @@ struct PracticeTrackerView: View {
     }
 
     // MARK: - Toolbar Content
-
-    @ToolbarContentBuilder
-    private var practiceTrackerToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                practiceTrackerViewModel.prepareForNewSession()
-            } label: {
-                Label("Add Run-thru", systemImage: "plus")
-            }
-        }
-    }
 }
 
 // MARK: - View Modifiers
