@@ -235,6 +235,7 @@ struct TreeSectionView: View {
     let onSkillDropped: (SkillTransferData) -> Void
 
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @Environment(\.managedObjectContext) private var viewContext
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -326,8 +327,19 @@ struct TreeSectionView: View {
     }
 
     private func moveSkills(from source: IndexSet, to destination: Int) {
-        // This would require access to viewContext - delegate to parent if needed
-        // For now, rely on drag-and-drop between sections
+        var updatedSkills = skills
+        updatedSkills.move(fromOffsets: source, toOffset: destination)
+
+        for (index, skill) in updatedSkills.enumerated() {
+            skill.displayOrder = Int16(index)
+        }
+
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error("Error moving skills: \(error.localizedDescription)", category: .ui)
+        }
     }
 }
 
