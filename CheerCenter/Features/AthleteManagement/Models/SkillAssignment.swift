@@ -16,3 +16,11 @@ struct SkillAssignment: Identifiable, Hashable {
     let difficulty: String
     let isSequence: Bool
 }
+
+/// Model representing a section of skills for an athlete
+/// Used for grouping skill assignments by section name
+struct EnhancedAthleteSkillSection: Identifiable {
+    var id: String { sectionName }
+    let sectionName: String
+    let skills: [SkillAssignment]
+}

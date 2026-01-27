@@ -235,15 +235,6 @@ struct SkillDetailsSection: View {
     }
 }
 
-// MARK: - Supporting Models
-
-/// Model representing a section of skills for an athlete
-struct EnhancedAthleteSkillSection: Identifiable {
-    var id: String { sectionName }
-    let sectionName: String
-    let skills: [SkillAssignment]
-}
-
 // MARK: - Preview
 
 #if DEBUG

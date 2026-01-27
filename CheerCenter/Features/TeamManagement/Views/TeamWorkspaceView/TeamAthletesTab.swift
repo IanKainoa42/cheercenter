@@ -52,9 +52,8 @@ struct TeamAthletesTab: View {
         filteredAthletes.map { athlete in
             let skillStats = athleteViewModel.skillAssignmentService.getSkillAssignmentStats(
                 for: athlete)
-            let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(
-                for: athlete)
-            let groupedSkills = groupSkills(skillAssignments)
+            let groupedSkills = athleteViewModel.skillAssignmentService.getGroupedSkillAssignments(
+                for: athlete.id ?? UUID())
             return AthleteRowData(
                 athlete: athlete, skillStats: skillStats, groupedSkills: groupedSkills)
         }
@@ -159,15 +158,6 @@ struct TeamAthletesTab: View {
         athleteViewModel.setTeam(team)
     }
 
-    /// Helper to group skill assignments by section name. Moved from AthleteListView.
-    private func groupSkills(_ assignments: [SkillAssignment]) -> [EnhancedAthleteSkillSection] {
-        let grouped = Dictionary(grouping: assignments) { $0.sectionName }
-        return grouped.map { sectionName, skills in
-            EnhancedAthleteSkillSection(
-                sectionName: sectionName,
-                skills: skills.sorted { $0.sectionOrder < $1.sectionOrder })
-        }.sorted { $0.sectionName < $1.sectionName }
-    }
 }
 
 // MARK: - Extracted Subviews
