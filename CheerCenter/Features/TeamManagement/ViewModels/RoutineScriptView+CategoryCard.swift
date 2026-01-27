@@ -94,7 +94,7 @@ private struct SkillGroupListView: View {
                 SkillGroupRow(
                     skillGroup: Binding(
                         get: {
-                            category.skillGroups.first(where: { $0.id == skillGroup.id })
+                            category.skillGroups.first { $0.id == skillGroup.id }
                                 ?? skillGroup
                         },
                         set: { newValue in
@@ -136,7 +136,7 @@ private struct SkillSlotListView: View {
                 DifficultySkillSlotRow(
                     slot: Binding(
                         get: {
-                            category.skillSlots.first(where: { $0.id == slot.id }) ?? slot
+                            category.skillSlots.first { $0.id == slot.id }?? slot
                         },
                         set: { newValue in
                             if let index = category.skillSlots.firstIndex(where: {

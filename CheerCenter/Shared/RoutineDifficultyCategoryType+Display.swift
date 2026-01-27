@@ -47,6 +47,6 @@ extension RoutineDifficultyCategoryType {
 
     /// Descriptive label used in summaries to reinforce United score sheet language.
     var descriptiveUnitsLabel: String {
-        return "Athletes"
+        "Athletes"
     }
 }

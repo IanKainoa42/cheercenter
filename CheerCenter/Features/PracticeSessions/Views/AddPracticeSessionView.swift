@@ -29,7 +29,7 @@ struct AddPracticeSessionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: AppConfiguration.UI.largePadding) {
                     // Check if routine exists via ViewModel
                     if viewModel.team?.routine != nil {
                         AddPracticeSessionFormContent(
@@ -106,7 +106,7 @@ struct AddPracticeSessionFormContent: View {
     @State private var selectedTab = 0
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: AppConfiguration.UI.largePadding) {
             Picker("Mode", selection: $selectedTab) {
                 Text("Skills & Mistakes").tag(0)
                 Text("Execution Score").tag(1)
@@ -173,9 +173,9 @@ struct AddPracticeSessionFormContent: View {
                     .padding()
                     .background(Color.green)
                     .foregroundColor(.white)
-                    .cornerRadius(10)
+                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, AppConfiguration.UI.smallPadding)
 
                 if showingScoringPreview {
                     AddPracticeSessionViewScoringPreview(

@@ -135,8 +135,7 @@ final class RoutineScriptViewModel: ObservableObject {
             counts: defaultCountsDictionary()
         )
 
-        if let sectionID = sectionID, let index = sections.firstIndex(where: { $0.id == sectionID })
-        {
+        if let sectionID = sectionID, let index = sections.firstIndex(where: { $0.id == sectionID }) {
             sections.insert(newSection, at: index + 1)
         } else {
             sections.append(newSection)
@@ -235,8 +234,7 @@ final class RoutineScriptViewModel: ObservableObject {
     }
 
     private static func defaultSections(for categories: [RoutineScriptCategory])
-        -> [RoutineScriptSection]
-    {
+        -> [RoutineScriptSection] {
         let emptyCounts = categories.reduce(into: [:]) { result, category in
             result[category.name] = 0
         }
@@ -252,5 +250,4 @@ final class RoutineScriptViewModel: ObservableObject {
         }
         return team.objectID.uriRepresentation().absoluteString
     }
-
 }

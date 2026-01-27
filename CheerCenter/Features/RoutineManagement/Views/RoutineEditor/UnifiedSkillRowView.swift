@@ -225,5 +225,4 @@ struct UnifiedSkillRowView: View {
             }
         }
     }
-
 }

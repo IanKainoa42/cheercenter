@@ -155,13 +155,11 @@ class AthleteAnalyticsService: ObservableObject {
     }
 
     nonisolated private func calculatePerformanceStats(for athlete: Athlete)
-        -> AthletePerformanceStats
-    {
+        -> AthletePerformanceStats {
         PerformanceCalculator.calculate(for: athlete)
     }
 
-    nonisolated private func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown
-    {
+    nonisolated private func calculateSkillBreakdown(for athlete: Athlete) -> AthleteSkillBreakdown {
         SkillBreakdownCalculator.calculate(for: athlete)
     }
 
@@ -170,8 +168,7 @@ class AthleteAnalyticsService: ObservableObject {
     }
 
     nonisolated private func calculateCompetitiveMetrics(for athlete: Athlete, team: Team)
-        -> AthleteCompetitiveMetrics
-    {
+        -> AthleteCompetitiveMetrics {
         CompetitiveCalculator.calculate(for: athlete, team: team)
     }
 

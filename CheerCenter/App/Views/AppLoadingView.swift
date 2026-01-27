@@ -38,7 +38,6 @@ struct AppLoadingView: View {
                 }
                 .padding(LoadingConstants.containerPadding)
             }
-
         }
         .onAppear {
             isAnimating = true
@@ -204,7 +203,7 @@ private struct LoadingProgressSection: View {
     }
 
     private func formatElapsedTime(_ time: TimeInterval) -> String {
-        return String(format: "%.1fs", time)
+        String(format: "%.1fs", time)
     }
 }
 

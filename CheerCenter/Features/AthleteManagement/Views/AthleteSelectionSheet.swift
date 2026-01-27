@@ -37,7 +37,19 @@ struct AthleteSelectionSheet: View {
                 .interactiveDismissDisabled()
             } else {
                 List {
-                    SwiftUI.Section {
+                    SwiftUI.Section(
+                        header: HStack {
+                            Text("\(selectedAthletes.count) Selected")
+                            Spacer()
+                            Button(areAllSelected ? "Deselect All" : "Select All") {
+                                toggleSelectAll()
+                            }
+                            .font(.subheadline)
+                        },
+                        footer: Text(
+                            "Selected athletes will be assigned to \(skill.name ?? "this skill")."
+                        )
+                    ) {
                         ForEach(athletes, id: \.objectID) { athlete in
                             AthleteSelectionRow(
                                 athlete: athlete,
