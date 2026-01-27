@@ -5,35 +5,27 @@ struct AddCompetitionView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Form {
-                competitionDetailsSection
-                scoreSheetSection
-                deductionSection
-                notesSection
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(
-                viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition"
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        viewModel.resetForm()
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        Task {
-                            await viewModel.saveCompetition()
-                            dismiss()
-                        }
-                    }
-                    .disabled(!viewModel.isFormValid)
+        ModalFormContainer(
+            title: viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition",
+            primaryButtonTitle: "Save",
+            primaryButtonDisabled: !viewModel.isFormValid,
+            leadingAction: {
+                viewModel.resetForm()
+                dismiss()
+            },
+            errorMessage: viewModel.viewState.error?.localizedDescription,
+            isProcessing: viewModel.viewState.isLoading,
+            primaryAction: {
+                Task {
+                    await viewModel.saveCompetition()
+                    dismiss()
                 }
             }
+        ) {
+            competitionDetailsSection
+            scoreSheetSection
+            deductionSection
+            notesSection
         }
     }
 
