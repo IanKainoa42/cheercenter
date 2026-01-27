@@ -14,13 +14,15 @@ struct AthleteSelectionSection: View {
                     .font(.headline)
                     .foregroundColor(.blue)
                 Spacer()
-                Button(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All") {
+                Button(action: {
                     if selectedAthletes.count == athletes.count {
                         selectedAthletes.removeAll()
                     } else {
                         selectedAthletes = Set(athletes.map { $0.objectID })
                     }
-                }
+                }, label: {
+                    Text(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All")
+                })
                 .font(.caption)
                 .foregroundColor(.blue)
             }
