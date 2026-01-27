@@ -429,9 +429,7 @@ extension StuntsTabViewModel {
                     group: groupInContext, skill: skillInContext)
             }
         } catch {
-            DispatchQueue.main.async {
-                self.errorMessage = "Failed to toggle assignment: \(error.localizedDescription)"
-            }
+            self.errorMessage = "Failed to toggle assignment: \(error.localizedDescription)"
         }
     }
 }

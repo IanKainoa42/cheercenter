@@ -302,79 +302,49 @@ final class DependencyContainer: ObservableObject {
 // MARK: - Convenience Extensions
 
 extension DependencyContainer {
-    /// Get a ViewModel with proper dependency injection
-    func getViewModel<T: BaseViewModel>(_ type: T.Type) -> T {
+    /// Get a ViewModel with proper dependency injection.
+    /// Returns nil for unregistered types instead of crashing.
+    /// Prefer using the named properties directly (e.g., `container.athleteViewModel`).
+    func getViewModel<T: BaseViewModel>(_ type: T.Type) -> T? {
         switch type {
         case is AthleteViewModel.Type:
-            guard let viewModel = athleteViewModel as? T else {
-                fatalError("Failed to cast AthleteViewModel to \(type)")
-            }
-            return viewModel
+            return athleteViewModel as? T
         case is SkillViewModel.Type:
-            guard let viewModel = skillViewModel as? T else {
-                fatalError("Failed to cast SkillViewModel to \(type)")
-            }
-            return viewModel
+            return skillViewModel as? T
         case is StuntGroupViewModel.Type:
-            guard let viewModel = stuntGroupViewModel as? T else {
-                fatalError("Failed to cast StuntGroupViewModel to \(type)")
-            }
-            return viewModel
+            return stuntGroupViewModel as? T
         case is RoutineViewModel.Type:
-            guard let viewModel = routineViewModel as? T else {
-                fatalError("Failed to cast RoutineViewModel to \(type)")
-            }
-            return viewModel
+            return routineViewModel as? T
         case is PracticeTrackerViewModel.Type:
-            guard let viewModel = practiceTrackerViewModel as? T else {
-                fatalError("Failed to cast PracticeTrackerViewModel to \(type)")
-            }
-            return viewModel
+            return practiceTrackerViewModel as? T
         default:
-            fatalError("Unknown ViewModel type: \(type)")
+            assertionFailure("Unknown ViewModel type: \(type)")
+            return nil
         }
     }
 
-    /// Get a service with proper dependency injection
-    func getService<T>(_ type: T.Type) -> T {
+    /// Get a service with proper dependency injection.
+    /// Returns nil for unregistered types instead of crashing.
+    /// Prefer using the named properties directly (e.g., `container.teamService`).
+    func getService<T>(_ type: T.Type) -> T? {
         switch type {
         case is TeamService.Type:
-            guard let service = teamService as? T else {
-                fatalError("Failed to cast TeamService to \(type)")
-            }
-            return service
+            return teamService as? T
         case is AthleteCRUDService.Type:
-            guard let service = athleteCRUDService as? T else {
-                fatalError("Failed to cast AthleteCRUDService to \(type)")
-            }
-            return service
+            return athleteCRUDService as? T
         case is SkillManagementService.Type:
-            guard let service = skillManagementService as? T else {
-                fatalError("Failed to cast SkillManagementService to \(type)")
-            }
-            return service
+            return skillManagementService as? T
         case is ScoringService.Type:
-            guard let service = scoringService as? T else {
-                fatalError("Failed to cast ScoringService to \(type)")
-            }
-            return service
+            return scoringService as? T
         case is PracticeAnalyticsService.Type:
-            guard let service = analyticsService as? T else {
-                fatalError("Failed to cast PracticeAnalyticsService to \(type)")
-            }
-            return service
+            return analyticsService as? T
         case is SkillCategoryService.Type:
-            guard let service = categoryService as? T else {
-                fatalError("Failed to cast SkillCategoryService to \(type)")
-            }
-            return service
+            return categoryService as? T
         case is RoutineCRUDService.Type:
-            guard let service = routineCRUDService as? T else {
-                fatalError("Failed to cast RoutineCRUDService to \(type)")
-            }
-            return service
+            return routineCRUDService as? T
         default:
-            fatalError("Unknown service type: \(type)")
+            assertionFailure("Unknown service type: \(type)")
+            return nil
         }
     }
 }
