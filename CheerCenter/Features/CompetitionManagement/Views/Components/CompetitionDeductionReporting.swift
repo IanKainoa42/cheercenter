@@ -72,11 +72,7 @@ struct CompetitionDeductionReporting: View {
 
             // List of reported deductions
             if deductions.isEmpty {
-                Text("No deductions recorded")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .italic()
-                    .padding(.vertical, 8)
+                CompactEmptyStateView(message: "No deductions recorded", style: .plain)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach($deductions) { $deduction in
