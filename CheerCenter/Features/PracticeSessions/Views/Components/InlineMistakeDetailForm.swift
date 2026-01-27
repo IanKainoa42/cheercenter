@@ -101,6 +101,7 @@ struct InlineMistakeDetailForm: View {
                         .foregroundColor(.green)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Save details")
                 .padding(.trailing, 8)
 
                 Button(action: onDelete) {
@@ -109,6 +110,7 @@ struct InlineMistakeDetailForm: View {
                         .foregroundColor(.red)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Delete mistake")
             }
 
             // Mistake type buttons
@@ -135,6 +137,8 @@ struct InlineMistakeDetailForm: View {
                                 .cornerRadius(16)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(selectedMistakeType == type ? .isSelected : [])
+                        .accessibilityHint("Double tap to select this mistake type")
                     }
                 }
             }
