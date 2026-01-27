@@ -171,18 +171,12 @@ struct CompetitionDeductionForm: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            Picker("Skill", selection: $deduction.skill) {
-                Text("None").tag(nil as Skill?)
-                ForEach(availableSkills) { skill in
-                    Text(skill.name ?? "Unnamed Skill").tag(skill as Skill?)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(.primary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-            .background(Color(.systemBackground))
-            .cornerRadius(8)
+            SkillPicker("Skill", selection: $deduction.skill, skills: availableSkills)
+                .tint(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+                .background(Color(.systemBackground))
+                .cornerRadius(8)
         }
     }
 }

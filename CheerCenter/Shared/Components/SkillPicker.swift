@@ -24,7 +24,7 @@ struct SkillPicker: View {
     var body: some View {
         Picker(title, selection: $selection) {
             Label {
-                Text("None")
+                Text("No Skill")
                     .foregroundColor(.secondary)
             } icon: {
                 Image(systemName: "circle.slash")
