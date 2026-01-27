@@ -103,7 +103,7 @@ struct StuntPositionPickersContent: View {
             // MARK: - Picker Content
             if config.isRequired {
                 Label {
-                    Text("None")
+                    Text("No Athlete")
                         .foregroundColor(.red)
                 } icon: {
                     Image(systemName: "person.slash")
@@ -113,7 +113,7 @@ struct StuntPositionPickersContent: View {
                 .accessibilityLabel("Clear selection, required position")
             } else {
                 Label {
-                    Text("None")
+                    Text("No Athlete")
                         .foregroundColor(.secondary)
                 } icon: {
                     Image(systemName: "person.slash")

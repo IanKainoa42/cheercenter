@@ -80,7 +80,7 @@ struct PositionSlotView: View {
                         .foregroundColor(.red)
                         .italic()
                 } else {
-                    Text("None")
+                    Text("No Athlete")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }

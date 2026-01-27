@@ -778,11 +778,7 @@ private struct RoleChip: View {
     let isSelected: Bool
     let onTap: () -> Void
 
-    private var isOccupied: Bool {
-        occupantAthlete != nil
-    }
-
-    private var occupantAthlete: Athlete? {
+    private var assignedAthlete: Athlete? {
         guard let stuntGroups = skill.stuntGroups?.allObjects as? [StuntGroup],
             let group = stuntGroups.first
         else { return nil }
@@ -796,12 +792,22 @@ private struct RoleChip: View {
         }
     }
 
-    private var occupantName: String? {
-        occupantAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    private var isOccupied: Bool {
+        assignedAthlete != nil
     }
 
-    private var occupantFullName: String? {
-        occupantAthlete.flatMap { AthleteNameFormatter.fullName(for: $0) }
+    private var occupantName: String? {
+        assignedAthlete.flatMap { AthleteNameFormatter.initials(for: $0) }
+    }
+
+    private var accessibilityLabelString: String {
+        let status: String
+        if let name = assignedAthlete?.name {
+            status = "occupied by \(name)"
+        } else {
+            status = "available"
+        }
+        return "\(role.rawValue), \(status)"
     }
 
     var body: some View {
@@ -831,19 +837,9 @@ private struct RoleChip: View {
             .foregroundColor(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(accessibilityLabelString))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
-        .accessibilityHint("Double tap to select this role")
-    }
-
-    private var accessibilityLabelString: String {
-        var label = role.rawValue
-        if let name = occupantFullName {
-            label += ", occupied by \(name)"
-        } else if isOccupied {
-            label += ", occupied"
-        }
-        return label
+        .accessibilityLabel(Text(verbatim: accessibilityLabelString))
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
+        .accessibilityHint("Double tap to assign this role.")
     }
 }
 
