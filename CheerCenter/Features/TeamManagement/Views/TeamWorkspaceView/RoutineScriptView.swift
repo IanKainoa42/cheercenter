@@ -33,10 +33,11 @@ struct RoutineScriptView: View {
 private struct RoutineScriptViewPreview: View {
     var body: some View {
         let context = PersistenceController.preview.container.viewContext
-        let team = Team(context: context)
-        _ = {
-            team.id = UUID()
-            team.name = "Preview Team"
+        let team = {
+            let t = Team(context: context)
+            t.id = UUID()
+            t.name = "Preview Team"
+            return t
         }()
         let viewModel = RoutineScriptViewModel(team: team)
 

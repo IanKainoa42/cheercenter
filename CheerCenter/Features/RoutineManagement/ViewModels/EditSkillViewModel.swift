@@ -1,6 +1,6 @@
-import Foundation
 import Combine
 import CoreData
+import Foundation
 
 @MainActor
 class EditSkillViewModel: ObservableObject {
@@ -21,11 +21,11 @@ class EditSkillViewModel: ObservableObject {
     }
 
     private func updateSortedLists() {
-        let newAthletes = (skill.athletes?.allObjects as? [Athlete])?
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }?? []
+        let athletesList = skill.athletes?.allObjects as? [Athlete] ?? []
+        let newAthletes = athletesList.sorted { ($0.name ?? "") < ($1.name ?? "") }
 
-        let newStuntGroups = (skill.stuntGroups?.allObjects as? [StuntGroup])?
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }?? []
+        let stuntGroupsList = skill.stuntGroups?.allObjects as? [StuntGroup] ?? []
+        let newStuntGroups = stuntGroupsList.sorted { ($0.name ?? "") < ($1.name ?? "") }
 
         if newAthletes != sortedAthletes {
             sortedAthletes = newAthletes

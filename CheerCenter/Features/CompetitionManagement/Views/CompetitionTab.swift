@@ -58,9 +58,10 @@ struct CompetitionTab: View {
                 EmptyStateView(
                     systemImage: "trophy",
                     title: "No Competitions Yet",
-                    message: "Add your first competition to start tracking your team's performance.",
+                    message:
+                        "Add your first competition to start tracking your team's performance.",
                     actionTitle: "Add Competition"
-                )                    { competitionViewModel.prepareForNewCompetition() }
+                ) { competitionViewModel.prepareForNewCompetition() }
             } else {
                 competitionList
                     .listStyle(.insetGrouped)
@@ -184,6 +185,15 @@ struct CompetitionTab: View {
             } label: {
                 Label("Add Competition", systemImage: "plus")
             }
+        }
+    }
+    @ViewBuilder
+    private var competitionDetailSheet: some View {
+        if let competition = competitionViewModel.selectedCompetition {
+            CompetitionDetailView(competition: competition)
+                .environmentObject(competitionViewModel)
+        } else {
+            EmptyView()
         }
     }
 }

@@ -1,5 +1,6 @@
-import XCTest
 import CoreData
+import XCTest
+
 @testable import CheerCenter
 
 /// Comprehensive service layer tests covering BaseCoreDataService, TeamService, SkillService, and PracticeSessionService
@@ -13,7 +14,7 @@ class ServiceLayerTests: XCTestCase {
         super.setUp()
         testStack = SharedTestCoreDataStack.shared
         testContext = testStack.managedObjectContext
-        
+
         // Clear any existing data from previous tests
         try? testStack.clearAllData()
     }
@@ -49,7 +50,7 @@ class ServiceLayerTests: XCTestCase {
         let result = try await service.fetchInBackground(entityName: "Team")
 
         // Then: Verify background operation works
-        XCTAssertTrue(result.isEmpty || result.isEmpty, "Background fetch should work")
+        XCTAssertTrue(result.isEmpty, "Background fetch should work")
     }
 
     func testBaseCoreDataService_CountForTeam() async throws {
@@ -67,7 +68,7 @@ class ServiceLayerTests: XCTestCase {
         // Then: Verify count
         XCTAssertEqual(count, 1)
     }
-    
+
     func testBaseCoreDataService_FetchWithPredicate() async throws {
         // Given
         let team1 = testStack.createTestTeam(name: "Team 1")
@@ -75,17 +76,18 @@ class ServiceLayerTests: XCTestCase {
         _ = testStack.createTestAthlete(name: "Athlete 1", team: team1)
         _ = testStack.createTestAthlete(name: "Athlete 2", team: team2)
         try testContext.save()
-        
+
         // When
         let predicate = NSPredicate(format: "team.name == %@", "Team 1")
         let service = BaseCoreDataService(context: testContext)
-        let athletes: [Athlete] = try await service.fetch(entityName: "Athlete", predicate: predicate)
-        
+        let athletes: [Athlete] = try await service.fetch(
+            entityName: "Athlete", predicate: predicate)
+
         // Then
         XCTAssertEqual(athletes.count, 1)
         XCTAssertEqual(athletes.first?.name, "Athlete 1")
     }
-    
+
     func testBaseCoreDataService_FetchWithSortDescriptors() async throws {
         // Given
         let team = testStack.createTestTeam()
@@ -93,19 +95,20 @@ class ServiceLayerTests: XCTestCase {
         _ = testStack.createTestAthlete(name: "Alice", team: team)
         _ = testStack.createTestAthlete(name: "Bob", team: team)
         try testContext.save()
-        
+
         // When
         let sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         let service = BaseCoreDataService(context: testContext)
-        let athletes: [Athlete] = try await service.fetch(entityName: "Athlete", sortDescriptors: sortDescriptors)
-        
+        let athletes: [Athlete] = try await service.fetch(
+            entityName: "Athlete", sortDescriptors: sortDescriptors)
+
         // Then
         XCTAssertEqual(athletes.count, 3)
         XCTAssertEqual(athletes[0].name, "Alice")
         XCTAssertEqual(athletes[1].name, "Bob")
         XCTAssertEqual(athletes[2].name, "Charlie")
     }
-    
+
     // MARK: - TeamService Tests
 
     func testTeamService_CreateTeam() throws {
@@ -166,34 +169,35 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertEqual(athlete.team, team)
         XCTAssertNotNil(athlete.id)
     }
-    
+
     func testTeamService_DeleteTeam() throws {
         // Given: A created team
         let service = TeamService(context: testContext)
         let team = try service.createTeam(name: "To Be Deleted", level: 1, division: nil)
         let teamId = try XCTUnwrap(team.id)
-        
+
         // When: The team is deleted
         try service.deleteTeam(team)
-        
+
         // Then: The team should no longer exist in the context
         let request = NSFetchRequest<Team>(entityName: "Team")
         request.predicate = NSPredicate(format: "id == %@", teamId as CVarArg)
         let results = try testContext.fetch(request)
         XCTAssertTrue(results.isEmpty, "Team should be deleted from the context.")
     }
-    
+
     func testTeamService_RemoveAthlete() throws {
         // Given: A team with an athlete
         let service = TeamService(context: testContext)
         let team = try service.createTeam(name: "Test Team", level: 1, division: nil)
         let athlete = try service.addAthlete(to: team, name: "Test Athlete")
-        
+
         // When: The athlete is removed
         try service.removeAthlete(athlete, from: team)
-        
+
         // Then: The team should have no athletes
-        XCTAssertTrue(team.athletes?.isEmpty, "Athlete should be removed from the team.")
+        // Then: The team should have no athletes
+        XCTAssertTrue(team.athletes?.count == 0, "Athlete should be removed from the team.")
     }
 
     // MARK: - SkillManagementService Tests
@@ -237,8 +241,12 @@ class ServiceLayerTests: XCTestCase {
         }
 
         let skillService = SkillManagementService(context: testContext)
-        _ = skillService.addSkill(to: routine, name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1", sectionNumber: 1)
-        _ = skillService.addSkill(to: routine, name: "Skill 2", difficulty: "Advanced", sectionName: "Section 2", sectionNumber: 2)
+        _ = skillService.addSkill(
+            to: routine, name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1",
+            sectionNumber: 1)
+        _ = skillService.addSkill(
+            to: routine, name: "Skill 2", difficulty: "Advanced", sectionName: "Section 2",
+            sectionNumber: 2)
 
         // When: Get skills
         let skills = skillService.getSkills(for: routine)
@@ -259,7 +267,11 @@ class ServiceLayerTests: XCTestCase {
         }
 
         let skillService = SkillManagementService(context: testContext)
-        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else {
+        guard
+            let skill = skillService.addSkill(
+                to: routine, name: "Test Skill", difficulty: "Level Appropriate",
+                sectionName: "Test Section", sectionNumber: 1)
+        else {
             XCTFail("Skill should be created")
             return
         }
@@ -288,7 +300,7 @@ class ServiceLayerTests: XCTestCase {
         // Then: Verify session
         XCTAssertNotNil(session.id)
         XCTAssertEqual(session.team, team)
-        XCTAssertEqual(session.date, testDate) // Use the same date object
+        XCTAssertEqual(session.date, testDate)  // Use the same date object
         XCTAssertNil(session.focus)
         XCTAssertNil(session.notes)
     }
@@ -299,8 +311,8 @@ class ServiceLayerTests: XCTestCase {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
 
         let service = PracticeSessionService(context: testContext)
-        _ = try service.createPracticeSession(for: team, date: Date().addingTimeInterval(-86_400)) // Yesterday
-        _ = try service.createPracticeSession(for: team, date: Date()) // Today
+        _ = try service.createPracticeSession(for: team, date: Date().addingTimeInterval(-86_400))  // Yesterday
+        _ = try service.createPracticeSession(for: team, date: Date())  // Today
 
         // When: Fetch sessions
         let sessions = try service.fetchPracticeSessions(for: team)
@@ -318,13 +330,23 @@ class ServiceLayerTests: XCTestCase {
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: nil)
         let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
-        guard let routine = team.routine else { XCTFail("No routine"); return }
+        guard let routine = team.routine else {
+            XCTFail("No routine")
+            return
+        }
 
         let sessionService = PracticeSessionService(context: testContext)
         let session = try sessionService.createPracticeSession(for: team, date: Date())
 
         let skillService = SkillManagementService(context: testContext)
-        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else { XCTFail("No skill"); return }
+        guard
+            let skill = skillService.addSkill(
+                to: routine, name: "Test Skill", difficulty: "Level Appropriate",
+                sectionName: "Test Section", sectionNumber: 1)
+        else {
+            XCTFail("No skill")
+            return
+        }
 
         // When: Record performance
         let performance = try sessionService.recordPerformance(
@@ -353,7 +375,8 @@ class ServiceLayerTests: XCTestCase {
         let teamService = TeamService(context: testContext)
 
         // When: Create team with athletes
-        let team = try teamService.createTeam(name: "Integration Test Team", level: 3, division: "Senior")
+        let team = try teamService.createTeam(
+            name: "Integration Test Team", level: 3, division: "Senior")
         _ = try teamService.addAthlete(to: team, name: "Athlete 1")
         _ = try teamService.addAthlete(to: team, name: "Athlete 2")
 
@@ -375,13 +398,21 @@ class ServiceLayerTests: XCTestCase {
         // Given: Create team
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Skill Test Team", level: 1, division: nil)
-        guard let routine = team.routine else { XCTFail("No routine"); return }
+        guard let routine = team.routine else {
+            XCTFail("No routine")
+            return
+        }
 
         let skillService = SkillManagementService(context: testContext)
 
         // When: Create skill
-        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else {
-            XCTFail("Skill not created"); return
+        guard
+            let skill = skillService.addSkill(
+                to: routine, name: "Test Skill", difficulty: "Level Appropriate",
+                sectionName: "Test Section", sectionNumber: 1)
+        else {
+            XCTFail("Skill not created")
+            return
         }
 
         // Then: Verify skill exists
@@ -395,15 +426,26 @@ class ServiceLayerTests: XCTestCase {
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Practice Test Team", level: 1, division: nil)
         let athlete = try teamService.addAthlete(to: team, name: "Test Athlete")
-        guard let routine = team.routine else { XCTFail("No routine"); return }
+        guard let routine = team.routine else {
+            XCTFail("No routine")
+            return
+        }
 
         let skillService = SkillManagementService(context: testContext)
-        guard let skill = skillService.addSkill(to: routine, name: "Test Skill", difficulty: "Level Appropriate", sectionName: "Test Section", sectionNumber: 1) else { XCTFail("No skill"); return }
+        guard
+            let skill = skillService.addSkill(
+                to: routine, name: "Test Skill", difficulty: "Level Appropriate",
+                sectionName: "Test Section", sectionNumber: 1)
+        else {
+            XCTFail("No skill")
+            return
+        }
 
         let sessionService = PracticeSessionService(context: testContext)
 
         // When: Create session and record performance
-        let session = try sessionService.createPracticeSession(for: team, date: Date(), focus: "Test Focus", notes: "Test Notes")
+        let session = try sessionService.createPracticeSession(
+            for: team, date: Date(), focus: "Test Focus", notes: "Test Notes")
         _ = try sessionService.recordPerformance(
             session: session,
             skill: skill,
@@ -451,13 +493,20 @@ class ServiceLayerTests: XCTestCase {
         // Given: Multiple services
         let teamService = TeamService(context: testContext)
         let team = try teamService.createTeam(name: "Concurrent Team", level: 1, division: nil)
-        guard let routine = team.routine else { XCTFail("No routine"); return }
+        guard let routine = team.routine else {
+            XCTFail("No routine")
+            return
+        }
 
         let skillService = SkillManagementService(context: testContext)
 
         // When: Create skills sequentially
-        let skill1 = skillService.addSkill(to: routine, name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1", sectionNumber: 1)
-        let skill2 = skillService.addSkill(to: routine, name: "Skill 2", difficulty: "Level Appropriate", sectionName: "Section 2", sectionNumber: 2)
+        let skill1 = skillService.addSkill(
+            to: routine, name: "Skill 1", difficulty: "Level Appropriate", sectionName: "Section 1",
+            sectionNumber: 1)
+        let skill2 = skillService.addSkill(
+            to: routine, name: "Skill 2", difficulty: "Level Appropriate", sectionName: "Section 2",
+            sectionNumber: 2)
 
         // Then: Verify all operations succeeded
         XCTAssertEqual(team.name, "Concurrent Team")

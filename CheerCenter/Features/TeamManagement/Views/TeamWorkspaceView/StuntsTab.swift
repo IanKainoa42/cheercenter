@@ -235,10 +235,11 @@ private struct StuntsTabSheetContent: View {
                     }
             case .addStuntSkill:
                 if let routine = viewModel.routine {
-                    AddSkillView(
+                    UnifiedSkillPickerView(
                         routine: routine,
                         sectionName: "Stunts",
                         sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                        selectionMode: .single,
                         filterToStuntSkillsOnly: true
                     )
                     .onDisappear {
@@ -268,10 +269,11 @@ private struct StuntsTabSheetContent: View {
                 }
             case .addSkillForSection(let sectionOrder):
                 if let routine = viewModel.routine {
-                    AddSkillView(
+                    UnifiedSkillPickerView(
                         routine: routine,
                         sectionName: "Section \(sectionOrder)",
                         sectionNumber: sectionOrder,
+                        selectionMode: .single,
                         filterToStuntSkillsOnly: true
                     )
                     .onDisappear {

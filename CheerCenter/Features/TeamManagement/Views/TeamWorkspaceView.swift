@@ -211,10 +211,11 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.stuntGroupViewModel)
         case .addStuntSkill:
             if let routine = viewModel.team.routine {
-                AddSkillView(
+                UnifiedSkillPickerView(
                     routine: routine,
                     sectionName: "Stunts",
                     sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
+                    selectionMode: .single,
                     filterToStuntSkillsOnly: true
                 )
                 .environmentObject(viewModel.skillViewModel)
