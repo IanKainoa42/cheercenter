@@ -173,7 +173,7 @@ public class TeamManager: ObservableObject {
             refreshTask = Task { @MainActor [weak self] in
                 // Wait for debounce interval to allow batching of rapid changes
                 try? await Task.sleep(
-                    nanoseconds: UInt64(self?.refreshDebounceInterval ?? 0 * 1_000_000_000))
+                    nanoseconds: UInt64((self?.refreshDebounceInterval ?? 0.3) * 1_000_000_000))
 
                 // Check if task was cancelled (meaning another change occurred)
                 guard !Task.isCancelled else { return }

@@ -123,11 +123,8 @@ actor ScoringService {
             return issues
         }
 
-        // Fetch all skills for the routine
-        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-        request.predicate = NSPredicate(format: "routine == %@", routine)
-
-        let skills = try context.fetch(request)
+        // Fetch all skills for the routine (thread-safe via performAndWait)
+        let skills = try fetchSkillsForRoutine(routine)
 
         // Check for minimum skill count
         if skills.count < AppConfiguration.Scoring.minimumSkillsRequired {
@@ -293,11 +290,25 @@ actor ScoringService {
         return createSkillClassifier()
     }
 
-    /// Fetches all skills for a given routine
+    /// Fetches all skills for a given routine.
+    /// Uses `context.performAndWait` to ensure Core Data thread confinement,
+    /// since the actor's executor is not the context's queue.
     private func fetchSkillsForRoutine(_ routine: Routine) throws -> [Skill] {
-        let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-        request.predicate = NSPredicate(format: "routine == %@", routine)
-        return try context.fetch(request)
+        var skills: [Skill] = []
+        var fetchError: Error?
+        context.performAndWait {
+            let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+            request.predicate = NSPredicate(format: "routine == %@", routine)
+            do {
+                skills = try context.fetch(request)
+            } catch {
+                fetchError = error
+            }
+        }
+        if let fetchError {
+            throw fetchError
+        }
+        return skills
     }
 
     /// Categorizes skills in a single pass for efficiency
