@@ -144,87 +144,95 @@ struct PerformanceBuilderService {
         
         // Apply generic mistakes (without skills) as team-level deductions
         // If they have athlete or stuntGroup, try to match to the correct attempt
-        for genericMistake in genericMistakes {
-            guard let mistakeType = genericMistake.mistakeType else { continue }
-            let deduction = mistakeType.recommendedDeduction
+        // Optimization: Pre-calculate lookups to avoid O(M*N) complexity
+        if !genericMistakes.isEmpty {
+            var stuntGroupLookup: [NSManagedObjectID: AttemptKey] = [:]
+            var athleteLookup: [NSManagedObjectID: AttemptKey] = [:]
+            var firstStuntingTeamEntry: AttemptKey?
+            var firstTumblingTeamEntry: AttemptKey?
+            var firstTeamEntry: AttemptKey?
             
-            // If generic mistake has a stuntGroup, try to match it to a group attempt
-            if let stuntGroup = genericMistake.stuntGroup {
-                // Find any attempt with this stunt group
-                if let groupEntry = merged.first(where: { key, _ in
-                    if case .group(_, let group) = key {
-                        return group.objectID == stuntGroup.objectID
+            // Single pass over merged dictionary to build lookups
+            for (key, _) in merged {
+                switch key {
+                case .group(_, let group):
+                    // Store first attempt found for this group
+                    if stuntGroupLookup[group.objectID] == nil {
+                        stuntGroupLookup[group.objectID] = key
                     }
-                    return false
-                }) {
-                    var updated = groupEntry.value
-                    updated.deduction += deduction
-                    updated.status = mistakeType
-                    merged[groupEntry.key] = updated
-                    continue
+                case .athlete(_, let athlete):
+                    // Store first attempt found for this athlete
+                    if athleteLookup[athlete.objectID] == nil {
+                        athleteLookup[athlete.objectID] = key
+                    }
+                case .team(let skill):
+                    if firstTeamEntry == nil {
+                        firstTeamEntry = key
+                    }
+                    let type = SkillType.type(for: skill)
+                    if type == .stunting && firstStuntingTeamEntry == nil {
+                        firstStuntingTeamEntry = key
+                    }
+                    if type == .tumbling && firstTumblingTeamEntry == nil {
+                        firstTumblingTeamEntry = key
+                    }
                 }
             }
             
-            // If generic mistake has an athlete, try to match it to an athlete attempt
-            if let athlete = genericMistake.athlete {
-                // Find any attempt with this athlete
-                if let athleteEntry = merged.first(where: { key, _ in
-                    if case .athlete(_, let attemptAthlete) = key {
-                        return attemptAthlete.objectID == athlete.objectID
-                    }
-                    return false
-                }) {
-                    var updated = athleteEntry.value
-                    updated.deduction += deduction
-                    updated.status = mistakeType
-                    merged[athleteEntry.key] = updated
-                    continue
+            for genericMistake in genericMistakes {
+                guard let mistakeType = genericMistake.mistakeType else { continue }
+                let deduction = mistakeType.recommendedDeduction
+
+                var matched = false
+
+                // If generic mistake has a stuntGroup, try to match it to a group attempt
+                if let stuntGroup = genericMistake.stuntGroup,
+                   let key = stuntGroupLookup[stuntGroup.objectID],
+                   var entry = merged[key] {
+                    entry.deduction += deduction
+                    entry.status = mistakeType
+                    merged[key] = entry
+                    matched = true
                 }
-            }
-            
-            // No athlete or stuntGroup match - apply to team-level entry based on mistake type
-            // For building falls, try to find a stunting skill entry
-            if mistakeType.applicableSkillTypes.contains(.stunting) {
-                // Try to find a stunting skill team entry
-                if let stuntingEntry = merged.first(where: { key, _ in
-                    if case .team(let skill) = key {
-                        return SkillType.type(for: skill) == .stunting
-                    }
-                    return false
-                }) {
-                    var updated = stuntingEntry.value
-                    updated.deduction += deduction
-                    updated.status = mistakeType
-                    merged[stuntingEntry.key] = updated
-                    continue
+
+                // If generic mistake has an athlete, try to match it to an athlete attempt
+                if !matched,
+                   let athlete = genericMistake.athlete,
+                   let key = athleteLookup[athlete.objectID],
+                   var entry = merged[key] {
+                    entry.deduction += deduction
+                    entry.status = mistakeType
+                    merged[key] = entry
+                    matched = true
                 }
-            }
-            
-            // For athlete falls, try to find a tumbling skill entry
-            if mistakeType.applicableSkillTypes.contains(.tumbling) {
-                if let tumblingEntry = merged.first(where: { key, _ in
-                    if case .team(let skill) = key {
-                        return SkillType.type(for: skill) == .tumbling
-                    }
-                    return false
-                }) {
-                    var updated = tumblingEntry.value
-                    updated.deduction += deduction
-                    updated.status = mistakeType
-                    merged[tumblingEntry.key] = updated
-                    continue
+
+                if matched { continue }
+
+                // No athlete or stuntGroup match - apply to team-level entry based on mistake type
+                // For building falls, try to find a stunting skill entry
+                if mistakeType.applicableSkillTypes.contains(.stunting),
+                   let key = firstStuntingTeamEntry,
+                   var entry = merged[key] {
+                    entry.deduction += deduction
+                    entry.status = mistakeType
+                    merged[key] = entry
+                    matched = true
+                } else if mistakeType.applicableSkillTypes.contains(.tumbling),
+                          let key = firstTumblingTeamEntry,
+                          var entry = merged[key] {
+                    // For athlete falls, try to find a tumbling skill entry
+                    entry.deduction += deduction
+                    entry.status = mistakeType
+                    merged[key] = entry
+                    matched = true
+                } else if let key = firstTeamEntry,
+                          var entry = merged[key] {
+                    // If no matching entry found, add to first team-level entry
+                    entry.deduction += deduction
+                    entry.status = mistakeType
+                    merged[key] = entry
+                    matched = true
                 }
-            }
-            
-            // If no matching entry found, add to first team-level entry
-            if let firstTeamEntry = merged.first(where: { key, _ in
-                if case .team = key { return true }
-                return false
-            }) {
-                var updated = firstTeamEntry.value
-                updated.deduction += deduction
-                updated.status = mistakeType
-                merged[firstTeamEntry.key] = updated
             }
         }
         
