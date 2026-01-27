@@ -10,6 +10,8 @@ public struct SeedingConfig {
     public var athleteCount: Int = 16
     // Number of stunt groups (each group has 4 athletes)
     public var stuntGroupCount: Int = 4
+    // Team level
+    public var teamLevel: Int = 6
     // Stunt section specifications
     var eliteStuntGroups: Int = 4  // groups performing elite stunt skill (max participation)
     var additionalEliteStuntGroups: Int = 3  // additional groups for extra elite stunt skills
@@ -55,9 +57,8 @@ public final class SeedingService {
         await OfficialSkillsData.shared.clearCache()
 
         // We need skills to seed the routine.
-        // For now, we'll just get Level 6 skills as a default since we don't have a team level yet
-        // In a real app, we'd use the team's actual level
-        let level = 6
+        // Use the team level from the configuration
+        let level = config.teamLevel
         let officialSkills = await OfficialSkillsData.shared.getSkillsForLevel(level)
 
         // AppLogger is in Logger.swift - using coreData convenience method
@@ -85,7 +86,7 @@ public final class SeedingService {
                 let team = Team(context: backgroundContext)
                 team.id = UUID()
                 team.name = "Seeded Team \(Date().formatted(date: .abbreviated, time: .shortened))"
-                team.level = 6
+                team.level = Int16(self.config.teamLevel)
                 team.createdDate = Date()
 
                 createdTeamID = team.id
