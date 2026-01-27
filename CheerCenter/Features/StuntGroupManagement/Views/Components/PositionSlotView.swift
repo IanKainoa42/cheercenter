@@ -40,9 +40,9 @@ struct PositionSlotView: View {
         if let athlete = athlete {
             status = athlete.name ?? "Unknown"
         } else if isRequired {
-            status = "Missing"
+            status = "Unassigned, required"
         } else {
-            status = "Empty"
+            status = "Unassigned"
         }
         return "\(positionName): \(status)"
     }
@@ -75,12 +75,12 @@ struct PositionSlotView: View {
                     .lineLimit(1)
             } else {
                 if isRequired {
-                    Text("Missing")
+                    Text("Unassigned")
                         .font(.caption2)
                         .foregroundColor(.red)
                         .italic()
                 } else {
-                    Text("No Athlete")
+                    Text("Unassigned")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }

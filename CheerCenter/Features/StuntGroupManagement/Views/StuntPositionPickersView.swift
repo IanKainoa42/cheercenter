@@ -103,24 +103,24 @@ struct StuntPositionPickersContent: View {
             // MARK: - Picker Content
             if config.isRequired {
                 Label {
-                    Text("No Athlete")
+                    Text("Unassigned (Required)")
                         .foregroundColor(.red)
                 } icon: {
                     Image(systemName: "person.slash")
                         .foregroundColor(.red)
                 }
                 .tag(nil as Athlete?)
-                .accessibilityLabel("Clear selection, required position")
+                .accessibilityLabel("Unassign position, required")
             } else {
                 Label {
-                    Text("No Athlete")
+                    Text("Unassigned")
                         .foregroundColor(.secondary)
                 } icon: {
                     Image(systemName: "person.slash")
                         .foregroundColor(.secondary)
                 }
                 .tag(nil as Athlete?)
-                .accessibilityLabel("Clear selection")
+                .accessibilityLabel("Unassign position")
             }
 
             ForEach(athletes, id: \.objectID) { athlete in

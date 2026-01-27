@@ -84,7 +84,7 @@ struct AddSkillView: View {
                             }
                             .padding()
                             .background(Color(.systemBackground))
-                            .cornerRadius(12)
+                            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                             .shadow(radius: 8)
                             .padding()
                             Spacer()
@@ -119,7 +119,7 @@ struct AddSkillView: View {
     @ViewBuilder
     private var skillsList: some View {
         if pickerViewModel.isLoading {
-            VStack(spacing: 16) {
+            VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 ProgressView()
                     .scaleEffect(1.5)
                 Text("Loading Level \(pickerViewModel.teamLevel) Skills...")

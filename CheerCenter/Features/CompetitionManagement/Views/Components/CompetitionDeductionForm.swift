@@ -40,7 +40,7 @@ struct CompetitionDeductionForm: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, AppConfiguration.UI.smallPadding)
 
                 Button(action: onDelete) {
                     Image(systemName: "trash")
@@ -55,9 +55,9 @@ struct CompetitionDeductionForm: View {
         }
         .padding()
         .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                 .stroke(deduction.performanceStatus.color.opacity(0.5), lineWidth: 1)
         )
     }
@@ -144,9 +144,9 @@ struct CompetitionDeductionForm: View {
             StuntGroupPicker("Stunt Group", selection: $deduction.stuntGroup, stuntGroups: availableStuntGroups)
                 .tint(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+                .padding(AppConfiguration.UI.smallPadding)
                 .background(Color(.systemBackground))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
     }
 
@@ -159,9 +159,9 @@ struct CompetitionDeductionForm: View {
             AthletePicker("Athlete", selection: $deduction.athlete, athletes: availableAthletes)
                 .tint(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+                .padding(AppConfiguration.UI.smallPadding)
                 .background(Color(.systemBackground))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
     }
 
@@ -174,9 +174,9 @@ struct CompetitionDeductionForm: View {
             SkillPicker("Skill", selection: $deduction.skill, skills: availableSkills)
                 .tint(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+                .padding(AppConfiguration.UI.smallPadding)
                 .background(Color(.systemBackground))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
     }
 }

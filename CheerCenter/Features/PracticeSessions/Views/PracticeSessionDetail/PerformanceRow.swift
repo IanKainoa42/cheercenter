@@ -103,6 +103,7 @@ struct PerformanceRow: View {
                         "0.0", value: deductionBinding,
                         format: .number.precision(.fractionLength(2))
                     )
+                    .accessibilityLabel("Manual Deduction Amount")
                     .focused($isDeductionFocused)
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
@@ -119,6 +120,7 @@ struct PerformanceRow: View {
                                 .background(Color.secondary.opacity(0.1))
                                 .clipShape(Circle())
                         }
+                        .accessibilityLabel("Reset deduction")
                         .buttonStyle(.plain)
                         .transition(.scale.combined(with: .opacity))
                     }
@@ -137,9 +139,13 @@ struct PerformanceRow: View {
                         Button("0.15") {
                             applyDeduction(0.15)
                         }
+                        .accessibilityLabel("Add 0.15 deduction")
+
                         Button("0.25") {
                             applyDeduction(0.25)
                         }
+                        .accessibilityLabel("Add 0.25 deduction")
+
                         Text("Athlete Falls")
                             .font(.caption2)
                             .foregroundColor(.secondary)
@@ -150,12 +156,17 @@ struct PerformanceRow: View {
                         Button("0.25") {
                             applyDeduction(0.25)
                         }
+                        .accessibilityLabel("Add 0.25 deduction")
+
                         Button("0.75") {
                             applyDeduction(0.75)
                         }
+                        .accessibilityLabel("Add 0.75 deduction")
+
                         Button("1.25") {
                             applyDeduction(1.25)
                         }
+                        .accessibilityLabel("Add 1.25 deduction")
                     }
                     Text("Building")
                         .font(.caption2)
@@ -166,9 +177,13 @@ struct PerformanceRow: View {
                         Button("0.05") {
                             applyDeduction(0.05)
                         }
+                        .accessibilityLabel("Add 0.05 deduction")
+
                         Button("5.0") {
                             applyDeduction(5.0)
                         }
+                        .accessibilityLabel("Add 5.0 deduction")
+
                         Text("Rule Violations")
                             .font(.caption2)
                             .foregroundColor(.secondary)
