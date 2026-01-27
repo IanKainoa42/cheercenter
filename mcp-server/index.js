@@ -8,8 +8,9 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import fs from 'fs/promises';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-class CheerCenterMCPServer {
+export class CheerCenterMCPServer {
   constructor() {
     this.server = new Server(
       {
@@ -25,6 +26,22 @@ class CheerCenterMCPServer {
 
     this.setupToolHandlers();
     this.setupErrorHandling();
+    this.tasksData = null;
+    this.tasksPath = path.join(process.cwd(), '..', 'cheercenter_tasks.json');
+  }
+
+  async ensureTasksLoaded() {
+    if (!this.tasksData) {
+      const data = await fs.readFile(this.tasksPath, 'utf-8');
+      this.tasksData = JSON.parse(data);
+    }
+    return this.tasksData;
+  }
+
+  async saveTasks() {
+    if (this.tasksData) {
+      await fs.writeFile(this.tasksPath, JSON.stringify(this.tasksData, null, 2));
+    }
   }
 
   setupErrorHandling() {
@@ -181,9 +198,7 @@ class CheerCenterMCPServer {
   }
 
   async getTasks() {
-    const tasksPath = path.join(process.cwd(), '..', 'cheercenter_tasks.json');
-    const data = await fs.readFile(tasksPath, 'utf-8');
-    const tasksData = JSON.parse(data);
+    const tasksData = await this.ensureTasksLoaded();
     
     return {
       content: [
@@ -196,9 +211,7 @@ class CheerCenterMCPServer {
   }
 
   async updateTaskStatus(taskId, status) {
-    const tasksPath = path.join(process.cwd(), '..', 'cheercenter_tasks.json');
-    const data = await fs.readFile(tasksPath, 'utf-8');
-    const tasksData = JSON.parse(data);
+    const tasksData = await this.ensureTasksLoaded();
     
     const task = tasksData.tasks.find(t => t.id === taskId);
     if (!task) {
@@ -207,7 +220,7 @@ class CheerCenterMCPServer {
     
     task.status = status;
     
-    await fs.writeFile(tasksPath, JSON.stringify(tasksData, null, 2));
+    await this.saveTasks();
     
     return {
       content: [
@@ -220,9 +233,7 @@ class CheerCenterMCPServer {
   }
 
   async addTask(taskData) {
-    const tasksPath = path.join(process.cwd(), '..', 'cheercenter_tasks.json');
-    const data = await fs.readFile(tasksPath, 'utf-8');
-    const tasksData = JSON.parse(data);
+    const tasksData = await this.ensureTasksLoaded();
     
     const newTask = {
       id: `task-${Date.now()}`,
@@ -242,7 +253,7 @@ class CheerCenterMCPServer {
     tasksData.summary.totalTasks += 1;
     tasksData.summary.totalEstimatedHours += newTask.estimatedHours;
     
-    await fs.writeFile(tasksPath, JSON.stringify(tasksData, null, 2));
+    await this.saveTasks();
     
     return {
       content: [
@@ -255,9 +266,7 @@ class CheerCenterMCPServer {
   }
 
   async getProjectStats() {
-    const tasksPath = path.join(process.cwd(), '..', 'cheercenter_tasks.json');
-    const data = await fs.readFile(tasksPath, 'utf-8');
-    const tasksData = JSON.parse(data);
+    const tasksData = await this.ensureTasksLoaded();
     
     return {
       content: [
@@ -270,9 +279,7 @@ class CheerCenterMCPServer {
   }
 
   async searchTasks(filters) {
-    const tasksPath = path.join(process.cwd(), '..', 'cheercenter_tasks.json');
-    const data = await fs.readFile(tasksPath, 'utf-8');
-    const tasksData = JSON.parse(data);
+    const tasksData = await this.ensureTasksLoaded();
     
     let filteredTasks = tasksData.tasks;
     
@@ -314,5 +321,7 @@ class CheerCenterMCPServer {
   }
 }
 
-const server = new CheerCenterMCPServer();
-server.run().catch(console.error);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = new CheerCenterMCPServer();
+  server.run().catch(console.error);
+}
