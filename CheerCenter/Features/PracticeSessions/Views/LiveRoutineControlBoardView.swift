@@ -4,6 +4,7 @@ import SwiftUI
 struct LiveRoutineControlBoardView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = LiveRoutineTrackerViewModel()
+    @State private var showDiscardAlert = false
 
     let routine: Routine
     let attendanceStatuses: [Athlete: AttendanceStatus]
@@ -41,6 +42,15 @@ struct LiveRoutineControlBoardView: View {
         .navigationTitle("Live Routine Tracker")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") {
+                    if viewModel.partialMistakes.isEmpty {
+                        dismiss()
+                    } else {
+                        showDiscardAlert = true
+                    }
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") {
                     let allMistakes = viewModel.allMistakes()  // Changed: returns ALL mistakes
@@ -48,6 +58,14 @@ struct LiveRoutineControlBoardView: View {
                     dismiss()
                 }
             }
+        }
+        .alert("Discard mistakes?", isPresented: $showDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You have recorded mistakes that will be lost.")
         }
     }
 }
