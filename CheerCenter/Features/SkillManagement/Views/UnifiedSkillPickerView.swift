@@ -158,15 +158,19 @@ struct UnifiedSkillPickerView: View {
                         if selectionMode == .multi {
                             HStack {
                                 Text(group.category)
+                                    .foregroundColor(
+                                        SkillCategoryConstants.color(for: group.category))
                                 Spacer()
                                 Button("Select All") {
                                     pickerViewModel.selectAll(in: group.category)
                                 }
                                 .font(.caption)
                                 .textCase(nil)
+                                .foregroundColor(SkillCategoryConstants.color(for: group.category))
                             }
                         } else {
                             Text(group.category)
+                                .foregroundColor(SkillCategoryConstants.color(for: group.category))
                         }
                     }
                 }

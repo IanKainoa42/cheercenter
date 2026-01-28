@@ -15,11 +15,11 @@ extension SkillTier {
     var accentColor: Color {
         switch self {
         case .level:
-            return .green
+            return .gray
         case .advanced:
-            return .orange
+            return .teal
         case .elite:
-            return .red
+            return .pink
         }
     }
 }

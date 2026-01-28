@@ -69,8 +69,16 @@ struct StuntsTab: View {
     // MARK: - Background Gradient
 
     private var backgroundGradient: some View {
-        LinearGradient(
-            colors: [Color.blue.opacity(0.1), Color.purple.opacity(0.1)],
+        let colors: [Color]
+        switch viewModel.selectedView {
+        case .tossSkills:
+            colors = [Color.yellow.opacity(0.15), Color.orange.opacity(0.1)]
+        case .stuntSkills, .sections, .groups:
+            colors = [Color.red.opacity(0.1), Color.orange.opacity(0.1)]
+        }
+
+        return LinearGradient(
+            colors: colors,
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )

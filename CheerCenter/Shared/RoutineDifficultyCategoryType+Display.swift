@@ -21,17 +21,17 @@ extension RoutineDifficultyCategoryType {
     var accentColor: Color {
         switch self {
         case .stunts:
-            return .purple
+            return .red
         case .pyramid:
-            return .pink
-        case .tosses:
             return .orange
+        case .tosses:
+            return .yellow
         case .standingTumbling:
-            return .blue
+            return .purple
         case .runningTumbling:
-            return .teal
+            return .blue
         case .jumps:
-            return .cyan
+            return .green
         }
     }
 

@@ -16,7 +16,10 @@ struct SkillCategoryTabsView: View {
                             .font(.subheadline)
                             .fontWeight(selectedTab == index ? .semibold : .regular)
                             .foregroundColor(
-                                selectedTab == index ? .white : .primary
+                                selectedTab == index
+                                    ? .white
+                                    : (category == "All"
+                                        ? .primary : SkillCategoryConstants.color(for: category))
                             )
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
@@ -24,7 +27,10 @@ struct SkillCategoryTabsView: View {
                                 RoundedRectangle(cornerRadius: 8)
                                     .fill(
                                         selectedTab == index
-                                            ? Color.blue : Color.clear)
+                                            ? (category == "All"
+                                                ? Color.blue
+                                                : SkillCategoryConstants.color(for: category))
+                                            : Color.clear)
                             )
                     }
                     .padding(.horizontal, 2)

@@ -10,11 +10,11 @@ public struct DifficultyColorHelper {
     public static func color(for difficulty: String) -> Color {
         switch difficulty {
         case SkillConstants.Difficulty.levelAppropriate:
-            return .green
+            return .gray
         case SkillConstants.Difficulty.advanced:
-            return .orange
+            return .teal
         case SkillConstants.Difficulty.elite:
-            return .red
+            return .pink
         default:
             return .gray
         }

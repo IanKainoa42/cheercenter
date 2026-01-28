@@ -1,7 +1,8 @@
 import CoreData
 import SwiftUI
+
 #if canImport(UIKit)
-import UIKit
+    import UIKit
 #endif
 
 // MARK: - Stunt Skill Card
@@ -11,13 +12,24 @@ struct StuntSkillCard: View {
     let assignedGroups: [StuntGroup]
     let onManageAssignments: (Skill) -> Void
 
+    private var categoryColor: Color {
+        if let categoryName = skill.category?.name {
+            return SkillCategoryConstants.color(for: categoryName)
+        }
+        if let sectionName = skill.sectionName {
+            return SkillCategoryConstants.color(for: sectionName)
+        }
+        return .blue
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             StuntSkillHeader(skill: skill, hasAssignments: !assignedGroups.isEmpty)
-            
-            StuntSkillAssignedGroups(assignedGroups: assignedGroups)
-            
-            StuntSkillCardActions(hasAssignments: !assignedGroups.isEmpty) {
+
+            StuntSkillAssignedGroups(assignedGroups: assignedGroups, iconColor: categoryColor)
+
+            StuntSkillCardActions(hasAssignments: !assignedGroups.isEmpty, tintColor: categoryColor)
+            {
                 onManageAssignments(skill)
             }
         }
@@ -26,6 +38,10 @@ struct StuntSkillCard: View {
             RoundedRectangle(cornerRadius: 12)
                 .fill(Color(UIColor.systemBackground))
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(categoryColor.opacity(0.3), lineWidth: 1)
         )
     }
 }
@@ -36,21 +52,21 @@ struct StuntSkillCard: View {
 struct StuntSkillHeader: View {
     let skill: Skill
     let hasAssignments: Bool
-    
+
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(skill.name ?? "Unnamed Skill")
                     .font(.headline)
                     .foregroundColor(.primary)
-                
+
                 if let difficulty = skill.difficulty, !difficulty.isEmpty {
                     DifficultyBadge(difficulty: difficulty)
                 }
             }
-            
+
             Spacer()
-            
+
             if hasAssignments {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundColor(.green)
@@ -67,13 +83,14 @@ struct StuntSkillHeader: View {
 /// Component showing assigned stunt groups for the skill
 struct StuntSkillAssignedGroups: View {
     let assignedGroups: [StuntGroup]
-    
+    let iconColor: Color
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Assigned Groups")
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.primary)
-            
+
             if assignedGroups.isEmpty {
                 Text("No groups assigned")
                     .font(.caption)
@@ -84,13 +101,13 @@ struct StuntSkillAssignedGroups: View {
                     ForEach(assignedGroups, id: \.objectID) { group in
                         HStack {
                             Image(systemName: "person.3.fill")
-                                .foregroundColor(.blue)
+                                .foregroundColor(iconColor)
                                 .font(.caption)
-                            
+
                             Text(group.name ?? "Unnamed Group")
                                 .font(.caption)
                                 .foregroundColor(.primary)
-                            
+
                             Spacer()
                         }
                     }
@@ -103,8 +120,9 @@ struct StuntSkillAssignedGroups: View {
 /// Action button for managing skill assignments
 struct StuntSkillCardActions: View {
     let hasAssignments: Bool
+    let tintColor: Color
     let onManageAssignments: () -> Void
-    
+
     var body: some View {
         Button(action: onManageAssignments) {
             HStack(spacing: 4) {
@@ -112,10 +130,10 @@ struct StuntSkillCardActions: View {
                 Text(hasAssignments ? "Manage Assignments" : "Assign Groups")
             }
             .font(.subheadline)
-            .foregroundColor(.blue)
+            .foregroundColor(tintColor)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(Color.blue.opacity(0.1))
+            .background(tintColor.opacity(0.1))
             .cornerRadius(8)
         }
     }
@@ -124,58 +142,60 @@ struct StuntSkillCardActions: View {
 // MARK: - Preview
 
 #if DEBUG
-#Preview {
-    func makePreview() -> some View {
-        let controller = PersistenceController(inMemory: true)
-        let context = controller.container.viewContext
+    #Preview {
+        func makePreview() -> some View {
+            let controller = PersistenceController(inMemory: true)
+            let context = controller.container.viewContext
 
-        let team = Team(context: context)
-        team.name = "Preview Team"
-        team.level = 1
-        team.createdDate = Date()
+            let team = Team(context: context)
+            team.name = "Preview Team"
+            team.level = 1
+            team.createdDate = Date()
 
-        let routine = Routine(context: context)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
+            let routine = Routine(context: context)
+            routine.id = UUID()
+            routine.createdDate = Date()
+            routine.team = team
 
-        let group1 = StuntGroup(context: context)
-        group1.id = UUID()
-        group1.name = "Main Group"
-        group1.team = team
-        group1.createdDate = Date()
+            let group1 = StuntGroup(context: context)
+            group1.id = UUID()
+            group1.name = "Main Group"
+            group1.team = team
+            group1.createdDate = Date()
 
-        let group2 = StuntGroup(context: context)
-        group2.id = UUID()
-        group2.name = "Side Group"
-        group2.team = team
-        group2.createdDate = Date()
+            let group2 = StuntGroup(context: context)
+            group2.id = UUID()
+            group2.name = "Side Group"
+            group2.team = team
+            group2.createdDate = Date()
 
-        let skill = Skill(context: context)
-        skill.id = UUID()
-        skill.name = "Switch Up"
-        skill.difficulty = "Level 2"
-        skill.sectionName = "Stunts"
-        skill.sectionOrder = 1
-        skill.routine = routine
-        skill.addToStuntGroups(group1)
-        skill.addToStuntGroups(group2)
+            let skill = Skill(context: context)
+            skill.id = UUID()
+            skill.name = "Switch Up"
+            skill.difficulty = "Level 2"
+            skill.sectionName = "Stunts"
+            skill.sectionOrder = 1
+            skill.routine = routine
+            skill.addToStuntGroups(group1)
+            skill.addToStuntGroups(group2)
 
-        try? context.save()
+            try? context.save()
 
-        let assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted { ($0.name ?? "") < ($1.name ?? "") }
+            let assignedGroups = (skill.stuntGroups as? Set<StuntGroup> ?? []).sorted {
+                ($0.name ?? "") < ($1.name ?? "")
+            }
 
-        return StuntSkillCard(
-            skill: skill,
-            assignedGroups: assignedGroups
-        )            { skill in
+            return StuntSkillCard(
+                skill: skill,
+                assignedGroups: assignedGroups
+            ) { skill in
                 AppLogger.ui("Manage assignments for \(skill.name ?? "Unknown")", level: .debug)
             }
-        .padding()
-        .background(Color.gray.opacity(0.1))
-        .environment(\.managedObjectContext, context)
-    }
+            .padding()
+            .background(Color.gray.opacity(0.1))
+            .environment(\.managedObjectContext, context)
+        }
 
-    return makePreview()
-}
+        return makePreview()
+    }
 #endif

@@ -153,12 +153,12 @@ struct ScoresheetCategoryCard: View {
             if categoryData.difficultyBreakdown.eliteCount > 0 {
                 tierBadge(
                     label: "Elite", count: categoryData.difficultyBreakdown.eliteCount,
-                    color: .orange)
+                    color: .pink)
             }
             if categoryData.difficultyBreakdown.advancedCount > 0 {
                 tierBadge(
                     label: "Advanced", count: categoryData.difficultyBreakdown.advancedCount,
-                    color: .purple)
+                    color: .teal)
             }
             if categoryData.difficultyBreakdown.levelCount > 0 {
                 tierBadge(
@@ -257,8 +257,8 @@ struct ScoresheetCategoryCard: View {
         let tier = SkillTier.from(difficulty: difficulty)
         let color: Color = {
             switch tier {
-            case .elite: return .orange
-            case .advanced: return .purple
+            case .elite: return .pink
+            case .advanced: return .teal
             case .level: return .gray
             }
         }()
