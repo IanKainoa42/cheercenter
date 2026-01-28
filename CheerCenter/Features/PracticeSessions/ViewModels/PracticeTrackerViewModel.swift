@@ -337,76 +337,70 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
     // MARK: - Private Methods
 
     private func createSession(for team: Team) async throws {
+        // Prepare data on MainActor to avoid thread safety issues
+        // Map strong types to IDs for the builder service
+        let attendanceIDs = Dictionary(
+            uniqueKeysWithValues: self.formViewModel.attendanceStatuses.compactMap {
+                ($0.key.objectID, $0.value)
+            })
+
+        let excludedSkillIDs = Dictionary(
+            uniqueKeysWithValues: self.formViewModel.excludedSkills.compactMap {
+                ($0.key.objectID, Set($0.value.map { $0.objectID }))
+            })
+
+        let selectedSkillIDs = Set(self.formViewModel.selectedSkills.map { $0.objectID })
+
+        let attemptedStuntGroupIDs = Dictionary(
+            uniqueKeysWithValues: self.formViewModel.attemptedStuntGroups.compactMap {
+                ($0.key.objectID, Set($0.value.map { $0.objectID }))
+            })
+
+        let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
+            allRoutineSkills: self.formViewModel.allRoutineSkills,
+            runThruType: self.formViewModel.runThruType,
+            selectedSections: self.formViewModel.selectedSections,
+            attendance: attendanceIDs,
+            excludedSkills: excludedSkillIDs,
+            selectedSkills: selectedSkillIDs,
+            attemptedStuntGroups: attemptedStuntGroupIDs
+        )
+
+        // Convert PartialMistakeReport to MistakeReport (only complete ones with skills)
+        let completedMistakes = self.formViewModel.reportedMistakes.compactMap {
+            $0.toMistakeReport()
+        }
+
+        // Handle generic mistakes (without skills) separately
+        let genericMistakes = self.formViewModel.reportedMistakes.filter { mistake in
+            mistake.mistakeType != nil && mistake.skill == nil
+        }
+
+        let mergedPerformances = PerformanceBuilderService.applyMistakes(
+            allAttempted: allAttempted,
+            mistakes: completedMistakes,
+            genericMistakes: genericMistakes)
+
+        let sessionDate = self.formViewModel.sessionDate
+        let focus = self.formViewModel.focus.isEmpty ? nil : self.formViewModel.focus
+        let notes = self.formViewModel.notes.isEmpty ? nil : self.formViewModel.notes
+
         await withLoading(
             operation: {
                 try await self.coreDataService.performInBackgroundAndSave {
                     [weak self] backgroundContext in
-                    guard let self = self else {
-                        throw PracticeSessionError.sessionContextResolutionFailed
-                    }
 
-                    // Map strong types to IDs for the builder service
-                    let attendanceIDs = Dictionary(
-                        uniqueKeysWithValues: self.formViewModel.attendanceStatuses.compactMap {
-                            ($0.key.objectID, $0.value)
-                        })
+                    // Create service with background context
+                    let practiceSessionService = PracticeSessionService(context: backgroundContext)
 
-                    let excludedSkillIDs = Dictionary(
-                        uniqueKeysWithValues: self.formViewModel.excludedSkills.compactMap {
-                            ($0.key.objectID, Set($0.value.map { $0.objectID }))
-                        })
-
-                    let selectedSkillIDs = Set(self.formViewModel.selectedSkills.map { $0.objectID })
-
-                    let attemptedStuntGroupIDs = Dictionary(
-                        uniqueKeysWithValues: self.formViewModel.attemptedStuntGroups.compactMap {
-                            ($0.key.objectID, Set($0.value.map { $0.objectID }))
-                        })
-
-                    let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
-                        allRoutineSkills: self.formViewModel.allRoutineSkills,
-                        runThruType: self.formViewModel.runThruType,
-                        selectedSections: self.formViewModel.selectedSections,
-                        attendance: attendanceIDs,
-                        excludedSkills: excludedSkillIDs,
-                        selectedSkills: selectedSkillIDs,
-                        attemptedStuntGroups: attemptedStuntGroupIDs
+                    return try practiceSessionService.createSessionWithPerformances(
+                        for: team,
+                        date: sessionDate,
+                        focus: focus,
+                        notes: notes,
+                        performances: mergedPerformances,
+                        saveChanges: false // performInBackgroundAndSave handles the save
                     )
-
-                    // Convert PartialMistakeReport to MistakeReport (only complete ones with skills)
-                    let completedMistakes = self.formViewModel.reportedMistakes.compactMap {
-                        $0.toMistakeReport()
-                    }
-
-                    // Handle generic mistakes (without skills) separately
-                    let genericMistakes = self.formViewModel.reportedMistakes.filter { mistake in
-                        mistake.mistakeType != nil && mistake.skill == nil
-                    }
-
-                    let mergedPerformances = PerformanceBuilderService.applyMistakes(
-                        allAttempted: allAttempted,
-                        mistakes: completedMistakes,
-                        genericMistakes: genericMistakes)
-
-                    guard let teamInContext = backgroundContext.object(with: team.objectID) as? Team
-                    else {
-                        throw PracticeSessionError.teamContextResolutionFailed
-                    }
-
-                    let session = PracticeSession(context: backgroundContext)
-                    session.id = UUID()
-                    session.date = self.formViewModel.sessionDate
-                    session.focus = self.formViewModel.focus.isEmpty ? nil : self.formViewModel.focus
-                    session.notes = self.formViewModel.notes.isEmpty ? nil : self.formViewModel.notes
-
-                    session.team = teamInContext
-                    session.routine = teamInContext.routine
-
-                    // Create skill performance records for every attempted skill
-                    try self.createSkillPerformances(
-                        from: mergedPerformances, for: session, in: backgroundContext)
-
-                    return session
                 }
             },
             onSuccess: { (session: PracticeSession) in
@@ -414,59 +408,6 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                 self.resetForm()
                 self.sessionsNeedRefresh.toggle()  // Signal that the list needs to be refreshed.
             })
-    }
-
-    /// Creates skill performance records from performance data
-    /// - Parameters:
-    ///   - skillPerformances: Array of performance data to create records from
-    ///   - session: The practice session to associate performances with
-    ///   - context: The Core Data context to create records in
-    /// - Throws: PracticeSessionError for validation failures
-    private func createSkillPerformances(
-        from skillPerformances: [SkillPerformanceData], for session: PracticeSession,
-        in context: NSManagedObjectContext
-    ) throws {
-        for performanceData in skillPerformances {  // swiftlint:disable:this function_body_length
-            // Validate performance data before processing
-            guard performanceData.deduction >= 0 else {
-                throw PracticeSessionError.invalidDeduction(performanceData.deduction)
-            }
-
-            // Validate required fields
-            guard performanceData.skill.objectID.persistentStore != nil else {
-                throw PracticeSessionError.sessionContextResolutionFailed
-            }
-
-            // Validate skill exists in context
-            guard let skill = context.object(with: performanceData.skill.objectID) as? Skill else {
-                throw PracticeSessionError.sessionContextResolutionFailed
-            }
-
-            let skillPerformance = SkillPerformance(context: context)
-            skillPerformance.id = UUID()
-            skillPerformance.status = performanceData.status.rawValue
-            skillPerformance.deductionValue = performanceData.deduction
-            skillPerformance.notes = performanceData.notes
-            skillPerformance.skill = skill
-
-            if let athlete = performanceData.athlete {
-                skillPerformance.athlete = context.object(with: athlete.objectID) as? Athlete
-            } else {
-                skillPerformance.athlete = nil
-            }
-
-            if let stuntGroup = performanceData.stuntGroup {
-                skillPerformance.stuntGroup =
-                    context.object(with: stuntGroup.objectID) as? StuntGroup
-            } else {
-                skillPerformance.stuntGroup = nil
-            }
-
-            skillPerformance.skillNameSnapshot =
-                performanceData.skill.value(forKey: "name") as? String
-            skillPerformance.athleteNameSnapshot = performanceData.athlete?.name
-            skillPerformance.session = session
-        }
     }
 
     /// Seeds performance records for all skills in a session's routine
