@@ -58,9 +58,9 @@ struct MultiSkillAssignmentView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
+            VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 // Skills Summary
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
                     Text("Assigning \(skills.count) Skills")
                         .font(.headline)
 
@@ -70,7 +70,7 @@ struct MultiSkillAssignmentView: View {
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
-                .cornerRadius(10)
+                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
 
                 // Athlete Selection Section
                 if hasSkills {
@@ -92,7 +92,7 @@ struct MultiSkillAssignmentView: View {
                     }
                     .padding()
                     .background(Color.orange.opacity(0.1))
-                    .cornerRadius(8)
+                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
 
                 Spacer()
@@ -114,7 +114,7 @@ struct MultiSkillAssignmentView: View {
                     isDisabled: selectedAthletes.isEmpty || isAssigning
                 )
                 .padding(.horizontal)
-                .padding(.bottom, 8)
+                .padding(.bottom, AppConfiguration.UI.smallPadding)
             }
         }
     }
