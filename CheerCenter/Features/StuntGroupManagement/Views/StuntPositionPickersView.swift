@@ -140,8 +140,13 @@ struct StuntPositionPickersContent: View {
                     }
                     .tag(athlete as Athlete?)
                 } else {
-                    Text(name)
-                        .tag(athlete as Athlete?)
+                    Label {
+                        Text(name)
+                    } icon: {
+                        Image(systemName: "person.fill")
+                            .foregroundColor(config.color)
+                    }
+                    .tag(athlete as Athlete?)
                 }
             }
         } label: {
