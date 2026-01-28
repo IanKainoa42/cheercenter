@@ -6,7 +6,16 @@ import Foundation
 /// Manages partial mistakes with inline expandable forms
 @MainActor
 class LiveRoutineTrackerViewModel: ObservableObject {
-    @Published var partialMistakes: [PartialMistakeReport] = []
+    @Published var partialMistakes: [PartialMistakeReport] = [] {
+        didSet {
+            recalculateMistakeCounts()
+        }
+    }
+
+    /// Cached count of mistakes per skill to avoid O(N) filtering in the view loop
+    // swiftlint:disable:next nsmanagedobjectid
+    private var mistakeCounts: [NSManagedObjectID: Int] = [:]
+
     // swiftlint:disable:next nsmanagedobjectid
     @Published var expandedSkillIDs: Set<NSManagedObjectID> = []
 
@@ -94,9 +103,18 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Returns count of mistakes for a specific skill
     func mistakeCount(for skill: Skill) -> Int {
-        partialMistakes.filter { mistake in
-            guard let mistakeSkill = mistake.skill else { return false }
-            return mistakeSkill.objectID == skill.objectID
-        }.count
+        mistakeCounts[skill.objectID] ?? 0
+    }
+
+    // MARK: - Helpers
+
+    private func recalculateMistakeCounts() {
+        var counts: [NSManagedObjectID: Int] = [:]
+        for mistake in partialMistakes {
+            if let skillID = mistake.skill?.objectID {
+                counts[skillID, default: 0] += 1
+            }
+        }
+        mistakeCounts = counts
     }
 }
