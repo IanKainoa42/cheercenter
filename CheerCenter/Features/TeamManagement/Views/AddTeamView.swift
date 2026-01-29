@@ -45,12 +45,25 @@ struct AddTeamView: View {
             }
         ) {
             SwiftUI.Section(footer: Text("Official team name as registered for competitions")) {
-                TextField("Team Name", text: $teamName)
-                    .autocorrectionDisabled()
-                    .textFieldStyle(.roundedBorder)
-                    .submitLabel(.done)
-                    .focused($isTextFieldFocused)
-                    .onSubmit { if canSubmit { saveTeam() } }
+                HStack {
+                    TextField("Team Name", text: $teamName)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .focused($isTextFieldFocused)
+                        .onSubmit { if canSubmit { saveTeam() } }
+
+                    if !teamName.isEmpty {
+                        Button {
+                            teamName = ""
+                            isTextFieldFocused = true
+                        } label: {
+                            Image(systemName: "multiply.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear team name")
+                    }
+                }
             }
 
             SwiftUI.Section("Competition Details") {

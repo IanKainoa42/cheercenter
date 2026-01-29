@@ -36,18 +36,32 @@ struct TeamDetailsView: View {
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section("Team Information") {
-                TextField("Team Name", text: $teamName)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .focused($isTextFieldFocused)
-                    .onSubmit {
-                        if canSubmit {
-                            Task {
-                                await saveTeam()
+                HStack {
+                    TextField("Team Name", text: $teamName)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .focused($isTextFieldFocused)
+                        .onSubmit {
+                            if canSubmit {
+                                Task {
+                                    await saveTeam()
+                                }
                             }
                         }
+
+                    if !teamName.isEmpty {
+                        Button {
+                            teamName = ""
+                            isTextFieldFocused = true
+                        } label: {
+                            Image(systemName: "multiply.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear team name")
                     }
+                }
             }
 
             SwiftUI.Section("Competition Details") {

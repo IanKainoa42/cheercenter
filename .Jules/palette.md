@@ -25,3 +25,7 @@
 ## 2025-10-28 - Abbreviated Action Grids
 **Learning:** Quick-action grids using abbreviated labels (e.g., "0.15", "0.25") are efficient for visual scanning but meaningless to screen readers.
 **Action:** Always apply explicit `.accessibilityLabel` modifiers to abbreviated action buttons to provide context (e.g., "Add 0.15 deduction") that is missing from the visual label.
+
+## 2025-10-30 - Form TextField Styling
+**Learning:** When adding inline accessories (like clear buttons) to `TextField`s inside a standard `Form` or `List`, explicit styles like `.textFieldStyle(.roundedBorder)` create visual conflict.
+**Action:** Remove explicit text field styles in Forms to allow the input and its accessory (wrapped in an `HStack`) to blend naturally into the row using the default system styling.
