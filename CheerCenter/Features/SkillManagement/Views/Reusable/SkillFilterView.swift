@@ -10,51 +10,57 @@ import SwiftUI
 /// Filter buttons UI for skill selection
 struct SkillFilterView: View {
     @Binding var filterOptions: SkillFilterOptions
+    var lockedCategory: SkillFilterOptions.CategoryFilter? = nil
+    var lockedDifficulty: SkillFilterOptions.DifficultyFilter? = nil
 
     var body: some View {
         VStack(spacing: 12) {
             // Difficulty Filters
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Difficulty")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+            if lockedDifficulty == nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Difficulty")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.DifficultyFilter.allCases, id: \.self) {
-                            filter in
-                            FilterButton(
-                                title: filter.rawValue,
-                                isSelected: filterOptions.difficultyLevel == filter
-                            ) {
-                                filterOptions.difficultyLevel = filter
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillFilterOptions.DifficultyFilter.allCases, id: \.self) {
+                                filter in
+                                FilterButton(
+                                    title: filter.rawValue,
+                                    isSelected: filterOptions.difficultyLevel == filter
+                                ) {
+                                    filterOptions.difficultyLevel = filter
+                                }
                             }
                         }
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
                 }
             }
 
             // Category Filters
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Category")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+            if lockedCategory == nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Category")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.CategoryFilter.allCases, id: \.self) { filter in
-                            FilterButton(
-                                title: filter.rawValue,
-                                isSelected: filterOptions.category == filter
-                            ) {
-                                filterOptions.category = filter
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillFilterOptions.CategoryFilter.allCases, id: \.self) { filter in
+                                FilterButton(
+                                    title: filter.rawValue,
+                                    isSelected: filterOptions.category == filter
+                                ) {
+                                    filterOptions.category = filter
+                                }
                             }
                         }
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
                 }
             }
 

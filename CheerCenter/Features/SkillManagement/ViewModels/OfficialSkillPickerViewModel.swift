@@ -65,6 +65,16 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
     // Configuration
     var isStuntOnlyMode = false
 
+    // Grouping & Locking
+    enum GroupingStrategy {
+        case category
+        case tier
+    }
+
+    @Published var groupingStrategy: GroupingStrategy = .category
+    var lockedCategory: SkillFilterOptions.CategoryFilter?
+    var lockedDifficulty: SkillFilterOptions.DifficultyFilter?
+
     /// Convenience accessor for loading state
     var isLoading: Bool {
         viewState.isLoading
@@ -97,8 +107,9 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
             }
         }
 
-        // Apply difficulty filter
-        switch filterOptions.difficultyLevel {
+        // Apply difficulty filter (respect lockedDifficulty)
+        let effectiveDifficulty = lockedDifficulty ?? filterOptions.difficultyLevel
+        switch effectiveDifficulty {
         case .all:
             break
         case .levelAppropriate:
@@ -122,8 +133,9 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
             }
         }
 
-        // Apply category filter
-        switch filterOptions.category {
+        // Apply category filter (respect lockedCategory)
+        let effectiveCategory = lockedCategory ?? filterOptions.category
+        switch effectiveCategory {
         case .all:
             break
         case .stunt:
@@ -214,15 +226,43 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         }
     }
 
-    /// Skills grouped by category, preserving prioritization from filteredSkills
-    /// Categories are sorted alphabetically, but skills within each category maintain
-    /// the prioritization order (skills not in routine first, then alphabetically)
+    /// Skills grouped by category or tier, preserving prioritization
     var groupedSkills: [(category: String, skills: [OfficialSkill])] {
-        // Dictionary(grouping:) preserves the order of elements as they appear in filteredSkills
-        // So the prioritization from filteredSkills is maintained within each group
-        let grouped = Dictionary(grouping: filteredSkills) { $0.category }
-        return grouped.map { (category: $0.key, skills: $0.value) }
-            .sorted { $0.category < $1.category }
+        switch groupingStrategy {
+        case .category:
+            let grouped = Dictionary(grouping: filteredSkills) { $0.category }
+            return grouped.map { (category: $0.key, skills: $0.value) }
+                .sorted { $0.category < $1.category }
+
+        case .tier:
+            var groups: [(String, [OfficialSkill])] = []
+
+            // Level
+            let levelSkills = filteredSkills.filter {
+                SkillTier.from(difficulty: $0.difficulty) == .level
+            }
+            if !levelSkills.isEmpty {
+                groups.append((SkillTier.level.displayName, levelSkills))
+            }
+
+            // Advanced
+            let advancedSkills = filteredSkills.filter {
+                SkillTier.from(difficulty: $0.difficulty) == .advanced
+            }
+            if !advancedSkills.isEmpty {
+                groups.append((SkillTier.advanced.displayName, advancedSkills))
+            }
+
+            // Elite
+            let eliteSkills = filteredSkills.filter {
+                SkillTier.from(difficulty: $0.difficulty) == .elite
+            }
+            if !eliteSkills.isEmpty {
+                groups.append((SkillTier.elite.displayName, eliteSkills))
+            }
+
+            return groups
+        }
     }
 
     /// Load skills asynchronously for the configured team level

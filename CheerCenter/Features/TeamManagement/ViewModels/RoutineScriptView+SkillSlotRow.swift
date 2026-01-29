@@ -13,12 +13,35 @@ struct DifficultySkillSlotRow: View {
             skillPickerButton
         }
         .sheet(isPresented: $showingSkillPicker) {
-            RoutineScriptSkillPickerView(
+            UnifiedSkillPickerView(
                 teamLevel: teamLevel,
-                categoryType: categoryType,
-                requiredTier: slot.requiredTier,
-                selectedSkillName: $slot.skillName
+                selectionMode: .single,
+                onSkillSelected: { skill in
+                    slot.skillName = skill.name
+                },
+                groupingStrategy: .tier,
+                lockedCategory: mapCategory(categoryType),
+                lockedDifficulty: mapTier(slot.requiredTier)
             )
+        }
+    }
+
+    private func mapCategory(_ type: RoutineDifficultyCategoryType) -> SkillFilterOptions.CategoryFilter {
+        switch type {
+        case .stunts: return .stunt
+        case .pyramid: return .pyramid
+        case .tosses: return .toss
+        case .standingTumbling: return .standingTumbling
+        case .runningTumbling: return .runningTumbling
+        case .jumps: return .jump
+        }
+    }
+
+    private func mapTier(_ tier: SkillExpectation) -> SkillFilterOptions.DifficultyFilter {
+        switch tier {
+        case .levelAppropriate: return .levelAppropriate
+        case .advanced: return .advanced
+        case .elite: return .elite
         }
     }
 

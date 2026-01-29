@@ -30,12 +30,26 @@ struct SkillGroupRow: View {
             }
         }
         .sheet(isPresented: $showingSkillPicker) {
-            RoutineScriptSkillPickerView(
+            UnifiedSkillPickerView(
                 teamLevel: teamLevel,
-                categoryType: categoryType,
-                requiredTier: nil,  // No tier restriction for skill groups
-                selectedSkillName: $skillGroup.skillName
+                selectionMode: .single,
+                onSkillSelected: { skill in
+                    skillGroup.skillName = skill.name
+                },
+                groupingStrategy: .tier,
+                lockedCategory: mapCategory(categoryType)
             )
+        }
+    }
+
+    private func mapCategory(_ type: RoutineDifficultyCategoryType) -> SkillFilterOptions.CategoryFilter {
+        switch type {
+        case .stunts: return .stunt
+        case .pyramid: return .pyramid
+        case .tosses: return .toss
+        case .standingTumbling: return .standingTumbling
+        case .runningTumbling: return .runningTumbling
+        case .jumps: return .jump
         }
     }
 

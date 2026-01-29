@@ -45,12 +45,26 @@ struct DifficultyParticipationDriverView: View {
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $showingSkillPicker) {
-            RoutineScriptSkillPickerView(
+            UnifiedSkillPickerView(
                 teamLevel: teamLevel,
-                categoryType: categoryType,
-                requiredTier: nil,
-                selectedSkillName: $driver.skillName
+                selectionMode: .single,
+                onSkillSelected: { skill in
+                    driver.skillName = skill.name
+                },
+                groupingStrategy: .tier,
+                lockedCategory: mapCategory(categoryType)
             )
+        }
+    }
+
+    private func mapCategory(_ type: RoutineDifficultyCategoryType) -> SkillFilterOptions.CategoryFilter {
+        switch type {
+        case .stunts: return .stunt
+        case .pyramid: return .pyramid
+        case .tosses: return .toss
+        case .standingTumbling: return .standingTumbling
+        case .runningTumbling: return .runningTumbling
+        case .jumps: return .jump
         }
     }
 }

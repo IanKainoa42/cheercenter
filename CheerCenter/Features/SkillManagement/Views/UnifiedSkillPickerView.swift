@@ -13,10 +13,14 @@ struct UnifiedSkillPickerView: View {
 
     // MARK: - Properties
 
-    let routine: Routine
-    let sectionName: String
-    let sectionNumber: Int16
+    let routine: Routine?
+    let sectionName: String?
+    let sectionNumber: Int16?
     let selectionMode: SelectionMode
+    let onSkillSelected: ((OfficialSkill) -> Void)?
+    let groupingStrategy: OfficialSkillPickerViewModel.GroupingStrategy
+    let lockedCategory: SkillFilterOptions.CategoryFilter?
+    let lockedDifficulty: SkillFilterOptions.DifficultyFilter?
 
     @EnvironmentObject var skillViewModel: SkillViewModel
     @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
@@ -30,27 +34,42 @@ struct UnifiedSkillPickerView: View {
     // MARK: - Initialization
 
     init(
-        routine: Routine,
-        sectionName: String,
-        sectionNumber: Int16,
+        routine: Routine? = nil,
+        sectionName: String? = nil,
+        sectionNumber: Int16? = nil,
+        teamLevel: Int? = nil,
         selectionMode: SelectionMode = .single,
-        filterToStuntSkillsOnly: Bool = false
+        filterToStuntSkillsOnly: Bool = false,
+        onSkillSelected: ((OfficialSkill) -> Void)? = nil,
+        groupingStrategy: OfficialSkillPickerViewModel.GroupingStrategy = .category,
+        lockedCategory: SkillFilterOptions.CategoryFilter? = nil,
+        lockedDifficulty: SkillFilterOptions.DifficultyFilter? = nil
     ) {
         self.routine = routine
         self.sectionName = sectionName
         self.sectionNumber = sectionNumber
         self.selectionMode = selectionMode
+        self.onSkillSelected = onSkillSelected
+        self.groupingStrategy = groupingStrategy
+        self.lockedCategory = lockedCategory
+        self.lockedDifficulty = lockedDifficulty
 
         // Initialize ViewModel with configuration
-        let viewModel = OfficialSkillPickerViewModel(teamLevel: Int(routine.team?.level ?? 1))
+        let level = teamLevel ?? Int(routine?.team?.level ?? 1)
+        let viewModel = OfficialSkillPickerViewModel(teamLevel: level)
         viewModel.isStuntOnlyMode = filterToStuntSkillsOnly
+        viewModel.groupingStrategy = groupingStrategy
+        viewModel.lockedCategory = lockedCategory
+        viewModel.lockedDifficulty = lockedDifficulty
         self._pickerViewModel = StateObject(wrappedValue: viewModel)
     }
 
     // MARK: - Computed Properties
 
     private var routineSkillNames: Set<String> {
-        guard let skills = routine.skills?.allObjects as? [Skill] else { return [] }
+        guard let routine = routine, let skills = routine.skills?.allObjects as? [Skill] else {
+            return []
+        }
         return Set(skills.compactMap { $0.name })
     }
 
@@ -59,10 +78,13 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var navigationTitle: String {
+        let target = sectionName ?? "Routine"
         if selectionMode == .multi {
-            return "Bulk Add to \(sectionName)"
+            return "Bulk Add to \(target)"
+        } else if onSkillSelected != nil {
+            return "Select Skill"
         } else {
-            return "Add Skill to \(sectionName)"
+            return "Add Skill to \(target)"
         }
     }
 
@@ -72,9 +94,13 @@ struct UnifiedSkillPickerView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Filter UI (Both modes)
-                SkillFilterView(filterOptions: $pickerViewModel.filterOptions)
-                    .background(Color(.systemBackground))
-                    .padding(.horizontal)
+                SkillFilterView(
+                    filterOptions: $pickerViewModel.filterOptions,
+                    lockedCategory: lockedCategory,
+                    lockedDifficulty: lockedDifficulty
+                )
+                .background(Color(.systemBackground))
+                .padding(.horizontal)
 
                 Divider()
 
@@ -101,7 +127,9 @@ struct UnifiedSkillPickerView: View {
             .task {
                 await pickerViewModel.loadSkills()
                 // Update routine skills for prioritization
-                pickerViewModel.updateRoutineSkills(routineSkillNames)
+                if routine != nil {
+                    pickerViewModel.updateRoutineSkills(routineSkillNames)
+                }
             }
             // Alert for Multi mode
             .alert("Add \(selectedSkillsCount) Skills?", isPresented: $showingSaveConfirmation) {
@@ -111,7 +139,7 @@ struct UnifiedSkillPickerView: View {
                     dismiss()
                 }
             } message: {
-                Text("This will add \(selectedSkillsCount) skills to \(sectionName).")
+                Text("This will add \(selectedSkillsCount) skills to \(sectionName ?? "Routine").")
             }
         }
     }
@@ -158,19 +186,18 @@ struct UnifiedSkillPickerView: View {
                         if selectionMode == .multi {
                             HStack {
                                 Text(group.category)
-                                    .foregroundColor(
-                                        SkillCategoryConstants.color(for: group.category))
+                                    .foregroundColor(headerColor(for: group.category))
                                 Spacer()
                                 Button("Select All") {
                                     pickerViewModel.selectAll(in: group.category)
                                 }
                                 .font(.caption)
                                 .textCase(nil)
-                                .foregroundColor(SkillCategoryConstants.color(for: group.category))
+                                .foregroundColor(headerColor(for: group.category))
                             }
                         } else {
                             Text(group.category)
-                                .foregroundColor(SkillCategoryConstants.color(for: group.category))
+                                .foregroundColor(headerColor(for: group.category))
                         }
                     }
                 }
@@ -333,9 +360,24 @@ struct UnifiedSkillPickerView: View {
         }
     }
 
+    private func headerColor(for groupName: String) -> Color {
+        if groupingStrategy == .tier {
+            return SkillTier.allCases.first { $0.displayName == groupName }?.accentColor ?? .primary
+        } else {
+            return SkillCategoryConstants.color(for: groupName)
+        }
+    }
+
     // MARK: - Actions
 
     private func addSingleSkill(_ skill: OfficialSkill) {
+        if let onSkillSelected = onSkillSelected {
+            onSkillSelected(skill)
+            dismiss()
+            return
+        }
+
+        guard routine != nil else { return }
         addSkillToRoutine(skill)
         showSuccessFeedback(for: skill.name)
     }
