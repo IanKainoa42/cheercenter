@@ -158,6 +158,7 @@ struct AppConfiguration {
     // MARK: - UI Configuration
     
     /// Configuration for UI-related settings
+    /// Contains constants for standardizing layout (padding, radius) and appearance
     struct UI {
         /// Default animation duration for transitions
         static let defaultAnimationDuration: Double = 0.3
