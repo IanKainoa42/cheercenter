@@ -104,23 +104,23 @@ public actor OfficialSkillsData {
     /// Retrieves skills for a specific level asynchronously
     /// - Parameter level: The skill level (1-6)
     /// - Returns: Array of skills for the specified level
-    public func getSkillsForLevel(_ level: Int) async -> [OfficialSkill] {
-        if let cached = levelCache[level] {
+    public nonisolated func getSkillsForLevel(_ level: Int) async -> [OfficialSkill] {
+        if let cached = await levelCache[level] {
             return cached
         }
 
         // Optimistic check: if we have all skills, filter from there
-        if let all = allCachedSkills {
+        if let all = await allCachedSkills {
             let filtered = all.filter { $0.level == level }
             if !filtered.isEmpty {
-                levelCache[level] = filtered
+                await setLevelCache(level, skills: filtered)
                 return filtered
             }
         }
 
         do {
             let skills = try loadSkillsForLevel(level)
-            levelCache[level] = skills
+            await setLevelCache(level, skills: skills)
             return skills
         } catch {
             AppLogger.error(
@@ -226,6 +226,12 @@ public actor OfficialSkillsData {
     }
 
     // MARK: - Private Implementation
+
+    // MARK: - Helper methods for actor isolation
+
+    private func setLevelCache(_ level: Int, skills: [OfficialSkill]) {
+        levelCache[level] = skills
+    }
 
     // MARK: - Private Implementation
 
