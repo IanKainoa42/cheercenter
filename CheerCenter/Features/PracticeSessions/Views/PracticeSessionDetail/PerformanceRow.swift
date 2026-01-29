@@ -234,6 +234,10 @@ struct PerformanceRow: View {
             || abs(performance.deductionValue - oldStatus.recommendedDeduction) <= tolerance
     }
 
+    /// Helper view builder for a consistent deduction row layout.
+    /// - Parameters:
+    ///   - title: The label for the deduction category (e.g., "Building").
+    ///   - content: The buttons to display in the row.
     private func deductionRow(title: String, @ViewBuilder content: () -> some View) -> some View {
         HStack {
             Text(title)
@@ -245,6 +249,10 @@ struct PerformanceRow: View {
         }
     }
 
+    /// Creates a standard numeric deduction button with an accessible label.
+    /// - Parameters:
+    ///   - value: The deduction amount (e.g., 0.25).
+    ///   - category: The category string used for the accessibility label (e.g., "Building").
     private func numericDeductionButton(_ value: Double, category: String) -> some View {
         Button(String(format: "%.2g", value)) {
             applyDeduction(value)
