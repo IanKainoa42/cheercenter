@@ -9,20 +9,22 @@ import Foundation
 import SwiftUI
 
 /// Filter options for skill selection
-struct SkillFilterOptions {
-    var difficultyLevel: DifficultyFilter = .all
-    var category: CategoryFilter = .all
-    var style: StyleFilter = .all
-    var tumblingStyle: TumblingStyle = .all
+public struct SkillFilterOptions {
+    public var difficultyLevel: DifficultyFilter = .all
+    public var category: CategoryFilter = .all
+    public var style: StyleFilter = .all
+    public var tumblingStyle: TumblingStyle = .all
 
-    enum DifficultyFilter: String, CaseIterable {
+    public init() {}
+
+    public enum DifficultyFilter: String, CaseIterable {
         case all = "All"
         case levelAppropriate = "Level Appropriate"
         case advanced = "Advanced"
         case elite = "Elite"
     }
 
-    enum CategoryFilter: String, CaseIterable {
+    public enum CategoryFilter: String, CaseIterable {
         case all = "All"
         case stunt = "Stunt"
         case pyramid = "Pyramid"
@@ -32,7 +34,7 @@ struct SkillFilterOptions {
         case jump = "Jump"
     }
 
-    enum StyleFilter: String, CaseIterable {
+    public enum StyleFilter: String, CaseIterable {
         case all = "All"
         case inversion = "Inversions"
         case release = "Release"
@@ -40,7 +42,7 @@ struct SkillFilterOptions {
         case combination = "Combination"
     }
 
-    enum TumblingStyle: String, CaseIterable {
+    public enum TumblingStyle: String, CaseIterable {
         case all = "All"
         case handspring = "Handsprings"
         case tuck = "Tucks"
@@ -53,49 +55,49 @@ struct SkillFilterOptions {
 /// Shared ViewModel for skill picker views to eliminate code duplication
 /// Handles loading, filtering, and grouping of official skills for a given team level
 @MainActor
-final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
-    @Published var viewState = ViewState()
-    @Published var allSkills: [OfficialSkill] = []
-    @Published var searchText = ""  // Kept for backwards compatibility
-    @Published var filterOptions = SkillFilterOptions()
+public final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
+    @Published public var viewState = ViewState()
+    @Published public var allSkills: [OfficialSkill] = []
+    @Published public var searchText = ""  // Kept for backwards compatibility
+    @Published public var filterOptions = SkillFilterOptions()
 
     // Selection State (for Unified Picker)
-    @Published var selectedSkills: Set<String> = []
+    @Published public var selectedSkills: Set<String> = []
 
     // Configuration
-    var isStuntOnlyMode = false
+    public var isStuntOnlyMode = false
 
     // Grouping & Locking
-    enum GroupingStrategy {
+    public enum GroupingStrategy {
         case category
         case tier
     }
 
-    @Published var groupingStrategy: GroupingStrategy = .category
-    var lockedCategory: SkillFilterOptions.CategoryFilter?
-    var lockedDifficulty: SkillFilterOptions.DifficultyFilter?
+    @Published public var groupingStrategy: GroupingStrategy = .category
+    public var lockedCategory: SkillFilterOptions.CategoryFilter?
+    public var lockedDifficulty: SkillFilterOptions.DifficultyFilter?
 
     /// Convenience accessor for loading state
-    var isLoading: Bool {
+    public var isLoading: Bool {
         viewState.isLoading
     }
 
-    let teamLevel: Int
+    public let teamLevel: Int
 
     // Skills already in the routine (for prioritizing new skills)
-    var routineSkillNames: Set<String> = []
+    public var routineSkillNames: Set<String> = []
 
-    init(teamLevel: Int) {
+    public init(teamLevel: Int) {
         self.teamLevel = teamLevel
     }
 
     /// Update routine skill names to prioritize skills not already in routine
-    func updateRoutineSkills(_ skillNames: Set<String>) {
+    public func updateRoutineSkills(_ skillNames: Set<String>) {
         routineSkillNames = skillNames
     }
 
     /// Filtered skills based on filter options
-    var filteredSkills: [OfficialSkill] {
+    public var filteredSkills: [OfficialSkill] {
         var skills = allSkills
 
         // Apply Stunt Only Mode (Pre-filter)
@@ -227,7 +229,7 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
     }
 
     /// Skills grouped by category or tier, preserving prioritization
-    var groupedSkills: [(category: String, skills: [OfficialSkill])] {
+    public var groupedSkills: [(category: String, skills: [OfficialSkill])] {
         switch groupingStrategy {
         case .category:
             let grouped = Dictionary(grouping: filteredSkills) { $0.category }
@@ -266,7 +268,7 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
     }
 
     /// Load skills asynchronously for the configured team level
-    func loadSkills() async {
+    public func loadSkills() async {
         viewState.setLoading(true)
         let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
         await MainActor.run {
@@ -277,7 +279,7 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
 
     // MARK: - Selection Management
 
-    func toggleSelection(_ skill: OfficialSkill) {
+    public func toggleSelection(_ skill: OfficialSkill) {
         if selectedSkills.contains(skill.id) {
             selectedSkills.remove(skill.id)
         } else {
@@ -285,7 +287,7 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         }
     }
 
-    func selectAll(in category: String?) {
+    public func selectAll(in category: String?) {
         let skillsToSelect: [OfficialSkill]
         if let category = category {
             skillsToSelect = filteredSkills.filter { $0.category == category }
@@ -296,7 +298,7 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         selectedSkills.formUnion(skillsToSelect.map { $0.id })
     }
 
-    func clearSelection() {
+    public func clearSelection() {
         selectedSkills.removeAll()
     }
 }

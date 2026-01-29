@@ -3,10 +3,10 @@ import SwiftUI
 
 /// A unified view for selecting and adding skills to a routine
 /// Replaces AddSkillView and BulkAddSkillsView
-struct UnifiedSkillPickerView: View {
+public struct UnifiedSkillPickerView: View {
     // MARK: - Types
 
-    enum SelectionMode {
+    public enum SelectionMode {
         case single  // Tap to add immediately (legacy AddSkillView behavior)
         case multi  // Select multiple and add at once (legacy BulkAddSkillsView behavior)
     }
@@ -33,7 +33,7 @@ struct UnifiedSkillPickerView: View {
 
     // MARK: - Initialization
 
-    init(
+    public init(
         routine: Routine? = nil,
         sectionName: String? = nil,
         sectionNumber: Int16? = nil,
@@ -90,7 +90,7 @@ struct UnifiedSkillPickerView: View {
 
     // MARK: - Body
 
-    var body: some View {
+    public var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Filter UI (Both modes)
