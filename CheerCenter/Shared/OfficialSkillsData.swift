@@ -119,7 +119,7 @@ public actor OfficialSkillsData {
         }
 
         do {
-            let skills = try loadSkillsForLevel(level)
+            let skills = try await loadSkillsForLevel(level)
             await setLevelCache(level, skills: skills)
             return skills
         } catch {

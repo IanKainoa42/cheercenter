@@ -393,7 +393,11 @@ public struct UnifiedSkillPickerView: View {
     }
 
     private func addSkillToRoutine(_ skill: OfficialSkill) {
+        guard let routine = routine else { return }
+
         let skillService = SkillManagementService(context: viewContext)
+        let sectionName = self.sectionName ?? "Unknown Section"
+        let sectionNumber = self.sectionNumber ?? 1
 
         if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
             _ = skillService.addSkill(
