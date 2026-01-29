@@ -256,9 +256,7 @@ struct CompetitionRowView: View {
     }
 
     private func formattedPlacement(_ placement: Int16) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .ordinal
-        return formatter.string(from: NSNumber(value: placement)) ?? "\(placement)"
+        return NumberFormatter.ordinal.string(from: NSNumber(value: placement)) ?? "\(placement)"
     }
 }
 
@@ -279,9 +277,7 @@ struct PlacementBadge: View {
     }
 
     private var formattedPlacement: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .ordinal
-        return formatter.string(from: NSNumber(value: placement)) ?? "\(placement)"
+        return NumberFormatter.ordinal.string(from: NSNumber(value: placement)) ?? "\(placement)"
     }
 
     private var badgeColor: Color {
