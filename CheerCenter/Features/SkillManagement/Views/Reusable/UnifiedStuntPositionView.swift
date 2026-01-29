@@ -103,7 +103,7 @@ struct UnifiedStuntPositionView: View {
     // MARK: - Helper Views
 
     private func skillHeaderView(_ skill: Skill) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: AppConfiguration.UI.smallPadding) {
             HStack {
                 let skillName = skill.name ?? "Unnamed Skill"
                 if let attemptNumber = attemptNumber {
@@ -129,7 +129,7 @@ struct UnifiedStuntPositionView: View {
         .padding()
         .frame(maxWidth: .infinity)
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
         .padding(.vertical)
     }
 

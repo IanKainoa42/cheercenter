@@ -228,7 +228,7 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppConfiguration.UI.mediumPadding) {
             ProgressView()
                 .scaleEffect(1.5)
             Text("Loading Level \(pickerViewModel.teamLevel) Skills...")
@@ -269,7 +269,7 @@ struct UnifiedSkillPickerView: View {
             }
             .padding()
             .background(Color(.systemBackground))
-            .cornerRadius(12)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             .shadow(radius: 8)
             .padding()
             Spacer()
@@ -278,7 +278,7 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var selectionFooter: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: AppConfiguration.UI.mediumPadding) {
             // Selected count
             HStack {
                 Image(systemName: "checkmark.circle.fill")
@@ -301,12 +301,12 @@ struct UnifiedSkillPickerView: View {
                 .padding()
                 .background(Color.blue)
                 .foregroundColor(.white)
-                .cornerRadius(12)
+                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                 .fontWeight(.semibold)
             }
             .padding(.horizontal)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, AppConfiguration.UI.cardPadding)
         .background(Color(.systemGroupedBackground))
         .shadow(color: .black.opacity(0.1), radius: 8, y: -4)
     }
@@ -439,23 +439,23 @@ private struct SelectableSkillRow: View {
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Color.secondary.opacity(0.1))
-                                .cornerRadius(4)
+                                .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
                         }
                     }
                 }
 
                 Spacer()
             }
-            .padding(12)
+            .padding(AppConfiguration.UI.cardPadding)
             .background(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                     .fill(
                         isSelected
                             ? Color.blue.opacity(0.1)
                             : Color(UIColor.secondarySystemGroupedBackground))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                     .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
             )
             .contentShape(Rectangle())

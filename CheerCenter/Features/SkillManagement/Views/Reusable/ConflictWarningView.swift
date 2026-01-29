@@ -11,9 +11,9 @@ struct ConflictWarningView: View {
                 .font(.caption)
                 .foregroundColor(.orange)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, AppConfiguration.UI.smallPadding)
         .padding(.vertical, 4)
         .background(Color.orange.opacity(0.1))
-        .cornerRadius(6)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }

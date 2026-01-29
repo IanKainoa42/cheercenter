@@ -47,10 +47,10 @@ struct EnhancedSkillRowView: View {
             Spacer()
             if !isMultiSelectMode { trailingActions }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .padding(.horizontal, 4)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
         )
         .contentShape(Rectangle())
@@ -99,7 +99,7 @@ struct EnhancedSkillRowView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                    .cornerRadius(6)
+                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                 HStack(spacing: 4) {
                     Image(
