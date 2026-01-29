@@ -11,7 +11,7 @@ struct SkillBreakdownSection: View {
     let profile: AthletePerformanceProfile
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             Text("Detailed Skill Performance")
                 .font(.title2)
                 .fontWeight(.bold)
@@ -32,10 +32,10 @@ struct SkillBreakdownSection: View {
                 SkillCategorySection(title: "Pyramid", skills: profile.skillBreakdown.pyramidBreakdown, color: .pink)
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                .fill(AppConfiguration.Colors.cardBackground)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         )
     }
@@ -47,7 +47,7 @@ private struct SkillCategorySection: View {
     let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             HStack {
                 Text(title)
                     .font(.headline)
@@ -60,15 +60,15 @@ private struct SkillCategorySection: View {
                     .foregroundColor(.secondary)
             }
             
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 1), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 1), spacing: AppConfiguration.UI.smallPadding) {
                 ForEach(skills.prefix(5)) { skill in
                     SkillDetailRow(skill: skill)
                 }
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                 .fill(color.opacity(0.05))
         )
     }
@@ -106,11 +106,11 @@ private struct SkillDetailRow: View {
                 .fill(skill.status.color)
                 .frame(width: 8, height: 8)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.gray.opacity(0.2))
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                .fill(AppConfiguration.Colors.tertiaryBackground)
         )
     }
 }

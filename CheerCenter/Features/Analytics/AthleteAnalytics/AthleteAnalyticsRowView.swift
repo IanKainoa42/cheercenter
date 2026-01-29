@@ -48,12 +48,12 @@ struct AthleteAnalyticsRowView: View {
         }
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                 .fill(
                     isSelected && isMultiSelectMode
-                        ? Color.blue.opacity(0.1) : .clear
+                        ? AppConfiguration.Colors.primary.opacity(0.1) : .clear
                 )
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius))
                 .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
         )
         .onTapGesture {
@@ -137,7 +137,7 @@ struct AthleteAnalyticsRowView: View {
                     // Performance grade badge
                     Text(performanceGrade)
                         .font(.caption.weight(.bold))
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, AppConfiguration.UI.smallPadding)
                         .padding(.vertical, 3)
                         .background(gradeColor)
                         .foregroundColor(.white)
@@ -227,10 +227,10 @@ struct AthleteAnalyticsRowView: View {
                     .foregroundColor(.secondary)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+        .padding(.vertical, AppConfiguration.UI.mediumPadding)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+        .padding(.vertical, AppConfiguration.UI.mediumPadding)
         .sheet(isPresented: $showingAddSkill) {
             AthleteSkillSelectionView(athlete: athlete)
         }
@@ -241,23 +241,23 @@ struct AthleteAnalyticsRowView: View {
     // MARK: - Expanded Analytics View
 
     private var expandedAnalyticsView: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             Divider()
-                .padding(.horizontal, 16)
+                .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
             // Performance highlights
             VStack(alignment: .leading, spacing: 12) {
                 Text("Performance Highlights")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.primary)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                 if !rowViewModel.topSkills.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
                         Text("Top Performing Skills")
                             .font(.caption.weight(.medium))
                             .foregroundColor(.green)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                         ForEach(rowViewModel.topSkills) { skill in
                             skillPerformanceRow(skill, color: .green)
@@ -266,11 +266,11 @@ struct AthleteAnalyticsRowView: View {
                 }
 
                 if !rowViewModel.improvementSkills.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
                         Text("Needs Improvement")
                             .font(.caption.weight(.medium))
                             .foregroundColor(.orange)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                         ForEach(rowViewModel.improvementSkills) { skill in
                             skillPerformanceRow(skill, color: .orange)
@@ -285,37 +285,37 @@ struct AthleteAnalyticsRowView: View {
                     Text("Skill Assignments")
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                     LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8
+                        columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: AppConfiguration.UI.smallPadding
                     ) {
                         workloadCard("Stunts", stuntCount, .purple)
                         workloadCard("Tumbling", tumblingCount, .orange)
                         workloadCard("Jumps", jumpCount, .cyan)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 }
             }
 
             // Traditional skill details for backward compatibility
             if rowViewModel.skillStats.hasSkills {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
                     Text("Detailed Skills")
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                     ForEach(groupedSkills, id: \.sectionName) { section in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(section.sectionName)
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(.blue)
-                                .padding(.horizontal, 8)
+                                .foregroundColor(AppConfiguration.Colors.primary)
+                                .padding(.horizontal, AppConfiguration.UI.smallPadding)
                                 .padding(.vertical, 2)
-                                .background(Color.blue.opacity(0.1))
+                                .background(AppConfiguration.Colors.primary.opacity(0.1))
                                 .cornerRadius(4)
-                                .padding(.horizontal, 16)
+                                .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                             ForEach(section.skills) { skill in
                                 HStack {
@@ -350,7 +350,7 @@ struct AthleteAnalyticsRowView: View {
                 }
             }
         }
-        .padding(.bottom, 16)
+        .padding(.bottom, AppConfiguration.UI.mediumPadding)
     }
 
     // MARK: - Helper Views
@@ -375,7 +375,7 @@ struct AthleteAnalyticsRowView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
     }
 
     private func workloadCard(_ title: String, _ count: Int, _ color: Color) -> some View {
@@ -389,9 +389,9 @@ struct AthleteAnalyticsRowView: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(color.opacity(0.1))
         )
     }

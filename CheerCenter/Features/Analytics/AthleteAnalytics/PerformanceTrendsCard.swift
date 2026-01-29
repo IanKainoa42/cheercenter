@@ -11,12 +11,12 @@ struct PerformanceTrendsCard: View {
     let profile: AthletePerformanceProfile
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             Text("Performance Trends")
                 .font(.title2)
                 .fontWeight(.bold)
             
-            HStack(spacing: 20) {
+            HStack(spacing: AppConfiguration.UI.mediumPadding) {
                 TrendIndicator(title: "Improvement", value: profile.trendsData.improvementTrend, color: .green)
                 TrendIndicator(title: "Consistency", value: profile.trendsData.consistencyTrend, color: .blue)
             }
@@ -25,17 +25,17 @@ struct PerformanceTrendsCard: View {
                 Text("Recent Sessions")
                     .font(.headline)
                 
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: AppConfiguration.UI.smallPadding) {
                     ForEach(profile.trendsData.performanceOverTime.suffix(8).reversed(), id: \.date) { dataPoint in
                         SessionDataPoint(dataPoint: dataPoint)
                     }
                 }
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                .fill(AppConfiguration.Colors.cardBackground)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         )
     }
@@ -47,7 +47,7 @@ private struct TrendIndicator: View {
     let color: Color
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: AppConfiguration.UI.smallPadding) {
             HStack {
                 Text(title)
                     .font(.subheadline)
@@ -81,8 +81,8 @@ private struct SessionDataPoint: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
         .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.gray.opacity(0.1))
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                .fill(AppConfiguration.Colors.secondaryBackground)
         )
     }
 
