@@ -11,24 +11,24 @@ struct PerformanceOverviewCards: View {
     let profile: AthletePerformanceProfile
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 16) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: AppConfiguration.UI.mediumPadding) {
             PerformanceCard(
                 title: "Total Skills",
                 value: "\(profile.workload.totalSkills)",
                 subtitle: "Skills assigned in routine",
-                color: .blue
+                color: AppConfiguration.Colors.info
             )
             PerformanceCard(
                 title: "Points Contributed",
                 value: String(format: "%.1f", profile.performanceStats.pointsContributed),
                 subtitle: "Estimated team points",
-                color: .green
+                color: AppConfiguration.Colors.success
             )
             PerformanceCard(
                 title: "Major Faults",
                 value: "\(profile.performanceStats.majorFaults)",
                 subtitle: "Critical errors to address",
-                color: .red
+                color: AppConfiguration.Colors.error
             )
             PerformanceCard(
                 title: "Recent Form",
@@ -47,7 +47,7 @@ private struct PerformanceCard: View {
     let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
             Text(title)
                 .font(.headline)
                 .foregroundColor(.primary)
@@ -62,10 +62,10 @@ private struct PerformanceCard: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.secondary.opacity(0.1))
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                .fill(AppConfiguration.Colors.secondaryBackground)
         )
     }
 }

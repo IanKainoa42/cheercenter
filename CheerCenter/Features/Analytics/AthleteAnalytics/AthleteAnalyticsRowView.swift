@@ -48,12 +48,12 @@ struct AthleteAnalyticsRowView: View {
         }
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                 .fill(
                     isSelected && isMultiSelectMode
-                        ? Color.blue.opacity(0.1) : .clear
+                        ? AppConfiguration.Colors.info.opacity(0.1) : .clear
                 )
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius))
                 .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
         )
         .onTapGesture {
@@ -109,7 +109,7 @@ struct AthleteAnalyticsRowView: View {
                 }) {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundColor(isSelected ? .blue : .gray)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.info : .gray)
                 }
                 .buttonStyle(.plain)
             }
@@ -137,7 +137,7 @@ struct AthleteAnalyticsRowView: View {
                     // Performance grade badge
                     Text(performanceGrade)
                         .font(.caption.weight(.bold))
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, AppConfiguration.UI.smallPadding)
                         .padding(.vertical, 3)
                         .background(gradeColor)
                         .foregroundColor(.white)
@@ -148,7 +148,7 @@ struct AthleteAnalyticsRowView: View {
                 HStack(spacing: 16) {
                     Label(rowViewModel.primaryRole, systemImage: roleIcon(rowViewModel.primaryRole))
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.info)
 
                     if rowViewModel.quickStats.totalAttempts > 0 {
                         Label(rowViewModel.quickStats.hitRatePercentage, systemImage: "target")
@@ -211,7 +211,7 @@ struct AthleteAnalyticsRowView: View {
                 }) {
                     Image(systemName: "chart.bar.xaxis")
                         .font(.title3)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.info)
                 }
 
                 Button(action: {
@@ -219,7 +219,7 @@ struct AthleteAnalyticsRowView: View {
                 }) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title3)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.info)
                 }
 
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
@@ -227,10 +227,7 @@ struct AthleteAnalyticsRowView: View {
                     .foregroundColor(.secondary)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(AppConfiguration.UI.cardPadding)
         .sheet(isPresented: $showingAddSkill) {
             AthleteSkillSelectionView(athlete: athlete)
         }
@@ -260,7 +257,7 @@ struct AthleteAnalyticsRowView: View {
                             .padding(.horizontal, 16)
 
                         ForEach(rowViewModel.topSkills) { skill in
-                            skillPerformanceRow(skill, color: .green)
+                            skillPerformanceRow(skill, color: AppConfiguration.Colors.success)
                         }
                     }
                 }
@@ -269,11 +266,11 @@ struct AthleteAnalyticsRowView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Needs Improvement")
                             .font(.caption.weight(.medium))
-                            .foregroundColor(.orange)
-                            .padding(.horizontal, 16)
+                            .foregroundColor(AppConfiguration.Colors.warning)
+                            .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                         ForEach(rowViewModel.improvementSkills) { skill in
-                            skillPerformanceRow(skill, color: .orange)
+                            skillPerformanceRow(skill, color: AppConfiguration.Colors.warning)
                         }
                     }
                 }
@@ -285,16 +282,16 @@ struct AthleteAnalyticsRowView: View {
                     Text("Skill Assignments")
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                     LazyVGrid(
                         columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8
                     ) {
-                        workloadCard("Stunts", stuntCount, .purple)
-                        workloadCard("Tumbling", tumblingCount, .orange)
+                        workloadCard("Stunts", stuntCount, AppConfiguration.Colors.accent)
+                        workloadCard("Tumbling", tumblingCount, AppConfiguration.Colors.warning)
                         workloadCard("Jumps", jumpCount, .cyan)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 }
             }
 
@@ -304,18 +301,18 @@ struct AthleteAnalyticsRowView: View {
                     Text("Detailed Skills")
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                     ForEach(groupedSkills, id: \.sectionName) { section in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(section.sectionName)
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(.blue)
-                                .padding(.horizontal, 8)
+                                .foregroundColor(AppConfiguration.Colors.info)
+                                .padding(.horizontal, AppConfiguration.UI.smallPadding)
                                 .padding(.vertical, 2)
-                                .background(Color.blue.opacity(0.1))
+                                .background(AppConfiguration.Colors.info.opacity(0.1))
                                 .cornerRadius(4)
-                                .padding(.horizontal, 16)
+                                .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
                             ForEach(section.skills) { skill in
                                 HStack {
@@ -350,7 +347,7 @@ struct AthleteAnalyticsRowView: View {
                 }
             }
         }
-        .padding(.bottom, 16)
+        .padding(.bottom, AppConfiguration.UI.mediumPadding)
     }
 
     // MARK: - Helper Views
@@ -375,7 +372,7 @@ struct AthleteAnalyticsRowView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
     }
 
     private func workloadCard(_ title: String, _ count: Int, _ color: Color) -> some View {
@@ -389,9 +386,9 @@ struct AthleteAnalyticsRowView: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(color.opacity(0.1))
         )
     }
@@ -401,11 +398,11 @@ struct AthleteAnalyticsRowView: View {
     private var performanceGradient: LinearGradient {
         let colors: [Color]
         switch rowViewModel.quickStats.recentForm {
-        case "Excellent": colors = [.green, .blue]
-        case "Good": colors = [.blue, .cyan]
-        case "Average": colors = [.orange, .yellow]
-        case "Declining": colors = [.orange, .red]
-        default: colors = [.red, .purple]
+        case "Excellent": colors = [AppConfiguration.Colors.success, AppConfiguration.Colors.info]
+        case "Good": colors = [AppConfiguration.Colors.info, .cyan]
+        case "Average": colors = [AppConfiguration.Colors.warning, .yellow]
+        case "Declining": colors = [AppConfiguration.Colors.warning, AppConfiguration.Colors.error]
+        default: colors = [AppConfiguration.Colors.error, AppConfiguration.Colors.accent]
         }
         return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
@@ -427,11 +424,11 @@ struct AthleteAnalyticsRowView: View {
 
     private var gradeColor: Color {
         switch performanceGrade.prefix(1) {
-        case "A": return .green
-        case "B": return .blue
-        case "C": return .orange
-        case "D": return .red
-        default: return .purple
+        case "A": return AppConfiguration.Colors.success
+        case "B": return AppConfiguration.Colors.info
+        case "C": return AppConfiguration.Colors.warning
+        case "D": return AppConfiguration.Colors.error
+        default: return AppConfiguration.Colors.accent
         }
     }
 
@@ -478,37 +475,37 @@ struct AthleteAnalyticsRowView: View {
 
     private func hitRateColor(_ hitRate: Double) -> Color {
         switch hitRate {
-        case 0.9...: return .green
-        case 0.75..<0.9: return .blue
-        case 0.6..<0.75: return .orange
-        default: return .red
+        case 0.9...: return AppConfiguration.Colors.success
+        case 0.75..<0.9: return AppConfiguration.Colors.info
+        case 0.6..<0.75: return AppConfiguration.Colors.warning
+        default: return AppConfiguration.Colors.error
         }
     }
 
     private func workloadColor(_ intensity: Double) -> Color {
         switch intensity {
-        case 0.8...: return .red
-        case 0.6..<0.8: return .orange
+        case 0.8...: return AppConfiguration.Colors.error
+        case 0.6..<0.8: return AppConfiguration.Colors.warning
         case 0.4..<0.6: return .yellow
-        default: return .green
+        default: return AppConfiguration.Colors.success
         }
     }
 
     private func formColor(_ form: String) -> Color {
         switch form {
-        case "Excellent": return .green
-        case "Good": return .blue
-        case "Average": return .orange
-        case "Declining": return .red
-        default: return .purple
+        case "Excellent": return AppConfiguration.Colors.success
+        case "Good": return AppConfiguration.Colors.info
+        case "Average": return AppConfiguration.Colors.warning
+        case "Declining": return AppConfiguration.Colors.error
+        default: return AppConfiguration.Colors.accent
         }
     }
 
     private func deductionColor(_ deduction: Double) -> Color {
         switch deduction {
-        case 0.0..<0.1: return .green
-        case 0.1..<0.25: return .orange
-        default: return .red
+        case 0.0..<0.1: return AppConfiguration.Colors.success
+        case 0.1..<0.25: return AppConfiguration.Colors.warning
+        default: return AppConfiguration.Colors.error
         }
     }
 }
