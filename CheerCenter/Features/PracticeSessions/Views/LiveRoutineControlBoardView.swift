@@ -19,14 +19,21 @@ struct LiveRoutineControlBoardView: View {
         // Full-screen skills grid
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16, pinnedViews: []) {
-                HStack {
-                    Spacer()
-                    Text("\(viewModel.partialMistakes.count) mistakes")
+                VStack(spacing: 4) {
+                    Text("Tap a skill to record a mistake")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                    Spacer()
+
+                    if !viewModel.partialMistakes.isEmpty {
+                        Text("\(viewModel.partialMistakes.count) mistakes recorded")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .fontWeight(.medium)
+                    }
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
+                .accessibilityElement(children: .combine)
 
                 ForEach(sections) { section in
                     SectionSkillsView(
@@ -39,11 +46,11 @@ struct LiveRoutineControlBoardView: View {
             }
             .padding()
         }
-        .navigationTitle("Live Routine Tracker")
+        .navigationTitle("Live Tracker")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") {
+                Button("Cancel", role: .cancel) {
                     if viewModel.partialMistakes.isEmpty {
                         dismiss()
                     } else {
@@ -52,11 +59,12 @@ struct LiveRoutineControlBoardView: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
+                Button(viewModel.partialMistakes.isEmpty ? "Finish" : "Finish (\(viewModel.partialMistakes.count))") {
                     let allMistakes = viewModel.allMistakes()  // Changed: returns ALL mistakes
                     onComplete(allMistakes)
                     dismiss()
                 }
+                .fontWeight(.bold)
             }
         }
         .alert("Discard mistakes?", isPresented: $showDiscardAlert) {
