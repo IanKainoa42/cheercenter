@@ -30,13 +30,32 @@ struct SkillGroupRow: View {
             }
         }
         .sheet(isPresented: $showingSkillPicker) {
-            RoutineScriptSkillPickerView(
+            UnifiedSkillPickerView(
+                mode: .selection($skillGroup.skillName),
                 teamLevel: teamLevel,
-                categoryType: categoryType,
-                requiredTier: nil,  // No tier restriction for skill groups
-                selectedSkillName: $skillGroup.skillName
+                selectionMode: .single,
+                initialFilters: filterOptions,
+                lockedFilters: lockedFilters,
+                groupingStrategy: .tier
             )
         }
+    }
+
+    private var filterOptions: SkillFilterOptions {
+        var options = SkillFilterOptions()
+        switch categoryType {
+        case .stunts: options.category = .stunt
+        case .pyramid: options.category = .pyramid
+        case .tosses: options.category = .toss
+        case .standingTumbling: options.category = .standingTumbling
+        case .runningTumbling: options.category = .runningTumbling
+        case .jumps: options.category = .jump
+        }
+        return options
+    }
+
+    private var lockedFilters: Set<SkillFilterOptions.FilterType> {
+        [.category]
     }
 
     // MARK: - Private Subviews

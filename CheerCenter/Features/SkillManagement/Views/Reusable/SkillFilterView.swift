@@ -10,79 +10,87 @@ import SwiftUI
 /// Filter buttons UI for skill selection
 struct SkillFilterView: View {
     @Binding var filterOptions: SkillFilterOptions
+    var lockedFilters: Set<SkillFilterOptions.FilterType> = []
 
     var body: some View {
         VStack(spacing: 12) {
             // Difficulty Filters
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Difficulty")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+            if !lockedFilters.contains(.difficultyLevel) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Difficulty")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.DifficultyFilter.allCases, id: \.self) {
-                            filter in
-                            FilterButton(
-                                title: filter.rawValue,
-                                isSelected: filterOptions.difficultyLevel == filter
-                            ) {
-                                filterOptions.difficultyLevel = filter
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillFilterOptions.DifficultyFilter.allCases, id: \.self) {
+                                filter in
+                                FilterButton(
+                                    title: filter.rawValue,
+                                    isSelected: filterOptions.difficultyLevel == filter
+                                ) {
+                                    filterOptions.difficultyLevel = filter
+                                }
                             }
                         }
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
                 }
             }
 
             // Category Filters
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Category")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+            if !lockedFilters.contains(.category) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Category")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.CategoryFilter.allCases, id: \.self) { filter in
-                            FilterButton(
-                                title: filter.rawValue,
-                                isSelected: filterOptions.category == filter
-                            ) {
-                                filterOptions.category = filter
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillFilterOptions.CategoryFilter.allCases, id: \.self) { filter in
+                                FilterButton(
+                                    title: filter.rawValue,
+                                    isSelected: filterOptions.category == filter
+                                ) {
+                                    filterOptions.category = filter
+                                }
                             }
                         }
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
                 }
             }
 
             // Style Filter
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Style")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+            if !lockedFilters.contains(.style) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Style")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .textCase(.uppercase)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(SkillFilterOptions.StyleFilter.allCases, id: \.self) { filter in
-                            FilterButton(
-                                title: filter.rawValue,
-                                isSelected: filterOptions.style == filter
-                            ) {
-                                filterOptions.style = filter
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SkillFilterOptions.StyleFilter.allCases, id: \.self) { filter in
+                                FilterButton(
+                                    title: filter.rawValue,
+                                    isSelected: filterOptions.style == filter
+                                ) {
+                                    filterOptions.style = filter
+                                }
                             }
                         }
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
                 }
             }
 
             // Tumbling Style Filter (Only visible when Tumbling category is selected)
-            if filterOptions.category == .standingTumbling
-                || filterOptions.category == .runningTumbling {
+            if (filterOptions.category == .standingTumbling
+                || filterOptions.category == .runningTumbling)
+                && !lockedFilters.contains(.tumblingStyle) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Tumbling Type")
                         .font(.caption)
