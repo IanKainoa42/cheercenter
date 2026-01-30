@@ -58,7 +58,7 @@ struct AddPracticeSessionView: View {
                     Button("Log Run-thru") {
                         Task { await viewModel.saveNewSession() }
                     }
-                    .disabled(viewModel.isSavingSession || !viewModel.isFormValid)
+                    .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
                     .fontWeight(.semibold)
                 }
             }
@@ -74,7 +74,7 @@ struct AddPracticeSessionView: View {
                 Text(viewModel.viewState.error?.localizedDescription ?? "An unknown error occurred.")
             }
             .overlay {
-                if viewModel.isSavingSession {
+                if viewModel.viewState.isLoading {
                     LoadingOverlayView(message: "Saving Session...")
                 }
             }

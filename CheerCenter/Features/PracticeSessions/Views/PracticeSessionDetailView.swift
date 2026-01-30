@@ -110,5 +110,10 @@ struct PracticeSessionDetailView: View {
                     .padding()
             }
         }
+        .overlay {
+            if practiceSessionViewModel.viewState.isLoading {
+                LoadingOverlayView(message: "Syncing...")
+            }
+        }
     }
 }
