@@ -27,12 +27,7 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(selectedAthletes.isEmpty ? "Assign" : "Assign (\(selectedAthletes.count))") {
-                            assignSelectedAthletes()
-                        }
-                        .fontWeight(.bold)
-                        .disabled(selectedAthletes.isEmpty || isAssigning)
-                        .accessibilityLabel("Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
+                        assignButton
                     }
                 }
                 .interactiveDismissDisabled()
@@ -73,17 +68,21 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(selectedAthletes.isEmpty ? "Assign" : "Assign (\(selectedAthletes.count))") {
-                            assignSelectedAthletes()
-                        }
-                        .fontWeight(.bold)
-                        .disabled(selectedAthletes.isEmpty || isAssigning)
-                        .accessibilityLabel("Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
+                        assignButton
                     }
                 }
                 .interactiveDismissDisabled()
             }
         }
+    }
+
+    private var assignButton: some View {
+        Button(selectedAthletes.isEmpty ? "Assign" : "Assign (\(selectedAthletes.count))") {
+            assignSelectedAthletes()
+        }
+        .fontWeight(.bold)
+        .disabled(selectedAthletes.isEmpty || isAssigning)
+        .accessibilityLabel("Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {
