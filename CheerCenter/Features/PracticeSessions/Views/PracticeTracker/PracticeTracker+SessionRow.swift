@@ -16,31 +16,14 @@ class PracticeSessionRowViewModel: ObservableObject {
         analyticsTask?.cancel()
         
         analyticsTask = Task {
-            let records = await MemoryOptimizer.processInChunksAsync(
-                [session],
-                chunkSize: 1
-            ) { chunk in
-                chunk.compactMap { $0.performanceRecords() }
-            }
-            
-            let flattenedRecords = records.flatMap { $0 }
-            let calculatedTotals = PracticeAnalytics.totals(for: flattenedRecords)
-            let calculatedWorstSkill = await MemoryOptimizer.processInChunksAsync(
-                flattenedRecords,
-                chunkSize: 50
-            ) { chunk in
-                PracticeAnalytics.summariesBySkill(for: chunk)
-            }
-            .compactMap { $0 }
-            .first
+            // Optimized calculation avoids N+1 fetches and intermediate arrays
+            let (calculatedTotals, calculatedWorstSkill) = PracticeAnalytics.calculateRowMetrics(for: session)
             
             guard !Task.isCancelled else { return }
             
-            await MainActor.run {
-                self.cachedTotals = calculatedTotals
-                self.cachedWorstSkill = calculatedWorstSkill
-                self.isLoading = false
-            }
+            self.cachedTotals = calculatedTotals
+            self.cachedWorstSkill = calculatedWorstSkill
+            self.isLoading = false
         }
     }
     

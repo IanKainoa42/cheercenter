@@ -426,6 +426,134 @@ struct PracticeAnalytics {
         }
         return raw
     }
+
+    /// Optimized calculation for PracticeSessionRow to avoid N+1 fetches
+    static func calculateRowMetrics(for session: PracticeSession) -> (Totals, SkillSummary?) {
+        guard let performances = session.performances as? Set<SkillPerformance>, !performances.isEmpty else {
+            return (
+                Totals(attempts: 0, totalDeduction: 0, majorFaults: 0, hitRate: 0, averageDeduction: 0, notAttempted: 0),
+                nil
+            )
+        }
+
+        var totalDeduction: Double = 0
+        var majorFaults: Int = 0
+        var hitCount: Int = 0
+        var attemptedCount: Int = 0
+        var notAttemptedCount: Int = 0
+
+        // For Worst Skill Calculation
+        struct SkillStats {
+            var attempts: Int = 0
+            var deduction: Double = 0
+            var majors: Int = 0
+            var hits: Int = 0
+            var severity: Double = 0
+        }
+
+        enum SkillKey: Hashable {
+            case skill(Skill)
+            case snapshot(String)
+        }
+
+        var skillStorage: [SkillKey: SkillStats] = [:]
+        skillStorage.reserveCapacity(min(performances.count / 4, 50))
+
+        for performance in performances {
+            let status = performance.statusValue
+
+            if status == .notAttempted {
+                notAttemptedCount += 1
+                continue
+            }
+
+            attemptedCount += 1
+            let deduction = max(performance.deductionValue, 0)
+            totalDeduction += deduction
+
+            if status.isMajorFault { majorFaults += 1 }
+            if status.isHit { hitCount += 1 }
+
+            // Group for worst skill
+            // Use Skill object directly if available (avoids name fetch), otherwise snapshot
+            let key: SkillKey
+            if let skill = performance.skill {
+                key = .skill(skill)
+            } else {
+                let snapshot = performance.skillNameSnapshot?.trimmingCharacters(in: .whitespacesAndNewlines)
+                key = .snapshot((snapshot?.isEmpty ?? true) ? "Unassigned Skill" : (snapshot ?? "Unassigned Skill"))
+            }
+
+            var stats = skillStorage[key] ?? SkillStats()
+            stats.attempts += 1
+            stats.deduction += deduction
+            if status.isMajorFault { stats.majors += 1 }
+            if status.isHit { stats.hits += 1 }
+            stats.severity += status.severityScore
+            skillStorage[key] = stats
+        }
+
+        let attempts = attemptedCount
+        let hitRate = attempts > 0 ? Double(hitCount) / Double(attempts) : 0
+        let averageDeduction = attempts > 0 ? totalDeduction / Double(attempts) : 0
+
+        let totals = Totals(
+            attempts: attempts,
+            totalDeduction: totalDeduction,
+            majorFaults: majorFaults,
+            hitRate: hitRate,
+            averageDeduction: averageDeduction,
+            notAttempted: notAttemptedCount
+        )
+
+        // Find worst skill
+        var worstSummary: SkillSummary?
+        var maxSeverity: Double = -1
+        var maxAvgDeduction: Double = -1
+
+        for (key, stats) in skillStorage {
+            let avgDeduction = stats.attempts > 0 ? stats.deduction / Double(stats.attempts) : 0
+            let severityAvg = stats.attempts > 0 ? stats.severity / Double(stats.attempts) : 0
+
+            // Comparison logic matching summariesBySkill sorting:
+            // severity DESC, then averageDeduction DESC
+
+            var isBetterCandidate = false
+            if severityAvg > maxSeverity {
+                isBetterCandidate = true
+            } else if abs(severityAvg - maxSeverity) < 0.0001 { // Double equality check
+                if avgDeduction > maxAvgDeduction {
+                    isBetterCandidate = true
+                }
+            }
+
+            if isBetterCandidate || worstSummary == nil {
+                maxSeverity = severityAvg
+                maxAvgDeduction = avgDeduction
+
+                // Only resolve name now
+                let skillName: String
+                switch key {
+                case .skill(let skill):
+                    skillName = normalizedSkillName(skill.name ?? "")
+                case .snapshot(let name):
+                    skillName = name
+                }
+
+                worstSummary = SkillSummary(
+                    skillName: skillName,
+                    attempts: stats.attempts,
+                    totalDeduction: stats.deduction,
+                    majorFaults: stats.majors,
+                    averageDeduction: avgDeduction,
+                    hitRate: stats.attempts > 0 ? Double(stats.hits) / Double(stats.attempts) : 0,
+                    severity: severityAvg
+                )
+            }
+        }
+
+        return (totals, worstSummary)
+    }
 }
 
 extension SkillPerformance {
