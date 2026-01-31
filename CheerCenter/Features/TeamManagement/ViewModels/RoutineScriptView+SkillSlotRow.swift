@@ -13,13 +13,42 @@ struct DifficultySkillSlotRow: View {
             skillPickerButton
         }
         .sheet(isPresented: $showingSkillPicker) {
-            RoutineScriptSkillPickerView(
+            UnifiedSkillPickerView(
+                mode: .selection($slot.skillName),
                 teamLevel: teamLevel,
-                categoryType: categoryType,
-                requiredTier: slot.requiredTier,
-                selectedSkillName: $slot.skillName
+                selectionMode: .single,
+                initialFilters: filterOptions,
+                lockedFilters: lockedFilters,
+                groupingStrategy: .tier
             )
         }
+    }
+
+    private var filterOptions: SkillFilterOptions {
+        var options = SkillFilterOptions()
+
+        // Map category
+        switch categoryType {
+        case .stunts: options.category = .stunt
+        case .pyramid: options.category = .pyramid
+        case .tosses: options.category = .toss
+        case .standingTumbling: options.category = .standingTumbling
+        case .runningTumbling: options.category = .runningTumbling
+        case .jumps: options.category = .jump
+        }
+
+        // Map required tier
+        switch slot.requiredTier {
+        case .levelAppropriate: options.difficultyLevel = .levelAppropriate
+        case .advanced: options.difficultyLevel = .advanced
+        case .elite: options.difficultyLevel = .elite
+        }
+
+        return options
+    }
+
+    private var lockedFilters: Set<SkillFilterOptions.FilterType> {
+        [.category, .difficultyLevel]
     }
 
     // MARK: - Private Subviews
