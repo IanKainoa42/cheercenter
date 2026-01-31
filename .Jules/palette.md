@@ -29,3 +29,7 @@
 ## 2025-10-30 - Form TextField Styling
 **Learning:** When adding inline accessories (like clear buttons) to `TextField`s inside a standard `Form` or `List`, explicit styles like `.textFieldStyle(.roundedBorder)` create visual conflict.
 **Action:** Remove explicit text field styles in Forms to allow the input and its accessory (wrapped in an `HStack`) to blend naturally into the row using the default system styling.
+
+## 2025-10-31 - Grid vs Stack for Action Groups
+**Learning:** Using `LazyVGrid` for grouped actions (like "Falls: 0.15, 0.25") disconnects labels from buttons both visually (if counts mismatch columns) and structurally (screen reader order).
+**Action:** Prefer `VStack` of named `HStack` rows for grouped actions to guarantee logical reading order (Label -> Buttons) and consistent visual association.

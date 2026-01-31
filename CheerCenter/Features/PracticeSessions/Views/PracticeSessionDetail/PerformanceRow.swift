@@ -126,71 +126,25 @@ struct PerformanceRow: View {
                     }
                 }
 
-                // Quick deduction buttons in organized grid
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible()),
-                        GridItem(.flexible()),
-                        GridItem(.flexible()),
-                    ], spacing: 6
-                ) {
-                    // Athlete Falls
-                    Group {
-                        Button("0.15") {
-                            applyDeduction(0.15)
-                        }
-                        .accessibilityLabel("Add 0.15 deduction")
-
-                        Button("0.25") {
-                            applyDeduction(0.25)
-                        }
-                        .accessibilityLabel("Add 0.25 deduction")
-
-                        Text("Athlete Falls")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                // Quick deduction buttons in organized rows
+                VStack(alignment: .leading, spacing: 12) {
+                    deductionRow(label: "Athlete Falls") {
+                        numericDeductionButton(0.15)
+                        numericDeductionButton(0.25)
                     }
 
-                    // Building Deductions
-                    Group {
-                        Button("0.25") {
-                            applyDeduction(0.25)
-                        }
-                        .accessibilityLabel("Add 0.25 deduction")
-
-                        Button("0.75") {
-                            applyDeduction(0.75)
-                        }
-                        .accessibilityLabel("Add 0.75 deduction")
-
-                        Button("1.25") {
-                            applyDeduction(1.25)
-                        }
-                        .accessibilityLabel("Add 1.25 deduction")
-                    }
-                    Text("Building")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-
-                    // Rule Violations
-                    Group {
-                        Button("0.05") {
-                            applyDeduction(0.05)
-                        }
-                        .accessibilityLabel("Add 0.05 deduction")
-
-                        Button("5.0") {
-                            applyDeduction(5.0)
-                        }
-                        .accessibilityLabel("Add 5.0 deduction")
-
-                        Text("Rule Violations")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                    deductionRow(label: "Building Deductions") {
+                        numericDeductionButton(0.25)
+                        numericDeductionButton(0.75)
+                        numericDeductionButton(1.25)
                     }
 
-                    // Special Status
-                    Group {
+                    deductionRow(label: "Rule Violations") {
+                        numericDeductionButton(0.05)
+                        numericDeductionButton(5.0)
+                    }
+
+                    deductionRow(label: "Special Status") {
                         Button("Not Attempted") {
                             performance.status = PerformanceStatus.notAttempted.rawValue
                             performance.deductionValue = 0
@@ -203,9 +157,6 @@ struct PerformanceRow: View {
                             localDeduction = 0
                             saveImmediately()
                         }
-                        Text("Special")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
                     }
                 }
                 .buttonStyle(DeductionButtonStyle())
@@ -248,6 +199,26 @@ struct PerformanceRow: View {
                 saveImmediately()
             }
         }
+    }
+
+    private func deductionRow<Content: View>(label: String, @ViewBuilder content: () -> Content)
+        -> some View
+    {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            HStack(spacing: 8) {
+                content()
+            }
+        }
+    }
+
+    private func numericDeductionButton(_ value: Double) -> some View {
+        Button("\(value, format: .number)") {
+            applyDeduction(value)
+        }
+        .accessibilityLabel("Add \(value) deduction")
     }
 
     private func applyDeduction(_ deduction: Double) {
