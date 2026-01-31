@@ -22,7 +22,7 @@ struct AthleteHeaderCard: View {
                     
                     Text(profile.workload.primaryRole.rawValue)
                         .font(.headline)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.info)
                     
                     Text("Team: \(athlete.team?.name ?? "Unknown")")
                         .font(.subheadline)
@@ -60,12 +60,12 @@ struct AthleteHeaderCard: View {
                 StatItem(
                     title: "Hit Rate",
                     value: "\(Int(profile.performanceStats.overallHitRate * 100))%",
-                    color: .green
+                    color: AppConfiguration.Colors.success
                 )
                 StatItem(
                     title: "Attempts",
                     value: "\(profile.performanceStats.totalAttempts)",
-                    color: .blue
+                    color: AppConfiguration.Colors.info
                 )
                 StatItem(
                     title: "Grade",
@@ -75,14 +75,14 @@ struct AthleteHeaderCard: View {
                 StatItem(
                     title: "Consistency",
                     value: "\(Int(profile.performanceStats.consistency * 100))%",
-                    color: .orange
+                    color: AppConfiguration.Colors.warning
                 )
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                .fill(AppConfiguration.Colors.cardBackground)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         )
     }
@@ -90,28 +90,28 @@ struct AthleteHeaderCard: View {
     private func ratingColor(_ rating: Double) -> Color {
         switch rating {
         case 80...:
-            return .green
+            return AppConfiguration.Colors.success
         case 60..<80:
-            return .blue
+            return AppConfiguration.Colors.info
         case 40..<60:
-            return .orange
+            return AppConfiguration.Colors.warning
         default:
-            return .red
+            return AppConfiguration.Colors.error
         }
     }
     
     private func gradeColor(_ grade: String) -> Color {
         switch grade.prefix(1) {
         case "A":
-            return .green
+            return AppConfiguration.Colors.success
         case "B":
-            return .blue
+            return AppConfiguration.Colors.info
         case "C":
-            return .orange
+            return AppConfiguration.Colors.warning
         case "D":
-            return .red
+            return AppConfiguration.Colors.error
         default:
-            return .purple
+            return AppConfiguration.Colors.accent
         }
     }
 }
