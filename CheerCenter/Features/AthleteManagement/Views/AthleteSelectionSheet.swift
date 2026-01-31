@@ -32,7 +32,7 @@ struct AthleteSelectionSheet: View {
                         }
                         .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
-                        .accessibilityLabel("Assign \(selectedAthletes.count) athletes")
+                        .accessibilityLabel("Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
                     }
                 }
                 .interactiveDismissDisabled()
@@ -78,7 +78,7 @@ struct AthleteSelectionSheet: View {
                         }
                         .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
-                        .accessibilityLabel("Assign \(selectedAthletes.count) athletes")
+                        .accessibilityLabel("Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
                     }
                 }
                 .interactiveDismissDisabled()
