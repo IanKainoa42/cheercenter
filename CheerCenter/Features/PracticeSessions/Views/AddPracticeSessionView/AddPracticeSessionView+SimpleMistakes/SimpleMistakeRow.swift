@@ -22,6 +22,46 @@ struct SimpleMistakeRow: View {
         mistake.isComplete
     }
 
+    private var accessibilityLabelString: String {
+        var components: [String] = []
+
+        // Mistake Type
+        if let type = mistake.mistakeType {
+            components.append(type.rawValue)
+        } else {
+            components.append("Mistake")
+        }
+
+        // Deduction
+        let deduction: Double
+        if let complete = mistake.toMistakeReport() {
+            deduction = complete.deduction
+        } else if let type = mistake.mistakeType {
+            deduction = type.recommendedDeduction
+        } else {
+            deduction = 0
+        }
+
+        if deduction > 0 {
+            components.append("\(String(format: "%.2f", deduction)) points")
+        }
+
+        // Status/Details
+        if !isComplete {
+            components.append("Details missing")
+        } else {
+            if let skill = mistake.skill {
+                components.append("on \(skill.name ?? "Skill")")
+            } else if let group = mistake.stuntGroup {
+                components.append("on \(group.name ?? "Group")")
+            } else if let athlete = mistake.athlete {
+                components.append("by \(AthleteNameFormatter.fullName(for: athlete))")
+            }
+        }
+
+        return components.joined(separator: ", ")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // Minimal Display
@@ -112,6 +152,11 @@ struct SimpleMistakeRow: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityLabelString)
+                .accessibilityHint(
+                    isExpanded ? "Double tap to collapse details" : "Double tap to view details"
+                )
 
                 // Overlaid Delete Action
                 Button(action: onRemove) {
