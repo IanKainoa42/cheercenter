@@ -38,8 +38,7 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Required Positions (\(requiredFilled)/3)"),
-                footer: switchHelpText
+                header: Text("Required Positions (\(requiredFilled)/3)")
             ) {
                 positionPicker(
                     role: .flyer,
@@ -59,7 +58,8 @@ struct StuntPositionPickersContent: View {
             }
 
             SwiftUI.Section(
-                header: Text("Optional Positions (\(optionalFilled)/2)")
+                header: Text("Optional Positions (\(optionalFilled)/2)"),
+                footer: switchHelpText
             ) {
                 positionPicker(
                     role: .sideBase,
@@ -221,12 +221,10 @@ struct StuntGroupFormContent<Header: View>: View {
             } header: {
                 Text("Group Name")
             } footer: {
-                if !isEditing {
-                    Text(
-                        "Name automatically updates when a flyer is selected, unless you customize it."
-                    )
-                } else if !stuntGroupState.shouldAutoUpdateName {
-                    Text("Auto-naming is disabled for custom names.")
+                if stuntGroupState.shouldAutoUpdateName {
+                    Text("Name automatically updates based on the selected Flyer.")
+                } else {
+                    Text("Auto-naming is disabled (using custom name).")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
