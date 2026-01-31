@@ -27,11 +27,12 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Assign") {
+                        Button(selectedAthletes.isEmpty ? "Assign" : "Assign (\(selectedAthletes.count))") {
                             assignSelectedAthletes()
                         }
                         .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
+                        .accessibilityLabel("Assign \(selectedAthletes.count) athletes")
                     }
                 }
                 .interactiveDismissDisabled()
@@ -72,11 +73,12 @@ struct AthleteSelectionSheet: View {
                     }
 
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Assign") {
+                        Button(selectedAthletes.isEmpty ? "Assign" : "Assign (\(selectedAthletes.count))") {
                             assignSelectedAthletes()
                         }
                         .fontWeight(.bold)
                         .disabled(selectedAthletes.isEmpty || isAssigning)
+                        .accessibilityLabel("Assign \(selectedAthletes.count) athletes")
                     }
                 }
                 .interactiveDismissDisabled()
