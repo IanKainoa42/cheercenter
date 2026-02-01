@@ -62,6 +62,11 @@ struct UnifiedRoutineSkillPicker: View {
 
     @State private var searchText = ""
 
+    struct SkillSectionData: Identifiable {
+        let id: String
+        let skills: [Skill]
+    }
+
     private var filteredSkills: [Skill] {
         if searchText.isEmpty {
             return skills
@@ -70,10 +75,10 @@ struct UnifiedRoutineSkillPicker: View {
         }
     }
 
-    private var groupedSkills: [(String, [Skill])] {
+    private var groupedSkills: [SkillSectionData] {
         let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
         return grouped.keys.sorted().map { key in
-            (key, grouped[key] ?? [])
+            SkillSectionData(id: key, skills: grouped[key] ?? [])
         }
     }
 
@@ -106,9 +111,9 @@ struct UnifiedRoutineSkillPicker: View {
                     .listRowBackground(Color.clear)
             }
 
-            ForEach(groupedSkills, id: \.0) { sectionName, skills in
-                Section(header: Text(sectionName)) {
-                    ForEach(skills, id: \.objectID) { skill in
+            ForEach(groupedSkills) { section in
+                Section(header: Text(section.id)) {
+                    ForEach(section.skills, id: \.objectID) { skill in
                         skillRow(for: skill)
                     }
                 }
