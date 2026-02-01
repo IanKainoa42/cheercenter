@@ -266,14 +266,20 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        if viewModel.selectedTab == .athletes {
-            athletesToolbarItem
-        } else if viewModel.selectedTab == .stunts {
-            stuntsToolbarItem
-        } else if viewModel.selectedTab == .practice {
-            practiceToolbarItem
-        } else if viewModel.selectedTab == .competition {
-            competitionToolbarItem
+        // Group items to help the compiler
+        Group {
+            if viewModel.selectedTab == .athletes {
+                athletesToolbarItem
+            } else if viewModel.selectedTab == .stunts {
+                stuntsToolbarItem
+            }
+        }
+        Group {
+            if viewModel.selectedTab == .practice {
+                practiceToolbarItem
+            } else if viewModel.selectedTab == .competition {
+                competitionToolbarItem
+            }
         }
     }
 

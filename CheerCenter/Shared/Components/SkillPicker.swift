@@ -88,21 +88,7 @@ struct UnifiedRoutineSkillPicker: View {
                 ForEach(groupedSkills, id: \.0) { sectionName, skills in
                     Section(header: Text(sectionName)) {
                         ForEach(skills, id: \.objectID) { skill in
-                            Button(action: {
-                                selection = skill
-                                dismiss()
-                            }) {
-                                HStack {
-                                    SkillRow(skill: skill)
-                                    Spacer()
-                                    if selection == skill {
-                                        Image(systemName: "checkmark")
-                                            .foregroundColor(AppConfiguration.Colors.primary)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+                            skillRow(for: skill)
                         }
                     }
                 }
@@ -122,5 +108,23 @@ struct UnifiedRoutineSkillPicker: View {
                 }
             }
         }
+    }
+
+    private func skillRow(for skill: Skill) -> some View {
+        Button(action: {
+            selection = skill
+            dismiss()
+        }) {
+            HStack {
+                SkillRow(skill: skill)
+                Spacer()
+                if selection == skill {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(AppConfiguration.Colors.primary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
