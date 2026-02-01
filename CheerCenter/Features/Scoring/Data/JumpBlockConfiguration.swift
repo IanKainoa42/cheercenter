@@ -41,7 +41,7 @@ public enum JumpBlockType: String, CaseIterable, Codable {
 // MARK: - Jump Block Configuration
 
 /// Represents a complete jump block configuration with selected jumps
-public struct JumpBlockConfiguration: Codable, Equatable {
+public struct JumpBlockConfiguration: Codable, Equatable, Sendable {
     public var blockType: JumpBlockType
     public var jump1: String  // First jump (always required)
     public var jump2: String  // Second jump (always required)

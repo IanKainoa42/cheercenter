@@ -72,8 +72,9 @@ struct UnifiedRoutineSkillPicker: View {
 
     private var groupedSkills: [(String, [Skill])] {
         let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { ($0.key, $0.value) }
-            .sorted { $0.0 < $1.0 }
+        return grouped.keys.sorted().map { key in
+            (key, grouped[key] ?? [])
+        }
     }
 
     var body: some View {

@@ -387,9 +387,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
         await withLoading(
             operation: {
-                try await self.coreDataService.performInBackgroundAndSave {
-                    [weak self] backgroundContext in
-
+                try await self.coreDataService.performInBackgroundAndSave { backgroundContext in
                     // Create service with background context
                     let practiceSessionService = PracticeSessionService(context: backgroundContext)
 
