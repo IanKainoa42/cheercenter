@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Jump Block Types
 
 /// Represents the type of jump block configuration a coach can choose
-public enum JumpBlockType: String, CaseIterable, Codable {
+public enum JumpBlockType: String, CaseIterable, Codable, Sendable {
     case triple = "Triple Jump"  // 3 connected jumps
     case doublePlusSingle = "Double + Single"  // 2 connected + 1 separate
     case doubleOnly = "Double Jump"  // 2 connected jumps (scores 1.5)

@@ -79,49 +79,58 @@ struct UnifiedRoutineSkillPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if !searchText.isEmpty && filteredSkills.isEmpty {
-                     Text("No skills found")
-                        .foregroundColor(.secondary)
-                        .listRowBackground(Color.clear)
-                }
-
-                ForEach(groupedSkills, id: \.0) { sectionName, skills in
-                    Section(header: Text(sectionName)) {
-                        ForEach(skills, id: \.objectID) { skill in
-                            Button(action: {
-                                selection = skill
-                                dismiss()
-                            }) {
-                                HStack {
-                                    SkillRow(skill: skill)
-                                    Spacer()
-                                    if selection == skill {
-                                        Image(systemName: "checkmark")
-                                            .foregroundColor(AppConfiguration.Colors.primary)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+            contentList
+                .searchable(text: $searchText, prompt: "Search skills")
+                .navigationTitle("Select Skill")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button("Clear") {
+                            selection = nil
+                            dismiss()
                         }
                     }
                 }
+        }
+    }
+
+    @ViewBuilder
+    private var contentList: some View {
+        List {
+            if !searchText.isEmpty && filteredSkills.isEmpty {
+                Text("No skills found")
+                    .foregroundColor(.secondary)
+                    .listRowBackground(Color.clear)
             }
-            .searchable(text: $searchText, prompt: "Search skills")
-            .navigationTitle("Select Skill")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .destructiveAction) {
-                     Button("Clear") {
-                         selection = nil
-                         dismiss()
-                     }
+
+            ForEach(groupedSkills, id: \.0) { sectionName, skills in
+                Section(header: Text(sectionName)) {
+                    ForEach(skills, id: \.objectID) { skill in
+                        skillRow(for: skill)
+                    }
                 }
             }
         }
+    }
+
+    private func skillRow(for skill: Skill) -> some View {
+        Button(action: {
+            selection = skill
+            dismiss()
+        }) {
+            HStack {
+                SkillRow(skill: skill)
+                Spacer()
+                if selection == skill {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(AppConfiguration.Colors.primary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
