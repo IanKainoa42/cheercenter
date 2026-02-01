@@ -24,10 +24,12 @@ extension SkillViewModel {
             return
         }
 
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
+                operation: { [weak self] in
+                    guard let self else { throw SkillError.contextUnavailable }
+                    return try await self.coreDataService.performInBackgroundAndSave { _ in
                         guard let skillInContext = context.object(with: skill.objectID) as? Skill,
                             let athleteInContext = context.object(with: athlete.objectID)
                                 as? Athlete
@@ -41,8 +43,8 @@ extension SkillViewModel {
                         return true
                     }
                 },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
+                onSuccess: { [weak self] (_: Bool) in
+                    self?.notifyAssignmentChange()
                 })
         }
     }
@@ -51,10 +53,12 @@ extension SkillViewModel {
     func unassignAthlete(
         _ athlete: Athlete, from skill: Skill, context: NSManagedObjectContext
     ) {
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
+                operation: { [weak self] in
+                    guard let self else { throw SkillError.contextUnavailable }
+                    return try await self.coreDataService.performInBackgroundAndSave { _ in
                         guard let skillInContext = context.object(with: skill.objectID) as? Skill,
                             let athleteInContext = context.object(with: athlete.objectID)
                                 as? Athlete
@@ -68,8 +72,8 @@ extension SkillViewModel {
                         return true
                     }
                 },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
+                onSuccess: { [weak self] (_: Bool) in
+                    self?.notifyAssignmentChange()
                 })
         }
     }
@@ -86,11 +90,14 @@ extension SkillViewModel {
     func assignStuntGroup(
         _ stuntGroup: StuntGroup, to skill: Skill, context: NSManagedObjectContext
     ) {
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
-                        guard let skillInContext = context.object(with: skill.objectID) as? Skill,
+                operation: { [weak self] in
+                    guard let self else { throw SkillError.contextUnavailable }
+                    return try await self.coreDataService.performInBackgroundAndSave { [weak self] _ in
+                        guard let self,
+                            let skillInContext = context.object(with: skill.objectID) as? Skill,
                             let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                                 as? StuntGroup
                         else {
@@ -102,8 +109,8 @@ extension SkillViewModel {
                         return true
                     }
                 },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
+                onSuccess: { [weak self] (_: Bool) in
+                    self?.notifyAssignmentChange()
                 })
         }
     }
@@ -112,11 +119,14 @@ extension SkillViewModel {
     func unassignStuntGroup(
         _ stuntGroup: StuntGroup, from skill: Skill, context: NSManagedObjectContext
     ) {
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             await withLoading(
-                operation: {
-                    try await self.coreDataService.performInBackgroundAndSave { _ in
-                        guard let skillInContext = context.object(with: skill.objectID) as? Skill,
+                operation: { [weak self] in
+                    guard let self else { throw SkillError.contextUnavailable }
+                    return try await self.coreDataService.performInBackgroundAndSave { [weak self] _ in
+                        guard let self,
+                            let skillInContext = context.object(with: skill.objectID) as? Skill,
                             let stuntGroupInContext = context.object(with: stuntGroup.objectID)
                                 as? StuntGroup
                         else {
@@ -127,8 +137,8 @@ extension SkillViewModel {
                         return true
                     }
                 },
-                onSuccess: { (_: Bool) in
-                    self.notifyAssignmentChange()
+                onSuccess: { [weak self] (_: Bool) in
+                    self?.notifyAssignmentChange()
                 })
         }
     }
@@ -143,10 +153,13 @@ extension SkillViewModel {
 
     /// Assign a category to a skill
     func assignCategoryToSkill(_ skill: Skill, category: SkillCategory) {
-        Task {
-            await withLoading {
-                try await self.coreDataService.performInBackgroundAndSave { _ in
-                    guard let skillInContext = self.context.object(with: skill.objectID) as? Skill,
+        Task { [weak self] in
+            guard let self else { return }
+            await withLoading { [weak self] in
+                guard let self else { return }
+                try await self.coreDataService.performInBackgroundAndSave { [weak self] _ in
+                    guard let self,
+                        let skillInContext = self.context.object(with: skill.objectID) as? Skill,
                         let categoryInContext = self.context.object(with: category.objectID)
                             as? SkillCategory
                     else {
@@ -161,10 +174,12 @@ extension SkillViewModel {
 
     /// Add a category to a routine
     func addCategoryToRoutine(_ category: SkillCategory, routine: Routine) {
-        Task {
-            await withLoading {
-                try await self.coreDataService.performInBackgroundAndSave { _ in
-                    guard
+        Task { [weak self] in
+            guard let self else { return }
+            await withLoading { [weak self] in
+                guard let self else { return }
+                try await self.coreDataService.performInBackgroundAndSave { [weak self] _ in
+                    guard let self,
                         let routineInContext = self.context.object(with: routine.objectID)
                             as? Routine,
                         let categoryInContext = self.context.object(with: category.objectID)
@@ -181,10 +196,12 @@ extension SkillViewModel {
 
     /// Add a category to a section
     func addCategoryToSection(_ category: SkillCategory, section: Section) {
-        Task {
-            await withLoading {
-                try await self.coreDataService.performInBackgroundAndSave { _ in
-                    guard
+        Task { [weak self] in
+            guard let self else { return }
+            await withLoading { [weak self] in
+                guard let self else { return }
+                try await self.coreDataService.performInBackgroundAndSave { [weak self] _ in
+                    guard let self,
                         let sectionInContext = self.context.object(with: section.objectID)
                             as? Section,
                         let categoryInContext = self.context.object(with: category.objectID)
@@ -201,9 +218,11 @@ extension SkillViewModel {
 
     /// Assign stunt groups to all stunt/toss skills in a routine
     func assignStuntGroupsToRoutine(_ routine: Routine) async {
-        await withLoading {
-            try await self.coreDataService.performInBackgroundAndSave { _ in
-                guard let routineInContext = self.context.object(with: routine.objectID) as? Routine
+        await withLoading { [weak self] in
+            guard let self else { return }
+            try await self.coreDataService.performInBackgroundAndSave { [weak self] _ in
+                guard let self,
+                    let routineInContext = self.context.object(with: routine.objectID) as? Routine
                 else { return () }
                 let skillService = SkillManagementService(context: self.context)
                 skillService.assignStuntGroupsToExistingSkills(in: routineInContext)

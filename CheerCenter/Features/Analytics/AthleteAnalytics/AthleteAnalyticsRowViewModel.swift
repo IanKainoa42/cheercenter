@@ -42,10 +42,14 @@ class AthleteAnalyticsRowViewModel: ObservableObject, BaseViewModel {
         // Cancel any existing task
         calculationTask?.cancel()
         
-        calculationTask = Task {
+        calculationTask = Task { [weak self] in
+            guard let self else { return }
             // Perform heavy computations in background
             // Capture athlete objectID to avoid Sendable issues
             let athleteObjectID = athlete.objectID
+            
+            // Capture athleteViewModel reference before detached task
+            let athleteViewModel = self.athleteViewModel
             
             // Use Task.detached for background computation
             let results: (AthleteQuickStats, String, Double, [TopSkillPerformance], [TopSkillPerformance], AthleteSkillStats, [SkillAssignment]) = await Task.detached(priority: .userInitiated) {
@@ -65,7 +69,7 @@ class AthleteAnalyticsRowViewModel: ObservableObject, BaseViewModel {
                 }
 
                 // 2. Fetch assignments from Main Actor (thread hop) using UUID
-                let skillAssignments = await self.athleteViewModel.skillAssignmentService.getSkillAssignments(for: id)
+                let skillAssignments = await athleteViewModel.skillAssignmentService.getSkillAssignments(for: id)
 
                 // 3. Perform heavy calculations on Background Context safely
                 return backgroundContext.performAndWait {
@@ -88,7 +92,8 @@ class AthleteAnalyticsRowViewModel: ObservableObject, BaseViewModel {
             guard !Task.isCancelled else { return }
             
             // Update published properties on main actor
-            await MainActor.run {
+            await MainActor.run { [weak self] in
+                guard let self else { return }
                 self.quickStats = results.0
                 self.primaryRole = results.1
                 self.workloadIntensity = results.2

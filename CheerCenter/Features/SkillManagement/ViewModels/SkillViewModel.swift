@@ -401,10 +401,13 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
             return
         }
 
-        Task {
-            await withLoading {
-                try await self.coreDataService.performInBackgroundAndSave { context in
-                    guard let skillInContext = context.object(with: skill.objectID) as? Skill else {
+        Task { [weak self] in
+            guard let self else { return }
+            await withLoading { [weak self] in
+                guard let self else { return }
+                try await self.coreDataService.performInBackgroundAndSave { [weak self] context in
+                    guard let self,
+                        let skillInContext = context.object(with: skill.objectID) as? Skill else {
                         return false
                     }
 
@@ -426,8 +429,10 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     func replaceSkill(
         _ skill: Skill, with officialSkill: [String: Any], context: NSManagedObjectContext
     ) {
-        Task {
-            await withLoading {
+        Task { [weak self] in
+            guard let self else { return }
+            await withLoading { [weak self] in
+                guard let self else { return }
                 try await self.coreDataService.performInBackgroundAndSave { context in
                     guard let skillInContext = context.object(with: skill.objectID) as? Skill else {
                         return false

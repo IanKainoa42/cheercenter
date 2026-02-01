@@ -208,12 +208,14 @@ final class RoutineScriptSyncService {
         _ sequence2: NotificationCenter.Notifications
     ) -> AsyncStream<Notification> {
         AsyncStream { continuation in
+            // swiftlint:disable:next weak_self_async
             let task1 = Task {
                 for await notification in sequence1 {
                     continuation.yield(notification)
                 }
             }
 
+            // swiftlint:disable:next weak_self_async
             let task2 = Task {
                 for await notification in sequence2 {
                     continuation.yield(notification)

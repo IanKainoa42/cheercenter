@@ -10,6 +10,7 @@ struct LegacyIdentityMigrationService {
 
     /// Perform one-time migration to ensure skills have definition IDs
     static func performMigration(for team: Team, coreDataService: BaseCoreDataService) {
+        // swiftlint:disable:next weak_self_async
         Task {
             do {
                 try await coreDataService.performInBackgroundAndSave {

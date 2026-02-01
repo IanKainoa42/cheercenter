@@ -193,8 +193,8 @@ actor ScoringService {
                         SkillDTO(name: $0.name, sectionName: $0.sectionName)
                     }
 
-                    Task {
-                        await self.updateSkills(skillDTOs)
+                    Task { [weak self] in
+                        await self?.updateSkills(skillDTOs)
                     }
                 } catch {
                     // Handle error
