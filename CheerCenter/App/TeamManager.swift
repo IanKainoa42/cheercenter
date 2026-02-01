@@ -281,7 +281,6 @@ struct TeamContextKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    @MainActor
     var teamContext: TeamManager {
         get { self[TeamContextKey.self] }
         set { self[TeamContextKey.self] = newValue }
