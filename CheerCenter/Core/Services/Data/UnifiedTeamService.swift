@@ -27,6 +27,9 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
 
     // MARK: - Initialization
 
+    /// The Core Data context used for operations.
+    /// Marked nonisolated to satisfy `DataServiceProtocol` and allow background usage.
+    /// Callers must ensure thread safety when accessing this property if it's not a background context.
     nonisolated let context: NSManagedObjectContext
 
     init(
