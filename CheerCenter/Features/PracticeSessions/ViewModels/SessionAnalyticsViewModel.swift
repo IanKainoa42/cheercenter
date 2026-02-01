@@ -46,6 +46,8 @@ final class SessionAnalyticsViewModel: ObservableObject {
     // MARK: - Private State
 
     private var analyticsTask: Task<Void, Never>?
+    private var cachedPerformancesBySkillID: [NSManagedObjectID: [SkillPerformance]] = [:]
+    private var cachedArchivedPerformances: [SkillPerformance] = []
     var selectedSession: PracticeSession?
 
     // MARK: - Computed Properties
@@ -85,38 +87,21 @@ final class SessionAnalyticsViewModel: ObservableObject {
         // Build grouped skills synchronously as it's fast.
         self.detailGroupedSkills = buildGroupedSkills(for: session)
 
+        // Refresh performance cache synchronously
+        self.refreshPerformanceCache(for: session)
+
         // Load analytics asynchronously.
         await loadAnalyticsForDetailView(session: session)
     }
 
     /// Returns the performance records for a specific skill, sorted by athlete name.
     func performances(for skill: Skill) -> [SkillPerformance] {
-        guard let session = selectedSession,
-            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
-                session.performances, as: SkillPerformance.self)
-        else {
-            return []
-        }
-
-        return
-            rawPerformances
-            .filter { $0.skill?.objectID == skill.objectID }
-            .sorted { $0.displayAthleteName < $1.displayAthleteName }
+        cachedPerformancesBySkillID[skill.objectID] ?? []
     }
 
     /// Returns performances that are no longer linked to a skill (archived).
     var archivedPerformances: [SkillPerformance] {
-        guard let session = selectedSession,
-            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
-                session.performances, as: SkillPerformance.self)
-        else {
-            return []
-        }
-
-        return
-            rawPerformances
-            .filter { $0.skill == nil }
-            .sorted { $0.displaySkillName < $1.displaySkillName }
+        cachedArchivedPerformances
     }
 
     /// Get performance data by category for a session
@@ -144,6 +129,38 @@ final class SessionAnalyticsViewModel: ObservableObject {
     }
 
     // MARK: - Private Methods
+
+    private func refreshPerformanceCache(for session: PracticeSession) {
+        guard
+            let rawPerformances = CoreDataSafetyUtils.safeGetObjects(
+                session.performances, as: SkillPerformance.self)
+        else {
+            cachedPerformancesBySkillID = [:]
+            cachedArchivedPerformances = []
+            return
+        }
+
+        // Group performances by skill objectID
+        let grouped = Dictionary(grouping: rawPerformances) { $0.skill?.objectID }
+
+        // Process assigned performances
+        var newMap: [NSManagedObjectID: [SkillPerformance]] = [:]
+        for (key, value) in grouped {
+            if let key = key {
+                newMap[key] = value.sorted { $0.displayAthleteName < $1.displayAthleteName }
+            }
+        }
+        self.cachedPerformancesBySkillID = newMap
+
+        // Process archived (unassigned) performances
+        if let unassigned = grouped[nil] {
+            self.cachedArchivedPerformances = unassigned.sorted {
+                $0.displaySkillName < $1.displaySkillName
+            }
+        } else {
+            self.cachedArchivedPerformances = []
+        }
+    }
 
     private func loadAnalyticsForDetailView(session: PracticeSession) async {
         guard !detailAnalyticsCache.isLoading else { return }

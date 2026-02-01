@@ -138,4 +138,22 @@ struct UnifiedRoutineSkillPicker: View {
         }
         .buttonStyle(.plain)
     }
+
+    private func skillRow(for skill: Skill) -> some View {
+        Button(action: {
+            selection = skill
+            dismiss()
+        }) {
+            HStack {
+                SkillRow(skill: skill)
+                Spacer()
+                if selection == skill {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(AppConfiguration.Colors.primary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
 }
