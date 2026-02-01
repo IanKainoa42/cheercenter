@@ -266,34 +266,53 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        // Break down into smaller properties to avoid compiler timeout
         if viewModel.selectedTab == .athletes {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.activeSheet = ActiveSheet.addAthlete
-                } label: {
-                    Label("Add Athlete", systemImage: "plus")
-                }
-            }
+            athletesToolbarItem
         } else if viewModel.selectedTab == .stunts {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                stuntsMenu
-            }
+            stuntsToolbarItem
         } else if viewModel.selectedTab == .practice {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.practiceTrackerViewModel.prepareForNewSession()
-                } label: {
-                    Label("Add Run-thru", systemImage: "plus")
-                }
-            }
+            practiceToolbarItem
         } else if viewModel.selectedTab == .competition {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.competitionViewModel.prepareForNewCompetition()
-                } label: {
-                    Label("Add Competition", systemImage: "plus")
-                }
+            competitionToolbarItem
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var athletesToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.activeSheet = ActiveSheet.addAthlete
+            } label: {
+                Label("Add Athlete", systemImage: "plus")
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var stuntsToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            stuntsMenu
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var practiceToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.practiceTrackerViewModel.prepareForNewSession()
+            } label: {
+                Label("Add Run-thru", systemImage: "plus")
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var competitionToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.competitionViewModel.prepareForNewCompetition()
+            } label: {
+                Label("Add Competition", systemImage: "plus")
             }
         }
     }
