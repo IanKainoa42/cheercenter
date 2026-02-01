@@ -71,7 +71,24 @@ struct TeamWorkspaceView: View {
                 leadingToolbarItem
             }
             .toolbar {
-                trailingToolbarItems
+                if viewModel.selectedTab == .athletes {
+                    athletesToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .stunts {
+                    stuntsToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .practice {
+                    practiceToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .competition {
+                    competitionToolbarItem
+                }
             }
             .toolbar {
                 settingsToolbarItem
@@ -261,25 +278,6 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var trailingToolbarItems: some ToolbarContent {
-        // Group items to help the compiler
-        Group {
-            if viewModel.selectedTab == .athletes {
-                athletesToolbarItem
-            } else if viewModel.selectedTab == .stunts {
-                stuntsToolbarItem
-            }
-        }
-        Group {
-            if viewModel.selectedTab == .practice {
-                practiceToolbarItem
-            } else if viewModel.selectedTab == .competition {
-                competitionToolbarItem
-            }
         }
     }
 

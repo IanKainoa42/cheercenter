@@ -56,115 +56,133 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     // MARK: - DataServiceProtocol Implementation
 
     nonisolated func save() throws {
-        guard context.hasChanges else { return }
-        try context.save()
+        try MainActor.assumeIsolated {
+            guard context.hasChanges else { return }
+            try context.save()
+        }
     }
 
     nonisolated func rollback() {
-        context.rollback()
+        MainActor.assumeIsolated {
+            context.rollback()
+        }
     }
 
     nonisolated func refresh<T: NSManagedObject>(_ object: T) {
-        context.refresh(object, mergeChanges: false)
+        MainActor.assumeIsolated {
+            context.refresh(object, mergeChanges: false)
+        }
     }
 
     // MARK: - TeamServiceProtocol Implementation (CRUD Operations)
 
     nonisolated func createTeam(name: String, level: Int16, division: String?) throws -> Team {
-        // Validate input parameters
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw DataServiceError.invalidParameter("Team name cannot be empty")
+        try MainActor.assumeIsolated {
+            // Validate input parameters
+            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw DataServiceError.invalidParameter("Team name cannot be empty")
+            }
+
+            guard level >= 1 && level <= 7 else {
+                throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
+            }
+
+            let team = Team(context: context)
+            team.id = UUID()
+            team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            team.level = level
+            team.division = division
+            team.createdDate = Date()
+
+            // Automatically create routine with Section 1
+            let routine = Routine(context: context)
+            routine.id = UUID()
+            routine.createdDate = Date()
+            routine.team = team
+
+            let section1 = Section(context: context)
+            section1.id = UUID()
+            section1.name = "Section 1"
+            section1.order = 1
+            section1.routine = routine
+
+            try save()
+            return team
         }
-
-        guard level >= 1 && level <= 7 else {
-            throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
-        }
-
-        let team = Team(context: context)
-        team.id = UUID()
-        team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        team.level = level
-        team.division = division
-        team.createdDate = Date()
-
-        // Automatically create routine with Section 1
-        let routine = Routine(context: context)
-        routine.id = UUID()
-        routine.createdDate = Date()
-        routine.team = team
-
-        let section1 = Section(context: context)
-        section1.id = UUID()
-        section1.name = "Section 1"
-        section1.order = 1
-        section1.routine = routine
-
-        try save()
-        return team
     }
 
     nonisolated func fetchTeams() throws -> [Team] {
-        let request: NSFetchRequest<Team> = Team.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        return try context.fetch(request)
+        try MainActor.assumeIsolated {
+            let request: NSFetchRequest<Team> = Team.fetchRequest()
+            request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+            return try context.fetch(request)
+        }
     }
 
     nonisolated func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
         throws {
-        // Validate input parameters
-        if let name = name {
-            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw DataServiceError.invalidParameter("Team name cannot be empty")
+        try MainActor.assumeIsolated {
+            // Validate input parameters
+            if let name = name {
+                guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw DataServiceError.invalidParameter("Team name cannot be empty")
+                }
+                team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
 
-        if let level = level {
-            guard level >= 1 && level <= 7 else {
-                throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
+            if let level = level {
+                guard level >= 1 && level <= 7 else {
+                    throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
+                }
+                team.level = level
             }
-            team.level = level
-        }
 
-        if let division = division {
-            team.division = division.isEmpty ? nil : division
-        }
+            if let division = division {
+                team.division = division.isEmpty ? nil : division
+            }
 
-        // Ensure required fields are set for existing teams
-        if team.createdDate == nil {
-            team.createdDate = Date()
-        }
+            // Ensure required fields are set for existing teams
+            if team.createdDate == nil {
+                team.createdDate = Date()
+            }
 
-        try save()
+            try save()
+        }
     }
 
     nonisolated func deleteTeam(_ team: Team) throws {
-        context.delete(team)
-        try save()
+        try MainActor.assumeIsolated {
+            context.delete(team)
+            try save()
+        }
     }
 
     nonisolated func addAthlete(to team: Team, name: String) throws -> Athlete {
-        // Validate input parameters
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw DataServiceError.invalidParameter("Athlete name cannot be empty")
+        try MainActor.assumeIsolated {
+            // Validate input parameters
+            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw DataServiceError.invalidParameter("Athlete name cannot be empty")
+            }
+
+            guard team.managedObjectContext == context else {
+                throw DataServiceError.invalidParameter("Team must be in the same context")
+            }
+
+            let athlete = Athlete(context: context)
+            athlete.id = UUID()
+            athlete.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            athlete.team = team
+
+            try save()
+            return athlete
         }
-
-        guard team.managedObjectContext == context else {
-            throw DataServiceError.invalidParameter("Team must be in the same context")
-        }
-
-        let athlete = Athlete(context: context)
-        athlete.id = UUID()
-        athlete.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        athlete.team = team
-
-        try save()
-        return athlete
     }
 
     nonisolated func removeAthlete(_ athlete: Athlete, from team: Team) throws {
-        context.delete(athlete)
-        try save()
+        try MainActor.assumeIsolated {
+            context.delete(athlete)
+            try save()
+        }
     }
 
     // MARK: - Data Loading (from TeamDataService)

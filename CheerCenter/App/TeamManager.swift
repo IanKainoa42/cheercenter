@@ -277,9 +277,7 @@ struct TeamData {
 
 // MARK: - Environment Support
 struct TeamContextKey: EnvironmentKey {
-    static let defaultValue: TeamManager = MainActor.assumeIsolated {
-        TeamManager.shared
-    }
+    static let defaultValue: TeamManager = MainActor.assumeIsolated { TeamManager.shared }
 }
 
 extension EnvironmentValues {

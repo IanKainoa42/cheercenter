@@ -55,8 +55,7 @@ final class AthleteSkillSelectionViewModelTests: XCTestCase {
         // Then: ViewModel should be initialized
         XCTAssertNotNil(viewModel)
         XCTAssertEqual(viewModel.athlete.name, "Test Athlete")
-        XCTAssertTrue(viewModel.isLoadingSkills)
-        XCTAssertTrue(viewModel.allSkills.isEmpty)
+        XCTAssertTrue(viewModel.routineSkillNames.isEmpty)
     }
 
     // MARK: - Team Level Tests
