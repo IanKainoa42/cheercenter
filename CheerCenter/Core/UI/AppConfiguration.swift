@@ -168,6 +168,9 @@ struct AppConfiguration {
         /// Padding for card content
         static let cardPadding: CGFloat = 16
         
+        /// Large corner radius for prominent cards
+        static let largeCardCornerRadius: CGFloat = 16
+
         /// Spacing between elements in lists
         static let listSpacing: CGFloat = 8
         
@@ -190,6 +193,21 @@ struct AppConfiguration {
         
         /// Progress view scale
         static let progressViewScale: CGFloat = 1.2
+
+        /// Shadow configuration
+        struct Shadow {
+            static let color = Color.black.opacity(0.1)
+
+            // Standard shadow
+            static let radius: CGFloat = 4
+            static let x: CGFloat = 0
+            static let y: CGFloat = 2
+
+            // Large shadow (for prominent cards)
+            static let largeRadius: CGFloat = 8
+            static let largeX: CGFloat = 0
+            static let largeY: CGFloat = 4
+        }
     }
     
     // MARK: - App Constants

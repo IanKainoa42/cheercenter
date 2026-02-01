@@ -35,12 +35,12 @@ struct StuntSkillCard: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor.systemBackground))
-                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                .fill(AppConfiguration.Colors.cardBackground)
+                .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                 .strokeBorder(categoryColor.opacity(0.3), lineWidth: 1)
         )
     }
