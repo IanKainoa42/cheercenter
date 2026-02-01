@@ -112,31 +112,13 @@ struct UnifiedRoutineSkillPicker: View {
             }
 
             ForEach(groupedSkills) { section in
-                Section(header: Text(section.id)) {
+                SwiftUI.Section(header: SwiftUI.Text(section.id)) {
                     ForEach(section.skills, id: \.objectID) { skill in
                         skillRow(for: skill)
                     }
                 }
             }
         }
-    }
-
-    private func skillRow(for skill: Skill) -> some View {
-        Button(action: {
-            selection = skill
-            dismiss()
-        }) {
-            HStack {
-                SkillRow(skill: skill)
-                Spacer()
-                if selection == skill {
-                    Image(systemName: "checkmark")
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     private func skillRow(for skill: Skill) -> some View {
