@@ -87,7 +87,7 @@ struct InlineMistakeDetailForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(spacing: 12) {
                 Text("Add Details")
                     .font(.caption)
                     .fontWeight(.semibold)
@@ -95,22 +95,35 @@ struct InlineMistakeDetailForm: View {
 
                 Spacer()
 
-                Button(action: onCollapse) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(.green)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Save details")
-                .padding(.trailing, 8)
-
                 Button(action: onDelete) {
                     Image(systemName: "trash")
-                        .font(.caption)
+                        .font(.body)
                         .foregroundColor(.red)
+                        .padding(8)
+                        .background(Color.red.opacity(0.1))
+                        .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Delete mistake")
+                .accessibilityLabel("Delete this mistake")
+                .frame(minWidth: 44, minHeight: 44)
+
+                Button(action: onCollapse) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .bold))
+                        Text("Done")
+                            .font(.caption)
+                            .fontWeight(.bold)
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Color.green)
+                    .cornerRadius(20)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Save and close details")
+                .frame(minHeight: 44)
             }
 
             // Mistake type buttons

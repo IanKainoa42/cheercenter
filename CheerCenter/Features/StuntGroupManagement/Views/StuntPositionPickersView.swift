@@ -224,9 +224,16 @@ struct StuntGroupFormContent<Header: View>: View {
                 if stuntGroupState.shouldAutoUpdateName {
                     Text("Name automatically updates based on the selected Flyer.")
                 } else {
-                    Text("Auto-naming is disabled (using custom name).")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Auto-naming is disabled (using custom name).")
+                            .foregroundColor(.secondary)
+
+                        Button("Re-enable Auto-Naming") {
+                            stuntGroupState.resetAutoNaming()
+                        }
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                    }
+                    .font(.caption)
                 }
             }
 

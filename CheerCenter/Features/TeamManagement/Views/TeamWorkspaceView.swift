@@ -70,8 +70,26 @@ struct TeamWorkspaceView: View {
             .toolbar {
                 leadingToolbarItem
             }
+            // Apply distinct toolbar items directly to avoid builder complexity issues
             .toolbar {
-                trailingToolbarItems
+                if viewModel.selectedTab == .athletes {
+                    athletesToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .stunts {
+                    stuntsToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .practice {
+                    practiceToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .competition {
+                    competitionToolbarItem
+                }
             }
             .toolbar {
                 settingsToolbarItem
@@ -261,19 +279,6 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var trailingToolbarItems: some ToolbarContent {
-        if viewModel.selectedTab == .athletes {
-            athletesToolbarItem
-        } else if viewModel.selectedTab == .stunts {
-            stuntsToolbarItem
-        } else if viewModel.selectedTab == .practice {
-            practiceToolbarItem
-        } else if viewModel.selectedTab == .competition {
-            competitionToolbarItem
         }
     }
 
