@@ -9,6 +9,7 @@ struct UnifiedSkillPickerView: View {
     enum PickerMode {
         case addToRoutine(Routine, String, Int16) // routine, sectionName, sectionNumber
         case selection(Binding<String>) // return skill name
+        case onSelection((OfficialSkill) -> Void) // perform action on selection
     }
 
     enum SelectionMode {
@@ -20,6 +21,7 @@ struct UnifiedSkillPickerView: View {
 
     let mode: PickerMode
     let selectionMode: SelectionMode
+    let providedRoutineSkillNames: Set<String>
 
     @EnvironmentObject var skillViewModel: SkillViewModel
     @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
@@ -42,6 +44,7 @@ struct UnifiedSkillPickerView: View {
     ) {
         self.mode = .addToRoutine(routine, sectionName, sectionNumber)
         self.selectionMode = selectionMode
+        self.providedRoutineSkillNames = []
 
         // Initialize ViewModel with configuration
         let viewModel = OfficialSkillPickerViewModel(teamLevel: Int(routine.team?.level ?? 1))
@@ -56,10 +59,12 @@ struct UnifiedSkillPickerView: View {
         selectionMode: SelectionMode = .single,
         initialFilters: SkillFilterOptions? = nil,
         lockedFilters: Set<SkillFilterOptions.FilterType> = [],
-        groupingStrategy: OfficialSkillPickerViewModel.GroupingStrategy = .category
+        groupingStrategy: OfficialSkillPickerViewModel.GroupingStrategy = .category,
+        routineSkillNames: Set<String> = []
     ) {
         self.mode = mode
         self.selectionMode = selectionMode
+        self.providedRoutineSkillNames = routineSkillNames
 
         // Initialize ViewModel
         let viewModel = OfficialSkillPickerViewModel(teamLevel: teamLevel)
@@ -74,11 +79,13 @@ struct UnifiedSkillPickerView: View {
     // MARK: - Computed Properties
 
     private var routineSkillNames: Set<String> {
+        var names = providedRoutineSkillNames
         if case .addToRoutine(let routine, _, _) = mode {
-            guard let skills = routine.skills?.allObjects as? [Skill] else { return [] }
-            return Set(skills.compactMap { $0.name })
+            guard let skills = routine.skills?.allObjects as? [Skill] else { return names }
+            let routineNames = Set(skills.compactMap { $0.name })
+            names.formUnion(routineNames)
         }
-        return []
+        return names
     }
 
     private var selectedSkillsCount: Int {
@@ -93,7 +100,7 @@ struct UnifiedSkillPickerView: View {
             } else {
                 return "Add Skill to \(sectionName)"
             }
-        case .selection:
+        case .selection, .onSelection:
             return "Select Skill"
         }
     }
@@ -223,10 +230,13 @@ struct UnifiedSkillPickerView: View {
         if selectionMode == .single {
             // Single Mode Row (Button with + icon)
             Button(action: {
-                if case .selection(let binding) = mode {
+                switch mode {
+                case .selection(let binding):
                     binding.wrappedValue = skill.name
                     dismiss()
-                } else {
+                case .onSelection(let action):
+                    action(skill)
+                case .addToRoutine:
                     addSingleSkill(skill)
                 }
             }) {
@@ -241,6 +251,17 @@ struct UnifiedSkillPickerView: View {
                         HStack(spacing: 8) {
                             DifficultyBadge(difficulty: skill.difficulty)
 
+                            if routineSkillNames.contains(skill.name) {
+                                Text("IN ROUTINE")
+                                    .font(.caption2)
+                                    .fontWeight(.bold)
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 2)
+                                    .background(Color.green)
+                                    .foregroundColor(.white)
+                                    .cornerRadius(4)
+                            }
+
                             if skill.isSequence {
                                 Label("Sequence", systemImage: "link")
                                     .font(.caption2)
@@ -251,12 +272,7 @@ struct UnifiedSkillPickerView: View {
 
                     Spacer()
 
-                    if case .selection = mode {
-                         // No icon for simple selection, or maybe a chevron or checkmark?
-                         // RoutineScriptSkillPickerView didn't have an icon on the right, just text.
-                         // But unified view usually has an action icon.
-                         // Let's use empty or chevron if needed, but existing code used plus.circle.fill
-                    } else {
+                    if case .addToRoutine = mode {
                         Image(systemName: "plus.circle.fill")
                             .foregroundColor(.blue)
                             .imageScale(.large)
@@ -380,6 +396,8 @@ struct UnifiedSkillPickerView: View {
                     binding.wrappedValue = ""
                     dismiss()
                 }
+            } else if case .onSelection = mode {
+                // No specific trailing action for onSelection mode
             } else if selectionMode == .multi && !pickerViewModel.selectedSkills.isEmpty {
                 Button("Clear All") {
                     withAnimation {
