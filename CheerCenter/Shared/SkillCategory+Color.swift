@@ -8,7 +8,6 @@
 import SwiftUI
 
 extension SkillCategoryConstants {
-
     /// Returns the color associated with a skill category
     static func color(for categoryName: String) -> Color {
         let normalizedName = categoryName.lowercased()

@@ -20,21 +20,21 @@ class AthleteManagementAnalyticsService: ObservableObject {
     
     /// Get quick performance summary for an athlete
     func getPerformanceSummary(for athlete: Athlete) -> AthleteQuickStats {
-        return AthleteAnalyticsCalculator.getPerformanceSummary(for: athlete)
+        AthleteAnalyticsCalculator.getPerformanceSummary(for: athlete)
     }
     
     /// Get athlete's primary role based on skill assignments
     func getPrimaryRole(for athlete: Athlete, skillAssignments: [SkillAssignment]) -> String {
-        return AthleteAnalyticsCalculator.getPrimaryRole(for: athlete, skillAssignments: skillAssignments)
+        AthleteAnalyticsCalculator.getPrimaryRole(for: athlete, skillAssignments: skillAssignments)
     }
     
     /// Get athlete's top skills by performance
     func getTopPerformingSkills(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
-        return AthleteAnalyticsCalculator.getTopPerformingSkills(for: athlete, limit: limit)
+        AthleteAnalyticsCalculator.getTopPerformingSkills(for: athlete, limit: limit)
     }
     
     /// Get skills that need improvement
     func getSkillsNeedingImprovement(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
-        return AthleteAnalyticsCalculator.getSkillsNeedingImprovement(for: athlete, limit: limit)
+        AthleteAnalyticsCalculator.getSkillsNeedingImprovement(for: athlete, limit: limit)
     }
 }

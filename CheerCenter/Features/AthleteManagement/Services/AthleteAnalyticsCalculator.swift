@@ -5,7 +5,6 @@ import SwiftUI
 /// Stateless calculator for athlete analytics and performance metrics.
 /// Designed to be used from any thread/context, provided Core Data objects are accessed safely on their context.
 struct AthleteAnalyticsCalculator {
-
     /// Get quick performance summary for an athlete
     static func getPerformanceSummary(for athlete: Athlete) -> AthleteQuickStats {
         guard let performances = athlete.performances as? Set<SkillPerformance> else {

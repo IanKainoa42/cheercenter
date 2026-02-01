@@ -174,9 +174,9 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         // Group all top-level skills by sectionOrder (numbered sections to match RoutineTab)
         let allSkills = stuntSkills + tossSkills
         let groupedBySection = Dictionary(
-            grouping: allSkills)            { skill in
+            grouping: allSkills) { skill in
                 skill.sectionOrder
-            }
+        }
 
         // Convert to named sections format with "Section X" naming to match RoutineTab
         self.sections = groupedBySection.map { sectionOrder, skills in

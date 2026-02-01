@@ -174,13 +174,13 @@ struct MultipleAthletesInspectorView: View {
                                 aggregatedSkill: aggregatedSkill,
                                 isSelected: selectedSkills.contains(
                                     aggregatedSkill.skill.id ?? UUID())
-                            )                                {
+                            ) {
                                     if selectedSkills.contains(aggregatedSkill.skill.id ?? UUID()) {
                                         selectedSkills.remove(aggregatedSkill.skill.id ?? UUID())
                                     } else {
                                         selectedSkills.insert(aggregatedSkill.skill.id ?? UUID())
                                     }
-                                }
+                            }
                         }
                     }
                     .padding()

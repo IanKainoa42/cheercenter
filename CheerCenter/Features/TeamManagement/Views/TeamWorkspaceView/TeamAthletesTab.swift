@@ -124,13 +124,13 @@ struct TeamAthletesTab: View {
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
-                )                    { selectedAthletes in
+                ) { selectedAthletes in
                         if !selectedAthletes.isEmpty {
                             showingInspector = true
                         } else {
                             showingInspector = false
                         }
-                    }
+                }
             }
         }
     }
@@ -157,7 +157,6 @@ struct TeamAthletesTab: View {
         // Also refresh the view model's data
         athleteViewModel.setTeam(team)
     }
-
 }
 
 // MARK: - Extracted Subviews
@@ -194,14 +193,14 @@ private struct AthleteListView: View {
                             },
                             isMultiSelectMode: isMultiSelectMode,
                             isSelected: isSelected
-                        )                            {
+                        ) {
                                 if selectedAthletes.contains(data.athlete.id ?? UUID()) {
                                     selectedAthletes.remove(data.athlete.id ?? UUID())
                                 } else {
                                     selectedAthletes.insert(data.athlete.id ?? UUID())
                                 }
                                 onSelectionChanged(selectedAthletes)
-                            }
+                        }
                         .padding(.horizontal)
                         .environmentObject(athleteViewModel)
                     }

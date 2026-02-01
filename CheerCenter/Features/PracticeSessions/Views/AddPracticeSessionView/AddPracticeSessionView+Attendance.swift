@@ -33,9 +33,9 @@ struct AddPracticeSessionViewAttendance: View {
                         get: { attendanceStatuses[athlete] ?? .present },
                         set: { attendanceStatuses[athlete] = $0 }
                     )
-                )                    {
+                ) {
                         selectedAthleteForParticipation = athlete
-                    }
+                }
             }
         }
         .sheet(item: $selectedAthleteForParticipation) { athlete in

@@ -28,8 +28,7 @@ struct StuntSkillCard: View {
 
             StuntSkillAssignedGroups(assignedGroups: assignedGroups, iconColor: categoryColor)
 
-            StuntSkillCardActions(hasAssignments: !assignedGroups.isEmpty, tintColor: categoryColor)
-            {
+            StuntSkillCardActions(hasAssignments: !assignedGroups.isEmpty, tintColor: categoryColor) {
                 onManageAssignments(skill)
             }
         }

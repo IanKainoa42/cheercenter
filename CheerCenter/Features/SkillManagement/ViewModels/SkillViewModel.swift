@@ -120,8 +120,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     ) {
         // Basic validation
         if let validationError = ValidationUtils.validateNotEmpty(
-            sequenceSkills, fieldName: "Sequence skills")
-        {
+            sequenceSkills, fieldName: "Sequence skills") {
             viewState.setError(SkillError.validationFailed(validationError))
             return
         }
@@ -191,8 +190,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                     if let categoryName = categoryName,
                         let category = self.getCategory(by: categoryName),
                         let categoryInContext = context.object(with: category.objectID)
-                            as? SkillCategory
-                    {
+                            as? SkillCategory {
                         skill.category = categoryInContext
                     }
 
@@ -301,8 +299,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                 // Unless explicitly marked as a toss/stunt (e.g., "Toss Jump")
                 let lowerName = skillName.lowercased()
                 if !lowerName.contains("toss") && !lowerName.contains("stunt")
-                    && !lowerName.contains("throw")
-                {
+                    && !lowerName.contains("throw") {
                     return false
                 }
             }
@@ -317,22 +314,18 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
         // 2. Check Core Data category (User assigned category)
         if let category = skill.category,
-            let categoryName = category.value(forKey: "name") as? String
-        {
-
+            let categoryName = category.value(forKey: "name") as? String {
             // Explicitly exclude Jumps/Tumbling based on category to prevent section-based false positives
             let lowerCat = categoryName.lowercased()
             if (lowerCat.contains("jump") || lowerCat.contains("tumbling"))
                 && !lowerCat.contains("toss")
                 && !lowerCat.contains("stunt")
-                && !lowerCat.contains("pyramid")
-            {
+                && !lowerCat.contains("pyramid") {
                 return false
             }
 
             if SkillCategoryConstants.isStuntCategory(categoryName)
-                || SkillCategoryConstants.isTossCategory(categoryName)
-            {
+                || SkillCategoryConstants.isTossCategory(categoryName) {
                 return true
             }
         }
@@ -349,8 +342,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
         // Positive Heuristic Check: Trust explicit stunt keywords over ambiguous tumbling keywords
         if OfficialSkillsData.shared.isStuntSkillName(name)
-            || OfficialSkillsData.shared.isTossSkillName(name)
-        {
+            || OfficialSkillsData.shared.isTossSkillName(name) {
             return true
         }
 
@@ -365,8 +357,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         let isJump = localJumpKeywords.contains { lowerName.contains($0) }
         if isJump {
             if !lowerName.contains("toss") && !lowerName.contains("stunt")
-                && !lowerName.contains("throw")
-            {
+                && !lowerName.contains("throw") {
                 return false
             }
         }
@@ -375,16 +366,14 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
         let isTumbling = localTumblingKeywords.contains { lowerName.contains($0) }
         if isTumbling {
             if !lowerName.contains("basket") && !lowerName.contains("toss")
-                && !lowerName.contains("stunt")
-            {
+                && !lowerName.contains("stunt") {
                 return false
             }
         }
 
         // Use name heuristics for manually entered skills
         if OfficialSkillsData.shared.isStuntSkillName(name)
-            || OfficialSkillsData.shared.isTossSkillName(name)
-        {
+            || OfficialSkillsData.shared.isTossSkillName(name) {
             return true
         }
 

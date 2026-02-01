@@ -92,9 +92,9 @@ final class RoutineScriptFromCoreDataMapper {
         -> [RoutineDifficultyCategoryPlan] {
         // Group skills by their mapped category type
         let skillsByCategory = Dictionary(
-            grouping: skills)            { skill -> RoutineDifficultyCategoryType? in
+            grouping: skills) { skill -> RoutineDifficultyCategoryType? in
                 skill.derivedCategoryType
-            }
+        }
 
         return UnitedDifficultyTemplate.defaultCategories().map { categoryPlan in
             var mutablePlan = categoryPlan
@@ -135,13 +135,13 @@ final class RoutineScriptFromCoreDataMapper {
     ) -> [SkillGroupEntry] {
         // Prefer grouping by definitionId if available, fall back to name for legacy data
         let groupedSkills = Dictionary(
-            grouping: skills)            { skill in
+            grouping: skills) { skill in
                 // If we have a definition ID, use its UUID string as key, otherwise use name
                 if let defId = skill.definitionId {
                     return defId.uuidString
                 }
                 return skill.name ?? ""
-            }
+        }
 
         let skillGroups = groupedSkills.mapValues {
             skills -> (groupCount: Int, unassignedCount: Int, name: String, definitionId: UUID?) in

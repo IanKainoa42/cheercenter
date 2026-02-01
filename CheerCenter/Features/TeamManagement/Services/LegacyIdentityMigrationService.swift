@@ -31,9 +31,9 @@ struct LegacyIdentityMigrationService {
 
                     // Group by name + category (legacy identity)
                     let groupedSkills = Dictionary(
-                        grouping: skills)                        { skill -> String in
+                        grouping: skills) { skill -> String in
                             "\(skill.name ?? "")|\(skill.category?.name ?? "")"
-                        }
+                    }
 
                     // Assign new definition UUID to each group
                     for (_, group) in groupedSkills {

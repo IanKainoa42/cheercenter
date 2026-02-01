@@ -36,7 +36,7 @@ struct UnifiedStuntPositionView: View {
         FullStuntPositionPickersView(
             athletes: athletes,
             stuntGroupState: stuntGroupState
-        )            {
+        ) {
                 if let skill = skill {
                     SwiftUI.Section {
                         skillHeaderView(skill)
@@ -45,7 +45,7 @@ struct UnifiedStuntPositionView: View {
                             #endif
                     }
                 }
-            }
+        }
         .navigationTitle("Stunt Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

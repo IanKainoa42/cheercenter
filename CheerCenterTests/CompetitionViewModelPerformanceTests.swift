@@ -83,6 +83,6 @@ final class CompetitionViewModelPerformanceTests: XCTestCase {
 
         // Then
         XCTAssertEqual(sut.availableAthletes.count, initialCount + 1)
-        XCTAssertTrue(sut.availableAthletes.contains(where: { $0.objectID == newAthlete.objectID }))
+        XCTAssertTrue(sut.availableAthletes.contains { $0.objectID == newAthlete.objectID })
     }
 }

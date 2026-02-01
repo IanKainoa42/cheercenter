@@ -4,7 +4,7 @@ import SwiftUI
 /// Designed for inline contexts where the full-page `EmptyStateView` is too heavy.
 struct CompactEmptyStateView: View {
     let message: String
-    var systemImage: String? = nil
+    var systemImage: String?
     var style: Style = .plain
 
     enum Style {

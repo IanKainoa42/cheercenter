@@ -118,7 +118,7 @@ class AthleteSkillAssignmentService: ObservableObject {
     }
 
     func getGroupedSkillAssignments(for athleteId: UUID) -> [EnhancedAthleteSkillSection] {
-        return athleteGroupedSkills[athleteId] ?? []
+        athleteGroupedSkills[athleteId] ?? []
     }
 
     func getSkillAssignments(for athlete: Athlete) -> [SkillAssignment] {
@@ -127,7 +127,7 @@ class AthleteSkillAssignmentService: ObservableObject {
     }
 
     func getSkillAssignments(for athleteId: UUID) -> [SkillAssignment] {
-        return athleteSkillAssignments[athleteId] ?? []
+        athleteSkillAssignments[athleteId] ?? []
     }
 
     func getSkillAssignmentStats(for athlete: Athlete) -> AthleteSkillStats {

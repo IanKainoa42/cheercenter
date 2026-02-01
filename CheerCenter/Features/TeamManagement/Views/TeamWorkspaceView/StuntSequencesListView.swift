@@ -51,13 +51,13 @@ struct StuntSequencesListView: View {
                                     SuggestionCard(
                                         sectionName: suggestion.sectionName,
                                         skills: suggestion.skills
-                                    )                                        {
+                                    ) {
                                             onCreateSmartSequence(
                                                 "\(suggestion.sectionName) Sequence",
                                                 suggestion.sectionName,
                                                 suggestion.skills
                                             )
-                                        }
+                                    }
                                 }
                             }
                             .padding(.horizontal)

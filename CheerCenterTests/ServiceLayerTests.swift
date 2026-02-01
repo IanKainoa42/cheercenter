@@ -197,7 +197,7 @@ class ServiceLayerTests: XCTestCase {
 
         // Then: The team should have no athletes
         // Then: The team should have no athletes
-        XCTAssertTrue(team.athletes?.count == 0, "Athlete should be removed from the team.")
+        XCTAssertTrue(team.athletes?.isEmpty, "Athlete should be removed from the team.")
     }
 
     // MARK: - SkillManagementService Tests
