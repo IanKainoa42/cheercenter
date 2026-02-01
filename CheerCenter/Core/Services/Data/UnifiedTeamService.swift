@@ -27,7 +27,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
 
     // MARK: - Initialization
 
-    let context: NSManagedObjectContext
+    nonisolated let context: NSManagedObjectContext
 
     init(
         context: NSManagedObjectContext,

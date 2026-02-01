@@ -70,10 +70,18 @@ struct UnifiedRoutineSkillPicker: View {
         }
     }
 
-    private var groupedSkills: [(String, [Skill])] {
+    // Helper struct to avoid tuple complexity in SwiftUI Views
+    private struct SkillSectionData {
+        let name: String
+        let skills: [Skill]
+    }
+
+    private var groupedSkills: [SkillSectionData] {
         let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { ($0.key, $0.value) }
-            .sorted { $0.0 < $1.0 }
+        let keys = grouped.keys.sorted()
+        return keys.map { key in
+            SkillSectionData(name: key, skills: grouped[key] ?? [])
+        }
     }
 
     var body: some View {
@@ -85,9 +93,9 @@ struct UnifiedRoutineSkillPicker: View {
                         .listRowBackground(Color.clear)
                 }
 
-                ForEach(groupedSkills, id: \.0) { sectionName, skills in
-                    Section(header: Text(sectionName)) {
-                        ForEach(skills, id: \.objectID) { skill in
+                ForEach(groupedSkills, id: \.name) { section in
+                    Section(header: Text(section.name)) {
+                        ForEach(section.skills, id: \.objectID) { skill in
                             Button(action: {
                                 selection = skill
                                 dismiss()
