@@ -151,6 +151,11 @@ class StuntGroupState: ObservableObject {
         return nil
     }
 
+    func resetAutoNaming() {
+        shouldAutoUpdateName = true
+        updateGroupName(from: selectedFlyer)
+    }
+
     func updateGroupName(from flyer: Athlete?) {
         guard shouldAutoUpdateName else { return }
 

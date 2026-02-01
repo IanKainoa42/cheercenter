@@ -91,7 +91,7 @@ struct LoadingOverlayView: View {
             }
             .padding(24)
             .background(.ultraThinMaterial)
-            .cornerRadius(16)
+            .cornerRadius(AppConfiguration.UI.largeCardCornerRadius)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(message)
         }

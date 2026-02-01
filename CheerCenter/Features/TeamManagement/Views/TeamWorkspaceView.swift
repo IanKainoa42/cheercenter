@@ -70,6 +70,7 @@ struct TeamWorkspaceView: View {
             .toolbar {
                 leadingToolbarItem
             }
+            // Apply distinct toolbar items directly to avoid builder complexity issues
             .toolbar {
                 if viewModel.selectedTab == .athletes {
                     athletesToolbarItem

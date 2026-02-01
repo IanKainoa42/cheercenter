@@ -134,7 +134,7 @@ struct StuntSkillCardActions: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .background(tintColor.opacity(0.1))
-            .cornerRadius(8)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
     }
 }

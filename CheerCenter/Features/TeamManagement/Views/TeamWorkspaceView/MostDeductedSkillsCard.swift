@@ -47,8 +47,8 @@ struct MostDeductedSkillsCard: View {
             }
         }
         .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+        .background(AppConfiguration.Colors.cardBackground)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
     }
 }
