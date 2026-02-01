@@ -117,7 +117,11 @@ struct AddPracticeSessionFormContent: View {
             .padding(.horizontal)
 
             if selectedTab == 0 {
-                AddPracticeSessionViewSessionDetails(sessionDate: $viewModel.sessionDate)
+                AddPracticeSessionViewSessionDetails(
+                    sessionDate: $viewModel.sessionDate,
+                    focus: $viewModel.focus,
+                    notes: $viewModel.notes
+                )
 
                 // NEW: Simplified Skills Attempted Section
                 AddPracticeSessionViewSkillsAttempted(

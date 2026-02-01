@@ -68,7 +68,13 @@ struct TeamWorkspaceView: View {
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                dynamicToolbar
+                leadingToolbarItem
+            }
+            .toolbar {
+                trailingToolbarItems
+            }
+            .toolbar {
+                settingsToolbarItem
             }
             .onAppear {
                 viewModel.onViewAppear()
@@ -242,13 +248,6 @@ struct TeamWorkspaceView: View {
 // MARK: - Dynamic Toolbar
 extension TeamWorkspaceView {
     @ToolbarContentBuilder
-    private var dynamicToolbar: some ToolbarContent {
-        leadingToolbarItem
-        trailingToolbarItems
-        settingsToolbarItem
-    }
-
-    @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             Button(
@@ -267,40 +266,54 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        // Only include ToolbarItem when there's actual content to display.
-        // Wrapping EmptyView in ToolbarItem causes NavigationButtonBar constraint conflicts.
-        switch viewModel.selectedTab {
-        case .athletes:
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.activeSheet = ActiveSheet.addAthlete
-                } label: {
-                    Label("Add Athlete", systemImage: "plus")
-                }
+        if viewModel.selectedTab == .athletes {
+            athletesToolbarItem
+        } else if viewModel.selectedTab == .stunts {
+            stuntsToolbarItem
+        } else if viewModel.selectedTab == .practice {
+            practiceToolbarItem
+        } else if viewModel.selectedTab == .competition {
+            competitionToolbarItem
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var athletesToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.activeSheet = ActiveSheet.addAthlete
+            } label: {
+                Label("Add Athlete", systemImage: "plus")
             }
-        case .stunts:
-            ToolbarItem(placement: .navigationBarTrailing) {
-                stuntsMenu
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var stuntsToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            stuntsMenu
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var practiceToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.practiceTrackerViewModel.prepareForNewSession()
+            } label: {
+                Label("Add Run-thru", systemImage: "plus")
             }
-        case .practice:
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.practiceTrackerViewModel.prepareForNewSession()
-                } label: {
-                    Label("Add Run-thru", systemImage: "plus")
-                }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var competitionToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.competitionViewModel.prepareForNewCompetition()
+            } label: {
+                Label("Add Competition", systemImage: "plus")
             }
-        case .competition:
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.competitionViewModel.prepareForNewCompetition()
-                } label: {
-                    Label("Add Competition", systemImage: "plus")
-                }
-            }
-        case .overview, .routine, .scoresheet:
-            // No toolbar item for these tabs - omit entirely to avoid constraint conflicts
-            ToolbarItem(placement: .navigationBarTrailing) {}
         }
     }
 
