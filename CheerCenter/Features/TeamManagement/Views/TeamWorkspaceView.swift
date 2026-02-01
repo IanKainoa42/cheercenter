@@ -68,7 +68,13 @@ struct TeamWorkspaceView: View {
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                dynamicToolbar
+                leadingToolbarItem
+            }
+            .toolbar {
+                trailingToolbarItems
+            }
+            .toolbar {
+                settingsToolbarItem
             }
             .onAppear {
                 viewModel.onViewAppear()
@@ -241,13 +247,6 @@ struct TeamWorkspaceView: View {
 
 // MARK: - Dynamic Toolbar
 extension TeamWorkspaceView {
-    @ToolbarContentBuilder
-    private var dynamicToolbar: some ToolbarContent {
-        leadingToolbarItem
-        trailingToolbarItems
-        settingsToolbarItem
-    }
-
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
