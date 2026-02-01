@@ -62,6 +62,11 @@ struct UnifiedRoutineSkillPicker: View {
 
     @State private var searchText = ""
 
+    struct SkillSectionData: Identifiable {
+        let id: String
+        let skills: [Skill]
+    }
+
     private var filteredSkills: [Skill] {
         if searchText.isEmpty {
             return skills
@@ -70,65 +75,67 @@ struct UnifiedRoutineSkillPicker: View {
         }
     }
 
-    // Helper struct to avoid tuple complexity in SwiftUI Views
-    private struct SkillSectionData {
-        let name: String
-        let skills: [Skill]
-    }
-
     private var groupedSkills: [SkillSectionData] {
         let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
-        let keys = grouped.keys.sorted()
-        return keys.map { key in
-            SkillSectionData(name: key, skills: grouped[key] ?? [])
+        return grouped.keys.sorted().map { key in
+            SkillSectionData(id: key, skills: grouped[key] ?? [])
         }
     }
 
     var body: some View {
         NavigationStack {
-            List {
-                if !searchText.isEmpty && filteredSkills.isEmpty {
-                     Text("No skills found")
-                        .foregroundColor(.secondary)
-                        .listRowBackground(Color.clear)
-                }
-
-                ForEach(groupedSkills, id: \.name) { section in
-                    Section(header: Text(section.name)) {
-                        ForEach(section.skills, id: \.objectID) { skill in
-                            Button(action: {
-                                selection = skill
-                                dismiss()
-                            }) {
-                                HStack {
-                                    SkillRow(skill: skill)
-                                    Spacer()
-                                    if selection == skill {
-                                        Image(systemName: "checkmark")
-                                            .foregroundColor(AppConfiguration.Colors.primary)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+            contentList
+                .searchable(text: $searchText, prompt: "Search skills")
+                .navigationTitle("Select Skill")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button("Clear") {
+                            selection = nil
+                            dismiss()
                         }
                     }
                 }
+        }
+    }
+
+    @ViewBuilder
+    private var contentList: some View {
+        List {
+            if !searchText.isEmpty && filteredSkills.isEmpty {
+                Text("No skills found")
+                    .foregroundColor(.secondary)
+                    .listRowBackground(Color.clear)
             }
-            .searchable(text: $searchText, prompt: "Search skills")
-            .navigationTitle("Select Skill")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .destructiveAction) {
-                     Button("Clear") {
-                         selection = nil
-                         dismiss()
-                     }
+
+            ForEach(groupedSkills) { section in
+                Section(header: Text(section.id)) {
+                    ForEach(section.skills, id: \.objectID) { skill in
+                        skillRow(for: skill)
+                    }
                 }
             }
         }
+    }
+
+    private func skillRow(for skill: Skill) -> some View {
+        Button(action: {
+            selection = skill
+            dismiss()
+        }) {
+            HStack {
+                SkillRow(skill: skill)
+                Spacer()
+                if selection == skill {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(AppConfiguration.Colors.primary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

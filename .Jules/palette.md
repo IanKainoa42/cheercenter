@@ -33,3 +33,7 @@
 ## 2025-10-31 - Grid vs Stack for Action Groups
 **Learning:** Using `LazyVGrid` for grouped actions (like "Falls: 0.15, 0.25") disconnects labels from buttons both visually (if counts mismatch columns) and structurally (screen reader order).
 **Action:** Prefer `VStack` of named `HStack` rows for grouped actions to guarantee logical reading order (Label -> Buttons) and consistent visual association.
+
+## 2025-11-01 - Inline Form Targets
+**Learning:** Inline forms used during high-speed activities (like live tracking) require significantly larger touch targets and clearer visual labels than standard forms to prevent errors.
+**Action:** Replace icon-only buttons in critical inline workflows with pill-shaped buttons containing text labels and ensure a minimum 44x44pt hit area.
