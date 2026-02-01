@@ -73,7 +73,7 @@ struct ScoresheetCategoryCard: View {
         }
         .padding()
         .background(cardBackground)
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCardCornerRadius)
     }
 
     // MARK: - Components
@@ -115,7 +115,7 @@ struct ScoresheetCategoryCard: View {
         }
         .padding(10)
         .background(
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.gray.opacity(0.08))
         )
     }
@@ -181,13 +181,9 @@ struct ScoresheetCategoryCard: View {
     }
 
     private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 16)
-            .fill(
-                colorScheme == .dark
-                    ? Color(UIColor.secondarySystemBackground)
-                    : Color.white
-            )
-            .shadow(color: Color.black.opacity(0.06), radius: 8, x: 0, y: 2)
+        RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCardCornerRadius)
+            .fill(AppConfiguration.Colors.cardBackground)
+            .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.largeRadius, x: AppConfiguration.UI.Shadow.largeX, y: AppConfiguration.UI.Shadow.largeY)
     }
 
     @ViewBuilder
@@ -217,7 +213,7 @@ struct ScoresheetCategoryCard: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(categoryData.type.accentColor.opacity(0.06))
         )
     }

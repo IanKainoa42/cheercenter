@@ -29,7 +29,7 @@ struct AddSkillHeaderView: View {
                 .padding(.horizontal)
                 .padding(.vertical, 8)
                 .background(Color.green.opacity(0.1))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 .padding(.horizontal)
             }
 
@@ -55,16 +55,16 @@ struct AddSkillHeaderView: View {
             }
             .padding()
             #if os(iOS)
-                .background(Color(UIColor.systemGray6))
+                .background(AppConfiguration.Colors.secondaryBackground)
             #else
                 .background(Color.gray.opacity(0.12))
             #endif
-            .cornerRadius(10)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             .padding(.horizontal)
         }
         .padding()
         #if os(iOS)
-            .background(Color(UIColor.systemBackground))
+            .background(AppConfiguration.Colors.background)
         #else
             .background(Color.clear)
         #endif
