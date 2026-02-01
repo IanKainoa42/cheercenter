@@ -267,10 +267,8 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var trailingToolbarItems: some ToolbarContent {
-        // Only include ToolbarItem when there's actual content to display.
-        // Wrapping EmptyView in ToolbarItem causes NavigationButtonBar constraint conflicts.
-        switch viewModel.selectedTab {
-        case .athletes:
+        // Break down into smaller properties to avoid compiler timeout
+        if viewModel.selectedTab == .athletes {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.activeSheet = ActiveSheet.addAthlete
@@ -278,11 +276,11 @@ extension TeamWorkspaceView {
                     Label("Add Athlete", systemImage: "plus")
                 }
             }
-        case .stunts:
+        } else if viewModel.selectedTab == .stunts {
             ToolbarItem(placement: .navigationBarTrailing) {
                 stuntsMenu
             }
-        case .practice:
+        } else if viewModel.selectedTab == .practice {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.practiceTrackerViewModel.prepareForNewSession()
@@ -290,7 +288,7 @@ extension TeamWorkspaceView {
                     Label("Add Run-thru", systemImage: "plus")
                 }
             }
-        case .competition:
+        } else if viewModel.selectedTab == .competition {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.competitionViewModel.prepareForNewCompetition()
@@ -298,9 +296,6 @@ extension TeamWorkspaceView {
                     Label("Add Competition", systemImage: "plus")
                 }
             }
-        case .overview, .routine, .scoresheet:
-            // No toolbar item for these tabs - omit entirely to avoid constraint conflicts
-            ToolbarItem(placement: .navigationBarTrailing) {}
         }
     }
 
