@@ -11,9 +11,7 @@ import SwiftUI
 
 @MainActor
 class AthleteSkillSelectionViewModel: ObservableObject {
-    @Published var allSkills: [OfficialSkill] = []
-    @Published var routineSkills: [OfficialSkill] = []
-    @Published var isLoadingSkills = true
+    @Published var routineSkillNames: Set<String> = []
     @Published var availableSections: [String] = []
 
     // MARK: - Assignment State
@@ -45,26 +43,15 @@ class AthleteSkillSelectionViewModel: ObservableObject {
     }
 
     func loadData() {
-        loadSkills()
+        loadRoutineSkills()
         loadSections()
     }
 
-    private func loadSkills() {
-        Task {
-            let skills = await OfficialSkillsData.shared.getSkillsForLevel(teamLevel)
-            await MainActor.run {
-                self.allSkills = skills
-                self.loadRoutineSkills(from: skills)
-                self.isLoadingSkills = false
-            }
-        }
-    }
-
-    private func loadRoutineSkills(from allSkills: [OfficialSkill]) {
+    private func loadRoutineSkills() {
         guard let team = athlete.team,
             let routine = team.routine
         else {
-            routineSkills = []
+            routineSkillNames = []
             return
         }
 
@@ -73,13 +60,12 @@ class AthleteSkillSelectionViewModel: ObservableObject {
 
         do {
             let skills = try viewContext.fetch(request)
-            let routineSkillNames = Set(skills.compactMap { $0.name })
-            routineSkills = allSkills.filter { routineSkillNames.contains($0.name) }
+            routineSkillNames = Set(skills.compactMap { $0.name })
         } catch {
             AppLogger.error(
                 "AthleteSkillSelectionViewModel: Error loading routine skills: \(error.localizedDescription)",
                 category: .coreData)
-            routineSkills = []
+            routineSkillNames = []
         }
     }
 
