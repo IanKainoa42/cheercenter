@@ -96,16 +96,21 @@ struct InlineMistakeDetailForm: View {
                 Spacer()
 
                 Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.body)
-                        .foregroundColor(.red)
-                        .padding(8)
-                        .background(Color.red.opacity(0.1))
-                        .clipShape(Circle())
+                    HStack(spacing: 4) {
+                        Image(systemName: "trash")
+                            .font(.system(size: 14, weight: .bold))
+                        Text("Delete")
+                            .font(.caption)
+                            .fontWeight(.bold)
+                    }
+                    .foregroundColor(.red)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .background(Color.red.opacity(0.1))
+                    .cornerRadius(22)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete this mistake")
-                .frame(minWidth: 44, minHeight: 44)
 
                 Button(action: onCollapse) {
                     HStack(spacing: 4) {
@@ -117,13 +122,12 @@ struct InlineMistakeDetailForm: View {
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .frame(height: 44)
                     .background(Color.green)
-                    .cornerRadius(20)
+                    .cornerRadius(22)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Save and close details")
-                .frame(minHeight: 44)
             }
 
             // Mistake type buttons
@@ -140,14 +144,15 @@ struct InlineMistakeDetailForm: View {
                         }) {
                             Text(type.rawValue)
                                 .font(.caption)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
+                                .fontWeight(.medium)
+                                .padding(.horizontal, 16)
+                                .frame(height: 44)
                                 .background(
                                     selectedMistakeType == type
                                         ? Color.blue : Color.gray.opacity(0.2)
                                 )
                                 .foregroundColor(selectedMistakeType == type ? .white : .primary)
-                                .cornerRadius(16)
+                                .cornerRadius(22)
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(selectedMistakeType == type ? .isSelected : [])
