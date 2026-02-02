@@ -248,9 +248,10 @@ private struct RoutineDifficultySnapshotCard: View {
             } else {
                 VStack(spacing: 8) {
                     ForEach(snapshot.skills) { skill in
-                        HStack {
+                        HStack(alignment: .firstTextBaseline) {
                             Text(skill.name)
                                 .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if let detail = skill.detail {
                                 Text(detail)

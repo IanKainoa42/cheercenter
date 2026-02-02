@@ -276,8 +276,9 @@ struct SectionBreakdownView: View {
                             if let skills = team.routine?.skills?.allObjects as? [Skill] {
                                 let sectionSkills = skills.filter { $0.sectionName == section }
                                 ForEach(sectionSkills, id: \.objectID) { skill in
-                                    HStack {
+                                    HStack(alignment: .firstTextBaseline) {
                                         Text(skill.name ?? "Unnamed")
+                                            .fixedSize(horizontal: false, vertical: true)
                                         Spacer()
                                         Text(skill.difficulty ?? "")
                                             .font(.caption)
