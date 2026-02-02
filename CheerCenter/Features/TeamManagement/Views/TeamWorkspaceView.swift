@@ -31,7 +31,7 @@ struct TeamWorkspaceView: View {
         case .scoresheet:
             return "Scoresheet"
         case .practice:
-            return "Run-thrus"
+            return "Practice Sessions"
         case .competition:
             return "Competitions"
         }
@@ -204,7 +204,7 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
             .tabItem {
-                Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
+                Label("Practice", systemImage: "chart.bar.doc.horizontal")
                     .accessibilityLabel("Practice Sessions")
                     .accessibilityHint("View and track practice sessions")
             }
