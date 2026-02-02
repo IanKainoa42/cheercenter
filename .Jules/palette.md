@@ -37,3 +37,7 @@
 ## 2025-11-01 - Inline Form Targets
 **Learning:** Inline forms used during high-speed activities (like live tracking) require significantly larger touch targets and clearer visual labels than standard forms to prevent errors.
 **Action:** Replace icon-only buttons in critical inline workflows with pill-shaped buttons containing text labels and ensure a minimum 44x44pt hit area.
+
+## 2026-01-20 - Deduction Button Accessibility
+**Learning:** Buttons that represent negative values or deductions (e.g., "Building Fall") need explicit accessibility labels that clarify the action ("Add") and the numeric impact ("0.75 points") which might be implicit in the visual UI.
+**Action:** Use `.accessibilityLabel("Add [Type], [Value] points")` on deduction buttons to ensure screen readers convey the full context of the interaction.

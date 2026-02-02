@@ -40,10 +40,13 @@ struct SimpleMistakeTypeSelector: View {
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background(Color.red.opacity(0.1))
                         .foregroundColor(.red)
                         .cornerRadius(8)
                     }
+                    .accessibilityLabel("Add \(mistakeType.rawValue), \(String(format: "%.2f", mistakeType.recommendedDeduction)) points")
+                    .accessibilityHint("Adds this mistake to the session")
                 }
             }
             .padding(.vertical, 4)
