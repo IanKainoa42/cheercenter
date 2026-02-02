@@ -26,6 +26,7 @@ struct ScoresheetTab: View {
         .onChange(of: team.objectID) { _ in
             viewModel.refreshData()
         }
+        .navigationTitle("Scoresheet")
     }
 
     // MARK: - Content View
