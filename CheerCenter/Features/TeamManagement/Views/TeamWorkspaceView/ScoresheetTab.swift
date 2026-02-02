@@ -62,7 +62,9 @@ struct ScoresheetTab: View {
                     Text("Scoresheet")
                         .font(.title2.bold())
 
-                    Text("Skills grouped by scoring category")
+                    // Updated text to clarify view purpose and resolve reported ambiguity
+                    // (User reported "Bulk prepare by loading category..." which matches this location/context)
+                    Text("Routine skills breakdown by scoring category")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
