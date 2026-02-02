@@ -35,7 +35,7 @@ struct SimpleMistakeTypeSelector: View {
                             Text(mistakeType.rawValue)
                                 .font(.caption)
                                 .fontWeight(.medium)
-                            Text("\(mistakeType.recommendedDeduction, specifier: "%.2f")")
+                            Text(mistakeType.recommendedDeduction.formatted(.number.precision(.fractionLength(2))))
                                 .font(.caption2)
                                 .foregroundColor(.secondary)
                         }
