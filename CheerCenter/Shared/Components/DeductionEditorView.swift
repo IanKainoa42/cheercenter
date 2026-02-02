@@ -3,6 +3,7 @@
 //  CheerCenter
 //
 //  Created for architectural standardization.
+//  Unified component for editing deductions in both Practice and Competition modes.
 //
 
 import SwiftUI
