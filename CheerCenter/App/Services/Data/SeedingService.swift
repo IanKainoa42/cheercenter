@@ -91,17 +91,21 @@ public final class SeedingService {
 
                 createdTeamID = team.id
 
-                // 2. Create 20 Athletes
+                // 2. Create Athletes with fake names
                 var athletes: [Athlete] = []
-                let athleteNames = (0..<self.config.athleteCount).map { index -> String in
-                    let letter = String(UnicodeScalar(UInt8(65 + index)))  // A, B, C...
-                    return "Athlete \(letter)"
-                }
+                let fakeNames = [
+                    "Madison Smith", "Kaylee Johnson", "Brooklyn Davis", "Addison Wilson",
+                    "Riley Thompson", "Peyton Garcia", "Skylar Martinez", "Morgan Anderson",
+                    "Jordan Taylor", "Avery Thomas", "Quinn Jackson", "Reese White",
+                    "Emerson Harris", "Finley Martin", "Sage Robinson", "Dakota Clark",
+                    "Hayden Lewis", "Charlie Walker", "Alex Hall", "Cameron Young",
+                    "Taylor King", "Jamie Wright", "Drew Scott", "Casey Green"
+                ].shuffled()
 
-                for name in athleteNames {
+                for i in 0..<self.config.athleteCount {
                     let athlete = Athlete(context: backgroundContext)
                     athlete.id = UUID()
-                    athlete.name = name
+                    athlete.name = fakeNames[i % fakeNames.count]
                     athlete.team = team
                     athletes.append(athlete)
                 }
@@ -231,6 +235,10 @@ public final class SeedingService {
                 domain: "SeedingService", code: -1,
                 userInfo: [NSLocalizedDescriptionKey: "Failed to create team ID"])
         }
+
+        // Seed practice sessions with run-thru data
+        try await seedPracticeSessions(teamID: id)
+
         return id
     }
 
@@ -827,6 +835,113 @@ public final class SeedingService {
             let selectedGroups = Array(stuntGroups.shuffled().prefix(groupThresholds.majority))
             for group in selectedGroups {
                 skill.addToStuntGroups(group)
+            }
+        }
+    }
+
+    // MARK: - Practice Session Seeding
+
+    /// Seeds run-thrus with random skill failures
+    private func seedPracticeSessions(teamID: UUID) async throws {
+        try await coreDataService.performInBackgroundAndSave { backgroundContext in
+            let teamRequest: NSFetchRequest<Team> = Team.fetchRequest()
+            teamRequest.predicate = NSPredicate(format: "id == %@", teamID as CVarArg)
+            guard let team = try? backgroundContext.fetch(teamRequest).first,
+                  let routine = team.routine,
+                  let routineSkills = routine.skills as? Set<Skill>,
+                  !routineSkills.isEmpty
+            else { return }
+
+            let skills = Array(routineSkills)
+
+            // Create 8-12 run-thrus over past 2 weeks
+            let runThruCount = Int.random(in: 8...12)
+
+            for i in 0..<runThruCount {
+                let session = PracticeSession(context: backgroundContext)
+                session.id = UUID()
+                session.date = Date().addingTimeInterval(-Double(i) * 24 * 60 * 60 * Double.random(in: 1...2))
+                session.team = team
+                session.routine = routine
+                session.focus = "Full Out"
+
+                // Each run-thru: all skills attempted, randomly pick 0-3 skills that fail
+                let failedSkillCount = Int.random(in: 0...3)
+                let failedSkills = Set(skills.shuffled().prefix(failedSkillCount))
+
+                for skill in skills {
+                    let didFail = failedSkills.contains(skill)
+                    self.createPerformancesForSkill(
+                        skill: skill,
+                        session: session,
+                        didFail: didFail,
+                        context: backgroundContext
+                    )
+                }
+            }
+        }
+    }
+
+    /// Creates performance records for a skill in a run-thru
+    private func createPerformancesForSkill(
+        skill: Skill,
+        session: PracticeSession,
+        didFail: Bool,
+        context: NSManagedObjectContext
+    ) {
+        let isGroupSkill = (skill.stuntGroups as? Set<StuntGroup>)?.isEmpty == false
+
+        if isGroupSkill {
+            // Group skill - create performance per stunt group
+            guard let groups = skill.stuntGroups as? Set<StuntGroup> else { return }
+            for group in groups {
+                let performance = SkillPerformance(context: context)
+                performance.id = UUID()
+                performance.session = session
+                performance.skill = skill
+                performance.skillNameSnapshot = skill.name
+                performance.stuntGroup = group
+
+                if didFail {
+                    let faultType = [PerformanceStatus.buildingBobble, .buildingFall, .majorBuildingFall].randomElement()!
+                    performance.status = faultType.rawValue
+                    performance.deductionValue = faultType.recommendedDeduction
+                } else {
+                    performance.status = PerformanceStatus.hit.rawValue
+                    performance.deductionValue = 0
+                }
+            }
+        } else {
+            // Individual skill - create performance per assigned athlete
+            guard let athletes = skill.athletes as? Set<Athlete>, !athletes.isEmpty else {
+                // No athletes assigned - create one generic performance
+                let performance = SkillPerformance(context: context)
+                performance.id = UUID()
+                performance.session = session
+                performance.skill = skill
+                performance.skillNameSnapshot = skill.name
+                performance.status = didFail ? PerformanceStatus.athleteFall.rawValue : PerformanceStatus.hit.rawValue
+                performance.deductionValue = didFail ? 0.5 : 0
+                return
+            }
+
+            for athlete in athletes {
+                let performance = SkillPerformance(context: context)
+                performance.id = UUID()
+                performance.session = session
+                performance.skill = skill
+                performance.skillNameSnapshot = skill.name
+                performance.athlete = athlete
+                performance.athleteNameSnapshot = athlete.name
+
+                if didFail {
+                    let faultType = [PerformanceStatus.athleteFall, .majorAthleteFall].randomElement()!
+                    performance.status = faultType.rawValue
+                    performance.deductionValue = faultType.recommendedDeduction
+                } else {
+                    performance.status = PerformanceStatus.hit.rawValue
+                    performance.deductionValue = 0
+                }
             }
         }
     }
