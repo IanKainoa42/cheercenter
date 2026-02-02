@@ -24,12 +24,10 @@ struct TeamWorkspaceView: View {
             return team.name ?? "Team"
         case .athletes:
             return "Athletes"
-        case .stunts:
-            return "Stunts"
+        case .stuntGroups:
+            return "Stunt Groups"
         case .routine:
             return "Routine"
-        case .scoresheet:
-            return "Scoresheet"
         case .practice:
             return "Run-thrus"
         case .competition:
@@ -47,9 +45,8 @@ struct TeamWorkspaceView: View {
                 TabView(selection: $viewModel.selectedTab) {
                     overviewTab
                     athletesTab
-                    stuntsTab
+                    stuntGroupsTab
                     routineTab
-                    scoresheetTab
                     practiceTab
                     competitionTab
                 }
@@ -77,8 +74,8 @@ struct TeamWorkspaceView: View {
                 }
             }
             .toolbar {
-                if viewModel.selectedTab == .stunts {
-                    stuntsToolbarItem
+                if viewModel.selectedTab == .stuntGroups {
+                    stuntGroupsToolbarItem
                 }
             }
             .toolbar {
@@ -153,19 +150,19 @@ struct TeamWorkspaceView: View {
     }
 
     @ViewBuilder
-    private var stuntsTab: some View {
+    private var stuntGroupsTab: some View {
         StuntsTab(viewModel: viewModel.stuntsTabViewModel) {
             viewModel.selectedTab = .routine
         }
         .environmentObject(viewModel.skillViewModel)
         .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
-            Label("Stunts", systemImage: "person.3.fill")
-                .accessibilityLabel("Stunts & Groups")
-                .accessibilityHint("Manage stunt groups and stunt skills")
+            Label("Stunt Groups", systemImage: "person.3.fill")
+                .accessibilityLabel("Stunt Groups")
+                .accessibilityHint("Manage stunt groups and sections")
         }
-        .accessibilityIdentifier("tab_stunts")
-        .tag(TeamTab.stunts)
+        .accessibilityIdentifier("tab_stunt_groups")
+        .tag(TeamTab.stuntGroups)
     }
 
     @ViewBuilder
@@ -183,18 +180,6 @@ struct TeamWorkspaceView: View {
         }
         .accessibilityIdentifier("tab_routine")
         .tag(TeamTab.routine)
-    }
-
-    @ViewBuilder
-    private var scoresheetTab: some View {
-        ScoresheetTab(team: team)
-            .tabItem {
-                Label("Scoresheet", systemImage: "doc.text.fill")
-                    .accessibilityLabel("Scoresheet")
-                    .accessibilityHint("View skills grouped by scoring category")
-            }
-            .accessibilityIdentifier("tab_scoresheet")
-            .tag(TeamTab.scoresheet)
     }
 
     @ViewBuilder
@@ -239,19 +224,6 @@ struct TeamWorkspaceView: View {
                 team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel
             )
             .environmentObject(viewModel.stuntGroupViewModel)
-        case .addStuntSkill:
-            if let routine = viewModel.team.routine {
-                UnifiedSkillPickerView(
-                    routine: routine,
-                    sectionName: "Stunts",
-                    sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
-                    selectionMode: .single,
-                    filterToStuntSkillsOnly: true
-                )
-                .environmentObject(viewModel.skillViewModel)
-            } else {
-                EmptyView()  // Should not happen as button is disabled
-            }
         case .settings:
             NavigationStack {
                 SettingsView()
@@ -300,9 +272,9 @@ extension TeamWorkspaceView {
     }
 
     @ToolbarContentBuilder
-    private var stuntsToolbarItem: some ToolbarContent {
+    private var stuntGroupsToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
-            stuntsMenu
+            stuntGroupsMenu
         }
     }
 
@@ -340,45 +312,11 @@ extension TeamWorkspaceView {
     }
 
     @ViewBuilder
-    private var stuntsMenu: some View {
-        if viewModel.stuntsTabViewModel.routine != nil {
-            Menu {
-                Button(
-                    action: { viewModel.activeSheet = ActiveSheet.addStuntGroup },
-                    label: {
-                        Label("Add Stunt Group", systemImage: "person.3.fill")
-                    })
-
-                Button(
-                    action: { viewModel.activeSheet = ActiveSheet.addStuntSkill },
-                    label: {
-                        Label("Add Stunt Skill", systemImage: "star.fill")
-                    })
-
-                Divider()
-
-                Button(
-                    action: {
-                        if let routine = viewModel.team.routine {
-                            Task {
-                                await viewModel.skillViewModel.assignStuntGroupsToRoutine(routine)
-                            }
-                        }
-                    },
-                    label: {
-                        Label("Auto-Assign All Groups", systemImage: "wand.and.stars")
-                    })
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.title3)
-            }
-        } else {
-            // Direct action when no routine exists to simplify flow
-            Button {
-                viewModel.activeSheet = ActiveSheet.addStuntGroup
-            } label: {
-                Image(systemName: "plus")
-            }
+    private var stuntGroupsMenu: some View {
+        Button {
+            viewModel.activeSheet = ActiveSheet.addStuntGroup
+        } label: {
+            Image(systemName: "plus")
         }
     }
 }
