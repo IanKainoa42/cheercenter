@@ -63,12 +63,15 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     /// Updates a mistake with details. Does NOT auto-collapse to allow partial entry.
     func updateMistake(
         _ mistake: PartialMistakeReport, type: PerformanceStatus?, athlete: Athlete?,
-        group: StuntGroup?
+        group: StuntGroup?, skill: Skill? = nil
     ) {
         if let index = partialMistakes.firstIndex(where: { $0.id == mistake.id }) {
             partialMistakes[index].mistakeType = type
             partialMistakes[index].athlete = athlete
             partialMistakes[index].stuntGroup = group
+            if let skill = skill {
+                partialMistakes[index].skill = skill
+            }
         }
     }
 
