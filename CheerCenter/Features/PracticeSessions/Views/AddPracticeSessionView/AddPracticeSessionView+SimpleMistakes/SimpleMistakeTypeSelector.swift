@@ -46,7 +46,7 @@ struct SimpleMistakeTypeSelector: View {
                         .foregroundColor(.red)
                         .cornerRadius(8)
                     }
-                    .accessibilityLabel("Add \(mistakeType.rawValue), \(String(format: "%.2f", mistakeType.recommendedDeduction)) points")
+                    .accessibilityLabel("Add \(mistakeType.rawValue), \(mistakeType.recommendedDeduction.formatted(.number.precision(.fractionLength(2)))) points")
                     .accessibilityHint("Adds this mistake to the session")
                 }
             }
