@@ -33,7 +33,11 @@ struct SkillCountersView: View {
                 .padding(.horizontal)
             
             if skillCounts.isEmpty {
-                EmptySkillCountersView()
+                EmptyStateView(
+                    systemImage: "list.bullet.rectangle",
+                    title: "No Skills Added",
+                    message: "Add skills to your routine to see skill instance breakdown by category and difficulty level."
+                )
             } else {
                 VStack(spacing: SharedLayout.spacing) {
                     ForEach(skillCounts) { categoryCount in
@@ -199,28 +203,6 @@ struct SkillDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityLabel("\(count) \(level.lowercased()) skill instances")
-    }
-}
-
-/// Empty state view when no skills are present
-struct EmptySkillCountersView: View {
-    var body: some View {
-        VStack(spacing: SharedLayout.headerSpacing) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: SharedLayout.iconSize))
-                .foregroundColor(.gray)
-            
-            Text("No Skills Added")
-                .font(.headline)
-                .foregroundColor(.secondary)
-            
-            Text("Add skills to your routine to see skill instance breakdown by category and difficulty level.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-        }
-        .padding(.vertical, SharedLayout.emptyVerticalPadding)
     }
 }
 
