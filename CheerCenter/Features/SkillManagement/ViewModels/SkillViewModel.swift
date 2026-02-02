@@ -6,6 +6,7 @@ enum SkillError: LocalizedError {
     case creationFailed(String)
     case validationFailed(String)
     case cacheInitializationFailed(Error)
+    case contextUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -15,6 +16,8 @@ enum SkillError: LocalizedError {
             return message
         case .cacheInitializationFailed(let underlyingError):
             return "Failed to initialize skill cache: \(underlyingError.localizedDescription)"
+        case .contextUnavailable:
+            return "Context is no longer available"
         }
     }
 }

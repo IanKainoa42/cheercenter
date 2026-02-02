@@ -48,6 +48,7 @@ class TeamDashboardViewModel: ObservableObject {
     @Published var daysUntilCompetition: Int?
     @Published var attendanceRate: Double = 0.0
     @Published var teamHitProbability: Double = 1.0  // 0.0 to 1.0
+    @Published var skillsWithPerformanceData: Int = 0  // Skills that have been tracked
 
     // MARK: - Enhanced Team Stats
     @Published var totalDeductions: Double = 0.0
@@ -156,6 +157,7 @@ class TeamDashboardViewModel: ObservableObject {
         // P(Team Hit) = P(Skill 1 Hit) * P(Skill 2 Hit) * ... * P(Skill N Hit)
 
         var jointProbability = 1.0
+        var trackedSkillCount = 0
 
         if let routine = team.routine, let skills = routine.skills as? Set<Skill>, !skills.isEmpty {
             for skill in skills {
@@ -166,6 +168,7 @@ class TeamDashboardViewModel: ObservableObject {
                     let hits = performances.filter { $0.deductionValue == 0 }.count
                     let skillProbability = Double(hits) / Double(attempts)
                     jointProbability *= skillProbability
+                    trackedSkillCount += 1
                 } else {
                     // No history for this skill yet. Assume 100% or exclude?
                     // Mathematically, 1.0 is neutral for multiplication.
@@ -180,6 +183,7 @@ class TeamDashboardViewModel: ObservableObject {
         }
 
         teamHitProbability = jointProbability
+        skillsWithPerformanceData = trackedSkillCount
 
         // 4. Calculate Enhanced Team Stats (Cumulative)
         var cumulativeDeductions = 0.0
