@@ -85,7 +85,7 @@ public final class SeedingService {
                 // 1. Create Team
                 let team = Team(context: backgroundContext)
                 team.id = UUID()
-                team.name = "Seeded Team \(Date().formatted(date: .abbreviated, time: .shortened))"
+                team.name = "Demo Team"
                 team.level = Int16(self.config.teamLevel)
                 team.createdDate = Date()
 
@@ -94,12 +94,12 @@ public final class SeedingService {
                 // 2. Create Athletes with fake names
                 var athletes: [Athlete] = []
                 let fakeNames = [
-                    "Madison Smith", "Kaylee Johnson", "Brooklyn Davis", "Addison Wilson",
-                    "Riley Thompson", "Peyton Garcia", "Skylar Martinez", "Morgan Anderson",
-                    "Jordan Taylor", "Avery Thomas", "Quinn Jackson", "Reese White",
-                    "Emerson Harris", "Finley Martin", "Sage Robinson", "Dakota Clark",
-                    "Hayden Lewis", "Charlie Walker", "Alex Hall", "Cameron Young",
-                    "Taylor King", "Jamie Wright", "Drew Scott", "Casey Green"
+                    "Emma Johnson", "Sophia Williams", "Olivia Martinez", "Ava Brown",
+                    "Isabella Garcia", "Mia Davis", "Charlotte Miller", "Amelia Wilson",
+                    "Harper Moore", "Evelyn Taylor", "Abigail Anderson", "Emily Thomas",
+                    "Elizabeth Jackson", "Mila White", "Ella Harris", "Avery Martin",
+                    "Sofia Thompson", "Camila Robinson", "Aria Clark", "Scarlett Lewis",
+                    "Victoria Lee", "Madison Walker", "Luna Hall", "Grace Young"
                 ].shuffled()
 
                 for i in 0..<self.config.athleteCount {

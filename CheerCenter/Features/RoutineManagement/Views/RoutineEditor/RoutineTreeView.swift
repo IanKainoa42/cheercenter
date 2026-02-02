@@ -237,6 +237,27 @@ struct TreeSectionView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.managedObjectContext) private var viewContext
     @State private var isDropTargeted = false
+    private var sectionTitle: String {
+        let baseTitle = "Section \(sectionNumber)"
+        guard let categoryName = sectionCategoryName else { return baseTitle }
+        return "\(baseTitle) - \(categoryName)"
+    }
+
+    private var sectionCategoryName: String? {
+        let categoryNames = skills.compactMap {
+            $0.category?.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }.filter { !$0.isEmpty }
+
+        if let commonCategory = mostCommonValue(in: categoryNames) {
+            return commonCategory
+        }
+
+        let sectionNames = skills.compactMap {
+            $0.sectionName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }.filter { !$0.isEmpty }
+
+        return derivedCategoryName(from: sectionNames)
+    }
 
     var body: some View {
         SwiftUI.Section {
@@ -255,7 +276,7 @@ struct TreeSectionView: View {
                         .foregroundColor(isDropTargeted ? .green : .accentColor)
 
                     // Section name
-                    Text("Section \(sectionNumber)")
+                    Text(sectionTitle)
                         .font(.headline)
                         .foregroundColor(.primary)
 
@@ -278,7 +299,7 @@ struct TreeSectionView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("section_\(sectionNumber)_toggle")
-            .accessibilityLabel("Section \(sectionNumber), \(skills.count) skills")
+            .accessibilityLabel("\(sectionTitle), \(skills.count) skills")
             .accessibilityHint(isExpanded ? "Double tap to collapse" : "Double tap to expand")
             .dropDestination(for: SkillTransferData.self) { items, _ in
                 guard let transferData = items.first else { return false }
@@ -319,6 +340,28 @@ struct TreeSectionView: View {
                 .onMove(perform: moveSkills)
             }
         }
+    }
+
+    private func mostCommonValue(in values: [String]) -> String? {
+        guard !values.isEmpty else { return nil }
+        var counts: [String: Int] = [:]
+        for value in values {
+            counts[value, default: 0] += 1
+        }
+        return counts.max { $0.value < $1.value }?.key
+    }
+
+    private func derivedCategoryName(from sectionNames: [String]) -> String? {
+        guard let sectionName = sectionNames.first else { return nil }
+        let lower = sectionName.lowercased()
+        if lower.contains("stunt") { return "Stunts" }
+        if lower.contains("pyramid") { return "Pyramid" }
+        if lower.contains("toss") { return "Tosses" }
+        if lower.contains("jump") { return "Jumps" }
+        if lower.contains("standing") { return "Standing Tumbling" }
+        if lower.contains("running") { return "Running Tumbling" }
+        if lower.contains("tumbling") { return "Tumbling" }
+        return nil
     }
 
     private func toggleSkillSelection(_ skill: Skill) {

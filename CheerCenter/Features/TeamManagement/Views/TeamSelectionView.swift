@@ -52,30 +52,32 @@ struct TeamSelectionView: View {
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
-                        Button("Seed Data") {
-                            Task {
-                                do {
-                                    let seeder = SeedingService(
-                                        context: teamDataService.context)
-                                    let newTeamID = try await seeder.performSeeding()
-                                    AppLogger.ui("Seeding completed successfully", level: .info)
+                        #if DEBUG
+                            Button("Seed Data") {
+                                Task {
+                                    do {
+                                        let seeder = SeedingService(
+                                            context: teamDataService.context)
+                                        let newTeamID = try await seeder.performSeeding()
+                                        AppLogger.ui("Seeding completed successfully", level: .info)
 
-                                    // Fetch and select the new team
-                                    let request: NSFetchRequest<Team> = Team.fetchRequest()
-                                    request.predicate = NSPredicate(
-                                        format: "id == %@", newTeamID as CVarArg)
+                                        // Fetch and select the new team
+                                        let request: NSFetchRequest<Team> = Team.fetchRequest()
+                                        request.predicate = NSPredicate(
+                                            format: "id == %@", newTeamID as CVarArg)
 
-                                    if let team = try? teamDataService.context.fetch(request)
-                                        .first {
-                                        onTeamSelected(team)
+                                        if let team = try? teamDataService.context.fetch(request)
+                                            .first {
+                                            onTeamSelected(team)
+                                        }
+                                    } catch {
+                                        AppLogger.error(
+                                            "Seeding failed: \(error.localizedDescription)",
+                                            category: .ui)
                                     }
-                                } catch {
-                                    AppLogger.error(
-                                        "Seeding failed: \(error.localizedDescription)",
-                                        category: .ui)
                                 }
                             }
-                        }
+                        #endif
                         Button {
                             activeSheet = .addTeam
                         } label: {
