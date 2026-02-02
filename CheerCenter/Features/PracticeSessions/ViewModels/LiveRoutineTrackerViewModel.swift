@@ -3,7 +3,8 @@ import CoreData
 import Foundation
 
 /// View model for live routine tracking
-/// Manages partial mistakes with inline expandable forms
+/// Manages partial mistakes with inline expandable forms.
+/// Supports updating mistake details including type, athlete, group, and skill.
 @MainActor
 class LiveRoutineTrackerViewModel: ObservableObject {
     @Published var partialMistakes: [PartialMistakeReport] = [] {
