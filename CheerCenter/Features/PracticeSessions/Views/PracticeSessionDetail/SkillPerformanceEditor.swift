@@ -10,6 +10,7 @@ struct SkillPerformanceEditor: View {
 
     // Cache for expensive computations
     @State private var cachedSummaryPerformances: [SkillPerformance]
+    /// Cache of performances grouped by athlete name to enable O(1) lookup in the view body
     @State private var cachedGroupedPerformances: [String: [SkillPerformance]]
     @State private var cachedAssignedAthletes: [Athlete]
 
