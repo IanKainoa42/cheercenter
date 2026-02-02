@@ -277,6 +277,9 @@ struct TreeSectionView: View {
                 )
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("section_\(sectionNumber)_toggle")
+            .accessibilityLabel("Section \(sectionNumber), \(skills.count) skills")
+            .accessibilityHint(isExpanded ? "Double tap to collapse" : "Double tap to expand")
             .dropDestination(for: SkillTransferData.self) { items, _ in
                 guard let transferData = items.first else { return false }
                 onSkillDropped(transferData)

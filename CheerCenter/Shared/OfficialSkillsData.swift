@@ -257,7 +257,7 @@ public actor OfficialSkillsData {
         }
     }
 
-    private nonisolated func loadSkillsForLevel(_ level: Int) throws -> [OfficialSkill] {
+    nonisolated private func loadSkillsForLevel(_ level: Int) throws -> [OfficialSkill] {
         var skills: [OfficialSkill]
         
         if level == 6 {
@@ -277,7 +277,7 @@ public actor OfficialSkillsData {
         return skills
     }
     
-    private nonisolated func loadLevel6Skills() throws -> [OfficialSkill] {
+    nonisolated private func loadLevel6Skills() throws -> [OfficialSkill] {
         var allSkills: [OfficialSkill] = []
 
         // Try to load Junior level 6 skills
@@ -306,7 +306,7 @@ public actor OfficialSkillsData {
         return allSkills
     }
     
-    private nonisolated func loadStandardSkills(for level: Int) throws -> [OfficialSkill] {
+    nonisolated private func loadStandardSkills(for level: Int) throws -> [OfficialSkill] {
         var skills = MarkdownParser.loadSkillsFromMarkdown(
             file: Self.levelSkillsFileName(for: level), level: level)
 
@@ -323,7 +323,7 @@ public actor OfficialSkillsData {
         return skills
     }
 
-    private nonisolated func mergeUnique(
+    nonisolated private func mergeUnique(
         _ firstList: [OfficialSkill], _ secondList: [OfficialSkill]
     ) -> [OfficialSkill] {
         let existingIds = Set(firstList.map { $0.id })

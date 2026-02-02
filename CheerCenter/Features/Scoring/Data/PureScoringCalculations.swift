@@ -308,9 +308,9 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     // 2. Sync: Most performing same skill in same section
     let maxRunningSync = calculateMaxSync(
         skillsBySection: skillsBySection
-    )        { tags in
+    ) { tags in
             classifier.isRunningTumblingSkill(tags)
-        }
+    }
 
     let runningCumulativeStatus = QuantityStatus(
         current: totalLevelPasses,

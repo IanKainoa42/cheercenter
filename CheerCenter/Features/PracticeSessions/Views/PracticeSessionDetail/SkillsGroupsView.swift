@@ -20,10 +20,10 @@ struct SkillsGroupsView: View {
                             skill: skill,
                             performances: performances(skill),
                             saveAction: saveAction
-                        )                            {
+                        ) {
                                 selectedSkillForAssignment = skill
                                 showingAssignmentSheet = true
-                            }
+                        }
                         
                         if skill != group.skills.last {
                             Divider()

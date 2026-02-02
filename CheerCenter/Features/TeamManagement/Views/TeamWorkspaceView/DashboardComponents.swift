@@ -143,6 +143,7 @@ struct TeamStatsView: View {
 struct CompetitionStatsView: View {
     let upcomingCompetition: Competition?
     let daysUntil: Int?
+    var onAddCompetition: (() -> Void)?
 
     var body: some View {
         DashboardCard(title: "Competition", icon: "trophy.fill") {
@@ -190,6 +191,16 @@ struct CompetitionStatsView: View {
                         Text("No upcoming competitions")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
+                        
+                        if let onAddCompetition {
+                            Button(action: onAddCompetition) {
+                                Label("Add Competition", systemImage: "plus.circle.fill")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.purple)
+                            .padding(.top, AppConfiguration.UI.smallPadding)
+                        }
                     }
                     Spacer()
                 }
@@ -223,32 +234,60 @@ struct RoutineCompositionCard: View {
 
 struct ProbabilityCard: View {
     let probability: Double  // 0.0 to 1.0
+    let skillsTracked: Int  // Number of skills with performance data
+
+    init(probability: Double, skillsTracked: Int = 0) {
+        self.probability = probability
+        self.skillsTracked = skillsTracked
+    }
+
+    private var hasInsufficientData: Bool {
+        skillsTracked == 0
+    }
 
     var body: some View {
         DashboardCard(title: "Team Hit Probability", icon: "percent") {
-            HStack {
-                VStack(alignment: .leading) {
-                    Text("Estimated chance of hitting zero deductions")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Text("\(Int(probability * 100))%")
-                        .font(.system(size: 44, weight: .heavy, design: .rounded))
-                        .foregroundColor(probabilityColor)
+            if hasInsufficientData {
+                // Empty state when no performance data
+                HStack {
+                    Spacer()
+                    VStack(spacing: AppConfiguration.UI.smallPadding) {
+                        Image(systemName: "chart.line.uptrend.xyaxis.circle")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary.opacity(0.5))
+                        Text("Run some practices to see hit probability")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    Spacer()
                 }
-                Spacer()
+                .padding(.vertical, AppConfiguration.UI.mediumPadding)
+            } else {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Based on \(skillsTracked) tracked skill\(skillsTracked == 1 ? "" : "s")")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
 
-                // Visual Circle
-                ZStack {
-                    Circle()
-                        .stroke(Color.secondary.opacity(0.2), lineWidth: 8)
-                        .frame(width: 60, height: 60)
+                        Text("\(Int(probability * 100))%")
+                            .font(.system(size: 44, weight: .heavy, design: .rounded))
+                            .foregroundColor(probabilityColor)
+                    }
+                    Spacer()
 
-                    Circle()
-                        .trim(from: 0, to: probability)
-                        .stroke(probabilityColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .frame(width: 60, height: 60)
-                        .rotationEffect(.degrees(-90))
+                    // Visual Circle
+                    ZStack {
+                        Circle()
+                            .stroke(Color.secondary.opacity(0.2), lineWidth: 8)
+                            .frame(width: 60, height: 60)
+
+                        Circle()
+                            .trim(from: 0, to: probability)
+                            .stroke(probabilityColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                            .frame(width: 60, height: 60)
+                            .rotationEffect(.degrees(-90))
+                    }
                 }
             }
         }

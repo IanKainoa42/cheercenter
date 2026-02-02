@@ -79,17 +79,19 @@ class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel 
         // Cancel any existing loading task to prevent race conditions.
         loadingTask?.cancel()
 
-        loadingTask = Task {
+        loadingTask = Task { [weak self] in
+            guard let self else { return }
             await withLoading(
-                operation: {
-                    try await self.coreDataService.fetchForTeamInBackground(
+                operation: { [weak self] in
+                    guard let self else { throw NSError(domain: "ListManager", code: -1) }
+                    return try await self.coreDataService.fetchForTeamInBackground(
                         entityName: self.entityName,
                         team: team,
                         sortDescriptors: self.sortDescriptors
                     ) as [T]
                 },
-                onSuccess: { fetchedItems in
-                    guard !Task.isCancelled else { return }
+                onSuccess: { [weak self] fetchedItems in
+                    guard let self, !Task.isCancelled else { return }
                     self.items = fetchedItems
                     self.isDataLoaded = true
                     self.lastTeamID = team.id

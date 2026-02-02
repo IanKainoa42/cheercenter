@@ -10,7 +10,8 @@ import Foundation
 
 extension SkillViewModel {
     func addOfficialSkills(to section: NSManagedObject, level: Int, context: NSManagedObjectContext) {
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             viewState.setLoading(true)
 
             do {
@@ -18,7 +19,8 @@ extension SkillViewModel {
                 let addedCount = try await addOfficialSkillsInBackground(
                     officialSkills, toSectionID: section.objectID)
 
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
                         self.viewState.setError(
@@ -41,7 +43,8 @@ extension SkillViewModel {
     }
 
     func addAllOfficialSkills(to section: NSManagedObject, context: NSManagedObjectContext) {
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             viewState.setLoading(true)
 
             do {
@@ -49,7 +52,8 @@ extension SkillViewModel {
                 let addedCount = try await addOfficialSkillsInBackground(
                     allOfficialSkills, toSectionID: section.objectID)
 
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
                     self.viewState.setLoading(false)
                     if addedCount == 0 {
                         self.viewState.setError(
@@ -62,7 +66,8 @@ extension SkillViewModel {
                     }
                 }
             } catch {
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
                     self.viewState.setError(
                         SkillError.creationFailed(
                             "Failed to add all official skills: \(error.localizedDescription)"
@@ -78,14 +83,15 @@ extension SkillViewModel {
     }
 
     func getAllOfficialSkills(completion: @escaping ([OfficialSkill]) -> Void) {
-        Task {
+        Task { [weak self] in
             do {
                 let skills = try await OfficialSkillsData.shared.getAllSkills()
                 await MainActor.run {
                     completion(skills)
                 }
             } catch {
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    _ = self // silence unused warning
                     AppLogger.error(
                         "SkillViewModel: Error loading all official skills - \(error.localizedDescription)",
                         category: .coreData)
@@ -98,7 +104,8 @@ extension SkillViewModel {
     func findOfficialSkill(
         name: String, difficulty: String, completion: @escaping (OfficialSkill?) -> Void
     ) {
-        Task {
+        Task { [weak self] in
+            _ = self // silence unused warning
             let skill = await OfficialSkillsData.shared.findOfficialSkill(
                 name: name, difficulty: difficulty)
             await MainActor.run {
@@ -108,7 +115,8 @@ extension SkillViewModel {
     }
 
     func getSkillLevel(name: String, difficulty: String, completion: @escaping (Int?) -> Void) {
-        Task {
+        Task { [weak self] in
+            _ = self // silence unused warning
             let skill = await OfficialSkillsData.shared.findOfficialSkill(
                 name: name, difficulty: difficulty)
             await MainActor.run {
@@ -120,7 +128,8 @@ extension SkillViewModel {
     func getOfficialSkillsByCategory(
         _ category: String, completion: @escaping ([OfficialSkill]) -> Void
     ) {
-        Task {
+        Task { [weak self] in
+            _ = self // silence unused warning
             do {
                 let allSkills = try await OfficialSkillsData.shared.getAllSkills()
                 let filteredSkills = allSkills.filter { $0.category == category }
@@ -141,7 +150,8 @@ extension SkillViewModel {
     func getOfficialSkillsByDifficulty(
         _ difficulty: String, completion: @escaping ([OfficialSkill]) -> Void
     ) {
-        Task {
+        Task { [weak self] in
+            _ = self // silence unused warning
             do {
                 let allSkills = try await OfficialSkillsData.shared.getAllSkills()
                 let filteredSkills = allSkills.filter { $0.difficulty == difficulty }

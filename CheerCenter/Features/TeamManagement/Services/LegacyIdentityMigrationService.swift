@@ -10,6 +10,7 @@ struct LegacyIdentityMigrationService {
 
     /// Perform one-time migration to ensure skills have definition IDs
     static func performMigration(for team: Team, coreDataService: BaseCoreDataService) {
+        // swiftlint:disable:next weak_self_async
         Task {
             do {
                 try await coreDataService.performInBackgroundAndSave {
@@ -31,9 +32,9 @@ struct LegacyIdentityMigrationService {
 
                     // Group by name + category (legacy identity)
                     let groupedSkills = Dictionary(
-                        grouping: skills)                        { skill -> String in
+                        grouping: skills) { skill -> String in
                             "\(skill.name ?? "")|\(skill.category?.name ?? "")"
-                        }
+                    }
 
                     // Assign new definition UUID to each group
                     for (_, group) in groupedSkills {

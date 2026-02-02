@@ -2,8 +2,8 @@ import SwiftUI
 
 struct AddPracticeSessionViewSessionDetails: View {
     @Binding var sessionDate: Date
-    var focus: Binding<String>? = nil
-    var notes: Binding<String>? = nil
+    var focus: Binding<String>?
+    var notes: Binding<String>?
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.largePadding) {

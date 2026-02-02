@@ -52,7 +52,6 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     // MARK: - Form Management
 
     func prepareForNewCompetition() {
-
         resetForm()
         showingAddCompetition = true
 
@@ -67,7 +66,6 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
     }
 
     func prepareForEdit(_ competition: Competition) {
-
         competitionName = competition.name ?? ""
         competitionDate = competition.date ?? Date()
         competitionLocation = competition.location ?? ""
@@ -211,7 +209,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                             domain: "CompetitionViewModel", code: -1,
                             userInfo: [
                                 NSLocalizedDescriptionKey:
-                                    "Failed to get team in background context"
+                                    "Failed to get team in background context",
                             ])
                     }
 
@@ -225,7 +223,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
                                 domain: "CompetitionViewModel", code: -1,
                                 userInfo: [
                                     NSLocalizedDescriptionKey:
-                                        "Failed to get competition in background context"
+                                        "Failed to get competition in background context",
                                 ])
                         }
                         competition = existingInBackground
@@ -239,8 +237,7 @@ final class CompetitionViewModel: ObservableObject, BaseViewModel {
 
                         // Clear existing deductions
                         if let existingDeductions = competition.deductions
-                            as? Set<CompetitionDeduction>
-                        {
+                            as? Set<CompetitionDeduction> {
                             for deduction in existingDeductions {
                                 backgroundContext.delete(deduction)
                             }

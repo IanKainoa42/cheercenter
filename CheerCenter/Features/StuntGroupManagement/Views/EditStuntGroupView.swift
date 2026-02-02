@@ -24,9 +24,9 @@ struct EditStuntGroupView: View {
             athletes: viewModel.availableAthletes,
             stuntGroupState: viewModel.stuntGroupState,
             isEditing: true
-        )            {
+        ) {
                 showingDeleteConfirmation = true
-            }
+        }
         .navigationTitle(
             viewModel.stuntGroupState.groupName.isEmpty
                 ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")

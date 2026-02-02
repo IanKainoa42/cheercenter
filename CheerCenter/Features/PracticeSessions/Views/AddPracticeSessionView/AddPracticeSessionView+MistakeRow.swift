@@ -33,7 +33,7 @@ struct AddPracticeSessionViewMistakeRow: View {
                         onUpdate(updated)
                     },
                     onDelete: onRemove
-                )                    { isExpanded = false }
+                ) { isExpanded = false }
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

@@ -285,9 +285,9 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         await analyticsViewModel.loadDataForDetailView(
             session: session,
             seedIfEmpty: seedIfEmpty
-        )            { [weak self] session in
+        ) { [weak self] session in
                 await self?.seedPerformances(for: session)
-            }
+        }
     }
 
     func refreshDataForDetailView() async {

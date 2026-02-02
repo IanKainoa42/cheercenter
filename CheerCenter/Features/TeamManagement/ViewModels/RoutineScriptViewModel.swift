@@ -215,7 +215,8 @@ final class RoutineScriptViewModel: ObservableObject {
         storeService.save(sections: sections, for: teamIdentifier)
         storeService.save(categories: difficultyCategories, for: teamIdentifier)
 
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             _ = await syncService.syncToCoreData(
                 sections: sections, categories: difficultyCategories)
         }

@@ -108,9 +108,9 @@ struct SectionSkillsView: View {
                         skill: skill,
                         mistakeCount: viewModel.mistakeCount(for: skill),
                         isExpanded: viewModel.isSkillExpanded(skill)
-                    )                        {
+                    ) {
                             viewModel.skillTapped(skill)
-                        }
+                    }
 
                     // Inline detail form (expands when tapped)
                     if viewModel.isSkillExpanded(skill),

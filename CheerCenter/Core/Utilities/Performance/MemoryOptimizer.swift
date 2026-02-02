@@ -66,23 +66,24 @@ class MemoryOptimizer: ObservableObject {
     
     /// Register a cache for memory management
     func registerCache(_ cacheKey: String) {
-        Task { @MainActor in
-            activeCaches.insert(cacheKey)
+        Task { @MainActor [weak self] in
+            self?.activeCaches.insert(cacheKey)
         }
     }
     
     /// Unregister a cache
     func unregisterCache(_ cacheKey: String) {
-        Task { @MainActor in
-            activeCaches.remove(cacheKey)
+        Task { @MainActor [weak self] in
+            self?.activeCaches.remove(cacheKey)
         }
     }
     
     /// Clear all registered caches
     func clearAllCaches() {
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             // Notify all active caches to clear
-            for cacheKey in activeCaches {
+            for cacheKey in self.activeCaches {
                 NotificationCenter.default.post(name: .clearCache, object: cacheKey)
             }
         }

@@ -54,19 +54,19 @@ struct AddPracticeSessionViewSkillsAttempted: View {
                 HStack(spacing: AppConfiguration.UI.listSpacing) {
                     QuickActionButton(
                         title: "Full Out"
-                    )                        { selectFullOut() }
+                    ) { selectFullOut() }
 
                     QuickActionButton(
                         title: "Stunts"
-                    )                        { selectStunts() }
+                    ) { selectStunts() }
 
                     QuickActionButton(
                         title: "Tumbling"
-                    )                        { selectTumbling() }
+                    ) { selectTumbling() }
 
                     QuickActionButton(
                         title: "Jumps"
-                    )                        { addJumps() }
+                    ) { addJumps() }
                 }
                 .padding(.vertical, 4)
             }

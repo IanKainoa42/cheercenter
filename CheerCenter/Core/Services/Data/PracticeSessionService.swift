@@ -62,7 +62,7 @@ final class PracticeSessionService: PracticeSessionServiceProtocol {
     ) throws -> PracticeSession {
         // Ensure team exists in current context
         guard let teamInContext = context.object(with: team.objectID) as? Team else {
-             throw NSError(domain: "PracticeSessionService", code: 1001, userInfo: [NSLocalizedDescriptionKey: "Team context resolution failed"])
+             throw NSError(domain: "PracticeSessionService", code: 1_001, userInfo: [NSLocalizedDescriptionKey: "Team context resolution failed"])
         }
 
         let session = PracticeSession(context: context)
@@ -77,12 +77,12 @@ final class PracticeSessionService: PracticeSessionServiceProtocol {
         for data in performances {
             // Validation
              guard data.deduction >= 0 else {
-                throw NSError(domain: "PracticeSessionService", code: 1002, userInfo: [NSLocalizedDescriptionKey: "Invalid deduction value: \(data.deduction)"])
+                throw NSError(domain: "PracticeSessionService", code: 1_002, userInfo: [NSLocalizedDescriptionKey: "Invalid deduction value: \(data.deduction)"])
             }
 
             // Ensure skill exists in current context
             guard let skillInContext = context.object(with: data.skill.objectID) as? Skill else {
-                 throw NSError(domain: "PracticeSessionService", code: 1003, userInfo: [NSLocalizedDescriptionKey: "Skill context resolution failed"])
+                 throw NSError(domain: "PracticeSessionService", code: 1_003, userInfo: [NSLocalizedDescriptionKey: "Skill context resolution failed"])
             }
 
             let performance = SkillPerformance(context: context)

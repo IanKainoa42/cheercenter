@@ -266,7 +266,7 @@ extension StuntGroupFormContent where Header == EmptyView {
             stuntGroupState: stuntGroupState,
             isEditing: isEditing,
             onDelete: onDelete
-        )            { EmptyView() }
+        ) { EmptyView() }
     }
 }
 
@@ -320,6 +320,6 @@ extension FullStuntPositionPickersView where Header == EmptyView {
             stuntGroupState: stuntGroupState,
             isEditing: isEditing,
             onDelete: onDelete
-        )            { EmptyView() }
+        ) { EmptyView() }
     }
 }
