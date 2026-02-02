@@ -5,6 +5,7 @@ struct TeamWorkspaceView: View {
     let team: Team
     @EnvironmentObject private var appState: AppStateManager
     @StateObject var viewModel: TeamWorkspaceViewModel
+    @State private var hasCompetitions = true
 
     init(team: Team) {
         self.team = team
@@ -41,6 +42,13 @@ struct TeamWorkspaceView: View {
         appState.clearSelection()
     }
 
+    private var shouldShowTicker: Bool {
+        if viewModel.selectedTab == .competition {
+            return hasCompetitions
+        }
+        return true
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -59,7 +67,7 @@ struct TeamWorkspaceView: View {
                     }
                 }
 
-                if let score = viewModel.scoringEngine.currentScore {
+                if let score = viewModel.scoringEngine.currentScore, shouldShowTicker {
                     ScoringTickerView(score: score)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -216,6 +224,7 @@ struct TeamWorkspaceView: View {
     private var competitionTab: some View {
         CompetitionTab(team: team)
             .environmentObject(viewModel.competitionViewModel)
+            .onPreferenceChange(CompetitionDataPresenceKey.self) { hasCompetitions = $0 }
             .tabItem {
                 Label("Competition", systemImage: "trophy")
                     .accessibilityLabel("Competitions")
