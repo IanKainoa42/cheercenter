@@ -8,11 +8,14 @@ struct SkillPerformanceEditor: View {
 
     @State private var showingAllPerformances = false
 
-    // Cache for expensive computations
+    // MARK: - Cache State
+
     @State private var cachedSummaryPerformances: [SkillPerformance]
     /// Cache of performances grouped by athlete name to enable O(1) lookup in the view body
     @State private var cachedGroupedPerformances: [String: [SkillPerformance]]
     @State private var cachedAssignedAthletes: [Athlete]
+
+    // MARK: - Initialization
 
     init(
         skill: Skill, performances: [SkillPerformance], saveAction: @escaping () -> Void,
@@ -53,6 +56,8 @@ struct SkillPerformanceEditor: View {
         return []
     }
 
+    // MARK: - Cache Updates
+
     private func updatePerformancesCache() {
         let grouped = Self.groupPerformances(performances)
         cachedGroupedPerformances = grouped
@@ -62,6 +67,8 @@ struct SkillPerformanceEditor: View {
     private func updateAssignedAthletes() {
         cachedAssignedAthletes = Self.computeAssignedAthletes(skill)
     }
+
+    // MARK: - Computed Statistics
 
     private var totalDeductions: Double {
         performances.reduce(0) { $0 + $1.deductionValue }
