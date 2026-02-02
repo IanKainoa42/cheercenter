@@ -3,6 +3,7 @@
 //  CheerCenter
 //
 //  Created for architectural standardization.
+//  Reusable horizontal scrollable selector for mistake types.
 //
 
 import SwiftUI
