@@ -10,6 +10,7 @@ struct SkillPerformanceEditor: View {
 
     // Cache for expensive computations
     @State private var cachedSummaryPerformances: [SkillPerformance]
+    @State private var cachedGroupedPerformances: [String: [SkillPerformance]]
     @State private var cachedAssignedAthletes: [Athlete]
 
     init(
@@ -22,18 +23,22 @@ struct SkillPerformanceEditor: View {
         self.openAssignment = openAssignment
 
         // Initialize state with computed values to prevent initial flash
-        let summary = Self.computeSummaryPerformances(performances)
+        let grouped = Self.groupPerformances(performances)
+        _cachedGroupedPerformances = State(initialValue: grouped)
+
+        let summary = Self.computeSummary(from: grouped)
         _cachedSummaryPerformances = State(initialValue: summary)
 
         let athletes = Self.computeAssignedAthletes(skill)
         _cachedAssignedAthletes = State(initialValue: athletes)
     }
 
-    private static func computeSummaryPerformances(_ performances: [SkillPerformance])
-        -> [SkillPerformance] {
-        // Group performances by athlete/stunt group and show summary
-        let grouped = Dictionary(grouping: performances) { $0.displayAthleteName }
-        return grouped.compactMap { _, group in
+    private static func groupPerformances(_ performances: [SkillPerformance]) -> [String: [SkillPerformance]] {
+        Dictionary(grouping: performances) { $0.displayAthleteName }
+    }
+
+    private static func computeSummary(from grouped: [String: [SkillPerformance]]) -> [SkillPerformance] {
+        grouped.compactMap { _, group in
             // Return the first performance as representative, but show count
             group.first
         }.sorted { $0.displayAthleteName < $1.displayAthleteName }
@@ -47,8 +52,10 @@ struct SkillPerformanceEditor: View {
         return []
     }
 
-    private func updateSummaryPerformances() {
-        cachedSummaryPerformances = Self.computeSummaryPerformances(performances)
+    private func updatePerformancesCache() {
+        let grouped = Self.groupPerformances(performances)
+        cachedGroupedPerformances = grouped
+        cachedSummaryPerformances = Self.computeSummary(from: grouped)
     }
 
     private func updateAssignedAthletes() {
@@ -150,9 +157,9 @@ struct SkillPerformanceEditor: View {
                     }
                 } else {
                     ForEach(cachedSummaryPerformances, id: \.objectID) { performance in
-                        let athletePerformances = performances.filter {
-                            $0.displayAthleteName == performance.displayAthleteName
-                        }
+                        // Optimized: O(1) lookup instead of O(N) filter
+                        let athletePerformances = cachedGroupedPerformances[performance.displayAthleteName] ?? []
+
                         SummaryPerformanceRow(
                             representativePerformance: performance,
                             allPerformances: athletePerformances,
@@ -168,7 +175,7 @@ struct SkillPerformanceEditor: View {
                 .fill(Color.white)
         )
         .onChange(of: performances) {
-            updateSummaryPerformances()
+            updatePerformancesCache()
         }
         .onChange(of: skill.athletes) {
             updateAssignedAthletes()
