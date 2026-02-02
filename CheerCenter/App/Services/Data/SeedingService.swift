@@ -409,7 +409,7 @@ public final class SeedingService {
                 "Stunts - Inversion Style",
                 "Stunts - Release Style",
                 "Stunts - Twisting",
-                "Stunts - Combination/Other",
+                "Stunts - Combinations/Other",
                 "Stunts - Dismount",
             ],
             "Standing Tumbling": ["Standing Tumbling"],
