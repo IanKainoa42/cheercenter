@@ -92,6 +92,11 @@ struct TeamWorkspaceView: View {
                 }
             }
             .toolbar {
+                if viewModel.selectedTab == .scoresheet {
+                    scoresheetToolbarItem
+                }
+            }
+            .toolbar {
                 settingsToolbarItem
             }
             .onAppear {
@@ -285,6 +290,18 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var scoresheetToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.selectedTab = .routine
+            } label: {
+                Label("Edit Routine", systemImage: "pencil")
+            }
+            .accessibilityLabel("Edit Routine")
         }
     }
 

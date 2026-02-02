@@ -11,6 +11,7 @@ struct ScoresheetTab: View {
     let team: Team
     @StateObject private var viewModel = ScoresheetViewModel()
     @Environment(\.colorScheme) var colorScheme
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
 
     var body: some View {
         Group {
@@ -31,25 +32,44 @@ struct ScoresheetTab: View {
     // MARK: - Content View
 
     private var contentView: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                // Summary Header
-                summaryHeader
+        ZStack(alignment: .bottomTrailing) {
+            ScrollView {
+                VStack(spacing: 16) {
+                    // Summary Header
+                    summaryHeader
 
-                // Category Cards
-                if viewModel.categories.isEmpty {
-                    noSkillsView
-                } else {
-                    ForEach(viewModel.categories) { category in
-                        ScoresheetCategoryCard(categoryData: category)
+                    // Category Cards
+                    if viewModel.categories.isEmpty {
+                        noSkillsView
+                    } else {
+                        ForEach(viewModel.categories) { category in
+                            ScoresheetCategoryCard(categoryData: category)
+                        }
                     }
                 }
+                .padding()
+                // Add padding to avoid content being hidden by FAB
+                .padding(.bottom, 80)
+            }
+            .background(Color(UIColor.systemGroupedBackground))
+            .refreshable {
+                viewModel.refreshData()
+            }
+
+            // Floating Action Button
+            Button {
+                workspaceViewModel.selectedTab = .routine
+            } label: {
+                Image(systemName: "pencil")
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
+                    .frame(width: 56, height: 56)
+                    .background(Color.accentColor)
+                    .clipShape(Circle())
+                    .shadow(color: Color.black.opacity(0.2), radius: 4, x: 0, y: 4)
             }
             .padding()
-        }
-        .background(Color(UIColor.systemGroupedBackground))
-        .refreshable {
-            viewModel.refreshData()
+            .accessibilityLabel("Edit Routine")
         }
     }
 
@@ -177,7 +197,35 @@ struct ScoresheetTab: View {
     team.name = "Preview Team"
     team.createdDate = Date()
 
+    // Minimal dependencies for preview
+    let coreDataService = BaseCoreDataService(context: context)
+    let athleteVM = AthleteViewModel(coreDataService: coreDataService)
+    let stuntGroupVM = StuntGroupViewModel(coreDataService: coreDataService)
+    let skillVM = SkillViewModel(coreDataService: coreDataService)
+    let routineVM = RoutineViewModel(
+        categoryService: SkillCategoryService.shared,
+        routineCRUDService: RoutineCRUDService(context: context))
+    let practiceTrackerVM = PracticeTrackerViewModel(coreDataService: coreDataService)
+    let competitionVM = CompetitionViewModel(coreDataService: coreDataService)
+    let stuntsTabVM = StuntsTabViewModel(
+        team: team, routine: team.routine, viewContext: context, skillViewModel: skillVM,
+        stuntGroupViewModel: stuntGroupVM)
+
+    let workspaceVM = TeamWorkspaceViewModel(
+        team: team,
+        dependencies: TeamWorkspaceDependencies(
+            athleteViewModel: athleteVM,
+            stuntGroupViewModel: stuntGroupVM,
+            skillViewModel: skillVM,
+            routineViewModel: routineVM,
+            practiceTrackerViewModel: practiceTrackerVM,
+            stuntsTabViewModel: stuntsTabVM,
+            competitionViewModel: competitionVM
+        )
+    )
+
     return NavigationStack {
         ScoresheetTab(team: team)
+            .environmentObject(workspaceVM)
     }
 }
