@@ -2,6 +2,7 @@ import SwiftUI
 
 struct EnhancedSectionHeaderView: View {
     let sectionNumber: Int16
+    var sectionName: String? = nil
     let skills: [Skill]
     let skillViewModel: SkillViewModel
     let onAddSkill: () -> Void
@@ -17,7 +18,7 @@ struct EnhancedSectionHeaderView: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Section \(sectionNumber)")
+                Text(sectionName ?? "Section \(sectionNumber)")
                     .font(.headline)
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
