@@ -24,6 +24,17 @@ private enum TickerCategory: String, CaseIterable {
         }
     }
 
+    var fullTitle: String {
+        switch self {
+        case .stunts: return "Stunts"
+        case .pyramid: return "Pyramid"
+        case .standingTumbling: return "Standing Tumbling"
+        case .runningTumbling: return "Running Tumbling"
+        case .tosses: return "Tosses"
+        case .jumps: return "Jumps"
+        }
+    }
+
     /// Determines if this category displays Degree of Difficulty (DoD) and Max Participation (MP) metrics.
     ///
     /// **USS Scoring Rules:**
@@ -172,7 +183,9 @@ private class TickerCoordinator: ObservableObject {
 
 struct ScoringTickerView: View {
     let score: RoutineScore
+    @Environment(\.horizontalSizeClass) var sizeClass
     @StateObject private var coordinator = TickerCoordinator()
+    @State private var showHelp = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -212,12 +225,30 @@ struct ScoringTickerView: View {
                         .stroke(Color.white.opacity(0.05), lineWidth: 1)
                 }
             )
+            .overlay(alignment: .trailing) {
+                Button {
+                    showHelp = true
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 20))
+                        .foregroundColor(.white.opacity(0.6))
+                        .padding(8)
+                        .background(Color.black.opacity(0.4))
+                        .clipShape(Circle())
+                }
+                .padding(.trailing, 8)
+                .accessibilityLabel("Help")
+                .accessibilityHint("Shows explanations for scoring abbreviations")
+            }
             .overlay(
                 Rectangle()
                     .stroke(Color.white.opacity(0.1), lineWidth: 1)
                     .padding(.top, -1)
             )
             .clipped()
+            .sheet(isPresented: $showHelp) {
+                TickerHelpView()
+            }
         }
     }
 
@@ -242,13 +273,15 @@ struct ScoringTickerView: View {
             categoryScore.maxTotal > 0 ? (categoryScore.total / categoryScore.maxTotal) : 0
         let status = Layout.ColorThresholds.status(for: percent)
 
+        let title = sizeClass == .regular ? category.fullTitle : category.title
+
         return HStack(spacing: Layout.metricSpacing) {
-            categoryLabel(category.title)
+            categoryLabel(title)
             categoryMetrics(for: categoryScore, category: category)
         }
         .categoryCardStyle()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(category.title) category")
+        .accessibilityLabel("\(category.fullTitle) category")
         .accessibilityValue(
             "\(String(format: "%.1f", categoryScore.total)) out of \(String(format: "%.1f", categoryScore.maxTotal)) points, \(status)"
         )
