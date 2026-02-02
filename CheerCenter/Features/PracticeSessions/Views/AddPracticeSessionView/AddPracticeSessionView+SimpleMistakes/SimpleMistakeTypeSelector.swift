@@ -6,6 +6,7 @@
 //
 
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Horizontal scrollable selector for common mistake types
