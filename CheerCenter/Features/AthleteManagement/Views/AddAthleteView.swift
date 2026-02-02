@@ -339,7 +339,7 @@ struct AddAthleteView: View {
                                 AthleteSkillAssignmentRow(
                                     skill: skill,
                                     isSelected: selectedSkillAssignments[skill.id ?? UUID()] != nil,
-                                    selectedRole: selectedSkillAssignments[skill.id ?? UUID()],
+                                    selectedRole: selectedSkillAssignments[skill.id ?? UUID()] ?? nil,
                                     onToggle: { toggleSkillAssignment(skill) },
                                     onRoleChange: { role in
                                         setRole(role, for: skill)

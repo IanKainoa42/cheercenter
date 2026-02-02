@@ -133,9 +133,9 @@ struct TeamWorkspaceView: View {
         )
         .tabItem {
             Label("Overview", systemImage: "house.fill")
-                .accessibilityLabel("Team Overview")
-                .accessibilityHint("View team details and summary")
         }
+        .accessibilityLabel("Overview Tab")
+        .accessibilityIdentifier("tab_overview")
         .tag(TeamTab.overview)
     }
 
@@ -148,6 +148,7 @@ struct TeamWorkspaceView: View {
                     .accessibilityLabel("Team Athletes")
                     .accessibilityHint("View and manage team athletes")
             }
+            .accessibilityIdentifier("tab_athletes")
             .tag(TeamTab.athletes)
     }
 
@@ -163,6 +164,7 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Stunts & Groups")
                 .accessibilityHint("Manage stunt groups and stunt skills")
         }
+        .accessibilityIdentifier("tab_stunts")
         .tag(TeamTab.stunts)
     }
 
@@ -179,6 +181,7 @@ struct TeamWorkspaceView: View {
                 .accessibilityLabel("Team Routine")
                 .accessibilityHint("View and edit team routine")
         }
+        .accessibilityIdentifier("tab_routine")
         .tag(TeamTab.routine)
     }
 
@@ -190,6 +193,7 @@ struct TeamWorkspaceView: View {
                     .accessibilityLabel("Scoresheet")
                     .accessibilityHint("View skills grouped by scoring category")
             }
+            .accessibilityIdentifier("tab_scoresheet")
             .tag(TeamTab.scoresheet)
     }
 
@@ -204,6 +208,7 @@ struct TeamWorkspaceView: View {
                     .accessibilityLabel("Practice Sessions")
                     .accessibilityHint("View and track practice sessions")
             }
+            .accessibilityIdentifier("tab_practice")
             .tag(TeamTab.practice)
     }
 
@@ -216,6 +221,7 @@ struct TeamWorkspaceView: View {
                     .accessibilityLabel("Competitions")
                     .accessibilityHint("View and track competition results")
             }
+            .accessibilityIdentifier("tab_competition")
             .tag(TeamTab.competition)
     }
 
