@@ -24,8 +24,8 @@ struct TeamAthletesEmptyStateView: View {
                     systemImage: "person.3",
                     title: "No athletes yet",
                     message: "Add athletes to build your roster",
-                    actionTitle: "Add Athlete",
-                    action: onAddAthlete
+                    actionTitle: nil,
+                    action: nil
                 )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)

@@ -67,18 +67,28 @@ struct TeamAthletesTab: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        isMultiSelectMode.toggle()
-                        if !isMultiSelectMode {
-                            selectedAthletes.removeAll()
-                            showingInspector = false
+                    HStack {
+                        Button(action: {
+                            isMultiSelectMode.toggle()
+                            if !isMultiSelectMode {
+                                selectedAthletes.removeAll()
+                                showingInspector = false
+                            }
+                        }) {
+                            Label(
+                                isMultiSelectMode ? "Done" : "Select",
+                                systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
+                            )
+                            .font(.caption)
                         }
-                    }) {
-                        Label(
-                            isMultiSelectMode ? "Done" : "Select",
-                            systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                        )
-                        .font(.caption)
+
+                        if !isMultiSelectMode {
+                            Button {
+                                workspaceViewModel.activeSheet = ActiveSheet.addAthlete
+                            } label: {
+                                Label("Add Athlete", systemImage: "plus")
+                            }
+                        }
                     }
                 }
             }
