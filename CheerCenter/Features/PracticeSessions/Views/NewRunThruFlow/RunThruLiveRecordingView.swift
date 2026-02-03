@@ -113,7 +113,9 @@ struct RunThruLiveRecordingView: View {
                     SkillFlagButton(
                         skill: skill,
                         flagCount: viewModel.flagCount(for: skill),
-                        isExcluded: viewModel.isExcluded(skill),
+                        // ⚡ Bolt: attemptedSkills already filters excluded skills.
+                        // Passing false avoids O(N^2) complexity from calling viewModel.isExcluded(skill) inside the loop.
+                        isExcluded: false,
                         orientation: .vertical,
                         onTap: { viewModel.flagSkill(skill) },
                         onLongPress: { viewModel.unflagSkill(skill) }
@@ -133,7 +135,9 @@ struct RunThruLiveRecordingView: View {
                     SkillFlagButton(
                         skill: skill,
                         flagCount: viewModel.flagCount(for: skill),
-                        isExcluded: viewModel.isExcluded(skill),
+                        // ⚡ Bolt: attemptedSkills already filters excluded skills.
+                        // Passing false avoids O(N^2) complexity from calling viewModel.isExcluded(skill) inside the loop.
+                        isExcluded: false,
                         orientation: .horizontal,
                         onTap: { viewModel.flagSkill(skill) },
                         onLongPress: { viewModel.unflagSkill(skill) }
