@@ -63,7 +63,7 @@ struct CompetitionDeductionReporting: View {
                             .padding(.vertical, 8)
                             .background(Color.red.opacity(0.1))
                             .foregroundColor(.red)
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                         }
                     }
                 }
@@ -90,7 +90,7 @@ struct CompetitionDeductionReporting: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
     }
 }
 
@@ -158,7 +158,7 @@ struct CompetitionDeductionRow: View {
                 }
                 .padding(12)
                 .background(
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(isComplete ? Color(.systemGray6) : Color.orange.opacity(0.1))
                 )
             }
@@ -245,6 +245,6 @@ struct DeductionDetailForm: View {
         }
         .padding()
         .background(Color(.systemGray6))
-        .cornerRadius(8)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }

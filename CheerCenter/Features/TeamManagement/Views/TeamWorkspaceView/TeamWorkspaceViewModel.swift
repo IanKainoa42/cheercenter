@@ -6,17 +6,15 @@ import SwiftUI
 enum TeamTab: String, CaseIterable {
     case overview = "Overview"
     case athletes = "Athletes"
+    case stuntGroups = "Stunt Groups"
     case routine = "Routine"
-    case scoresheet = "Scoresheet"
     case practice = "Practice"
-    case stunts = "Stunts"
     case competition = "Competition"
 }
 
 enum ActiveSheet: Identifiable {
     case addAthlete
     case addStuntGroup
-    case addStuntSkill
     case settings
     case athleteAnalytics(Athlete)
 
@@ -24,7 +22,6 @@ enum ActiveSheet: Identifiable {
         switch self {
         case .addAthlete: return "addAthlete"
         case .addStuntGroup: return "addStuntGroup"
-        case .addStuntSkill: return "addStuntSkill"
         case .settings: return "settings"
         case .athleteAnalytics(let athlete):
             return "athleteAnalytics_\(athlete.id?.uuidString ?? "")"

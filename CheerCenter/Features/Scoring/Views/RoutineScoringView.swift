@@ -18,6 +18,7 @@ struct RoutineScoringView: View {
     @State private var difficultySnapshots: [RoutineDifficultySnapshot] = []
     @State private var difficultyLastSynced: Date?
     @State private var viewMode: ScoringViewMode = .overview
+    @State private var showingLegend = false
 
     private var teamSize: Int {
         team.athletes?.count ?? 12
@@ -59,11 +60,22 @@ struct RoutineScoringView: View {
             .environmentObject(scoringEngine)
             .navigationTitle("Routine Scoring")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        showingLegend = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Done") {
                         dismiss()
                     }
                 }
+            }
+            .sheet(isPresented: $showingLegend) {
+                PerformanceStatusLegendView(title: "Status Legend")
+                    .presentationDetents([.medium, .fraction(0.4)])
             }
             .task {
                 // Initial load and whenever the view appears

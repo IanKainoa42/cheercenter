@@ -6,6 +6,7 @@
 //
 
 import CoreData
+import Foundation
 import SwiftUI
 
 /// Horizontal scrollable selector for common mistake types
@@ -34,16 +35,19 @@ struct SimpleMistakeTypeSelector: View {
                             Text(mistakeType.rawValue)
                                 .font(.caption)
                                 .fontWeight(.medium)
-                            Text("\(mistakeType.recommendedDeduction, specifier: "%.2f")")
+                            Text(mistakeType.recommendedDeduction.formatted(.number.precision(.fractionLength(2))))
                                 .font(.caption2)
                                 .foregroundColor(.secondary)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background(Color.red.opacity(0.1))
                         .foregroundColor(.red)
                         .cornerRadius(8)
                     }
+                    .accessibilityLabel("Add \(mistakeType.rawValue), \(mistakeType.recommendedDeduction.formatted(.number.precision(.fractionLength(2)))) points")
+                    .accessibilityHint("Adds this mistake to the session")
                 }
             }
             .padding(.vertical, 4)
