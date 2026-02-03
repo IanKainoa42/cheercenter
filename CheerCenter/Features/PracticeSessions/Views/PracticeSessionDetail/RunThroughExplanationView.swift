@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RunThroughExplanationView: View {
+    @State private var showingLegend = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Practice Session Recording")
@@ -8,11 +10,17 @@ struct RunThroughExplanationView: View {
             Text("This session assumes all skills were hit successfully. Only record deductions for skills that had issues. If no deduction is recorded, the skill is considered a hit.")
                 .font(.caption)
                 .foregroundColor(.secondary)
+            }
+            .padding()
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.blue.opacity(0.1))
+            )
+
+            if showingLegend {
+                PerformanceStatusLegendView()
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.blue.opacity(0.1))
-        )
     }
 }
