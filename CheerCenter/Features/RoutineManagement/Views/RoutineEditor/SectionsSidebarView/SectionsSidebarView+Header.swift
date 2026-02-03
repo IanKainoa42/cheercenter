@@ -12,7 +12,7 @@ struct SectionsSidebarHeader: View {
 
     var body: some View {
         HStack {
-            Text("Sects")
+            Text("Sections")
                 .font(.headline)
                 .fontWeight(.semibold)
                 .lineLimit(1)

@@ -22,6 +22,7 @@ struct RoutineTab: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backgroundGradient)
+        .navigationTitle("Routine")
     }
 
     // MARK: - Background Gradient

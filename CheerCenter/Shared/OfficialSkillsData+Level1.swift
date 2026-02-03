@@ -64,7 +64,7 @@ extension OfficialSkillsData {
             difficulty: "Level Appropriate",
             isSequence: false,
             sequenceSkills: nil,
-            category: "Stunts - Combination/Other",
+            category: "Stunts - Combinations/Other",
             level: 1
         ),
         OfficialSkill(
@@ -72,7 +72,7 @@ extension OfficialSkillsData {
             difficulty: "Level Appropriate",
             isSequence: false,
             sequenceSkills: nil,
-            category: "Stunts - Combination/Other",
+            category: "Stunts - Combinations/Other",
             level: 1
         ),
         OfficialSkill(
@@ -80,7 +80,7 @@ extension OfficialSkillsData {
             difficulty: "Level Appropriate",
             isSequence: false,
             sequenceSkills: nil,
-            category: "Stunts - Combination/Other",
+            category: "Stunts - Combinations/Other",
             level: 1
         ),
         OfficialSkill(
@@ -88,7 +88,7 @@ extension OfficialSkillsData {
             difficulty: "Level Appropriate",
             isSequence: false,
             sequenceSkills: nil,
-            category: "Stunts - Combination/Other",
+            category: "Stunts - Combinations/Other",
             level: 1
         ),
         OfficialSkill(
@@ -96,7 +96,7 @@ extension OfficialSkillsData {
             difficulty: "Level Appropriate",
             isSequence: false,
             sequenceSkills: nil,
-            category: "Stunts - Combination/Other",
+            category: "Stunts - Combinations/Other",
             level: 1
         ),
         OfficialSkill(
@@ -104,7 +104,7 @@ extension OfficialSkillsData {
             difficulty: "Level Appropriate",
             isSequence: false,
             sequenceSkills: nil,
-            category: "Stunts - Combination/Other",
+            category: "Stunts - Combinations/Other",
             level: 1
         ),
         OfficialSkill(

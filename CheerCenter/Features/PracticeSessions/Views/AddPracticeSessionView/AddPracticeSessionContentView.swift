@@ -70,7 +70,7 @@ struct AddPracticeSessionContentView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Log Run-thru")
+            .navigationTitle("Log Practice Session")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
