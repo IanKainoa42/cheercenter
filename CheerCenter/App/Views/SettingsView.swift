@@ -5,10 +5,12 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import CoreData
 import SwiftUI
 
 /// Simple app settings for quick configuration tweaks.
 struct SettingsView: View {
+    @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
 
@@ -28,6 +30,26 @@ struct SettingsView: View {
             } header: {
                 Text("Onboarding")
             }
+
+            #if DEBUG
+                SwiftUI.Section {
+                    Button("Seed Data") {
+                        Task {
+                            do {
+                                let seeder = SeedingService(context: viewContext)
+                                _ = try await seeder.performSeeding()
+                                AppLogger.ui("Seeding completed successfully", level: .info)
+                            } catch {
+                                AppLogger.error(
+                                    "Seeding failed: \(error.localizedDescription)",
+                                    category: .ui)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Debug")
+                }
+            #endif
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
