@@ -67,18 +67,26 @@ struct TeamAthletesTab: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        isMultiSelectMode.toggle()
-                        if !isMultiSelectMode {
-                            selectedAthletes.removeAll()
-                            showingInspector = false
+                    if isMultiSelectMode {
+                        HStack {
+                            if !selectedAthletes.isEmpty {
+                                Button("Inspect (\(selectedAthletes.count))") {
+                                    showingInspector = true
+                                }
+                            }
+                            Button("Done") {
+                                isMultiSelectMode = false
+                                selectedAthletes.removeAll()
+                                showingInspector = false
+                            }
                         }
-                    }) {
-                        Label(
-                            isMultiSelectMode ? "Done" : "Select",
-                            systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                        )
-                        .font(.caption)
+                    } else {
+                        Button(action: {
+                            isMultiSelectMode = true
+                        }) {
+                            Label("Select", systemImage: "checkmark.circle")
+                                .font(.caption)
+                        }
                     }
                 }
             }
@@ -124,12 +132,8 @@ struct TeamAthletesTab: View {
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
-                ) { selectedAthletes in
-                        if !selectedAthletes.isEmpty {
-                            showingInspector = true
-                        } else {
-                            showingInspector = false
-                        }
+                ) { _ in
+                    // Selection handling is now manual via the Inspect button
                 }
             }
         }
