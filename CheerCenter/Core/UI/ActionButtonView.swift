@@ -59,7 +59,7 @@ struct ActionButtonView: View {
             .padding()
             .background(backgroundColor)
             .foregroundColor(textColor)
-            .cornerRadius(12)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
         }
         .disabled(isDisabled || isLoading)
         .opacity(isDisabled ? 0.6 : 1.0)
