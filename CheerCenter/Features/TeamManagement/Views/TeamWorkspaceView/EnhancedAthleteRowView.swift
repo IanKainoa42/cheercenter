@@ -13,8 +13,7 @@ struct EnhancedAthleteRowView: View {
     var onToggleSelection: (() -> Void)?
 
     @State private var isExpanded = false
-    @State private var showingAddSkill = false
-    @State private var showingAnalytics = false
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -39,8 +38,12 @@ struct EnhancedAthleteRowView: View {
                     onEdit: {
                         if let onEdit { onEdit(athlete) }
                     },
-                    onAddSkill: { showingAddSkill = true },
-                    onViewAnalytics: { showingAnalytics = true }
+                    onAddSkill: {
+                        workspaceViewModel.activeSheet = .assignSkills(athlete)
+                    },
+                    onViewAnalytics: {
+                        workspaceViewModel.activeSheet = .athleteAnalytics(athlete)
+                    }
                 )
             }
 
@@ -71,7 +74,7 @@ struct EnhancedAthleteRowView: View {
             }
 
             Button(action: {
-                showingAddSkill = true
+                workspaceViewModel.activeSheet = .assignSkills(athlete)
             }) {
                 Label("Assign Skills", systemImage: "plus.circle")
             }
@@ -79,28 +82,9 @@ struct EnhancedAthleteRowView: View {
             Divider()
 
             Button(action: {
-                showingAnalytics = true
+                workspaceViewModel.activeSheet = .athleteAnalytics(athlete)
             }) {
                 Label("View Analytics", systemImage: "chart.bar")
-            }
-        }
-        .sheet(isPresented: $showingAddSkill) {
-            // The parent view is now responsible for providing the correct sheet content.
-            // This makes EnhancedAthleteRowView more reusable.
-            AthleteSkillSelectionView(athlete: athlete)  // ViewModel is injected by parent
-        }
-        .sheet(isPresented: $showingAnalytics) {
-            if let context = athlete.managedObjectContext {
-                NavigationStack {
-                    AthleteAnalyticsView(athlete: athlete, context: context)
-                }
-            } else {
-                EmptyView()
-                    .onAppear {
-                        AppLogger.error(
-                            "Failed to retrieve managed object context for athlete analytics.",
-                            category: .ui)
-                    }
             }
         }
     }
