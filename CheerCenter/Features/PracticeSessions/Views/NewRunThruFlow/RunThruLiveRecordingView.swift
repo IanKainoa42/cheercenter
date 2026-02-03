@@ -107,12 +107,12 @@ struct RunThruLiveRecordingView: View {
     // MARK: - Vertical Timeline (Portrait)
 
     private var verticalTimeline: some View {
-        ScrollView {
+        let groupedSkills = viewModel.groupedAttemptedSkills
+
+        return ScrollView {
             LazyVStack(spacing: 8, pinnedViews: [.sectionHeaders]) {
                 ForEach(viewModel.availableSections, id: \.self) { section in
-                    let sectionSkills = viewModel.attemptedSkills.filter { ($0.sectionName ?? "") == section }
-
-                    if !sectionSkills.isEmpty {
+                    if let sectionSkills = groupedSkills[section], !sectionSkills.isEmpty {
                         Section(header: sectionHeader(title: section)) {
                             ForEach(sectionSkills, id: \.objectID) { skill in
                                 SkillFlagButton(
