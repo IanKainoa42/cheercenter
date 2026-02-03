@@ -33,33 +33,53 @@ struct TeamDetailsView: View {
         !teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading
     }
 
+    private func validate() -> Bool {
+        let isValid = !teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !teamName.localizedCaseInsensitiveContains("Seeded Team")
+        if !isValid {
+            if teamName.localizedCaseInsensitiveContains("Seeded Team") {
+                errorMessage = "Please enter a real team name instead of a placeholder."
+            } else {
+                errorMessage = "Team name is required"
+            }
+        }
+        return isValid
+    }
+
     var body: some View {
         SwiftUI.Form {
             SwiftUI.Section("Team Information") {
-                HStack {
-                    TextField("Team Name", text: $teamName)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($isTextFieldFocused)
-                        .onSubmit {
-                            if canSubmit {
-                                Task {
-                                    await saveTeam()
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        TextField("Team Name", text: $teamName)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .focused($isTextFieldFocused)
+                            .onSubmit {
+                                if validate() {
+                                    Task {
+                                        await saveTeam()
+                                    }
                                 }
                             }
-                        }
 
-                    if !teamName.isEmpty {
-                        Button {
-                            teamName = ""
-                            isTextFieldFocused = true
-                        } label: {
-                            Image(systemName: "multiply.circle.fill")
-                                .foregroundColor(.secondary)
+                        if !teamName.isEmpty {
+                            Button {
+                                teamName = ""
+                                isTextFieldFocused = true
+                            } label: {
+                                Image(systemName: "multiply.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Clear team name")
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Clear team name")
+                    }
+
+                    if let errorMessage = errorMessage, teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(.red)
                     }
                 }
             }
@@ -152,11 +172,12 @@ struct TeamDetailsView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    Task {
-                        await saveTeam()
+                    if validate() {
+                        Task {
+                            await saveTeam()
+                        }
                     }
                 }
-                .disabled(!canSubmit)
             }
         }
         .onAppear {
@@ -178,8 +199,7 @@ struct TeamDetailsView: View {
     }
 
     private func saveTeam() async {
-        guard canSubmit else {
-            errorMessage = "Please enter a team name"
+        guard validate() else {
             return
         }
 

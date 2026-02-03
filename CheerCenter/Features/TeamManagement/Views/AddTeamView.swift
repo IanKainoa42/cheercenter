@@ -17,6 +17,7 @@ struct AddTeamView: View {
     @State private var selectedTier: String?
     @State private var selectedSizeClass: String?
     @State private var errorMessage: String?
+    @State private var showValidationError = false
     @State private var hasLoadedData = false
     
     // Centralize static data
@@ -34,34 +35,53 @@ struct AddTeamView: View {
         ModalFormContainer(
             title: teamToEdit == nil ? "Add New Team" : "Edit Team",
             primaryButtonTitle: "Save Team",
-            primaryButtonDisabled: !canSubmit,
+            primaryButtonDisabled: false, // Handle validation in primaryAction for better UX
             leadingAction: {
                 dismiss()
             },
             errorMessage: errorMessage,
             isProcessing: false,
             primaryAction: {
-                saveTeam()
+                if validate() {
+                    saveTeam()
+                }
             }
         ) {
             SwiftUI.Section(footer: Text("Official team name as registered for competitions")) {
-                HStack {
-                    TextField("Team Name", text: $teamName)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($isTextFieldFocused)
-                        .onSubmit { if canSubmit { saveTeam() } }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        TextField("Team Name", text: $teamName)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .focused($isTextFieldFocused)
+                            .onChange(of: teamName) { _, _ in
+                                if showValidationError {
+                                    showValidationError = false
+                                }
+                            }
+                            .onSubmit {
+                                if validate() {
+                                    saveTeam()
+                                }
+                            }
 
-                    if !teamName.isEmpty {
-                        Button {
-                            teamName = ""
-                            isTextFieldFocused = true
-                        } label: {
-                            Image(systemName: "multiply.circle.fill")
-                                .foregroundColor(.secondary)
+                        if !teamName.isEmpty {
+                            Button {
+                                teamName = ""
+                                isTextFieldFocused = true
+                            } label: {
+                                Image(systemName: "multiply.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Clear team name")
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Clear team name")
+                    }
+
+                    if showValidationError {
+                        Text("Team name is required")
+                            .font(.caption)
+                            .foregroundColor(.red)
                     }
                 }
             }
@@ -119,6 +139,19 @@ struct AddTeamView: View {
     }
     
     // MARK: - Methods
+
+    private func validate() -> Bool {
+        let isValid = canSubmit && !teamName.localizedCaseInsensitiveContains("Seeded Team")
+        if !isValid {
+            showValidationError = true
+            if teamName.localizedCaseInsensitiveContains("Seeded Team") {
+                errorMessage = "Please enter a real team name instead of a placeholder."
+            } else {
+                errorMessage = nil
+            }
+        }
+        return isValid
+    }
     
     private func loadTeamData() {
         guard let team = teamToEdit else { return }
