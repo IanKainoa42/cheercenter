@@ -70,7 +70,6 @@ struct TeamWorkspaceView: View {
                 }
             }
             .environmentObject(viewModel)
-            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 leadingToolbarItem

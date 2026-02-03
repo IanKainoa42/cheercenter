@@ -251,7 +251,7 @@ extension UnifiedRoutineEditorView {
         VStack(spacing: 0) {
             if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
         }
-        .navigationTitle("Routine Editor")
+        .navigationTitle("Routine")
         .navigationBarTitleDisplayMode(.inline)  // Match parent to avoid layout shifts
         .toolbar { editorToolbar() }
         .sheet(isPresented: $showingInspector) {
