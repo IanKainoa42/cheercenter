@@ -39,7 +39,7 @@ struct MistakeTypeSelector: View {
                                     ? type.color : Color.gray.opacity(0.2)
                             )
                             .foregroundColor(selection == type ? .white : .primary)
-                            .cornerRadius(22)
+                            .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selection == type ? .isSelected : [])
