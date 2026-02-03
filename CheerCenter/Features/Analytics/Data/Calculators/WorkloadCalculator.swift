@@ -50,8 +50,13 @@ struct WorkloadCalculator {
             let difficulty = skill.difficulty ?? "Unknown"
             let sectionName = skill.sectionName ?? "Unknown"
 
-            if AthleteAnalyticsService.isStuntSkill(skillName) {
-                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
+            // Categorize by section name first (more reliable), then by skill name
+            let sectionLower = sectionName.lowercased()
+
+            if sectionLower.contains("stunt") || sectionLower.contains("opening") {
+                // Stunt skills
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self),
+                   !stuntGroups.isEmpty {
                     stuntCount += stuntGroups.count
                     for stuntGroup in stuntGroups {
                         let role = determineStuntRole(for: athlete, in: stuntGroup)
@@ -62,17 +67,32 @@ struct WorkloadCalculator {
                             section: sectionName
                         ))
                     }
+                } else {
+                    stuntCount += 1
+                    stunts.append(StuntAssignment(
+                        stuntName: skillName,
+                        role: .spotter,
+                        difficulty: difficulty,
+                        section: sectionName
+                    ))
                 }
-            } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+            } else if sectionLower.contains("standing tumbling") {
                 tumblingCount += 1
-                let passType: PassType = AthleteAnalyticsService.isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
                 passes.append(PassAssignment(
                     passName: skillName,
-                    passType: passType,
+                    passType: .standingTumbling,
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+            } else if sectionLower.contains("running tumbling") || sectionLower.contains("tumbling") {
+                tumblingCount += 1
+                passes.append(PassAssignment(
+                    passName: skillName,
+                    passType: .runningTumbling,
+                    difficulty: difficulty,
+                    section: sectionName
+                ))
+            } else if sectionLower.contains("jump") {
                 jumpCount += 1
                 jumps.append(JumpAssignment(
                     jumpName: skillName,
@@ -80,16 +100,50 @@ struct WorkloadCalculator {
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if AthleteAnalyticsService.isPyramidSkill(sectionName) {
+            } else if sectionLower.contains("pyramid") {
                 pyramidCount += 1
                 positions.append(PositionAssignment(
                     positionName: skillName,
                     section: sectionName,
                     importance: PositionImportance.determineImportance(for: .spotter, in: sectionName)
                 ))
-            } else if AthleteAnalyticsService.isTossSkill(skillName) {
-                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
+            } else if sectionLower.contains("toss") || sectionLower.contains("basket") {
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self),
+                   !stuntGroups.isEmpty {
                     tossCount += stuntGroups.count
+                } else {
+                    tossCount += 1
+                }
+            } else {
+                // Fallback: use skill name matching
+                if AthleteAnalyticsService.isStuntSkill(skillName) {
+                    stuntCount += 1
+                } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+                    tumblingCount += 1
+                    let passType: PassType = AthleteAnalyticsService.isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
+                    passes.append(PassAssignment(
+                        passName: skillName,
+                        passType: passType,
+                        difficulty: difficulty,
+                        section: sectionName
+                    ))
+                } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+                    jumpCount += 1
+                    jumps.append(JumpAssignment(
+                        jumpName: skillName,
+                        jumpType: JumpType.determineJumpType(from: skillName),
+                        difficulty: difficulty,
+                        section: sectionName
+                    ))
+                } else {
+                    // Last resort: count as tumbling (most common uncategorized skill type)
+                    tumblingCount += 1
+                    passes.append(PassAssignment(
+                        passName: skillName,
+                        passType: .standingTumbling,
+                        difficulty: difficulty,
+                        section: sectionName
+                    ))
                 }
             }
         }
@@ -106,8 +160,11 @@ struct WorkloadCalculator {
             }
         }
 
+        // Total = sum of all categories (so the numbers always add up)
+        let total = stuntCount + tumblingCount + jumpCount + pyramidCount + tossCount
+
         return AthleteWorkload(
-            totalSkills: skills.count,
+            totalSkills: total,
             stuntSkills: stuntCount,
             tumblingPasses: tumblingCount,
             jumpSkills: jumpCount,

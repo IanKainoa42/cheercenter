@@ -28,6 +28,7 @@ struct SectionsSidebarView: View {
                     ForEach(sectionOrder, id: \.self) { sectionNumber in
                         SectionRowView(
                             sectionNumber: sectionNumber,
+                            sectionName: sectionName(for: sectionNumber),
                             skills: groupedSkills[sectionNumber] ?? [],
                             isSelected: selectedSection == sectionNumber,
                             onTap: {
@@ -276,6 +277,14 @@ struct SectionsSidebarView: View {
             AppLogger.error(
                 "Error moving skill to section: \(error.localizedDescription)", category: .ui)
         }
+    }
+
+    private func sectionName(for number: Int16) -> String {
+        let sections = routine.sections?.allObjects as? [Section] ?? []
+        if let section = sections.first(where: { $0.order == number }) {
+            return section.name ?? "Section \(number)"
+        }
+        return "Section \(number)"
     }
 }
 

@@ -70,7 +70,7 @@ struct PracticeSessionDetailView: View {
             }
             .padding()
         }
-        .navigationTitle("Run-thru Details")
+        .navigationTitle("Session Details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

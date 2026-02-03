@@ -3,9 +3,9 @@ import SwiftUI
 struct RunThroughExplanationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Run-thru Recording")
+            Text("Practice Session Recording")
                 .font(.headline)
-            Text("This run-thru assumes all skills were hit successfully. Only record deductions for skills that had issues. If no deduction is recorded, the skill is considered a hit.")
+            Text("This session assumes all skills were hit successfully. Only record deductions for skills that had issues. If no deduction is recorded, the skill is considered a hit.")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }

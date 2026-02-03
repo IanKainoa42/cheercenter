@@ -39,11 +39,25 @@ struct SkillsListPanel: View {
     private let sectionOrder: [Int16]
 
     private var navigationTitleText: String {
-        selectedSection.map { "Section \($0)" } ?? "Skills"
+        if let section = selectedSection {
+            return getSectionName(for: section)
+        }
+        return "Skills"
     }
 
     private var headerTitleText: String {
-        selectedSection.map { "Section \($0)" } ?? "All Skills"
+        if let section = selectedSection {
+            return getSectionName(for: section)
+        }
+        return "All Skills"
+    }
+
+    private func getSectionName(for number: Int16) -> String {
+        let sections = routine.sections?.allObjects as? [Section] ?? []
+        if let section = sections.first(where: { $0.order == number }) {
+            return section.name ?? "Section \(number)"
+        }
+        return "Section \(number)"
     }
 
     init(

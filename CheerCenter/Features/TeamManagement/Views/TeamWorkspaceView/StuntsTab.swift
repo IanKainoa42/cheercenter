@@ -69,16 +69,8 @@ struct StuntsTab: View {
     // MARK: - Background Gradient
 
     private var backgroundGradient: some View {
-        let colors: [Color]
-        switch viewModel.selectedView {
-        case .tossSkills:
-            colors = [Color.yellow.opacity(0.15), Color.orange.opacity(0.1)]
-        case .stuntSkills, .sections, .groups:
-            colors = [Color.red.opacity(0.1), Color.orange.opacity(0.1)]
-        }
-
-        return LinearGradient(
-            colors: colors,
+        LinearGradient(
+            colors: [Color.red.opacity(0.1), Color.orange.opacity(0.1)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -95,14 +87,12 @@ private struct StuntViewModePicker: View {
         Picker("View", selection: $selectedView) {
             Text("Sections").tag(StuntViewMode.sections)
             Text("Groups").tag(StuntViewMode.groups)
-            Text("Stunt Skills").tag(StuntViewMode.stuntSkills)
-            Text("Toss Skills").tag(StuntViewMode.tossSkills)
         }
         .pickerStyle(.segmented)
         .padding(.horizontal, AppConfiguration.UI.cardPadding)
         .padding(.vertical, AppConfiguration.UI.smallPadding)
         .accessibilityLabel("Stunt view mode selector")
-        .accessibilityHint("Choose between sections, stunt groups, or stunt/toss skills")
+        .accessibilityHint("Choose between sections or stunt groups")
     }
 }
 
@@ -135,36 +125,6 @@ private struct StuntsTabContentView: View {
                         routine: viewModel.routine,
                         team: viewModel.team,
                         onAddGroup: { viewModel.activeSheet = .addStuntGroup }
-                    )
-                case .stuntSkills:
-                    SkillListView(
-                        skills: viewModel.stuntSkills,
-                        onAddSkill: { viewModel.activeSheet = .addStuntSkill },
-                        onManageAssignments: { skill in
-                            viewModel.activeSheet = .manageSkillAssignments(skill)
-                        },
-                        emptyStateTitle: "No Stunt Skills",
-                        emptyStateMessage: "Add stunt skills to your routine from the Routine tab",
-                        emptyStateImage: "star.fill",
-                        emptyStateActionTitle: "Add Stunt Skill",
-                        onRefresh: {
-                            viewModel.fetchData()
-                        }
-                    )
-                case .tossSkills:
-                    SkillListView(
-                        skills: viewModel.tossSkills,
-                        onAddSkill: { viewModel.activeSheet = .addStuntSkill },
-                        onManageAssignments: { skill in
-                            viewModel.activeSheet = .manageSkillAssignments(skill)
-                        },
-                        emptyStateTitle: "No Toss Skills",
-                        emptyStateMessage: "Add toss skills to your routine from the Routine tab",
-                        emptyStateImage: "figure.fall",
-                        emptyStateActionTitle: "Add Toss Skill",
-                        onRefresh: {
-                            viewModel.fetchData()
-                        }
                     )
                 }
             }
@@ -241,19 +201,6 @@ private struct StuntsTabSheetContent: View {
                         viewModel.fetchData()
                         stuntGroupViewModel.forceRefresh()
                     }
-            case .addStuntSkill:
-                if let routine = viewModel.routine {
-                    UnifiedSkillPickerView(
-                        routine: routine,
-                        sectionName: "Stunts",
-                        sectionNumber: Int16((routine.skills?.count ?? 0) + 1),
-                        selectionMode: .single,
-                        filterToStuntSkillsOnly: true
-                    )
-                    .onDisappear {
-                        viewModel.fetchData()
-                    }
-                }
             case .addSection:
                 if let routine = viewModel.routine {
                     CreateSectionView(
@@ -308,8 +255,6 @@ private struct StuntsTabSheetContent: View {
 enum StuntViewMode: String {
     case sections
     case groups
-    case stuntSkills
-    case tossSkills
 }
 
 #if DEBUG

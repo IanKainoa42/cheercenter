@@ -47,7 +47,7 @@ struct PracticeTrackerView: View {
             practiceTrackerList
                 .listStyle(.insetGrouped)
         }
-        // Navigation title is handled by parent TeamWorkspaceView
+        .navigationTitle("Practice Sessions")
         .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
             AddPracticeSessionView(viewModel: practiceTrackerViewModel)
         }
@@ -78,9 +78,9 @@ struct PracticeTrackerView: View {
                 SwiftUI.Section {
                     EmptyStateView(
                         systemImage: "chart.bar.doc.horizontal",
-                        title: "No Practice Sessions Yet",
-                        message: "Tap the + button to log your first session",
-                        actionTitle: "Add Session"
+                        title: "No Sessions Yet",
+                        message: "Tap the + button to log your first practice session",
+                        actionTitle: "Log Session"
                     ) {
                         practiceTrackerViewModel.prepareForNewSession()
                     }

@@ -25,11 +25,12 @@ struct AddPracticeSessionViewMistakeRow: View {
                     mistake: mistake,
                     attendanceStatuses: attendanceStatuses,
                     allSkills: allSkills,
-                    onSave: { type, athlete, group in
+                    onSave: { type, athlete, group, skill in
                         var updated = mistake
                         updated.mistakeType = type
                         updated.athlete = athlete
                         updated.stuntGroup = group
+                        updated.skill = skill
                         onUpdate(updated)
                     },
                     onDelete: onRemove
