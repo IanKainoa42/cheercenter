@@ -119,9 +119,9 @@ struct SectionSkillsView: View {
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
                             allSkills: routine.skills?.allObjects as? [Skill],
-                            onSave: { type, athlete, group in
+                            onSave: { type, athlete, group, skill in
                                 viewModel.updateMistake(
-                                    latestMistake, type: type, athlete: athlete, group: group)
+                                    latestMistake, type: type, athlete: athlete, group: group, skill: skill)
                             },
                             onDelete: {
                                 viewModel.deleteMistake(latestMistake)

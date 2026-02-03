@@ -3,7 +3,8 @@ import CoreData
 import Foundation
 
 /// View model for live routine tracking
-/// Manages partial mistakes with inline expandable forms
+/// Manages partial mistakes with inline expandable forms.
+/// Supports updating mistake details including type, athlete, group, and skill.
 @MainActor
 class LiveRoutineTrackerViewModel: ObservableObject {
     @Published var partialMistakes: [PartialMistakeReport] = [] {
@@ -63,12 +64,15 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     /// Updates a mistake with details. Does NOT auto-collapse to allow partial entry.
     func updateMistake(
         _ mistake: PartialMistakeReport, type: PerformanceStatus?, athlete: Athlete?,
-        group: StuntGroup?
+        group: StuntGroup?, skill: Skill? = nil
     ) {
         if let index = partialMistakes.firstIndex(where: { $0.id == mistake.id }) {
             partialMistakes[index].mistakeType = type
             partialMistakes[index].athlete = athlete
             partialMistakes[index].stuntGroup = group
+            if let skill = skill {
+                partialMistakes[index].skill = skill
+            }
         }
     }
 

@@ -53,12 +53,13 @@ struct ExpandableSkillRowView: View {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption)
                             .foregroundColor(.secondary)
-                            .frame(width: 20)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
                 } else {
                     Spacer()
-                        .frame(width: 20)
+                        .frame(width: 44)
                 }
 
                 // Skill name
@@ -70,9 +71,13 @@ struct ExpandableSkillRowView: View {
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundColor(.blue)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     } else {
                         Image(systemName: "circle")
                             .foregroundColor(.gray)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                 }
                 .buttonStyle(PlainButtonStyle())
