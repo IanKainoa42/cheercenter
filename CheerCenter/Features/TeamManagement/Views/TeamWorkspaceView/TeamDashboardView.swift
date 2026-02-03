@@ -3,6 +3,8 @@ import SwiftUI
 struct TeamDashboardView: View {
     @StateObject var viewModel: TeamDashboardViewModel
     var score: RoutineScore?
+    var onAddCompetition: (() -> Void)?
+    var onStartPractice: (() -> Void)?
 
     var body: some View {
         ScrollView {
@@ -23,13 +25,15 @@ struct TeamDashboardView: View {
                 // Competition Card
                 CompetitionStatsView(
                     upcomingCompetition: viewModel.upcomingCompetition,
-                    daysUntil: viewModel.daysUntilCompetition
+                    daysUntil: viewModel.daysUntilCompetition,
+                    onAddCompetition: onAddCompetition
                 )
 
                 // Statistical Probability
                 ProbabilityCard(
                     probability: viewModel.teamHitProbability,
-                    skillsTracked: viewModel.skillsWithPerformanceData
+                    skillsTracked: viewModel.skillsWithPerformanceData,
+                    onStartPractice: onStartPractice
                 )
 
                 // Routine Composition

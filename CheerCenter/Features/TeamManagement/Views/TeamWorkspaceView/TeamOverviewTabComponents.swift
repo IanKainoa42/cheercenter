@@ -51,10 +51,7 @@ struct TeamHeaderSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(team.name ?? "Unnamed Team")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
+            HStack {
                 Spacer()
                 LevelBadge(level: Int(team.level))
             }

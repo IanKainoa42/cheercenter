@@ -133,7 +133,15 @@ struct TeamWorkspaceView: View {
                 context: team.managedObjectContext
                     ?? PersistenceController.shared.container.viewContext
             ),
-            score: viewModel.scoringEngine.currentScore
+            score: viewModel.scoringEngine.currentScore,
+            onAddCompetition: {
+                viewModel.selectedTab = .competition
+                viewModel.competitionViewModel.prepareForNewCompetition()
+            },
+            onStartPractice: {
+                viewModel.selectedTab = .practice
+                viewModel.practiceTrackerViewModel.prepareForNewSession()
+            }
         )
         .tabItem {
             Label("Overview", systemImage: "house.fill")
