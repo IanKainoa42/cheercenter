@@ -212,6 +212,21 @@ private struct SkillFlagButton: View {
                 }
         )
         .sensoryFeedback(.impact, trigger: flagCount)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabelString)
+        .accessibilityValue(isFlagged ? "\(flagCount) issues" : "Clean")
+        .accessibilityHint("Double tap to flag issue")
+        .accessibilityAction(named: "Remove Flag") {
+            if isFlagged {
+                onLongPress()
+            }
+        }
+    }
+
+    private var accessibilityLabelString: String {
+        let name = skill.name ?? "Unknown skill"
+        let section = skill.sectionName ?? "Unknown section"
+        return "\(name), \(section)"
     }
 
     @ViewBuilder
