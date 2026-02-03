@@ -174,6 +174,7 @@ struct RoutineDifficultyRundownView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(.bottom, 8)
 
             if snapshots.isEmpty {
                 CompactEmptyStateView(
@@ -181,7 +182,7 @@ struct RoutineDifficultyRundownView: View {
                     style: .card
                 )
             } else {
-                VStack(spacing: 12) {
+                VStack(spacing: 24) {
                     ForEach(snapshots) { snapshot in
                         RoutineDifficultySnapshotCard(snapshot: snapshot)
                     }
@@ -189,13 +190,12 @@ struct RoutineDifficultyRundownView: View {
             }
         }
         .padding()
-        .background(Color.gray.opacity(0.12))
-        .cornerRadius(12)
     }
 }
 
 private struct RoutineDifficultySnapshotCard: View {
     let snapshot: RoutineDifficultySnapshot
+    @State private var isExpanded: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -210,7 +210,7 @@ private struct RoutineDifficultySnapshotCard: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(snapshot.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.headline)
                     Text(snapshot.overview)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -222,67 +222,88 @@ private struct RoutineDifficultySnapshotCard: View {
                 Text(snapshot.completionLabel)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
             }
-
-            ProgressView(value: snapshot.completionProgress, total: 1.0)
-                .progressViewStyle(.linear)
-
-            if let participation = snapshot.participationSummary {
-                HStack(spacing: 6) {
-                    Image(systemName: "person.3.sequence.fill")
-                        .foregroundStyle(snapshot.type.accentColor)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(participation.requirement)
-                            .font(.caption.weight(.semibold))
-                        if let highlightedSkill = participation.highlightedSkill {
-                            Text(highlightedSkill)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation {
+                    isExpanded.toggle()
                 }
             }
 
-            if snapshot.skills.isEmpty {
-                CompactEmptyStateView(message: "No skills selected yet.")
-            } else {
-                VStack(spacing: 8) {
-                    ForEach(snapshot.skills) { skill in
-                        HStack {
-                            Text(skill.name)
-                                .font(.subheadline)
-                            Spacer()
-                            if let detail = skill.detail {
-                                Text(detail)
+            if isExpanded {
+                Divider()
+
+                ProgressView(value: snapshot.completionProgress, total: 1.0)
+                    .progressViewStyle(.linear)
+
+                if let participation = snapshot.participationSummary {
+                    HStack(spacing: 6) {
+                        Image(systemName: "person.3.sequence.fill")
+                            .foregroundStyle(snapshot.type.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(participation.requirement)
+                                .font(.caption.weight(.semibold))
+                            if let highlightedSkill = participation.highlightedSkill {
+                                Text(highlightedSkill)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         }
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(snapshot.type.accentColor.opacity(0.08))
-                        )
                     }
                 }
-            }
 
-            if let notes = snapshot.notes {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Notes")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(snapshot.type.accentColor)
-                    Text(notes)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                if snapshot.skills.isEmpty {
+                    CompactEmptyStateView(message: "No skills selected yet.")
+                } else {
+                    VStack(spacing: 8) {
+                        ForEach(snapshot.skills) { skill in
+                            HStack {
+                                Text(skill.name)
+                                    .font(.subheadline)
+                                Spacer()
+                                if let detail = skill.detail {
+                                    Text(detail)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                            .padding(.horizontal, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(snapshot.type.accentColor.opacity(0.08))
+                            )
+                        }
+                    }
+                }
+
+                if let notes = snapshot.notes {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Notes")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(snapshot.type.accentColor)
+                        Text(notes)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }
         .padding(12)
-        .background(Color(UIColor.secondarySystemBackground))
+        .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(12)
+        .shadow(
+            color: AppConfiguration.UI.Shadow.color,
+            radius: AppConfiguration.UI.Shadow.radius,
+            x: AppConfiguration.UI.Shadow.x,
+            y: AppConfiguration.UI.Shadow.y
+        )
     }
 }
 

@@ -9,11 +9,11 @@ struct RunThruTypeSelectionView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Run-thru Type")
+            Text("Session Type")
                 .font(.title2)
                 .fontWeight(.semibold)
 
-            Picker("Run-thru Type", selection: $runThruType) {
+            Picker("Session Type", selection: $runThruType) {
                 ForEach(RunThruType.allCases, id: \.self) { type in
                     Text(type.rawValue).tag(type as RunThruType)
                 }

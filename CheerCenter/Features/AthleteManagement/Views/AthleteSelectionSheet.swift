@@ -77,12 +77,12 @@ struct AthleteSelectionSheet: View {
     }
 
     private var assignButton: some View {
-        Button(selectedAthletes.isEmpty ? "Assign" : "Assign (\(selectedAthletes.count))") {
+        Button(selectedAthletes.isEmpty ? "Update" : "Update (\(selectedAthletes.count))") {
             assignSelectedAthletes()
         }
         .fontWeight(.bold)
-        .disabled(selectedAthletes.isEmpty || isAssigning)
-        .accessibilityLabel("Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
+        .disabled(isAssigning)
+        .accessibilityLabel("Update \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {
@@ -106,15 +106,13 @@ struct AthleteSelectionSheet: View {
     }
 
     private func assignSelectedAthletes() {
-        guard !selectedAthletes.isEmpty else { return }
-
         isAssigning = true
 
         Task {
             await MainActor.run {
                 let selectedAthleteObjects = Array(selectedAthletes)
-                skillViewModel.bulkAssignAthletes(
-                    selectedAthleteObjects, to: [skill], context: viewContext)
+                skillViewModel.syncSkillAthletes(
+                    selectedAthleteObjects, for: skill, context: viewContext)
                 isAssigning = false
                 dismiss()
             }

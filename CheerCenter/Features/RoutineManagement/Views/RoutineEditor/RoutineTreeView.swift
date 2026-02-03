@@ -38,6 +38,9 @@ struct RoutineTreeView: View {
     @State private var showingReplaceSkill = false
     @State private var skillToDelete: Skill?
     @State private var showingDeleteConfirmation = false
+    @State private var sectionToRename: Section?
+    @State private var newSectionName = ""
+    @State private var showingRenameSection = false
 
     var body: some View {
         List {
@@ -54,12 +57,18 @@ struct RoutineTreeView: View {
             ForEach(sectionOrder, id: \.self) { sectionNumber in
                 TreeSectionView(
                     sectionNumber: sectionNumber,
+                    section: section(for: sectionNumber),
                     skills: groupedSkills[sectionNumber] ?? [],
                     isExpanded: expandedSections.contains(sectionNumber),
                     selectedSkills: $selectedSkills,
                     isMultiSelectMode: isMultiSelectMode,
                     onToggleExpanded: {
                         toggleSection(sectionNumber)
+                    },
+                    onRename: { section in
+                        sectionToRename = section
+                        newSectionName = section.name ?? "Section \(sectionNumber)"
+                        showingRenameSection = true
                     },
                     onSkillSelected: onSkillSelected,
                     onSkillEdit: { skill in
@@ -89,6 +98,17 @@ struct RoutineTreeView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .alert("Rename Section", isPresented: $showingRenameSection) {
+            TextField("Section Name", text: $newSectionName)
+            Button("Cancel", role: .cancel) {
+                sectionToRename = nil
+            }
+            Button("Rename") {
+                if let section = sectionToRename {
+                    renameSection(section, to: newSectionName)
+                }
+            }
+        }
         .sheet(isPresented: $showingEditSkill) {
             if let skill = skillToEdit {
                 EditSkillView(skill: skill) {
@@ -214,6 +234,22 @@ struct RoutineTreeView: View {
                 "Error moving skill to section: \(error.localizedDescription)", category: .ui)
         }
     }
+
+    private func section(for number: Int16) -> Section? {
+        let sections = routine.sections?.allObjects as? [Section] ?? []
+        return sections.first { $0.order == number }
+    }
+
+    private func renameSection(_ section: Section, to name: String) {
+        section.name = name
+        do {
+            try viewContext.save()
+            // NotificationCenter post might be needed if other views don't update automatically via FetchRequest
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        } catch {
+            AppLogger.error("Error renaming section: \(error.localizedDescription)", category: .ui)
+        }
+    }
 }
 
 // MARK: - Tree Section View (Folder)
@@ -221,11 +257,13 @@ struct RoutineTreeView: View {
 /// A collapsible section that looks like a folder in a file tree
 struct TreeSectionView: View {
     let sectionNumber: Int16
+    let section: Section?
     let skills: [Skill]
     let isExpanded: Bool
     @Binding var selectedSkills: Set<Skill>
     let isMultiSelectMode: Bool
     let onToggleExpanded: () -> Void
+    let onRename: (Section) -> Void
     let onSkillSelected: (Skill) -> Void
     let onSkillEdit: (Skill) -> Void
     let onSkillDelete: (Skill) -> Void
@@ -237,6 +275,10 @@ struct TreeSectionView: View {
     @EnvironmentObject var skillViewModel: SkillViewModel
     @Environment(\.managedObjectContext) private var viewContext
     @State private var isDropTargeted = false
+
+    private var sectionName: String {
+        section?.name ?? "Section \(sectionNumber)"
+    }
 
     var body: some View {
         SwiftUI.Section {
@@ -255,9 +297,15 @@ struct TreeSectionView: View {
                         .foregroundColor(isDropTargeted ? .green : .accentColor)
 
                     // Section name
-                    Text("Section \(sectionNumber)")
-                        .font(.headline)
-                        .foregroundColor(.primary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(sectionName)
+                            .font(.headline)
+                            .foregroundColor(.primary)
+
+                        Text("Routine Part")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
 
                     Spacer()
 
@@ -277,8 +325,17 @@ struct TreeSectionView: View {
                 )
             }
             .buttonStyle(.plain)
+            .contextMenu {
+                if let section = section {
+                    Button {
+                        onRename(section)
+                    } label: {
+                        Label("Rename Section", systemImage: "pencil")
+                    }
+                }
+            }
             .accessibilityIdentifier("section_\(sectionNumber)_toggle")
-            .accessibilityLabel("Section \(sectionNumber), \(skills.count) skills")
+            .accessibilityLabel("\(sectionName), \(skills.count) skills")
             .accessibilityHint(isExpanded ? "Double tap to collapse" : "Double tap to expand")
             .dropDestination(for: SkillTransferData.self) { items, _ in
                 guard let transferData = items.first else { return false }

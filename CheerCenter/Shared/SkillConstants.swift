@@ -30,6 +30,6 @@ public struct SkillConstants {
         public static let stuntsRelease = "Stunts - Release Style"
         public static let stuntsTwisting = "Stunts - Twisting"
         public static let stuntsDismount = "Stunts - Dismount"
-        public static let stuntsCombination = "Stunts - Combination/Other"
+        public static let stuntsCombination = "Stunts - Combinations/Other"
     }
 }

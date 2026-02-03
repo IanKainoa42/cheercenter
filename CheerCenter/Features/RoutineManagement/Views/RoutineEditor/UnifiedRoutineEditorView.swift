@@ -29,6 +29,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingRoutineScoring = false
     @State var showingSectionManagement = false
     @State var showingBulkAddConfirmation = false
+    @State var showingLegend = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
@@ -89,6 +90,9 @@ struct UnifiedRoutineEditorView: View {
                     updateCachedProperties: updateCachedProperties
                 )
             )
+            .sheet(isPresented: $showingLegend) {
+                RoutineVisualLegendView()
+            }
     }
 
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -124,6 +128,13 @@ extension UnifiedRoutineEditorView {
         }
 
         // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button(action: { showingLegend = true }) {
+                Image(systemName: "questionmark.circle")
+            }
+            .accessibilityLabel("Help & Legend")
+        }
+
         ToolbarItem(placement: .navigationBarTrailing) {
             Button(action: {
                 selectedSection = sectionOrder.first ?? 1

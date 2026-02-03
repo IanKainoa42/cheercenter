@@ -47,7 +47,7 @@ struct PracticeTrackerView: View {
             practiceTrackerList
                 .listStyle(.insetGrouped)
         }
-        .navigationTitle("Run-thrus")
+        .navigationTitle("Practice Sessions")
         .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
             AddPracticeSessionView(viewModel: practiceTrackerViewModel)
         }
@@ -78,9 +78,9 @@ struct PracticeTrackerView: View {
                 SwiftUI.Section {
                     EmptyStateView(
                         systemImage: "chart.bar.doc.horizontal",
-                        title: "No Run-thrus Yet",
-                        message: "Tap the + button to log your first run-thru",
-                        actionTitle: "Add Run-thru"
+                        title: "No Sessions Yet",
+                        message: "Tap the + button to log your first practice session",
+                        actionTitle: "Log Session"
                     ) {
                         practiceTrackerViewModel.prepareForNewSession()
                     }

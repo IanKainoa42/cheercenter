@@ -74,6 +74,7 @@ struct CompetitionTab: View {
                     .listStyle(.insetGrouped)
             }
         }
+        .preference(key: CompetitionDataPresenceKey.self, value: !competitions.isEmpty)
         .navigationTitle("Competitions")
         .toolbar {
             competitionToolbar
@@ -294,6 +295,16 @@ struct PlacementBadge: View {
         case 3: return .orange
         default: return .blue
         }
+    }
+}
+
+// MARK: - Preference Key
+
+struct CompetitionDataPresenceKey: PreferenceKey {
+    static var defaultValue: Bool = true
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = nextValue()
     }
 }
 

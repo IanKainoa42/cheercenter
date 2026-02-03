@@ -84,6 +84,52 @@ extension SkillViewModel {
         return athletes.contains(athlete)
     }
 
+    /// Synchronize athletes for a skill (replace existing assignments with new set)
+    func syncSkillAthletes(
+        _ athletes: [Athlete], for skill: Skill, context: NSManagedObjectContext
+    ) {
+        if isStuntOrTossSkill(skill) {
+            AppLogger.info("SkillViewModel: Cannot sync athletes for stunt/toss skill", category: .business)
+            return
+        }
+
+        Task { [weak self] in
+            guard let self else { return }
+            await withLoading(
+                operation: { [weak self] in
+                    guard let self else { throw SkillError.contextUnavailable }
+                    return try await self.coreDataService.performInBackgroundAndSave { bgContext in
+                        guard let skillInContext = bgContext.object(with: skill.objectID) as? Skill else {
+                            return false
+                        }
+
+                        let currentAthletes = skillInContext.athletes as? Set<Athlete> ?? []
+                        let targetAthletes = athletes.compactMap {
+                            bgContext.object(with: $0.objectID) as? Athlete
+                        }
+                        let targetSet = Set(targetAthletes)
+
+                        let toAdd = targetSet.subtracting(currentAthletes)
+                        let toRemove = currentAthletes.subtracting(targetSet)
+
+                        if !toAdd.isEmpty {
+                            skillInContext.addToAthletes(NSSet(set: toAdd))
+                        }
+                        if !toRemove.isEmpty {
+                            skillInContext.removeFromAthletes(NSSet(set: toRemove))
+                        }
+
+                        return !toAdd.isEmpty || !toRemove.isEmpty
+                    }
+                },
+                onSuccess: { [weak self] (changed: Bool) in
+                    if changed {
+                        self?.notifyAssignmentChange()
+                    }
+                })
+        }
+    }
+
     // MARK: - Stunt Group Assignment
 
     /// Assign a stunt group to a skill

@@ -68,6 +68,8 @@ struct EnhancedSkillRowView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundColor(isSelected ? .blue : .gray)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                     .onTapGesture { onToggleSelection() }
             }
         }
