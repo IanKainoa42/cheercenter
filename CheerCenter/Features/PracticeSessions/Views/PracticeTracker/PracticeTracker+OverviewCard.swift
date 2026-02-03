@@ -70,7 +70,7 @@ struct PracticeOverviewCard: View {
 
     private var runThrusColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Run-thrus")
+            Text("Sessions")
                 .font(.caption)
                 .foregroundColor(.secondary)
             Text("\(sessionCount)")

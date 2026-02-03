@@ -236,7 +236,7 @@ struct AppConfiguration {
                 "Stunts - Release Style",
                 "Stunts - Inversion Style",
                 "Stunts - Twisting",
-                "Stunts - Combination/Other",
+                "Stunts - Combinations/Other",
                 "Stunts - Dismount",
                 "Standing Tumbling",
                 "Running Tumbling",
@@ -247,7 +247,7 @@ struct AppConfiguration {
             static let categoryMapping: [String: String] = [
                 "running tumbling": "Running Tumbling",
                 "standing tumbling": "Standing Tumbling",
-                "stunt": "Stunts - Combination/Other",
+                "stunt": "Stunts - Combinations/Other",
                 "toss": "Tosses",
             ]
         }

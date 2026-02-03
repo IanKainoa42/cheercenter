@@ -5,6 +5,7 @@ struct TeamWorkspaceView: View {
     let team: Team
     @EnvironmentObject private var appState: AppStateManager
     @StateObject var viewModel: TeamWorkspaceViewModel
+    @State private var hasCompetitions = true
 
     init(team: Team) {
         self.team = team
@@ -29,7 +30,7 @@ struct TeamWorkspaceView: View {
         case .routine:
             return "Routine"
         case .practice:
-            return "Run-thrus"
+            return "Practice Sessions"
         case .competition:
             return "Competitions"
         }
@@ -37,6 +38,13 @@ struct TeamWorkspaceView: View {
 
     private func handleSwitchTeam() {
         appState.clearSelection()
+    }
+
+    private var shouldShowTicker: Bool {
+        if viewModel.selectedTab == .competition {
+            return hasCompetitions
+        }
+        return true
     }
 
     var body: some View {
@@ -56,13 +64,12 @@ struct TeamWorkspaceView: View {
                     }
                 }
 
-                if let score = viewModel.scoringEngine.currentScore {
+                if let score = viewModel.scoringEngine.currentScore, shouldShowTicker {
                     ScoringTickerView(score: score)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .environmentObject(viewModel)
-            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 leadingToolbarItem
@@ -86,6 +93,11 @@ struct TeamWorkspaceView: View {
             .toolbar {
                 if viewModel.selectedTab == .competition {
                     competitionToolbarItem
+                }
+            }
+            .toolbar {
+                if viewModel.selectedTab == .scoresheet {
+                    scoresheetToolbarItem
                 }
             }
             .toolbar {
@@ -189,7 +201,7 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
             .tabItem {
-                Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
+                Label("Practice", systemImage: "chart.bar.doc.horizontal")
                     .accessibilityLabel("Practice Sessions")
                     .accessibilityHint("View and track practice sessions")
             }
@@ -201,6 +213,7 @@ struct TeamWorkspaceView: View {
     private var competitionTab: some View {
         CompetitionTab(team: team)
             .environmentObject(viewModel.competitionViewModel)
+            .onPreferenceChange(CompetitionDataPresenceKey.self) { hasCompetitions = $0 }
             .tabItem {
                 Label("Competition", systemImage: "trophy")
                     .accessibilityLabel("Competitions")
@@ -261,6 +274,18 @@ extension TeamWorkspaceView {
     }
 
     @ToolbarContentBuilder
+    private var scoresheetToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.selectedTab = .routine
+            } label: {
+                Label("Edit Routine", systemImage: "pencil")
+            }
+            .accessibilityLabel("Edit Routine")
+        }
+    }
+
+    @ToolbarContentBuilder
     private var athletesToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .navigationBarTrailing) {
             Button {
@@ -284,7 +309,7 @@ extension TeamWorkspaceView {
             Button {
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
             } label: {
-                Label("Add Run-thru", systemImage: "plus")
+                Label("Log Session", systemImage: "plus")
             }
         }
     }

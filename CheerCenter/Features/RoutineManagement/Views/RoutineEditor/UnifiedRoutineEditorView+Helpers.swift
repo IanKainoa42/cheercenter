@@ -201,6 +201,7 @@ enum BulkAction {
 
 struct SectionSelectorButton: View {
     let sectionNumber: Int16
+    var sectionName: String? = nil
     let skillCount: Int
     let isSelected: Bool
     let onTap: () -> Void
@@ -208,7 +209,7 @@ struct SectionSelectorButton: View {
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 6) {
-                Text("Section \(sectionNumber)")
+                Text(sectionName ?? "Section \(sectionNumber)")
                     .font(.headline)
                     .fontWeight(.semibold)
 
@@ -237,7 +238,7 @@ struct SectionSelectorButton: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Section \(sectionNumber) with \(skillCount) skills")
+        .accessibilityLabel("\(sectionName ?? "Section \(sectionNumber)") with \(skillCount) skills")
         .accessibilityHint(isSelected ? "Currently selected section" : "Tap to select this section")
     }
 }

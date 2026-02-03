@@ -34,10 +34,10 @@ struct MarkdownParser {
             case "INVERSION STYLE": return "Stunts - Inversion Style"
             case "RELEASE STYLE": return "Stunts - Release Style"
             case "TWISTING": return "Stunts - Twisting"
-            case "COMBINATION/OTHER SKILLS": return "Stunts - Combination/Other"
-            case "COED STYLE": return "Stunts - Combination/Other"
+            case "COMBINATION/OTHER SKILLS": return "Stunts - Combinations/Other"
+            case "COED STYLE": return "Stunts - Combinations/Other"
             case "DISMOUNT": return "Stunts - Dismount"
-            default: return "Stunts - Combination/Other"
+            default: return "Stunts - Combinations/Other"
             }
         case "TOSSES": return "Tosses"
         case "STANDING TUMBLING": return "Standing Tumbling"
