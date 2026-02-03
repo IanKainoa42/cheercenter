@@ -9,7 +9,54 @@ import CoreData
 import Foundation
 
 extension SkillViewModel {
-    // MARK: - Team Performance Analytics
+    // MARK: - Aggregated Performance (All Athletes + Team)
+
+    /// Returns aggregated performance stats for a skill across all athletes and team-level records
+    /// Use this for heat maps and overview displays where you want the full picture
+    func aggregatedPerformanceSummary(for skill: Skill) -> TeamSkillPerformanceSummary {
+        guard let team = skill.routine?.team else { return .empty }
+        guard let rawPerformances = skill.performances as? Set<SkillPerformance>,
+              !rawPerformances.isEmpty else { return .empty }
+
+        // Include ALL performances for this skill from the team's sessions
+        let allPerformances = rawPerformances.filter { performance in
+            guard let sessionTeam = performance.session?.team else { return false }
+            return CoreDataSafetyUtils.safeObjectComparison(sessionTeam, team)
+        }
+        guard !allPerformances.isEmpty else { return .empty }
+
+        let sortedPerformances = allPerformances.sorted { lhs, rhs in
+            let lhsDate = lhs.session?.date ?? .distantPast
+            let rhsDate = rhs.session?.date ?? .distantPast
+            return lhsDate > rhsDate
+        }
+
+        let records = sortedPerformances.map { $0.toRecord() }
+        let totals = PracticeAnalytics.totals(for: records)
+        let hitCount = records.reduce(into: 0) { partial, record in
+            if record.status.isHit { partial += 1 }
+        }
+
+        let history = sortedPerformances.map { performance in
+            TeamSkillPerformanceHistoryEntry(
+                id: performance.objectID,
+                date: performance.session?.date,
+                sessionFocus: performance.session?.focus,
+                status: performance.statusValue,
+                deduction: performance.deductionValue,
+                notes: performance.notes
+            )
+        }
+
+        return TeamSkillPerformanceSummary(
+            totals: totals,
+            history: history,
+            hitCount: hitCount,
+            lastUpdated: sortedPerformances.first?.session?.date
+        )
+    }
+
+    // MARK: - Team Performance Analytics (Team-level only, no individual athletes)
     func teamPerformanceSummary(for skill: Skill) -> TeamSkillPerformanceSummary {
         guard let team = skill.section?.routine?.team else { return .empty }
         guard let rawPerformances = skill.performances as? Set<SkillPerformance>, !rawPerformances.isEmpty else { return .empty }
@@ -126,6 +173,7 @@ struct AthleteSkillPerformanceSummary {
 }
 
 struct TeamSkillPerformanceHistoryEntry: Identifiable {
+    // swiftlint:disable:next nsmanagedobjectid
     let id: NSManagedObjectID
     let date: Date?
     let sessionFocus: String?
@@ -147,6 +195,7 @@ struct TeamSkillPerformanceHistoryEntry: Identifiable {
 }
 
 struct AthleteSkillPerformanceHistoryEntry: Identifiable {
+    // swiftlint:disable:next nsmanagedobjectid
     let id: NSManagedObjectID
     let date: Date?
     let sessionFocus: String?

@@ -1,0 +1,337 @@
+//
+//  RunThruSummaryView.swift
+//  CheerCenter
+//
+//  Created by Ian Richardson on 2/2/26.
+//
+
+import SwiftUI
+
+/// Phase 4: Summary screen showing run-thru results before saving
+struct RunThruSummaryView: View {
+    @ObservedObject var viewModel: NewRunThruViewModel
+    @State private var isSaving: Bool = false
+    @State private var saveError: Error?
+    @State private var showingErrorAlert: Bool = false
+
+    let onSaveComplete: (PracticeSession) -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                // Main stats card
+                mainStatsCard
+
+                // Section breakdown
+                sectionBreakdownCard
+
+                // Deductions summary
+                deductionsSummaryCard
+
+                // Problems list
+                if !viewModel.summaryData.problems.isEmpty {
+                    problemsListCard
+                }
+
+                // Save button
+                saveButton
+            }
+            .padding()
+        }
+        .navigationTitle("Summary")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Edit") {
+                    viewModel.goBack()
+                }
+                .disabled(isSaving)
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Cancel") {
+                    onDismiss()
+                }
+                .disabled(isSaving)
+            }
+        }
+        .alert("Save Failed", isPresented: $showingErrorAlert) {
+            Button("OK") {}
+        } message: {
+            Text(saveError?.localizedDescription ?? "An unknown error occurred.")
+        }
+    }
+
+    // MARK: - Main Stats Card
+
+    private var mainStatsCard: some View {
+        let summary = viewModel.summaryData
+
+        return VStack(spacing: 16) {
+            // Hit percentage - large display
+            VStack(spacing: 4) {
+                Text(String(format: "%.0f%%", summary.hitPercentage))
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .foregroundColor(hitPercentageColor(summary.hitPercentage))
+
+                Text("Hit Rate")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
+
+            Divider()
+
+            // Hit count display
+            HStack(spacing: 32) {
+                VStack(spacing: 4) {
+                    Text("\(summary.hitCount)")
+                        .font(.title)
+                        .fontWeight(.bold)
+                        .foregroundColor(.green)
+                    Text("Hits")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+
+                VStack(spacing: 4) {
+                    Text("\(summary.totalAttempts - summary.hitCount)")
+                        .font(.title)
+                        .fontWeight(.bold)
+                        .foregroundColor(summary.totalAttempts - summary.hitCount > 0 ? .red : .green)
+                    Text("Issues")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+
+                VStack(spacing: 4) {
+                    Text("\(summary.totalAttempts)")
+                        .font(.title)
+                        .fontWeight(.bold)
+                    Text("Total")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemBackground))
+        .cornerRadius(AppConfiguration.UI.largeCardCornerRadius)
+        .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius)
+    }
+
+    // MARK: - Section Breakdown Card
+
+    private var sectionBreakdownCard: some View {
+        let summary = viewModel.summaryData
+
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Section Breakdown")
+                .font(.headline)
+
+            ForEach(summary.sectionBreakdown, id: \.section) { item in
+                HStack {
+                    // Section color indicator
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(sectionColor(for: item.section))
+                        .frame(width: 4, height: 24)
+
+                    Text(item.section)
+                        .font(.subheadline)
+
+                    Spacer()
+
+                    // Progress bar
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color(.systemGray5))
+                                .frame(height: 8)
+
+                            let progress = item.attempts > 0 ? Double(item.hits) / Double(item.attempts) : 0
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(hitPercentageColor(progress * 100))
+                                .frame(width: geometry.size.width * progress, height: 8)
+                        }
+                    }
+                    .frame(width: 80, height: 8)
+
+                    Text("\(item.hits)/\(item.attempts)")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+        }
+        .padding()
+        .background(Color(.systemBackground))
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+    }
+
+    // MARK: - Deductions Summary Card
+
+    private var deductionsSummaryCard: some View {
+        let summary = viewModel.summaryData
+
+        return HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Total Deductions")
+                    .font(.headline)
+                Text("Points lost from execution")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Text(String(format: "-%.2f", summary.totalDeduction))
+                .font(.title)
+                .fontWeight(.bold)
+                .foregroundColor(summary.totalDeduction > 0 ? .red : .green)
+        }
+        .padding()
+        .background(Color(.systemBackground))
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+    }
+
+    // MARK: - Problems List Card
+
+    private var problemsListCard: some View {
+        let summary = viewModel.summaryData
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Issues")
+                    .font(.headline)
+
+                Spacer()
+
+                Text("\(summary.problems.count) total")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            ForEach(summary.problems) { problem in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(problem.skillName)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+
+                        HStack(spacing: 4) {
+                            if let athleteName = problem.athleteName {
+                                Text(athleteName)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else if let groupName = problem.stuntGroupName {
+                                Text(groupName)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else {
+                                Text("Group")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+
+                            Text("•")
+                                .foregroundColor(.secondary)
+
+                            Text(problem.mistakeType.rawValue)
+                                .font(.caption)
+                                .foregroundColor(problem.mistakeType.color)
+                        }
+                    }
+
+                    Spacer()
+
+                    Text(String(format: "-%.2f", problem.deduction))
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundColor(.red)
+                }
+                .padding(.vertical, 8)
+
+                if problem.id != summary.problems.last?.id {
+                    Divider()
+                }
+            }
+        }
+        .padding()
+        .background(Color(.systemBackground))
+        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+    }
+
+    // MARK: - Save Button
+
+    private var saveButton: some View {
+        Button(action: saveSession) {
+            HStack {
+                if isSaving {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Image(systemName: "checkmark.circle.fill")
+                }
+                Text(isSaving ? "Saving..." : "Save Run-Thru")
+            }
+            .font(.headline)
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(isSaving ? Color.gray : Color.blue)
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        }
+        .disabled(isSaving)
+    }
+
+    // MARK: - Actions
+
+    private func saveSession() {
+        isSaving = true
+
+        Task { @MainActor in
+            do {
+                let session = try await viewModel.saveSession()
+                isSaving = false
+                onSaveComplete(session)
+            } catch {
+                isSaving = false
+                saveError = error
+                showingErrorAlert = true
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func hitPercentageColor(_ percentage: Double) -> Color {
+        if percentage >= 95 {
+            return .green
+        } else if percentage >= 85 {
+            return .yellow
+        } else if percentage >= 75 {
+            return .orange
+        } else {
+            return .red
+        }
+    }
+
+    private func sectionColor(for section: String) -> Color {
+        let lowercased = section.lowercased()
+        if lowercased.contains("stunt") || lowercased.contains("pyramid") {
+            return .blue
+        } else if lowercased.contains("tumbling") {
+            return .purple
+        } else if lowercased.contains("toss") {
+            return .orange
+        } else if lowercased.contains("jump") {
+            return .green
+        } else if lowercased.contains("dance") {
+            return .pink
+        } else {
+            return .gray
+        }
+    }
+}

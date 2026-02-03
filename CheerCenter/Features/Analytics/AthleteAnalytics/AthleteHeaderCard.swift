@@ -55,6 +55,38 @@ struct AthleteHeaderCard: View {
                 }
             }
             
+            // Run-thru Breakdown Summary
+            if profile.performanceStats.runThruCount > 0 {
+                HStack(spacing: 4) {
+                    Text("\(profile.performanceStats.runThruCount)")
+                        .fontWeight(.semibold)
+                        .foregroundColor(AppConfiguration.Colors.info)
+                    Text("run-thrus")
+                        .foregroundColor(.secondary)
+                    Text("×")
+                        .foregroundColor(.secondary)
+                    Text("\(profile.workload.totalSkills)")
+                        .fontWeight(.semibold)
+                        .foregroundColor(AppConfiguration.Colors.info)
+                    Text("skills")
+                        .foregroundColor(.secondary)
+                    Text("=")
+                        .foregroundColor(.secondary)
+                    Text("\(profile.performanceStats.totalAttempts)")
+                        .fontWeight(.semibold)
+                        .foregroundColor(AppConfiguration.Colors.success)
+                    Text("attempts")
+                        .foregroundColor(.secondary)
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(AppConfiguration.Colors.secondaryBackground)
+                )
+            }
+
             // Key Stats Row
             HStack(spacing: 20) {
                 StatItem(

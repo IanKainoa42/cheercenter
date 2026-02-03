@@ -14,6 +14,7 @@ import SwiftUI
 /// Comprehensive performance analytics for an individual athlete
 struct AthletePerformanceProfile: Identifiable {
     let id = UUID()
+    // swiftlint:disable:next nsmanagedobjectid
     let athleteID: NSManagedObjectID
     let athleteName: String
     let workload: AthleteWorkload
@@ -96,6 +97,7 @@ struct AthletePerformanceStats {
     let totalDeductions: Double
     let majorFaults: Int
     let minorFaults: Int
+    let runThruCount: Int
     
     // Category-specific stats
     let stuntStats: CategoryPerformanceStats

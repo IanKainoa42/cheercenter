@@ -212,16 +212,16 @@ extension UnifiedRoutineEditorView {
                 )
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 500)
             } else {
-                VStack {
-                    Image(systemName: "sidebar.right")
-                        .font(.system(size: 48))
-                        .foregroundColor(.secondary.opacity(0.3))
-
-                    Text("Select a skill to edit")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                RoutineHeatMapView(
+                    sectionOrder: sectionOrder,
+                    groupedSkills: groupedSkills,
+                    skillViewModel: skillViewModel,
+                    onSkillTapped: { skill in
+                        selectedSkill = skill
+                        selectedSkills = [skill]
+                        inspectorMode = .edit
+                    }
+                )
                 .background(Color(uiColor: .systemBackground))
             }
         }

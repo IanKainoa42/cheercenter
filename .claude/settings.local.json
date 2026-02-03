@@ -48,7 +48,8 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(xcrun simctl:*)",
-      "Bash(open:*)"
+      "Bash(open:*)",
+      "Bash(swiftlint:*)"
     ]
   }
 }

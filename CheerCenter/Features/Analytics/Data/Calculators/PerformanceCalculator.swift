@@ -45,6 +45,10 @@ struct PerformanceCalculator {
         let majorFaults = performances.filter { $0.statusValue.isMajorFault }.count
         let minorFaults = totalAttempts - hits - majorFaults
 
+        // Count distinct run-thrus (practice sessions)
+        let distinctSessions = Set(performances.compactMap { $0.session?.objectID })
+        let runThruCount = distinctSessions.count
+
         let skillCounts: SkillCounts = calculateSkillCounts(for: athlete)
         let categorizedPerformances: CategorizedPerformances = categorizePerformances(performances)
 
@@ -66,6 +70,7 @@ struct PerformanceCalculator {
             totalDeductions: totalDeductions,
             majorFaults: majorFaults,
             minorFaults: minorFaults,
+            runThruCount: runThruCount,
             stuntStats: stuntStats,
             tumblingStats: tumblingStats,
             jumpStats: jumpStats,
@@ -207,6 +212,7 @@ struct PerformanceCalculator {
             totalDeductions: 0,
             majorFaults: 0,
             minorFaults: 0,
+            runThruCount: 0,
             stuntStats: emptyCategory,
             tumblingStats: emptyCategory,
             jumpStats: emptyCategory,

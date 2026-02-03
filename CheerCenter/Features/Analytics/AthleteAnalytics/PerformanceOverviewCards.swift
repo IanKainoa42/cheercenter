@@ -10,6 +10,16 @@ import SwiftUI
 struct PerformanceOverviewCards: View {
     let profile: AthletePerformanceProfile
 
+    private var faultsSummary: String {
+        "\(profile.performanceStats.majorFaults) major, \(profile.performanceStats.minorFaults) minor faults"
+    }
+
+    private var deductionsColor: Color {
+        profile.performanceStats.totalDeductions > 0
+            ? AppConfiguration.Colors.error
+            : AppConfiguration.Colors.success
+    }
+
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: AppConfiguration.UI.mediumPadding) {
             PerformanceCard(
@@ -25,10 +35,10 @@ struct PerformanceOverviewCards: View {
                 color: AppConfiguration.Colors.success
             )
             PerformanceCard(
-                title: "Major Faults",
-                value: "\(profile.performanceStats.majorFaults)",
-                subtitle: "Critical errors to address",
-                color: AppConfiguration.Colors.error
+                title: "Total Deductions",
+                value: String(format: "%.1f", profile.performanceStats.totalDeductions),
+                subtitle: faultsSummary,
+                color: deductionsColor
             )
             PerformanceCard(
                 title: "Recent Form",

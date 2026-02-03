@@ -4,6 +4,8 @@ import SwiftUI
 struct PracticeTrackerView: View {
     @State private var showingFetchErrorAlert = false
     @State private var fetchErrorMessage: String?
+    @State private var showingNewRunThruFlow = false
+    @AppStorage("useNewRunThruFlow") private var useNewRunThruFlow: Bool = false
     // Unify ViewModels into a single source of truth for this view.
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
 
@@ -48,8 +50,34 @@ struct PracticeTrackerView: View {
                 .listStyle(.insetGrouped)
         }
         .navigationTitle("Run-thrus")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                HStack(spacing: 16) {
+                    Button {
+                        practiceTrackerViewModel.prepareForNewSession()
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+
+                    Menu {
+                        Toggle(isOn: $useNewRunThruFlow) {
+                            Label("New Run-Thru Flow (Beta)", systemImage: "sparkles")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                }
+            }
+        }
         .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
-            AddPracticeSessionView(viewModel: practiceTrackerViewModel)
+            if useNewRunThruFlow, let team = practiceTrackerViewModel.team {
+                NewRunThruFlowView(team: team) { session in
+                    practiceTrackerViewModel.lastCreatedSession = session
+                    practiceTrackerViewModel.sessionsNeedRefresh.toggle()
+                }
+            } else {
+                AddPracticeSessionView(viewModel: practiceTrackerViewModel)
+            }
         }
         .modifier(PracticeTrackerAlerts())
     }
