@@ -56,7 +56,7 @@ struct AddPracticeSessionViewMistakeReporting: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
 
-            MistakeTypeSelector(selectedMistakeType: $selectedMistakeType)
+            LegacyMistakeTypeSelector(selectedMistakeType: $selectedMistakeType)
 
             if selectedMistakeType != nil {
                 SkillSelector(

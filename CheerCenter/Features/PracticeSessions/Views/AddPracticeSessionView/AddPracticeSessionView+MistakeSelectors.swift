@@ -1,9 +1,9 @@
 import CoreData
 import SwiftUI
 
-// MARK: - Mistake Type Selector
+// MARK: - Mistake Type Selector (Legacy)
 
-struct MistakeTypeSelector: View {
+struct LegacyMistakeTypeSelector: View {
     @Binding var selectedMistakeType: PerformanceStatus?
 
     private var mistakeTypes: [PerformanceStatus] {

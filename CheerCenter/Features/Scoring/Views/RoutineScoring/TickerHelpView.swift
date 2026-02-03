@@ -21,12 +21,12 @@ struct TickerHelpView: View {
     var body: some View {
         NavigationView {
             List {
-                Section(header: Text("Categories")) {
+                SwiftUI.Section(header: Text("Categories")) {
                     ForEach(categories, id: \.0) { abbreviation, title, description in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(abbreviation)
-                                    .font(.monospaced(.headline))
+                                    .font(.headline.monospaced())
                                     .fontWeight(.bold)
                                     .foregroundColor(.blue)
                                     .frame(width: 60, alignment: .leading)
@@ -44,12 +44,12 @@ struct TickerHelpView: View {
                     }
                 }
 
-                Section(header: Text("Scoring Metrics")) {
+                SwiftUI.Section(header: Text("Scoring Metrics")) {
                     ForEach(metrics, id: \.0) { abbreviation, title, description in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(abbreviation)
-                                    .font(.monospaced(.headline))
+                                    .font(.headline.monospaced())
                                     .fontWeight(.bold)
                                     .foregroundColor(.orange)
                                     .frame(width: 60, alignment: .leading)
