@@ -70,7 +70,12 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
 
     var canSubmitAthlete: Bool {
         let trimmedName = newAthleteName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmedName.isEmpty && currentTeam != nil && !viewState.isLoading
+        if trimmedName.isEmpty || currentTeam == nil || viewState.isLoading {
+            return false
+        }
+
+        let forbidden = ["athlete", "new athlete"]
+        return !forbidden.contains(trimmedName.lowercased())
     }
 
     // MARK: - Team Management

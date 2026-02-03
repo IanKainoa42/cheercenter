@@ -105,7 +105,14 @@ public final class SeedingService {
                 for i in 0..<self.config.athleteCount {
                     let athlete = Athlete(context: backgroundContext)
                     athlete.id = UUID()
-                    athlete.name = fakeNames[i % fakeNames.count]
+                    let fullName = fakeNames[i % fakeNames.count]
+                    athlete.name = fullName
+
+                    // Parse name into first and last components
+                    let parsed = AthleteNameFormatter.parseName(fullName)
+                    athlete.firstName = parsed.first
+                    athlete.lastName = parsed.last
+
                     athlete.team = team
                     athletes.append(athlete)
                 }
