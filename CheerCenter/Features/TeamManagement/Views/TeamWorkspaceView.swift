@@ -29,7 +29,7 @@ struct TeamWorkspaceView: View {
         case .routine:
             return "Routine"
         case .practice:
-            return "Run-thrus"
+            return "Practice Sessions"
         case .competition:
             return "Competitions"
         }
@@ -189,7 +189,7 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
             .tabItem {
-                Label("Run-thrus", systemImage: "chart.bar.doc.horizontal")
+                Label("Practice", systemImage: "chart.bar.doc.horizontal")
                     .accessibilityLabel("Practice Sessions")
                     .accessibilityHint("View and track practice sessions")
             }
@@ -284,7 +284,7 @@ extension TeamWorkspaceView {
             Button {
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
             } label: {
-                Label("Add Run-thru", systemImage: "plus")
+                Label("Log Session", systemImage: "plus")
             }
         }
     }
