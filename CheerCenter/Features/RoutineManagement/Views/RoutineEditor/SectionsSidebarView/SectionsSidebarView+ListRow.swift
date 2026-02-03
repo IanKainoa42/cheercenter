@@ -9,6 +9,7 @@ import SwiftUI
 
 struct SectionRowView: View {
     let sectionNumber: Int16
+    let sectionName: String
     let skills: [Skill]
     let isSelected: Bool
     let onTap: () -> Void
@@ -20,6 +21,7 @@ struct SectionRowView: View {
 
     init(
         sectionNumber: Int16,
+        sectionName: String,
         skills: [Skill],
         isSelected: Bool,
         onTap: @escaping () -> Void,
@@ -27,6 +29,7 @@ struct SectionRowView: View {
         onSkillDropped: ((SkillTransferData) -> Void)? = nil
     ) {
         self.sectionNumber = sectionNumber
+        self.sectionName = sectionName
         self.skills = skills
         self.isSelected = isSelected
         self.onTap = onTap
@@ -36,8 +39,7 @@ struct SectionRowView: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
+            HStack(spacing: 12) {
                 // Section number indicator
                 ZStack {
                     Circle()
@@ -54,6 +56,18 @@ struct SectionRowView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor((isSelected || isDropTargeted) ? .white : .primary)
                 }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(sectionName)
+                        .font(.body)
+                        .fontWeight(.medium)
+                        .foregroundColor(.primary)
+
+                    Text("Routine Part")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+
                 Spacer(minLength: 0)
             }
             .padding(.vertical, 8)
@@ -99,6 +113,7 @@ struct SectionRowView_Previews: PreviewProvider {
 
         return SectionRowView(
             sectionNumber: 1,
+            sectionName: "Section 1",
             skills: [skill1, skill2],
             isSelected: false,
             onTap: {},

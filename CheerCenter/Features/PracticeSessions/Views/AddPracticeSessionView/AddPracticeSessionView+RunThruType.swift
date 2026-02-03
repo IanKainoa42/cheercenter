@@ -7,7 +7,7 @@ struct AddPracticeSessionViewRunThruType: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Run-thru Type")
+            Text("Session Type")
                 .font(.subheadline)
                 .fontWeight(.medium)
             Picker("Type", selection: $runThruType) {

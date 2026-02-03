@@ -42,7 +42,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.purple)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                 }
 
                 // Assignment button
@@ -63,7 +63,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.accentColor)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                 }
 
                 // Done button
@@ -82,7 +82,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.green)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                 }
 
                 // Additional action buttons
@@ -98,7 +98,7 @@ struct ActionButtonsSection: View {
                         .padding()
                         .background(Color.orange)
                         .foregroundColor(.white)
-                        .cornerRadius(8)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }
 
                     Button(action: {
@@ -112,7 +112,7 @@ struct ActionButtonsSection: View {
                         .padding()
                         .background(Color.blue)
                         .foregroundColor(.white)
-                        .cornerRadius(8)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }
                 }
 
@@ -128,7 +128,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.red)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                 }
                 .accessibilityLabel("Delete this skill")
             }

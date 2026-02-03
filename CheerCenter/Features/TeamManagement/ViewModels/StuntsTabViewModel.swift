@@ -9,7 +9,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     // Provide sheet options formerly defined elsewhere
     enum SheetType: Identifiable {
         case addStuntGroup
-        case addStuntSkill
         case addSection
         case manageSkillAssignments(Skill)
         case addSkillForSection(sectionOrder: Int16)
@@ -17,7 +16,6 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         var id: String {
             switch self {
             case .addStuntGroup: return "addStuntGroup"
-            case .addStuntSkill: return "addStuntSkill"
             case .addSection: return "addSection"
             case .manageSkillAssignments(let skill):
                 return "manageSkillAssignments-\(skill.objectID)"

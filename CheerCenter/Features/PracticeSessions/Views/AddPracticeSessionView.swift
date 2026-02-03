@@ -43,7 +43,7 @@ struct AddPracticeSessionView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Log Run-thru")
+            .navigationTitle("New Practice Session")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.large)
             #endif
@@ -55,7 +55,7 @@ struct AddPracticeSessionView: View {
                 }
 
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button("Log Run-thru") {
+                    Button("Save Session") {
                         Task { await viewModel.saveNewSession() }
                     }
                     .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
