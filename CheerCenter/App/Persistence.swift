@@ -601,6 +601,11 @@ final class DataSeeder {
                 let athlete = Athlete(context: context)
                 athlete.id = UUID()
                 athlete.name = athleteName
+
+                let parsed = AthleteNameFormatter.parseName(athleteName)
+                athlete.firstName = parsed.first
+                athlete.lastName = parsed.last
+
                 athlete.team = team
             }
 
