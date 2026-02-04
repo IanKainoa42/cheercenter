@@ -13,7 +13,11 @@ struct SettingsView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
-    @Environment(\.dismiss) private var dismiss
+#if DEBUG
+    private var isDebugMenuEnabled: Bool {
+        AppConfiguration.Debug.isDebugMenuEnabled
+    }
+#endif
 
     var body: some View {
         SwiftUI.Form {
@@ -33,22 +37,24 @@ struct SettingsView: View {
             }
 
             #if DEBUG
-                SwiftUI.Section {
-                    Button("Seed Data") {
-                        Task {
-                            do {
-                                let seeder = SeedingService(context: viewContext)
-                                _ = try await seeder.performSeeding()
-                                AppLogger.ui("Seeding completed successfully", level: .info)
-                            } catch {
-                                AppLogger.error(
-                                    "Seeding failed: \(error.localizedDescription)",
-                                    category: .ui)
+                if isDebugMenuEnabled {
+                    SwiftUI.Section {
+                        Button("Seed Data") {
+                            Task {
+                                do {
+                                    let seeder = SeedingService(context: viewContext)
+                                    _ = try await seeder.performSeeding()
+                                    AppLogger.ui("Seeding completed successfully", level: .info)
+                                } catch {
+                                    AppLogger.error(
+                                        "Seeding failed: \(error.localizedDescription)",
+                                        category: .ui)
+                                }
                             }
                         }
+                    } header: {
+                        Text("Debug")
                     }
-                } header: {
-                    Text("Debug")
                 }
             #endif
         }

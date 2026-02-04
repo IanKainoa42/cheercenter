@@ -264,7 +264,7 @@ struct AddAthleteView: View {
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(
-                        "This will create multiple athletes with sequential names (e.g., Athlete 1, Athlete 2). You can assign skills later."
+                        "This will create multiple athletes with sequential names (e.g., Flyers 1, Flyers 2). You can assign skills later."
                     )
                     .font(.caption)
                     .foregroundColor(.secondary)
