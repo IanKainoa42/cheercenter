@@ -588,10 +588,13 @@ final class NewRunThruViewModel: ObservableObject {
 
         // Section breakdown
         var sectionBreakdown: [(section: String, hits: Int, attempts: Int)] = []
+
+        // Optimization: Group attempted skills by section once to avoid O(N^2) filtering
+        let skillsBySection = Dictionary(grouping: attempted) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
         for section in availableSections {
-            let sectionSkills = skills(inSection: section).filter { attempted.contains($0) }
-            let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
-            if !sectionSkills.isEmpty {
+            if let sectionSkills = skillsBySection[section] {
+                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
                 sectionBreakdown.append((section: section, hits: sectionHits, attempts: sectionSkills.count))
             }
         }
