@@ -30,7 +30,7 @@ struct AddAthleteView: View {
 
     // Form fields (Bulk)
     @State private var bulkCount = 5
-    @State private var bulkPrefix = "Athlete"
+    @State private var bulkPrefix = ""
     @State private var bulkStartNumber = 1
 
     @State private var isLoading = false
@@ -48,15 +48,21 @@ struct AddAthleteView: View {
         case bulkPrefix
     }
 
+    private func isNameValid(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return false }
+
+        let forbidden = ["athlete", "new athlete"]
+        return !forbidden.contains(trimmed.lowercased())
+    }
+
     var canSubmit: Bool {
         if isLoading { return false }
         switch addMode {
         case .single:
-            return !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return isNameValid(firstName) && isNameValid(lastName)
         case .bulk:
-            return bulkCount > 0
-                && !bulkPrefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return bulkCount > 0 && isNameValid(bulkPrefix)
         }
     }
 
@@ -383,14 +389,9 @@ struct AddAthleteView: View {
                 lastName = existing.lastName ?? ""
             } else if let name = existing.name {
                 // Parse legacy name format
-                let components = name.components(separatedBy: " ")
-                if components.count >= 2 {
-                    firstName = components[0]
-                    lastName = components.dropFirst().joined(separator: " ")
-                } else {
-                    firstName = name
-                    lastName = ""
-                }
+                let parsed = AthleteNameFormatter.parseName(name)
+                firstName = parsed.first
+                lastName = parsed.last
             }
 
             // Load existing skill assignments
@@ -462,8 +463,13 @@ struct AddAthleteView: View {
         let trimmedLast = lastName.trimmingCharacters(in: .whitespacesAndNewlines)
         let fullName = "\(trimmedFirst) \(trimmedLast)"
 
-        guard !trimmedFirst.isEmpty, !trimmedLast.isEmpty else {
+        if trimmedFirst.isEmpty || trimmedLast.isEmpty {
             errorMessage = "Please enter both first and last name"
+            return
+        }
+
+        if !isNameValid(trimmedFirst) || !isNameValid(trimmedLast) {
+            errorMessage = "Please enter a specific name instead of 'Athlete' or 'New Athlete'"
             return
         }
 
@@ -528,8 +534,14 @@ struct AddAthleteView: View {
         let start = bulkStartNumber
         let count = bulkCount
 
-        guard !prefix.isEmpty, count > 0 else {
-            errorMessage = "Invalid bulk configuration"
+        if !isNameValid(prefix) {
+            errorMessage = "Please enter a specific name prefix instead of 'Athlete' or 'New Athlete'"
+            isLoading = false
+            return
+        }
+
+        guard count > 0 else {
+            errorMessage = "Number of athletes must be greater than zero"
             isLoading = false
             return
         }
