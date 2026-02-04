@@ -13,8 +13,7 @@ struct EnhancedAthleteRowView: View {
     var onToggleSelection: (() -> Void)?
 
     @State private var isExpanded = false
-    @State private var showingAddSkill = false
-    @State private var showingAnalytics = false
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -26,7 +25,7 @@ struct EnhancedAthleteRowView: View {
                     }) {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundColor(isSelected ? .blue : .gray)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                     }
                     .buttonStyle(.plain)
                 }
@@ -39,8 +38,12 @@ struct EnhancedAthleteRowView: View {
                     onEdit: {
                         if let onEdit { onEdit(athlete) }
                     },
-                    onAddSkill: { showingAddSkill = true },
-                    onViewAnalytics: { showingAnalytics = true }
+                    onAddSkill: {
+                        workspaceViewModel.activeSheet = .assignSkills(athlete)
+                    },
+                    onViewAnalytics: {
+                        workspaceViewModel.activeSheet = .athleteAnalytics(athlete)
+                    }
                 )
             }
 
@@ -52,8 +55,8 @@ struct EnhancedAthleteRowView: View {
             }
         }
         .contentShape(Rectangle())
-        .background(isSelected && isMultiSelectMode ? Color.blue.opacity(0.1) : Color.clear)
-        .cornerRadius(8)
+        .background(isSelected && isMultiSelectMode ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         .onTapGesture {
             if isMultiSelectMode {
                 onToggleSelection?()
@@ -71,7 +74,7 @@ struct EnhancedAthleteRowView: View {
             }
 
             Button(action: {
-                showingAddSkill = true
+                workspaceViewModel.activeSheet = .assignSkills(athlete)
             }) {
                 Label("Assign Skills", systemImage: "plus.circle")
             }
@@ -79,28 +82,9 @@ struct EnhancedAthleteRowView: View {
             Divider()
 
             Button(action: {
-                showingAnalytics = true
+                workspaceViewModel.activeSheet = .athleteAnalytics(athlete)
             }) {
                 Label("View Analytics", systemImage: "chart.bar")
-            }
-        }
-        .sheet(isPresented: $showingAddSkill) {
-            // The parent view is now responsible for providing the correct sheet content.
-            // This makes EnhancedAthleteRowView more reusable.
-            AthleteSkillSelectionView(athlete: athlete)  // ViewModel is injected by parent
-        }
-        .sheet(isPresented: $showingAnalytics) {
-            if let context = athlete.managedObjectContext {
-                NavigationStack {
-                    AthleteAnalyticsView(athlete: athlete, context: context)
-                }
-            } else {
-                EmptyView()
-                    .onAppear {
-                        AppLogger.error(
-                            "Failed to retrieve managed object context for athlete analytics.",
-                            category: .ui)
-                    }
             }
         }
     }
@@ -157,19 +141,19 @@ struct AthleteRowHeader: View {
             HStack(spacing: 8) {
                 Button(action: onViewAnalytics) {
                     Image(systemName: "chart.bar")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .font(.body)
                 }
 
                 Button(action: onAddSkill) {
                     Image(systemName: "plus.circle.fill")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .font(.title3)
                 }
 
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .font(.body)
                 }
 
@@ -180,7 +164,7 @@ struct AthleteRowHeader: View {
                         }
                     }) {
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .foregroundColor(.blue)
+                            .foregroundColor(AppConfiguration.Colors.primary)
                             .font(.caption)
                     }
                 }
@@ -200,11 +184,11 @@ struct SkillDetailsSection: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(section.sectionName)
                         .font(.caption.weight(.semibold))
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(6)
+                        .background(AppConfiguration.Colors.primary.opacity(0.1))
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                     ForEach(section.skills, id: \.id) { skillAssignment in
                         HStack {
@@ -220,7 +204,7 @@ struct SkillDetailsSection: View {
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Color.gray.opacity(0.1))
-                                    .cornerRadius(4)
+                                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             }
                         }
                         .padding(.horizontal, 8)

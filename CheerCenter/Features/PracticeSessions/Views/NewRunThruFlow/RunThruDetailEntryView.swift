@@ -372,42 +372,38 @@ private struct DeductionEntryCard: View {
 
             if isStuntSkill {
                 // Stunt skill: Show stunt groups only
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        // "Whole Group" option for when all groups messed up together
-                        SelectableChip(
-                            title: "All Groups",
-                            isSelected: deduction.isGroupMistake,
-                            action: { onUpdate(nil, nil, true, nil, nil) }
-                        )
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                    // "Whole Group" option for when all groups messed up together
+                    SelectableChip(
+                        title: "All Groups",
+                        isSelected: deduction.isGroupMistake,
+                        action: { onUpdate(nil, nil, true, nil, nil) }
+                    )
 
-                        ForEach(stuntGroups, id: \.objectID) { group in
-                            SelectableChip(
-                                title: group.name ?? "Group",
-                                isSelected: deduction.stuntGroup?.objectID == group.objectID,
-                                action: { onUpdate(nil, group, false, nil, nil) }
-                            )
-                        }
+                    ForEach(stuntGroups, id: \.objectID) { group in
+                        SelectableChip(
+                            title: group.name ?? "Group",
+                            isSelected: deduction.stuntGroup?.objectID == group.objectID,
+                            action: { onUpdate(nil, group, false, nil, nil) }
+                        )
                     }
                 }
             } else {
                 // Non-stunt skill (tumbling, jumping, etc.): Show individual athletes only
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        // "Team" option for group mistakes
-                        SelectableChip(
-                            title: "Team",
-                            isSelected: deduction.isGroupMistake,
-                            action: { onUpdate(nil, nil, true, nil, nil) }
-                        )
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
+                    // "Team" option for group mistakes
+                    SelectableChip(
+                        title: "Team",
+                        isSelected: deduction.isGroupMistake,
+                        action: { onUpdate(nil, nil, true, nil, nil) }
+                    )
 
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            SelectableChip(
-                                title: athlete.name ?? "?",
-                                isSelected: deduction.athlete?.objectID == athlete.objectID,
-                                action: { onUpdate(athlete, nil, false, nil, nil) }
-                            )
-                        }
+                    ForEach(athletes, id: \.objectID) { athlete in
+                        SelectableChip(
+                            title: athlete.name ?? "?",
+                            isSelected: deduction.athlete?.objectID == athlete.objectID,
+                            action: { onUpdate(athlete, nil, false, nil, nil) }
+                        )
                     }
                 }
             }

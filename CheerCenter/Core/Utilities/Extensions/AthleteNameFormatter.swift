@@ -63,6 +63,35 @@ struct AthleteNameFormatter {
         return shortName
     }
 
+    /// Parses a full name string into first and last name components
+    /// Handles both "First Last" and "Last, First" formats
+    static func parseName(_ fullName: String) -> (first: String, last: String) {
+        let trimmedName = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedName.isEmpty { return ("", "") }
+
+        // Handle "Last, First" format
+        if trimmedName.contains(",") {
+            let components = trimmedName.components(separatedBy: ",")
+            if components.count >= 2 {
+                let last = components[0].trimmingCharacters(in: .whitespacesAndNewlines)
+                let first = components[1].trimmingCharacters(in: .whitespacesAndNewlines)
+                return (first, last)
+            }
+        }
+
+        // Handle "First Last" format
+        let components = trimmedName.components(separatedBy: " ")
+        if components.count >= 2 {
+            let first = components[0].trimmingCharacters(in: .whitespacesAndNewlines)
+            let last = components.dropFirst().joined(separator: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return (first, last)
+        }
+
+        // Single name fallback
+        return (trimmedName, "")
+    }
+
     /// Returns the full name of the athlete
     static func fullName(for athlete: Athlete) -> String {
         // Validate the athlete first

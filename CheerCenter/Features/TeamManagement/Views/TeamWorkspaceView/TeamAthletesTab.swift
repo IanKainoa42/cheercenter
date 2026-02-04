@@ -9,24 +9,18 @@ private struct AthleteRowData {
     let groupedSkills: [EnhancedAthleteSkillSection]
 }
 
-private struct AthleteEditorConfig: Identifiable {
-    var id: UUID { athlete.id ?? UUID() }
-    let athlete: Athlete
-}
-
 struct TeamAthletesTab: View {
     let team: Team
     @ObservedObject var athleteViewModel: AthleteViewModel
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @EnvironmentObject var skillViewModel: SkillViewModel
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
-    @State private var athleteEditorConfig: AthleteEditorConfig?
     @State private var searchText = ""
 
     // Multi-selection state
     @State private var selectedAthletes: Set<UUID> = []
     @State private var isMultiSelectMode = false
-    @State private var showingInspector = false
 
     init(team: Team, athleteViewModel: AthleteViewModel) {
         self.team = team
@@ -34,8 +28,6 @@ struct TeamAthletesTab: View {
         // Optimize fetch request to avoid loading unnecessary relationships
         self._athletes = CoreDataRequestBuilder.createAthleteFetchRequest(for: team)
     }
-
-    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @Environment(\.managedObjectContext) private var viewContext
 
     private var filteredAthletes: [Athlete] {
@@ -63,22 +55,22 @@ struct TeamAthletesTab: View {
         mainContent
             .background(Color(uiColor: .systemGroupedBackground))
             .searchable(text: $searchText, prompt: "Search athletes...")
-            .navigationTitle("Athletes (\(athletes.count))")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        isMultiSelectMode.toggle()
-                        if !isMultiSelectMode {
-                            selectedAthletes.removeAll()
-                            showingInspector = false
+                    HStack {
+                        Button(action: {
+                            isMultiSelectMode.toggle()
+                            if !isMultiSelectMode {
+                                selectedAthletes.removeAll()
+                                workspaceViewModel.activeSheet = nil
+                            }
+                        }) {
+                            Label(
+                                isMultiSelectMode ? "Done" : "Select",
+                                systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
+                            )
+                            .font(.caption)
                         }
-                    }) {
-                        Label(
-                            isMultiSelectMode ? "Done" : "Select",
-                            systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                        )
-                        .font(.caption)
                     }
                 }
             }
@@ -90,21 +82,6 @@ struct TeamAthletesTab: View {
                     for: NSNotification.Name.athleteDataChanged, object: nil)
             ) { _ in
                 // FetchRequest automatically reflects changes; no manual refresh needed
-            }
-            .sheet(item: $athleteEditorConfig) { config in
-                AddAthleteView.editAthlete(team: team, athlete: config.athlete) {
-                    athleteEditorConfig = nil
-                }
-            }
-            .sheet(isPresented: $showingInspector) {
-                if !selectedAthletes.isEmpty {
-                    MultipleAthletesInspectorView(
-                        selectedAthleteIDs: selectedAthletes,
-                        team: team
-                    )
-                    .environmentObject(athleteViewModel)
-                    .environmentObject(skillViewModel)
-                }
             }
     }
 
@@ -125,11 +102,12 @@ struct TeamAthletesTab: View {
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
                 ) { selectedAthletes in
-                        if !selectedAthletes.isEmpty {
-                            showingInspector = true
-                        } else {
-                            showingInspector = false
-                        }
+                    if !selectedAthletes.isEmpty {
+                        workspaceViewModel.activeSheet = .multipleAthletesInspector(
+                            selectedAthletes)
+                    } else {
+                        workspaceViewModel.activeSheet = nil
+                    }
                 }
             }
         }
@@ -147,7 +125,7 @@ struct TeamAthletesTab: View {
     }
 
     private func handleEdit(athlete: Athlete) {
-        athleteEditorConfig = AthleteEditorConfig(athlete: athlete)
+        workspaceViewModel.activeSheet = .editAthlete(athlete)
     }
 
     @MainActor
@@ -194,12 +172,12 @@ private struct AthleteListView: View {
                             isMultiSelectMode: isMultiSelectMode,
                             isSelected: isSelected
                         ) {
-                                if selectedAthletes.contains(data.athlete.id ?? UUID()) {
-                                    selectedAthletes.remove(data.athlete.id ?? UUID())
-                                } else {
-                                    selectedAthletes.insert(data.athlete.id ?? UUID())
-                                }
-                                onSelectionChanged(selectedAthletes)
+                            if selectedAthletes.contains(data.athlete.id ?? UUID()) {
+                                selectedAthletes.remove(data.athlete.id ?? UUID())
+                            } else {
+                                selectedAthletes.insert(data.athlete.id ?? UUID())
+                            }
+                            onSelectionChanged(selectedAthletes)
                         }
                         .padding(.horizontal)
                         .environmentObject(athleteViewModel)
