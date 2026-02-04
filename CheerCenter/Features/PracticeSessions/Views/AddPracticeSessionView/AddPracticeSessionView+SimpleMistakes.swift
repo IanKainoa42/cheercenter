@@ -18,6 +18,17 @@ struct AddPracticeSessionViewSimpleMistakes: View {
     let onUpdate: (PartialMistakeReport) -> Void
     let onRemove: (PartialMistakeReport) -> Void
 
+    private var commonMistakeTypes: [PerformanceStatus] {
+        [
+            .buildingFall,
+            .athleteFall,
+            .majorBuildingFall,
+            .majorAthleteFall,
+            .buildingBobble,
+            .missedSkill,
+        ]
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             // Header
@@ -41,7 +52,12 @@ struct AddPracticeSessionViewSimpleMistakes: View {
             }
 
             // Simple Mistake Type Selector
-            SimpleMistakeTypeSelector { mistakeType in
+            MistakeTypeSelector(
+                selection: .constant(nil),
+                availableTypes: commonMistakeTypes,
+                style: .card,
+                showPoints: true
+            ) { mistakeType in
                 let partial = PartialMistakeReport(mistakeType: mistakeType)
                 onAdd(partial)
             }
