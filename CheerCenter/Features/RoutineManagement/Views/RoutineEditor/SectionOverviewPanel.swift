@@ -6,30 +6,19 @@ struct SectionOverviewPanel: View {
     let onSelectSkill: (Skill) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Section \(sectionNumber)")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-
-                Text("\(skills.count) Skills")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(UIColor.secondarySystemBackground))
-
-            // Skill List
+        Group {
             if skills.isEmpty {
-                Spacer()
-                ContentUnavailableView(
-                    "No Skills",
-                    systemImage: "star.slash",
-                    description: Text("This section has no skills yet.")
-                )
-                Spacer()
+                VStack(spacing: 0) {
+                    headerView
+
+                    Spacer()
+                    ContentUnavailableView(
+                        "No Skills",
+                        systemImage: "star.slash",
+                        description: Text("This section has no skills yet.")
+                    )
+                    Spacer()
+                }
             } else {
                 List {
                     ForEach(skills, id: \.objectID) { skill in
@@ -60,8 +49,26 @@ struct SectionOverviewPanel: View {
                     }
                 }
                 .listStyle(.plain)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    headerView
+                }
             }
         }
         .background(Color(UIColor.systemBackground))
+    }
+
+    private var headerView: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Section \(sectionNumber)")
+                .font(.largeTitle)
+                .fontWeight(.bold)
+
+            Text("\(skills.count) Skills")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(Color(UIColor.secondarySystemBackground))
     }
 }
