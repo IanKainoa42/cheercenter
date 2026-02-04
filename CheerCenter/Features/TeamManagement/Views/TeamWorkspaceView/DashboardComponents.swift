@@ -237,9 +237,10 @@ struct ProbabilityCard: View {
     let skillsTracked: Int  // Number of skills with performance data
     var onStartPractice: (() -> Void)?
 
-    init(probability: Double, skillsTracked: Int = 0) {
+    init(probability: Double, skillsTracked: Int = 0, onStartPractice: (() -> Void)? = nil) {
         self.probability = probability
         self.skillsTracked = skillsTracked
+        self.onStartPractice = onStartPractice
     }
 
     private var hasInsufficientData: Bool {

@@ -32,8 +32,7 @@ struct TeamDashboardView: View {
                 // Statistical Probability
                 ProbabilityCard(
                     probability: viewModel.teamHitProbability,
-                    skillsTracked: viewModel.skillsWithPerformanceData,
-                    onStartPractice: onStartPractice
+                    skillsTracked: viewModel.skillsWithPerformanceData
                 )
 
                 // Routine Composition

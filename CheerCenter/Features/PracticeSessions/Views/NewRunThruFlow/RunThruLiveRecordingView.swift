@@ -122,7 +122,7 @@ struct RunThruLiveRecordingView: View {
     @ViewBuilder
     private func skillSection(for section: String, groupedSkills: [String: [Skill]]) -> some View {
         if let sectionSkills = groupedSkills[section], !sectionSkills.isEmpty {
-            Section(header: sectionHeader(title: section)) {
+            SwiftUI.Section(header: sectionHeader(title: section)) {
                 ForEach(sectionSkills, id: \.objectID) { skill in
                     SkillFlagButton(
                         skill: skill,

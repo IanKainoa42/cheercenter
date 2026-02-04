@@ -62,7 +62,7 @@ struct TeamAthletesTab: View {
                             isMultiSelectMode.toggle()
                             if !isMultiSelectMode {
                                 selectedAthletes.removeAll()
-                                showingInspector = false
+                                workspaceViewModel.activeSheet = nil
                             }
                         }) {
                             Label(
@@ -70,10 +70,6 @@ struct TeamAthletesTab: View {
                                 systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
                             )
                             .font(.caption)
-                        }
-
-                        if !isMultiSelectMode {
-                            selectedAthletes.removeAll()
                         }
                     }
                 }
@@ -176,12 +172,12 @@ private struct AthleteListView: View {
                             isMultiSelectMode: isMultiSelectMode,
                             isSelected: isSelected
                         ) {
-                                if selectedAthletes.contains(data.athlete.id ?? UUID()) {
-                                    selectedAthletes.remove(data.athlete.id ?? UUID())
-                                } else {
-                                    selectedAthletes.insert(data.athlete.id ?? UUID())
-                                }
-                                onSelectionChanged(selectedAthletes)
+                            if selectedAthletes.contains(data.athlete.id ?? UUID()) {
+                                selectedAthletes.remove(data.athlete.id ?? UUID())
+                            } else {
+                                selectedAthletes.insert(data.athlete.id ?? UUID())
+                            }
+                            onSelectionChanged(selectedAthletes)
                         }
                         .padding(.horizontal)
                         .environmentObject(athleteViewModel)
