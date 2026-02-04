@@ -13,6 +13,7 @@ struct SettingsView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         SwiftUI.Form {
@@ -53,6 +54,13 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") {
+                    dismiss()
+                }
+            }
+        }
     }
 }
 
