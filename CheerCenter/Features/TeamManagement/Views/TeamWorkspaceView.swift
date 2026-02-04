@@ -76,12 +76,6 @@ struct TeamWorkspaceView: View {
             .toolbar {
                 leadingToolbarItem
             }
-            // Apply distinct toolbar items directly to avoid builder complexity issues
-            .toolbar {
-                if viewModel.selectedTab == .athletes {
-                    athletesToolbarItem
-                }
-            }
             .toolbar {
                 if viewModel.selectedTab == .stuntGroups {
                     stuntGroupsToolbarItem
@@ -292,17 +286,6 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var athletesToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Button {
-                viewModel.activeSheet = ActiveSheet.addAthlete
-            } label: {
-                Label("Add Athlete", systemImage: "plus")
-            }
         }
     }
 

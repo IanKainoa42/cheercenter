@@ -57,17 +57,24 @@ struct TeamAthletesTab: View {
             .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        isMultiSelectMode.toggle()
+                    HStack {
+                        Button(action: {
+                            isMultiSelectMode.toggle()
+                            if !isMultiSelectMode {
+                                selectedAthletes.removeAll()
+                                showingInspector = false
+                            }
+                        }) {
+                            Label(
+                                isMultiSelectMode ? "Done" : "Select",
+                                systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
+                            )
+                            .font(.caption)
+                        }
+
                         if !isMultiSelectMode {
                             selectedAthletes.removeAll()
                         }
-                    }) {
-                        Label(
-                            isMultiSelectMode ? "Done" : "Select",
-                            systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                        )
-                        .font(.caption)
                     }
                 }
             }
