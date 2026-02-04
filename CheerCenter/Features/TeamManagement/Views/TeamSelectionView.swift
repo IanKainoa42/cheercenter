@@ -55,8 +55,11 @@ struct TeamSelectionView: View {
                         Button {
                             activeSheet = .addTeam
                         } label: {
-                            Label("Add Team", systemImage: "plus")
+                            Label("New Team", systemImage: "plus")
                         }
+                        .accessibilityLabel("New Team")
+                        .accessibilityHint("Creates a new cheer team")
+
                         Button {
                             showingSettings = true
                         } label: {
@@ -104,6 +107,33 @@ struct TeamSelectionView: View {
         } message: {
             Text("Are you sure you want to delete this team? This action cannot be undone.")
         }
+    }
+
+    private var newTeamFAB: some View {
+        Button {
+            activeSheet = .addTeam
+        } label: {
+            HStack(spacing: AppConfiguration.UI.smallPadding) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.bold))
+                Text("New Team")
+                    .fontWeight(.semibold)
+            }
+            .padding(.vertical, AppConfiguration.UI.smallPadding * 1.5)
+            .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+            .background(AppConfiguration.Colors.primary)
+            .foregroundColor(.white)
+            .clipShape(Capsule())
+            .shadow(
+                color: AppConfiguration.UI.Shadow.color,
+                radius: AppConfiguration.UI.Shadow.largeRadius,
+                x: AppConfiguration.UI.Shadow.largeX,
+                y: AppConfiguration.UI.Shadow.largeY
+            )
+        }
+        .padding(AppConfiguration.UI.largePadding)
+        .accessibilityLabel("New Team")
+        .accessibilityHint("Creates a new cheer team")
     }
 
     @ViewBuilder private var selectionContent: some View {
