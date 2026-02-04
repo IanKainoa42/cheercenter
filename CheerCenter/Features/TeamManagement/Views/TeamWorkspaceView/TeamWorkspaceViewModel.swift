@@ -14,17 +14,27 @@ enum TeamTab: String, CaseIterable {
 
 enum ActiveSheet: Identifiable {
     case addAthlete
+    case editAthlete(Athlete)
+    case assignSkills(Athlete)
     case addStuntGroup
     case settings
     case athleteAnalytics(Athlete)
+    case multipleAthletesInspector(Set<UUID>)
 
     var id: String {
         switch self {
         case .addAthlete: return "addAthlete"
+        case .editAthlete(let athlete):
+            return "editAthlete_\(athlete.id?.uuidString ?? "")"
+        case .assignSkills(let athlete):
+            return "assignSkills_\(athlete.id?.uuidString ?? "")"
         case .addStuntGroup: return "addStuntGroup"
         case .settings: return "settings"
         case .athleteAnalytics(let athlete):
             return "athleteAnalytics_\(athlete.id?.uuidString ?? "")"
+        case .multipleAthletesInspector(let ids):
+            let sortedIDs = ids.map { $0.uuidString }.sorted().joined()
+            return "multipleAthletesInspector_\(sortedIDs.hashValue)"
         }
     }
 }
