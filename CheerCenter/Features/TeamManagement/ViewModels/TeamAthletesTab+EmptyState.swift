@@ -7,29 +7,29 @@ struct TeamAthletesEmptyStateView: View {
     let onAddAthlete: () -> Void
 
     var body: some View {
-        // Using a List to contain the EmptyStateView ensures consistent background and styling.
-        List {
-            if !searchText.isEmpty {
-                EmptyStateView(
-                    systemImage: "magnifyingglass",
-                    title: "No matches found",
-                    message: "No athletes match '\(searchText)'",
-                    actionTitle: nil,
-                    action: nil
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } else {
-                EmptyStateView(
-                    systemImage: "person.3",
-                    title: "No athletes yet",
-                    message: "Add athletes to build your roster",
-                    actionTitle: nil,
-                    action: nil
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+        // Using a ScrollView instead of List to avoid layout conflicts within TabView
+        // while still allowing for vertical scrolling if needed on smaller screens.
+        ScrollView {
+            VStack {
+                if !searchText.isEmpty {
+                    EmptyStateView(
+                        systemImage: "magnifyingglass",
+                        title: "No matches found",
+                        message: "No athletes match '\(searchText)'",
+                        actionTitle: nil,
+                        action: nil
+                    )
+                } else {
+                    EmptyStateView(
+                        systemImage: "person.3",
+                        title: "No athletes yet",
+                        message: "Add athletes to build your roster",
+                        actionTitle: "Add Athlete",
+                        action: onAddAthlete
+                    )
+                }
             }
+            .padding(.top, 40)
         }
     }
 }
