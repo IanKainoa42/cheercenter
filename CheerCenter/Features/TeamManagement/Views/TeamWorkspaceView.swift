@@ -69,16 +69,12 @@ struct TeamWorkspaceView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .background(Color(uiColor: .systemGroupedBackground))
             .environmentObject(viewModel)
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 leadingToolbarItem
-            }
-            // Apply distinct toolbar items directly to avoid builder complexity issues
-            .toolbar {
-                if viewModel.selectedTab == .athletes {
-                    athletesToolbarItem
-                }
             }
             .toolbar {
                 if viewModel.selectedTab == .stuntGroups {
@@ -230,11 +226,21 @@ struct TeamWorkspaceView: View {
     private func sheetContent(for sheet: ActiveSheet) -> some View {
         switch sheet {
         case .addAthlete:
-            AddAthleteView.addAthlete(team: team) {
+            AddAthleteView.addAthlete(team: viewModel.team) {
                 viewModel.athleteViewModel.prepareForAddAthlete()
                 NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
             }
             .environmentObject(viewModel.athleteViewModel)
+        case .editAthlete(let athlete):
+            AddAthleteView.editAthlete(team: viewModel.team, athlete: athlete) {
+                NotificationCenter.default.post(name: .athleteDataChanged, object: nil)
+            }
+            .environmentObject(viewModel.athleteViewModel)
+        case .assignSkills(let athlete):
+            NavigationStack {
+                AthleteSkillSelectionView(athlete: athlete)
+                    .environmentObject(appState)
+            }
         case .addStuntGroup:
             AddStuntGroupView(
                 team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel
@@ -253,6 +259,13 @@ struct TeamWorkspaceView: View {
                 )
             }
             .environmentObject(viewModel.athleteViewModel)
+        case .multipleAthletesInspector(let selectedAthletes):
+            MultipleAthletesInspectorView(
+                selectedAthleteIDs: selectedAthletes,
+                team: team
+            )
+            .environmentObject(viewModel.athleteViewModel)
+            .environmentObject(viewModel.skillViewModel)
         }
     }
 }
@@ -273,17 +286,6 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var athletesToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Button {
-                viewModel.activeSheet = ActiveSheet.addAthlete
-            } label: {
-                Label("Add Athlete", systemImage: "plus")
-            }
         }
     }
 
