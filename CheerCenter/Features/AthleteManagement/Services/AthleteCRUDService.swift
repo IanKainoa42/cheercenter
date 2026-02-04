@@ -12,6 +12,7 @@ class AthleteCRUDService: BaseCoreDataService {
     /// - Returns: The newly created Athlete object
     /// - Throws:
     ///   - `AthleteError.invalidName` if the athlete name is empty or invalid
+    ///   - `AthleteError.forbiddenName` if the athlete name is a default value like "Athlete" or "New Athlete"
     ///   - `AthleteError.duplicateName` if an athlete with this name already exists on the team
     ///   - `CoreDataError.saveFailed` if the Core Data save operation fails
     func addAthlete(name: String, to team: Team) async throws -> Athlete {
@@ -19,6 +20,12 @@ class AthleteCRUDService: BaseCoreDataService {
 
         guard !trimmedName.isEmpty else {
             throw AthleteError.invalidName
+        }
+
+        // Validate against forbidden names
+        let forbiddenNames = ["athlete", "new athlete"]
+        if forbiddenNames.contains(trimmedName.lowercased()) {
+            throw AthleteError.forbiddenName
         }
 
         // Check for duplicates
@@ -63,6 +70,7 @@ class AthleteCRUDService: BaseCoreDataService {
 enum AthleteError: LocalizedError {
     case noTeamSelected
     case invalidName
+    case forbiddenName
     case duplicateName
 
     var errorDescription: String? {
@@ -71,6 +79,8 @@ enum AthleteError: LocalizedError {
             return "No team selected"
         case .invalidName:
             return "Athlete name cannot be empty"
+        case .forbiddenName:
+            return "Please enter a specific name instead of 'Athlete' or 'New Athlete'"
         case .duplicateName:
             return "An athlete with this name already exists on the team"
         }
