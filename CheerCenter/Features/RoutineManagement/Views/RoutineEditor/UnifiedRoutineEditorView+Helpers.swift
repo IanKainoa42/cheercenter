@@ -29,9 +29,8 @@ extension UnifiedRoutineEditorView {
             onBulkAction: { action in handleBulkAction(action) }
         )
         .onAppear {
-            // Expand all sections by default for better UX
-            if expandedSections.isEmpty {
-                expandedSections = Set(sectionOrder)
+            if expandedSections.isEmpty, let firstSection = sectionOrder.first {
+                expandedSections = [firstSection]
             }
         }
     }

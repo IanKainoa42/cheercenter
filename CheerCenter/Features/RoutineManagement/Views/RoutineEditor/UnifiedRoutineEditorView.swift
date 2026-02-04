@@ -194,9 +194,8 @@ extension UnifiedRoutineEditorView {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { editorToolbar() }
             .onAppear {
-                // Expand all sections by default
-                if expandedSections.isEmpty {
-                    expandedSections = Set(sectionOrder)
+                if expandedSections.isEmpty, let firstSection = sectionOrder.first {
+                    expandedSections = [firstSection]
                 }
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 400, max: 500)

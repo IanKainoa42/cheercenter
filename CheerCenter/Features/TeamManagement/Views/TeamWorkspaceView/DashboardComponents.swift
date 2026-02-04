@@ -194,7 +194,7 @@ struct CompetitionStatsView: View {
                         
                         if let onAddCompetition {
                             Button(action: onAddCompetition) {
-                                Label("Add Competition", systemImage: "plus.circle.fill")
+                                Label("Schedule Competition", systemImage: "calendar.badge.plus")
                                     .font(.subheadline.weight(.medium))
                             }
                             .buttonStyle(.borderedProminent)
@@ -235,6 +235,7 @@ struct RoutineCompositionCard: View {
 struct ProbabilityCard: View {
     let probability: Double  // 0.0 to 1.0
     let skillsTracked: Int  // Number of skills with performance data
+    var onStartPractice: (() -> Void)?
 
     init(probability: Double, skillsTracked: Int = 0) {
         self.probability = probability
@@ -259,6 +260,16 @@ struct ProbabilityCard: View {
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
+
+                        if let onStartPractice {
+                            Button(action: onStartPractice) {
+                                Label("Start Practice", systemImage: "play.circle.fill")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.green)
+                            .padding(.top, AppConfiguration.UI.smallPadding)
+                        }
                     }
                     Spacer()
                 }

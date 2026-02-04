@@ -147,14 +147,13 @@ struct RunThruDetailEntryView: View {
             Text("Deductions")
                 .font(.headline)
 
-            // Use indices to maintain stable identity
-            ForEach(issue.deductions.indices, id: \.self) { index in
-                let deduction = issue.deductions[index]
+            // Use deduction IDs for stable identity
+            ForEach(Array(issue.deductions.enumerated()), id: \.element.id) { index, deduction in
                 DeductionEntryCard(
                     index: index,
                     deduction: deduction,
-                    athletes: isStuntSkill ? [] : athletes, // Only show athletes for non-stunt skills
-                    stuntGroups: isStuntSkill ? stuntGroups : [], // Only show groups for stunt skills
+                    athletes: isStuntSkill ? [] : athletes,
+                    stuntGroups: isStuntSkill ? stuntGroups : [],
                     isStuntSkill: isStuntSkill,
                     skill: issue.skill,
                     canRemove: issue.deductions.count > 1,
@@ -172,8 +171,10 @@ struct RunThruDetailEntryView: View {
                         viewModel.removeDeduction(at: index)
                     }
                 )
+                .id(deduction.id) // Explicit stable identity
             }
         }
+        .animation(.none, value: issue.deductions.count) // Disable animations for count changes
     }
 
     private var addDeductionButton: some View {

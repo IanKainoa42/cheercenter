@@ -52,7 +52,9 @@
       "Bash(swiftlint:*)",
       "Bash(git fetch:*)",
       "Bash(git push)",
-      "Bash(git stash:*)"
+      "Bash(git stash:*)",
+      "mcp__jules__jules_list_sources",
+      "mcp__jules__jules_create_session"
     ]
   }
 }
