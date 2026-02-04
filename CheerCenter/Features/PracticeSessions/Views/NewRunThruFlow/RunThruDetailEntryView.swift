@@ -33,8 +33,17 @@ struct RunThruDetailEntryView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Back") {
-                    viewModel.goBack()
+                Button(action: {
+                    if viewModel.currentSkillIndex > 0 {
+                        viewModel.previousSkill()
+                    } else {
+                        viewModel.goBack()
+                    }
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text(viewModel.currentSkillIndex > 0 ? "Previous" : "Recording")
+                    }
                 }
             }
         }
