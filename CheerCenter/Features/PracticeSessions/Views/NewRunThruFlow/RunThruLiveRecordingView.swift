@@ -112,23 +112,28 @@ struct RunThruLiveRecordingView: View {
         return ScrollView {
             LazyVStack(spacing: 8, pinnedViews: [.sectionHeaders]) {
                 ForEach(viewModel.availableSections, id: \.self) { section in
-                    if let sectionSkills = groupedSkills[section], !sectionSkills.isEmpty {
-                        Section(header: sectionHeader(title: section)) {
-                            ForEach(sectionSkills, id: \.objectID) { skill in
-                                SkillFlagButton(
-                                    skill: skill,
-                                    flagCount: viewModel.flagCount(for: skill),
-                                    isExcluded: viewModel.isExcluded(skill),
-                                    orientation: .vertical,
-                                    onTap: { viewModel.flagSkill(skill) },
-                                    onLongPress: { viewModel.unflagSkill(skill) }
-                                )
-                            }
-                        }
-                    }
+                    skillSection(for: section, groupedSkills: groupedSkills)
                 }
             }
             .padding()
+        }
+    }
+
+    @ViewBuilder
+    private func skillSection(for section: String, groupedSkills: [String: [Skill]]) -> some View {
+        if let sectionSkills = groupedSkills[section], !sectionSkills.isEmpty {
+            Section(header: sectionHeader(title: section)) {
+                ForEach(sectionSkills, id: \.objectID) { skill in
+                    SkillFlagButton(
+                        skill: skill,
+                        flagCount: viewModel.flagCount(for: skill),
+                        isExcluded: viewModel.isExcluded(skill),
+                        orientation: .vertical,
+                        onTap: { viewModel.flagSkill(skill) },
+                        onLongPress: { viewModel.unflagSkill(skill) }
+                    )
+                }
+            }
         }
     }
 
