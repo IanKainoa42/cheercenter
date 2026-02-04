@@ -123,11 +123,11 @@ struct DeductionEditorView: View {
                             .fontWeight(.bold)
                     }
                 }
-                .foregroundColor(.red)
+                .foregroundColor(AppConfiguration.Colors.error)
                 .padding(.horizontal, onDone != nil ? 16 : 8)
                 .frame(height: 44)
-                .background(onDone != nil ? Color.red.opacity(0.1) : Color.clear)
-                .cornerRadius(22)
+                .background(onDone != nil ? AppConfiguration.Colors.error.opacity(0.1) : Color.clear)
+                .clipShape(Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Delete")
@@ -144,8 +144,8 @@ struct DeductionEditorView: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
-                    .background(Color.green)
-                    .cornerRadius(22)
+                    .background(AppConfiguration.Colors.success)
+                    .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Save and close")

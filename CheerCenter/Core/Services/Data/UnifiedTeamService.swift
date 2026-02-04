@@ -76,8 +76,13 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     nonisolated func createTeam(name: String, level: Int16, division: String?) throws -> Team {
         try MainActor.assumeIsolated {
             // Validate input parameters
-            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedName.isEmpty else {
                 throw DataServiceError.invalidParameter("Team name cannot be empty")
+            }
+
+            guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
+                throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
             }
 
             guard level >= 1 && level <= 7 else {
@@ -121,10 +126,16 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         try MainActor.assumeIsolated {
             // Validate input parameters
             if let name = name {
-                guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmedName.isEmpty else {
                     throw DataServiceError.invalidParameter("Team name cannot be empty")
                 }
-                team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+
+                guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
+                    throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
+                }
+
+                team.name = trimmedName
             }
 
             if let level = level {
@@ -156,9 +167,17 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
 
     nonisolated func addAthlete(to team: Team, name: String) throws -> Athlete {
         try MainActor.assumeIsolated {
+            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
             // Validate input parameters
-            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            guard !trimmedName.isEmpty else {
                 throw DataServiceError.invalidParameter("Athlete name cannot be empty")
+            }
+
+            // Validate against forbidden names
+            let forbiddenNames = ["athlete", "new athlete"]
+            if forbiddenNames.contains(trimmedName.lowercased()) {
+                throw DataServiceError.invalidParameter(
+                    "Please enter a specific name instead of 'Athlete' or 'New Athlete'")
             }
 
             guard team.managedObjectContext == context else {
@@ -167,7 +186,13 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
 
             let athlete = Athlete(context: context)
             athlete.id = UUID()
-            athlete.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            athlete.name = trimmedName
+
+            // Parse and set name components
+            let parsed = AthleteNameFormatter.parseName(trimmedName)
+            athlete.firstName = parsed.first
+            athlete.lastName = parsed.last
+
             athlete.team = team
 
             try save()

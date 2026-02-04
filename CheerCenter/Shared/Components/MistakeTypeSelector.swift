@@ -38,7 +38,17 @@ struct MistakeTypeSelector: View {
                         selection = type
                         onSelection?(type)
                     }) {
-                        content(for: type)
+                        Text(type.rawValue)
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .padding(.horizontal, 16)
+                            .frame(height: 44)
+                            .background(
+                                selection == type
+                                    ? type.color : Color.gray.opacity(0.2)
+                            )
+                            .foregroundColor(selection == type ? .white : .primary)
+                            .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selection == type ? .isSelected : [])

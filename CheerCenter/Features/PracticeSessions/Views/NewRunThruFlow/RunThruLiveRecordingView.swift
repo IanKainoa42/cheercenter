@@ -107,21 +107,41 @@ struct RunThruLiveRecordingView: View {
     // MARK: - Vertical Timeline (Portrait)
 
     private var verticalTimeline: some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(viewModel.attemptedSkills, id: \.objectID) { skill in
-                    SkillFlagButton(
-                        skill: skill,
-                        flagCount: viewModel.flagCount(for: skill),
-                        isExcluded: viewModel.isExcluded(skill),
-                        orientation: .vertical,
-                        onTap: { viewModel.flagSkill(skill) },
-                        onLongPress: { viewModel.unflagSkill(skill) }
-                    )
+        let groupedSkills = viewModel.groupedAttemptedSkills
+
+        return ScrollView {
+            LazyVStack(spacing: 8, pinnedViews: [.sectionHeaders]) {
+                ForEach(viewModel.availableSections, id: \.self) { section in
+                    if let sectionSkills = groupedSkills[section], !sectionSkills.isEmpty {
+                        Section(header: sectionHeader(title: section)) {
+                            ForEach(sectionSkills, id: \.objectID) { skill in
+                                SkillFlagButton(
+                                    skill: skill,
+                                    flagCount: viewModel.flagCount(for: skill),
+                                    isExcluded: viewModel.isExcluded(skill),
+                                    orientation: .vertical,
+                                    onTap: { viewModel.flagSkill(skill) },
+                                    onLongPress: { viewModel.unflagSkill(skill) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
             .padding()
         }
+    }
+
+    private func sectionHeader(title: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.headline)
+                .foregroundColor(.secondary)
+            Spacer()
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 4)
+        .background(Color(.systemGroupedBackground))
     }
 
     // MARK: - Horizontal Timeline (Landscape)
@@ -133,7 +153,9 @@ struct RunThruLiveRecordingView: View {
                     SkillFlagButton(
                         skill: skill,
                         flagCount: viewModel.flagCount(for: skill),
-                        isExcluded: viewModel.isExcluded(skill),
+                        // ⚡ Bolt: attemptedSkills already filters excluded skills.
+                        // Passing false avoids O(N^2) complexity from calling viewModel.isExcluded(skill) inside the loop.
+                        isExcluded: false,
                         orientation: .horizontal,
                         onTap: { viewModel.flagSkill(skill) },
                         onLongPress: { viewModel.unflagSkill(skill) }
@@ -212,6 +234,21 @@ private struct SkillFlagButton: View {
                 }
         )
         .sensoryFeedback(.impact, trigger: flagCount)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabelString)
+        .accessibilityValue(isFlagged ? "\(flagCount) issues" : "Clean")
+        .accessibilityHint("Double tap to flag issue")
+        .accessibilityAction(named: "Remove Flag") {
+            if isFlagged {
+                onLongPress()
+            }
+        }
+    }
+
+    private var accessibilityLabelString: String {
+        let name = skill.name ?? "Unknown skill"
+        let section = skill.sectionName ?? "Unknown section"
+        return "\(name), \(section)"
     }
 
     @ViewBuilder
