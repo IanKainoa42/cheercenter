@@ -25,7 +25,7 @@ struct EnhancedAthleteRowView: View {
                     }) {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundColor(isSelected ? .blue : .gray)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                     }
                     .buttonStyle(.plain)
                 }
@@ -55,8 +55,8 @@ struct EnhancedAthleteRowView: View {
             }
         }
         .contentShape(Rectangle())
-        .background(isSelected && isMultiSelectMode ? Color.blue.opacity(0.1) : Color.clear)
-        .cornerRadius(8)
+        .background(isSelected && isMultiSelectMode ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         .onTapGesture {
             if isMultiSelectMode {
                 onToggleSelection?()
@@ -141,19 +141,19 @@ struct AthleteRowHeader: View {
             HStack(spacing: 8) {
                 Button(action: onViewAnalytics) {
                     Image(systemName: "chart.bar")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .font(.body)
                 }
 
                 Button(action: onAddSkill) {
                     Image(systemName: "plus.circle.fill")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .font(.title3)
                 }
 
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .font(.body)
                 }
 
@@ -164,7 +164,7 @@ struct AthleteRowHeader: View {
                         }
                     }) {
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .foregroundColor(.blue)
+                            .foregroundColor(AppConfiguration.Colors.primary)
                             .font(.caption)
                     }
                 }
@@ -184,11 +184,11 @@ struct SkillDetailsSection: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(section.sectionName)
                         .font(.caption.weight(.semibold))
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(6)
+                        .background(AppConfiguration.Colors.primary.opacity(0.1))
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                     ForEach(section.skills, id: \.id) { skillAssignment in
                         HStack {
@@ -204,7 +204,7 @@ struct SkillDetailsSection: View {
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Color.gray.opacity(0.1))
-                                    .cornerRadius(4)
+                                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             }
                         }
                         .padding(.horizontal, 8)

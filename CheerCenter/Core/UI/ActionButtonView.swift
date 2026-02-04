@@ -73,11 +73,11 @@ struct ActionButtonView: View {
     private var backgroundColor: Color {
         switch style {
         case .primary:
-            return .blue
+            return AppConfiguration.Colors.primary
         case .secondary:
-            return Color.gray.opacity(0.2)
+            return AppConfiguration.Colors.tertiaryBackground
         case .destructive:
-            return .red
+            return AppConfiguration.Colors.error
         }
     }
     
