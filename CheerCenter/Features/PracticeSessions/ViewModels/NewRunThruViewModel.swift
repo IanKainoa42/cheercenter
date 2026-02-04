@@ -181,6 +181,11 @@ final class NewRunThruViewModel: ObservableObject {
         allRoutineSkills.filter { ($0.sectionName ?? "") == section }
     }
 
+    /// Attempted skills grouped by section name (trimmed) for efficient display
+    var groupedAttemptedSkills: [String: [Skill]] {
+        Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
     // MARK: - Phase 2: Live Recording State
 
     @Published var skillFlags: [SkillFlag] = []

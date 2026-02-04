@@ -133,18 +133,16 @@ struct AddSkillToSequenceView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    VStack(spacing: 0) {
-                        // Category Tabs
+                    // Skills List for Selected Tab with Sticky Tabs
+                    SkillSelectionListView(
+                        skills: skillsForSelectedTab,
+                        selectedSkill: $selectedSkill,
+                        buttonRefreshID: $buttonRefreshID
+                    )
+                    .safeAreaInset(edge: .top, spacing: 0) {
                         SkillCategoryTabsView(
                             categories: mainCategories,
                             selectedTab: $selectedTab
-                        )
-
-                        // Skills List for Selected Tab
-                        SkillSelectionListView(
-                            skills: skillsForSelectedTab,
-                            selectedSkill: $selectedSkill,
-                            buttonRefreshID: $buttonRefreshID
                         )
                     }
                 }
