@@ -76,8 +76,13 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     nonisolated func createTeam(name: String, level: Int16, division: String?) throws -> Team {
         try MainActor.assumeIsolated {
             // Validate input parameters
-            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedName.isEmpty else {
                 throw DataServiceError.invalidParameter("Team name cannot be empty")
+            }
+
+            guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
+                throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
             }
 
             guard level >= 1 && level <= 7 else {
@@ -121,10 +126,16 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         try MainActor.assumeIsolated {
             // Validate input parameters
             if let name = name {
-                guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmedName.isEmpty else {
                     throw DataServiceError.invalidParameter("Team name cannot be empty")
                 }
-                team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+
+                guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
+                    throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
+                }
+
+                team.name = trimmedName
             }
 
             if let level = level {

@@ -17,6 +17,7 @@ struct AddTeamView: View {
     @State private var selectedTier: String?
     @State private var selectedSizeClass: String?
     @State private var errorMessage: String?
+    @State private var showValidationError = false
     @State private var hasLoadedData = false
     
     // Centralize static data
@@ -34,34 +35,53 @@ struct AddTeamView: View {
         ModalFormContainer(
             title: teamToEdit == nil ? "Add New Team" : "Edit Team",
             primaryButtonTitle: "Save Team",
-            primaryButtonDisabled: !canSubmit,
+            primaryButtonDisabled: false, // Handle validation in primaryAction
             leadingAction: {
                 dismiss()
             },
             errorMessage: errorMessage,
             isProcessing: false,
             primaryAction: {
-                saveTeam()
+                if validate() {
+                    saveTeam()
+                }
             }
         ) {
             SwiftUI.Section(footer: Text("Official team name as registered for competitions")) {
-                HStack {
-                    TextField("Team Name", text: $teamName)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($isTextFieldFocused)
-                        .onSubmit { if canSubmit { saveTeam() } }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        TextField("Team Name", text: $teamName)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .focused($isTextFieldFocused)
+                            .onChange(of: teamName) { _, _ in
+                                if showValidationError {
+                                    showValidationError = false
+                                }
+                            }
+                            .onSubmit {
+                                if validate() {
+                                    saveTeam()
+                                }
+                            }
 
-                    if !teamName.isEmpty {
-                        Button {
-                            teamName = ""
-                            isTextFieldFocused = true
-                        } label: {
-                            Image(systemName: "multiply.circle.fill")
-                                .foregroundColor(.secondary)
+                        if !teamName.isEmpty {
+                            Button {
+                                teamName = ""
+                                isTextFieldFocused = true
+                            } label: {
+                                Image(systemName: "multiply.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Clear team name")
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Clear team name")
+                    }
+
+                    if showValidationError {
+                        Text(teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Team name is required" : (errorMessage ?? "Invalid team name"))
+                            .font(.caption)
+                            .foregroundColor(.red)
                     }
                 }
             }
@@ -119,6 +139,25 @@ struct AddTeamView: View {
     }
     
     // MARK: - Methods
+
+    private func validate() -> Bool {
+        let trimmedName = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedName.isEmpty {
+            showValidationError = true
+            errorMessage = nil // ModalFormContainer handles the general error, we show inline
+            return false
+        }
+
+        if teamName.localizedCaseInsensitiveContains("Seeded Team") {
+            showValidationError = true
+            errorMessage = "Please enter a real team name instead of a placeholder."
+            return false
+        }
+
+        showValidationError = false
+        errorMessage = nil
+        return true
+    }
     
     private func loadTeamData() {
         guard let team = teamToEdit else { return }
