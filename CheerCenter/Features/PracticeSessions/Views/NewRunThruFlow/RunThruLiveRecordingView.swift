@@ -107,21 +107,41 @@ struct RunThruLiveRecordingView: View {
     // MARK: - Vertical Timeline (Portrait)
 
     private var verticalTimeline: some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(viewModel.attemptedSkills, id: \.objectID) { skill in
-                    SkillFlagButton(
-                        skill: skill,
-                        flagCount: viewModel.flagCount(for: skill),
-                        isExcluded: viewModel.isExcluded(skill),
-                        orientation: .vertical,
-                        onTap: { viewModel.flagSkill(skill) },
-                        onLongPress: { viewModel.unflagSkill(skill) }
-                    )
+        let groupedSkills = viewModel.groupedAttemptedSkills
+
+        return ScrollView {
+            LazyVStack(spacing: 8, pinnedViews: [.sectionHeaders]) {
+                ForEach(viewModel.availableSections, id: \.self) { section in
+                    if let sectionSkills = groupedSkills[section], !sectionSkills.isEmpty {
+                        Section(header: sectionHeader(title: section)) {
+                            ForEach(sectionSkills, id: \.objectID) { skill in
+                                SkillFlagButton(
+                                    skill: skill,
+                                    flagCount: viewModel.flagCount(for: skill),
+                                    isExcluded: viewModel.isExcluded(skill),
+                                    orientation: .vertical,
+                                    onTap: { viewModel.flagSkill(skill) },
+                                    onLongPress: { viewModel.unflagSkill(skill) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
             .padding()
         }
+    }
+
+    private func sectionHeader(title: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.headline)
+                .foregroundColor(.secondary)
+            Spacer()
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 4)
+        .background(Color(.systemGroupedBackground))
     }
 
     // MARK: - Horizontal Timeline (Landscape)
