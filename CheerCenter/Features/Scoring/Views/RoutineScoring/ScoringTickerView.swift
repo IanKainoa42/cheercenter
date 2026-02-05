@@ -302,7 +302,8 @@ struct ScoringTickerView: View {
     }
 
     private func categoryMetrics(for categoryScore: CategoryScore, category: TickerCategory)
-        -> some View {
+        -> some View
+    {
         Group {
             scoreMetric(
                 label: "DIFF",
@@ -372,13 +373,13 @@ struct ScoringTickerView: View {
     }
 
     @ViewBuilder
-    private func tooltipLabel(_ text: Text, tooltip: String?) -> some View {
+    private func tooltipLabel(_ content: some View, tooltip: String?) -> some View {
         if let tooltip {
-            text
+            content
                 .help(tooltip)
                 .accessibilityHint(tooltip)
         } else {
-            text
+            content
         }
     }
 
