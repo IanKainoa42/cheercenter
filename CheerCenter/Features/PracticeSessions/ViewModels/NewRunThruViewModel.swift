@@ -428,6 +428,21 @@ final class NewRunThruViewModel: ObservableObject {
         }
     }
 
+    /// Copy deduction details from the previous entry (for repetitive errors)
+    func copyPreviousDeduction(at deductionIndex: Int) {
+        guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
+        guard deductionIndex > 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count else { return }
+
+        let previous = skillIssues[currentSkillIndex].deductions[deductionIndex - 1]
+
+        // Copy relevant fields
+        skillIssues[currentSkillIndex].deductions[deductionIndex].athlete = previous.athlete
+        skillIssues[currentSkillIndex].deductions[deductionIndex].stuntGroup = previous.stuntGroup
+        skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake = previous.isGroupMistake
+        skillIssues[currentSkillIndex].deductions[deductionIndex].mistakeType = previous.mistakeType
+        skillIssues[currentSkillIndex].deductions[deductionIndex].notes = previous.notes
+    }
+
     /// Add an additional deduction to the current skill (if user realizes they need more)
     func addDeductionToCurrentSkill() {
         guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
