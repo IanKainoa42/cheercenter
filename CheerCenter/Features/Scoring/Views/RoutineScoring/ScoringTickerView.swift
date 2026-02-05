@@ -35,6 +35,10 @@ private enum TickerCategory: String, CaseIterable {
         }
     }
 
+    var legendEntry: TickerLegendEntry? {
+        TickerLegendData.category(for: title)
+    }
+
     /// Determines if this category displays Degree of Difficulty (DoD) and Max Participation (MP) metrics.
     ///
     /// **USS Scoring Rules:**
@@ -274,9 +278,10 @@ struct ScoringTickerView: View {
         let status = Layout.ColorThresholds.status(for: percent)
 
         let title = sizeClass == .regular ? category.fullTitle : category.title
+        let tooltip = category.legendEntry?.tooltipText
 
         return HStack(spacing: Layout.metricSpacing) {
-            categoryLabel(title)
+            categoryLabel(title, tooltip: tooltip)
             categoryMetrics(for: categoryScore, category: category)
         }
         .categoryCardStyle()
@@ -287,12 +292,13 @@ struct ScoringTickerView: View {
         )
     }
 
-    private func categoryLabel(_ text: String) -> some View {
-        Text(text)
+    private func categoryLabel(_ text: String, tooltip: String?) -> some View {
+        let label = Text(text)
             .font(.system(size: 14, weight: .black, design: .monospaced))  // 14pt (slightly larger than 13, meaningful step)
             .foregroundColor(.white)
             .padding(.trailing, 5)
             .lineLimit(1)
+        return tooltipLabel(label, tooltip: tooltip)
     }
 
     private func categoryMetrics(for categoryScore: CategoryScore, category: TickerCategory)
@@ -331,12 +337,16 @@ struct ScoringTickerView: View {
     private func scoreMetric(label: String, value: Double, maxValue: Double) -> some View {
         let percent = maxValue > 0 ? (value / maxValue) : 0
         let color = Layout.ColorThresholds.color(for: percent)
+        let tooltip = TickerLegendData.metric(for: label)?.tooltipText
 
         return VStack(alignment: .leading, spacing: 1) {
-            Text(label)
-                .font(.system(size: 10, weight: .bold, design: .monospaced))  // 10pt (matches grid step)
-                .foregroundColor(.white.opacity(0.5))
-                .lineLimit(1)
+            tooltipLabel(
+                Text(label)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))  // 10pt (matches grid step)
+                    .foregroundColor(.white.opacity(0.5))
+                    .lineLimit(1),
+                tooltip: tooltip
+            )
 
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(String(format: "%.1f", value))
@@ -358,6 +368,17 @@ struct ScoringTickerView: View {
                     .animation(.snappy, value: maxValue)
                     .lineLimit(1)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func tooltipLabel(_ text: Text, tooltip: String?) -> some View {
+        if let tooltip {
+            text
+                .help(tooltip)
+                .accessibilityHint(tooltip)
+        } else {
+            text
         }
     }
 
