@@ -17,6 +17,9 @@ struct AddPracticeSessionViewSkillsAttempted: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
 
     @State private var isExpanded = false
+    @State private var expandedSections: Set<String> = []
+    @State private var expandedSkills: Set<Skill> = []
+    @State private var expandedStuntGroupsMap: [Skill: Set<StuntGroup>] = [:]
 
     private var selectedCount: Int {
         selectedSkills.count
@@ -32,6 +35,13 @@ struct AddPracticeSessionViewSkillsAttempted: View {
 
     private var jumpingSkills: [Skill] {
         allSkills.filter { SkillType.type(for: $0) == .jumping }
+    }
+
+    private var groupedSkills: [(name: String, skills: [Skill])] {
+        let grouped = Dictionary(grouping: allSkills) { $0.sectionName ?? "Unassigned" }
+        return grouped.map { key, value in
+            (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
+        }.sorted { $0.name < $1.name }
     }
 
     var body: some View {
@@ -74,13 +84,34 @@ struct AddPracticeSessionViewSkillsAttempted: View {
             // Expandable Detail View
             if isExpanded {
                 VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
-                    // Skill Tree View with integrated athlete/stunt group details
-                    SkillTreeView(
-                        allSkills: allSkills,
-                        selectedSkills: $selectedSkills,
-                        attemptedStuntGroups: $attemptedStuntGroups,
-                        attendanceStatuses: attendanceStatuses
-                    )
+                    ForEach(groupedSkills, id: \.name) { group in
+                        SkillSectionSelector(
+                            sectionName: group.name,
+                            skills: group.skills,
+                            selectedSkills: $selectedSkills,
+                            showDetails: true,
+                            attendanceStatuses: attendanceStatuses,
+                            expandedStuntGroups: $expandedStuntGroupsMap,
+                            attemptedStuntGroups: $attemptedStuntGroups,
+                            expandedSkills: $expandedSkills,
+                            isExpanded: expandedSections.contains(group.name),
+                            onToggleSectionExpansion: {
+                                if expandedSections.contains(group.name) {
+                                    expandedSections.remove(group.name)
+                                } else {
+                                    expandedSections.insert(group.name)
+                                }
+                            },
+                            onToggleSection: {
+                                let allSelected = group.skills.allSatisfy { selectedSkills.contains($0) }
+                                if allSelected {
+                                    selectedSkills.subtract(group.skills)
+                                } else {
+                                    selectedSkills.formUnion(group.skills)
+                                }
+                            }
+                        )
+                    }
                 }
                 .padding()
                 .background(Color(.systemGray6))
