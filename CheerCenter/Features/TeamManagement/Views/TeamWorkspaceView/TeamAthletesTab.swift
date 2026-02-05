@@ -58,18 +58,24 @@ struct TeamAthletesTab: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack {
-                        Button(action: {
-                            isMultiSelectMode.toggle()
-                            if !isMultiSelectMode {
+                        if isMultiSelectMode {
+                            Button("Cancel") {
+                                isMultiSelectMode = false
                                 selectedAthletes.removeAll()
-                                workspaceViewModel.activeSheet = nil
                             }
-                        }) {
-                            Label(
-                                isMultiSelectMode ? "Done" : "Select",
-                                systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                            )
-                            .font(.caption)
+
+                            Button("Manage (\(selectedAthletes.count))") {
+                                workspaceViewModel.activeSheet = .multipleAthletesInspector(
+                                    selectedAthletes)
+                            }
+                            .disabled(selectedAthletes.isEmpty)
+                            .fontWeight(.bold)
+                        } else {
+                            Button(action: {
+                                isMultiSelectMode = true
+                            }) {
+                                Label("Select", systemImage: "checkmark.circle")
+                            }
                         }
                     }
                 }
@@ -101,13 +107,8 @@ struct TeamAthletesTab: View {
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
-                ) { selectedAthletes in
-                    if !selectedAthletes.isEmpty {
-                        workspaceViewModel.activeSheet = .multipleAthletesInspector(
-                            selectedAthletes)
-                    } else {
-                        workspaceViewModel.activeSheet = nil
-                    }
+                ) { _ in
+                    // Selection updated via binding
                 }
             }
         }
