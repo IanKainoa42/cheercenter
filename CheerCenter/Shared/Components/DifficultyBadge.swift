@@ -23,6 +23,6 @@ struct DifficultyBadge: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(color)
-            .cornerRadius(6)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
