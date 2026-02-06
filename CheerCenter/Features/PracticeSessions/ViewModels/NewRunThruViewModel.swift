@@ -106,14 +106,23 @@ final class NewRunThruViewModel: ObservableObject {
     private weak var team: Team?
     private let coreDataService: BaseCoreDataService
 
+    // Caches for performance
+    private var _cachedAllRoutineSkills: [Skill]?
+    private var _cachedSkillsBySection: [String: [Skill]]?
+
     var routine: Routine? {
         team?.routine
     }
 
     var allRoutineSkills: [Skill] {
+        if let cached = _cachedAllRoutineSkills {
+            return cached
+        }
         guard let routine = team?.routine else { return [] }
-        return (routine.skills as? Set<Skill> ?? [])
+        let skills = (routine.skills as? Set<Skill> ?? [])
             .sorted { ($0.sectionOrder, $0.displayOrder) < ($1.sectionOrder, $1.displayOrder) }
+        _cachedAllRoutineSkills = skills
+        return skills
     }
 
     var teamAthletes: [Athlete] {
@@ -178,7 +187,10 @@ final class NewRunThruViewModel: ObservableObject {
 
     /// Skills grouped by section
     func skills(inSection section: String) -> [Skill] {
-        allRoutineSkills.filter { ($0.sectionName ?? "") == section }
+        if _cachedSkillsBySection == nil {
+            _cachedSkillsBySection = Dictionary(grouping: allRoutineSkills) { $0.sectionName ?? "" }
+        }
+        return _cachedSkillsBySection?[section] ?? []
     }
 
     /// Attempted skills grouped by section name (trimmed) for efficient display
@@ -299,6 +311,8 @@ final class NewRunThruViewModel: ObservableObject {
 
     func setTeam(_ team: Team) {
         self.team = team
+        _cachedAllRoutineSkills = nil
+        _cachedSkillsBySection = nil
         initializeState()
     }
 
@@ -496,6 +510,8 @@ final class NewRunThruViewModel: ObservableObject {
         currentSkillIndex = 0
         recordingStartTime = nil
         recordingEndTime = nil
+        _cachedAllRoutineSkills = nil
+        _cachedSkillsBySection = nil
         initializeState()
     }
 
