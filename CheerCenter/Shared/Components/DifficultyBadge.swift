@@ -20,9 +20,9 @@ struct DifficultyBadge: View {
             .font(.caption2)
             .fontWeight(.semibold)
             .foregroundColor(.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, AppConfiguration.UI.smallPadding)
+            .padding(.vertical, AppConfiguration.UI.smallPadding / 2)
             .background(color)
-            .cornerRadius(6)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
