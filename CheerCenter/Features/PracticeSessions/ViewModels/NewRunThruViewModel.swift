@@ -431,7 +431,17 @@ final class NewRunThruViewModel: ObservableObject {
     /// Add an additional deduction to the current skill (if user realizes they need more)
     func addDeductionToCurrentSkill() {
         guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
-        skillIssues[currentSkillIndex].deductions.append(DeductionEntry())
+
+        var newDeduction = DeductionEntry()
+
+        // UX Enhancement: Auto-fill "Who" from the previous deduction to save clicks
+        if let lastDeduction = skillIssues[currentSkillIndex].deductions.last {
+            newDeduction.athlete = lastDeduction.athlete
+            newDeduction.stuntGroup = lastDeduction.stuntGroup
+            newDeduction.isGroupMistake = lastDeduction.isGroupMistake
+        }
+
+        skillIssues[currentSkillIndex].deductions.append(newDeduction)
     }
 
     /// Remove a deduction from the current skill (minimum 1 must remain)
