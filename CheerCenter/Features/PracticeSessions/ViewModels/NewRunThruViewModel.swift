@@ -464,6 +464,40 @@ final class NewRunThruViewModel: ObservableObject {
         nextSkill()
     }
 
+    // MARK: - Helper for Copying Deductions
+
+    var canCopyPreviousDeductions: Bool {
+        guard currentSkillIndex > 0 else { return false }
+        let previousIndex = currentSkillIndex - 1
+        guard previousIndex < skillIssues.count else { return false }
+        return !skillIssues[previousIndex].deductions.filter { $0.isComplete }.isEmpty
+    }
+
+    func copyPreviousDeductions() {
+        guard canCopyPreviousDeductions else { return }
+        let previousIndex = currentSkillIndex - 1
+        let previousDeductions = skillIssues[previousIndex].deductions.filter { $0.isComplete }
+
+        // Create deep copies with new IDs
+        let copies = previousDeductions.map { original -> DeductionEntry in
+            var copy = DeductionEntry()
+            copy.athlete = original.athlete
+            copy.stuntGroup = original.stuntGroup
+            copy.isGroupMistake = original.isGroupMistake
+            copy.mistakeType = original.mistakeType
+            copy.notes = original.notes
+            return copy
+        }
+
+        // If current skill has only one empty deduction, replace it
+        if skillIssues[currentSkillIndex].deductions.count == 1 &&
+            !skillIssues[currentSkillIndex].deductions[0].isComplete {
+            skillIssues[currentSkillIndex].deductions = copies
+        } else {
+            skillIssues[currentSkillIndex].deductions.append(contentsOf: copies)
+        }
+    }
+
     // MARK: - Save Session
 
     func saveSession() async throws -> PracticeSession {
