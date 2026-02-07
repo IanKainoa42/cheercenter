@@ -22,7 +22,7 @@ struct RunThruSetupView: View {
             }
             .padding()
         }
-        .navigationTitle("Run-Thru Setup")
+        .navigationTitle("Session Setup")
         .navigationBarTitleDisplayMode(.inline)
     }
 
