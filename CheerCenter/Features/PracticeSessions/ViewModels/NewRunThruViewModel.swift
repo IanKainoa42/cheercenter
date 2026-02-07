@@ -661,17 +661,3 @@ final class NewRunThruViewModel: ObservableObject {
 }
 
 
-// MARK: - StuntGroup Extension
-
-extension StuntGroup {
-    /// Returns all athletes assigned to any position in this stunt group
-    var allAthletes: Set<Athlete> {
-        var athletes: Set<Athlete> = []
-        if let flyer = flyer { athletes.insert(flyer) }
-        if let mainBase = mainBase { athletes.insert(mainBase) }
-        if let sideBase = sideBase { athletes.insert(sideBase) }
-        if let frontSpot = frontSpot { athletes.insert(frontSpot) }
-        if let spotter = spotter { athletes.insert(spotter) }
-        return athletes
-    }
-}

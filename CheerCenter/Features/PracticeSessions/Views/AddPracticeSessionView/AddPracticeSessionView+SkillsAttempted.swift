@@ -17,6 +17,14 @@ struct AddPracticeSessionViewSkillsAttempted: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
 
     @State private var isExpanded = false
+    @State private var expandedSections: Set<String> = []
+
+    private var groupedSkills: [(name: String, skills: [Skill])] {
+        let grouped = Dictionary(grouping: allSkills) { $0.sectionName ?? "Unassigned" }
+        return grouped.map { key, value in
+            (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
+        }.sorted { $0.name < $1.name }
+    }
 
     private var selectedCount: Int {
         selectedSkills.count
@@ -74,13 +82,17 @@ struct AddPracticeSessionViewSkillsAttempted: View {
             // Expandable Detail View
             if isExpanded {
                 VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
-                    // Skill Tree View with integrated athlete/stunt group details
-                    SkillTreeView(
-                        allSkills: allSkills,
-                        selectedSkills: $selectedSkills,
-                        attemptedStuntGroups: $attemptedStuntGroups,
-                        attendanceStatuses: attendanceStatuses
-                    )
+                    ForEach(groupedSkills, id: \.name) { group in
+                        SkillSectionSelector(
+                            sectionName: group.name,
+                            skills: group.skills,
+                            selectedSkills: $selectedSkills,
+                            showDetails: true,
+                            attemptedStuntGroups: $attemptedStuntGroups,
+                            attendanceStatuses: attendanceStatuses,
+                            expandedSections: $expandedSections
+                        )
+                    }
                 }
                 .padding()
                 .background(Color(.systemGray6))
