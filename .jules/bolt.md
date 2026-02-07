@@ -1,3 +1,3 @@
-## 2025-05-23 - O(N^2) filtering in SwiftUI Lists
-**Learning:** Found an O(N^2) pattern where `ForEach` iterates over summary items and filters the full list for each item. This is common when grouping data for display (e.g., grouping performances by athlete).
-**Action:** Always pre-calculate a grouping dictionary (`[Key: [Item]]`) in `init` or `onChange` and use O(1) lookup in the view body.
+## 2026-02-02 - Computed Properties in ObservableObject
+**Learning:** Computed properties in an `ObservableObject` (like `allRoutineSkills`, `groupedAttemptedSkills`) are re-evaluated on *every* access. When used in a SwiftUI View's `body`, this happens on every state change (even unrelated ones like a counter increment). If these properties involve sorting (O(N log N)) or complex filtering (O(N*M)), they become massive performance bottlenecks causing UI lag.
+**Action:** Use manual caching (memoization) for expensive derived properties in ViewModels. Invalidate caches explicitly via `didSet` on the source properties. Also, avoid calling expensive filtering methods (like `isExcluded(skill)`) inside loops in the View `body` if the data is already pre-filtered.

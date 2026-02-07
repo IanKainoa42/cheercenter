@@ -103,17 +103,42 @@ final class NewRunThruViewModel: ObservableObject {
 
     // MARK: - Team & Routine Data
 
-    private weak var team: Team?
+    private weak var team: Team? {
+        didSet { invalidateRoutineCaches() }
+    }
     private let coreDataService: BaseCoreDataService
+
+    // MARK: - Caching
+
+    private var _cachedAllRoutineSkills: [Skill]?
+    private var _cachedAvailableSections: [String]?
+    private var _cachedAutoExcludedSkills: Set<Skill>?
+    private var _cachedAttemptedSkills: [Skill]?
+    private var _cachedGroupedAttemptedSkills: [String: [Skill]]?
+
+    private func invalidateRoutineCaches() {
+        _cachedAllRoutineSkills = nil
+        _cachedAvailableSections = nil
+        invalidateSelectionCaches()
+    }
+
+    private func invalidateSelectionCaches() {
+        _cachedAutoExcludedSkills = nil
+        _cachedAttemptedSkills = nil
+        _cachedGroupedAttemptedSkills = nil
+    }
 
     var routine: Routine? {
         team?.routine
     }
 
     var allRoutineSkills: [Skill] {
+        if let cached = _cachedAllRoutineSkills { return cached }
         guard let routine = team?.routine else { return [] }
-        return (routine.skills as? Set<Skill> ?? [])
+        let skills = (routine.skills as? Set<Skill> ?? [])
             .sorted { ($0.sectionOrder, $0.displayOrder) < ($1.sectionOrder, $1.displayOrder) }
+        _cachedAllRoutineSkills = skills
+        return skills
     }
 
     var teamAthletes: [Athlete] {
@@ -125,19 +150,27 @@ final class NewRunThruViewModel: ObservableObject {
     // MARK: - Phase 1: Setup State
 
     @Published var selectedPreset: RunThruPreset = .fullOut
-    @Published var selectedSkills: Set<Skill> = []
-    @Published var athleteAvailability: [Athlete: AttendanceStatus] = [:]
+    @Published var selectedSkills: Set<Skill> = [] {
+        didSet { invalidateSelectionCaches() }
+    }
+    @Published var athleteAvailability: [Athlete: AttendanceStatus] = [:] {
+        didSet { invalidateSelectionCaches() }
+    }
     @Published var expandedSections: Set<String> = []
 
     /// Skills that are auto-excluded because their assigned athlete(s) are out
     var autoExcludedSkills: Set<Skill> {
+        if let cached = _cachedAutoExcludedSkills { return cached }
         let unavailableAthletes = Set(
             athleteAvailability
                 .filter { !$0.value.isAvailableForAttempt }
                 .map { $0.key }
         )
 
-        guard !unavailableAthletes.isEmpty else { return [] }
+        guard !unavailableAthletes.isEmpty else {
+            _cachedAutoExcludedSkills = []
+            return []
+        }
 
         var excluded: Set<Skill> = []
         for skill in allRoutineSkills {
@@ -160,20 +193,27 @@ final class NewRunThruViewModel: ObservableObject {
                 }
             }
         }
+        _cachedAutoExcludedSkills = excluded
         return excluded
     }
 
     /// Skills that will actually be attempted (selected minus auto-excluded)
     var attemptedSkills: [Skill] {
+        if let cached = _cachedAttemptedSkills { return cached }
         let excluded = autoExcludedSkills
-        return allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        let skills = allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        _cachedAttemptedSkills = skills
+        return skills
     }
 
     /// Available sections in the routine
     var availableSections: [String] {
+        if let cached = _cachedAvailableSections { return cached }
         let names = allRoutineSkills.compactMap { $0.sectionName }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return Array(Set(names.filter { !$0.isEmpty })).sorted()
+        let sections = Array(Set(names.filter { !$0.isEmpty })).sorted()
+        _cachedAvailableSections = sections
+        return sections
     }
 
     /// Skills grouped by section
@@ -183,7 +223,10 @@ final class NewRunThruViewModel: ObservableObject {
 
     /// Attempted skills grouped by section name (trimmed) for efficient display
     var groupedAttemptedSkills: [String: [Skill]] {
-        Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        if let cached = _cachedGroupedAttemptedSkills { return cached }
+        let grouped = Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        _cachedGroupedAttemptedSkills = grouped
+        return grouped
     }
 
     // MARK: - Phase 2: Live Recording State
