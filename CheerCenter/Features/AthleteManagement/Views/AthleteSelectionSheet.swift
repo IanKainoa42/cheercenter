@@ -19,7 +19,7 @@ struct AthleteSelectionSheet: View {
                     title: "No athletes available",
                     message: "Add athletes to the team first"
                 )
-                .navigationTitle("Select Athletes")
+                .navigationTitle("Assign Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -60,7 +60,7 @@ struct AthleteSelectionSheet: View {
                     }
                 }
                 .listStyle(PlainListStyle())
-                .navigationTitle("Select Athletes")
+                .navigationTitle("Assign Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -77,12 +77,12 @@ struct AthleteSelectionSheet: View {
     }
 
     private var assignButton: some View {
-        Button(selectedAthletes.isEmpty ? "Update" : "Update (\(selectedAthletes.count))") {
+        Button(selectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(selectedAthletes.count))") {
             assignSelectedAthletes()
         }
         .fontWeight(.bold)
         .disabled(isAssigning)
-        .accessibilityLabel("Update \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel(selectedAthletes.isEmpty ? "Clear assignments" : "Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {
