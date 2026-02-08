@@ -10,6 +10,7 @@ struct AthleteSelectionSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
 
     @State private var isAssigning = false
+    @State private var localSelectedAthletes: Set<Athlete> = []
 
     var body: some View {
         NavigationStack {
@@ -19,7 +20,7 @@ struct AthleteSelectionSheet: View {
                     title: "No athletes available",
                     message: "Add athletes to the team first"
                 )
-                .navigationTitle("Select Athletes")
+                .navigationTitle("Assign Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -35,7 +36,7 @@ struct AthleteSelectionSheet: View {
                 List {
                     SwiftUI.Section(
                         header: HStack {
-                            Text("\(selectedAthletes.count) Selected")
+                            Text("\(localSelectedAthletes.count) Selected")
                             Spacer()
                             Button(areAllSelected ? "Deselect All" : "Select All") {
                                 toggleSelectAll()
@@ -49,7 +50,7 @@ struct AthleteSelectionSheet: View {
                         ForEach(athletes, id: \.objectID) { athlete in
                             AthleteSelectionRow(
                                 athlete: athlete,
-                                isSelected: selectedAthletes.contains(athlete),
+                                isSelected: localSelectedAthletes.contains(athlete),
                                 onToggle: {
                                     toggleAthleteSelection(athlete)
                                 },
@@ -60,7 +61,7 @@ struct AthleteSelectionSheet: View {
                     }
                 }
                 .listStyle(PlainListStyle())
-                .navigationTitle("Select Athletes")
+                .navigationTitle("Assign Athletes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -74,34 +75,37 @@ struct AthleteSelectionSheet: View {
                 .interactiveDismissDisabled()
             }
         }
+        .onAppear {
+            localSelectedAthletes = selectedAthletes
+        }
     }
 
     private var assignButton: some View {
-        Button(selectedAthletes.isEmpty ? "Update" : "Update (\(selectedAthletes.count))") {
+        Button(localSelectedAthletes.isEmpty ? "Assign" : "Assign (\(localSelectedAthletes.count))") {
             assignSelectedAthletes()
         }
         .fontWeight(.bold)
         .disabled(isAssigning)
-        .accessibilityLabel("Update \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel("Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {
-        !athletes.isEmpty && selectedAthletes.count == athletes.count
+        !athletes.isEmpty && localSelectedAthletes.count == athletes.count
     }
 
     private func toggleSelectAll() {
         if areAllSelected {
-            selectedAthletes.removeAll()
+            localSelectedAthletes.removeAll()
         } else {
-            selectedAthletes = Set(athletes)
+            localSelectedAthletes = Set(athletes)
         }
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        if selectedAthletes.contains(athlete) {
-            selectedAthletes.remove(athlete)
+        if localSelectedAthletes.contains(athlete) {
+            localSelectedAthletes.remove(athlete)
         } else {
-            selectedAthletes.insert(athlete)
+            localSelectedAthletes.insert(athlete)
         }
     }
 
@@ -110,7 +114,10 @@ struct AthleteSelectionSheet: View {
 
         Task {
             await MainActor.run {
-                let selectedAthleteObjects = Array(selectedAthletes)
+                // Update parent binding
+                selectedAthletes = localSelectedAthletes
+
+                let selectedAthleteObjects = Array(localSelectedAthletes)
                 skillViewModel.syncSkillAthletes(
                     selectedAthleteObjects, for: skill, context: viewContext)
                 isAssigning = false
