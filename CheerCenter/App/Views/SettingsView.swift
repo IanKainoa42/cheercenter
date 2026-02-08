@@ -42,22 +42,24 @@ struct SettingsView: View {
             }
 
             #if DEBUG
-                SwiftUI.Section {
-                    Button("Seed Data") {
-                        Task {
-                            do {
-                                let seeder = SeedingService(context: viewContext)
-                                _ = try await seeder.performSeeding()
-                                AppLogger.ui("Seeding completed successfully", level: .info)
-                            } catch {
-                                AppLogger.error(
-                                    "Seeding failed: \(error.localizedDescription)",
-                                    category: .ui)
+                if isDebugMenuEnabled {
+                    SwiftUI.Section {
+                        Button("Seed Data") {
+                            Task {
+                                do {
+                                    let seeder = SeedingService(context: viewContext)
+                                    _ = try await seeder.performSeeding()
+                                    AppLogger.ui("Seeding completed successfully", level: .info)
+                                } catch {
+                                    AppLogger.error(
+                                        "Seeding failed: \(error.localizedDescription)",
+                                        category: .ui)
+                                }
                             }
                         }
+                    } header: {
+                        Text("Debug")
                     }
-                } header: {
-                    Text("Debug")
                 }
             #endif
         }

@@ -47,24 +47,19 @@ struct TeamSelectionView: View {
     var body: some View {
         // The main content is wrapped in a NavigationStack with a toolbar
         NavigationStack {
-            ZStack(alignment: .bottomTrailing) {
-                selectionContent
-
-                if !teams.isEmpty {
-                    newTeamFAB
-                }
-            }
-            .navigationTitle("Select Team")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button {
-                        activeSheet = .addTeam
-                    } label: {
-                        Label("New Team", systemImage: "plus")
-                    }
-                    .accessibilityLabel("New Team")
-                    .accessibilityHint("Creates a new cheer team")
+            selectionContent
+                .navigationTitle("Select Team")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar {
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        Button {
+                            activeSheet = .addTeam
+                        } label: {
+                            Label("New Team", systemImage: "plus")
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .accessibilityLabel("New Team")
+                        .accessibilityHint("Creates a new cheer team")
 
                     Button {
                         showingSettings = true
