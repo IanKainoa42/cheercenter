@@ -14,10 +14,15 @@ struct SettingsView: View {
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
 #if DEBUG
+    @AppStorage("ShowDebugOptions") private var showDebugOptions = false
     private var isDebugMenuEnabled: Bool {
         AppConfiguration.Debug.isDebugMenuEnabled
     }
 #endif
+
+    private var isDebugModeAvailable: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != nil || showDebugOptions
+    }
 
     var body: some View {
         SwiftUI.Form {
@@ -37,24 +42,22 @@ struct SettingsView: View {
             }
 
             #if DEBUG
-                if isDebugMenuEnabled {
-                    SwiftUI.Section {
-                        Button("Seed Data") {
-                            Task {
-                                do {
-                                    let seeder = SeedingService(context: viewContext)
-                                    _ = try await seeder.performSeeding()
-                                    AppLogger.ui("Seeding completed successfully", level: .info)
-                                } catch {
-                                    AppLogger.error(
-                                        "Seeding failed: \(error.localizedDescription)",
-                                        category: .ui)
-                                }
+                SwiftUI.Section {
+                    Button("Seed Data") {
+                        Task {
+                            do {
+                                let seeder = SeedingService(context: viewContext)
+                                _ = try await seeder.performSeeding()
+                                AppLogger.ui("Seeding completed successfully", level: .info)
+                            } catch {
+                                AppLogger.error(
+                                    "Seeding failed: \(error.localizedDescription)",
+                                    category: .ui)
                             }
                         }
-                    } header: {
-                        Text("Debug")
                     }
+                } header: {
+                    Text("Debug")
                 }
             #endif
         }
