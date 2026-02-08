@@ -510,6 +510,8 @@ struct PracticeAnalytics {
         var worstSummary: SkillSummary?
         var maxSeverity: Double = -1
         var maxAvgDeduction: Double = -1
+        var worstKey: SkillKey?
+        var worstStats: SkillStats?
 
         for (key, stats) in skillStorage {
             let avgDeduction = stats.attempts > 0 ? stats.deduction / Double(stats.attempts) : 0
@@ -527,29 +529,33 @@ struct PracticeAnalytics {
                 }
             }
 
-            if isBetterCandidate || worstSummary == nil {
+            if isBetterCandidate || worstKey == nil {
                 maxSeverity = severityAvg
                 maxAvgDeduction = avgDeduction
-
-                // Only resolve name now
-                let skillName: String
-                switch key {
-                case .skill(let skill):
-                    skillName = normalizedSkillName(skill.name ?? "")
-                case .snapshot(let name):
-                    skillName = name
-                }
-
-                worstSummary = SkillSummary(
-                    skillName: skillName,
-                    attempts: stats.attempts,
-                    totalDeduction: stats.deduction,
-                    majorFaults: stats.majors,
-                    averageDeduction: avgDeduction,
-                    hitRate: stats.attempts > 0 ? Double(stats.hits) / Double(stats.attempts) : 0,
-                    severity: severityAvg
-                )
+                worstKey = key
+                worstStats = stats
             }
+        }
+
+        if let key = worstKey, let stats = worstStats {
+            // Only resolve name now (defer to avoid unnecessary faults)
+            let skillName: String
+            switch key {
+            case .skill(let skill):
+                skillName = normalizedSkillName(skill.name ?? "")
+            case .snapshot(let name):
+                skillName = name
+            }
+
+            worstSummary = SkillSummary(
+                skillName: skillName,
+                attempts: stats.attempts,
+                totalDeduction: stats.deduction,
+                majorFaults: stats.majors,
+                averageDeduction: maxAvgDeduction,
+                hitRate: stats.attempts > 0 ? Double(stats.hits) / Double(stats.attempts) : 0,
+                severity: maxSeverity
+            )
         }
 
         return (totals, worstSummary)
