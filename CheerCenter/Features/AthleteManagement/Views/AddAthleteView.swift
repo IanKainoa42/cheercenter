@@ -60,7 +60,10 @@ struct AddAthleteView: View {
         if isLoading { return false }
         switch addMode {
         case .single:
-            return isNameValid(firstName) && isNameValid(lastName)
+            // Require both first and last names to be non-empty after trimming
+            let hasFirstName = !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let hasLastName = !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return hasFirstName && hasLastName && isNameValid(firstName) && isNameValid(lastName)
         case .bulk:
             return bulkCount > 0 && isNameValid(bulkPrefix)
         }
