@@ -32,7 +32,7 @@ struct RunThruSetupView: View {
                     .zIndex(1)
             }
         }
-        .navigationTitle("Run-Thru Setup")
+        .navigationTitle("Session Setup")
         .navigationBarTitleDisplayMode(.inline)
     }
 
