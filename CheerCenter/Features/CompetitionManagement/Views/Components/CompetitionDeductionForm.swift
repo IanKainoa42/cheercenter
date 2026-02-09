@@ -17,7 +17,7 @@ struct CompetitionDeductionForm: View {
         VStack(alignment: .leading, spacing: 12) {
             // Header
             HStack {
-                Text(deduction.performanceStatus.rawValue)
+                Label(deduction.performanceStatus.rawValue, systemImage: deduction.performanceStatus.iconName)
                     .font(.headline)
                     .foregroundColor(deduction.performanceStatus.color)
 
