@@ -267,18 +267,12 @@ struct RunThruDetailEntryView: View {
     // MARK: - Empty State
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 60))
-                .foregroundColor(.green)
-
-            Text("No Issues to Detail")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text("All skills were hit cleanly!")
-                .foregroundColor(.secondary)
-
+        EmptyStateView(
+            systemImage: "checkmark.circle.fill",
+            title: "No Issues to Detail",
+            message: "All skills were hit cleanly!",
+            iconColor: .green
+        ) {
             Button(action: {
                 viewModel.proceedToSummary()
             }) {

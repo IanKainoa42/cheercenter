@@ -76,9 +76,7 @@ struct RunThruSetupView: View {
             }
 
             if viewModel.teamAthletes.isEmpty {
-                Text("No athletes on team")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                CompactEmptyStateView(message: "No athletes on team", style: .plain)
                     .padding()
             } else {
                 LazyVStack(spacing: 8) {
