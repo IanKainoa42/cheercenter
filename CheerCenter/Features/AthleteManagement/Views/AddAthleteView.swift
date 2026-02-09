@@ -183,7 +183,7 @@ struct AddAthleteView: View {
             VStack(spacing: 16) {
                 // First Name
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("First Name")
+                    Text("First Name *")
                         .font(.caption)
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
@@ -217,7 +217,7 @@ struct AddAthleteView: View {
 
                 // Last Name
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Last Name")
+                    Text("Last Name *")
                         .font(.caption)
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
