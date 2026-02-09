@@ -103,6 +103,22 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
 
     func addAthlete(name: String) async {
         guard let team = team else { return }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let forbiddenNames = ["athlete", "new athlete"]
+
+        guard !trimmedName.isEmpty else {
+            AppLogger.error(
+                "TeamViewModel: Attempted to add athlete with empty name",
+                category: .business)
+            return
+        }
+
+        guard !forbiddenNames.contains(trimmedName.lowercased()) else {
+            AppLogger.error(
+                "TeamViewModel: Attempted to add athlete with forbidden name",
+                category: .business)
+            return
+        }
 
         await withLoading(
             operation: {
@@ -115,7 +131,7 @@ public final class TeamViewModel: ObservableObject, BaseViewModel {
 
                     let athlete = Athlete(context: context)
                     athlete.id = UUID()
-                    athlete.name = name
+                    athlete.name = trimmedName
                     athlete.team = teamInContext
 
                     return athlete

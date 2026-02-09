@@ -47,26 +47,32 @@ struct TeamSelectionView: View {
     var body: some View {
         // The main content is wrapped in a NavigationStack with a toolbar
         NavigationStack {
-            selectionContent
-                .navigationTitle("Select Team")
-                .navigationBarTitleDisplayMode(.large)
-                .toolbar {
-                    ToolbarItemGroup(placement: .navigationBarTrailing) {
-                        Button {
-                            activeSheet = .addTeam
-                        } label: {
-                            Label("New Team", systemImage: "plus")
-                        }
-                        .accessibilityLabel("New Team")
-                        .accessibilityHint("Creates a new cheer team")
+            ZStack(alignment: .bottomTrailing) {
+                selectionContent
 
-                        Button {
-                            showingSettings = true
-                        } label: {
-                            Image(systemName: "gear")
-                        }
+                if !teams.isEmpty {
+                    newTeamFAB
+                }
+            }
+            .navigationTitle("Select Team")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button {
+                        activeSheet = .addTeam
+                    } label: {
+                        Label("New Team", systemImage: "plus")
+                    }
+                    .accessibilityLabel("New Team")
+                    .accessibilityHint("Creates a new cheer team")
+
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gear")
                     }
                 }
+            }
         }
         .sheet(item: $activeSheet) { sheetType in
             switch sheetType {
@@ -184,6 +190,12 @@ struct TeamSelectionView: View {
                         }
                     }
                 }
+
+                // Add bottom padding for FAB
+                Color.clear
+                    .frame(height: 80)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             .listStyle(.insetGrouped)
         }
