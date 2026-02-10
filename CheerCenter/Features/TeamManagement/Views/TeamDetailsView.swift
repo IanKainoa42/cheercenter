@@ -83,7 +83,7 @@ struct TeamDetailsView: View {
                     if let errorMessage = errorMessage {
                         Text(errorMessage)
                             .font(.caption)
-                            .foregroundColor(.red)
+                            .foregroundColor(AppConfiguration.Colors.error)
                     }
                 }
             }
@@ -147,7 +147,7 @@ struct TeamDetailsView: View {
                     Text("Has Routine")
                     Spacer()
                     Text(team.routine != nil ? "Yes" : "No")
-                        .foregroundColor(team.routine != nil ? .green : .secondary)
+                        .foregroundColor(team.routine != nil ? AppConfiguration.Colors.success : .secondary)
                 }
             }
 

@@ -11,19 +11,55 @@ import SwiftUI
 /// Provides quick presets, skill selection, and athlete availability management
 struct RunThruSetupView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var feedbackMessage: String?
+    @State private var feedbackTask: DispatchWorkItem?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                presetSection
-                athleteAvailabilitySection
-                skillSelectionSection
-                startButton
+        ZStack(alignment: .top) {
+            ScrollView {
+                VStack(spacing: 20) {
+                    presetSection
+                    athleteAvailabilitySection
+                    skillSelectionSection
+                    startButton
+                }
+                .padding()
             }
-            .padding()
+
+            if let message = feedbackMessage {
+                ToastView(message: message)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(1)
+            }
         }
-        .navigationTitle("Run-Thru Setup")
+        .navigationTitle("Session Setup")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    private func showFeedback(_ message: String) {
+        feedbackTask?.cancel()
+
+        withAnimation {
+            feedbackMessage = message
+        }
+
+        UIAccessibility.post(notification: .announcement, argument: message)
+
+        let task = DispatchWorkItem {
+            withAnimation {
+                feedbackMessage = nil
+            }
+        }
+        feedbackTask = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: task)
     }
 
     // MARK: - Preset Section
@@ -42,7 +78,10 @@ struct RunThruSetupView: View {
                     PresetButton(
                         preset: preset,
                         isSelected: viewModel.selectedPreset == preset,
-                        action: { viewModel.selectPreset(preset) }
+                        action: {
+                            viewModel.selectPreset(preset)
+                            showFeedback("Applied \(preset.rawValue) preset")
+                        }
                     )
                 }
             }
@@ -76,9 +115,7 @@ struct RunThruSetupView: View {
             }
 
             if viewModel.teamAthletes.isEmpty {
-                Text("No athletes on team")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                CompactEmptyStateView(message: "No athletes on team", style: .plain)
                     .padding()
             } else {
                 LazyVStack(spacing: 8) {
@@ -353,6 +390,28 @@ private struct SectionSkillSelector: View {
                 .padding(.top, 8)
             }
         }
+    }
+}
+
+private struct ToastView: View {
+    let message: String
+
+    var body: some View {
+        Text(message)
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .foregroundColor(Color(uiColor: .systemBackground))
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .background(Color.primary.opacity(0.9))
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .shadow(
+                color: AppConfiguration.UI.Shadow.color,
+                radius: AppConfiguration.UI.Shadow.radius,
+                x: AppConfiguration.UI.Shadow.x,
+                y: AppConfiguration.UI.Shadow.y
+            )
+            .padding(.top, 20)
     }
 }
 

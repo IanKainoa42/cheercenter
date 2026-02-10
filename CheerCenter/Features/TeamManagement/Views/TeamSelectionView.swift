@@ -56,17 +56,18 @@ struct TeamSelectionView: View {
                             activeSheet = .addTeam
                         } label: {
                             Label("New Team", systemImage: "plus")
+                                .labelStyle(.titleAndIcon)
                         }
                         .accessibilityLabel("New Team")
                         .accessibilityHint("Creates a new cheer team")
 
-                        Button {
-                            showingSettings = true
-                        } label: {
-                            Image(systemName: "gear")
-                        }
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gear")
                     }
                 }
+            }
         }
         .sheet(item: $activeSheet) { sheetType in
             switch sheetType {
@@ -166,7 +167,7 @@ struct TeamSelectionView: View {
                         } label: {
                             Label("Edit", systemImage: "pencil")
                         }
-                        .tint(.blue)
+                        .tint(AppConfiguration.Colors.primary)
                     }
                     .contextMenu {
                         Button("Edit Team") {
@@ -184,6 +185,12 @@ struct TeamSelectionView: View {
                         }
                     }
                 }
+
+                // Add bottom padding for FAB
+                Color.clear
+                    .frame(height: 80)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             .listStyle(.insetGrouped)
         }
@@ -201,9 +208,9 @@ private struct TeamSelectionRowView: View {
                 // Team icon
                 Image(systemName: "person.3.fill")
                     .font(.title2)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                     .frame(width: 40, height: 40)
-                    .background(Color.blue.opacity(0.1))
+                    .background(AppConfiguration.Colors.primary.opacity(0.1))
                     .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 2) {
