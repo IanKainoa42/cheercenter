@@ -172,6 +172,10 @@ struct RunThruDetailEntryView: View {
                     isStuntSkill: isStuntSkill,
                     skill: issue.skill,
                     canRemove: issue.deductions.count > 1,
+                    canCopyPrevious: index > 0 && issue.deductions[index - 1].isComplete,
+                    onCopyPrevious: {
+                        viewModel.copyPreviousDeduction(at: index)
+                    },
                     onUpdate: { athlete, group, isGroup, type, notes in
                         viewModel.updateDeduction(
                             at: index,
@@ -314,6 +318,8 @@ private struct DeductionEntryCard: View {
     let isStuntSkill: Bool
     let skill: Skill
     let canRemove: Bool
+    let canCopyPrevious: Bool
+    let onCopyPrevious: () -> Void
     let onUpdate: (Athlete?, StuntGroup?, Bool?, PerformanceStatus?, String?) -> Void
     let onRemove: () -> Void
 
@@ -352,6 +358,16 @@ private struct DeductionEntryCard: View {
             }
 
             if isExpanded {
+                // Copy Previous Option
+                if canCopyPrevious && !deduction.isComplete {
+                    Button(action: onCopyPrevious) {
+                        Label("Copy Details from Above", systemImage: "arrow.up.doc")
+                            .font(.subheadline)
+                            .foregroundColor(.blue)
+                            .padding(.bottom, 4)
+                    }
+                }
+
                 // Who section
                 whoSection
 
