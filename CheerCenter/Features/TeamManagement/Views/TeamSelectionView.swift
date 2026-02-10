@@ -167,7 +167,7 @@ struct TeamSelectionView: View {
                         } label: {
                             Label("Edit", systemImage: "pencil")
                         }
-                        .tint(.blue)
+                        .tint(AppConfiguration.Colors.primary)
                     }
                     .contextMenu {
                         Button("Edit Team") {
@@ -208,9 +208,9 @@ private struct TeamSelectionRowView: View {
                 // Team icon
                 Image(systemName: "person.3.fill")
                     .font(.title2)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                     .frame(width: 40, height: 40)
-                    .background(Color.blue.opacity(0.1))
+                    .background(AppConfiguration.Colors.primary.opacity(0.1))
                     .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 2) {

@@ -86,7 +86,7 @@ struct AddTeamView: View {
                     if showValidationError {
                         Text(teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Team name is required" : (errorMessage ?? "Invalid team name"))
                             .font(.caption)
-                            .foregroundColor(.red)
+                            .foregroundColor(AppConfiguration.Colors.error)
                     }
                 }
             }
