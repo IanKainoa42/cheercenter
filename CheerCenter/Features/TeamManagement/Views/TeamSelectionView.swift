@@ -56,17 +56,18 @@ struct TeamSelectionView: View {
                             activeSheet = .addTeam
                         } label: {
                             Label("New Team", systemImage: "plus")
+                                .labelStyle(.titleAndIcon)
                         }
                         .accessibilityLabel("New Team")
                         .accessibilityHint("Creates a new cheer team")
 
-                        Button {
-                            showingSettings = true
-                        } label: {
-                            Image(systemName: "gear")
-                        }
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gear")
                     }
                 }
+            }
         }
         .sheet(item: $activeSheet) { sheetType in
             switch sheetType {
@@ -184,6 +185,12 @@ struct TeamSelectionView: View {
                         }
                     }
                 }
+
+                // Add bottom padding for FAB
+                Color.clear
+                    .frame(height: 80)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             .listStyle(.insetGrouped)
         }

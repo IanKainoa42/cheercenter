@@ -160,6 +160,28 @@ public enum PerformanceStatus: String, CaseIterable, Identifiable {
         self == .hit
     }
 
+    var iconName: String {
+        switch self {
+        case .hit: return "checkmark.seal.fill"
+        case .athleteFall: return "figure.fall"
+        case .majorAthleteFall: return "figure.fall.circle.fill"
+        case .buildingBobble: return "arrow.up.and.down"
+        case .buildingFall: return "exclamationmark.triangle"
+        case .majorBuildingFall: return "exclamationmark.triangle.fill"
+        case .boundaryViolation: return "rectangle.slash"
+        case .timeLimitViolation: return "clock.badge.exclamationmark"
+        case .divisionViolation: return "person.2.slash"
+        case .imagePolicyUniform: return "tshirt"
+        case .imagePolicyAPS: return "eye.slash"
+        case .usasfGeneralRules: return "book.closed"
+        case .usasfBuildingOutOfLevel: return "scale.3d"
+        case .usasfAllLevelRules: return "book.fill"
+        case .missedSkill: return "nosign"
+        case .notAttempted: return "minus.circle"
+        case .multipleIssues: return "exclamationmark.3"
+        }
+    }
+
     /// Returns true if this is a missed skill (attempted but not thrown)
     /// Missed skills count as attempts but don't count as hits and don't affect difficulty scoring
     var isMissedSkill: Bool {
@@ -510,6 +532,8 @@ struct PracticeAnalytics {
         var worstSummary: SkillSummary?
         var maxSeverity: Double = -1
         var maxAvgDeduction: Double = -1
+        var worstKey: SkillKey?
+        var worstStats: SkillStats?
 
         for (key, stats) in skillStorage {
             let avgDeduction = stats.attempts > 0 ? stats.deduction / Double(stats.attempts) : 0
@@ -527,29 +551,33 @@ struct PracticeAnalytics {
                 }
             }
 
-            if isBetterCandidate || worstSummary == nil {
+            if isBetterCandidate || worstKey == nil {
                 maxSeverity = severityAvg
                 maxAvgDeduction = avgDeduction
-
-                // Only resolve name now
-                let skillName: String
-                switch key {
-                case .skill(let skill):
-                    skillName = normalizedSkillName(skill.name ?? "")
-                case .snapshot(let name):
-                    skillName = name
-                }
-
-                worstSummary = SkillSummary(
-                    skillName: skillName,
-                    attempts: stats.attempts,
-                    totalDeduction: stats.deduction,
-                    majorFaults: stats.majors,
-                    averageDeduction: avgDeduction,
-                    hitRate: stats.attempts > 0 ? Double(stats.hits) / Double(stats.attempts) : 0,
-                    severity: severityAvg
-                )
+                worstKey = key
+                worstStats = stats
             }
+        }
+
+        if let key = worstKey, let stats = worstStats {
+            // Only resolve name now (defer to avoid unnecessary faults)
+            let skillName: String
+            switch key {
+            case .skill(let skill):
+                skillName = normalizedSkillName(skill.name ?? "")
+            case .snapshot(let name):
+                skillName = name
+            }
+
+            worstSummary = SkillSummary(
+                skillName: skillName,
+                attempts: stats.attempts,
+                totalDeduction: stats.deduction,
+                majorFaults: stats.majors,
+                averageDeduction: maxAvgDeduction,
+                hitRate: stats.attempts > 0 ? Double(stats.hits) / Double(stats.attempts) : 0,
+                severity: maxSeverity
+            )
         }
 
         return (totals, worstSummary)
