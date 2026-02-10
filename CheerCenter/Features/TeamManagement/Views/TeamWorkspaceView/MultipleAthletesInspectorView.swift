@@ -136,7 +136,7 @@ struct MultipleAthletesInspectorView: View {
                             .padding(.vertical, 6)
                             .background(Color.red)
                             .foregroundColor(.white)
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                         }
                         .disabled(isProcessing)
                     }
@@ -345,7 +345,7 @@ struct AggregatedSkillRowView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(isSelected ? Color.blue.opacity(0.1) : Color.secondary.opacity(0.05))
         )
         .contentShape(Rectangle())

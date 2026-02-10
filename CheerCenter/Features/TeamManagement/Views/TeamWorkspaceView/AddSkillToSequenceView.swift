@@ -168,7 +168,7 @@ struct AddSkillToSequenceView: View {
                     .padding()
                     .background(buttonBackgroundColor)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .disabled(!isButtonEnabled)
                 .id(buttonRefreshID)

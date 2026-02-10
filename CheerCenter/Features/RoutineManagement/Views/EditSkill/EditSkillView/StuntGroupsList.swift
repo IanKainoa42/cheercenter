@@ -47,7 +47,7 @@ struct StuntGroupsList: View {
                 .padding(.vertical, 8)
                 .padding(.horizontal, 12)
                 .background(Color.purple.opacity(0.05))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
         }
     }

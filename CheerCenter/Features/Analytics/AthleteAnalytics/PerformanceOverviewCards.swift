@@ -74,7 +74,7 @@ private struct PerformanceCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppConfiguration.UI.cardPadding)
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(AppConfiguration.Colors.secondaryBackground)
         )
     }

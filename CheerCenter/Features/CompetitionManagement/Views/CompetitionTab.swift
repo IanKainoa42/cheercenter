@@ -281,7 +281,7 @@ struct PlacementBadge: View {
             .padding(.vertical, 4)
             .background(badgeColor)
             .foregroundColor(.white)
-            .cornerRadius(8)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 
     private var formattedPlacement: String {

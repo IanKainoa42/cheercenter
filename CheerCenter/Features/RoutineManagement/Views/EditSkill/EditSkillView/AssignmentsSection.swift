@@ -44,7 +44,7 @@ struct AssignmentsSection: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.accentColor)
-                        .cornerRadius(12)
+                        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
             }
 
@@ -60,6 +60,6 @@ struct AssignmentsSection: View {
         }
         .padding()
         .background(Color.green.opacity(0.05))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }
