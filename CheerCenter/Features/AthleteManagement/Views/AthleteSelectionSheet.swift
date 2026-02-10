@@ -81,12 +81,12 @@ struct AthleteSelectionSheet: View {
     }
 
     private var assignButton: some View {
-        Button(localSelectedAthletes.isEmpty ? "Assign" : "Assign (\(localSelectedAthletes.count))") {
+        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))") {
             assignSelectedAthletes()
         }
         .fontWeight(.bold)
         .disabled(isAssigning)
-        .accessibilityLabel("Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {
