@@ -214,13 +214,18 @@ struct QuickActionsSection: View {
                 }
                 .buttonStyle(PlainButtonStyle())
 
-                QuickActionCard(
-                    title: "Routine Scoring",
-                    icon: "star.circle",
-                    color: .purple,
-                    destination: RoutineScoringView(team: team),
-                    isEnabled: team.routine != nil
-                )
+                // Switch to Scoresheet Tab
+                Button(action: {
+                    workspaceViewModel.selectedTab = .scoresheet
+                }) {
+                    QuickActionCardContent(
+                        title: "Scoresheet",
+                        icon: "star.circle",
+                        color: .purple,
+                        isEnabled: team.routine != nil
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
             }
             .padding(.horizontal)
         }

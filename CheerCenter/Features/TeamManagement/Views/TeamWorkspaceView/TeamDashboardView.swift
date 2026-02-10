@@ -88,7 +88,6 @@ struct TeamDashboardView: View {
             .padding(AppConfiguration.UI.cardPadding)
         }
         .background(Color.adaptiveGroupedBackground)
-        .navigationTitle(viewModel.team.name ?? "Team")
         .onAppear {
             viewModel.refreshData()
         }
