@@ -4,17 +4,20 @@ struct EmptyStateView<Content: View>: View {
     let systemImage: String
     let title: String
     let message: String
+    let iconColor: Color?
     let content: Content
 
     init(
         systemImage: String,
         title: String,
         message: String,
+        iconColor: Color? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
+        self.iconColor = iconColor
         self.content = content()
     }
 
@@ -22,7 +25,7 @@ struct EmptyStateView<Content: View>: View {
         VStack(spacing: AppConfiguration.UI.largePadding) {
             Image(systemName: systemImage)
                 .font(.system(size: 64))
-                .foregroundColor(.secondary.opacity(0.7))
+                .foregroundColor(iconColor ?? .secondary.opacity(0.7))
                 .accessibilityHidden(true)
 
             VStack(spacing: AppConfiguration.UI.smallPadding) {
@@ -49,10 +52,11 @@ extension EmptyStateView where Content == AnyView {
         systemImage: String,
         title: String,
         message: String,
+        iconColor: Color? = nil,
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
-        self.init(systemImage: systemImage, title: title, message: message) {
+        self.init(systemImage: systemImage, title: title, message: message, iconColor: iconColor) {
             AnyView(
                 Group {
                     if let actionTitle = actionTitle, let action = action {
