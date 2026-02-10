@@ -11,6 +11,7 @@ import SwiftUI
 /// Shows all deductions for a skill on one screen for efficiency
 struct RunThruDetailEntryView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
+    @Environment(\.dismiss) private var dismiss
     @State private var showingSkipConfirmation = false
 
     var body: some View {
@@ -35,6 +36,11 @@ struct RunThruDetailEntryView: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Back") {
                     viewModel.goBack()
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
                 }
             }
         }
