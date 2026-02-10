@@ -73,15 +73,6 @@ struct InlineMistakeDetailForm: View {
     private func initializeState() {
         if let type = mistake.mistakeType {
             selectedMistakeType = type
-        } else {
-             // If mistake has no type, maybe default to something reasonable?
-             // Or we rely on the default property value.
-             // If the mistake is new, it might be empty.
-             // But DeductionEditorView expects non-optional type binding for now?
-             // No, I updated DeductionEditorView to require non-optional Binding<PerformanceStatus>.
-             // I should probably pick a default like .hit or .multipleIssues or whatever makes sense.
-             // But wait, if I default to .multipleIssues, it saves it immediately?
-             // save() is called in setter. initializeState sets State directly, no setter.
         }
 
         selectedAthlete = mistake.athlete
@@ -91,55 +82,50 @@ struct InlineMistakeDetailForm: View {
     }
 
     private var availableMistakeTypes: [PerformanceStatus] {
-        // If we have a skill, filter by applicable types
-        if let skillType = skillType {
-            return PerformanceStatus.allCases.filter { status in
-                status != .hit && status != .notAttempted
-                    && status.applicableSkillTypes.contains(skillType)
-            }
-        }
-        // Otherwise show all mistake types
-        return PerformanceStatus.allCases.filter { status in
-            status != .hit && status != .notAttempted
-        }
-    }
-
-    private var skillType: SkillType? {
-        guard let skill = selectedSkill else { return nil }
-        return SkillType.type(for: skill)
+        DeductionLogic.availableMistakeTypes(
+            from: PerformanceStatus.allCases,
+            filterBy: selectedSkill,
+            exclude: [.hit, .notAttempted]
+        )
     }
 
     private var availableAthletes: [Athlete] {
-        if let skill = selectedSkill,
-            let athletesSet = skill.athletes as? Set<Athlete> {
-            return Array(athletesSet)
-                .filter { attendanceStatuses[$0] == .present }
-                .sorted {
-                    AthleteNameFormatter.fullName(for: $0) < AthleteNameFormatter.fullName(for: $1)
-                }
-        }
-        return []
+        // If a skill is selected, we filter by it.
+        // If NOT selected, we want to allow selecting ANY present athlete.
+        // To do this, we need the "universe" of athletes.
+        // We can get this from attendanceStatuses keys.
+        let universe = Array(attendanceStatuses.keys)
+
+        // However, InlineMistakeDetailForm historically returned [] if no skill selected.
+        // We preserve that behavior if needed, or upgrade it.
+        // Assuming upgrade is good, but let's check strict "No Skill" behavior.
+        // If skill is nil, DeductionLogic returns universe (filtered by attendance).
+        // Let's stick to the upgraded logic (allow athlete selection without skill).
+
+        // Wait, if we want to mimic strict "No Skill -> Empty" behavior:
+        if selectedSkill == nil { return [] }
+
+        return DeductionLogic.availableAthletes(
+            from: universe,
+            filterBy: selectedSkill,
+            filterBy: selectedStuntGroup,
+            attendanceFilter: { attendanceStatuses[$0] == .present }
+        )
     }
 
     private var availableStuntGroups: [StuntGroup] {
-        if let skill = selectedSkill,
-            let groupsSet = skill.stuntGroups as? Set<StuntGroup> {
-            return Array(groupsSet)
-                .sorted { ($0.name ?? "") < ($1.name ?? "") }
-        }
+        // Universe of groups comes from allSkills if not easily available.
+        // Or maybe we can get it from attendanceStatuses keys if we had access to their groups? No.
         guard let allSkills = allSkills else { return [] }
-        let allGroupsSet = Set(
-            allSkills.compactMap { skill in
-                skill.stuntGroups as? Set<StuntGroup>
-            }.flatMap { $0 })
-        return Array(allGroupsSet)
-            .filter { group in
-                let members = getStuntGroupMembers(group)
-                return members.allSatisfy { athlete in
-                    attendanceStatuses[athlete] == .present
-                }
-            }
-            .sorted { ($0.name ?? "") < ($1.name ?? "") }
+
+        // Compute universe of groups
+        let universe = Array(Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
+
+        return DeductionLogic.availableStuntGroups(
+            from: universe,
+            filterBy: selectedSkill,
+            attendanceFilter: { attendanceStatuses[$0] == .present }
+        )
     }
 
     private var availableSkills: [Skill] {

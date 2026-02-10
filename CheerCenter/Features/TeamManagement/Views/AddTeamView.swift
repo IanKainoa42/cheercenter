@@ -175,6 +175,7 @@ struct AddTeamView: View {
     }
     
     private func saveTeam() {
+        guard validate() else { return }
         do {
             if let team = teamToEdit {
                 // Update existing team

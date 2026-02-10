@@ -60,7 +60,10 @@ struct AddAthleteView: View {
         if isLoading { return false }
         switch addMode {
         case .single:
-            return isNameValid(firstName) && isNameValid(lastName)
+            // Require both first and last names to be non-empty after trimming
+            let hasFirstName = !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let hasLastName = !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return hasFirstName && hasLastName && isNameValid(firstName) && isNameValid(lastName)
         case .bulk:
             return bulkCount > 0 && isNameValid(bulkPrefix)
         }
@@ -264,7 +267,7 @@ struct AddAthleteView: View {
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(
-                        "This will create multiple athletes with sequential names (e.g., Athlete 1, Athlete 2). You can assign skills later."
+                        "This will create multiple athletes with sequential names (e.g., Flyers 1, Flyers 2). You can assign skills later."
                     )
                     .font(.caption)
                     .foregroundColor(.secondary)

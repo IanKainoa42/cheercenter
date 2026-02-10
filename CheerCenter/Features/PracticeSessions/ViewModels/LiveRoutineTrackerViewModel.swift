@@ -82,11 +82,7 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
         // If this was the last mistake for this skill, collapse the form
         if let mistakeSkill = mistake.skill {
-            let hasOtherMistakes = partialMistakes.contains { otherMistake in
-                guard let otherSkill = otherMistake.skill else { return false }
-                return otherSkill.objectID == mistakeSkill.objectID
-            }
-            if !hasOtherMistakes {
+            if mistakeCount(for: mistakeSkill) == 0 {
                 expandedSkillIDs.remove(mistakeSkill.objectID)
             }
         }
