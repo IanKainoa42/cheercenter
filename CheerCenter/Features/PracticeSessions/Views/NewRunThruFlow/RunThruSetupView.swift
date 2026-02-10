@@ -11,6 +11,7 @@ import SwiftUI
 /// Provides quick presets, skill selection, and athlete availability management
 struct RunThruSetupView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
+    @Environment(\.dismiss) private var dismiss
     @State private var feedbackMessage: String?
     @State private var feedbackTask: DispatchWorkItem?
 
@@ -34,6 +35,13 @@ struct RunThruSetupView: View {
         }
         .navigationTitle("Session Setup")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        }
     }
 
     private func showFeedback(_ message: String) {
