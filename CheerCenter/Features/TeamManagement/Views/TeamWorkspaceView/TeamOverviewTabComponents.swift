@@ -188,13 +188,14 @@ struct QuickActionsSection: View {
                     isEnabled: true
                 )
 
-                // Switch to Practice Tab
+                // Start Practice
                 Button(action: {
                     workspaceViewModel.selectedTab = .practice
+                    workspaceViewModel.practiceTrackerViewModel.prepareForNewSession()
                 }) {
                     QuickActionCardContent(
-                        title: "Practice Tracker",
-                        icon: "chart.bar.doc.horizontal",
+                        title: "Start Practice",
+                        icon: "play.fill",
                         color: .green,
                         isEnabled: true
                     )

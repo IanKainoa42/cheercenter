@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TeamDashboardView: View {
+    @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
     @StateObject var viewModel: TeamDashboardViewModel
     var score: RoutineScore?
     var onAddCompetition: (() -> Void)?
@@ -11,6 +12,9 @@ struct TeamDashboardView: View {
             VStack(spacing: AppConfiguration.UI.mediumPadding) {
                 // Team Header with Level Badge
                 TeamHeaderSection(team: viewModel.team, score: score)
+
+                // Quick Actions
+                QuickActionsSection(team: viewModel.team, workspaceViewModel: workspaceViewModel)
 
                 // Team Stats Row
                 TeamStatsView(
