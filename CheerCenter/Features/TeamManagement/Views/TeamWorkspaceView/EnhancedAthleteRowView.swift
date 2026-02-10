@@ -139,33 +139,38 @@ struct AthleteRowHeader: View {
 
             // Action buttons
             HStack(spacing: 8) {
-                Button(action: onViewAnalytics) {
-                    Image(systemName: "chart.bar")
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                        .font(.body)
-                }
+                AthleteRowActionButton(
+                    title: "Analytics",
+                    systemImage: "chart.bar",
+                    tint: AppConfiguration.Colors.primary,
+                    action: onViewAnalytics
+                )
 
-                Button(action: onAddSkill) {
-                    Image(systemName: "plus.circle.fill")
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                        .font(.title3)
-                }
+                AthleteRowActionButton(
+                    title: "Assign",
+                    systemImage: "plus.circle.fill",
+                    tint: AppConfiguration.Colors.primary,
+                    iconFont: .title3,
+                    action: onAddSkill
+                )
 
-                Button(action: onEdit) {
-                    Image(systemName: "pencil")
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                        .font(.body)
-                }
+                AthleteRowActionButton(
+                    title: "Edit",
+                    systemImage: "pencil",
+                    tint: AppConfiguration.Colors.primary,
+                    action: onEdit
+                )
 
                 if skillStats.hasSkills {
-                    Button(action: {
+                    AthleteRowActionButton(
+                        title: "Details",
+                        systemImage: isExpanded ? "chevron.up" : "chevron.down",
+                        tint: AppConfiguration.Colors.primary,
+                        iconFont: .caption
+                    ) {
                         withAnimation(.easeInOut(duration: 0.3)) {
                             isExpanded.toggle()
                         }
-                    }) {
-                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .foregroundColor(AppConfiguration.Colors.primary)
-                            .font(.caption)
                     }
                 }
             }
@@ -216,6 +221,47 @@ struct SkillDetailsSection: View {
         }
         .padding(.top, 8)
         .padding(.leading, 8)
+    }
+}
+
+private struct AthleteRowActionButton: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+    let iconFont: Font
+    let action: () -> Void
+
+    init(
+        title: String,
+        systemImage: String,
+        tint: Color,
+        iconFont: Font = .body,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+        self.iconFont = iconFont
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: systemImage)
+                    .foregroundColor(tint)
+                    .font(iconFont)
+
+                Text(title)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(minWidth: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }
 
