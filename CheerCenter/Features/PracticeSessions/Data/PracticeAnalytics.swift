@@ -160,6 +160,28 @@ public enum PerformanceStatus: String, CaseIterable, Identifiable {
         self == .hit
     }
 
+    var iconName: String {
+        switch self {
+        case .hit: return "checkmark.seal.fill"
+        case .athleteFall: return "figure.fall"
+        case .majorAthleteFall: return "figure.fall.circle.fill"
+        case .buildingBobble: return "arrow.up.and.down"
+        case .buildingFall: return "exclamationmark.triangle"
+        case .majorBuildingFall: return "exclamationmark.triangle.fill"
+        case .boundaryViolation: return "rectangle.slash"
+        case .timeLimitViolation: return "clock.badge.exclamationmark"
+        case .divisionViolation: return "person.2.slash"
+        case .imagePolicyUniform: return "tshirt"
+        case .imagePolicyAPS: return "eye.slash"
+        case .usasfGeneralRules: return "book.closed"
+        case .usasfBuildingOutOfLevel: return "scale.3d"
+        case .usasfAllLevelRules: return "book.fill"
+        case .missedSkill: return "nosign"
+        case .notAttempted: return "minus.circle"
+        case .multipleIssues: return "exclamationmark.3"
+        }
+    }
+
     /// Returns true if this is a missed skill (attempted but not thrown)
     /// Missed skills count as attempts but don't count as hits and don't affect difficulty scoring
     var isMissedSkill: Bool {

@@ -8,6 +8,9 @@
 
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Reusable selector for mistake types (PerformanceStatus).
 struct MistakeTypeSelector: View {
@@ -57,6 +60,20 @@ struct MistakeTypeSelector: View {
                 }
                 selection = type
                 onSelection?(type)
+
+                // Haptic feedback
+                #if os(iOS)
+                if type.isHit {
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.success)
+                } else if type.isMajorFault {
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.error)
+                } else {
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                }
+                #endif
             }) {
                 content(for: type)
             }
@@ -71,20 +88,28 @@ struct MistakeTypeSelector: View {
     private func content(for type: PerformanceStatus) -> some View {
         switch style {
         case .capsule:
-            Text(type.rawValue)
-                .font(.caption)
-                .fontWeight(.medium)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(
-                    selection == type
-                        ? type.color : Color.gray.opacity(0.2)
-                )
-                .foregroundColor(selection == type ? .white : .primary)
-                .clipShape(Capsule())
+            HStack(spacing: 6) {
+                Image(systemName: type.iconName)
+                    .font(.caption)
+                Text(type.rawValue)
+                    .font(.caption)
+                    .fontWeight(.medium)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+            .background(
+                selection == type
+                    ? type.color : Color.gray.opacity(0.2)
+            )
+            .foregroundColor(selection == type ? .white : .primary)
+            .clipShape(Capsule())
 
         case .card:
             VStack(spacing: 4) {
+                Image(systemName: type.iconName)
+                    .font(.headline)
+                    .foregroundColor(selection == type ? .white : type.color)
+
                 Text(type.rawValue)
                     .font(.caption)
                     .fontWeight(.medium)
