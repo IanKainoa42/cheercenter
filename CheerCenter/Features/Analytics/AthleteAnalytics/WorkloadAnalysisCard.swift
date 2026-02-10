@@ -11,24 +11,26 @@ struct WorkloadAnalysisCard: View {
     let profile: AthletePerformanceProfile
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             Text("Workload Analysis")
                 .font(.title2)
                 .fontWeight(.bold)
+                .foregroundColor(AppConfiguration.Colors.text)
             
             // Workload Intensity Meter
             HStack {
                 Text("Intensity")
                     .font(.headline)
+                    .foregroundColor(AppConfiguration.Colors.text)
                 
                 Spacer()
                 
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.gray.opacity(0.2))
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                        .fill(AppConfiguration.Colors.tertiaryBackground)
                         .frame(height: 20)
                     
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(intensityColor(profile.workload.intensity))
                         .frame(width: 200 * profile.workload.intensity, height: 20)
                 }
@@ -37,25 +39,27 @@ struct WorkloadAnalysisCard: View {
                 Text("\(Int(profile.workload.intensity * 100))%")
                     .font(.caption)
                     .fontWeight(.bold)
+                    .foregroundColor(AppConfiguration.Colors.text)
             }
             
             // Category Breakdown
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
-                WorkloadItem(title: "Stunts", count: profile.workload.stuntSkills, color: .purple)
-                WorkloadItem(title: "Tumbling", count: profile.workload.tumblingPasses, color: .orange)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: AppConfiguration.UI.cardCornerRadius) {
+                WorkloadItem(title: "Stunts", count: profile.workload.stuntSkills, color: AppConfiguration.Colors.accent)
+                WorkloadItem(title: "Tumbling", count: profile.workload.tumblingPasses, color: AppConfiguration.Colors.warning)
                 WorkloadItem(title: "Jumps", count: profile.workload.jumpSkills, color: .cyan)
                 WorkloadItem(title: "Pyramid", count: profile.workload.pyramidPositions, color: .pink)
                 WorkloadItem(title: "Tosses", count: profile.workload.tossSkills, color: .yellow)
-                WorkloadItem(title: "Total", count: profile.workload.totalSkills, color: .blue)
+                WorkloadItem(title: "Total", count: profile.workload.totalSkills, color: AppConfiguration.Colors.info)
             }
             
             // Assigned Roles
             if !profile.workload.assignedStunts.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
                     Text("Stunt Roles")
                         .font(.headline)
+                        .foregroundColor(AppConfiguration.Colors.text)
                     
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 8) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: AppConfiguration.UI.smallPadding) {
                         ForEach(profile.workload.assignedStunts.prefix(4), id: \.stuntName) { stunt in
                             RoleChip(role: stunt.role.rawValue, skillName: stunt.stuntName)
                         }
@@ -63,7 +67,7 @@ struct WorkloadAnalysisCard: View {
                 }
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCardCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
@@ -74,13 +78,13 @@ struct WorkloadAnalysisCard: View {
     private func intensityColor(_ intensity: Double) -> Color {
         switch intensity {
         case 0.8...:
-            return .red
+            return AppConfiguration.Colors.error
         case 0.6..<0.8:
-            return .orange
+            return AppConfiguration.Colors.warning
         case 0.4..<0.6:
             return .yellow
         default:
-            return .green
+            return AppConfiguration.Colors.success
         }
     }
 }
@@ -91,7 +95,7 @@ private struct WorkloadItem: View {
     let color: Color
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: AppConfiguration.UI.smallPadding / 2) {
             Text("\(count)")
                 .font(.title2)
                 .fontWeight(.bold)
@@ -99,12 +103,12 @@ private struct WorkloadItem: View {
             
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(color.opacity(0.1))
         )
     }
@@ -115,7 +119,7 @@ private struct RoleChip: View {
     let skillName: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 4) {
             Text(role)
                 .font(.caption)
                 .fontWeight(.bold)
@@ -126,11 +130,11 @@ private struct RoleChip: View {
                 .foregroundColor(.white.opacity(0.8))
                 .lineLimit(1)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, AppConfiguration.UI.smallPadding)
+        .padding(.vertical, AppConfiguration.UI.smallPadding / 2)
         .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.purple)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius - 2) // 6 -> 8-2=6 or just 8
+                .fill(AppConfiguration.Colors.accent)
         )
     }
 }

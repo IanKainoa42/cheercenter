@@ -35,7 +35,7 @@ struct AddTeamView: View {
         ModalFormContainer(
             title: teamToEdit == nil ? "Add New Team" : "Edit Team",
             primaryButtonTitle: "Save Team",
-            primaryButtonDisabled: false, // Handle validation in primaryAction
+            primaryButtonDisabled: !canSubmit,
             leadingAction: {
                 dismiss()
             },
@@ -49,6 +49,11 @@ struct AddTeamView: View {
         ) {
             SwiftUI.Section(footer: Text("Official team name as registered for competitions")) {
                 VStack(alignment: .leading, spacing: 4) {
+                    Text("Team Name *")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
+
                     HStack {
                         TextField("Team Name", text: $teamName)
                             .autocorrectionDisabled()
@@ -81,7 +86,7 @@ struct AddTeamView: View {
                     if showValidationError {
                         Text(teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Team name is required" : (errorMessage ?? "Invalid team name"))
                             .font(.caption)
-                            .foregroundColor(.red)
+                            .foregroundColor(AppConfiguration.Colors.error)
                     }
                 }
             }
@@ -170,6 +175,7 @@ struct AddTeamView: View {
     }
     
     private func saveTeam() {
+        guard validate() else { return }
         do {
             if let team = teamToEdit {
                 // Update existing team

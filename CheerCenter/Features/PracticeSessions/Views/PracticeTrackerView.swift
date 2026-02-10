@@ -61,7 +61,7 @@ struct PracticeTrackerView: View {
 
                     Menu {
                         Toggle(isOn: $useNewRunThruFlow) {
-                            Label("New Run-Thru Flow (Beta)", systemImage: "sparkles")
+                            Label("New Session Flow (Beta)", systemImage: "sparkles")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -106,9 +106,9 @@ struct PracticeTrackerView: View {
                 SwiftUI.Section {
                     EmptyStateView(
                         systemImage: "chart.bar.doc.horizontal",
-                        title: "No Run-thrus Yet",
-                        message: "Tap the + button to log your first run-thru",
-                        actionTitle: "Add Run-thru"
+                        title: "No Sessions Yet",
+                        message: "Tap the + button to log your first session",
+                        actionTitle: "Add Session"
                     ) {
                         practiceTrackerViewModel.prepareForNewSession()
                     }

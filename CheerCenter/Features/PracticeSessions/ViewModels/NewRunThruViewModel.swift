@@ -106,38 +106,71 @@ final class NewRunThruViewModel: ObservableObject {
     private weak var team: Team?
     private let coreDataService: BaseCoreDataService
 
+    // Caches for expensive computed properties
+    private var _cachedAllRoutineSkills: [Skill]?
+    private var _cachedTeamAthletes: [Athlete]?
+    private var _cachedAutoExcludedSkills: Set<Skill>?
+    private var _cachedAttemptedSkills: [Skill]?
+    private var _cachedAvailableSections: [String]?
+    private var _cachedGroupedAttemptedSkills: [String: [Skill]]?
+    private var _cachedSkillsBySection: [String: [Skill]]?
+
     var routine: Routine? {
         team?.routine
     }
 
     var allRoutineSkills: [Skill] {
+        if let cached = _cachedAllRoutineSkills { return cached }
         guard let routine = team?.routine else { return [] }
-        return (routine.skills as? Set<Skill> ?? [])
+        let skills = (routine.skills as? Set<Skill> ?? [])
             .sorted { ($0.sectionOrder, $0.displayOrder) < ($1.sectionOrder, $1.displayOrder) }
+        _cachedAllRoutineSkills = skills
+        return skills
     }
 
     var teamAthletes: [Athlete] {
+        if let cached = _cachedTeamAthletes { return cached }
         guard let team = self.team else { return [] }
-        return (team.athletes as? Set<Athlete> ?? [])
+        let athletes = (team.athletes as? Set<Athlete> ?? [])
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
+        _cachedTeamAthletes = athletes
+        return athletes
     }
 
     // MARK: - Phase 1: Setup State
 
     @Published var selectedPreset: RunThruPreset = .fullOut
-    @Published var selectedSkills: Set<Skill> = []
-    @Published var athleteAvailability: [Athlete: AttendanceStatus] = [:]
+    @Published var selectedSkills: Set<Skill> = [] {
+        didSet {
+            _cachedAttemptedSkills = nil
+            _cachedGroupedAttemptedSkills = nil
+        }
+    }
+
+    @Published var athleteAvailability: [Athlete: AttendanceStatus] = [:] {
+        didSet {
+            _cachedAutoExcludedSkills = nil
+            _cachedAttemptedSkills = nil
+            _cachedGroupedAttemptedSkills = nil
+        }
+    }
+
     @Published var expandedSections: Set<String> = []
 
     /// Skills that are auto-excluded because their assigned athlete(s) are out
     var autoExcludedSkills: Set<Skill> {
+        if let cached = _cachedAutoExcludedSkills { return cached }
+
         let unavailableAthletes = Set(
             athleteAvailability
                 .filter { !$0.value.isAvailableForAttempt }
                 .map { $0.key }
         )
 
-        guard !unavailableAthletes.isEmpty else { return [] }
+        guard !unavailableAthletes.isEmpty else {
+            _cachedAutoExcludedSkills = []
+            return []
+        }
 
         var excluded: Set<Skill> = []
         for skill in allRoutineSkills {
@@ -160,30 +193,44 @@ final class NewRunThruViewModel: ObservableObject {
                 }
             }
         }
+        _cachedAutoExcludedSkills = excluded
         return excluded
     }
 
     /// Skills that will actually be attempted (selected minus auto-excluded)
     var attemptedSkills: [Skill] {
+        if let cached = _cachedAttemptedSkills { return cached }
         let excluded = autoExcludedSkills
-        return allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        let attempts = allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        _cachedAttemptedSkills = attempts
+        return attempts
     }
 
     /// Available sections in the routine
     var availableSections: [String] {
+        if let cached = _cachedAvailableSections { return cached }
         let names = allRoutineSkills.compactMap { $0.sectionName }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return Array(Set(names.filter { !$0.isEmpty })).sorted()
+        let sections = Array(Set(names.filter { !$0.isEmpty })).sorted()
+        _cachedAvailableSections = sections
+        return sections
     }
 
     /// Skills grouped by section
     func skills(inSection section: String) -> [Skill] {
-        allRoutineSkills.filter { ($0.sectionName ?? "") == section }
+        // Use cached skillsBySection if available
+        if _cachedSkillsBySection == nil {
+            _cachedSkillsBySection = Dictionary(grouping: allRoutineSkills) { ($0.sectionName ?? "") }
+        }
+        return _cachedSkillsBySection?[section] ?? []
     }
 
     /// Attempted skills grouped by section name (trimmed) for efficient display
     var groupedAttemptedSkills: [String: [Skill]] {
-        Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        if let cached = _cachedGroupedAttemptedSkills { return cached }
+        let grouped = Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        _cachedGroupedAttemptedSkills = grouped
+        return grouped
     }
 
     // MARK: - Phase 2: Live Recording State
@@ -299,6 +346,10 @@ final class NewRunThruViewModel: ObservableObject {
 
     func setTeam(_ team: Team) {
         self.team = team
+        _cachedAllRoutineSkills = nil
+        _cachedTeamAthletes = nil
+        _cachedAvailableSections = nil
+        _cachedSkillsBySection = nil
         initializeState()
     }
 
@@ -588,10 +639,13 @@ final class NewRunThruViewModel: ObservableObject {
 
         // Section breakdown
         var sectionBreakdown: [(section: String, hits: Int, attempts: Int)] = []
+
+        // Optimization: Group attempted skills by section once to avoid O(N^2) filtering
+        let skillsBySection = Dictionary(grouping: attempted) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
         for section in availableSections {
-            let sectionSkills = skills(inSection: section).filter { attempted.contains($0) }
-            let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
-            if !sectionSkills.isEmpty {
+            if let sectionSkills = skillsBySection[section] {
+                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
                 sectionBreakdown.append((section: section, hits: sectionHits, attempts: sectionSkills.count))
             }
         }

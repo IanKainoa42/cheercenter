@@ -41,3 +41,7 @@
 ## 2026-01-20 - Deduction Button Accessibility
 **Learning:** Buttons that represent negative values or deductions (e.g., "Building Fall") need explicit accessibility labels that clarify the action ("Add") and the numeric impact ("0.75 points") which might be implicit in the visual UI.
 **Action:** Use `.accessibilityLabel("Add [Type], [Value] points")` on deduction buttons to ensure screen readers convey the full context of the interaction.
+
+## 2026-02-05 - Custom Toast Feedback
+**Learning:** Standard SwiftUI `Alert` is intrusive for simple feedback. A custom `ZStack` overlay with a self-dismissing `ToastView` provides immediate feedback without interrupting the flow, especially useful for "Quick Select" actions where the change is subtle.
+**Action:** Consider using this pattern for other lightweight feedback scenarios where a full alert is overkill.
