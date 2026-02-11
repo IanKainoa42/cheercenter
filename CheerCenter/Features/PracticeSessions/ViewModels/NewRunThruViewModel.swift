@@ -185,11 +185,12 @@ final class NewRunThruViewModel: ObservableObject {
             // Check stunt group assignments - exclude if ANY member is unavailable
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 for group in stuntGroups {
-                    let groupAthletes = group.allAthletes
-                    if groupAthletes.contains(where: { unavailableAthletes.contains($0) }) {
-                        excluded.insert(skill)
-                        break
-                    }
+                    // Optimization: Check positions directly to avoid creating intermediate Sets via group.allAthletes
+                    if let flyer = group.flyer, unavailableAthletes.contains(flyer) { excluded.insert(skill); break }
+                    if let mainBase = group.mainBase, unavailableAthletes.contains(mainBase) { excluded.insert(skill); break }
+                    if let sideBase = group.sideBase, unavailableAthletes.contains(sideBase) { excluded.insert(skill); break }
+                    if let frontSpot = group.frontSpot, unavailableAthletes.contains(frontSpot) { excluded.insert(skill); break }
+                    if let spotter = group.spotter, unavailableAthletes.contains(spotter) { excluded.insert(skill); break }
                 }
             }
         }
@@ -297,7 +298,12 @@ final class NewRunThruViewModel: ObservableObject {
         // Stunt group members
         if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
             for group in stuntGroups {
-                athletes.formUnion(group.allAthletes)
+                // Optimization: Insert directly to avoid creating intermediate Sets via group.allAthletes
+                if let flyer = group.flyer { athletes.insert(flyer) }
+                if let mainBase = group.mainBase { athletes.insert(mainBase) }
+                if let sideBase = group.sideBase { athletes.insert(sideBase) }
+                if let frontSpot = group.frontSpot { athletes.insert(frontSpot) }
+                if let spotter = group.spotter { athletes.insert(spotter) }
             }
         }
 
