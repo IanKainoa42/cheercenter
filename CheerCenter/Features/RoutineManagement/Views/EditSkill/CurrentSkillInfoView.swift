@@ -40,7 +40,7 @@ struct CurrentSkillInfoView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
                 .background(Color.gray.opacity(0.15))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             
             if skill.isSequence,
                let sequenceSkills = skill.sequenceSkills,
@@ -50,7 +50,7 @@ struct CurrentSkillInfoView: View {
         }
         .padding()
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .padding(.horizontal)
     }
 }

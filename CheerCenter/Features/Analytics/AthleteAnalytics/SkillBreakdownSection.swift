@@ -34,7 +34,7 @@ struct SkillBreakdownSection: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(Color.white)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         )
@@ -68,7 +68,7 @@ private struct SkillCategorySection: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(color.opacity(0.05))
         )
     }
@@ -109,7 +109,7 @@ private struct SkillDetailRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.gray.opacity(0.2))
         )
     }

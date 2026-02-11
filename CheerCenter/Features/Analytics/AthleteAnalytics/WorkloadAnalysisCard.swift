@@ -43,7 +43,7 @@ struct WorkloadAnalysisCard: View {
             }
             
             // Category Breakdown
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: AppConfiguration.UI.cardCornerRadius) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: AppConfiguration.UI.mediumCornerRadius) {
                 WorkloadItem(title: "Stunts", count: profile.workload.stuntSkills, color: AppConfiguration.Colors.accent)
                 WorkloadItem(title: "Tumbling", count: profile.workload.tumblingPasses, color: AppConfiguration.Colors.warning)
                 WorkloadItem(title: "Jumps", count: profile.workload.jumpSkills, color: .cyan)
@@ -69,7 +69,7 @@ struct WorkloadAnalysisCard: View {
         }
         .padding(AppConfiguration.UI.cardPadding)
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
                 .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.largeRadius, x: AppConfiguration.UI.Shadow.largeX, y: AppConfiguration.UI.Shadow.largeY)
         )

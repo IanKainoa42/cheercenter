@@ -120,9 +120,9 @@ private struct OnboardingStepRow: View {
         .padding(AppConfiguration.UI.mediumPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppConfiguration.Colors.cardBackground)
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(AppConfiguration.Colors.border, lineWidth: 1)
         )
     }

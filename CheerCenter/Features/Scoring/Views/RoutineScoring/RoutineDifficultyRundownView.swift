@@ -275,7 +275,7 @@ private struct RoutineDifficultySnapshotCard: View {
                             .padding(.vertical, 4)
                             .padding(.horizontal, 8)
                             .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius, style: .continuous)
                                     .fill(snapshot.type.accentColor.opacity(0.08))
                             )
                         }
@@ -297,7 +297,7 @@ private struct RoutineDifficultySnapshotCard: View {
         }
         .padding(12)
         .background(AppConfiguration.Colors.cardBackground)
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .shadow(
             color: AppConfiguration.UI.Shadow.color,
             radius: AppConfiguration.UI.Shadow.radius,

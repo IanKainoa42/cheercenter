@@ -179,7 +179,7 @@ struct AddPracticeSessionFormContent: View {
                     .padding()
                     .background(Color.green)
                     .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
 

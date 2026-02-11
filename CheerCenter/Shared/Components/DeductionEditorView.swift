@@ -96,10 +96,10 @@ struct DeductionEditorView: View {
         // If we apply it here too, we get double padding.
         .padding(showHeader ? AppConfiguration.UI.cardPadding : 0)
         .background(showHeader ? Color(.systemGray6) : Color.clear)
-        .cornerRadius(showHeader ? AppConfiguration.UI.cardCornerRadius : 0)
+        .cornerRadius(showHeader ? AppConfiguration.UI.mediumCornerRadius : 0)
         .overlay(
             showHeader ?
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(type.color.opacity(0.5), lineWidth: 1)
             : nil
         )

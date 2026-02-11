@@ -90,7 +90,7 @@ struct CompetitionDeductionReporting: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }
 

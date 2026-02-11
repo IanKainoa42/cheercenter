@@ -59,7 +59,7 @@ struct CompetitiveMetricsCard: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
                 .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.largeRadius, x: AppConfiguration.UI.Shadow.largeX, y: AppConfiguration.UI.Shadow.largeY)
         )
@@ -90,7 +90,7 @@ private struct CompetitiveStatCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color.secondary.opacity(0.1))
         )
     }

@@ -42,7 +42,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.purple)
                     .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
 
                 // Assignment button
@@ -63,7 +63,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.accentColor)
                     .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
 
                 // Done button
@@ -82,7 +82,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.green)
                     .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
 
                 // Additional action buttons
@@ -128,7 +128,7 @@ struct ActionButtonsSection: View {
                     .padding()
                     .background(Color.red)
                     .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .accessibilityLabel("Delete this skill")
             }

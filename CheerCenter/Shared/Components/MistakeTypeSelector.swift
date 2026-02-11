@@ -130,7 +130,7 @@ struct MistakeTypeSelector: View {
                 selection == type ? type.color : Color(.systemGray5)
             )
             .foregroundColor(selection == type ? .white : .primary)
-            .cornerRadius(8)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
     }
 

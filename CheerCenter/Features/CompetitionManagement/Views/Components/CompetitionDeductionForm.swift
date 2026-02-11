@@ -85,9 +85,9 @@ struct CompetitionDeductionForm: View {
         }
         .animation(.easeInOut(duration: 0.2), value: deduction.isExpanded)
         .background(Color(.systemGray6)) // Match container background
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(deduction.performanceStatus.color.opacity(0.5), lineWidth: 1)
         )
     }

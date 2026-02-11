@@ -338,7 +338,7 @@ struct UnifiedSkillPickerView: View {
             }
             .padding()
             .background(Color(.systemBackground))
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .shadow(radius: 8)
             .padding()
             Spacer()
@@ -370,7 +370,7 @@ struct UnifiedSkillPickerView: View {
                 .padding()
                 .background(Color.blue)
                 .foregroundColor(.white)
-                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .fontWeight(.semibold)
             }
             .padding(.horizontal)
@@ -526,14 +526,14 @@ private struct SelectableSkillRow: View {
             }
             .padding(AppConfiguration.UI.cardPadding)
             .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(
                         isSelected
                             ? Color.blue.opacity(0.1)
                             : Color(UIColor.secondarySystemGroupedBackground))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
             )
             .contentShape(Rectangle())

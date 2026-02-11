@@ -60,7 +60,7 @@ struct SessionSummaryView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius, style: .continuous)
                 .fill(Color.secondary.opacity(0.1))
         )
     }

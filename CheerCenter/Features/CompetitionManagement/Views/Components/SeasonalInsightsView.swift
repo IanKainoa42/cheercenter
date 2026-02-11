@@ -32,7 +32,7 @@ struct SeasonalInsightsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Header

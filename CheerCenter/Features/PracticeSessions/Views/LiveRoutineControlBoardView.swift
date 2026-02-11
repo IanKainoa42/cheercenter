@@ -197,15 +197,15 @@ struct SkillButtonRow: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.red.opacity(0.1))
-                        .cornerRadius(12)
+                        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding()
             .background(backgroundColor)
-            .cornerRadius(8)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .stroke(borderColor, lineWidth: isExpanded ? 2 : 1)
             )
             .accessibilityElement(children: .ignore)

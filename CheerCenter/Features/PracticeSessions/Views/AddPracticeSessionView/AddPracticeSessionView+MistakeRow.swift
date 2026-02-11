@@ -105,7 +105,7 @@ struct AddPracticeSessionViewMistakeRow: View {
             }
             .padding(12)
             .background(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(
                         isComplete
                             ? Color(UIColor.tertiarySystemBackground) : Color.orange.opacity(0.1)

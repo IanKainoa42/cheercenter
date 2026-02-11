@@ -13,7 +13,7 @@ struct RunThroughExplanationView: View {
             }
             .padding()
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                     .fill(Color.blue.opacity(0.1))
             )
 

@@ -43,7 +43,7 @@ struct MistakeDetailExpander: View {
                             .padding(.vertical, 8)
                             .background(Color.blue)
                             .foregroundColor(.white)
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }
 
                     Button(action: { selectedPath = .athlete }) {
@@ -53,7 +53,7 @@ struct MistakeDetailExpander: View {
                             .padding(.vertical, 8)
                             .background(Color.blue)
                             .foregroundColor(.white)
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }
 
                     if mistake.mistakeType?.applicableSkillTypes.contains(.stunting) == true {
@@ -64,7 +64,7 @@ struct MistakeDetailExpander: View {
                                 .padding(.vertical, 8)
                                 .background(Color.blue)
                                 .foregroundColor(.white)
-                                .cornerRadius(8)
+                                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                         }
                     }
                 }
@@ -123,7 +123,7 @@ struct MistakeDetailExpander: View {
         }
         .padding()
         .background(Color(.systemGray6))
-        .cornerRadius(8)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         .onAppear {
             // Initialize from existing mistake
             selectedSkill = mistake.skill

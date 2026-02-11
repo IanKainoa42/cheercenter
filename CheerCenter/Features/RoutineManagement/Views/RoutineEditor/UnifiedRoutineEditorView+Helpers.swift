@@ -227,12 +227,12 @@ struct SectionSelectorButton: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(isSelected ? Color.accentColor : Color.secondary.opacity(0.1))
             )
             .foregroundColor(isSelected ? .white : .primary)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 2)
             )
         }

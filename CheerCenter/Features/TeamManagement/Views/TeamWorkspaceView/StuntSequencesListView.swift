@@ -118,7 +118,7 @@ struct StuntSequencesListView: View {
                             }
                             .padding(.vertical, 8)
                             .background(Color(UIColor.secondarySystemBackground))
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             .padding(.horizontal)
 
                             Text("Tap a square to assign or unassign a stunt group to a skill.")
@@ -187,9 +187,9 @@ private struct SuggestionCard: View {
         .padding()
         .frame(width: 200)
         .background(Color(UIColor.secondarySystemBackground))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(Color.purple.opacity(0.3), lineWidth: 1)
         )
     }

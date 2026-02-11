@@ -216,7 +216,7 @@ struct PriorityTargetRow: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     private var rankColor: Color {

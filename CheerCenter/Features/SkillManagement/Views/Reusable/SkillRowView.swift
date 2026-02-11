@@ -75,10 +75,10 @@ struct SkillRowView: View {
             .padding(.vertical, AppConfiguration.UI.smallPadding)
             .padding(.horizontal, AppConfiguration.UI.cardPadding)
             .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                             .stroke(
                                 isSelected ? Color.blue : Color.gray.opacity(0.3),
                                 lineWidth: isSelected ? 2 : 1)

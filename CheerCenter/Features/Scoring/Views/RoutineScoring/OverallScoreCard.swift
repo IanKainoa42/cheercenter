@@ -44,6 +44,6 @@ struct OverallScoreCard: View {
         }
         .padding()
         .background(Color.gray.opacity(0.12))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }

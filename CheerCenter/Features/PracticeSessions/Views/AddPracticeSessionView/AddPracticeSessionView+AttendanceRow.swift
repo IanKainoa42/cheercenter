@@ -28,7 +28,7 @@ struct AddPracticeSessionViewAttendanceRow: View {
         }
         .padding(12)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color(UIColor.tertiarySystemBackground))
         )
     }
