@@ -45,8 +45,13 @@ struct RunThruLiveRecordingView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Back") {
+                Button(action: {
                     viewModel.goBack()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Setup")
+                    }
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
