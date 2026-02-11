@@ -192,21 +192,29 @@ struct RunThruSetupView: View {
     // MARK: - Start Button
 
     private var startButton: some View {
-        Button(action: {
-            viewModel.proceedToLiveRecording()
-        }) {
-            HStack {
-                Image(systemName: "play.fill")
-                Text("Start Recording")
+        VStack(spacing: 8) {
+            Button(action: {
+                viewModel.proceedToLiveRecording()
+            }) {
+                HStack {
+                    Image(systemName: "play.fill")
+                    Text("Start Recording")
+                }
+                .font(.headline)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(viewModel.attemptedSkills.isEmpty ? Color.gray : Color.blue)
+                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             }
-            .font(.headline)
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(viewModel.attemptedSkills.isEmpty ? Color.gray : Color.blue)
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .disabled(viewModel.attemptedSkills.isEmpty)
+
+            if viewModel.attemptedSkills.isEmpty {
+                Text("Select skills or apply a preset to start")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
-        .disabled(viewModel.attemptedSkills.isEmpty)
     }
 
     // MARK: - Helpers
@@ -364,6 +372,8 @@ private struct SectionSkillSelector: View {
                     Button(action: onToggleSection) {
                         Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
                             .foregroundColor(allSelected ? .blue : .secondary)
+                            .frame(width: 44, height: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
