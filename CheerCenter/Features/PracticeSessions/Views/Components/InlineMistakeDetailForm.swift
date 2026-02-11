@@ -4,11 +4,12 @@ struct InlineMistakeDetailForm: View {
     let mistake: PartialMistakeReport
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let allSkills: [Skill]?
+    var allStuntGroups: [StuntGroup]? // Optional for backward compatibility but should be provided
     let onSave: (PerformanceStatus?, Athlete?, StuntGroup?, Skill?) -> Void
     let onDelete: () -> Void
     let onCollapse: () -> Void
 
-    @State private var selectedMistakeType: PerformanceStatus = .multipleIssues // Default if nil, or handle in init
+    @State private var selectedMistakeType: PerformanceStatus = .multipleIssues
     @State private var selectedAthlete: Athlete?
     @State private var selectedStuntGroup: StuntGroup?
     @State private var selectedSkill: Skill?
@@ -67,7 +68,6 @@ struct InlineMistakeDetailForm: View {
                 selectedMistakeType = newValue
             }
         }
-        // We might need to sync other props if they change externally
     }
 
     private func initializeState() {
@@ -90,20 +90,8 @@ struct InlineMistakeDetailForm: View {
     }
 
     private var availableAthletes: [Athlete] {
-        // If a skill is selected, we filter by it.
-        // If NOT selected, we want to allow selecting ANY present athlete.
-        // To do this, we need the "universe" of athletes.
-        // We can get this from attendanceStatuses keys.
+        // Universe of athletes comes from attendanceStatuses keys
         let universe = Array(attendanceStatuses.keys)
-
-        // However, InlineMistakeDetailForm historically returned [] if no skill selected.
-        // We preserve that behavior if needed, or upgrade it.
-        // Assuming upgrade is good, but let's check strict "No Skill" behavior.
-        // If skill is nil, DeductionLogic returns universe (filtered by attendance).
-        // Let's stick to the upgraded logic (allow athlete selection without skill).
-
-        // Wait, if we want to mimic strict "No Skill -> Empty" behavior:
-        if selectedSkill == nil { return [] }
 
         return DeductionLogic.availableAthletes(
             from: universe,
@@ -114,12 +102,15 @@ struct InlineMistakeDetailForm: View {
     }
 
     private var availableStuntGroups: [StuntGroup] {
-        // Universe of groups comes from allSkills if not easily available.
-        // Or maybe we can get it from attendanceStatuses keys if we had access to their groups? No.
-        guard let allSkills = allSkills else { return [] }
-
-        // Compute universe of groups
-        let universe = Array(Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
+        // Use provided allStuntGroups or fallback to deriving from skills
+        let universe: [StuntGroup]
+        if let provided = allStuntGroups {
+            universe = provided
+        } else if let allSkills = allSkills {
+             universe = Array(Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
+        } else {
+            universe = []
+        }
 
         return DeductionLogic.availableStuntGroups(
             from: universe,
@@ -129,12 +120,10 @@ struct InlineMistakeDetailForm: View {
     }
 
     private var availableSkills: [Skill] {
-        // Return all available skills to pick from if we want to change the skill
         return allSkills ?? []
     }
 
     private func save() {
-        // Only save if initialized to avoid overwriting with defaults during init?
         guard hasInitialized else { return }
         onSave(selectedMistakeType, selectedAthlete, selectedStuntGroup, selectedSkill)
     }
