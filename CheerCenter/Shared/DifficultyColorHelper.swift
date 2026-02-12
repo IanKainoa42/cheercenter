@@ -8,16 +8,7 @@ public struct DifficultyColorHelper {
     /// - Parameter difficulty: The difficulty string (e.g., "Level Appropriate", "Advanced Level Appropriate")
     /// - Returns: A SwiftUI Color representing the difficulty level
     public static func color(for difficulty: String) -> Color {
-        switch difficulty {
-        case SkillConstants.Difficulty.levelAppropriate:
-            return .gray
-        case SkillConstants.Difficulty.advanced:
-            return .teal
-        case SkillConstants.Difficulty.elite:
-            return .pink
-        default:
-            return .gray
-        }
+        AppConfiguration.Difficulty.color(for: difficulty)
     }
 
     /// Returns the appropriate color for an OfficialSkill's difficulty.

@@ -274,7 +274,7 @@ struct RunThruSummaryView: View {
                 } else {
                     Image(systemName: "checkmark.circle.fill")
                 }
-                Text(isSaving ? "Saving..." : "Save Run-Thru")
+                Text(isSaving ? "Saving..." : "Save Session")
             }
             .font(.headline)
             .foregroundColor(.white)

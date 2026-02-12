@@ -10,10 +10,22 @@ import SwiftUI
 
 /// Simple app settings for quick configuration tweaks.
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
-    @Environment(\.dismiss) private var dismiss
+    @State private var showGlossary = false
+
+#if DEBUG
+    @AppStorage("ShowDebugOptions") private var showDebugOptions = false
+    private var isDebugMenuEnabled: Bool {
+        AppConfiguration.Debug.isDebugMenuEnabled
+    }
+#endif
+
+    private var isDebugModeAvailable: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != nil || showDebugOptions
+    }
 
     var body: some View {
         SwiftUI.Form {
@@ -32,23 +44,35 @@ struct SettingsView: View {
                 Text("Onboarding")
             }
 
+            SwiftUI.Section {
+                Button {
+                    showGlossary = true
+                } label: {
+                    Label("Score Abbreviation Glossary", systemImage: "book.fill")
+                }
+            } header: {
+                Text("Help & Reference")
+            }
+
             #if DEBUG
-                SwiftUI.Section {
-                    Button("Seed Data") {
-                        Task {
-                            do {
-                                let seeder = SeedingService(context: viewContext)
-                                _ = try await seeder.performSeeding()
-                                AppLogger.ui("Seeding completed successfully", level: .info)
-                            } catch {
-                                AppLogger.error(
-                                    "Seeding failed: \(error.localizedDescription)",
-                                    category: .ui)
+                if isDebugMenuEnabled {
+                    SwiftUI.Section {
+                        Button("Seed Data") {
+                            Task {
+                                do {
+                                    let seeder = SeedingService(context: viewContext)
+                                    _ = try await seeder.performSeeding()
+                                    AppLogger.ui("Seeding completed successfully", level: .info)
+                                } catch {
+                                    AppLogger.error(
+                                        "Seeding failed: \(error.localizedDescription)",
+                                        category: .ui)
+                                }
                             }
                         }
+                    } header: {
+                        Text("Debug")
                     }
-                } header: {
-                    Text("Debug")
                 }
             #endif
         }
@@ -60,6 +84,9 @@ struct SettingsView: View {
                     dismiss()
                 }
             }
+        }
+        .sheet(isPresented: $showGlossary) {
+            GlossaryView()
         }
     }
 }

@@ -107,9 +107,15 @@ struct DeductionEditorView: View {
 
     private var headerView: some View {
         HStack {
-            Text(title.isEmpty ? type.rawValue : title)
-                .font(.headline)
-                .foregroundColor(title.isEmpty ? type.color : .secondary)
+            if title.isEmpty {
+                Label(type.rawValue, systemImage: type.iconName)
+                    .font(.headline)
+                    .foregroundColor(type.color)
+            } else {
+                Text(title)
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+            }
 
             Spacer()
 

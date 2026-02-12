@@ -12,6 +12,7 @@ import SwiftUI
 struct RunThruLiveRecordingView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dismiss) private var dismiss
     @State private var isLandscape: Bool = false
 
     var body: some View {
@@ -44,8 +45,18 @@ struct RunThruLiveRecordingView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Cancel") {
+                Button(action: {
                     viewModel.goBack()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Setup")
+                    }
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
                 }
             }
         }
@@ -127,7 +138,9 @@ struct RunThruLiveRecordingView: View {
                     SkillFlagButton(
                         skill: skill,
                         flagCount: viewModel.flagCount(for: skill),
-                        isExcluded: viewModel.isExcluded(skill),
+                        // ⚡ Bolt: groupedSkills (from attemptedSkills) already filters excluded skills.
+                        // Passing false avoids O(N^2) complexity from calling viewModel.isExcluded(skill) inside the loop.
+                        isExcluded: false,
                         orientation: .vertical,
                         onTap: { viewModel.flagSkill(skill) },
                         onLongPress: { viewModel.unflagSkill(skill) }
