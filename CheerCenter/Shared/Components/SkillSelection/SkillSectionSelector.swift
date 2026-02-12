@@ -79,7 +79,7 @@ struct SkillSectionSelector: View {
                 .padding(.vertical, 10)
                 .padding(.horizontal, 12)
                 .background(Color(.systemGray6))
-                .cornerRadius(8)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             .buttonStyle(.plain)
 
