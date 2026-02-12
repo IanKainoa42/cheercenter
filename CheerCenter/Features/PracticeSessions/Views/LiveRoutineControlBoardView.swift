@@ -119,6 +119,7 @@ struct SectionSkillsView: View {
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
                             allSkills: routine.skills?.allObjects as? [Skill],
+                            allStuntGroups: routine.team?.stuntGroups?.allObjects as? [StuntGroup],
                             onSave: { type, athlete, group, skill in
                                 viewModel.updateMistake(
                                     latestMistake, type: type, athlete: athlete, group: group, skill: skill)

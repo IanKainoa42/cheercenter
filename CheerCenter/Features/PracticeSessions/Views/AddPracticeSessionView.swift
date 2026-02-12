@@ -150,6 +150,7 @@ struct AddPracticeSessionFormContent: View {
                 // NEW: Simplified Mistakes Section
                 AddPracticeSessionViewSimpleMistakes(
                     allSkills: viewModel.allRoutineSkills,
+                    allStuntGroups: viewModel.allStuntGroups,
                     attendanceStatuses: viewModel.attendanceStatuses,
                     reportedMistakes: $viewModel.reportedMistakes,
                     onAdd: { mistake in
