@@ -43,7 +43,8 @@ struct AddPracticeSessionContentView: View {
                         // NEW: Simplified Mistakes Section
                         AddPracticeSessionViewSimpleMistakes(
                             allSkills: allRoutineSkills,
-                            allStuntGroups: routine?.stuntGroups?.allObjects as? [StuntGroup] ?? [],
+                            allStuntGroups: routine?.team?.stuntGroups?.allObjects as? [StuntGroup]
+                                ?? [],
                             attendanceStatuses: attendanceStatuses,
                             reportedMistakes: $reportedMistakes,
                             onAdd: onAddMistake,
