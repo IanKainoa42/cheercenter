@@ -106,7 +106,7 @@ struct PracticeSessionDetailView: View {
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
             } else {
-                Text("No skill selected")
+                CompactEmptyStateView(message: "No skill selected", style: .plain)
                     .padding()
             }
         }

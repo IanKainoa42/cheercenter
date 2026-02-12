@@ -70,21 +70,11 @@ struct MultipleAthletesInspectorView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "person.3")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary.opacity(0.7))
-
-            Text("No Athletes Selected")
-                .font(.headline)
-                .foregroundColor(.secondary)
-
-            Text("Select athletes to view their skills")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding()
+        EmptyStateView(
+            systemImage: "person.3",
+            title: "No Athletes Selected",
+            message: "Select athletes to view their skills"
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -150,21 +140,11 @@ struct MultipleAthletesInspectorView: View {
 
             // Skills list
             if aggregatedSkills.isEmpty {
-                VStack(spacing: 16) {
-                    Image(systemName: "star")
-                        .font(.system(size: 48))
-                        .foregroundColor(.secondary.opacity(0.7))
-
-                    Text("No Skills Found")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-
-                    Text("Selected athletes don't have any skills assigned")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .padding()
+                EmptyStateView(
+                    systemImage: "star",
+                    title: "No Skills Found",
+                    message: "Selected athletes don't have any skills assigned"
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {

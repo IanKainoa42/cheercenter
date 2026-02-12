@@ -295,6 +295,11 @@ struct AppConfiguration {
         
         /// Enable Core Data debugging
         static let coreDataDebugging: Bool = false
+
+        /// Gate developer-only UI (set CHEERCENTER_DEBUG_MENU=1 in the scheme env)
+        static var isDebugMenuEnabled: Bool {
+            ProcessInfo.processInfo.environment["CHEERCENTER_DEBUG_MENU"] == "1"
+        }
     }
     #endif
     
