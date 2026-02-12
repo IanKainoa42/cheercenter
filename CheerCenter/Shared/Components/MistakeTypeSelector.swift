@@ -3,13 +3,16 @@
 //  CheerCenter
 //
 //  Created for architectural standardization.
-//  Reusable horizontal scrollable selector for mistake types.
+//  Reusable horizontal scrollable or grid selector for mistake types.
 //
 
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
-/// Reusable horizontal scrollable selector for mistake types (PerformanceStatus).
+/// Reusable selector for mistake types (PerformanceStatus).
 struct MistakeTypeSelector: View {
     @Binding var selection: PerformanceStatus?
     let availableTypes: [PerformanceStatus]
@@ -19,34 +22,65 @@ struct MistakeTypeSelector: View {
         case card
     }
 
+    enum SelectorLayout {
+        case horizontal
+        case grid(columns: [GridItem])
+    }
+
     var style: SelectorStyle = .capsule
+    var layout: SelectorLayout = .horizontal
     var showPoints: Bool = false
 
     // Optional callback for when a selection is made (useful if immediate action is needed)
     var onSelection: ((PerformanceStatus) -> Void)? = nil
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(availableTypes) { type in
-                    Button(action: {
-                        if selection == type {
-                            // Optional: Deselect if tapping the same one?
-                            // Usually for mistake types we just keep it selected.
-                            // But let's allow re-triggering logic if needed.
-                        }
-                        selection = type
-                        onSelection?(type)
-                    }) {
-                        content(for: type)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selection == type ? .isSelected : [])
-                    .accessibilityLabel(accessibilityLabel(for: type))
-                    .accessibilityHint(accessibilityHint(for: type))
+        switch layout {
+        case .horizontal:
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    items
                 }
+                .padding(.horizontal, 1) // Avoid clipping shadows if any
             }
-            .padding(.horizontal, 1) // Avoid clipping shadows if any
+        case .grid(let columns):
+            LazyVGrid(columns: columns, spacing: 8) {
+                items
+            }
+        }
+    }
+
+    private var items: some View {
+        ForEach(availableTypes) { type in
+            Button(action: {
+                if selection == type {
+                    // Optional: Deselect if tapping the same one?
+                    // Usually for mistake types we just keep it selected.
+                    // But let's allow re-triggering logic if needed.
+                }
+                selection = type
+                onSelection?(type)
+
+                // Haptic feedback
+                #if os(iOS)
+                if type.isHit {
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.success)
+                } else if type.isMajorFault {
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.error)
+                } else {
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                }
+                #endif
+            }) {
+                content(for: type)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selection == type ? .isSelected : [])
+            .accessibilityLabel(accessibilityLabel(for: type))
+            .accessibilityHint(accessibilityHint(for: type))
         }
     }
 
@@ -54,26 +88,36 @@ struct MistakeTypeSelector: View {
     private func content(for type: PerformanceStatus) -> some View {
         switch style {
         case .capsule:
-            Text(type.rawValue)
-                .font(.caption)
-                .fontWeight(.medium)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(
-                    selection == type
-                        ? type.color : Color.gray.opacity(0.2)
-                )
-                .foregroundColor(selection == type ? .white : .primary)
-                .cornerRadius(22)
-
-        case .card:
-            VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: type.iconName)
+                    .font(.caption)
                 Text(type.rawValue)
                     .font(.caption)
                     .fontWeight(.medium)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+            .background(
+                selection == type
+                    ? type.color : Color.gray.opacity(0.2)
+            )
+            .foregroundColor(selection == type ? .white : .primary)
+            .clipShape(Capsule())
+
+        case .card:
+            VStack(spacing: 4) {
+                Image(systemName: type.iconName)
+                    .font(.headline)
+                    .foregroundColor(selection == type ? .white : type.color)
+
+                Text(type.rawValue)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
 
                 if showPoints {
-                    Text(type.recommendedDeduction.formatted(.number.precision(.fractionLength(2))))
+                    Text("-\(type.recommendedDeduction.formatted(.number.precision(.fractionLength(2))))")
                         .font(.caption2)
                         .foregroundColor(selection == type ? .white.opacity(0.8) : type.color)
                 }
@@ -81,10 +125,11 @@ struct MistakeTypeSelector: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(minHeight: 44)
+            .frame(maxWidth: .infinity)
             .background(
-                selection == type ? type.color : type.color.opacity(0.1)
+                selection == type ? type.color : Color(.systemGray5)
             )
-            .foregroundColor(selection == type ? .white : type.color)
+            .foregroundColor(selection == type ? .white : .primary)
             .cornerRadius(8)
         }
     }

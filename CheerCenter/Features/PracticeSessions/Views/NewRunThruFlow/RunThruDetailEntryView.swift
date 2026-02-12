@@ -11,6 +11,7 @@ import SwiftUI
 /// Shows all deductions for a skill on one screen for efficiency
 struct RunThruDetailEntryView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
+    @Environment(\.dismiss) private var dismiss
     @State private var showingSkipConfirmation = false
 
     var body: some View {
@@ -33,8 +34,22 @@ struct RunThruDetailEntryView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Back") {
-                    viewModel.goBack()
+                Button(action: {
+                    if viewModel.currentSkillIndex > 0 {
+                        viewModel.previousSkill()
+                    } else {
+                        viewModel.goBack()
+                    }
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text(viewModel.currentSkillIndex > 0 ? "Previous" : "Recording")
+                    }
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
                 }
             }
         }
@@ -91,6 +106,21 @@ struct RunThruDetailEntryView: View {
             VStack(alignment: .leading, spacing: 16) {
                 // Skill info card
                 skillInfoCard(for: issue)
+
+                // Copy previous button
+                if viewModel.canCopyPreviousDeductions {
+                    Button(action: {
+                        withAnimation {
+                            viewModel.copyPreviousDeductions()
+                        }
+                    }) {
+                        Label("Copy from Previous Skill", systemImage: "doc.on.doc")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                }
 
                 // Deductions list
                 deductionsList(for: issue)
@@ -157,6 +187,10 @@ struct RunThruDetailEntryView: View {
                     isStuntSkill: isStuntSkill,
                     skill: issue.skill,
                     canRemove: issue.deductions.count > 1,
+                    canCopyPrevious: index > 0 && issue.deductions[index - 1].isComplete,
+                    onCopyPrevious: {
+                        viewModel.copyPreviousDeduction(at: index)
+                    },
                     onUpdate: { athlete, group, isGroup, type, notes in
                         viewModel.updateDeduction(
                             at: index,
@@ -267,18 +301,12 @@ struct RunThruDetailEntryView: View {
     // MARK: - Empty State
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 60))
-                .foregroundColor(.green)
-
-            Text("No Issues to Detail")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text("All skills were hit cleanly!")
-                .foregroundColor(.secondary)
-
+        EmptyStateView(
+            systemImage: "checkmark.circle.fill",
+            title: "No Issues to Detail",
+            message: "All skills were hit cleanly!",
+            iconColor: .green
+        ) {
             Button(action: {
                 viewModel.proceedToSummary()
             }) {
@@ -305,6 +333,8 @@ private struct DeductionEntryCard: View {
     let isStuntSkill: Bool
     let skill: Skill
     let canRemove: Bool
+    let canCopyPrevious: Bool
+    let onCopyPrevious: () -> Void
     let onUpdate: (Athlete?, StuntGroup?, Bool?, PerformanceStatus?, String?) -> Void
     let onRemove: () -> Void
 
@@ -343,6 +373,18 @@ private struct DeductionEntryCard: View {
             }
 
             if isExpanded {
+                // Copy Previous Option
+                if canCopyPrevious && !deduction.isComplete {
+                    Button(action: onCopyPrevious) {
+                        Label("Copy from Previous Deduction", systemImage: "arrow.up.doc")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                    .padding(.bottom, 8)
+                }
+
                 // Who section
                 whoSection
 
@@ -424,18 +466,18 @@ private struct DeductionEntryCard: View {
                 status.recommendedDeduction > 0
             }
 
-            LazyVGrid(
-                columns: [GridItem(.flexible()), GridItem(.flexible())],
-                spacing: 6
-            ) {
-                ForEach(applicableTypes, id: \.rawValue) { status in
-                    MistakeTypeChip(
-                        status: status,
-                        isSelected: deduction.mistakeType == status,
-                        action: { onUpdate(nil, nil, nil, status, nil) }
-                    )
-                }
-            }
+            MistakeTypeSelector(
+                selection: Binding(
+                    get: { deduction.mistakeType },
+                    set: { newType in
+                         onUpdate(nil, nil, nil, newType, nil)
+                    }
+                ),
+                availableTypes: applicableTypes,
+                style: .card,
+                layout: .grid(columns: [GridItem(.flexible()), GridItem(.flexible())]),
+                showPoints: true
+            )
         }
     }
 
@@ -496,29 +538,3 @@ private struct SelectableChip: View {
     }
 }
 
-private struct MistakeTypeChip: View {
-    let status: PerformanceStatus
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Text(status.rawValue)
-                    .font(.caption2)
-                    .fontWeight(.medium)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                Text("-\(String(format: "%.2f", status.recommendedDeduction))")
-                    .font(.caption2)
-                    .foregroundColor(isSelected ? .white.opacity(0.8) : .secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .foregroundColor(isSelected ? .white : .primary)
-            .background(isSelected ? status.color : Color(.systemGray5))
-            .cornerRadius(8)
-        }
-        .buttonStyle(.plain)
-    }
-}
