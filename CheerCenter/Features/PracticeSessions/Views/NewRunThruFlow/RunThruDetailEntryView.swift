@@ -276,6 +276,7 @@ struct RunThruDetailEntryView: View {
                     .background(viewModel.currentSkillIssue?.isComplete == true ? Color.blue : Color.gray)
                     .cornerRadius(20)
                 }
+                .disabled(viewModel.currentSkillIssue?.isComplete != true)
             } else {
                 Button(action: {
                     viewModel.proceedToSummary()
@@ -289,9 +290,10 @@ struct RunThruDetailEntryView: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
-                    .background(Color.green)
+                    .background(viewModel.currentSkillIssue?.isComplete == true ? Color.green : Color.gray)
                     .cornerRadius(20)
                 }
+                .disabled(viewModel.currentSkillIssue?.isComplete != true)
             }
         }
         .padding()
