@@ -57,24 +57,28 @@ struct TeamAthletesTab: View {
             .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack {
-                        if isMultiSelectMode {
-                            Button("Cancel") {
-                                isMultiSelectMode = false
-                                selectedAthletes.removeAll()
-                            }
-
-                            Button("Manage (\(selectedAthletes.count))") {
+                    HStack(spacing: 16) {
+                        if isMultiSelectMode && !selectedAthletes.isEmpty {
+                            Button("Manage Skills (\(selectedAthletes.count))") {
                                 workspaceViewModel.activeSheet = .multipleAthletesInspector(
                                     selectedAthletes)
                             }
-                            .disabled(selectedAthletes.isEmpty)
-                            .fontWeight(.bold)
-                        } else {
-                            Button(action: {
-                                isMultiSelectMode = true
-                            }) {
-                                Label("Select", systemImage: "checkmark.circle")
+                            .font(.caption)
+                            .bold()
+                        }
+
+                        Button(action: {
+                            isMultiSelectMode.toggle()
+                            if !isMultiSelectMode {
+                                selectedAthletes.removeAll()
+                            }
+                        }) {
+                            if isMultiSelectMode {
+                                Text("Cancel")
+                                    .font(.caption)
+                            } else {
+                                Label("Select", systemImage: "circle")
+                                    .font(.caption)
                             }
                         }
                     }
@@ -108,7 +112,7 @@ struct TeamAthletesTab: View {
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
                 ) { _ in
-                    // Selection updated via binding
+                    // Selection is handled via toolbar actions, not auto-trigger
                 }
             }
         }

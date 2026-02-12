@@ -35,6 +35,10 @@ private enum TickerCategory: String, CaseIterable {
         }
     }
 
+    var glossaryEntry: GlossaryEntry? {
+        GlossaryData.category(for: title)
+    }
+
     /// Determines if this category displays Degree of Difficulty (DoD) and Max Participation (MP) metrics.
     ///
     /// **USS Scoring Rules:**
@@ -185,7 +189,7 @@ struct ScoringTickerView: View {
     let score: RoutineScore
     @Environment(\.horizontalSizeClass) var sizeClass
     @StateObject private var coordinator = TickerCoordinator()
-    @State private var showHelp = false
+    @State private var showGlossary = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -227,18 +231,18 @@ struct ScoringTickerView: View {
             )
             .overlay(alignment: .trailing) {
                 Button {
-                    showHelp = true
+                    showGlossary = true
                 } label: {
-                    Image(systemName: "questionmark.circle")
+                    Image(systemName: "questionmark.circle.fill")
                         .font(.system(size: 20))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.white.opacity(0.8))
                         .padding(8)
                         .background(Color.black.opacity(0.4))
                         .clipShape(Circle())
                 }
                 .padding(.trailing, 8)
-                .accessibilityLabel("Help")
-                .accessibilityHint("Shows explanations for scoring abbreviations")
+                .accessibilityLabel("Score Abbreviation Glossary")
+                .accessibilityHint("Shows explanations for scoring abbreviations used in the ticker")
             }
             .overlay(
                 Rectangle()
@@ -246,8 +250,8 @@ struct ScoringTickerView: View {
                     .padding(.top, -1)
             )
             .clipped()
-            .sheet(isPresented: $showHelp) {
-                TickerHelpView()
+            .sheet(isPresented: $showGlossary) {
+                GlossaryView()
             }
         }
     }
@@ -274,9 +278,10 @@ struct ScoringTickerView: View {
         let status = Layout.ColorThresholds.status(for: percent)
 
         let title = sizeClass == .regular ? category.fullTitle : category.title
+        let tooltip = category.glossaryEntry?.tooltipText
 
         return HStack(spacing: Layout.metricSpacing) {
-            categoryLabel(title)
+            categoryLabel(title, tooltip: tooltip)
             categoryMetrics(for: categoryScore, category: category)
         }
         .categoryCardStyle()
@@ -287,16 +292,18 @@ struct ScoringTickerView: View {
         )
     }
 
-    private func categoryLabel(_ text: String) -> some View {
-        Text(text)
+    private func categoryLabel(_ text: String, tooltip: String?) -> some View {
+        let label = Text(text)
             .font(.system(size: 14, weight: .black, design: .monospaced))  // 14pt (slightly larger than 13, meaningful step)
             .foregroundColor(.white)
             .padding(.trailing, 5)
             .lineLimit(1)
+        return tooltipLabel(label, tooltip: tooltip)
     }
 
     private func categoryMetrics(for categoryScore: CategoryScore, category: TickerCategory)
-        -> some View {
+        -> some View
+    {
         Group {
             scoreMetric(
                 label: "DIFF",
@@ -331,12 +338,16 @@ struct ScoringTickerView: View {
     private func scoreMetric(label: String, value: Double, maxValue: Double) -> some View {
         let percent = maxValue > 0 ? (value / maxValue) : 0
         let color = Layout.ColorThresholds.color(for: percent)
+        let tooltip = GlossaryData.metric(for: label)?.tooltipText
 
         return VStack(alignment: .leading, spacing: 1) {
-            Text(label)
-                .font(.system(size: 10, weight: .bold, design: .monospaced))  // 10pt (matches grid step)
-                .foregroundColor(.white.opacity(0.5))
-                .lineLimit(1)
+            tooltipLabel(
+                Text(label)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))  // 10pt (matches grid step)
+                    .foregroundColor(.white.opacity(0.5))
+                    .lineLimit(1),
+                tooltip: tooltip
+            )
 
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(String(format: "%.1f", value))
@@ -358,6 +369,17 @@ struct ScoringTickerView: View {
                     .animation(.snappy, value: maxValue)
                     .lineLimit(1)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func tooltipLabel(_ content: some View, tooltip: String?) -> some View {
+        if let tooltip {
+            content
+                .help(tooltip)
+                .accessibilityHint(tooltip)
+        } else {
+            content
         }
     }
 
