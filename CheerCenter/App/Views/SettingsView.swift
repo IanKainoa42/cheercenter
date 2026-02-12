@@ -10,9 +10,12 @@ import SwiftUI
 
 /// Simple app settings for quick configuration tweaks.
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
+    @State private var showGlossary = false
+
 #if DEBUG
     @AppStorage("ShowDebugOptions") private var showDebugOptions = false
     private var isDebugMenuEnabled: Bool {
@@ -39,6 +42,16 @@ struct SettingsView: View {
                     .foregroundColor(.secondary)
             } header: {
                 Text("Onboarding")
+            }
+
+            SwiftUI.Section {
+                Button {
+                    showGlossary = true
+                } label: {
+                    Label("Score Abbreviation Glossary", systemImage: "book.fill")
+                }
+            } header: {
+                Text("Help & Reference")
             }
 
             #if DEBUG
@@ -71,6 +84,9 @@ struct SettingsView: View {
                     dismiss()
                 }
             }
+        }
+        .sheet(isPresented: $showGlossary) {
+            GlossaryView()
         }
     }
 }

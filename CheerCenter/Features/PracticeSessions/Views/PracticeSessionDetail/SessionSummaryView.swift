@@ -53,7 +53,7 @@ struct SessionSummaryView: View {
                     .font(.caption)
                     .foregroundColor(.orange)
             } else if totals.totalDeduction == 0 {
-                Text("Perfect run-thru! No deductions recorded.")
+                Text("Perfect session! No deductions recorded.")
                     .font(.caption)
                     .foregroundColor(.green)
             }

@@ -71,7 +71,6 @@ struct TeamAthletesTab: View {
                             isMultiSelectMode.toggle()
                             if !isMultiSelectMode {
                                 selectedAthletes.removeAll()
-                                workspaceViewModel.activeSheet = nil
                             }
                         }) {
                             if isMultiSelectMode {

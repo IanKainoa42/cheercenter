@@ -163,15 +163,13 @@ struct AppConfiguration {
         static let defaultAnimationDuration: Double = 0.3
         
         /// Corner radius for cards and rounded rectangles
-        @available(*, deprecated, renamed: "mediumCornerRadius")
-        static let cardCornerRadius: CGFloat = 12
+        static let cardCornerRadius: CGFloat = mediumCornerRadius
         
         /// Padding for card content
         static let cardPadding: CGFloat = 16
         
         /// Large corner radius for prominent cards
-        @available(*, deprecated, renamed: "largeCornerRadius")
-        static let largeCardCornerRadius: CGFloat = 16
+        static let largeCardCornerRadius: CGFloat = largeCornerRadius
 
         /// Spacing between elements in lists
         static let listSpacing: CGFloat = 8

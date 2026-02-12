@@ -12,6 +12,7 @@ import SwiftUI
 /// Extracted components are in AddPracticeSessionView+SimpleMistakes/ directory
 struct AddPracticeSessionViewSimpleMistakes: View {
     let allSkills: [Skill]
+    let allStuntGroups: [StuntGroup]
     let attendanceStatuses: [Athlete: AttendanceStatus]
     @Binding var reportedMistakes: [PartialMistakeReport]
     let onAdd: (PartialMistakeReport) -> Void
@@ -75,6 +76,7 @@ struct AddPracticeSessionViewSimpleMistakes: View {
                         SimpleMistakeRow(
                             mistake: mistake,
                             allSkills: allSkills,
+                            allStuntGroups: allStuntGroups,
                             attendanceStatuses: attendanceStatuses,
                             onUpdate: { updated in
                                 onUpdate(updated)

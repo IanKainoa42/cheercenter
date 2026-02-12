@@ -43,7 +43,6 @@ struct StuntsTab: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backgroundGradient)
-        .navigationTitle("Stunts")
         .onAppear {
             if viewModel.routine != nil {
                 viewModel.fetchData()
