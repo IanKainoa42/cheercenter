@@ -183,7 +183,9 @@ struct RunThruSetupView: View {
                         } else {
                             viewModel.expandedSections.insert(section)
                         }
-                    }
+                    },
+                    onToggleSkill: { viewModel.toggleSkill($0) },
+                    onToggleSection: { viewModel.toggleSection(section) }
                 )
             }
         }
