@@ -51,6 +51,13 @@ final class SessionFormViewModel: ObservableObject {
         }
     }
 
+    var allStuntGroups: [StuntGroup] {
+        guard let team = self.team else { return [] }
+        return (team.stuntGroups as? Set<StuntGroup> ?? []).sorted {
+            $0.name ?? "" < $1.name ?? ""
+        }
+    }
+
     var availableSections: [String] {
         let names = allRoutineSkills.compactMap { skill in
             skill.sectionName

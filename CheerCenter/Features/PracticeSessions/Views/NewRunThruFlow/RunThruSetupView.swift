@@ -11,19 +11,55 @@ import SwiftUI
 /// Provides quick presets, skill selection, and athlete availability management
 struct RunThruSetupView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var feedbackMessage: String?
+    @State private var feedbackTask: DispatchWorkItem?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                presetSection
-                athleteAvailabilitySection
-                skillSelectionSection
-                startButton
+        ZStack(alignment: .top) {
+            ScrollView {
+                VStack(spacing: 20) {
+                    presetSection
+                    athleteAvailabilitySection
+                    skillSelectionSection
+                    startButton
+                }
+                .padding()
             }
-            .padding()
+
+            if let message = feedbackMessage {
+                ToastView(message: message)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(1)
+            }
         }
-        .navigationTitle("Practice Session Setup")
+        .navigationTitle("Session Setup")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    private func showFeedback(_ message: String) {
+        feedbackTask?.cancel()
+
+        withAnimation {
+            feedbackMessage = message
+        }
+
+        UIAccessibility.post(notification: .announcement, argument: message)
+
+        let task = DispatchWorkItem {
+            withAnimation {
+                feedbackMessage = nil
+            }
+        }
+        feedbackTask = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: task)
     }
 
     // MARK: - Preset Section
@@ -42,7 +78,10 @@ struct RunThruSetupView: View {
                     PresetButton(
                         preset: preset,
                         isSelected: viewModel.selectedPreset == preset,
-                        action: { viewModel.selectPreset(preset) }
+                        action: {
+                            viewModel.selectPreset(preset)
+                            showFeedback("Applied \(preset.rawValue) preset")
+                        }
                     )
                 }
             }
@@ -76,9 +115,7 @@ struct RunThruSetupView: View {
             }
 
             if viewModel.teamAthletes.isEmpty {
-                Text("No athletes on team")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                CompactEmptyStateView(message: "No athletes on team", style: .plain)
                     .padding()
             } else {
                 LazyVStack(spacing: 8) {
@@ -129,12 +166,15 @@ struct RunThruSetupView: View {
             }
 
             ForEach(viewModel.availableSections, id: \.self) { section in
-                SectionSkillSelector(
+                SkillSectionSelector(
                     section: section,
                     skills: viewModel.skills(inSection: section),
-                    selectedSkills: viewModel.selectedSkills,
+                    selectedSkills: $viewModel.selectedSkills,
                     excludedSkills: viewModel.autoExcludedSkills,
                     isExpanded: viewModel.expandedSections.contains(section),
+                    expandedSkills: nil, // Simple mode
+                    expandedStuntGroups: nil, // Simple mode
+                    attemptedStuntGroups: nil, // Simple mode
                     onToggleSection: { viewModel.toggleSection(section) },
                     onToggleSkill: { viewModel.toggleSkill($0) },
                     onToggleExpanded: {
@@ -155,21 +195,29 @@ struct RunThruSetupView: View {
     // MARK: - Start Button
 
     private var startButton: some View {
-        Button(action: {
-            viewModel.proceedToLiveRecording()
-        }) {
-            HStack {
-                Image(systemName: "play.fill")
-                Text("Start Recording")
+        VStack(spacing: 8) {
+            Button(action: {
+                viewModel.proceedToLiveRecording()
+            }) {
+                HStack {
+                    Image(systemName: "play.fill")
+                    Text("Start Recording")
+                }
+                .font(.headline)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(viewModel.attemptedSkills.isEmpty ? Color.gray : Color.blue)
+                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             }
-            .font(.headline)
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(viewModel.attemptedSkills.isEmpty ? Color.gray : Color.blue)
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .disabled(viewModel.attemptedSkills.isEmpty)
+
+            if viewModel.attemptedSkills.isEmpty {
+                Text("Select skills above to begin recording")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
-        .disabled(viewModel.attemptedSkills.isEmpty)
     }
 
     // MARK: - Helpers
@@ -270,124 +318,25 @@ private struct AthleteAvailabilityRow: View {
     }
 }
 
-private struct SectionSkillSelector: View {
-    let section: String
-    let skills: [Skill]
-    let selectedSkills: Set<Skill>
-    let excludedSkills: Set<Skill>
-    let isExpanded: Bool
-    let onToggleSection: () -> Void
-    let onToggleSkill: (Skill) -> Void
-    let onToggleExpanded: () -> Void
-
-    private var selectedCount: Int {
-        skills.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
-    }
-
-    private var totalCount: Int {
-        skills.count
-    }
-
-    private var excludedCount: Int {
-        skills.filter { excludedSkills.contains($0) }.count
-    }
-
-    private var allSelected: Bool {
-        skills.allSatisfy { selectedSkills.contains($0) }
-    }
+private struct ToastView: View {
+    let message: String
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Section header
-            Button(action: onToggleExpanded) {
-                HStack {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Text(section)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(.primary)
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Text("\(selectedCount)/\(totalCount)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-
-                        if excludedCount > 0 {
-                            Text("(\(excludedCount) out)")
-                                .font(.caption2)
-                                .foregroundColor(.orange)
-                        }
-                    }
-
-                    Button(action: onToggleSection) {
-                        Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(allSelected ? .blue : .secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 12)
-                .background(Color(.systemGray6))
-                .cornerRadius(8)
-            }
-            .buttonStyle(.plain)
-
-            // Expanded skill list
-            if isExpanded {
-                VStack(spacing: 4) {
-                    ForEach(skills, id: \.objectID) { skill in
-                        SkillSelectionRow(
-                            skill: skill,
-                            isSelected: selectedSkills.contains(skill),
-                            isExcluded: excludedSkills.contains(skill),
-                            onToggle: { onToggleSkill(skill) }
-                        )
-                    }
-                }
-                .padding(.leading, 20)
-                .padding(.top, 8)
-            }
-        }
-    }
-}
-
-private struct SkillSelectionRow: View {
-    let skill: Skill
-    let isSelected: Bool
-    let isExcluded: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        Button(action: onToggle) {
-            HStack {
-                Text(skill.name ?? "Unknown")
-                    .font(.subheadline)
-                    .foregroundColor(isExcluded ? .secondary : .primary)
-                    .strikethrough(isExcluded)
-
-                Spacer()
-
-                if isExcluded {
-                    Text("Athlete out")
-                        .font(.caption2)
-                        .foregroundColor(.orange)
-                } else {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .blue : .secondary)
-                }
-            }
-            .padding(.vertical, 6)
-            .padding(.horizontal, 12)
-            .background(isExcluded ? Color.orange.opacity(0.1) : Color.clear)
-            .cornerRadius(6)
-        }
-        .buttonStyle(.plain)
-        .disabled(isExcluded)
+        Text(message)
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .foregroundColor(Color(uiColor: .systemBackground))
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .background(Color.primary.opacity(0.9))
+            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .shadow(
+                color: AppConfiguration.UI.Shadow.color,
+                radius: AppConfiguration.UI.Shadow.radius,
+                x: AppConfiguration.UI.Shadow.x,
+                y: AppConfiguration.UI.Shadow.y
+            )
+            .padding(.top, 20)
     }
 }
 

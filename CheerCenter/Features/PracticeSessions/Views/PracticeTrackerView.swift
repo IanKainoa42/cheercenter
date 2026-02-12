@@ -49,7 +49,6 @@ struct PracticeTrackerView: View {
             practiceTrackerList
                 .listStyle(.insetGrouped)
         }
-        .navigationTitle("Practice Sessions")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack(spacing: 16) {
@@ -61,7 +60,7 @@ struct PracticeTrackerView: View {
 
                     Menu {
                         Toggle(isOn: $useNewRunThruFlow) {
-                            Label("New Practice Flow (Beta)", systemImage: "sparkles")
+                            Label("New Session Flow (Beta)", systemImage: "sparkles")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -106,7 +105,7 @@ struct PracticeTrackerView: View {
                 SwiftUI.Section {
                     EmptyStateView(
                         systemImage: "chart.bar.doc.horizontal",
-                        title: "No Practice Sessions Yet",
+                        title: "No Sessions Yet",
                         message: "Tap the + button to log your first session",
                         actionTitle: "Add Session"
                     ) {

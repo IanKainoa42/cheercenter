@@ -29,6 +29,8 @@ struct TeamWorkspaceView: View {
             return "Stunt Groups"
         case .routine:
             return "Routine"
+        case .scoresheet:
+            return "Scoresheet"
         case .practice:
             return "Practice Sessions"
         case .competition:
@@ -55,6 +57,7 @@ struct TeamWorkspaceView: View {
                     athletesTab
                     stuntGroupsTab
                     routineTab
+                    scoresheetTab
                     practiceTab
                     competitionTab
                 }
@@ -137,6 +140,9 @@ struct TeamWorkspaceView: View {
             onStartPractice: {
                 viewModel.selectedTab = .practice
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
+            },
+            onGoToRoutine: {
+                viewModel.selectedTab = .routine
             }
         )
         .tabItem {
@@ -174,6 +180,19 @@ struct TeamWorkspaceView: View {
         }
         .accessibilityIdentifier("tab_stunt_groups")
         .tag(TeamTab.stuntGroups)
+    }
+
+    @ViewBuilder
+    private var scoresheetTab: some View {
+        RoutineScoringView(team: team)
+            .environmentObject(viewModel.skillViewModel)
+            .tabItem {
+                Label("Scoresheet", systemImage: "star.circle")
+                    .accessibilityLabel("Routine Scoresheet")
+                    .accessibilityHint("View detailed scoring breakdown")
+            }
+            .accessibilityIdentifier("tab_scoresheet")
+            .tag(TeamTab.scoresheet)
     }
 
     @ViewBuilder

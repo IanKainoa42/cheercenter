@@ -107,6 +107,10 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         formViewModel.allRoutineSkills
     }
 
+    var allStuntGroups: [StuntGroup] {
+        formViewModel.allStuntGroups
+    }
+
     var availableSections: [String] {
         formViewModel.availableSections
     }
