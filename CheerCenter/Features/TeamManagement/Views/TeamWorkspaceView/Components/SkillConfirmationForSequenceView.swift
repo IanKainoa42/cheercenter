@@ -40,7 +40,7 @@ struct SkillConfirmationForSequenceView: View {
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
-                .cornerRadius(12)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
                 Button(action: {
                     // Create skill and link it to the sequence as a child
@@ -114,7 +114,7 @@ struct SkillConfirmationForSequenceView: View {
                     .padding()
                     .background(Color.green)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                     .font(.headline)
                     .fontWeight(.semibold)
                 }

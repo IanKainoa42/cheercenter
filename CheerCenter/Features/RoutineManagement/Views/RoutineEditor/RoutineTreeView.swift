@@ -293,7 +293,7 @@ struct TreeSectionView: View {
                 }
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(isDropTargeted ? Color.green.opacity(0.15) : Color.clear)
                 )
             }

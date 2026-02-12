@@ -88,7 +88,7 @@ struct RunThruSetupView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Athlete Availability Section
@@ -110,7 +110,7 @@ struct RunThruSetupView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.orange.opacity(0.2))
-                        .cornerRadius(8)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }
 
@@ -136,7 +136,7 @@ struct RunThruSetupView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Skill Selection Section
@@ -191,7 +191,7 @@ struct RunThruSetupView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Start Button
@@ -259,9 +259,9 @@ private struct PresetButton: View {
             .padding(.vertical, 16)
             .foregroundColor(isSelected ? .white : .primary)
             .background(isSelected ? Color.blue : Color(.systemGray6))
-            .cornerRadius(12)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
             )
         }
@@ -303,9 +303,9 @@ private struct AthleteAvailabilityRow: View {
                             .padding(.vertical, 6)
                             .foregroundColor(status == availabilityStatus ? .white : availabilityStatus.tint)
                             .background(status == availabilityStatus ? availabilityStatus.tint : Color.clear)
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 8)
+                                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                                     .stroke(availabilityStatus.tint, lineWidth: 1)
                             )
                     }
@@ -316,7 +316,7 @@ private struct AthleteAvailabilityRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
         .background(Color(.systemGray6))
-        .cornerRadius(8)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
 
@@ -331,7 +331,7 @@ private struct ToastView: View {
             .padding(.vertical, 12)
             .padding(.horizontal, 16)
             .background(Color.primary.opacity(0.9))
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .shadow(
                 color: AppConfiguration.UI.Shadow.color,
                 radius: AppConfiguration.UI.Shadow.radius,

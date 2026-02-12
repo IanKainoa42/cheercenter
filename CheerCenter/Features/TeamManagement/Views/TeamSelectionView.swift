@@ -240,7 +240,7 @@ private struct TeamSelectionRowView: View {
             .padding(AppConfiguration.UI.cardPadding)
             .background(
                 RoundedRectangle(
-                    cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                    cornerRadius: AppConfiguration.UI.mediumCornerRadius,
                     style: .continuous
                 )
                 .fill(Color(UIColor.secondarySystemBackground))

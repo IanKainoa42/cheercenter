@@ -326,7 +326,7 @@ struct SectionBreakdownView: View {
                         }
                         .padding()
                         .background(Color.gray.opacity(0.05))
-                        .cornerRadius(8)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }
                 }
             }

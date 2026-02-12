@@ -70,7 +70,7 @@ struct SkillReplacementConfirmationView: View {
             }
             .padding()
             .background(Color.gray.opacity(0.1))
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             
             // Error Message
             if let errorMessage = errorMessage {

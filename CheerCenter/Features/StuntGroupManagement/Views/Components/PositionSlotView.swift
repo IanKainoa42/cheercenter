@@ -89,11 +89,11 @@ struct PositionSlotView: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 8)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(backgroundColor)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .stroke(borderColor, lineWidth: 1)
         )
         .accessibilityElement(children: .combine)

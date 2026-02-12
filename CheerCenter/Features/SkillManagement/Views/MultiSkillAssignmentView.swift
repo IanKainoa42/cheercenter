@@ -70,7 +70,7 @@ struct MultiSkillAssignmentView: View {
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))
-                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
                 // Athlete Selection Section
                 if hasSkills {

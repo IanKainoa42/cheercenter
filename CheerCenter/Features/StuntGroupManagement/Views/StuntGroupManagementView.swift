@@ -177,7 +177,7 @@ struct StuntGroupManagementRowView: View {
         .padding(.vertical, AppConfiguration.UI.smallPadding)
         .padding(.horizontal, AppConfiguration.UI.mediumPadding)
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "\(stuntGroup.name ?? "Unnamed Group"), \(stuntGroup.filledPositionsCount) of \(StuntPosition.all.count) positions filled"
@@ -279,7 +279,7 @@ struct StuntGroupSummaryView: View {
         }
         .padding()
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }
 

@@ -148,7 +148,7 @@ struct SimpleMistakeRow: View {
                     }
                     .padding(12)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                             .fill(isComplete ? Color(.systemGray6) : Color.orange.opacity(0.1))
                     )
                 }

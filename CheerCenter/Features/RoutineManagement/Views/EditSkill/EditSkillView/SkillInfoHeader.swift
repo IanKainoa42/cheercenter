@@ -44,6 +44,6 @@ struct SkillInfoHeader<AssignmentStatus: View>: View {
         }
         .padding()
         .background(Color.gray.opacity(0.05))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }

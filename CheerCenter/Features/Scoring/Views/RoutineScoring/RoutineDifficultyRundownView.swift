@@ -297,7 +297,7 @@ private struct RoutineDifficultySnapshotCard: View {
         }
         .padding(12)
         .background(AppConfiguration.Colors.cardBackground)
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .shadow(
             color: AppConfiguration.UI.Shadow.color,
             radius: AppConfiguration.UI.Shadow.radius,

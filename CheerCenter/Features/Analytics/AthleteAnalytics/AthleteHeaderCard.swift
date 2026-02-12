@@ -82,7 +82,7 @@ struct AthleteHeaderCard: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(AppConfiguration.Colors.secondaryBackground)
                 )
             }
@@ -113,7 +113,7 @@ struct AthleteHeaderCard: View {
         }
         .padding(AppConfiguration.UI.cardPadding)
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         )

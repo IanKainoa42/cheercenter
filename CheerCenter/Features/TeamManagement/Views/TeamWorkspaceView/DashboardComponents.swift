@@ -39,7 +39,7 @@ struct DashboardCard<Content: View, Action: View>: View {
         }
         .padding(AppConfiguration.UI.cardPadding)
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
     }
 }
@@ -81,7 +81,7 @@ struct StatCard: View {
         }
         .padding(AppConfiguration.UI.cardPadding)
         .background(Color(.tertiarySystemGroupedBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }
 

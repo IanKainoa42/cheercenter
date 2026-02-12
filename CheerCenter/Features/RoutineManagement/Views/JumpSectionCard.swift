@@ -43,7 +43,7 @@ struct JumpSectionCard: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color(.systemGray6))
                 .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
         )
@@ -107,7 +107,7 @@ struct JumpSectionCard: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(scoreColor.opacity(0.1))
             )
         }

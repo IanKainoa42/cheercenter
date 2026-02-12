@@ -165,7 +165,7 @@ struct RunThruDetailEntryView: View {
         }
         .padding()
         .background(Color(.systemGray6))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     private func deductionsList(for issue: SkillIssueDetail) -> some View {
@@ -399,9 +399,9 @@ private struct DeductionEntryCard: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(deduction.isComplete ? Color.green.opacity(0.5) : Color.gray.opacity(0.2), lineWidth: 1)
         )
     }
@@ -532,7 +532,7 @@ private struct SelectableChip: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(isSelected ? Color.blue : Color(.systemGray5))
-                .cornerRadius(16)
+                .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
         .buttonStyle(.plain)
     }

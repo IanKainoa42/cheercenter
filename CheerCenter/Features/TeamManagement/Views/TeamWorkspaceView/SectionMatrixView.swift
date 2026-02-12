@@ -104,10 +104,10 @@ struct SectionMatrixView: View {
                     .padding()
                 }
                 .background(
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                         .fill(Color(UIColor.secondarySystemBackground))
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius))
                 .padding(.horizontal)
             }
         }

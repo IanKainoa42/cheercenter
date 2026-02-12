@@ -72,7 +72,7 @@ struct SkillRowView: View {
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
                     .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                             .stroke(
                                 isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.border,
                                 lineWidth: isSelected ? 2 : 1)

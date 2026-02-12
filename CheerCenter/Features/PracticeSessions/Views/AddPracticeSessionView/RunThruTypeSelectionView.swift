@@ -29,7 +29,7 @@ struct RunThruTypeSelectionView: View {
         }
         .padding(20)
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(Color(.secondarySystemBackground))
         )
     }

@@ -231,7 +231,7 @@ struct RunThruLiveRecordingView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .background(Color.green)
-                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             }
         }
         .padding()

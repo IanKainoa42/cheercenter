@@ -93,7 +93,7 @@ struct DifficultySkillSlotRow: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Color.gray.opacity(0.1))
-            .cornerRadius(8)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
         .buttonStyle(.plain)
     }

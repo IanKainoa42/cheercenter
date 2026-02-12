@@ -32,7 +32,7 @@ struct AssignmentDescriptionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color.blue.opacity(0.1))
         )
     }

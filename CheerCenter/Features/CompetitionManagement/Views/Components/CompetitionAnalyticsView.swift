@@ -85,7 +85,7 @@ struct CompetitionAnalyticsView: View {
         .frame(maxWidth: .infinity)
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Summary Cards
@@ -111,7 +111,7 @@ struct CompetitionAnalyticsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .background(Color(.secondarySystemGroupedBackground))
-            .cornerRadius(16)
+            .cornerRadius(AppConfiguration.UI.largeCornerRadius)
 
             // Performance Yield
             VStack(alignment: .leading, spacing: 4) {
@@ -126,7 +126,7 @@ struct CompetitionAnalyticsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .background(Color(.secondarySystemGroupedBackground))
-            .cornerRadius(16)
+            .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
     }
 
@@ -171,7 +171,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Proficiency Section
@@ -195,7 +195,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Priority Targets Section
@@ -222,7 +222,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Deductions Summary
@@ -274,7 +274,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 }
 
