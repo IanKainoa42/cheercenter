@@ -45,3 +45,7 @@
 ## 2026-02-05 - Custom Toast Feedback
 **Learning:** Standard SwiftUI `Alert` is intrusive for simple feedback. A custom `ZStack` overlay with a self-dismissing `ToastView` provides immediate feedback without interrupting the flow, especially useful for "Quick Select" actions where the change is subtle.
 **Action:** Consider using this pattern for other lightweight feedback scenarios where a full alert is overkill.
+
+## 2026-02-06 - Smart Defaults for Repetitive Data
+**Learning:** Users entering repetitive data (like multiple deductions for the same stunt group) benefit significantly from "smart defaults" that pre-fill context from the previous entry.
+**Action:** When implementing forms for sequential data entry, always consider copying relevant fields from the previous item to reduce friction.

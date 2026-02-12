@@ -361,11 +361,13 @@ private struct DeductionEntryCard: View {
                 // Copy Previous Option
                 if canCopyPrevious && !deduction.isComplete {
                     Button(action: onCopyPrevious) {
-                        Label("Copy Details from Above", systemImage: "arrow.up.doc")
+                        Label("Copy from Previous Deduction", systemImage: "arrow.up.doc")
                             .font(.subheadline)
-                            .foregroundColor(.blue)
-                            .padding(.bottom, 4)
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                    .padding(.bottom, 8)
                 }
 
                 // Who section
