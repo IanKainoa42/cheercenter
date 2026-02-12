@@ -5,6 +5,7 @@ struct TeamDashboardView: View {
     var score: RoutineScore?
     var onAddCompetition: (() -> Void)?
     var onStartPractice: (() -> Void)?
+    var onGoToRoutine: (() -> Void)?
 
     var body: some View {
         ScrollView {
@@ -37,10 +38,16 @@ struct TeamDashboardView: View {
                 )
 
                 // Routine Composition
-                RoutineCompositionCard(skillCounts: viewModel.skillCounts)
+                RoutineCompositionCard(
+                    skillCounts: viewModel.skillCounts,
+                    onGoToRoutine: onGoToRoutine
+                )
 
                 // Advanced Stats (ESPN Style)
-                CategoryStatsView(stats: viewModel.categoryStats)
+                CategoryStatsView(
+                    stats: viewModel.categoryStats,
+                    onStartPractice: onStartPractice
+                )
 
                 // Risk Analysis
                 ProblematicSkillsCard(skills: viewModel.problematicSkills)
@@ -88,7 +95,6 @@ struct TeamDashboardView: View {
             .padding(AppConfiguration.UI.cardPadding)
         }
         .background(Color.adaptiveGroupedBackground)
-        .navigationTitle(viewModel.team.name ?? "Team")
         .onAppear {
             viewModel.refreshData()
         }
