@@ -137,6 +137,9 @@ struct TeamWorkspaceView: View {
             onStartPractice: {
                 viewModel.selectedTab = .practice
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
+            },
+            onGoToRoutine: {
+                viewModel.selectedTab = .routine
             }
         )
         .tabItem {

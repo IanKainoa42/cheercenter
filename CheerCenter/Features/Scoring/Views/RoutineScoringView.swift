@@ -27,6 +27,21 @@ struct RoutineScoringView: View {
     var body: some View {
         if scoringEngine.isInitialized {
             VStack(spacing: 0) {
+                // Context banner to differentiate from Practice/Run-Thru views
+                HStack(spacing: 8) {
+                    Image(systemName: "star.circle.fill")
+                        .font(.subheadline)
+                    Text("Difficulty Scoresheet")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text("Based on routine structure")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(Color.purple.opacity(0.12))
+
                 Picker("View Mode", selection: $viewMode) {
                     Text("Overview").tag(ScoringViewMode.overview)
                     Text("By Section").tag(ScoringViewMode.sections)
@@ -274,9 +289,12 @@ struct SectionBreakdownView: View {
         ScrollView {
             VStack(spacing: 20) {
                 if routineSections.isEmpty {
-                    Text("No sections with stunts found.")
-                        .foregroundColor(.secondary)
-                        .padding()
+                    CompactEmptyStateView(
+                        message: "No sections with stunts found",
+                        systemImage: "rectangle.stack",
+                        style: .plain
+                    )
+                    .padding()
                 } else {
                     ForEach(routineSections, id: \.self) { section in
                         VStack(alignment: .leading, spacing: 8) {

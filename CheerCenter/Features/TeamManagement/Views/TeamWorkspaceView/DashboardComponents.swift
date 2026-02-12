@@ -214,18 +214,51 @@ struct CompetitionStatsView: View {
 
 struct RoutineCompositionCard: View {
     let skillCounts: [CategorySkillCount]
+    var onGoToRoutine: (() -> Void)?
+    @State private var showAbbreviationLegend = false
 
     var body: some View {
-        DashboardCard(title: "Routine Composition", icon: "doc.text.fill") {
-            if skillCounts.isEmpty {
-                Text("No routine data available.")
-                    .font(.subheadline)
+        DashboardCard(title: "Routine Composition", icon: "doc.text.fill", action: {
+            Button {
+                showAbbreviationLegend = true
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .font(.body)
                     .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
+            }
+            .accessibilityLabel("Scoring abbreviation guide")
+            .accessibilityHint("Shows explanations for scoring categories and abbreviations")
+        }) {
+            if skillCounts.isEmpty {
+                HStack {
+                    Spacer()
+                    VStack(spacing: AppConfiguration.UI.smallPadding) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary.opacity(0.5))
+                        Text("No routine data available")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+
+                        if let onGoToRoutine {
+                            Button(action: onGoToRoutine) {
+                                Label("Build Routine", systemImage: "list.bullet.rectangle")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
+                            .padding(.top, AppConfiguration.UI.smallPadding)
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, AppConfiguration.UI.mediumPadding)
             } else {
                 SkillCountersView(skillCounts: skillCounts)
             }
+        }
+        .sheet(isPresented: $showAbbreviationLegend) {
+            TickerHelpView()
         }
     }
 }
