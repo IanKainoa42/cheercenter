@@ -17,9 +17,6 @@ struct AddPracticeSessionViewSkillsAttempted: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
 
     @State private var isExpanded = false
-    @State private var expandedSections: Set<String> = []
-    @State private var expandedSkills: Set<Skill> = []
-    @State private var expandedStuntGroupsMap: [Skill: Set<StuntGroup>] = [:]
 
     // State for detailed expansion (lifted from SkillTreeView)
     @State private var expandedSections: Set<String> = []
@@ -90,39 +87,41 @@ struct AddPracticeSessionViewSkillsAttempted: View {
             if isExpanded {
                 VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
                     ForEach(groupedSkills, id: \.name) { group in
-                         SkillSectionSelector(
-                             section: group.name,
-                             skills: group.skills,
-                             selectedSkills: $selectedSkills,
-                             excludedSkills: [], // Not used here
-                             isExpanded: expandedSections.contains(group.name),
-                             expandedSkills: $expandedSkills,
-                             expandedStuntGroups: $expandedStuntGroups,
-                             attemptedStuntGroups: $attemptedStuntGroups,
-                             onToggleSection: {
+                        SkillSectionSelector(
+                            section: group.name,
+                            skills: group.skills,
+                            selectedSkills: $selectedSkills,
+                            excludedSkills: [],  // Not used here
+                            isExpanded: expandedSections.contains(group.name),
+                            expandedSkills: $expandedSkills,
+                            expandedStuntGroups: $expandedStuntGroups,
+                            attemptedStuntGroups: $attemptedStuntGroups,
+                            onToggleSection: {
                                 // Toggle all skills in section
-                                let allSelected = group.skills.allSatisfy { selectedSkills.contains($0) }
+                                let allSelected = group.skills.allSatisfy {
+                                    selectedSkills.contains($0)
+                                }
                                 if allSelected {
                                     group.skills.forEach { selectedSkills.remove($0) }
                                 } else {
                                     group.skills.forEach { selectedSkills.insert($0) }
                                 }
-                             },
-                             onToggleSkill: { skill in
+                            },
+                            onToggleSkill: { skill in
                                 if selectedSkills.contains(skill) {
                                     selectedSkills.remove(skill)
                                 } else {
                                     selectedSkills.insert(skill)
                                 }
-                             },
-                             onToggleExpanded: {
+                            },
+                            onToggleExpanded: {
                                 if expandedSections.contains(group.name) {
                                     expandedSections.remove(group.name)
                                 } else {
                                     expandedSections.insert(group.name)
                                 }
-                             }
-                         )
+                            }
+                        )
                     }
                 }
                 .padding()

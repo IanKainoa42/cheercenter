@@ -70,10 +70,12 @@ struct RunThruSetupView: View {
                 .font(.headline)
                 .foregroundColor(.secondary)
 
-            LazyVGrid(columns: [
-                GridItem(.flexible()),
-                GridItem(.flexible())
-            ], spacing: 12) {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible()),
+                ], spacing: 12
+            ) {
                 ForEach(RunThruPreset.allCases.filter { $0 != .custom }) { preset in
                     PresetButton(
                         preset: preset,
@@ -102,7 +104,9 @@ struct RunThruSetupView: View {
 
                 Spacer()
 
-                let unavailableCount = viewModel.athleteAvailability.values.filter { !$0.isAvailableForAttempt }.count
+                let unavailableCount = viewModel.athleteAvailability.values.filter {
+                    !$0.isAvailableForAttempt
+                }.count
                 if unavailableCount > 0 {
                     Text("\(unavailableCount) out")
                         .font(.caption)
@@ -172,9 +176,9 @@ struct RunThruSetupView: View {
                     selectedSkills: $viewModel.selectedSkills,
                     excludedSkills: viewModel.autoExcludedSkills,
                     isExpanded: viewModel.expandedSections.contains(section),
-                    expandedSkills: nil, // Simple mode
-                    expandedStuntGroups: nil, // Simple mode
-                    attemptedStuntGroups: nil, // Simple mode
+                    expandedSkills: nil,  // Simple mode
+                    expandedStuntGroups: nil,  // Simple mode
+                    attemptedStuntGroups: nil,  // Simple mode
                     onToggleSection: { viewModel.toggleSection(section) },
                     onToggleSkill: { viewModel.toggleSkill($0) },
                     onToggleExpanded: {
@@ -183,9 +187,7 @@ struct RunThruSetupView: View {
                         } else {
                             viewModel.expandedSections.insert(section)
                         }
-                    },
-                    onToggleSkill: { viewModel.toggleSkill($0) },
-                    onToggleSection: { viewModel.toggleSection(section) }
+                    }
                 )
             }
         }
@@ -301,12 +303,18 @@ private struct AthleteAvailabilityRow: View {
                             .fontWeight(.medium)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .foregroundColor(status == availabilityStatus ? .white : availabilityStatus.tint)
-                            .background(status == availabilityStatus ? availabilityStatus.tint : Color.clear)
+                            .foregroundColor(
+                                status == availabilityStatus ? .white : availabilityStatus.tint
+                            )
+                            .background(
+                                status == availabilityStatus ? availabilityStatus.tint : Color.clear
+                            )
                             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                                    .stroke(availabilityStatus.tint, lineWidth: 1)
+                                RoundedRectangle(
+                                    cornerRadius: AppConfiguration.UI.smallCornerRadius
+                                )
+                                .stroke(availabilityStatus.tint, lineWidth: 1)
                             )
                     }
                     .buttonStyle(.plain)

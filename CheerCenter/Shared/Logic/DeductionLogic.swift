@@ -41,8 +41,8 @@ struct DeductionLogic {
         }
 
         // 2. Filter by Stunt Group (if selected)
-        if let group = group, let groupAthletes = group.athletes as? Set<Athlete> {
-            let groupAthleteSet = groupAthletes
+        if let group = group {
+            let groupAthleteSet = Set(group.allAthletes)
             result = result.filter { groupAthleteSet.contains($0) }
         }
 
@@ -83,7 +83,7 @@ struct DeductionLogic {
         // A group is available only if ALL its members satisfy the filter (e.g. are present).
         if let attendanceFilter = attendanceFilter {
             result = result.filter { group in
-                let members = group.athletes?.allObjects as? [Athlete] ?? []
+                let members = group.allAthletes
                 // If group has no members, it's technically "all present" (empty set logic),
                 // but usually we want groups with members. Let's assume standard logic:
                 return !members.isEmpty && members.allSatisfy(attendanceFilter)
@@ -117,7 +117,8 @@ struct DeductionLogic {
         }
 
         // 2. Filter by Skill Type (if skill is selected)
-        if let skill = skill, let skillType = SkillType.type(for: skill) {
+        if let skill = skill {
+            let skillType = SkillType.type(for: skill)
             result = result.filter { status in
                 status.applicableSkillTypes.contains(skillType)
             }

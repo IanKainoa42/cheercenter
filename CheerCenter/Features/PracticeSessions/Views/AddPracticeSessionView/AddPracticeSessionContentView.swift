@@ -31,7 +31,7 @@ struct AddPracticeSessionContentView: View {
                 VStack(spacing: 24) {
                     if routine != nil {
                         AddPracticeSessionViewSessionDetails(sessionDate: $sessionDate)
-                        
+
                         // NEW: Simplified Skills Attempted Section
                         AddPracticeSessionViewSkillsAttempted(
                             allSkills: allRoutineSkills,
@@ -39,17 +39,18 @@ struct AddPracticeSessionContentView: View {
                             attemptedStuntGroups: $attemptedStuntGroups,
                             attendanceStatuses: attendanceStatuses
                         )
-                        
+
                         // NEW: Simplified Mistakes Section
                         AddPracticeSessionViewSimpleMistakes(
                             allSkills: allRoutineSkills,
+                            allStuntGroups: routine?.stuntGroups?.allObjects as? [StuntGroup] ?? [],
                             attendanceStatuses: attendanceStatuses,
                             reportedMistakes: $reportedMistakes,
                             onAdd: onAddMistake,
                             onUpdate: onUpdateMistake,
                             onRemove: onRemoveMistake
                         )
-                        
+
                         AddPracticeSessionViewAttendance(
                             athletes: teamAthletes,
                             attendanceStatuses: $attendanceStatuses,

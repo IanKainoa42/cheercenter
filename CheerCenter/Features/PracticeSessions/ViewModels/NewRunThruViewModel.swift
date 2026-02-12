@@ -188,11 +188,26 @@ final class NewRunThruViewModel: ObservableObject {
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 for group in stuntGroups {
                     // Optimization: Check positions directly to avoid creating intermediate Sets via group.allAthletes
-                    if let flyer = group.flyer, unavailableAthletes.contains(flyer) { excluded.insert(skill); break }
-                    if let mainBase = group.mainBase, unavailableAthletes.contains(mainBase) { excluded.insert(skill); break }
-                    if let sideBase = group.sideBase, unavailableAthletes.contains(sideBase) { excluded.insert(skill); break }
-                    if let frontSpot = group.frontSpot, unavailableAthletes.contains(frontSpot) { excluded.insert(skill); break }
-                    if let spotter = group.spotter, unavailableAthletes.contains(spotter) { excluded.insert(skill); break }
+                    if let flyer = group.flyer, unavailableAthletes.contains(flyer) {
+                        excluded.insert(skill)
+                        break
+                    }
+                    if let mainBase = group.mainBase, unavailableAthletes.contains(mainBase) {
+                        excluded.insert(skill)
+                        break
+                    }
+                    if let sideBase = group.sideBase, unavailableAthletes.contains(sideBase) {
+                        excluded.insert(skill)
+                        break
+                    }
+                    if let frontSpot = group.frontSpot, unavailableAthletes.contains(frontSpot) {
+                        excluded.insert(skill)
+                        break
+                    }
+                    if let spotter = group.spotter, unavailableAthletes.contains(spotter) {
+                        excluded.insert(skill)
+                        break
+                    }
                 }
             }
         }
@@ -204,7 +219,9 @@ final class NewRunThruViewModel: ObservableObject {
     var attemptedSkills: [Skill] {
         if let cached = _cachedAttemptedSkills { return cached }
         let excluded = autoExcludedSkills
-        let attempts = allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        let attempts = allRoutineSkills.filter {
+            selectedSkills.contains($0) && !excluded.contains($0)
+        }
         _cachedAttemptedSkills = attempts
         return attempts
     }
@@ -223,7 +240,9 @@ final class NewRunThruViewModel: ObservableObject {
     func skills(inSection section: String) -> [Skill] {
         // Use cached skillsBySection if available
         if _cachedSkillsBySection == nil {
-            _cachedSkillsBySection = Dictionary(grouping: allRoutineSkills) { ($0.sectionName ?? "") }
+            _cachedSkillsBySection = Dictionary(grouping: allRoutineSkills) {
+                ($0.sectionName ?? "")
+            }
         }
         return _cachedSkillsBySection?[section] ?? []
     }
@@ -231,7 +250,9 @@ final class NewRunThruViewModel: ObservableObject {
     /// Attempted skills grouped by section name (trimmed) for efficient display
     var groupedAttemptedSkills: [String: [Skill]] {
         if let cached = _cachedGroupedAttemptedSkills { return cached }
-        let grouped = Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        let grouped = Dictionary(grouping: attemptedSkills) {
+            ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         _cachedGroupedAttemptedSkills = grouped
         return grouped
     }
@@ -384,7 +405,7 @@ final class NewRunThruViewModel: ObservableObject {
     func goBack() {
         switch currentPhase {
         case .setup:
-            break // Can't go back from setup
+            break  // Can't go back from setup
         case .liveRecording:
             currentPhase = .setup
         case .detailEntry:
@@ -460,7 +481,8 @@ final class NewRunThruViewModel: ObservableObject {
         notes: String? = nil
     ) {
         guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
-        guard deductionIndex >= 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count else { return }
+        guard deductionIndex >= 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count
+        else { return }
 
         if let athlete = athlete {
             skillIssues[currentSkillIndex].deductions[deductionIndex].athlete = athlete
@@ -473,7 +495,8 @@ final class NewRunThruViewModel: ObservableObject {
             skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake = false
         }
         if let isGroupMistake = isGroupMistake {
-            skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake = isGroupMistake
+            skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake =
+                isGroupMistake
             if isGroupMistake {
                 skillIssues[currentSkillIndex].deductions[deductionIndex].athlete = nil
                 skillIssues[currentSkillIndex].deductions[deductionIndex].stuntGroup = nil
@@ -490,14 +513,16 @@ final class NewRunThruViewModel: ObservableObject {
     /// Copy deduction details from the previous entry (for repetitive errors)
     func copyPreviousDeduction(at deductionIndex: Int) {
         guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
-        guard deductionIndex > 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count else { return }
+        guard deductionIndex > 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count
+        else { return }
 
         let previous = skillIssues[currentSkillIndex].deductions[deductionIndex - 1]
 
         // Copy relevant fields
         skillIssues[currentSkillIndex].deductions[deductionIndex].athlete = previous.athlete
         skillIssues[currentSkillIndex].deductions[deductionIndex].stuntGroup = previous.stuntGroup
-        skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake = previous.isGroupMistake
+        skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake =
+            previous.isGroupMistake
         skillIssues[currentSkillIndex].deductions[deductionIndex].mistakeType = previous.mistakeType
         skillIssues[currentSkillIndex].deductions[deductionIndex].notes = previous.notes
     }
@@ -522,7 +547,8 @@ final class NewRunThruViewModel: ObservableObject {
     func removeDeduction(at deductionIndex: Int) {
         guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
         guard skillIssues[currentSkillIndex].deductions.count > 1 else { return }
-        guard deductionIndex >= 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count else { return }
+        guard deductionIndex >= 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count
+        else { return }
         skillIssues[currentSkillIndex].deductions.remove(at: deductionIndex)
     }
 
@@ -574,8 +600,9 @@ final class NewRunThruViewModel: ObservableObject {
         }
 
         // If current skill has only one empty deduction, replace it
-        if skillIssues[currentSkillIndex].deductions.count == 1 &&
-            !skillIssues[currentSkillIndex].deductions[0].isComplete {
+        if skillIssues[currentSkillIndex].deductions.count == 1
+            && !skillIssues[currentSkillIndex].deductions[0].isComplete
+        {
             skillIssues[currentSkillIndex].deductions = copies
         } else {
             skillIssues[currentSkillIndex].deductions.append(contentsOf: copies)
@@ -621,6 +648,16 @@ final class NewRunThruViewModel: ObservableObject {
 
     // MARK: - Private Helpers
 
+    private func invalidateRoutineCaches() {
+        _cachedAllRoutineSkills = nil
+        _cachedTeamAthletes = nil
+        _cachedAutoExcludedSkills = nil
+        _cachedAttemptedSkills = nil
+        _cachedAvailableSections = nil
+        _cachedGroupedAttemptedSkills = nil
+        _cachedSkillsBySection = nil
+    }
+
     private func initializeState() {
         // Initialize athlete availability
         for athlete in teamAthletes where athleteAvailability[athlete] == nil {
@@ -637,43 +674,51 @@ final class NewRunThruViewModel: ObservableObject {
             selectedSkills = Set(allRoutineSkills)
 
         case .stuntsOnly:
-            selectedSkills = Set(allRoutineSkills.filter { skill in
-                let section = (skill.sectionName ?? "").lowercased()
-                return section.contains("stunt") || section.contains("pyramid") || section.contains("toss")
-            })
+            selectedSkills = Set(
+                allRoutineSkills.filter { skill in
+                    let section = (skill.sectionName ?? "").lowercased()
+                    return section.contains("stunt") || section.contains("pyramid")
+                        || section.contains("toss")
+                })
 
         case .tumblingOnly:
-            selectedSkills = Set(allRoutineSkills.filter { skill in
-                let section = (skill.sectionName ?? "").lowercased()
-                return section.contains("tumbling") || section.contains("tumble")
-            })
+            selectedSkills = Set(
+                allRoutineSkills.filter { skill in
+                    let section = (skill.sectionName ?? "").lowercased()
+                    return section.contains("tumbling") || section.contains("tumble")
+                })
 
         case .noJumps:
-            selectedSkills = Set(allRoutineSkills.filter { skill in
-                let section = (skill.sectionName ?? "").lowercased()
-                return !section.contains("jump")
-            })
+            selectedSkills = Set(
+                allRoutineSkills.filter { skill in
+                    let section = (skill.sectionName ?? "").lowercased()
+                    return !section.contains("jump")
+                })
 
         case .custom:
-            break // Don't change selection for custom
+            break  // Don't change selection for custom
         }
     }
 
     private func updatePresetFromSelection() {
         // Check if current selection matches any preset
         let fullOutSkills = Set(allRoutineSkills)
-        let stuntsOnlySkills = Set(allRoutineSkills.filter { skill in
-            let section = (skill.sectionName ?? "").lowercased()
-            return section.contains("stunt") || section.contains("pyramid") || section.contains("toss")
-        })
-        let tumblingOnlySkills = Set(allRoutineSkills.filter { skill in
-            let section = (skill.sectionName ?? "").lowercased()
-            return section.contains("tumbling") || section.contains("tumble")
-        })
-        let noJumpsSkills = Set(allRoutineSkills.filter { skill in
-            let section = (skill.sectionName ?? "").lowercased()
-            return !section.contains("jump")
-        })
+        let stuntsOnlySkills = Set(
+            allRoutineSkills.filter { skill in
+                let section = (skill.sectionName ?? "").lowercased()
+                return section.contains("stunt") || section.contains("pyramid")
+                    || section.contains("toss")
+            })
+        let tumblingOnlySkills = Set(
+            allRoutineSkills.filter { skill in
+                let section = (skill.sectionName ?? "").lowercased()
+                return section.contains("tumbling") || section.contains("tumble")
+            })
+        let noJumpsSkills = Set(
+            allRoutineSkills.filter { skill in
+                let section = (skill.sectionName ?? "").lowercased()
+                return !section.contains("jump")
+            })
 
         if selectedSkills == fullOutSkills {
             selectedPreset = .fullOut
@@ -710,12 +755,16 @@ final class NewRunThruViewModel: ObservableObject {
         var sectionBreakdown: [(section: String, hits: Int, attempts: Int)] = []
 
         // Optimization: Group attempted skills by section once to avoid O(N^2) filtering
-        let skillsBySection = Dictionary(grouping: attempted) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        let skillsBySection = Dictionary(grouping: attempted) {
+            ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
 
         for section in availableSections {
             if let sectionSkills = skillsBySection[section] {
-                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
-                sectionBreakdown.append((section: section, hits: sectionHits, attempts: sectionSkills.count))
+                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }
+                    .count
+                sectionBreakdown.append(
+                    (section: section, hits: sectionHits, attempts: sectionSkills.count))
             }
         }
 
@@ -727,13 +776,14 @@ final class NewRunThruViewModel: ObservableObject {
             for deduction in issue.deductions {
                 if let mistakeType = deduction.mistakeType {
                     totalDeduction += mistakeType.recommendedDeduction
-                    problems.append(ProblemSummary(
-                        skillName: issue.skill.name ?? "Unknown Skill",
-                        athleteName: deduction.athlete?.name,
-                        stuntGroupName: deduction.stuntGroup?.name,
-                        mistakeType: mistakeType,
-                        deduction: mistakeType.recommendedDeduction
-                    ))
+                    problems.append(
+                        ProblemSummary(
+                            skillName: issue.skill.name ?? "Unknown Skill",
+                            athleteName: deduction.athlete?.name,
+                            stuntGroupName: deduction.stuntGroup?.name,
+                            mistakeType: mistakeType,
+                            deduction: mistakeType.recommendedDeduction
+                        ))
                 }
             }
         }
@@ -760,27 +810,27 @@ final class NewRunThruViewModel: ObservableObject {
                 // Find the skill issue and add all deductions as mistakes
                 if let issue = skillIssues.first(where: { $0.skill.objectID == skill.objectID }) {
                     for deduction in issue.deductions {
-                        performances.append(SkillPerformanceData(
-                            skill: skill,
-                            athlete: deduction.athlete,
-                            stuntGroup: deduction.stuntGroup,
-                            status: deduction.mistakeType ?? .multipleIssues,
-                            deduction: deduction.mistakeType?.recommendedDeduction ?? 0,
-                            notes: deduction.notes
-                        ))
+                        performances.append(
+                            SkillPerformanceData(
+                                skill: skill,
+                                athlete: deduction.athlete,
+                                stuntGroup: deduction.stuntGroup,
+                                status: deduction.mistakeType ?? .multipleIssues,
+                                deduction: deduction.mistakeType?.recommendedDeduction ?? 0,
+                                notes: deduction.notes
+                            ))
                     }
                 }
             } else {
                 // Add as a hit
-                performances.append(SkillPerformanceData(
-                    skill: skill,
-                    status: .hit
-                ))
+                performances.append(
+                    SkillPerformanceData(
+                        skill: skill,
+                        status: .hit
+                    ))
             }
         }
 
         return performances
     }
 }
-
-
