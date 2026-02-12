@@ -19,6 +19,7 @@ struct RoutineScoringView: View {
     @State private var difficultyLastSynced: Date?
     @State private var viewMode: ScoringViewMode = .overview
     @State private var showingLegend = false
+    var isPresentedAsSheet: Bool = false
 
     private var teamSize: Int {
         team.athletes?.count ?? 12
@@ -73,7 +74,7 @@ struct RoutineScoringView: View {
                 }
             }
             .environmentObject(scoringEngine)
-            .navigationTitle("Routine Scoring")
+            .navigationTitle("Scoresheet")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
@@ -82,9 +83,11 @@ struct RoutineScoringView: View {
                         Image(systemName: "info.circle")
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        dismiss()
+                if isPresentedAsSheet {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Done") {
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -113,7 +116,7 @@ struct RoutineScoringView: View {
                     .foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("Routine Scoring")
+            .navigationTitle("Scoresheet")
         }
     }
 
