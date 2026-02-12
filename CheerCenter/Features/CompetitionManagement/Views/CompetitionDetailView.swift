@@ -80,9 +80,11 @@ struct CompetitionDetailView: View {
     private var scoresSection: some View {
         SwiftUI.Section("Score Breakdown") {
             if competition.scoreSheetsArray.isEmpty {
-                Text("No scores recorded")
-                    .foregroundColor(.secondary)
-                    .italic()
+                CompactEmptyStateView(
+                    message: "No scores recorded",
+                    systemImage: "doc.text",
+                    style: .plain
+                )
             } else {
                 ForEach(competition.scoreSheetsArray) { sheet in
                     ScoreSheetRow(sheet: sheet)

@@ -214,18 +214,51 @@ struct CompetitionStatsView: View {
 
 struct RoutineCompositionCard: View {
     let skillCounts: [CategorySkillCount]
+    var onGoToRoutine: (() -> Void)?
+    @State private var showAbbreviationLegend = false
 
     var body: some View {
-        DashboardCard(title: "Routine Composition", icon: "doc.text.fill") {
-            if skillCounts.isEmpty {
-                Text("No routine data available.")
-                    .font(.subheadline)
+        DashboardCard(title: "Routine Composition", icon: "doc.text.fill", action: {
+            Button {
+                showAbbreviationLegend = true
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .font(.body)
                     .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
+            }
+            .accessibilityLabel("Scoring abbreviation guide")
+            .accessibilityHint("Shows explanations for scoring categories and abbreviations")
+        }) {
+            if skillCounts.isEmpty {
+                HStack {
+                    Spacer()
+                    VStack(spacing: AppConfiguration.UI.smallPadding) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary.opacity(0.5))
+                        Text("No routine data available")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+
+                        if let onGoToRoutine {
+                            Button(action: onGoToRoutine) {
+                                Label("Build Routine", systemImage: "list.bullet.rectangle")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
+                            .padding(.top, AppConfiguration.UI.smallPadding)
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, AppConfiguration.UI.mediumPadding)
             } else {
                 SkillCountersView(skillCounts: skillCounts)
             }
+        }
+        .sheet(isPresented: $showAbbreviationLegend) {
+            TickerHelpView()
         }
     }
 }
@@ -253,23 +286,39 @@ struct ProbabilityCard: View {
                 // Empty state when no performance data
                 HStack {
                     Spacer()
-                    VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Image(systemName: "chart.line.uptrend.xyaxis.circle")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary.opacity(0.5))
-                        Text("Run some practices to see hit probability")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                    if let action = onStartPractice {
+                        Button(action: action) {
+                            VStack(spacing: AppConfiguration.UI.smallPadding) {
+                                Image(systemName: "chart.line.uptrend.xyaxis.circle")
+                                    .font(.largeTitle)
+                                    .foregroundColor(.secondary.opacity(0.5))
 
-                        if let onStartPractice {
-                            Button(action: onStartPractice) {
-                                Label("Start Practice", systemImage: "play.circle.fill")
-                                    .font(.subheadline.weight(.medium))
+                                Text("Run some practices to see hit probability")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+
+                                Label("Start Practice", systemImage: "play.fill")
+                                    .font(.headline.weight(.bold))
+                                    .padding(.vertical, AppConfiguration.UI.smallPadding)
+                                    .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+                                    .background(AppConfiguration.Colors.success)
+                                    .foregroundColor(.white)
+                                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.green)
-                            .padding(.top, AppConfiguration.UI.smallPadding)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Start Practice to see hit probability")
+                    } else {
+                        VStack(spacing: AppConfiguration.UI.smallPadding) {
+                            Image(systemName: "chart.line.uptrend.xyaxis.circle")
+                                .font(.largeTitle)
+                                .foregroundColor(.secondary.opacity(0.5))
+
+                            Text("Run some practices to see hit probability")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
                         }
                     }
                     Spacer()

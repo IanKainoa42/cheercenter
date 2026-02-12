@@ -11,28 +11,13 @@ struct SectionsSidebarEmptyState: View {
     let onAddFirstSection: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "rectangle.stack")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary.opacity(0.7))
-
-            Text("No Sections")
-                .font(.headline)
-                .foregroundColor(.secondary)
-
-            Text("Add sections to organize your routine")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-
-            Button("Add First Section") {
-                onAddFirstSection()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .accessibilityLabel("Add First Section")
-        }
-        .padding()
+        EmptyStateView(
+            systemImage: "rectangle.stack",
+            title: "No Sections",
+            message: "Add sections to organize your routine",
+            actionTitle: "Add First Section",
+            action: onAddFirstSection
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

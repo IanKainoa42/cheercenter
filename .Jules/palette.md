@@ -42,6 +42,10 @@
 **Learning:** Buttons that represent negative values or deductions (e.g., "Building Fall") need explicit accessibility labels that clarify the action ("Add") and the numeric impact ("0.75 points") which might be implicit in the visual UI.
 **Action:** Use `.accessibilityLabel("Add [Type], [Value] points")` on deduction buttons to ensure screen readers convey the full context of the interaction.
 
-## 2026-05-18 - Visual-A11y Parity
-**Learning:** A disconnect between visual UI (e.g., hiding points) and accessibility labels (e.g., announcing points) creates a jarring experience for users with partial sight or those using features like Voice Control, where the spoken command doesn't match the visible label.
-**Action:** Ensure that if data (like deduction points) is included in `.accessibilityLabel`, it is either visually present or explicitly communicated as hidden metadata, rather than being an "invisible" part of the interface.
+## 2026-02-05 - Custom Toast Feedback
+**Learning:** Standard SwiftUI `Alert` is intrusive for simple feedback. A custom `ZStack` overlay with a self-dismissing `ToastView` provides immediate feedback without interrupting the flow, especially useful for "Quick Select" actions where the change is subtle.
+**Action:** Consider using this pattern for other lightweight feedback scenarios where a full alert is overkill.
+
+## 2026-02-06 - Smart Defaults for Repetitive Data
+**Learning:** Users entering repetitive data (like multiple deductions for the same stunt group) benefit significantly from "smart defaults" that pre-fill context from the previous entry.
+**Action:** When implementing forms for sequential data entry, always consider copying relevant fields from the previous item to reduce friction.
