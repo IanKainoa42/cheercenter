@@ -103,13 +103,13 @@ struct StuntMatrixAssignmentToggle: View {
             },
             label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .stroke(
                             isAssigned ? Color.accentColor : Color.gray.opacity(0.4),
                             lineWidth: 1
                         )
                         .background(
-                            RoundedRectangle(cornerRadius: 8)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                                 .fill(isAssigned ? Color.accentColor : Color.clear)
                         )
                         .frame(width: 44, height: 44)

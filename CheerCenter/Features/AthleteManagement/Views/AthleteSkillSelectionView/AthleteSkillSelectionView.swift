@@ -103,7 +103,7 @@ struct AthleteSkillSelectionView: View {
                     ProgressView("Assigning...")
                         .padding()
                         .background(Color(UIColor.systemBackground))
-                        .cornerRadius(8)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }
         }

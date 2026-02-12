@@ -135,11 +135,11 @@ struct RoutineSetupGuideView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color.secondary.opacity(0.05))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(Color.secondary.opacity(0.1), lineWidth: 1)
         )
     }

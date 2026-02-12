@@ -119,6 +119,7 @@ struct SectionSkillsView: View {
                             mistake: latestMistake,
                             attendanceStatuses: attendanceStatuses,
                             allSkills: routine.skills?.allObjects as? [Skill],
+                            allStuntGroups: routine.team?.stuntGroups?.allObjects as? [StuntGroup],
                             onSave: { type, athlete, group, skill in
                                 viewModel.updateMistake(
                                     latestMistake, type: type, athlete: athlete, group: group, skill: skill)
@@ -197,15 +198,15 @@ struct SkillButtonRow: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.red.opacity(0.1))
-                        .cornerRadius(12)
+                        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding()
             .background(backgroundColor)
-            .cornerRadius(8)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .stroke(borderColor, lineWidth: isExpanded ? 2 : 1)
             )
             .accessibilityElement(children: .ignore)

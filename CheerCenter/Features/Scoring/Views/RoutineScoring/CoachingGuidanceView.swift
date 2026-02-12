@@ -10,10 +10,11 @@ struct CoachingGuidanceView: View {
                 .fontWeight(.bold)
             
             if guidance.isEmpty {
-                Text("No specific guidance available. Keep building your routine!")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .italic()
+                CompactEmptyStateView(
+                    message: "No specific guidance available. Keep building your routine!",
+                    systemImage: "lightbulb",
+                    style: .plain
+                )
             } else {
                 ForEach(guidance) { item in
                     GuidanceRow(guidance: item)
@@ -22,7 +23,7 @@ struct CoachingGuidanceView: View {
         }
         .padding()
         .background(Color.gray.opacity(0.12))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }
 
@@ -52,7 +53,7 @@ struct GuidanceRow: View {
         }
         .padding()
         .background(Color.white.opacity(0.9))
-        .cornerRadius(8)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
     
     private var priorityColor: Color {

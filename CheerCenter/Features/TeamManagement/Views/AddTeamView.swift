@@ -140,7 +140,11 @@ struct AddTeamView: View {
     // MARK: - Computed Properties
     
     private var canSubmit: Bool {
-        !teamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let trimmed = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        guard !teamName.localizedCaseInsensitiveContains("Seeded Team") else { return false }
+        guard !looksLikeTimestamp(trimmed) else { return false }
+        return true
     }
     
     // MARK: - Methods
@@ -159,9 +163,32 @@ struct AddTeamView: View {
             return false
         }
 
+        if looksLikeTimestamp(trimmedName) {
+            showValidationError = true
+            errorMessage = "Please enter a real team name instead of an auto-generated one."
+            return false
+        }
+
         showValidationError = false
         errorMessage = nil
         return true
+    }
+
+    /// Detects auto-generated timestamp-style names like "Team Jan 18, 2026 at 7:36 PM"
+    private func looksLikeTimestamp(_ name: String) -> Bool {
+        // Match common date patterns: "Mon DD, YYYY", "MM/DD/YYYY", "YYYY-MM-DD"
+        let datePatterns = [
+            "\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+\\d{1,2},?\\s+\\d{4}\\b",
+            "\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
+            "\\b\\d{4}-\\d{2}-\\d{2}\\b",
+            "\\b\\d{1,2}:\\d{2}\\s*(AM|PM|am|pm)\\b"
+        ]
+        for pattern in datePatterns {
+            if name.range(of: pattern, options: .regularExpression) != nil {
+                return true
+            }
+        }
+        return false
     }
     
     private func loadTeamData() {

@@ -48,12 +48,12 @@ struct AthleteAnalyticsRowView: View {
         }
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(
                     isSelected && isMultiSelectMode
                         ? AppConfiguration.Colors.info.opacity(0.1) : .clear
                 )
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius))
                 .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
         )
         .onTapGesture {
@@ -101,7 +101,7 @@ struct AthleteAnalyticsRowView: View {
     // MARK: - Main Row
 
     private var mainAthleteRow: some View {
-        HStack(spacing: AppConfiguration.UI.cardCornerRadius) {
+        HStack(spacing: AppConfiguration.UI.mediumCornerRadius) {
             // Selection indicator
             if isMultiSelectMode {
                 Button(action: {
@@ -170,7 +170,7 @@ struct AthleteAnalyticsRowView: View {
 
                 // Quick performance indicators
                 if rowViewModel.quickStats.totalAttempts > 0 {
-                    HStack(spacing: AppConfiguration.UI.cardCornerRadius) {
+                    HStack(spacing: AppConfiguration.UI.mediumCornerRadius) {
                         VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 4) {
                             Text("Form")
                                 .font(.caption2)
@@ -243,7 +243,7 @@ struct AthleteAnalyticsRowView: View {
                 .padding(.horizontal, AppConfiguration.UI.mediumPadding)
 
             // Performance highlights
-            VStack(alignment: .leading, spacing: AppConfiguration.UI.cardCornerRadius) {
+            VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumCornerRadius) {
                 Text("Performance Highlights")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(AppConfiguration.Colors.text)
@@ -278,7 +278,7 @@ struct AthleteAnalyticsRowView: View {
 
             // Workload breakdown
             if rowViewModel.skillStats.hasSkills {
-                VStack(alignment: .leading, spacing: AppConfiguration.UI.cardCornerRadius) {
+                VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumCornerRadius) {
                     Text("Skill Assignments")
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(AppConfiguration.Colors.text)

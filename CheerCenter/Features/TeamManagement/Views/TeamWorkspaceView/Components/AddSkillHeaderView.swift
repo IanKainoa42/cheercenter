@@ -59,7 +59,7 @@ struct AddSkillHeaderView: View {
             #else
                 .background(Color.gray.opacity(0.12))
             #endif
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .padding(.horizontal)
         }
         .padding()

@@ -22,7 +22,6 @@ struct RoutineTab: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backgroundGradient)
-        .navigationTitle("Routine")
     }
 
     // MARK: - Background Gradient
@@ -63,11 +62,11 @@ struct RoutineTab: View {
                         }
                         .padding(AppConfiguration.UI.cardPadding)
                         .background(
-                            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                                 .fill(Color.red.opacity(0.1))
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                                 .stroke(Color.red.opacity(0.2), lineWidth: 1)
                         )
                         .padding(.horizontal, AppConfiguration.UI.cardPadding)

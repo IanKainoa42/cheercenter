@@ -117,7 +117,7 @@ struct RunThruSummaryView: View {
         .padding(24)
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.largeCardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius)
     }
 
@@ -167,7 +167,7 @@ struct RunThruSummaryView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Deductions Summary Card
@@ -193,7 +193,7 @@ struct RunThruSummaryView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Problems List Card
@@ -260,7 +260,7 @@ struct RunThruSummaryView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Save Button
@@ -281,7 +281,7 @@ struct RunThruSummaryView: View {
             .frame(maxWidth: .infinity)
             .padding()
             .background(isSaving ? Color.gray : Color.blue)
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
         .disabled(isSaving)
     }

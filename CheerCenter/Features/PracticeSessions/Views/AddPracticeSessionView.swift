@@ -109,6 +109,22 @@ struct AddPracticeSessionFormContent: View {
 
     var body: some View {
         VStack(spacing: AppConfiguration.UI.largePadding) {
+            // Context banner to differentiate from Difficulty Scoresheet
+            HStack(spacing: 8) {
+                Image(systemName: "play.circle.fill")
+                    .font(.subheadline)
+                Text("Practice Run-Thru")
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("Recording live performance")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(Color.green.opacity(0.12))
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+
             Picker("Mode", selection: $selectedTab) {
                 Text("Skills & Mistakes").tag(0)
                 Text("Execution Score").tag(1)
@@ -134,6 +150,7 @@ struct AddPracticeSessionFormContent: View {
                 // NEW: Simplified Mistakes Section
                 AddPracticeSessionViewSimpleMistakes(
                     allSkills: viewModel.allRoutineSkills,
+                    allStuntGroups: viewModel.allStuntGroups,
                     attendanceStatuses: viewModel.attendanceStatuses,
                     reportedMistakes: $viewModel.reportedMistakes,
                     onAdd: { mistake in
@@ -179,7 +196,7 @@ struct AddPracticeSessionFormContent: View {
                     .padding()
                     .background(Color.green)
                     .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
 

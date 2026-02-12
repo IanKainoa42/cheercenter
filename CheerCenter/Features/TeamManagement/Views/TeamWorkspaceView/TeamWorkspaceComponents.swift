@@ -30,7 +30,7 @@ struct QuickActionCardContent: View {
         .background(
             .ultraThinMaterial,
             in: RoundedRectangle(
-                cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                cornerRadius: AppConfiguration.UI.mediumCornerRadius,
                 style: .continuous
             )
         )
@@ -64,7 +64,7 @@ struct TeamStatCard: View {
         .background(
             .ultraThinMaterial,
             in: RoundedRectangle(
-                cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                cornerRadius: AppConfiguration.UI.mediumCornerRadius,
                 style: .continuous
             )
         )
@@ -91,7 +91,7 @@ struct LoadingOverlayView: View {
             }
             .padding(24)
             .background(.ultraThinMaterial)
-            .cornerRadius(AppConfiguration.UI.largeCardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.largeCornerRadius)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(message)
         }

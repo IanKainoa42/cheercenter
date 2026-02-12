@@ -49,8 +49,10 @@ struct SheetModifiers: ViewModifier {
             }
             .sheet(isPresented: $showingRoutineScoring) {
                 if let team = routine.team {
-                    RoutineScoringView(team: team)
-                        .environmentObject(skillViewModel)
+                    NavigationStack {
+                        RoutineScoringView(team: team, isPresentedAsSheet: true)
+                            .environmentObject(skillViewModel)
+                    }
                 }
             }
             .sheet(isPresented: $showingSectionManagement) {

@@ -129,7 +129,7 @@ struct UnifiedStuntPositionView: View {
         .padding()
         .frame(maxWidth: .infinity)
         .background(Color.gray.opacity(0.1))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .padding(.vertical)
     }
 

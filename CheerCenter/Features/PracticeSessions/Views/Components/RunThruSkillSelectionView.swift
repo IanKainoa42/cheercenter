@@ -90,7 +90,7 @@ struct RunThruSkillSelectionView: View {
                 }
             }
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
             )
         }

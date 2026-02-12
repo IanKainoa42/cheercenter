@@ -29,7 +29,7 @@ struct StuntGroupCard: View {
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(AppConfiguration.Colors.cardBackground)
                     .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
             )

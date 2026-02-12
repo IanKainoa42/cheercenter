@@ -50,7 +50,7 @@ struct BulkSkillActionsView: View {
                     .padding()
                     .background(Color.accentColor)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .accessibilityLabel("Assign Athletes to Selected Skills")
 
@@ -63,7 +63,7 @@ struct BulkSkillActionsView: View {
                     .padding()
                     .background(Color.orange)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .accessibilityLabel("Move Skills to Different Section")
 
@@ -76,7 +76,7 @@ struct BulkSkillActionsView: View {
                     .padding()
                     .background(Color.red)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
                 .accessibilityLabel("Delete Selected Skills")
             }
@@ -138,7 +138,7 @@ private struct SkillSummaryRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.secondary.opacity(0.1))
         )
     }

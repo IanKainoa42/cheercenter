@@ -34,7 +34,7 @@ struct CurrentAssignmentsView<Content: View>: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color.gray.opacity(0.1))
         )
     }

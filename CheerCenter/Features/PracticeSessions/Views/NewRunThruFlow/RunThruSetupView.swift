@@ -88,7 +88,7 @@ struct RunThruSetupView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Athlete Availability Section
@@ -110,7 +110,7 @@ struct RunThruSetupView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.orange.opacity(0.2))
-                        .cornerRadius(8)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }
 
@@ -136,7 +136,7 @@ struct RunThruSetupView: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Skill Selection Section
@@ -166,12 +166,15 @@ struct RunThruSetupView: View {
             }
 
             ForEach(viewModel.availableSections, id: \.self) { section in
-                SectionSkillSelector(
+                SkillSectionSelector(
                     section: section,
                     skills: viewModel.skills(inSection: section),
-                    selectedSkills: viewModel.selectedSkills,
+                    selectedSkills: $viewModel.selectedSkills,
                     excludedSkills: viewModel.autoExcludedSkills,
                     isExpanded: viewModel.expandedSections.contains(section),
+                    expandedSkills: nil, // Simple mode
+                    expandedStuntGroups: nil, // Simple mode
+                    attemptedStuntGroups: nil, // Simple mode
                     onToggleSection: { viewModel.toggleSection(section) },
                     onToggleSkill: { viewModel.toggleSkill($0) },
                     onToggleExpanded: {
@@ -180,13 +183,15 @@ struct RunThruSetupView: View {
                         } else {
                             viewModel.expandedSections.insert(section)
                         }
-                    }
+                    },
+                    onToggleSkill: { viewModel.toggleSkill($0) },
+                    onToggleSection: { viewModel.toggleSection(section) }
                 )
             }
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Start Button
@@ -210,7 +215,7 @@ struct RunThruSetupView: View {
             .disabled(viewModel.attemptedSkills.isEmpty)
 
             if viewModel.attemptedSkills.isEmpty {
-                Text("Select skills or apply a preset to start")
+                Text("Select skills above to begin recording")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -254,9 +259,9 @@ private struct PresetButton: View {
             .padding(.vertical, 16)
             .foregroundColor(isSelected ? .white : .primary)
             .background(isSelected ? Color.blue : Color(.systemGray6))
-            .cornerRadius(12)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
             )
         }
@@ -298,9 +303,9 @@ private struct AthleteAvailabilityRow: View {
                             .padding(.vertical, 6)
                             .foregroundColor(status == availabilityStatus ? .white : availabilityStatus.tint)
                             .background(status == availabilityStatus ? availabilityStatus.tint : Color.clear)
-                            .cornerRadius(8)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 8)
+                                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                                     .stroke(availabilityStatus.tint, lineWidth: 1)
                             )
                     }
@@ -311,95 +316,7 @@ private struct AthleteAvailabilityRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
         .background(Color(.systemGray6))
-        .cornerRadius(8)
-    }
-}
-
-private struct SectionSkillSelector: View {
-    let section: String
-    let skills: [Skill]
-    let selectedSkills: Set<Skill>
-    let excludedSkills: Set<Skill>
-    let isExpanded: Bool
-    let onToggleSection: () -> Void
-    let onToggleSkill: (Skill) -> Void
-    let onToggleExpanded: () -> Void
-
-    private var selectedCount: Int {
-        skills.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
-    }
-
-    private var totalCount: Int {
-        skills.count
-    }
-
-    private var excludedCount: Int {
-        skills.filter { excludedSkills.contains($0) }.count
-    }
-
-    private var allSelected: Bool {
-        skills.allSatisfy { selectedSkills.contains($0) }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // Section header
-            Button(action: onToggleExpanded) {
-                HStack {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Text(section)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(.primary)
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Text("\(selectedCount)/\(totalCount)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-
-                        if excludedCount > 0 {
-                            Text("(\(excludedCount) out)")
-                                .font(.caption2)
-                                .foregroundColor(.orange)
-                        }
-                    }
-
-                    Button(action: onToggleSection) {
-                        Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(allSelected ? .blue : .secondary)
-                            .frame(width: 44, height: 44, alignment: .trailing)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 12)
-                .background(Color(.systemGray6))
-                .cornerRadius(8)
-            }
-            .buttonStyle(.plain)
-
-            // Expanded skill list
-            if isExpanded {
-                VStack(spacing: 4) {
-                    ForEach(skills, id: \.objectID) { skill in
-                        SkillSelectionRow(
-                            skill: skill,
-                            isSelected: selectedSkills.contains(skill),
-                            isExcluded: excludedSkills.contains(skill),
-                            onToggle: { onToggleSkill(skill) }
-                        )
-                    }
-                }
-                .padding(.leading, 20)
-                .padding(.top, 8)
-            }
-        }
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
 
@@ -414,7 +331,7 @@ private struct ToastView: View {
             .padding(.vertical, 12)
             .padding(.horizontal, 16)
             .background(Color.primary.opacity(0.9))
-            .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .shadow(
                 color: AppConfiguration.UI.Shadow.color,
                 radius: AppConfiguration.UI.Shadow.radius,
@@ -422,41 +339,6 @@ private struct ToastView: View {
                 y: AppConfiguration.UI.Shadow.y
             )
             .padding(.top, 20)
-    }
-}
-
-private struct SkillSelectionRow: View {
-    let skill: Skill
-    let isSelected: Bool
-    let isExcluded: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        Button(action: onToggle) {
-            HStack {
-                Text(skill.name ?? "Unknown")
-                    .font(.subheadline)
-                    .foregroundColor(isExcluded ? .secondary : .primary)
-                    .strikethrough(isExcluded)
-
-                Spacer()
-
-                if isExcluded {
-                    Text("Athlete out")
-                        .font(.caption2)
-                        .foregroundColor(.orange)
-                } else {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .blue : .secondary)
-                }
-            }
-            .padding(.vertical, 6)
-            .padding(.horizontal, 12)
-            .background(isExcluded ? Color.orange.opacity(0.1) : Color.clear)
-            .cornerRadius(6)
-        }
-        .buttonStyle(.plain)
-        .disabled(isExcluded)
     }
 }
 

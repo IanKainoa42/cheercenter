@@ -85,7 +85,7 @@ struct CompetitionAnalyticsView: View {
         .frame(maxWidth: .infinity)
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Summary Cards
@@ -111,7 +111,7 @@ struct CompetitionAnalyticsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .background(Color(.secondarySystemGroupedBackground))
-            .cornerRadius(16)
+            .cornerRadius(AppConfiguration.UI.largeCornerRadius)
 
             // Performance Yield
             VStack(alignment: .leading, spacing: 4) {
@@ -126,7 +126,7 @@ struct CompetitionAnalyticsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .background(Color(.secondarySystemGroupedBackground))
-            .cornerRadius(16)
+            .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
     }
 
@@ -171,7 +171,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Proficiency Section
@@ -185,16 +185,17 @@ struct CompetitionAnalyticsView: View {
             if !groupedProficiency.isEmpty {
                 ProficiencyRadarView(groupData: groupedProficiency)
             } else {
-                Text("No data available")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
+                CompactEmptyStateView(
+                    message: "No data available",
+                    systemImage: "chart.bar",
+                    style: .plain
+                )
+                .padding()
             }
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Priority Targets Section
@@ -206,10 +207,11 @@ struct CompetitionAnalyticsView: View {
                 .foregroundColor(.red)
 
             if priorityTargets.isEmpty {
-                Text("No improvement areas")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .italic()
+                CompactEmptyStateView(
+                    message: "No improvement areas",
+                    systemImage: "checkmark.circle",
+                    style: .plain
+                )
             } else {
                 VStack(spacing: 8) {
                     ForEach(Array(priorityTargets.enumerated()), id: \.element.id) { index, item in
@@ -220,7 +222,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
     // MARK: - Deductions Summary
@@ -272,7 +274,7 @@ struct CompetitionAnalyticsView: View {
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(16)
+        .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 }
 

@@ -47,11 +47,17 @@ struct TeamSelectionView: View {
     var body: some View {
         // The main content is wrapped in a NavigationStack with a toolbar
         NavigationStack {
-            selectionContent
-                .navigationTitle("Select Team")
-                .navigationBarTitleDisplayMode(.large)
-                .toolbar {
-                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+            ZStack(alignment: .bottomTrailing) {
+                selectionContent
+
+                if !teams.isEmpty {
+                    newTeamFAB
+                }
+            }
+            .navigationTitle("Select Team")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
                         Button {
                             activeSheet = .addTeam
                         } label: {
@@ -234,7 +240,7 @@ private struct TeamSelectionRowView: View {
             .padding(AppConfiguration.UI.cardPadding)
             .background(
                 RoundedRectangle(
-                    cornerRadius: AppConfiguration.UI.cardCornerRadius,
+                    cornerRadius: AppConfiguration.UI.mediumCornerRadius,
                     style: .continuous
                 )
                 .fill(Color(UIColor.secondarySystemBackground))

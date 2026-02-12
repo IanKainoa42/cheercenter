@@ -12,6 +12,7 @@ import SwiftUI
 struct SimpleMistakeRow: View {
     let mistake: PartialMistakeReport
     let allSkills: [Skill]
+    let allStuntGroups: [StuntGroup]
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let onUpdate: (PartialMistakeReport) -> Void
     let onRemove: () -> Void
@@ -147,7 +148,7 @@ struct SimpleMistakeRow: View {
                     }
                     .padding(12)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                             .fill(isComplete ? Color(.systemGray6) : Color.orange.opacity(0.1))
                     )
                 }
@@ -170,17 +171,21 @@ struct SimpleMistakeRow: View {
 
             // Expanded Detail Form
             if isExpanded {
-                MistakeDetailExpander(
+                InlineMistakeDetailForm(
                     mistake: mistake,
-                    allSkills: allSkills,
                     attendanceStatuses: attendanceStatuses,
-                    onSave: { updated in
+                    allSkills: allSkills,
+                    allStuntGroups: allStuntGroups,
+                    onSave: { type, athlete, group, skill in
+                        var updated = mistake
+                        updated.mistakeType = type
+                        updated.athlete = athlete
+                        updated.stuntGroup = group
+                        updated.skill = skill
                         onUpdate(updated)
-                        withAnimation {
-                            isExpanded = false
-                        }
                     },
-                    onCancel: {
+                    onDelete: onRemove,
+                    onCollapse: {
                         withAnimation {
                             isExpanded = false
                         }

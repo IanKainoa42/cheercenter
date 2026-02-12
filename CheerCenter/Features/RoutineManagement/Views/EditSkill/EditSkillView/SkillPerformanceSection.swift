@@ -87,6 +87,6 @@ struct SkillPerformanceSection: View {
         }
         .padding()
         .background(Color.blue.opacity(0.05))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }

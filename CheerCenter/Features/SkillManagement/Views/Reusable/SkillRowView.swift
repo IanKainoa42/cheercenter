@@ -24,7 +24,7 @@ struct SkillRowView: View {
                 // Selection indicator
                 if isSelectable {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .blue : .gray)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                         .imageScale(.large)
                         .frame(width: 24, height: 24)
                 }
@@ -34,7 +34,7 @@ struct SkillRowView: View {
                         HStack(spacing: AppConfiguration.UI.smallPadding) {
                             Text(skill.name)
                                 .font(.headline)
-                                .foregroundColor(isSelected ? .blue : .primary)
+                                .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.text)
                                 .multilineTextAlignment(.leading)
 
                             if isInRoutine {
@@ -43,7 +43,7 @@ struct SkillRowView: View {
                                     .fontWeight(.bold)
                                     .padding(.horizontal, AppConfiguration.UI.smallPadding)
                                     .padding(.vertical, AppConfiguration.UI.smallPadding / 4)
-                                    .background(Color.green)
+                                    .background(AppConfiguration.Colors.success)
                                     .foregroundColor(.white)
                                     .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
                             }
@@ -51,19 +51,13 @@ struct SkillRowView: View {
 
                         Spacer()
 
-                        Text(skill.difficulty)
-                            .font(.caption)
-                            .padding(.horizontal, AppConfiguration.UI.smallPadding)
-                            .padding(.vertical, AppConfiguration.UI.smallPadding / 2)
-                            .background(difficultyColor)
-                            .foregroundColor(.white)
-                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                        DifficultyBadge(difficulty: skill.difficulty)
                     }
 
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
                         Text("Sequence: \(sequenceSkills)")
                             .font(.caption)
-                            .foregroundColor(.orange)
+                            .foregroundColor(AppConfiguration.Colors.warning)
                             .italic()
                     }
 
@@ -76,19 +70,15 @@ struct SkillRowView: View {
             .padding(.horizontal, AppConfiguration.UI.cardPadding)
             .background(
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
-                    .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
+                    .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                             .stroke(
-                                isSelected ? Color.blue : Color.gray.opacity(0.3),
+                                isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.border,
                                 lineWidth: isSelected ? 2 : 1)
                     )
             )
         }
         .buttonStyle(PlainButtonStyle())
-    }
-
-    private var difficultyColor: Color {
-        DifficultyColorHelper.color(for: skill)
     }
 }

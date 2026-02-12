@@ -107,6 +107,21 @@ struct RunThruDetailEntryView: View {
                 // Skill info card
                 skillInfoCard(for: issue)
 
+                // Copy previous button
+                if viewModel.canCopyPreviousDeductions {
+                    Button(action: {
+                        withAnimation {
+                            viewModel.copyPreviousDeductions()
+                        }
+                    }) {
+                        Label("Copy from Previous Skill", systemImage: "doc.on.doc")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                }
+
                 // Deductions list
                 deductionsList(for: issue)
 
@@ -150,7 +165,7 @@ struct RunThruDetailEntryView: View {
         }
         .padding()
         .background(Color(.systemGray6))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     private func deductionsList(for issue: SkillIssueDetail) -> some View {
@@ -361,11 +376,13 @@ private struct DeductionEntryCard: View {
                 // Copy Previous Option
                 if canCopyPrevious && !deduction.isComplete {
                     Button(action: onCopyPrevious) {
-                        Label("Copy Details from Above", systemImage: "arrow.up.doc")
+                        Label("Copy from Previous Deduction", systemImage: "arrow.up.doc")
                             .font(.subheadline)
-                            .foregroundColor(.blue)
-                            .padding(.bottom, 4)
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                    .padding(.bottom, 8)
                 }
 
                 // Who section
@@ -382,9 +399,9 @@ private struct DeductionEntryCard: View {
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(deduction.isComplete ? Color.green.opacity(0.5) : Color.gray.opacity(0.2), lineWidth: 1)
         )
     }
@@ -515,7 +532,7 @@ private struct SelectableChip: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(isSelected ? Color.blue : Color(.systemGray5))
-                .cornerRadius(16)
+                .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
         .buttonStyle(.plain)
     }

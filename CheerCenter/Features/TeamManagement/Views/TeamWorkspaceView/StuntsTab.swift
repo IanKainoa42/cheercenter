@@ -43,7 +43,6 @@ struct StuntsTab: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backgroundGradient)
-        .navigationTitle("Stunts")
         .onAppear {
             if viewModel.routine != nil {
                 viewModel.fetchData()
@@ -161,7 +160,7 @@ private struct RoutineIntegrationHeader: View {
         }
         .padding(AppConfiguration.UI.cardPadding)
         .background(Color(.secondarySystemGroupedBackground))
-        .cornerRadius(AppConfiguration.UI.cardCornerRadius)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
         .padding(.horizontal, AppConfiguration.UI.cardPadding)
         .padding(.top, AppConfiguration.UI.smallPadding)
