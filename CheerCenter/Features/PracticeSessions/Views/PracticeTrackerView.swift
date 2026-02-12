@@ -49,7 +49,6 @@ struct PracticeTrackerView: View {
             practiceTrackerList
                 .listStyle(.insetGrouped)
         }
-        .navigationTitle("Practice Sessions")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack(spacing: 16) {
