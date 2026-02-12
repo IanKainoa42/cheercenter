@@ -42,32 +42,16 @@ struct CompetitionDeductionReporting: View {
             }
 
             // Deduction type selector (horizontal scroll)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(mistakeTypes, id: \.self) { mistakeType in
-                        Button {
-                            var newDeduction = CompetitionViewModel.DeductionFormData()
-                            newDeduction.performanceStatus = mistakeType
-                            newDeduction.amount = mistakeType.recommendedDeduction
-                            onAdd(newDeduction)
-                        } label: {
-                            VStack(spacing: 4) {
-                                Text(mistakeType.rawValue)
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                Text(String(format: "-%.2f", mistakeType.recommendedDeduction))
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Color.red.opacity(0.1))
-                            .foregroundColor(.red)
-                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
+            MistakeTypeSelector(
+                selection: .constant(nil),
+                availableTypes: mistakeTypes,
+                style: .card,
+                showPoints: true
+            ) { mistakeType in
+                var newDeduction = CompetitionViewModel.DeductionFormData()
+                newDeduction.performanceStatus = mistakeType
+                newDeduction.amount = mistakeType.recommendedDeduction
+                onAdd(newDeduction)
             }
 
             // List of reported deductions

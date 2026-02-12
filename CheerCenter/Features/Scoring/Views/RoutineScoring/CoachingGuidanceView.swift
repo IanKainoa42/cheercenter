@@ -10,10 +10,11 @@ struct CoachingGuidanceView: View {
                 .fontWeight(.bold)
             
             if guidance.isEmpty {
-                Text("No specific guidance available. Keep building your routine!")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .italic()
+                CompactEmptyStateView(
+                    message: "No specific guidance available. Keep building your routine!",
+                    systemImage: "lightbulb",
+                    style: .plain
+                )
             } else {
                 ForEach(guidance) { item in
                     GuidanceRow(guidance: item)

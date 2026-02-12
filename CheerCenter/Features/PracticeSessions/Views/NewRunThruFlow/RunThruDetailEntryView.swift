@@ -107,6 +107,21 @@ struct RunThruDetailEntryView: View {
                 // Skill info card
                 skillInfoCard(for: issue)
 
+                // Copy previous button
+                if viewModel.canCopyPreviousDeductions {
+                    Button(action: {
+                        withAnimation {
+                            viewModel.copyPreviousDeductions()
+                        }
+                    }) {
+                        Label("Copy from Previous Skill", systemImage: "doc.on.doc")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                }
+
                 // Deductions list
                 deductionsList(for: issue)
 
@@ -361,11 +376,13 @@ private struct DeductionEntryCard: View {
                 // Copy Previous Option
                 if canCopyPrevious && !deduction.isComplete {
                     Button(action: onCopyPrevious) {
-                        Label("Copy Details from Above", systemImage: "arrow.up.doc")
+                        Label("Copy from Previous Deduction", systemImage: "arrow.up.doc")
                             .font(.subheadline)
-                            .foregroundColor(.blue)
-                            .padding(.bottom, 4)
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                    .padding(.bottom, 8)
                 }
 
                 // Who section

@@ -17,7 +17,7 @@ struct ExpandableStuntGroupRowView: View {
     let onToggleSelection: () -> Void
 
     private var members: [Athlete] {
-        getStuntGroupMembers(stuntGroup)
+        stuntGroup.orderedAthletes
     }
 
     var body: some View {

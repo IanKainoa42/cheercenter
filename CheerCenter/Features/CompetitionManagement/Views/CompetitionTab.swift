@@ -75,7 +75,6 @@ struct CompetitionTab: View {
             }
         }
         .preference(key: CompetitionDataPresenceKey.self, value: !competitions.isEmpty)
-        .navigationTitle("Competitions")
         .toolbar {
             competitionToolbar
         }
