@@ -2,43 +2,27 @@
 //  UnifiedSelectableSkillRow.swift
 //  CheerCenter
 //
-//  Created for architectural standardization.
+//  Created by Jules on 10/25/24.
 //
 
 import CoreData
 import SwiftUI
 
-/// A unified row component for selecting skills, supporting both simple selection (Run-Thru Setup)
-/// and detailed selection with expansion (Practice Session Setup).
+/// Unified row for displaying and selecting a skill.
+/// Supports both simple selection (Run-Thru) and detailed expansion (Practice Session).
 struct UnifiedSelectableSkillRow: View {
     let skill: Skill
     let isSelected: Bool
-
-    // MARK: - Configuration Flags
-    /// Whether the skill is auto-excluded (e.g. due to athlete absence). used in RunThruSetup.
     var isExcluded: Bool = false
-
-    /// Whether to support expanding to show details (stunt groups/athletes). used in AddPracticeSession.
-    var showDetails: Bool = false
-
-    // MARK: - Detailed Mode Bindings
-    /// Binding for expanded stunt groups (if showDetails is true)
-    var expandedStuntGroups: Binding<Set<StuntGroup>>? = nil
-
-    /// Binding for attempted stunt groups (if showDetails is true)
-    var attemptedStuntGroups: Binding<Set<StuntGroup>>? = nil
-
-    /// Expansion state for the skill itself
     var isExpanded: Bool = false
 
-    /// Attendance statuses for detail view
-    var attendanceStatuses: [Athlete: AttendanceStatus] = [:]
+    // Optional bindings for detailed stunt group selection.
+    // If these are provided, the row supports expansion.
+    var expandedStuntGroups: Binding<Set<StuntGroup>>?
+    var attemptedStuntGroups: Binding<Set<StuntGroup>>?
 
-    // MARK: - Actions
     let onToggleSelection: () -> Void
     var onToggleExpansion: (() -> Void)? = nil
-
-    // MARK: - Computed Properties
 
     private var skillType: SkillType {
         SkillType.type(for: skill)
@@ -58,106 +42,91 @@ struct UnifiedSelectableSkillRow: View {
 
     private var hasChildren: Bool {
         if skillType == .stunting {
-            return (skill.stuntGroups?.count ?? 0) > 0
+            return !stuntGroups.isEmpty
         } else {
-            return (skill.athletes?.count ?? 0) > 0
+            return !athletes.isEmpty
         }
     }
 
-    // MARK: - Body
+    private var canExpand: Bool {
+        expandedStuntGroups != nil && hasChildren
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            rowContent
-
-            if showDetails && isExpanded {
-                expandedContent
-            }
-        }
-    }
-
-    private var rowContent: some View {
-        Button(action: {
-            if !isExcluded {
-                onToggleSelection()
-            }
-        }) {
+            // Main Skill Row
             HStack(spacing: 8) {
-                // Expansion Chevron (Detailed Mode only)
-                if showDetails {
-                    if hasChildren {
-                        Button(action: { onToggleExpansion?() }) {
-                            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
+                // Expansion Chevron (only if detailed mode and has children)
+                if let onToggleExpansion = onToggleExpansion, canExpand {
+                    Button(action: onToggleExpansion) {
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                } else if expandedStuntGroups != nil {
+                     // Spacer to align with expanded rows even if no children
+                    Spacer().frame(width: 44)
+                }
+
+                // Skill Name (with strikethrough if excluded)
+                Button(action: onToggleSelection) {
+                    HStack {
+                        Text(skill.name ?? "Unknown")
+                            .font(.subheadline)
+                            .foregroundColor(isExcluded ? .secondary : .primary)
+                            .strikethrough(isExcluded)
+
+                        Spacer()
+
+                        // Status Indicator
+                        if isExcluded {
+                            Text("Athlete out")
+                                .font(.caption2)
+                                .foregroundColor(.orange)
+                        } else {
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(isSelected ? .blue : .secondary)
+                                .font(.body) // Ensure consistent size
                         }
-                        .buttonStyle(.plain)
-                    } else {
-                        Spacer().frame(width: 44)
                     }
                 }
+                .buttonStyle(PlainButtonStyle())
+                .disabled(isExcluded)
 
-                // Skill Name & Status
-                HStack {
-                    Text(skill.name ?? "Unknown")
-                        .font(.subheadline)
-                        .foregroundColor(isExcluded ? .secondary : .primary)
-                        .strikethrough(isExcluded)
-
-                    if !showDetails, let difficulty = skill.difficulty, !difficulty.isEmpty {
-                         // Optional: Add difficulty badge if space permits or if desired
-                    }
-                }
-
-                Spacer()
-
-                // Selection Indicator or Excluded Status
-                if isExcluded {
-                    Text("Athlete out")
-                        .font(.caption2)
-                        .foregroundColor(.orange)
-                } else {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .blue : .secondary)
-                        .font(showDetails ? .body : .body) // Adjust size if needed
-                        .frame(width: showDetails ? 44 : nil, height: showDetails ? 44 : nil)
-                }
+                // If in detailed mode, we might want a specific selection button separate from the name?
+                // The legacy ExpandableSkillRowView had a separate button.
+                // The legacy SkillSelectionRow had the whole row as a button.
+                // Here, I'm making the name + status clickable for selection.
             }
-            .padding(.vertical, showDetails ? 8 : 6)
-            .padding(.horizontal, showDetails ? 4 : 12)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 4)
             .background(isExcluded ? Color.orange.opacity(0.1) : Color.clear)
             .cornerRadius(6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(isExcluded)
-    }
 
-    private var expandedContent: some View {
-        Group {
-            if skillType == .stunting {
-                // Show stunt groups
-                if let expandedGroupsBinding = expandedStuntGroups,
-                   let attemptedGroupsBinding = attemptedStuntGroups {
+            // Expanded Content (Detailed Mode)
+            if isExpanded, let expandedStuntGroupsBinding = expandedStuntGroups, let attemptedStuntGroupsBinding = attemptedStuntGroups {
+                if skillType == .stunting {
+                    // Show stunt groups
                     ForEach(stuntGroups, id: \.objectID) { group in
                         ExpandableStuntGroupRowView(
                             stuntGroup: group,
-                            isExpanded: expandedGroupsBinding.wrappedValue.contains(group),
-                            isSelected: isSelected && attemptedGroupsBinding.wrappedValue.contains(group),
+                            isExpanded: expandedStuntGroupsBinding.wrappedValue.contains(group),
+                            isSelected: isSelected && attemptedStuntGroupsBinding.wrappedValue.contains(group),
                             onToggleExpansion: {
-                                if expandedGroupsBinding.wrappedValue.contains(group) {
-                                    expandedGroupsBinding.wrappedValue.remove(group)
+                                if expandedStuntGroupsBinding.wrappedValue.contains(group) {
+                                    expandedStuntGroupsBinding.wrappedValue.remove(group)
                                 } else {
-                                    expandedGroupsBinding.wrappedValue.insert(group)
+                                    expandedStuntGroupsBinding.wrappedValue.insert(group)
                                 }
                             },
                             onToggleSelection: {
-                                if attemptedGroupsBinding.wrappedValue.contains(group) {
-                                    attemptedGroupsBinding.wrappedValue.remove(group)
+                                if attemptedStuntGroupsBinding.wrappedValue.contains(group) {
+                                    attemptedStuntGroupsBinding.wrappedValue.remove(group)
                                 } else {
-                                    attemptedGroupsBinding.wrappedValue.insert(group)
+                                    attemptedStuntGroupsBinding.wrappedValue.insert(group)
                                     // Ensure skill is selected if a group is selected
                                     if !isSelected {
                                         onToggleSelection()
@@ -167,12 +136,12 @@ struct UnifiedSelectableSkillRow: View {
                         )
                         .padding(.leading, 28)
                     }
-                }
-            } else {
-                // Show athletes directly
-                ForEach(athletes, id: \.objectID) { athlete in
-                    SkillAthleteRowView(athlete: athlete)
-                        .padding(.leading, 28)
+                } else {
+                    // Show athletes directly
+                    ForEach(athletes, id: \.objectID) { athlete in
+                        SkillAthleteRowView(athlete: athlete)
+                            .padding(.leading, 28)
+                    }
                 }
             }
         }

@@ -2,51 +2,29 @@
 //  SkillSectionSelector.swift
 //  CheerCenter
 //
-//  Created for architectural standardization.
+//  Created by Jules on 10/25/24.
 //
 
 import CoreData
 import SwiftUI
 
-/// A reusable component for selecting skills within a section.
-/// Replaces SectionSkillSelector (RunThru) and SkillTreeView (AddPracticeSession).
+/// Section header and expandable list of skills for selection.
+/// Supports both simple (Run-Thru) and detailed (Practice Session) selection modes.
 struct SkillSectionSelector: View {
-    let sectionName: String
+    let section: String
     let skills: [Skill]
     @Binding var selectedSkills: Set<Skill>
-
-    // MARK: - Configuration Flags
-    /// Set of skills that are unavailable/excluded (RunThru Mode)
-    var excludedSkills: Set<Skill> = []
-
-    /// Whether to show expansion details for skills (AddPracticeSession Mode)
-    var showDetails: Bool = false
-
-    /// Attendance status for detail views
-    var attendanceStatuses: [Athlete: AttendanceStatus] = [:]
-
-    // MARK: - Bindings for Detail Mode
-    /// Binding for expanded stunt groups map (AddPracticeSession Mode)
-    var expandedStuntGroups: Binding<[Skill: Set<StuntGroup>]>? = nil
-
-    /// Binding for attempted stunt groups map (AddPracticeSession Mode)
-    var attemptedStuntGroups: Binding<[Skill: Set<StuntGroup>]>? = nil
-
-    /// Binding for set of expanded skills (AddPracticeSession Mode)
-    var expandedSkills: Binding<Set<Skill>>? = nil
-
-    // MARK: - Section Expansion State
+    var excludedSkills: Set<Skill> = [] // Optional for Run-Thru
     let isExpanded: Bool
-    let onToggleSectionExpansion: () -> Void
 
-    // MARK: - Optional Custom Actions
-    /// Optional closure to override default toggle behavior (e.g. for analytics or side effects)
-    var onToggleSkill: ((Skill) -> Void)? = nil
+    // Optional bindings for detailed mode (Add Practice Session)
+    var expandedSkills: Binding<Set<Skill>>? // For skill expansion
+    var expandedStuntGroups: Binding<Set<StuntGroup>>? // For stunt group expansion
+    var attemptedStuntGroups: Binding<[Skill: Set<StuntGroup>]>? // For partial selection
 
-    /// Optional closure to override default section toggle behavior
-    var onToggleSection: (() -> Void)? = nil
-
-    // MARK: - Computed Properties
+    let onToggleSection: () -> Void
+    let onToggleSkill: (Skill) -> Void
+    let onToggleExpanded: () -> Void
 
     private var selectedCount: Int {
         skills.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
@@ -61,25 +39,19 @@ struct SkillSectionSelector: View {
     }
 
     private var allSelected: Bool {
-        // "All Selected" means all non-excluded skills are selected.
-        // If there are no non-excluded skills, it returns true (trivial truth), or false?
-        // Let's match RunThru logic.
-        let availableSkills = skills.filter { !excludedSkills.contains($0) }
-        return !availableSkills.isEmpty && availableSkills.allSatisfy { selectedSkills.contains($0) }
+        skills.allSatisfy { selectedSkills.contains($0) }
     }
-
-    // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
             // Section Header
-            Button(action: onToggleSectionExpansion) {
+            Button(action: onToggleExpanded) {
                 HStack {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption)
                         .foregroundColor(.secondary)
 
-                    Text(sectionName)
+                    Text(section)
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .foregroundColor(.primary)
@@ -98,14 +70,7 @@ struct SkillSectionSelector: View {
                         }
                     }
 
-                    // Section Selection Toggle
-                    Button(action: {
-                        if let customToggle = onToggleSection {
-                            customToggle()
-                        } else {
-                            toggleSection()
-                        }
-                    }) {
+                    Button(action: onToggleSection) {
                         Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
                             .foregroundColor(allSelected ? .blue : .secondary)
                     }
@@ -122,91 +87,48 @@ struct SkillSectionSelector: View {
             if isExpanded {
                 VStack(spacing: 4) {
                     ForEach(skills, id: \.objectID) { skill in
+                        // Create binding for this specific skill's stunt groups
+                        let skillStuntGroupsBinding = attemptedStuntGroups.map { binding in
+                            Binding<Set<StuntGroup>>(
+                                get: { binding.wrappedValue[skill] ?? [] },
+                                set: { newSet in
+                                    if newSet.isEmpty {
+                                        binding.wrappedValue.removeValue(forKey: skill)
+                                    } else {
+                                        binding.wrappedValue[skill] = newSet
+                                    }
+                                }
+                            )
+                        }
+
                         UnifiedSelectableSkillRow(
                             skill: skill,
                             isSelected: selectedSkills.contains(skill),
                             isExcluded: excludedSkills.contains(skill),
-                            showDetails: showDetails,
-                            expandedStuntGroups: bindingForExpandedStuntGroups(skill),
-                            attemptedStuntGroups: bindingForAttemptedStuntGroups(skill),
                             isExpanded: expandedSkills?.wrappedValue.contains(skill) ?? false,
-                            attendanceStatuses: attendanceStatuses,
-                            onToggleSelection: {
-                                if let customToggle = onToggleSkill {
-                                    customToggle(skill)
-                                } else {
-                                    toggleSkill(skill)
-                                }
-                            },
+                            expandedStuntGroups: expandedStuntGroups,
+                            attemptedStuntGroups: skillStuntGroupsBinding,
+                            onToggleSelection: { onToggleSkill(skill) },
                             onToggleExpansion: {
-                                toggleSkillExpansion(skill)
+                                if let expandedSkillsBinding = expandedSkills {
+                                    if expandedSkillsBinding.wrappedValue.contains(skill) {
+                                        expandedSkillsBinding.wrappedValue.remove(skill)
+                                    } else {
+                                        expandedSkillsBinding.wrappedValue.insert(skill)
+                                    }
+                                }
                             }
                         )
+                        .padding(.leading, 12) // Indent skills slightly
 
-                        // Add divider if detailed view to separate clearer?
-                        // RunThruSetup didn't have dividers. AddPracticeSession did.
-                        if showDetails {
-                            Divider()
+                        if skill != skills.last {
+                             Divider().padding(.leading, 20)
                         }
                     }
                 }
-                .padding(.leading, showDetails ? 0 : 20) // Adjust indentation based on mode
                 .padding(.top, 8)
+                .padding(.bottom, 8)
             }
         }
-    }
-
-    // MARK: - Helpers
-
-    private func toggleSkill(_ skill: Skill) {
-        if selectedSkills.contains(skill) {
-            selectedSkills.remove(skill)
-        } else {
-            selectedSkills.insert(skill)
-        }
-    }
-
-    private func toggleSection() {
-        if allSelected {
-            // Deselect all
-             let availableSkills = skills.filter { !excludedSkills.contains($0) }
-             selectedSkills.subtract(availableSkills)
-        } else {
-            // Select all
-            let availableSkills = skills.filter { !excludedSkills.contains($0) }
-            selectedSkills.formUnion(availableSkills)
-        }
-    }
-
-    private func toggleSkillExpansion(_ skill: Skill) {
-        guard let binding = expandedSkills else { return }
-        if binding.wrappedValue.contains(skill) {
-            binding.wrappedValue.remove(skill)
-        } else {
-            binding.wrappedValue.insert(skill)
-        }
-    }
-
-    // Helper to create binding for a specific skill's stunt groups
-    private func bindingForExpandedStuntGroups(_ skill: Skill) -> Binding<Set<StuntGroup>>? {
-        guard let binding = expandedStuntGroups else { return nil }
-        return Binding(
-            get: { binding.wrappedValue[skill] ?? [] },
-            set: { binding.wrappedValue[skill] = $0 }
-        )
-    }
-
-    private func bindingForAttemptedStuntGroups(_ skill: Skill) -> Binding<Set<StuntGroup>>? {
-        guard let binding = attemptedStuntGroups else { return nil }
-        return Binding(
-            get: { binding.wrappedValue[skill] ?? [] },
-            set: {
-                if $0.isEmpty {
-                    binding.wrappedValue.removeValue(forKey: skill)
-                } else {
-                    binding.wrappedValue[skill] = $0
-                }
-            }
-        )
     }
 }
