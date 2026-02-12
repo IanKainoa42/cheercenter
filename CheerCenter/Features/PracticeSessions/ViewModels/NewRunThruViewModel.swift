@@ -612,6 +612,8 @@ final class NewRunThruViewModel: ObservableObject {
         currentSkillIndex = 0
         recordingStartTime = nil
         recordingEndTime = nil
+        _cachedAllRoutineSkills = nil
+        _cachedSkillsBySection = nil
         initializeState()
     }
 
