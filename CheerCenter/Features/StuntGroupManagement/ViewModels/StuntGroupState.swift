@@ -64,6 +64,15 @@ class StuntGroupState: ObservableObject {
         return hasFlyer && hasSpotter && hasMainBase && !hasDuplicateAssignments && hasValidName
     }
 
+    /// Returns a list of required positions that are currently empty.
+    var missingRequiredPositions: [String] {
+        var missing: [String] = []
+        if selectedFlyer == nil { missing.append(NSLocalizedString("Flyer", comment: "Stunt role")) }
+        if selectedSpotter == nil { missing.append(NSLocalizedString("Spotter", comment: "Stunt role")) }
+        if selectedMainBase == nil { missing.append(NSLocalizedString("Main Base", comment: "Stunt role")) }
+        return missing
+    }
+
     /// Checks if any athlete is assigned to more than one position.
     var hasDuplicateAssignments: Bool {
         // If the count of unique athletes is less than the total number of non-nil assignments, there are duplicates.
@@ -90,11 +99,14 @@ class StuntGroupState: ObservableObject {
     /// Provides a user-facing error message for the current validation state.
     var validationErrorMessage: String {
         if hasDuplicateAssignments {
-            return "Each athlete can only be assigned to one position."
+            return NSLocalizedString("Each athlete can only be assigned to one position.", comment: "Validation error")
+        } else if !missingRequiredPositions.isEmpty {
+            let missingList = missingRequiredPositions.joined(separator: ", ")
+            return String(format: NSLocalizedString("Missing required positions: %@", comment: "Validation error"), missingList)
         } else if !isFormValid {
-            return "A stunt group requires at least a flyer, a spotter, and a main base."
+            return NSLocalizedString("A valid group name is required.", comment: "Validation error")
         }
-        return "An unknown validation error occurred."
+        return NSLocalizedString("An unknown validation error occurred.", comment: "Validation error")
     }
 
     // MARK: - Methods

@@ -136,10 +136,10 @@ final class StuntGroupStateTests: XCTestCase {
         state.selectedSpotter = athlete2
         state.selectedMainBase = athlete3
 
-        // Then: The error message should be about missing required positions
+        // Then: The error message should specify which position is missing
         XCTAssertEqual(
             state.validationErrorMessage,
-            "A stunt group requires at least a flyer, a spotter, and one base.")
+            "Missing required positions: Flyer")
     }
 
     // MARK: - isAthleteSelectedInOtherPosition Tests

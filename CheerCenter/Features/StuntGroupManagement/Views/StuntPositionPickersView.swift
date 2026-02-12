@@ -39,13 +39,9 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Required Positions (\(requiredFilled)/3)"),
-                footer: Group {
-                    if requiredFilled < 3 {
-                        Text("A Flyer, Spotter, and Main Base are required to save this group.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
+                footer: Text("A Flyer, Spotter, and Main Base are required.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             ) {
                 positionPicker(
                     role: .flyer,
