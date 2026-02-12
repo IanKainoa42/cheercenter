@@ -46,6 +46,6 @@
 **Learning:** Standard SwiftUI `Alert` is intrusive for simple feedback. A custom `ZStack` overlay with a self-dismissing `ToastView` provides immediate feedback without interrupting the flow, especially useful for "Quick Select" actions where the change is subtle.
 **Action:** Consider using this pattern for other lightweight feedback scenarios where a full alert is overkill.
 
-## 2026-02-05 - Horizontal List Grouping
-**Learning:** Linear lists in landscape mode (like timelines) suffer from lack of context without section headers. Grouping items by section, even in a horizontal scroll, provides necessary visual anchors and improves scanability.
-**Action:** Use nested `HStack` groups with vertical labels (rotated -90 degrees) to create efficient, labeled sections within a horizontal scroll view.
+## 2026-02-06 - Smart Defaults for Repetitive Data
+**Learning:** Users entering repetitive data (like multiple deductions for the same stunt group) benefit significantly from "smart defaults" that pre-fill context from the previous entry.
+**Action:** When implementing forms for sequential data entry, always consider copying relevant fields from the previous item to reduce friction.
