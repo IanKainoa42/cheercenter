@@ -18,13 +18,8 @@ struct AddPracticeSessionViewSkillsAttempted: View {
 
     @State private var isExpanded = false
     @State private var expandedSections: Set<String> = []
-
-    private var groupedSkills: [(name: String, skills: [Skill])] {
-        let grouped = Dictionary(grouping: allSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { key, value in
-            (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
-        }.sorted { $0.name < $1.name }
-    }
+    @State private var expandedSkills: Set<Skill> = []
+    @State private var expandedStuntGroupsMap: [Skill: Set<StuntGroup>] = [:]
 
     // State for detailed expansion (lifted from SkillTreeView)
     @State private var expandedSections: Set<String> = []

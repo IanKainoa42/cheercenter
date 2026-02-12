@@ -165,23 +165,47 @@ struct RunThruLiveRecordingView: View {
     // MARK: - Horizontal Timeline (Landscape)
 
     private var horizontalTimeline: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 12) {
-                ForEach(viewModel.attemptedSkills, id: \.objectID) { skill in
-                    SkillFlagButton(
-                        skill: skill,
-                        flagCount: viewModel.flagCount(for: skill),
-                        // ⚡ Bolt: attemptedSkills already filters excluded skills.
-                        // Passing false avoids O(N^2) complexity from calling viewModel.isExcluded(skill) inside the loop.
-                        isExcluded: false,
-                        orientation: .horizontal,
-                        onTap: { viewModel.flagSkill(skill) },
-                        onLongPress: { viewModel.unflagSkill(skill) }
-                    )
+        let groupedSkills = viewModel.groupedAttemptedSkills
+
+        return ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 20) {
+                ForEach(viewModel.availableSections, id: \.self) { section in
+                    if let skills = groupedSkills[section], !skills.isEmpty {
+                        sectionGroup(title: section, skills: skills)
+                    }
                 }
             }
             .padding()
         }
+    }
+
+    private func sectionGroup(title: String, skills: [Skill]) -> some View {
+        HStack(spacing: 12) {
+            // Section Header
+            Text(title)
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundColor(.secondary)
+                .fixedSize()
+                .rotationEffect(.degrees(-90))
+                .frame(width: 20)
+
+            // Skills
+            ForEach(skills, id: \.objectID) { skill in
+                SkillFlagButton(
+                    skill: skill,
+                    flagCount: viewModel.flagCount(for: skill),
+                    isExcluded: false, // Already filtered in VM
+                    orientation: .horizontal,
+                    onTap: { viewModel.flagSkill(skill) },
+                    onLongPress: { viewModel.unflagSkill(skill) }
+                )
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .background(Color(.systemGray6).opacity(0.5))
+        .cornerRadius(12)
     }
 
     // MARK: - Bottom Controls

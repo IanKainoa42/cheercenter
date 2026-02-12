@@ -176,7 +176,16 @@ struct RunThruSetupView: View {
                     expandedStuntGroups: nil, // Simple mode
                     attemptedStuntGroups: nil, // Simple mode
                     onToggleSection: { viewModel.toggleSection(section) },
-                    onToggleSkill: { viewModel.toggleSkill($0) }
+                    onToggleSkill: { viewModel.toggleSkill($0) },
+                    onToggleExpanded: {
+                        if viewModel.expandedSections.contains(section) {
+                            viewModel.expandedSections.remove(section)
+                        } else {
+                            viewModel.expandedSections.insert(section)
+                        }
+                    },
+                    onToggleSkill: { viewModel.toggleSkill($0) },
+                    onToggleSection: { viewModel.toggleSection(section) }
                 )
             }
         }
