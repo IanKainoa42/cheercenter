@@ -63,14 +63,30 @@ struct ProblematicSkillsCard: View {
 
 struct CategoryStatsView: View {
     let stats: [CategoryHitRate]
+    var onStartPractice: (() -> Void)?
 
     var body: some View {
         DashboardCard(title: "Category Breakdown", icon: "chart.pie.fill") {
             if stats.isEmpty {
-                Text("No data available.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .padding()
+                HStack {
+                    Spacer()
+                    VStack(spacing: AppConfiguration.UI.smallPadding) {
+                        Text("Run practices to see category hit rates")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+
+                        if let onStartPractice {
+                            Button(action: onStartPractice) {
+                                Label("Start Practice", systemImage: "play.circle.fill")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.green)
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, AppConfiguration.UI.smallPadding)
             } else {
                 VStack(spacing: 12) {
                     ForEach(stats) { stat in

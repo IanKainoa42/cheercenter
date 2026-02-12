@@ -190,8 +190,6 @@ extension UnifiedRoutineEditorView {
                 },
                 onBulkAction: { action in handleBulkAction(action) }
             )
-            .navigationTitle("Routine")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar { editorToolbar() }
             .onAppear {
                 if expandedSections.isEmpty, let firstSection = sectionOrder.first {
@@ -250,8 +248,6 @@ extension UnifiedRoutineEditorView {
         VStack(spacing: 0) {
             if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
         }
-        .navigationTitle("Routine")
-        .navigationBarTitleDisplayMode(.inline)  // Match parent to avoid layout shifts
         .toolbar { editorToolbar() }
         .sheet(isPresented: $showingInspector) {
             SkillInspectorPanel(

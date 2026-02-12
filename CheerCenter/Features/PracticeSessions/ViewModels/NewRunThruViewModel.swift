@@ -106,38 +106,71 @@ final class NewRunThruViewModel: ObservableObject {
     private weak var team: Team?
     private let coreDataService: BaseCoreDataService
 
+    // Caches for expensive computed properties
+    private var _cachedAllRoutineSkills: [Skill]?
+    private var _cachedTeamAthletes: [Athlete]?
+    private var _cachedAutoExcludedSkills: Set<Skill>?
+    private var _cachedAttemptedSkills: [Skill]?
+    private var _cachedAvailableSections: [String]?
+    private var _cachedGroupedAttemptedSkills: [String: [Skill]]?
+    private var _cachedSkillsBySection: [String: [Skill]]?
+
     var routine: Routine? {
         team?.routine
     }
 
     var allRoutineSkills: [Skill] {
+        if let cached = _cachedAllRoutineSkills { return cached }
         guard let routine = team?.routine else { return [] }
-        return (routine.skills as? Set<Skill> ?? [])
+        let skills = (routine.skills as? Set<Skill> ?? [])
             .sorted { ($0.sectionOrder, $0.displayOrder) < ($1.sectionOrder, $1.displayOrder) }
+        _cachedAllRoutineSkills = skills
+        return skills
     }
 
     var teamAthletes: [Athlete] {
+        if let cached = _cachedTeamAthletes { return cached }
         guard let team = self.team else { return [] }
-        return (team.athletes as? Set<Athlete> ?? [])
+        let athletes = (team.athletes as? Set<Athlete> ?? [])
             .sorted { ($0.name ?? "") < ($1.name ?? "") }
+        _cachedTeamAthletes = athletes
+        return athletes
     }
 
     // MARK: - Phase 1: Setup State
 
     @Published var selectedPreset: RunThruPreset = .fullOut
-    @Published var selectedSkills: Set<Skill> = []
-    @Published var athleteAvailability: [Athlete: AttendanceStatus] = [:]
+    @Published var selectedSkills: Set<Skill> = [] {
+        didSet {
+            _cachedAttemptedSkills = nil
+            _cachedGroupedAttemptedSkills = nil
+        }
+    }
+
+    @Published var athleteAvailability: [Athlete: AttendanceStatus] = [:] {
+        didSet {
+            _cachedAutoExcludedSkills = nil
+            _cachedAttemptedSkills = nil
+            _cachedGroupedAttemptedSkills = nil
+        }
+    }
+
     @Published var expandedSections: Set<String> = []
 
     /// Skills that are auto-excluded because their assigned athlete(s) are out
     var autoExcludedSkills: Set<Skill> {
+        if let cached = _cachedAutoExcludedSkills { return cached }
+
         let unavailableAthletes = Set(
             athleteAvailability
                 .filter { !$0.value.isAvailableForAttempt }
                 .map { $0.key }
         )
 
-        guard !unavailableAthletes.isEmpty else { return [] }
+        guard !unavailableAthletes.isEmpty else {
+            _cachedAutoExcludedSkills = []
+            return []
+        }
 
         var excluded: Set<Skill> = []
         for skill in allRoutineSkills {
@@ -152,38 +185,53 @@ final class NewRunThruViewModel: ObservableObject {
             // Check stunt group assignments - exclude if ANY member is unavailable
             if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
                 for group in stuntGroups {
-                    let groupAthletes = group.allAthletes
-                    if groupAthletes.contains(where: { unavailableAthletes.contains($0) }) {
-                        excluded.insert(skill)
-                        break
-                    }
+                    // Optimization: Check positions directly to avoid creating intermediate Sets via group.allAthletes
+                    if let flyer = group.flyer, unavailableAthletes.contains(flyer) { excluded.insert(skill); break }
+                    if let mainBase = group.mainBase, unavailableAthletes.contains(mainBase) { excluded.insert(skill); break }
+                    if let sideBase = group.sideBase, unavailableAthletes.contains(sideBase) { excluded.insert(skill); break }
+                    if let frontSpot = group.frontSpot, unavailableAthletes.contains(frontSpot) { excluded.insert(skill); break }
+                    if let spotter = group.spotter, unavailableAthletes.contains(spotter) { excluded.insert(skill); break }
                 }
             }
         }
+        _cachedAutoExcludedSkills = excluded
         return excluded
     }
 
     /// Skills that will actually be attempted (selected minus auto-excluded)
     var attemptedSkills: [Skill] {
+        if let cached = _cachedAttemptedSkills { return cached }
         let excluded = autoExcludedSkills
-        return allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        let attempts = allRoutineSkills.filter { selectedSkills.contains($0) && !excluded.contains($0) }
+        _cachedAttemptedSkills = attempts
+        return attempts
     }
 
     /// Available sections in the routine
     var availableSections: [String] {
+        if let cached = _cachedAvailableSections { return cached }
         let names = allRoutineSkills.compactMap { $0.sectionName }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return Array(Set(names.filter { !$0.isEmpty })).sorted()
+        let sections = Array(Set(names.filter { !$0.isEmpty })).sorted()
+        _cachedAvailableSections = sections
+        return sections
     }
 
     /// Skills grouped by section
     func skills(inSection section: String) -> [Skill] {
-        allRoutineSkills.filter { ($0.sectionName ?? "") == section }
+        // Use cached skillsBySection if available
+        if _cachedSkillsBySection == nil {
+            _cachedSkillsBySection = Dictionary(grouping: allRoutineSkills) { ($0.sectionName ?? "") }
+        }
+        return _cachedSkillsBySection?[section] ?? []
     }
 
     /// Attempted skills grouped by section name (trimmed) for efficient display
     var groupedAttemptedSkills: [String: [Skill]] {
-        Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        if let cached = _cachedGroupedAttemptedSkills { return cached }
+        let grouped = Dictionary(grouping: attemptedSkills) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        _cachedGroupedAttemptedSkills = grouped
+        return grouped
     }
 
     // MARK: - Phase 2: Live Recording State
@@ -250,7 +298,12 @@ final class NewRunThruViewModel: ObservableObject {
         // Stunt group members
         if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
             for group in stuntGroups {
-                athletes.formUnion(group.allAthletes)
+                // Optimization: Insert directly to avoid creating intermediate Sets via group.allAthletes
+                if let flyer = group.flyer { athletes.insert(flyer) }
+                if let mainBase = group.mainBase { athletes.insert(mainBase) }
+                if let sideBase = group.sideBase { athletes.insert(sideBase) }
+                if let frontSpot = group.frontSpot { athletes.insert(frontSpot) }
+                if let spotter = group.spotter { athletes.insert(spotter) }
             }
         }
 
@@ -299,6 +352,10 @@ final class NewRunThruViewModel: ObservableObject {
 
     func setTeam(_ team: Team) {
         self.team = team
+        _cachedAllRoutineSkills = nil
+        _cachedTeamAthletes = nil
+        _cachedAvailableSections = nil
+        _cachedSkillsBySection = nil
         initializeState()
     }
 
@@ -428,17 +485,32 @@ final class NewRunThruViewModel: ObservableObject {
         }
     }
 
+    /// Copy deduction details from the previous entry (for repetitive errors)
+    func copyPreviousDeduction(at deductionIndex: Int) {
+        guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
+        guard deductionIndex > 0, deductionIndex < skillIssues[currentSkillIndex].deductions.count else { return }
+
+        let previous = skillIssues[currentSkillIndex].deductions[deductionIndex - 1]
+
+        // Copy relevant fields
+        skillIssues[currentSkillIndex].deductions[deductionIndex].athlete = previous.athlete
+        skillIssues[currentSkillIndex].deductions[deductionIndex].stuntGroup = previous.stuntGroup
+        skillIssues[currentSkillIndex].deductions[deductionIndex].isGroupMistake = previous.isGroupMistake
+        skillIssues[currentSkillIndex].deductions[deductionIndex].mistakeType = previous.mistakeType
+        skillIssues[currentSkillIndex].deductions[deductionIndex].notes = previous.notes
+    }
+
     /// Add an additional deduction to the current skill (if user realizes they need more)
     func addDeductionToCurrentSkill() {
         guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
 
+        // Smart default: If there's a previous deduction, pre-fill common fields
         var newDeduction = DeductionEntry()
-
-        // UX Enhancement: Auto-fill "Who" from the previous deduction to save clicks
         if let lastDeduction = skillIssues[currentSkillIndex].deductions.last {
             newDeduction.athlete = lastDeduction.athlete
             newDeduction.stuntGroup = lastDeduction.stuntGroup
             newDeduction.isGroupMistake = lastDeduction.isGroupMistake
+            // Note: We intentionally don't copy mistakeType or notes as those are likely different
         }
 
         skillIssues[currentSkillIndex].deductions.append(newDeduction)
@@ -472,6 +544,40 @@ final class NewRunThruViewModel: ObservableObject {
             skillIssues[currentSkillIndex].deductions[i].isGroupMistake = true
         }
         nextSkill()
+    }
+
+    // MARK: - Helper for Copying Deductions
+
+    var canCopyPreviousDeductions: Bool {
+        guard currentSkillIndex > 0 else { return false }
+        let previousIndex = currentSkillIndex - 1
+        guard previousIndex < skillIssues.count else { return false }
+        return !skillIssues[previousIndex].deductions.filter { $0.isComplete }.isEmpty
+    }
+
+    func copyPreviousDeductions() {
+        guard canCopyPreviousDeductions else { return }
+        let previousIndex = currentSkillIndex - 1
+        let previousDeductions = skillIssues[previousIndex].deductions.filter { $0.isComplete }
+
+        // Create deep copies with new IDs
+        let copies = previousDeductions.map { original -> DeductionEntry in
+            var copy = DeductionEntry()
+            copy.athlete = original.athlete
+            copy.stuntGroup = original.stuntGroup
+            copy.isGroupMistake = original.isGroupMistake
+            copy.mistakeType = original.mistakeType
+            copy.notes = original.notes
+            return copy
+        }
+
+        // If current skill has only one empty deduction, replace it
+        if skillIssues[currentSkillIndex].deductions.count == 1 &&
+            !skillIssues[currentSkillIndex].deductions[0].isComplete {
+            skillIssues[currentSkillIndex].deductions = copies
+        } else {
+            skillIssues[currentSkillIndex].deductions.append(contentsOf: copies)
+        }
     }
 
     // MARK: - Save Session
@@ -598,10 +704,13 @@ final class NewRunThruViewModel: ObservableObject {
 
         // Section breakdown
         var sectionBreakdown: [(section: String, hits: Int, attempts: Int)] = []
+
+        // Optimization: Group attempted skills by section once to avoid O(N^2) filtering
+        let skillsBySection = Dictionary(grouping: attempted) { ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
         for section in availableSections {
-            let sectionSkills = skills(inSection: section).filter { attempted.contains($0) }
-            let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
-            if !sectionSkills.isEmpty {
+            if let sectionSkills = skillsBySection[section] {
+                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }.count
                 sectionBreakdown.append((section: section, hits: sectionHits, attempts: sectionSkills.count))
             }
         }

@@ -57,7 +57,16 @@ struct TeamAthletesTab: View {
             .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack {
+                    HStack(spacing: 16) {
+                        if isMultiSelectMode && !selectedAthletes.isEmpty {
+                            Button("Manage Skills (\(selectedAthletes.count))") {
+                                workspaceViewModel.activeSheet = .multipleAthletesInspector(
+                                    selectedAthletes)
+                            }
+                            .font(.caption)
+                            .bold()
+                        }
+
                         Button(action: {
                             isMultiSelectMode.toggle()
                             if !isMultiSelectMode {
@@ -65,11 +74,13 @@ struct TeamAthletesTab: View {
                                 workspaceViewModel.activeSheet = nil
                             }
                         }) {
-                            Label(
-                                isMultiSelectMode ? "Done" : "Select",
-                                systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
-                            )
-                            .font(.caption)
+                            if isMultiSelectMode {
+                                Text("Cancel")
+                                    .font(.caption)
+                            } else {
+                                Label("Select", systemImage: "circle")
+                                    .font(.caption)
+                            }
                         }
                     }
                 }
@@ -101,13 +112,8 @@ struct TeamAthletesTab: View {
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
                     onDelete: deleteAthletes
-                ) { selectedAthletes in
-                    if !selectedAthletes.isEmpty {
-                        workspaceViewModel.activeSheet = .multipleAthletesInspector(
-                            selectedAthletes)
-                    } else {
-                        workspaceViewModel.activeSheet = nil
-                    }
+                ) { _ in
+                    // Selection is handled via toolbar actions, not auto-trigger
                 }
             }
         }

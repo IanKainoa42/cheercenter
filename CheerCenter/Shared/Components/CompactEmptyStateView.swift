@@ -6,6 +6,7 @@ struct CompactEmptyStateView: View {
     let message: String
     var systemImage: String?
     var style: Style = .plain
+    var iconColor: Color? = nil
 
     enum Style {
         case plain
@@ -16,11 +17,12 @@ struct CompactEmptyStateView: View {
         HStack(spacing: AppConfiguration.UI.smallPadding) {
             if let systemImage {
                 Image(systemName: systemImage)
+                    .foregroundStyle(iconColor ?? .secondary)
             }
             Text(message)
+                .foregroundStyle(.secondary)
         }
         .font(.subheadline)
-        .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(style == .card ? AppConfiguration.UI.mediumPadding : AppConfiguration.UI.smallPadding)
