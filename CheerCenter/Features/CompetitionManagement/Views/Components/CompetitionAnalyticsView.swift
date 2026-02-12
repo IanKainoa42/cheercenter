@@ -185,11 +185,12 @@ struct CompetitionAnalyticsView: View {
             if !groupedProficiency.isEmpty {
                 ProficiencyRadarView(groupData: groupedProficiency)
             } else {
-                Text("No data available")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
+                CompactEmptyStateView(
+                    message: "No data available",
+                    systemImage: "chart.bar",
+                    style: .plain
+                )
+                .padding()
             }
         }
         .padding()
@@ -206,10 +207,11 @@ struct CompetitionAnalyticsView: View {
                 .foregroundColor(.red)
 
             if priorityTargets.isEmpty {
-                Text("No improvement areas")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .italic()
+                CompactEmptyStateView(
+                    message: "No improvement areas",
+                    systemImage: "checkmark.circle",
+                    style: .plain
+                )
             } else {
                 VStack(spacing: 8) {
                     ForEach(Array(priorityTargets.enumerated()), id: \.element.id) { index, item in

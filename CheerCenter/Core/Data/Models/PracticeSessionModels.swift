@@ -64,30 +64,30 @@ enum SkillType {
     case tumbling, stunting, jumping, dancing, other
 
     static func type(for skill: Skill) -> SkillType {
-        let sectionName = skill.sectionName ?? ""
-        let skillName = skill.name ?? ""
+        let sectionName = (skill.sectionName ?? "").lowercased()
+        let skillName = (skill.name ?? "").lowercased()
 
-        if sectionName.lowercased().contains("tumbling")
-            || sectionName.lowercased().contains("tumble")
-            || skillName.lowercased().contains("tumbling")
-            || skillName.lowercased().contains("tumble")
-            || skillName.lowercased().contains("roundoff")
-            || skillName.lowercased().contains("handspring")
-            || skillName.lowercased().contains("tuck")
-            || skillName.lowercased().contains("walkover")
-            || skillName.lowercased().contains("cartwheel")
-            || skillName.lowercased().contains("aerial")
-            || skillName.lowercased().contains("standing")
-            || skillName.lowercased().contains("running") {
+        if sectionName.contains("tumbling")
+            || sectionName.contains("tumble")
+            || skillName.contains("tumbling")
+            || skillName.contains("tumble")
+            || skillName.contains("roundoff")
+            || skillName.contains("handspring")
+            || skillName.contains("tuck")
+            || skillName.contains("walkover")
+            || skillName.contains("cartwheel")
+            || skillName.contains("aerial")
+            || skillName.contains("standing")
+            || skillName.contains("running") {
             return .tumbling
-        } else if sectionName.lowercased().contains("stunt")
-            || sectionName.lowercased().contains("pyramid") {
+        } else if sectionName.contains("stunt")
+            || sectionName.contains("pyramid") {
             return .stunting
-        } else if sectionName.lowercased().contains("jump")
-            || sectionName.lowercased().contains("leap") {
+        } else if sectionName.contains("jump")
+            || sectionName.contains("leap") {
             return .jumping
-        } else if sectionName.lowercased().contains("dance")
-            || sectionName.lowercased().contains("motion") {
+        } else if sectionName.contains("dance")
+            || sectionName.contains("motion") {
             return .dancing
         } else {
             return .other
