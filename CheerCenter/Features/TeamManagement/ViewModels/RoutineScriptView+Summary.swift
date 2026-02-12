@@ -34,7 +34,7 @@ private struct RoutineScriptCategoryPill: View {
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                 .fill(entry.category.accentColor.opacity(0.15))
         )
     }

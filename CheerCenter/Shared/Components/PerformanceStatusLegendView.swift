@@ -35,7 +35,7 @@ struct PerformanceStatusLegendView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color(UIColor.secondarySystemBackground))
         )
     }

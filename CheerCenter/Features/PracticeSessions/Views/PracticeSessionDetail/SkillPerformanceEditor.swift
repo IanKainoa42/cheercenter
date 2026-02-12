@@ -179,7 +179,7 @@ struct SkillPerformanceEditor: View {
         }
         .padding(12)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                 .fill(Color.white)
         )
         .onChange(of: performances) {

@@ -185,7 +185,7 @@ struct PracticeOverviewCard: View {
     }
 
     private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius, style: .continuous)
             .fill(Color.secondary.opacity(0.1))
     }
 }

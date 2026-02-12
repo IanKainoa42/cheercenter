@@ -17,7 +17,7 @@ struct RoutineScriptView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius, style: .continuous)
                 .fill(Color.gray.opacity(0.08))
         )
         .accessibilityElement(children: .contain)
