@@ -10,101 +10,94 @@ struct AthleteSelectionSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
 
     @State private var isAssigning = false
+    @State private var localSelectedAthletes: Set<Athlete> = []
 
     var body: some View {
         NavigationStack {
-            if athletes.isEmpty {
-                EmptyStateView(
-                    systemImage: "person.slash",
-                    title: "No athletes available",
-                    message: "Add athletes to the team first"
-                )
-                .navigationTitle("Assign Athletes")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-
-                    ToolbarItem(placement: .confirmationAction) {
-                        assignButton
-                    }
-                }
-                .interactiveDismissDisabled()
-            } else {
-                List {
-                    SwiftUI.Section(
-                        header: HStack {
-                            Text("\(selectedAthletes.count) Selected")
-                            Spacer()
-                            Button(areAllSelected ? "Deselect All" : "Select All") {
-                                toggleSelectAll()
-                            }
-                            .font(.subheadline)
-                        },
-                        footer: Text(
-                            "Selected athletes will be assigned to \(skill.name ?? "this skill")."
-                        )
-                    ) {
-                        ForEach(athletes, id: \.objectID) { athlete in
-                            AthleteSelectionRow(
-                                athlete: athlete,
-                                isSelected: selectedAthletes.contains(athlete),
-                                onToggle: {
-                                    toggleAthleteSelection(athlete)
-                                },
-                                selectionColor: .blue,
-                                showFullName: true
+            Group {
+                if athletes.isEmpty {
+                    EmptyStateView(
+                        systemImage: "person.slash",
+                        title: "No athletes available",
+                        message: "Add athletes to the team first"
+                    )
+                } else {
+                    List {
+                        SwiftUI.Section(
+                            header: HStack {
+                                Text("\(localSelectedAthletes.count) Selected")
+                                Spacer()
+                                Button(action: toggleSelectAll) {
+                                    Text(areAllSelected ? "Deselect All" : "Select All")
+                                        .font(.subheadline)
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(Rectangle())
+                                }
+                            },
+                            footer: Text(
+                                "Selected athletes will be assigned to \(skill.name ?? "this skill")."
                             )
+                        ) {
+                            ForEach(athletes, id: \.objectID) { athlete in
+                                AthleteSelectionRow(
+                                    athlete: athlete,
+                                    isSelected: localSelectedAthletes.contains(athlete),
+                                    onToggle: {
+                                        toggleAthleteSelection(athlete)
+                                    },
+                                    selectionColor: .blue,
+                                    showFullName: true
+                                )
+                            }
                         }
                     }
+                    .listStyle(PlainListStyle())
                 }
-                .listStyle(PlainListStyle())
-                .navigationTitle("Assign Athletes")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-
-                    ToolbarItem(placement: .confirmationAction) {
-                        assignButton
-                    }
-                }
-                .interactiveDismissDisabled()
             }
+            .navigationTitle("Assign Athletes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    assignButton
+                }
+            }
+            .interactiveDismissDisabled()
+        }
+        .onAppear {
+            localSelectedAthletes = selectedAthletes
         }
     }
 
     private var assignButton: some View {
-        Button(selectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(selectedAthletes.count))") {
+        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))") {
             assignSelectedAthletes()
         }
         .fontWeight(.bold)
         .disabled(isAssigning)
-        .accessibilityLabel(
-            selectedAthletes.isEmpty
-                ? "Clear assignments"
-                : "Assign \(selectedAthletes.count) athlete\(selectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {
-        !athletes.isEmpty && selectedAthletes.count == athletes.count
+        !athletes.isEmpty && localSelectedAthletes.count == athletes.count
     }
 
     private func toggleSelectAll() {
         if areAllSelected {
-            selectedAthletes.removeAll()
+            localSelectedAthletes.removeAll()
         } else {
-            selectedAthletes = Set(athletes)
+            localSelectedAthletes = Set(athletes)
         }
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        if selectedAthletes.contains(athlete) {
-            selectedAthletes.remove(athlete)
+        if localSelectedAthletes.contains(athlete) {
+            localSelectedAthletes.remove(athlete)
         } else {
-            selectedAthletes.insert(athlete)
+            localSelectedAthletes.insert(athlete)
         }
     }
 
@@ -113,7 +106,10 @@ struct AthleteSelectionSheet: View {
 
         Task {
             await MainActor.run {
-                let selectedAthleteObjects = Array(selectedAthletes)
+                // Update parent binding
+                selectedAthletes = localSelectedAthletes
+
+                let selectedAthleteObjects = Array(localSelectedAthletes)
                 skillViewModel.syncSkillAthletes(
                     selectedAthleteObjects, for: skill, context: viewContext)
                 isAssigning = false

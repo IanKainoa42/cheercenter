@@ -11,12 +11,26 @@ struct CategoryBreakdownView: View {
     let score: RoutineScore
     let teamSize: Int
     @EnvironmentObject var scoringEngine: RoutineScoringEngine
+    @State private var showGlossary = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Category Breakdown")
-                .font(.title2)
-                .fontWeight(.bold)
+            HStack {
+                Text("Category Breakdown")
+                    .font(.title2)
+                    .fontWeight(.bold)
+
+                Spacer()
+
+                Button {
+                    showGlossary = true
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                        .font(.title3)
+                        .foregroundColor(.secondary)
+                }
+                .accessibilityLabel("Score Abbreviation Glossary")
+            }
 
             CategoryScoreRow(
                 title: "Standing Tumbling", score: score.standingTumbling, teamSize: teamSize)
@@ -42,5 +56,8 @@ struct CategoryBreakdownView: View {
         .padding()
         .background(Color.gray.opacity(0.12))
         .cornerRadius(12)
+        .sheet(isPresented: $showGlossary) {
+            GlossaryView()
+        }
     }
 }

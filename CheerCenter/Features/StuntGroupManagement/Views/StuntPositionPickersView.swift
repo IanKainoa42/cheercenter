@@ -110,7 +110,7 @@ struct StuntPositionPickersContent: View {
                         .foregroundColor(.red)
                 }
                 .tag(nil as Athlete?)
-                .accessibilityLabel("Clear position, required")
+                .accessibilityLabel("No Athlete, required")
             } else {
                 Label {
                     Text("No Athlete")
@@ -120,7 +120,7 @@ struct StuntPositionPickersContent: View {
                         .foregroundColor(.secondary)
                 }
                 .tag(nil as Athlete?)
-                .accessibilityLabel("Clear position")
+                .accessibilityLabel("No Athlete")
             }
 
             ForEach(athletes, id: \.objectID) { athlete in
