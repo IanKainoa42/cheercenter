@@ -1,26 +1,46 @@
-import CoreData
 import Foundation
+import CoreData
 
 extension StuntGroup {
-    /// Returns all athletes assigned to any position in this stunt group
-    var allAthletes: Set<Athlete> {
-        var members: Set<Athlete> = []
-        if let flyer = flyer { members.insert(flyer) }
-        if let spotter = spotter { members.insert(spotter) }
-        if let mainBase = mainBase { members.insert(mainBase) }
-        if let sideBase = sideBase { members.insert(sideBase) }
-        if let frontSpot = frontSpot { members.insert(frontSpot) }
-        return members
+    /// Returns all athletes in the group, ordered by position:
+    /// Flyer -> Spotter -> Main Base -> Side Base -> Front Spot
+    var orderedAthletes: [Athlete] {
+        var athletes: [Athlete] = []
+        if let flyer = self.flyer { athletes.append(flyer) }
+        if let spotter = self.spotter { athletes.append(spotter) }
+        if let mainBase = self.mainBase { athletes.append(mainBase) }
+        if let sideBase = self.sideBase { athletes.append(sideBase) }
+        if let frontSpot = self.frontSpot { athletes.append(frontSpot) }
+        return athletes
     }
 
-    /// Returns athletes in a standard order: Flyer, Spotter, Main Base, Side Base, Front Spot
-    var orderedAthletes: [Athlete] {
-        var members: [Athlete] = []
-        if let flyer = flyer { members.append(flyer) }
-        if let spotter = spotter { members.append(spotter) }
-        if let mainBase = mainBase { members.append(mainBase) }
-        if let sideBase = sideBase { members.append(sideBase) }
-        if let frontSpot = frontSpot { members.append(frontSpot) }
-        return members
+    /// Alias for orderedAthletes to provide a consistent collection of all members
+    var allAthletes: [Athlete] {
+        orderedAthletes
+    }
+
+    /// Calculates the number of filled positions in the stunt group.
+    var filledPositionsCount: Int {
+        var count = 0
+        if flyer != nil { count += 1 }
+        if spotter != nil { count += 1 }
+        if mainBase != nil { count += 1 }
+        if sideBase != nil { count += 1 }
+        if frontSpot != nil { count += 1 }
+        return count
+    }
+
+    /// Safely retrieves the athlete for a given position key.
+    /// - Parameter positionKey: The string key for the position (e.g., "flyer").
+    /// - Returns: The assigned `Athlete` or `nil`.
+    func athlete(for positionKey: String) -> Athlete? {
+        switch positionKey {
+        case "flyer": return self.flyer
+        case "spotter": return self.spotter
+        case "mainBase": return self.mainBase
+        case "sideBase": return self.sideBase
+        case "frontSpot": return self.frontSpot
+        default: return nil
+        }
     }
 }

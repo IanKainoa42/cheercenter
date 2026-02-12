@@ -1,27 +1,28 @@
+//
+//  UnifiedSelectableSkillRow.swift
+//  CheerCenter
+//
+//  Created by Jules on 10/25/24.
+//
+
 import CoreData
 import SwiftUI
 
-/// A unified row for selecting a skill, supporting both simple selection (Run-Thru)
-/// and detailed selection with expansion for athletes/stunt groups (Add Practice Session).
+/// Unified row for displaying and selecting a skill.
+/// Supports both simple selection (Run-Thru) and detailed expansion (Practice Session).
 struct UnifiedSelectableSkillRow: View {
     let skill: Skill
     let isSelected: Bool
-    let onToggleSelection: () -> Void
-
-    // MARK: - Configuration Options
-
-    // Simple Mode
     var isExcluded: Bool = false
-
-    // Detailed Mode
-    var showDetails: Bool = false
     var isExpanded: Bool = false
+
+    // Optional bindings for detailed stunt group selection.
+    // If these are provided, the row supports expansion.
     var expandedStuntGroups: Binding<Set<StuntGroup>>?
     var attemptedStuntGroups: Binding<Set<StuntGroup>>?
-    var attendanceStatuses: [Athlete: AttendanceStatus]?
-    var onToggleExpansion: (() -> Void)?
 
-    // MARK: - Computed Properties
+    let onToggleSelection: () -> Void
+    var onToggleExpansion: (() -> Void)? = nil
 
     private var skillType: SkillType {
         SkillType.type(for: skill)
@@ -41,101 +42,94 @@ struct UnifiedSelectableSkillRow: View {
 
     private var hasChildren: Bool {
         if skillType == .stunting {
-            return (skill.stuntGroups?.count ?? 0) > 0
+            return !stuntGroups.isEmpty
         } else {
-            return (skill.athletes?.count ?? 0) > 0
+            return !athletes.isEmpty
         }
     }
 
-    // MARK: - Body
+    private var canExpand: Bool {
+        expandedStuntGroups != nil && hasChildren
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Main Row
+            // Main Skill Row
             HStack(spacing: 8) {
-                // Expansion Chevron (Detailed Mode only)
-                if showDetails {
-                    if hasChildren {
-                        Button(action: { onToggleExpansion?() }) {
-                            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                    } else {
-                        Spacer().frame(width: 44)
-                    }
-                }
-
-                // Skill Name
-                SkillRow(skill: skill)
-                    .font(.subheadline)
-                    .foregroundColor(isExcluded ? .secondary : .primary)
-                    // Note: strikethrough might not propagate perfectly to SkillRow's internal Text depending on implementation,
-                    // but it's the standard SwiftUI way.
-                    .strikethrough(isExcluded)
-
-                // Trailing Info / Selection
-                if isExcluded {
-                    Text("Athlete out")
-                        .font(.caption2)
-                        .foregroundColor(.orange)
-                } else {
-                    Button(action: onToggleSelection) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(isSelected ? .blue : .secondary)
-                            .frame(width: 44, height: 44) // Generous hit target
+                // Expansion Chevron (only if detailed mode and has children)
+                if let onToggleExpansion = onToggleExpansion, canExpand {
+                    Button(action: onToggleExpansion) {
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
+                } else if expandedStuntGroups != nil {
+                     // Spacer to align with expanded rows even if no children
+                    Spacer().frame(width: 44)
                 }
+
+                // Skill Name (with strikethrough if excluded)
+                Button(action: onToggleSelection) {
+                    HStack {
+                        Text(skill.name ?? "Unknown")
+                            .font(.subheadline)
+                            .foregroundColor(isExcluded ? .secondary : .primary)
+                            .strikethrough(isExcluded)
+
+                        Spacer()
+
+                        // Status Indicator
+                        if isExcluded {
+                            Text("Athlete out")
+                                .font(.caption2)
+                                .foregroundColor(.orange)
+                        } else {
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(isSelected ? .blue : .secondary)
+                                .font(.body) // Ensure consistent size
+                        }
+                    }
+                }
+                .buttonStyle(PlainButtonStyle())
+                .disabled(isExcluded)
+
+                // If in detailed mode, we might want a specific selection button separate from the name?
+                // The legacy ExpandableSkillRowView had a separate button.
+                // The legacy SkillSelectionRow had the whole row as a button.
+                // Here, I'm making the name + status clickable for selection.
             }
-            .padding(.vertical, showDetails ? 4 : 6)
+            .padding(.vertical, 6)
             .padding(.horizontal, 4)
             .background(isExcluded ? Color.orange.opacity(0.1) : Color.clear)
             .cornerRadius(6)
-            .contentShape(Rectangle())
-            // Allow tapping the whole row to toggle selection in simple mode?
-            // Or detailed mode expansion?
-            // Existing ExpandableSkillRowView didn't have a tap on the whole row, just buttons.
-            // RunThruSetupView had a Button wrapping the whole row.
-            // Let's support tap on row for selection if not excluded.
-            .onTapGesture {
-                if !isExcluded {
-                    onToggleSelection()
-                }
-            }
 
-            // Expanded Details (Detailed Mode only)
-            if showDetails && isExpanded {
+            // Expanded Content (Detailed Mode)
+            if isExpanded, let expandedStuntGroupsBinding = expandedStuntGroups, let attemptedStuntGroupsBinding = attemptedStuntGroups {
                 if skillType == .stunting {
-                    // Stunt Groups
+                    // Show stunt groups
                     ForEach(stuntGroups, id: \.objectID) { group in
                         ExpandableStuntGroupRowView(
                             stuntGroup: group,
-                            isExpanded: expandedStuntGroups?.wrappedValue.contains(group) ?? false,
-                            isSelected: isSelected && (attemptedStuntGroups?.wrappedValue.contains(group) ?? false),
+                            isExpanded: expandedStuntGroupsBinding.wrappedValue.contains(group),
+                            isSelected: isSelected && attemptedStuntGroupsBinding.wrappedValue.contains(group),
                             onToggleExpansion: {
-                                if let current = expandedStuntGroups?.wrappedValue {
-                                    if current.contains(group) {
-                                        expandedStuntGroups?.wrappedValue.remove(group)
-                                    } else {
-                                        expandedStuntGroups?.wrappedValue.insert(group)
-                                    }
+                                if expandedStuntGroupsBinding.wrappedValue.contains(group) {
+                                    expandedStuntGroupsBinding.wrappedValue.remove(group)
+                                } else {
+                                    expandedStuntGroupsBinding.wrappedValue.insert(group)
                                 }
                             },
                             onToggleSelection: {
-                                if let current = attemptedStuntGroups?.wrappedValue {
-                                    if current.contains(group) {
-                                        attemptedStuntGroups?.wrappedValue.remove(group)
-                                    } else {
-                                        attemptedStuntGroups?.wrappedValue.insert(group)
-                                        // Ensure skill is selected if a group is selected
-                                        if !isSelected {
-                                            onToggleSelection()
-                                        }
+                                if attemptedStuntGroupsBinding.wrappedValue.contains(group) {
+                                    attemptedStuntGroupsBinding.wrappedValue.remove(group)
+                                } else {
+                                    attemptedStuntGroupsBinding.wrappedValue.insert(group)
+                                    // Ensure skill is selected if a group is selected
+                                    if !isSelected {
+                                        onToggleSelection()
                                     }
                                 }
                             }
@@ -143,7 +137,7 @@ struct UnifiedSelectableSkillRow: View {
                         .padding(.leading, 28)
                     }
                 } else {
-                    // Athletes
+                    // Show athletes directly
                     ForEach(athletes, id: \.objectID) { athlete in
                         SkillAthleteRowView(athlete: athlete)
                             .padding(.leading, 28)
