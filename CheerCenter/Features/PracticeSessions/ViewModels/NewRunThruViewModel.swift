@@ -103,7 +103,9 @@ final class NewRunThruViewModel: ObservableObject {
 
     // MARK: - Team & Routine Data
 
-    private weak var team: Team?
+    private weak var team: Team? {
+        didSet { invalidateRoutineCaches() }
+    }
     private let coreDataService: BaseCoreDataService
 
     // Caches for expensive computed properties
