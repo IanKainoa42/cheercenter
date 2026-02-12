@@ -12,6 +12,7 @@ import SwiftUI
 struct RunThruLiveRecordingView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dismiss) private var dismiss
     @State private var isLandscape: Bool = false
 
     var body: some View {
@@ -44,8 +45,18 @@ struct RunThruLiveRecordingView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Cancel") {
+                Button(action: {
                     viewModel.goBack()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Setup")
+                    }
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
                 }
             }
         }
