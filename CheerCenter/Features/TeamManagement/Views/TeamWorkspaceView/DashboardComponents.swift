@@ -286,23 +286,39 @@ struct ProbabilityCard: View {
                 // Empty state when no performance data
                 HStack {
                     Spacer()
-                    VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Image(systemName: "chart.line.uptrend.xyaxis.circle")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary.opacity(0.5))
-                        Text("Run some practices to see hit probability")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                    if let action = onStartPractice {
+                        Button(action: action) {
+                            VStack(spacing: AppConfiguration.UI.smallPadding) {
+                                Image(systemName: "chart.line.uptrend.xyaxis.circle")
+                                    .font(.largeTitle)
+                                    .foregroundColor(.secondary.opacity(0.5))
 
-                        if let onStartPractice {
-                            Button(action: onStartPractice) {
-                                Label("Start Practice", systemImage: "play.circle.fill")
-                                    .font(.subheadline.weight(.medium))
+                                Text("Run some practices to see hit probability")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+
+                                Label("Start Practice", systemImage: "play.fill")
+                                    .font(.headline.weight(.bold))
+                                    .padding(.vertical, AppConfiguration.UI.smallPadding)
+                                    .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+                                    .background(AppConfiguration.Colors.success)
+                                    .foregroundColor(.white)
+                                    .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.green)
-                            .padding(.top, AppConfiguration.UI.smallPadding)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Start Practice to see hit probability")
+                    } else {
+                        VStack(spacing: AppConfiguration.UI.smallPadding) {
+                            Image(systemName: "chart.line.uptrend.xyaxis.circle")
+                                .font(.largeTitle)
+                                .foregroundColor(.secondary.opacity(0.5))
+
+                            Text("Run some practices to see hit probability")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
                         }
                     }
                     Spacer()
