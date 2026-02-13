@@ -149,17 +149,27 @@ struct CompetitionDeductionRow: View {
 
             // Expanded detail form
             if deduction.isExpanded {
-                DeductionDetailForm(
-                    deduction: $deduction,
-                    availableAthletes: availableAthletes,
-                    availableStuntGroups: availableStuntGroups,
-                    availableSkills: availableSkills
-                ) {
-                        withAnimation {
-                            deduction.isExpanded = false
-                        }
-                }
+                DeductionEditorView(
+                    type: $deduction.performanceStatus,
+                    athlete: $deduction.athlete,
+                    group: $deduction.stuntGroup,
+                    skill: $deduction.skill,
+                    amount: $deduction.amount,
+                    notes: $deduction.notes,
+                    availableTypes: availableMistakeTypes,
+                    availableAthletes: filteredAthletes,
+                    availableGroups: filteredStuntGroups,
+                    availableSkills: availableSkills,
+                    showAmount: true,
+                    showNotes: true,
+                    showHeader: false, // We use our own row header
+                    onDelete: onRemove
+                )
                 .transition(.opacity.combined(with: .move(edge: .top)))
+                .padding(.horizontal)
+                .padding(.bottom)
+                .background(Color(.systemGray6).opacity(0.5))
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
         }
     }
@@ -180,55 +190,29 @@ struct CompetitionDeductionRow: View {
             Text("Generic")
         }
     }
-}
 
-// MARK: - Deduction Detail Form
+    // MARK: - Deduction Logic Helpers
 
-struct DeductionDetailForm: View {
-    @Binding var deduction: CompetitionViewModel.DeductionFormData
-    let availableAthletes: [Athlete]
-    let availableStuntGroups: [StuntGroup]
-    let availableSkills: [Skill]
-    let onDone: () -> Void
+    private var availableMistakeTypes: [PerformanceStatus] {
+        DeductionLogic.availableMistakeTypes(
+            from: PerformanceStatus.allCases,
+            filterBy: deduction.skill,
+            exclude: [.hit, .notAttempted]
+        )
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Skill picker
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Skill (optional)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                SkillPicker("Skill", selection: $deduction.skill, skills: availableSkills)
-            }
+    private var filteredAthletes: [Athlete] {
+        DeductionLogic.availableAthletes(
+            from: availableAthletes,
+            filterBy: deduction.skill,
+            filterBy: deduction.stuntGroup
+        )
+    }
 
-            // Athlete picker
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Athlete (optional)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                AthletePicker("Athlete", selection: $deduction.athlete, athletes: availableAthletes)
-            }
-
-            // Stunt Group picker
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Stunt Group (optional)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                StuntGroupPicker("Stunt Group", selection: $deduction.stuntGroup, stuntGroups: availableStuntGroups)
-            }
-
-            // Notes
-            TextField("Notes (optional)", text: $deduction.notes)
-                .textFieldStyle(.roundedBorder)
-
-            Button("Done") {
-                onDone()
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+    private var filteredStuntGroups: [StuntGroup] {
+        DeductionLogic.availableStuntGroups(
+            from: availableStuntGroups,
+            filterBy: deduction.skill
+        )
     }
 }
