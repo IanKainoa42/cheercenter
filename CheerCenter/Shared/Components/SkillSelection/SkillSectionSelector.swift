@@ -45,43 +45,55 @@ struct SkillSectionSelector: View {
     var body: some View {
         VStack(spacing: 0) {
             // Section Header
-            Button(action: onToggleExpanded) {
-                HStack {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Text(section)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(.primary)
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Text("\(selectedCount)/\(totalCount)")
+            HStack(spacing: 0) {
+                // Expand Button
+                Button(action: onToggleExpanded) {
+                    HStack {
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption)
                             .foregroundColor(.secondary)
 
-                        if excludedCount > 0 {
-                            Text("(\(excludedCount) out)")
-                                .font(.caption2)
-                                .foregroundColor(.orange)
+                        Text(section)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .foregroundColor(.primary)
+
+                        Spacer()
+
+                        HStack(spacing: 4) {
+                            Text("\(selectedCount)/\(totalCount)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+
+                            if excludedCount > 0 {
+                                Text("(\(excludedCount) out)")
+                                    .font(.caption2)
+                                    .foregroundColor(.orange)
+                            }
                         }
                     }
-
-                    Button(action: onToggleSection) {
-                        Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(allSelected ? .blue : .secondary)
-                    }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, 10)
+                    .padding(.leading, 12)
+                    .contentShape(Rectangle()) // Make entire area tappable
                 }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 12)
-                .background(Color(.systemGray6))
-                .cornerRadius(8)
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(section), \(isExpanded ? "Expanded" : "Collapsed"), \(selectedCount) of \(totalCount) selected")
+                .accessibilityHint("Double tap to toggle visibility.")
+
+                // Select All Button
+                Button(action: onToggleSection) {
+                    Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(allSelected ? .blue : .secondary)
+                        .padding(10) // Large touch target
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
+                .accessibilityHint("Double tap to toggle selection for all skills in this section.")
             }
-            .buttonStyle(.plain)
+            .background(Color(.systemGray6))
+            .cornerRadius(8)
 
             // Expanded Skill List
             if isExpanded {
