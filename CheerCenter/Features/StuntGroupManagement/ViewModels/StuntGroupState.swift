@@ -97,6 +97,15 @@ class StuntGroupState: ObservableObject {
         return "An unknown validation error occurred."
     }
 
+    /// Provides a critical error message that should block the UI or be displayed prominently.
+    /// Returns nil if the form is just incomplete (e.g. missing required fields) but otherwise valid.
+    var criticalValidationMessage: String? {
+        if hasDuplicateAssignments {
+            return "Each athlete can only be assigned to one position."
+        }
+        return nil
+    }
+
     // MARK: - Methods
 
     func clearAllSelections() {
