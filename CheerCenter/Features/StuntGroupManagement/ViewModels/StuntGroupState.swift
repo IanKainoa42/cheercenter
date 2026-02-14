@@ -36,6 +36,14 @@ class StuntGroupState: ObservableObject {
     weak var team: Team?
     var context: NSManagedObjectContext?
 
+    /// ID of the stunt group being edited (if any), to exclude it from "other assignments" checks.
+    var editingStuntGroupID: UUID?
+
+    /// Map of Athlete ObjectID -> Group Name for athletes assigned to other stunt groups.
+    /// This helps identify if an athlete is already busy in another group.
+    // swiftlint:disable:next nsmanagedobjectid
+    @Published var otherAssignments: [NSManagedObjectID: String] = [:]
+
     // MARK: - Computed Properties
 
     var hasAnyAssignments: Bool {
@@ -98,6 +106,35 @@ class StuntGroupState: ObservableObject {
     }
 
     // MARK: - Methods
+
+    /// Updates the `otherAssignments` map by checking all stunt groups in the team.
+    /// Excludes the current group being edited.
+    func updateOtherAssignments() {
+        guard let team = team, let groups = team.stuntGroups as? Set<StuntGroup> else {
+            otherAssignments = [:]
+            return
+        }
+
+        // swiftlint:disable:next nsmanagedobjectid
+        var map: [NSManagedObjectID: String] = [:]
+        for group in groups {
+            // Skip the group we are currently editing
+            if let editingID = editingStuntGroupID, group.id == editingID {
+                continue
+            }
+
+            let members = [
+                group.flyer, group.spotter, group.mainBase, group.sideBase, group.frontSpot,
+            ].compactMap { $0 }
+
+            for member in members {
+                // If an athlete is in multiple groups, the last one visited wins.
+                // Ideally we'd show all, but one is sufficient for a "busy" warning.
+                map[member.objectID] = group.name ?? "Unnamed Group"
+            }
+        }
+        otherAssignments = map
+    }
 
     func clearAllSelections() {
         selectedFlyer = nil
@@ -172,6 +209,7 @@ class StuntGroupState: ObservableObject {
     init() {}
 
     init(from stuntGroup: StuntGroup) {
+        self.editingStuntGroupID = stuntGroup.id
         self.selectedFlyer = stuntGroup.flyer
         self.selectedSpotter = stuntGroup.spotter
         self.selectedMainBase = stuntGroup.mainBase

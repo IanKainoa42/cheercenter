@@ -135,6 +135,8 @@ struct StuntPositionPickersContent: View {
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
                 let name = AthleteNameFormatter.fullName(for: athlete)
+                // Check if athlete is in another group (using the pre-calculated map)
+                let otherGroupName = stuntGroupState.otherAssignments[athlete.objectID]
 
                 if isTaken {
                     // If taken, we need to know the role name. We can find it from the role enum.
@@ -144,6 +146,14 @@ struct StuntPositionPickersContent: View {
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
+                    }
+                    .tag(athlete as Athlete?)
+                } else if let otherGroup = otherGroupName {
+                    Label {
+                        Text("\(name) • In \(otherGroup)")
+                    } icon: {
+                        Image(systemName: "person.2.fill")
+                            .foregroundStyle(.secondary)
                     }
                     .tag(athlete as Athlete?)
                 } else {
