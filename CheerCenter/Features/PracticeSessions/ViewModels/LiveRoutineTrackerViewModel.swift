@@ -17,6 +17,10 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     // swiftlint:disable:next nsmanagedobjectid
     private var mistakeCounts: [NSManagedObjectID: Int] = [:]
 
+    /// Cached latest mistake per skill to avoid O(N) filtering in the view loop
+    // swiftlint:disable:next nsmanagedobjectid
+    private var latestMistakesCache: [NSManagedObjectID: PartialMistakeReport] = [:]
+
     // swiftlint:disable:next nsmanagedobjectid
     @Published var expandedSkillIDs: Set<NSManagedObjectID> = []
 
@@ -48,10 +52,7 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     /// Returns the most recent mistake for this skill (the one being edited)
     func latestMistake(for skill: Skill) -> PartialMistakeReport? {
-        partialMistakes.last { mistake in
-            guard let mistakeSkill = mistake.skill else { return false }
-            return mistakeSkill.objectID == skill.objectID
-        }
+        latestMistakesCache[skill.objectID]
     }
 
     /// Manually collapse a skill's form
@@ -110,11 +111,15 @@ class LiveRoutineTrackerViewModel: ObservableObject {
 
     private func recalculateMistakeCounts() {
         var counts: [NSManagedObjectID: Int] = [:]
+        var latest: [NSManagedObjectID: PartialMistakeReport] = [:]
+
         for mistake in partialMistakes {
             if let skillID = mistake.skill?.objectID {
                 counts[skillID, default: 0] += 1
+                latest[skillID] = mistake
             }
         }
         mistakeCounts = counts
+        latestMistakesCache = latest
     }
 }
