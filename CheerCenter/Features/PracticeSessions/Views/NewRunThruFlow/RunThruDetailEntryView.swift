@@ -70,12 +70,12 @@ struct RunThruDetailEntryView: View {
             // Progress bar
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color(.systemGray5))
                         .frame(height: 8)
 
                     let progress = Double(viewModel.detailEntryProgress.current) / Double(max(1, viewModel.detailEntryProgress.total))
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color.blue)
                         .frame(width: geometry.size.width * progress, height: 8)
                 }
@@ -160,7 +160,7 @@ struct RunThruDetailEntryView: View {
                 }
                 .padding(12)
                 .background(Color.orange.opacity(0.1))
-                .cornerRadius(10)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             }
         }
         .padding()
@@ -224,7 +224,7 @@ struct RunThruDetailEntryView: View {
             .frame(maxWidth: .infinity)
             .padding()
             .background(Color.blue.opacity(0.1))
-            .cornerRadius(10)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
     }
 
@@ -274,7 +274,7 @@ struct RunThruDetailEntryView: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
                     .background(viewModel.currentSkillIssue?.isComplete == true ? Color.blue : Color.gray)
-                    .cornerRadius(20)
+                    .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
             } else {
                 Button(action: {
@@ -290,7 +290,7 @@ struct RunThruDetailEntryView: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
                     .background(Color.green)
-                    .cornerRadius(20)
+                    .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
             }
         }
@@ -316,7 +316,7 @@ struct RunThruDetailEntryView: View {
                     .padding(.horizontal, 32)
                     .padding(.vertical, 12)
                     .background(Color.green)
-                    .cornerRadius(20)
+                    .cornerRadius(AppConfiguration.UI.largeCornerRadius)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -512,7 +512,7 @@ private struct DeductionEntryCard: View {
         }
         .padding(8)
         .background(Color(.systemGray6))
-        .cornerRadius(6)
+        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
 
