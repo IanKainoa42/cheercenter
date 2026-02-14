@@ -61,10 +61,7 @@ struct ScoreInputRow: View {
         HStack {
             Text(label)
             Spacer()
-            TextField("0.0", value: $value, format: .number)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 80)
+            SteppedScoreInput(value: $value, label: label)
         }
     }
 }
