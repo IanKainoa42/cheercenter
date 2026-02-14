@@ -269,6 +269,8 @@ struct TeamWorkspaceView: View {
             NavigationStack {
                 SettingsView()
             }
+        case .editTeam(let team):
+            AddTeamView.editTeam(team: team)
         case .athleteAnalytics(let athlete):
             NavigationStack {
                 AthleteAnalyticsView(
