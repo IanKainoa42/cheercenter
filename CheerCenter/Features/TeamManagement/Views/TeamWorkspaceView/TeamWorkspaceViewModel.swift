@@ -21,6 +21,7 @@ enum ActiveSheet: Identifiable {
     case settings
     case athleteAnalytics(Athlete)
     case multipleAthletesInspector(Set<UUID>)
+    case teamDetails
 
     var id: String {
         switch self {
@@ -36,6 +37,8 @@ enum ActiveSheet: Identifiable {
         case .multipleAthletesInspector(let ids):
             let sortedIDs = ids.map { $0.uuidString }.sorted().joined()
             return "multipleAthletesInspector_\(sortedIDs.hashValue)"
+        case .teamDetails:
+            return "teamDetails"
         }
     }
 }

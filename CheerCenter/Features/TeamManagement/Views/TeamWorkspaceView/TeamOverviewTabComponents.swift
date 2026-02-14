@@ -180,13 +180,17 @@ struct QuickActionsSection: View {
                     GridItem(.flexible()),
                 ], spacing: 12
             ) {
-                QuickActionCard(
-                    title: "Team Details",
-                    icon: "info.circle",
-                    color: .indigo,
-                    destination: TeamDetailsView(team: team),
-                    isEnabled: true
-                )
+                Button(action: {
+                    workspaceViewModel.activeSheet = .teamDetails
+                }) {
+                    QuickActionCardContent(
+                        title: "Team Details",
+                        icon: "info.circle",
+                        color: .indigo,
+                        isEnabled: true
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
 
                 // Start Practice
                 Button(action: {

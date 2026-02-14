@@ -285,6 +285,10 @@ struct TeamWorkspaceView: View {
             )
             .environmentObject(viewModel.athleteViewModel)
             .environmentObject(viewModel.skillViewModel)
+        case .teamDetails:
+            NavigationStack {
+                TeamDetailsView(team: viewModel.team)
+            }
         }
     }
 }
