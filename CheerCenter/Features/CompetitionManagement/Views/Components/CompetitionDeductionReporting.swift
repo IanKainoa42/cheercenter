@@ -60,14 +60,15 @@ struct CompetitionDeductionReporting: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach($deductions) { $deduction in
-                        CompetitionDeductionRow(
+                        CompetitionDeductionForm(
                             deduction: $deduction,
                             availableAthletes: availableAthletes,
                             availableStuntGroups: availableStuntGroups,
-                            availableSkills: availableSkills
-                        ) {
-                                onRemove(deduction)
-                        }
+                            availableSkills: availableSkills,
+                            onDelete: {
+                                onRemove($deduction.wrappedValue)
+                            }
+                        )
                     }
                 }
             }
@@ -75,160 +76,5 @@ struct CompetitionDeductionReporting: View {
         .padding()
         .background(Color(.systemBackground))
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-    }
-}
-
-// MARK: - Competition Deduction Row
-
-struct CompetitionDeductionRow: View {
-    @Binding var deduction: CompetitionViewModel.DeductionFormData
-    let availableAthletes: [Athlete]
-    let availableStuntGroups: [StuntGroup]
-    let availableSkills: [Skill]
-    let onRemove: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // Main row
-            Button {
-                withAnimation {
-                    deduction.isExpanded.toggle()
-                }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text(deduction.performanceStatus.rawValue)
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.red)
-
-                            if !isComplete {
-                                Text("•")
-                                    .foregroundColor(.orange)
-                                Text("Add Details")
-                                    .font(.caption2)
-                                    .foregroundColor(.orange)
-                                    .fontWeight(.medium)
-                            }
-                        }
-
-                        if isComplete {
-                            detailText
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        } else {
-                            Text("Tap to add details")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .italic()
-                        }
-                    }
-
-                    Spacer()
-
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text(String(format: "-%.2f", deduction.amount))
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.red)
-
-                        Button(action: onRemove) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.red)
-                                .font(.title3)
-                        }
-                    }
-                }
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .fill(isComplete ? Color(.systemGray6) : Color.orange.opacity(0.1))
-                )
-            }
-
-            // Expanded detail form
-            if deduction.isExpanded {
-                DeductionDetailForm(
-                    deduction: $deduction,
-                    availableAthletes: availableAthletes,
-                    availableStuntGroups: availableStuntGroups,
-                    availableSkills: availableSkills
-                ) {
-                        withAnimation {
-                            deduction.isExpanded = false
-                        }
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-    }
-
-    private var isComplete: Bool {
-        deduction.skill != nil || deduction.athlete != nil || deduction.stuntGroup != nil
-    }
-
-    @ViewBuilder
-    private var detailText: some View {
-        if let skill = deduction.skill {
-            Text(skill.name ?? "Unknown Skill")
-        } else if let group = deduction.stuntGroup {
-            Text(group.name ?? "Stunt Group")
-        } else if let athlete = deduction.athlete {
-            Text(athlete.name ?? "Athlete")
-        } else {
-            Text("Generic")
-        }
-    }
-}
-
-// MARK: - Deduction Detail Form
-
-struct DeductionDetailForm: View {
-    @Binding var deduction: CompetitionViewModel.DeductionFormData
-    let availableAthletes: [Athlete]
-    let availableStuntGroups: [StuntGroup]
-    let availableSkills: [Skill]
-    let onDone: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Skill picker
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Skill (optional)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                SkillPicker("Skill", selection: $deduction.skill, skills: availableSkills)
-            }
-
-            // Athlete picker
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Athlete (optional)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                AthletePicker("Athlete", selection: $deduction.athlete, athletes: availableAthletes)
-            }
-
-            // Stunt Group picker
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Stunt Group (optional)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                StuntGroupPicker("Stunt Group", selection: $deduction.stuntGroup, stuntGroups: availableStuntGroups)
-            }
-
-            // Notes
-            TextField("Notes (optional)", text: $deduction.notes)
-                .textFieldStyle(.roundedBorder)
-
-            Button("Done") {
-                onDone()
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }

@@ -34,34 +34,13 @@ struct CompetitionDeductionForm: View {
         )
     }
 
+    private var hasDetails: Bool {
+        deduction.skill != nil || deduction.athlete != nil || deduction.stuntGroup != nil
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Header
-            HStack {
-                Label(deduction.performanceStatus.rawValue, systemImage: deduction.performanceStatus.iconName)
-                    .font(.headline)
-                    .foregroundColor(deduction.performanceStatus.color)
-
-                Spacer()
-
-                Button(action: {
-                    withAnimation {
-                        deduction.isExpanded.toggle()
-                    }
-                }) {
-                    Image(systemName: "chevron.up")
-                        .rotationEffect(.degrees(deduction.isExpanded ? 0 : 180))
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, AppConfiguration.UI.smallPadding)
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .foregroundColor(.red)
-                }
-                .buttonStyle(.plain)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            rowHeader
 
             if deduction.isExpanded {
                 DeductionEditorView(
@@ -80,6 +59,7 @@ struct CompetitionDeductionForm: View {
                     showHeader: false, // We render our own header
                     onDelete: onDelete
                 )
+                .padding(AppConfiguration.UI.cardPadding)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -101,28 +81,44 @@ struct CompetitionDeductionForm: View {
                         .font(.headline)
                         .foregroundColor(deduction.performanceStatus.color)
 
+                    if !hasDetails {
+                        Text("•")
+                            .foregroundColor(.orange)
+                        Text("Add Details")
+                            .font(.caption2)
+                            .foregroundColor(.orange)
+                            .fontWeight(.medium)
+                    }
+
                     Image(systemName: "chevron.right")
                         .rotationEffect(.degrees(deduction.isExpanded ? 90 : 0))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
 
-                // Skill Description (if any)
-                if let skill = deduction.skill {
-                    Text(skill.name ?? "Unknown Skill")
+                if hasDetails {
+                    // Skill Description (if any)
+                    if let skill = deduction.skill {
+                        Text(skill.name ?? "Unknown Skill")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+
+                    // Entity Description (Athlete or Group)
+                    if let athlete = deduction.athlete {
+                        Text(AthleteNameFormatter.shortName(for: athlete))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    } else if let group = deduction.stuntGroup {
+                        Text(group.name ?? "Group")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                } else {
+                     Text("Tap to add details")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                }
-
-                // Entity Description (Athlete or Group)
-                if let athlete = deduction.athlete {
-                    Text(AthleteNameFormatter.shortName(for: athlete))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                } else if let group = deduction.stuntGroup {
-                    Text(group.name ?? "Group")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .italic()
                 }
             }
 
