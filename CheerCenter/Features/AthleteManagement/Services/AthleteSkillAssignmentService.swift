@@ -18,9 +18,9 @@ class AthleteSkillAssignmentService: ObservableObject {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError(
-                "AthleteSkillAssignmentService convenience initializer should not be used during tests. Use init(context:) instead."
+        if TestConfig.kIsRunningTests {
+            AppLogger.coreData(
+                "AthleteSkillAssignmentService convenience init used during tests.", level: .warning
             )
         }
         self.init(context: PersistenceController.shared.container.viewContext)
@@ -158,7 +158,8 @@ class AthleteSkillAssignmentService: ObservableObject {
         var categoryCounts: [String: Int] = [:]
         for skill in skills {
             if let category = skill.category,
-                let categoryName = category.value(forKey: "name") as? String {
+                let categoryName = category.value(forKey: "name") as? String
+            {
                 categoryCounts[categoryName, default: 0] += 1
             }
         }

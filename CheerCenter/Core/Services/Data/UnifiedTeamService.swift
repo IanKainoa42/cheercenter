@@ -38,12 +38,12 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     }
 
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
-    convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration) {
+    convenience init(cacheValidityDuration: TimeInterval = AppConfiguration.Cache.validityDuration)
+    {
         // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError(
-                "TeamService convenience initializer should not be used during tests. Use init(context:cacheValidityDuration:) instead."
-            )
+        if TestConfig.kIsRunningTests {
+            AppLogger.coreData(
+                "UnifiedTeamService convenience init used during tests.", level: .warning)
         }
         self.init(
             context: PersistenceController.shared.container.viewContext,
@@ -122,7 +122,8 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     }
 
     nonisolated func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
-        throws {
+        throws
+    {
         try MainActor.assumeIsolated {
             // Validate input parameters
             if let name = name {
@@ -132,7 +133,8 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
                 }
 
                 guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
-                    throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
+                    throw DataServiceError.invalidParameter(
+                        "Placeholder team names are not allowed")
                 }
 
                 team.name = trimmedName

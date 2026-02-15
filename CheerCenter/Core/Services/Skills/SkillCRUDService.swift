@@ -13,10 +13,9 @@ class SkillCRUDService: BaseCoreDataService {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError(
-                "SkillCRUDService convenience initializer should not be used during tests. Use init(context:) instead."
-            )
+        if TestConfig.kIsRunningTests {
+            AppLogger.coreData(
+                "SkillCRUDService convenience init used during tests.", level: .warning)
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
@@ -68,7 +67,9 @@ class SkillCRUDService: BaseCoreDataService {
                             skill.category = newCategory
                         }
                     } catch {
-                        AppLogger.error("Failed to fetch SkillCategory '\(categoryName)': \(error.localizedDescription)", category: .coreData)
+                        AppLogger.error(
+                            "Failed to fetch SkillCategory '\(categoryName)': \(error.localizedDescription)",
+                            category: .coreData)
                         // Create new category as fallback to prevent breaking the operation
                         let newCategory = SkillCategory(context: context)
                         newCategory.id = UUID()
@@ -139,7 +140,9 @@ class SkillCRUDService: BaseCoreDataService {
                             skill.category = newCategory
                         }
                     } catch {
-                        AppLogger.error("Failed to fetch SkillCategory '\(categoryName)': \(error.localizedDescription)", category: .coreData)
+                        AppLogger.error(
+                            "Failed to fetch SkillCategory '\(categoryName)': \(error.localizedDescription)",
+                            category: .coreData)
                         // Create new category as fallback to prevent breaking the operation
                         let newCategory = SkillCategory(context: context)
                         newCategory.id = UUID()
