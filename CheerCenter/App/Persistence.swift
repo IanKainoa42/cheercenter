@@ -54,7 +54,14 @@ class PersistenceController {
         }
     }
 
-    // ... (keep configureSharedInstance and storeFailureNotification)
+    /// Sets the shared singleton instance. Called from the async store-load
+    /// completion handler so the rest of the app can access the fully-initialised
+    /// controller via ``shared``.
+    static func configureSharedInstance(_ controller: PersistenceController) {
+        sharedQueue.sync {
+            sharedInstance = controller
+        }
+    }
 
     @MainActor
     static let preview: PersistenceController = {
