@@ -181,5 +181,8 @@ final class AthleteSkillSelectionViewModelTests: XCTestCase {
             weakViewModel,
             "AthleteSkillSelectionViewModel should be deallocated after strong reference is cleared"
         )
+
+        // Silence "never mutated" warning
+        weakViewModel = nil
     }
 }

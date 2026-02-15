@@ -147,5 +147,8 @@ final class EditSkillViewModelTests: XCTestCase {
         XCTAssertNil(
             weakViewModel,
             "EditSkillViewModel should be deallocated after strong reference is cleared")
+
+        // Silence "never mutated" warning
+        weakViewModel = nil
     }
 }

@@ -128,5 +128,6 @@ public struct JumpOptions {
         "Tuck Jump",
         "Spread Eagle",
         "Double Nine",
+        "Herkie",
     ]
 }

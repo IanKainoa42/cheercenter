@@ -148,7 +148,8 @@ struct TeamDetailsView: View {
                     Text("Has Routine")
                     Spacer()
                     Text(team.routine != nil ? "Yes" : "No")
-                        .foregroundColor(team.routine != nil ? AppConfiguration.Colors.success : .secondary)
+                        .foregroundColor(
+                            team.routine != nil ? AppConfiguration.Colors.success : .secondary)
                 }
             }
 
@@ -172,7 +173,7 @@ struct TeamDetailsView: View {
                 Text(errorMessage)
             }
         }
-        .onChange(of: errorMessage) { newValue in showingError = (newValue != nil) }
+        .onChange(of: errorMessage) { _, newValue in showingError = (newValue != nil) }
         .navigationTitle("Team Details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

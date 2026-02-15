@@ -52,20 +52,20 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
 
     // MARK: - DataServiceProtocol Implementation
 
-    nonisolated func save() throws {
+    func save() throws {
         try MainActor.assumeIsolated {
             guard context.hasChanges else { return }
             try context.save()
         }
     }
 
-    nonisolated func rollback() {
+    func rollback() {
         MainActor.assumeIsolated {
             context.rollback()
         }
     }
 
-    nonisolated func refresh<T: NSManagedObject>(_ object: T) {
+    func refresh<T: NSManagedObject>(_ object: T) {
         MainActor.assumeIsolated {
             context.refresh(object, mergeChanges: false)
         }
@@ -73,7 +73,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
 
     // MARK: - TeamServiceProtocol Implementation (CRUD Operations)
 
-    nonisolated func createTeam(name: String, level: Int16, division: String?) throws -> Team {
+    func createTeam(name: String, level: Int16, division: String?) throws -> Team {
         try MainActor.assumeIsolated {
             // Validate input parameters
             let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -113,7 +113,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         }
     }
 
-    nonisolated func fetchTeams() throws -> [Team] {
+    func fetchTeams() throws -> [Team] {
         try MainActor.assumeIsolated {
             let request: NSFetchRequest<Team> = Team.fetchRequest()
             request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
@@ -121,7 +121,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         }
     }
 
-    nonisolated func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
+    func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
         throws
     {
         try MainActor.assumeIsolated {
@@ -160,14 +160,14 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         }
     }
 
-    nonisolated func deleteTeam(_ team: Team) throws {
+    func deleteTeam(_ team: Team) throws {
         try MainActor.assumeIsolated {
             context.delete(team)
             try save()
         }
     }
 
-    nonisolated func addAthlete(to team: Team, name: String) throws -> Athlete {
+    func addAthlete(to team: Team, name: String) throws -> Athlete {
         try MainActor.assumeIsolated {
             let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
             // Validate input parameters
@@ -202,7 +202,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         }
     }
 
-    nonisolated func removeAthlete(_ athlete: Athlete, from team: Team) throws {
+    func removeAthlete(_ athlete: Athlete, from team: Team) throws {
         try MainActor.assumeIsolated {
             context.delete(athlete)
             try save()

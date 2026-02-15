@@ -4,7 +4,7 @@ struct InlineMistakeDetailForm: View {
     let mistake: PartialMistakeReport
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let allSkills: [Skill]?
-    var allStuntGroups: [StuntGroup]? // Optional for backward compatibility but should be provided
+    var allStuntGroups: [StuntGroup]?  // Optional for backward compatibility but should be provided
     let onSave: (PerformanceStatus?, Athlete?, StuntGroup?, Skill?) -> Void
     let onDelete: () -> Void
     let onCollapse: () -> Void
@@ -47,8 +47,8 @@ struct InlineMistakeDetailForm: View {
                     save()
                 }
             ),
-            amount: .constant(selectedMistakeType.recommendedDeduction), // Read-only or ignored since showAmount is false
-            notes: .constant(""), // Ignored since showNotes is false
+            amount: .constant(selectedMistakeType.recommendedDeduction),  // Read-only or ignored since showAmount is false
+            notes: .constant(""),  // Ignored since showNotes is false
             availableTypes: availableMistakeTypes,
             availableAthletes: availableAthletes,
             availableGroups: availableStuntGroups,
@@ -63,7 +63,7 @@ struct InlineMistakeDetailForm: View {
         .onAppear {
             initializeState()
         }
-        .onChange(of: mistake.mistakeType) { newValue in
+        .onChange(of: mistake.mistakeType) { _, newValue in
             if let newValue, newValue != selectedMistakeType {
                 selectedMistakeType = newValue
             }
@@ -107,7 +107,8 @@ struct InlineMistakeDetailForm: View {
         if let provided = allStuntGroups {
             universe = provided
         } else if let allSkills = allSkills {
-             universe = Array(Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
+            universe = Array(
+                Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
         } else {
             universe = []
         }
