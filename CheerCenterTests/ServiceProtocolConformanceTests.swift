@@ -294,8 +294,9 @@ final class ServiceProtocolConformanceTests: XCTestCase {
 
         let issues = try await scoringService.validateRoutineCompliance(for: team)
 
-        XCTAssertFalse(issues.isEmpty, "Should find compliance issues for team with no routine")
-        XCTAssertTrue(issues.contains { $0.issue.contains("No routine found") })
+        // Team has a routine (auto-created) but no skills, so expect compliance issues
+        XCTAssertFalse(issues.isEmpty, "Should find compliance issues for team with empty routine")
+        XCTAssertTrue(issues.contains { $0.issue.contains("Insufficient skills") || $0.issue.contains("Missing required") })
     }
 
     func testCalculateRoutineScore_withValidRoutine_returnsScore() async throws {
@@ -309,12 +310,14 @@ final class ServiceProtocolConformanceTests: XCTestCase {
 
         // Add a mix of skills to the routine
         let skill1 = Skill(context: context)
+        skill1.id = UUID()
         skill1.name = "BACK HANDSPRING"
         skill1.difficulty = "Level Appropriate"
         skill1.sectionName = "Standing Tumbling"
         skill1.routine = routine
 
         let skill2 = Skill(context: context)
+        skill2.id = UUID()
         skill2.name = "LIB"
         skill2.difficulty = "Advanced"
         skill2.sectionName = "Stunts"

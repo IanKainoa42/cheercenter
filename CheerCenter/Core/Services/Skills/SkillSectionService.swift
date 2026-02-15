@@ -35,8 +35,9 @@ class SkillSectionService: BaseCoreDataService {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError("SkillSectionService convenience initializer should not be used during tests. Use init(context:) instead.")
+        if TestConfig.kIsRunningTests {
+            AppLogger.coreData(
+                "SkillSectionService convenience init used during tests.", level: .warning)
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
@@ -57,12 +58,14 @@ class SkillSectionService: BaseCoreDataService {
             skill.sectionName
         }
         let result = Array(Set(sectionNames)).sorted { first, second in
-            let order1 = skills.first { skill in
-                skill.sectionName == first
-            }?.sectionOrder ?? 0
-            let order2 = skills.first { skill in
-                skill.sectionName == second
-            }?.sectionOrder ?? 0
+            let order1 =
+                skills.first { skill in
+                    skill.sectionName == first
+                }?.sectionOrder ?? 0
+            let order2 =
+                skills.first { skill in
+                    skill.sectionName == second
+                }?.sectionOrder ?? 0
             return order1 < order2
         }
 
@@ -170,7 +173,8 @@ class SkillSectionService: BaseCoreDataService {
         do {
             for (index, sectionName) in newOrder.enumerated() {
                 let sectionSkills = skills.filter { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) == sectionName
+                    (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName })
+                        == sectionName
                 }
                 for skill in sectionSkills {
                     try updateEntity(skill) { skill in

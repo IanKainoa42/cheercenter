@@ -13,10 +13,9 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError(
-                "SkillStuntAssignmentService convenience initializer should not be used during tests. Use init(context:) instead."
-            )
+        if TestConfig.kIsRunningTests {
+            AppLogger.coreData(
+                "SkillStuntAssignmentService convenience init used during tests.", level: .warning)
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }
@@ -29,7 +28,8 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
         // Use the official skills data service for accurate classification
         if OfficialSkillsData.shared.isStuntSkillName(skillName)
-            || OfficialSkillsData.shared.isTossSkillName(skillName) {
+            || OfficialSkillsData.shared.isTossSkillName(skillName)
+        {
             return true
         }
 
@@ -38,7 +38,8 @@ class SkillStuntAssignmentService: BaseCoreDataService {
             || normalized.contains("liberty") || normalized.contains("cupie")
             || normalized.contains("rewind") || normalized.contains("full up")
             || normalized.contains("basket") || normalized.contains("toss")
-            || normalized.contains("ball up") {
+            || normalized.contains("ball up")
+        {
             return true
         }
 
@@ -185,7 +186,8 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Assign a specific stunt group to a skill
     func assignStuntGroup(_ group: StuntGroup, to skill: Skill) {
         // Check if already assigned
-        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group) {
+        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
+        {
             return
         }
 
@@ -205,7 +207,8 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
     /// Toggle assignment of a stunt group to a skill
     func toggleStuntGroupAssignment(group: StuntGroup, skill: Skill) {
-        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group) {
+        if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
+        {
             unassignStuntGroup(group, from: skill)
         } else {
             assignStuntGroup(group, to: skill)

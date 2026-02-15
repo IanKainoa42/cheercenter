@@ -76,6 +76,24 @@ private struct GlossaryRow: View {
     }
 }
 
+/// A small help button that presents the GlossaryView as a sheet.
+/// Use near abbreviation displays (score bars, tickers, category breakdowns).
+struct GlossaryHelpButton: View {
+    @Binding var isPresented: Bool
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            Image(systemName: "questionmark.circle")
+                .font(.body)
+                .foregroundColor(.secondary)
+        }
+        .accessibilityLabel("Scoring abbreviation guide")
+        .accessibilityHint("Shows explanations for scoring categories and abbreviations")
+    }
+}
+
 #Preview {
     GlossaryView()
 }

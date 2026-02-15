@@ -139,7 +139,7 @@ final class StuntGroupStateTests: XCTestCase {
         // Then: The error message should be about missing required positions
         XCTAssertEqual(
             state.validationErrorMessage,
-            "A stunt group requires at least a flyer, a spotter, and one base.")
+            "A stunt group requires at least a flyer, a spotter, and a main base.")
     }
 
     // MARK: - isAthleteSelectedInOtherPosition Tests
@@ -189,8 +189,8 @@ final class StuntGroupStateTests: XCTestCase {
         // When: The group name is updated from the flyer
         state.updateGroupName(from: flyer)
 
-        // Then: The group name should match the flyer's name
-        XCTAssertEqual(state.groupName, "Taylor")
+        // Then: The group name should match the flyer's formatted name
+        XCTAssertEqual(state.groupName, "Taylor's Group")
     }
 
     func test_updateGroupName_withNilFlyer_setsToDefaultName() {
@@ -200,8 +200,8 @@ final class StuntGroupStateTests: XCTestCase {
         // When: The group name is updated with a nil flyer
         state.updateGroupName(from: nil)
 
-        // Then: The group name should be reset to the default
-        XCTAssertEqual(state.groupName, StuntGroupState.defaultGroupName)
+        // Then: The group name should be reset to "Unassigned Group" (via StuntGroupNamingUtils)
+        XCTAssertEqual(state.groupName, "Unassigned Group")
     }
 
     // MARK: - init(from:) Tests
@@ -209,7 +209,9 @@ final class StuntGroupStateTests: XCTestCase {
     func test_initFromStuntGroup_populatesStateCorrectly() {
         // Given: A fully populated StuntGroup
         let stuntGroup = StuntGroup(context: testContext)
+        stuntGroup.id = UUID()
         stuntGroup.name = "Varsity Elite"
+        stuntGroup.createdDate = Date()
 
         stuntGroup.flyer = athlete1
         stuntGroup.spotter = athlete2

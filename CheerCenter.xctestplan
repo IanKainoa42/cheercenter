@@ -1,0 +1,29 @@
+{
+  "configurations" : [
+    {
+      "id" : "BAAE07B9-4ECA-4091-BA9F-E841A1452E87",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:CheerCenter.xcodeproj",
+      "identifier" : "1F477C722E6BCF4700B116C1",
+      "name" : "CheerCenter"
+    }
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:CheerCenter.xcodeproj",
+        "identifier" : "1F8800002E6BCF4800B116C1",
+        "name" : "CheerCenterTests"
+      }
+    }
+  ],
+  "version" : 1
+}

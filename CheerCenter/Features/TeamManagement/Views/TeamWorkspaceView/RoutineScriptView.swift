@@ -17,8 +17,10 @@ struct RoutineScriptView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius, style: .continuous)
-                .fill(Color.gray.opacity(0.08))
+            RoundedRectangle(
+                cornerRadius: AppConfiguration.UI.largeCornerRadius, style: .continuous
+            )
+            .fill(Color.gray.opacity(0.08))
         )
         .accessibilityElement(children: .contain)
     }
@@ -31,16 +33,19 @@ struct RoutineScriptView: View {
 }
 
 private struct RoutineScriptViewPreview: View {
-    var body: some View {
-        let context = PersistenceController.preview.container.viewContext
-        let team = {
-            let t = Team(context: context)
-            t.id = UUID()
-            t.name = "Preview Team"
-            return t
-        }()
-        let viewModel = RoutineScriptViewModel(team: team)
+    let team: Team
+    let viewModel: RoutineScriptViewModel
 
+    init() {
+        let context = PersistenceController.preview.container.viewContext
+        let t = Team(context: context)
+        t.id = UUID()
+        t.name = "Preview Team"
+        self.team = t
+        self.viewModel = RoutineScriptViewModel(team: t)
+    }
+
+    var body: some View {
         ScrollView {
             RoutineScriptView(viewModel: viewModel)
                 .padding()

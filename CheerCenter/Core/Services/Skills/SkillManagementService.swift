@@ -22,10 +22,9 @@ class SkillManagementService: BaseCoreDataService {
     // Convenience initializer for production use (avoids triggering PersistenceController during tests)
     convenience init() {
         // Only access PersistenceController.shared when not in test mode
-        guard !TestConfig.kIsRunningTests else {
-            fatalError(
-                "SkillManagementService convenience initializer should not be used during tests. Use init(context:) instead."
-            )
+        if TestConfig.kIsRunningTests {
+            AppLogger.coreData(
+                "SkillManagementService convenience init used during tests.", level: .warning)
         }
         self.init(context: PersistenceController.shared.container.viewContext)
     }

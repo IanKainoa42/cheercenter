@@ -43,7 +43,7 @@ struct OverallScoreCard: View {
                 .foregroundColor(score.overallPercentage >= 90 ? .green : score.overallPercentage >= 70 ? .orange : .red)
         }
         .padding()
-        .background(Color.gray.opacity(0.12))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }

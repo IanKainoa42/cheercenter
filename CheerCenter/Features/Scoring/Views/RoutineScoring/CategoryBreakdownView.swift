@@ -54,8 +54,8 @@ struct CategoryBreakdownView: View {
             }
         }
         .padding()
-        .background(Color.gray.opacity(0.12))
-        .cornerRadius(12)
+        .background(AppConfiguration.Colors.secondaryBackground)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .sheet(isPresented: $showGlossary) {
             GlossaryView()
         }

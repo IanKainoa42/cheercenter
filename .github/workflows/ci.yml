@@ -18,8 +18,9 @@ jobs:
   lint:
     name: SwiftLint
     runs-on: macos-latest
-    # TEMPORARILY DISABLED - Re-enable after fixing violations locally
-    if: false
+    runs-on: macos-latest
+    # Re-enabled linting
+    # if: false
 
     steps:
     - name: Checkout code
@@ -270,21 +271,21 @@ jobs:
   summary:
     name: CI Summary
     runs-on: macos-latest
-    # TEMPORARILY REMOVED lint from needs while it's disabled
-    needs: [build-and-test, test-with-sanitizers, analyze, check-compilation]
+    needs: [lint, build-and-test, test-with-sanitizers, analyze, check-compilation]
     if: always()
 
     steps:
     - name: Check all jobs status
       run: |
         echo "CI Summary:"
-        echo "- Lint: TEMPORARILY DISABLED"
+        echo "- Lint: ${{ needs.lint.result }}"
         echo "- Build & Test: ${{ needs.build-and-test.result }}"
         echo "- Sanitizers: ${{ needs.test-with-sanitizers.result }}"
         echo "- Static Analysis: ${{ needs.analyze.result }}"
         echo "- Release Build: ${{ needs.check-compilation.result }}"
 
-        if [[ "${{ needs.build-and-test.result }}" == "failure" ]] || \
+        if [[ "${{ needs.lint.result }}" == "failure" ]] || \
+           [[ "${{ needs.build-and-test.result }}" == "failure" ]] || \
            [[ "${{ needs.test-with-sanitizers.result }}" == "failure" ]] || \
            [[ "${{ needs.analyze.result }}" == "failure" ]] || \
            [[ "${{ needs.check-compilation.result }}" == "failure" ]]; then

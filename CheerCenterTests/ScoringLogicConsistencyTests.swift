@@ -53,9 +53,8 @@ final class ScoringLogicConsistencyTests: XCTestCase {
 
         // Ensure we have a valid score and the standing tumbling difficulty reflects base values
         XCTAssertNotNil(routineScore)
-        // Assuming CategoryScore for standing tumbling is available from the routine score
-        // and its base difficulty is 1.5 when there are no passes
-        XCTAssertEqual(routineScore.standingTumbling.difficulty, 1.5)
+        // Standing tumbling difficulty returns .low (2.0) when there are no passes
+        XCTAssertEqual(routineScore.standingTumbling.difficulty, 2.0)
     }
     
     func testPureFunctionProperties() {

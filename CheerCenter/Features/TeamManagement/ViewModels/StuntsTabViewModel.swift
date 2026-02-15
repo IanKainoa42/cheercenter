@@ -5,7 +5,8 @@ import SwiftUI
 
 @MainActor
 final class StuntsTabViewModel: NSObject, ObservableObject,
-    @preconcurrency NSFetchedResultsControllerDelegate {
+    @preconcurrency NSFetchedResultsControllerDelegate
+{
     // Provide sheet options formerly defined elsewhere
     enum SheetType: Identifiable {
         case addStuntGroup
@@ -47,9 +48,9 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     private let coreDataService: BaseCoreDataService
 
     // MARK: - FRCs
-    private var skillsFRC: NSFetchedResultsController<Skill>!
-    var stuntGroupsFRC: NSFetchedResultsController<StuntGroup>!  // Made internal for testability
-    private var stuntSequencesFRC: NSFetchedResultsController<Skill>!
+    private var skillsFRC: NSFetchedResultsController<Skill>?
+    var stuntGroupsFRC: NSFetchedResultsController<StuntGroup>?  // Made internal for testability
+    private var stuntSequencesFRC: NSFetchedResultsController<Skill>?
 
     // MARK: - Initialization
     init(
@@ -87,7 +88,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         skillsFRC = NSFetchedResultsController<Skill>(
             fetchRequest: skillsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil,
             cacheName: nil)
-        skillsFRC.delegate = self
+        skillsFRC?.delegate = self
 
         // Stunt Groups FRC
         let groupsRequest: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
@@ -103,7 +104,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         stuntGroupsFRC = NSFetchedResultsController<StuntGroup>(
             fetchRequest: groupsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil,
             cacheName: nil)
-        stuntGroupsFRC.delegate = self
+        stuntGroupsFRC?.delegate = self
 
         // Sequence skills FRC (skills flagged as sequences)
         let sequencesRequest: NSFetchRequest<Skill> = Skill.fetchRequest()
@@ -113,18 +114,18 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         stuntSequencesFRC = NSFetchedResultsController<Skill>(
             fetchRequest: sequencesRequest, managedObjectContext: viewContext,
             sectionNameKeyPath: nil, cacheName: nil)
-        stuntSequencesFRC.delegate = self
+        stuntSequencesFRC?.delegate = self
 
         // Start observing changes by performing initial fetch
         do {
-            try skillsFRC.performFetch()
-            try stuntGroupsFRC.performFetch()
-            try stuntSequencesFRC.performFetch()
+            try skillsFRC?.performFetch()
+            try stuntGroupsFRC?.performFetch()
+            try stuntSequencesFRC?.performFetch()
 
             // Process initial data
-            processFetchedSkills(skillsFRC.fetchedObjects ?? [])
-            processFetchedStuntGroups(stuntGroupsFRC.fetchedObjects ?? [])
-            processFetchedStuntSequences(stuntSequencesFRC.fetchedObjects ?? [])
+            processFetchedSkills(skillsFRC?.fetchedObjects ?? [])
+            processFetchedStuntGroups(stuntGroupsFRC?.fetchedObjects ?? [])
+            processFetchedStuntSequences(stuntSequencesFRC?.fetchedObjects ?? [])
         } catch {
             self.errorMessage =
                 "Error performing initial fetch in StuntsTabViewModel: \(error.localizedDescription)"
@@ -140,13 +141,13 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         }
 
         do {
-            try skillsFRC.performFetch()
-            try stuntGroupsFRC.performFetch()
-            try stuntSequencesFRC.performFetch()  // Fetch new entities
+            try skillsFRC?.performFetch()
+            try stuntGroupsFRC?.performFetch()
+            try stuntSequencesFRC?.performFetch()  // Fetch new entities
 
-            processFetchedSkills(skillsFRC.fetchedObjects ?? [])
-            processFetchedStuntGroups(stuntGroupsFRC.fetchedObjects ?? [])
-            processFetchedStuntSequences(stuntSequencesFRC.fetchedObjects ?? [])
+            processFetchedSkills(skillsFRC?.fetchedObjects ?? [])
+            processFetchedStuntGroups(stuntGroupsFRC?.fetchedObjects ?? [])
+            processFetchedStuntSequences(stuntSequencesFRC?.fetchedObjects ?? [])
         } catch {
             self.errorMessage = "Failed to load stunts data: \(error.localizedDescription)"
         }
@@ -172,8 +173,9 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         // Group all top-level skills by sectionOrder (numbered sections to match RoutineTab)
         let allSkills = stuntSkills + tossSkills
         let groupedBySection = Dictionary(
-            grouping: allSkills) { skill in
-                skill.sectionOrder
+            grouping: allSkills
+        ) { skill in
+            skill.sectionOrder
         }
 
         // Convert to named sections format with "Section X" naming to match RoutineTab
@@ -296,7 +298,8 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     // MARK: - NSFetchedResultsControllerDelegate
 
-    func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
+    func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>)
+    {
         // When any of the FRCs detect a change, re-run the main fetch function.
         // This is the simplest and most robust way to keep all data sources in sync.
         fetchData()

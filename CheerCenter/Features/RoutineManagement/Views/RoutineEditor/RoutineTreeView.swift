@@ -240,7 +240,8 @@ struct TreeSectionView: View {
     private var sectionTitle: String {
         let baseTitle = "Section \(sectionNumber)"
         guard let categoryName = sectionCategoryName else { return baseTitle }
-        return "\(baseTitle) - \(categoryName)"
+        let displayName = categoryName.replacingOccurrences(of: "/", with: " & ")
+        return "\(baseTitle) - \(displayName)"
     }
 
     private var sectionCategoryName: String? {
@@ -361,6 +362,7 @@ struct TreeSectionView: View {
         if lower.contains("standing") { return "Standing Tumbling" }
         if lower.contains("running") { return "Running Tumbling" }
         if lower.contains("tumbling") { return "Tumbling" }
+        if lower.contains("combination") { return "Combinations & Other" }
         return nil
     }
 

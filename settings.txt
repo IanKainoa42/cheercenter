@@ -1,0 +1,3 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -scheme CheerCenter -destination "platform=iOS Simulator,name=iPhone 17 Pro" -configuration Debug -showBuildSettings
+

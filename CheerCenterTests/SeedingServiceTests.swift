@@ -60,7 +60,8 @@ final class SeedingServiceTests: XCTestCase {
 
             // 1. Check Assignment
             if !hasAthletes && !hasStuntGroups {
-                unassignedSkills.append("\(skill.name) (\(skill.category?.name ?? "No Category"))")
+                unassignedSkills.append(
+                    "\(skill.name ?? "Unknown") (\(skill.category?.name ?? "No Category"))")
             }
 
             // 2. Check Section Mapping (Orphan Check)

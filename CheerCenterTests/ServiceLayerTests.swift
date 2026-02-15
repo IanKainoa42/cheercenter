@@ -197,7 +197,7 @@ class ServiceLayerTests: XCTestCase {
 
         // Then: The team should have no athletes
         // Then: The team should have no athletes
-        XCTAssertTrue(team.athletes?.isEmpty, "Athlete should be removed from the team.")
+        XCTAssertEqual(team.athletes?.count ?? 0, 0, "Athlete should be removed from the team.")
     }
 
     // MARK: - SkillManagementService Tests
@@ -407,7 +407,7 @@ class ServiceLayerTests: XCTestCase {
 
         // When: Create skill
         guard
-            let skill = skillService.addSkill(
+            let _ = skillService.addSkill(
                 to: routine, name: "Test Skill", difficulty: "Level Appropriate",
                 sectionName: "Test Section", sectionNumber: 1)
         else {

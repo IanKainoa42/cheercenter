@@ -219,15 +219,7 @@ struct RoutineCompositionCard: View {
 
     var body: some View {
         DashboardCard(title: "Routine Composition", icon: "doc.text.fill", action: {
-            Button {
-                showAbbreviationLegend = true
-            } label: {
-                Image(systemName: "questionmark.circle")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-            }
-            .accessibilityLabel("Scoring abbreviation guide")
-            .accessibilityHint("Shows explanations for scoring categories and abbreviations")
+            GlossaryHelpButton(isPresented: $showAbbreviationLegend)
         }) {
             if skillCounts.isEmpty {
                 HStack {
@@ -258,7 +250,7 @@ struct RoutineCompositionCard: View {
             }
         }
         .sheet(isPresented: $showAbbreviationLegend) {
-            TickerHelpView()
+            GlossaryView()
         }
     }
 }

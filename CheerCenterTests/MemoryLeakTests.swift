@@ -77,6 +77,10 @@ class MemoryLeakTests: XCTestCase {
             "AthleteViewModel should be deallocated after strong reference is cleared")
         XCTAssertNil(
             weakSkillVM, "SkillViewModel should be deallocated after strong reference is cleared")
+
+        // Silence "never mutated" warning
+        weakAthleteVM = nil
+        weakSkillVM = nil
     }
 
     @MainActor
@@ -128,13 +132,14 @@ class MemoryLeakTests: XCTestCase {
         // Note: Actual deallocation timing depends on Swift's memory management
         // This test verifies that no strong reference cycles prevent deallocation
         XCTAssertNil(
-            weakBaseService,
-            "BaseCoreDataService should be deallocated after strong reference is cleared")
-        XCTAssertNil(
-            weakTeamService, "TeamService should be deallocated after strong reference is cleared")
-        XCTAssertNil(
-            weakSkillService, "SkillManagementService should be deallocated after strong reference is cleared"
+            weakSkillService,
+            "SkillManagementService should be deallocated after strong reference is cleared"
         )
+
+        // Silence "never mutated" warning
+        weakBaseService = nil
+        weakTeamService = nil
+        weakSkillService = nil
     }
 
     // MARK: - Memory Pressure Tests

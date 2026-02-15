@@ -41,7 +41,7 @@ struct RoutineScoringView: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
-                .background(Color.purple.opacity(0.12))
+                .background(AppConfiguration.Colors.accent.opacity(0.12))
 
                 Picker("View Mode", selection: $viewMode) {
                     Text("Overview").tag(ScoringViewMode.overview)
@@ -316,8 +316,8 @@ struct SectionBreakdownView: View {
                                         Text(skill.difficulty ?? "")
                                             .font(.caption)
                                             .padding(4)
-                                            .background(Color.gray.opacity(0.2))
-                                            .cornerRadius(4)
+                                            .background(AppConfiguration.Colors.tertiaryBackground)
+                                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                                     }
                                     .padding(.vertical, 4)
                                     Divider()

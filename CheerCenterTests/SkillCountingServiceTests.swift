@@ -51,10 +51,13 @@ class SkillCountingServiceTests: XCTestCase {
         // Add 3 stunt groups
         let g1 = StuntGroup(context: context)
         g1.id = UUID()
+        g1.createdDate = Date()
         let g2 = StuntGroup(context: context)
         g2.id = UUID()
+        g2.createdDate = Date()
         let g3 = StuntGroup(context: context)
         g3.id = UUID()
+        g3.createdDate = Date()
         stuntSkill.addToStuntGroups(NSSet(array: [g1, g2, g3]))
 
         routine.addToSkills(stuntSkill)
@@ -141,8 +144,10 @@ class SkillCountingServiceTests: XCTestCase {
         s1.category = c1
         let g1 = StuntGroup(context: context)
         g1.id = UUID()
+        g1.createdDate = Date()
         let g2 = StuntGroup(context: context)
         g2.id = UUID()
+        g2.createdDate = Date()
         s1.addToStuntGroups(NSSet(array: [g1, g2]))
 
         // Skill 2: 2 groups, Elite
@@ -153,8 +158,10 @@ class SkillCountingServiceTests: XCTestCase {
         s2.category = c1
         let g3 = StuntGroup(context: context)
         g3.id = UUID()
+        g3.createdDate = Date()
         let g4 = StuntGroup(context: context)
         g4.id = UUID()
+        g4.createdDate = Date()
         s2.addToStuntGroups(NSSet(array: [g3, g4]))
 
         routine.addToSkills(s1)

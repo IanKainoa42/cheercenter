@@ -28,7 +28,7 @@ struct CompactScoreSummary: View {
                 .foregroundColor(.secondary)
         }
         .padding()
-        .background(Color.gray.opacity(0.12))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }

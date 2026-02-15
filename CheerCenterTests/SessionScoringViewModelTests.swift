@@ -118,5 +118,8 @@ final class SessionScoringViewModelTests: XCTestCase {
         XCTAssertNil(
             weakViewModel,
             "SessionScoringViewModel should be deallocated after strong reference is cleared")
+
+        // Silence "never mutated" warning
+        weakViewModel = nil
     }
 }

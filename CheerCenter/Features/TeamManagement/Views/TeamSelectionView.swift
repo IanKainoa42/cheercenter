@@ -54,7 +54,7 @@ struct TeamSelectionView: View {
                     newTeamFAB
                 }
             }
-            .navigationTitle("Select Team")
+            .navigationTitle("Your Teams")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {

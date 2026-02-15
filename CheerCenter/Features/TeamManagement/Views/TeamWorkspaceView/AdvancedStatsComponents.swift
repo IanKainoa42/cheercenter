@@ -64,9 +64,12 @@ struct ProblematicSkillsCard: View {
 struct CategoryStatsView: View {
     let stats: [CategoryHitRate]
     var onStartPractice: (() -> Void)?
+    @State private var showGlossary = false
 
     var body: some View {
-        DashboardCard(title: "Category Breakdown", icon: "chart.pie.fill") {
+        DashboardCard(title: "Category Breakdown", icon: "chart.pie.fill", action: {
+            GlossaryHelpButton(isPresented: $showGlossary)
+        }) {
             if stats.isEmpty {
                 HStack {
                     Spacer()
@@ -120,6 +123,9 @@ struct CategoryStatsView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $showGlossary) {
+            GlossaryView()
         }
     }
 

@@ -83,6 +83,13 @@ struct CompetitionTab: View {
                 .environmentObject(competitionViewModel)
         }
         .modifier(CompetitionAlerts())
+        .sheet(item: $competitionViewModel.selectedCompetition) { competition in
+            // Only show detail sheet if we are NOT showing the add/edit sheet
+            if !competitionViewModel.showingAddCompetition {
+                CompetitionDetailView(competition: competition)
+                    .environmentObject(competitionViewModel)
+            }
+        }
     }
 
     // MARK: - List Content
@@ -142,7 +149,7 @@ struct CompetitionTab: View {
                             Text(formatPlacement(bestPlacement))
                                 .font(.title2)
                                 .fontWeight(.bold)
-                                .foregroundColor(.yellow)
+                                .foregroundColor(AppConfiguration.Colors.gold)
                         } else {
                             Text("—")
                                 .font(.title2)
@@ -279,7 +286,7 @@ struct PlacementBadge: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(badgeColor)
-            .foregroundColor(.white)
+            .foregroundColor(placement == 1 ? .primary : .white)
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 
@@ -289,7 +296,7 @@ struct PlacementBadge: View {
 
     private var badgeColor: Color {
         switch placement {
-        case 1: return .yellow
+        case 1: return AppConfiguration.Colors.gold
         case 2: return .gray
         case 3: return .orange
         default: return .blue

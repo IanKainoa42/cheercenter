@@ -132,7 +132,7 @@ We may update this privacy policy from time to time. Changes will be reflected i
 If you have questions about this privacy policy or CheerCenter:
 
 **Developer:** Ian Richardson
-**Email:** [your-email@example.com]
+**Email:** iankainoa42@gmail.com
 **Location:** San Diego, California
 
 ---
