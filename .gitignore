@@ -46,3 +46,5 @@ trace_*.trace/
 
 # Claude Code
 **/.claude/settings.local.json
+.Jules/bolt.md
+.Jules/bolt.md
