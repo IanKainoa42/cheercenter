@@ -88,7 +88,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         skillsFRC = NSFetchedResultsController<Skill>(
             fetchRequest: skillsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil,
             cacheName: nil)
-        skillsFRC.delegate = self
+        skillsFRC?.delegate = self
 
         // Stunt Groups FRC
         let groupsRequest: NSFetchRequest<StuntGroup> = StuntGroup.fetchRequest()
@@ -104,7 +104,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         stuntGroupsFRC = NSFetchedResultsController<StuntGroup>(
             fetchRequest: groupsRequest, managedObjectContext: viewContext, sectionNameKeyPath: nil,
             cacheName: nil)
-        stuntGroupsFRC.delegate = self
+        stuntGroupsFRC?.delegate = self
 
         // Sequence skills FRC (skills flagged as sequences)
         let sequencesRequest: NSFetchRequest<Skill> = Skill.fetchRequest()
@@ -114,7 +114,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
         stuntSequencesFRC = NSFetchedResultsController<Skill>(
             fetchRequest: sequencesRequest, managedObjectContext: viewContext,
             sectionNameKeyPath: nil, cacheName: nil)
-        stuntSequencesFRC.delegate = self
+        stuntSequencesFRC?.delegate = self
 
         // Start observing changes by performing initial fetch
         do {
