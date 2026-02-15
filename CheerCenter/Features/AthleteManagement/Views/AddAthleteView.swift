@@ -238,7 +238,7 @@ struct AddAthleteView: View {
                     }
                     .padding(12)
                     .background(AppConfiguration.Colors.tertiaryBackground)
-                    .cornerRadius(10)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
                     if let error = firstNameError {
                         Text(error)
@@ -282,7 +282,7 @@ struct AddAthleteView: View {
                     }
                     .padding(12)
                     .background(AppConfiguration.Colors.tertiaryBackground)
-                    .cornerRadius(10)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
                     if let error = lastNameError {
                         Text(error)
@@ -320,7 +320,7 @@ struct AddAthleteView: View {
                     }
                     .padding(12)
                     .background(AppConfiguration.Colors.tertiaryBackground)
-                    .cornerRadius(10)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -359,7 +359,7 @@ struct AddAthleteView: View {
                         .keyboardType(.numberPad)
                         .padding(12)
                         .background(AppConfiguration.Colors.tertiaryBackground)
-                        .cornerRadius(10)
+                        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
             }
             .padding(.vertical, 4)
@@ -876,7 +876,7 @@ private struct RoleChip: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(
                         isSelected
                             ? Color.accentColor

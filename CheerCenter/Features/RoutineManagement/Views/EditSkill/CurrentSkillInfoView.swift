@@ -20,7 +20,7 @@ struct CurrentSkillInfoView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(Color.blue.opacity(0.1))
-                    .cornerRadius(6)
+                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             
             HStack {
