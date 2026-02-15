@@ -256,10 +256,8 @@ struct TeamWorkspaceView: View {
             }
             .environmentObject(viewModel.athleteViewModel)
         case .assignSkills(let athlete):
-            NavigationStack {
-                AthleteSkillSelectionView(athlete: athlete)
-                    .environmentObject(appState)
-            }
+            AthleteSkillSelectionView(athlete: athlete)
+                .environmentObject(appState)
         case .addStuntGroup:
             AddStuntGroupView(
                 team: viewModel.team, stuntGroupViewModel: viewModel.stuntGroupViewModel
