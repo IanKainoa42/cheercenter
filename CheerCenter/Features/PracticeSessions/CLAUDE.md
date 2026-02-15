@@ -57,11 +57,7 @@ AddPracticeSessionView/
 ├── +SkillsAttempted.swift
 ├── +SimpleMistakes.swift
 ├── +MistakeReporting.swift
-├── +ScoringPreview.swift
-└── +SimpleMistakes/        # Further extracted
-    ├── SimpleMistakeRow.swift
-    ├── SimpleMistakeTypeSelector.swift
-    └── ...
+└── +ScoringPreview.swift
 ```
 
 **PracticeTracker**:
