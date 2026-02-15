@@ -22,10 +22,15 @@ struct SettingsView: View {
         AppConfiguration.Debug.isDebugMenuEnabled
     }
 #endif
-
+#if DEBUG
     private var isDebugModeAvailable: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != nil || showDebugOptions
     }
+#else
+    private var isDebugModeAvailable: Bool {
+        false
+    }
+#endif
 
     var body: some View {
         SwiftUI.Form {
