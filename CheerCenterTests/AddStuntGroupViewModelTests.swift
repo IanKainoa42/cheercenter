@@ -82,6 +82,7 @@ final class AddStuntGroupViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
+        try? SharedTestCoreDataStack.shared.clearAllData()
         mockStuntGroupVM = MockStuntGroupViewModel(
             coreDataService: BaseCoreDataService(context: testContext))
 
@@ -140,7 +141,7 @@ final class AddStuntGroupViewModelTests: XCTestCase {
         XCTAssertTrue(sut.viewState.showingError, "ViewState should be showing error")
         XCTAssertTrue(
             sut.viewState.error?.localizedDescription.contains(
-                "A stunt group requires at least a flyer, a spotter, and one base.") ?? false,
+                "A stunt group requires at least a flyer, a spotter, and a main base.") ?? false,
             "View state should be a validation error.")
         XCTAssertEqual(
             mockStuntGroupVM.addStuntGroupCallCount, 0,

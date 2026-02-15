@@ -67,6 +67,7 @@ class LeaderboardTests: XCTestCase {
         // Athlete 2: 3 Hits, 2 Misses (60%), 5 Total Attempts
         for _ in 0..<3 {
             let p = SkillPerformance(context: context)
+            p.status = "Hit"
             p.deductionValue = 0.0
             p.athlete = a2
             p.session = session
@@ -74,6 +75,7 @@ class LeaderboardTests: XCTestCase {
         }
         for _ in 0..<2 {
             let p = SkillPerformance(context: context)
+            p.status = "Athlete Fall"
             p.deductionValue = 1.0
             p.athlete = a2
             p.session = session

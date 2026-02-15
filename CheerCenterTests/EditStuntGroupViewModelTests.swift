@@ -33,6 +33,7 @@ final class EditStuntGroupViewModelTests: XCTestCase {
         stuntGroup = StuntGroup(context: testContext)
         stuntGroup.id = UUID()
         stuntGroup.name = "Original Group Name"
+        stuntGroup.createdDate = Date()
         stuntGroup.team = team
         stuntGroup.flyer = athlete1
 
@@ -85,7 +86,7 @@ final class EditStuntGroupViewModelTests: XCTestCase {
         XCTAssertTrue(sut.viewState.showingError, "ViewState should be showing error")
         XCTAssertTrue(
             sut.viewState.error?.localizedDescription.contains(
-                "A stunt group requires at least a flyer, a spotter, and one base.") ?? false,
+                "A stunt group requires at least a flyer, a spotter, and a main base.") ?? false,
             "Error message should contain validation message")
         XCTAssertEqual(
             mockStuntGroupVM.updateStuntGroupCallCount, 0,

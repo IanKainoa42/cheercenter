@@ -168,7 +168,7 @@ final class AthleteCRUDServiceTests: XCTestCase {
     func test_GivenExistingAthlete_WhenDeleting_ThenAthleteIsRemoved() async throws {
         // Given
         let athlete = try await sut.addAthlete(name: "Jane Doe", to: team)
-        let athleteId = athlete.id!
+        let athleteId = try XCTUnwrap(athlete.id, "Athlete should have an id after creation")
         XCTAssertEqual(team.athletes?.count, 1)
 
         // When
@@ -198,8 +198,9 @@ final class AthleteCRUDServiceTests: XCTestCase {
         testContext.refresh(team, mergeChanges: true)
 
         // Verify Bob is still there
+        let bobId = try XCTUnwrap(athlete2.id, "Athlete should have an id after creation")
         let bobFetch = NSFetchRequest<Athlete>(entityName: "Athlete")
-        bobFetch.predicate = NSPredicate(format: "id == %@", athlete2.id! as CVarArg)
+        bobFetch.predicate = NSPredicate(format: "id == %@", bobId as CVarArg)
         let bobResults = try testContext.fetch(bobFetch)
         XCTAssertEqual(bobResults.count, 1, "Bob should still exist")
     }

@@ -96,8 +96,8 @@ final class ConcurrencySafetyTests: XCTestCase {
 
         // Verify no shared state corruption
         let teamsAfter: [Team] = try await baseService.fetchInBackground(entityName: "Team")
-        XCTAssertTrue(
-            teamsAfter.isEmpty, "Team count should be valid after concurrent operations")
+        XCTAssertFalse(
+            teamsAfter.isEmpty, "Should find teams after concurrent operations")
     }
 
     // MARK: - Actor Isolation Tests

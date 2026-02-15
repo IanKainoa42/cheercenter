@@ -407,7 +407,7 @@ class ServiceLayerTests: XCTestCase {
 
         // When: Create skill
         guard
-            let skill = skillService.addSkill(
+            let _ = skillService.addSkill(
                 to: routine, name: "Test Skill", difficulty: "Level Appropriate",
                 sectionName: "Test Section", sectionNumber: 1)
         else {

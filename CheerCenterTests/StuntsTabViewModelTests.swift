@@ -74,9 +74,13 @@ final class StuntsTabViewModelTests: XCTestCase {
         context = coreDataStack.context
 
         team = Team(context: context)
+        team.id = UUID()
         team.name = "Test Team"
-        
+        team.createdDate = Date()
+
         routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
         team.routine = routine
 
         // Use the mock SkillViewModel
@@ -97,9 +101,13 @@ final class StuntsTabViewModelTests: XCTestCase {
 
     private func createSkill(name: String, sectionName: String, sectionOrder: Int16) {
         let skill = Skill(context: context)
+        skill.id = UUID()
         skill.name = name
         skill.sectionName = sectionName
         skill.sectionOrder = sectionOrder
+        skill.difficulty = "Level Appropriate"
+        skill.isSequence = false
+        skill.isSpecialized = false
         skill.routine = routine
     }
 
@@ -141,7 +149,9 @@ final class StuntsTabViewModelTests: XCTestCase {
         mockSkillViewModel.stuntSkillNames = ["Switch Up"]
         createSkill(name: "Switch Up", sectionName: "Stunts", sectionOrder: 1)
         let group = StuntGroup(context: context)
+        group.id = UUID()
         group.name = "Test Group"
+        group.createdDate = Date()
         group.team = team
         try! context.save()
 
@@ -182,6 +192,7 @@ final class StuntsTabViewModelTests: XCTestCase {
     func test_fetchData_whenFRCThrowsError_handlesGracefully() {
         // ARRANGE: Create mock FRC that will throw errors
         let fetchRequest = StuntGroup.fetchRequest()
+        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
         let mockStuntGroupsFRC = MockErrorStuntGroupFRC(
             fetchRequest: fetchRequest,
             managedObjectContext: context,
@@ -234,8 +245,8 @@ final class TestCoreDataStack {
     }
 
     static let model: NSManagedObjectModel = {
-        // Assumes your model file is named "CheerCenter.xcdatamodeld"
-        let modelURL = Bundle(for: StuntsTabViewModelTests.self).url(forResource: "CheerCenter", withExtension: "momd")!
+        // Use main bundle since the Core Data model is compiled into the app target
+        let modelURL = Bundle.main.url(forResource: "CheerCenter", withExtension: "momd")!
         return NSManagedObjectModel(contentsOf: modelURL)!
     }()
 }

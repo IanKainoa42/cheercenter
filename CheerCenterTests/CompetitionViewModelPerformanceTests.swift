@@ -43,11 +43,13 @@ final class CompetitionViewModelPerformanceTests: XCTestCase {
         let group1 = StuntGroup(context: testContext)
         group1.id = UUID()
         group1.name = "Group B"
+        group1.createdDate = Date()
         group1.team = team
 
         let group2 = StuntGroup(context: testContext)
         group2.id = UUID()
         group2.name = "Group A"
+        group2.createdDate = Date()
         group2.team = team
 
         try? testContext.save()

@@ -13,6 +13,7 @@ final class CompetitionViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         testContext = SharedTestCoreDataStack.shared.managedObjectContext
+        try? SharedTestCoreDataStack.shared.clearAllData()
         coreDataService = BaseCoreDataService(context: testContext)
         sut = CompetitionViewModel(coreDataService: coreDataService)
 
@@ -20,10 +21,13 @@ final class CompetitionViewModelTests: XCTestCase {
         team = Team(context: testContext)
         team.id = UUID()
         team.name = "Test Team"
+        team.createdDate = Date()
         sut.setTeam(team)
     }
 
     override func tearDown() {
+        try? SharedTestCoreDataStack.shared.clearAllData()
+        testContext?.reset()
         sut = nil
         team = nil
         coreDataService = nil
@@ -35,15 +39,20 @@ final class CompetitionViewModelTests: XCTestCase {
         // Given
         let athlete1 = Athlete(context: testContext)
         athlete1.id = UUID()
+        athlete1.name = "Zoe Adams"
         athlete1.firstName = "Zoe"
         athlete1.lastName = "Adams"
         athlete1.team = team
 
         let athlete2 = Athlete(context: testContext)
         athlete2.id = UUID()
+        athlete2.name = "Amy Baker"
         athlete2.firstName = "Amy"
         athlete2.lastName = "Baker"
         athlete2.team = team
+
+        // Invalidate cache after adding athletes
+        sut.resetForm()
 
         // When
         let result = sut.availableAthletes
@@ -59,11 +68,13 @@ final class CompetitionViewModelTests: XCTestCase {
         let group1 = StuntGroup(context: testContext)
         group1.id = UUID()
         group1.name = "Z Group"
+        group1.createdDate = Date()
         group1.team = team
 
         let group2 = StuntGroup(context: testContext)
         group2.id = UUID()
         group2.name = "A Group"
+        group2.createdDate = Date()
         group2.team = team
 
         // When

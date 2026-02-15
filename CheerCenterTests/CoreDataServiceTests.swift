@@ -19,6 +19,8 @@ final class CoreDataServiceTests: XCTestCase {
     }
     
     override func tearDownWithError() throws {
+        try? SharedTestCoreDataStack.shared.clearAllData()
+        context?.reset()
         context = nil
         service = nil
     }

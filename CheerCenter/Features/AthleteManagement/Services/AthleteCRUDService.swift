@@ -42,12 +42,18 @@ class AthleteCRUDService: BaseCoreDataService {
             "AthleteCRUDService: Adding new athlete to team [Redacted]",
             category: .business)
 
-        return try await performInBackgroundAndSave { context in
+        let backgroundAthlete = try await performInBackgroundAndSave { context in
             let athlete = Athlete(context: context)
             athlete.id = UUID()
             athlete.name = trimmedName
             athlete.team = context.object(with: team.objectID) as? Team
             return athlete
+        }
+
+        // Re-fetch on the service's context so the caller gets a valid main-context object
+        let objectID = backgroundAthlete.objectID
+        return await MainActor.run {
+            context.object(with: objectID) as! Athlete
         }
     }
 
