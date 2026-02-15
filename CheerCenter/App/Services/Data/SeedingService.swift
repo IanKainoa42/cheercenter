@@ -99,7 +99,7 @@ public final class SeedingService {
                     "Harper Moore", "Evelyn Taylor", "Abigail Anderson", "Emily Thomas",
                     "Elizabeth Jackson", "Mila White", "Ella Harris", "Avery Martin",
                     "Sofia Thompson", "Camila Robinson", "Aria Clark", "Scarlett Lewis",
-                    "Victoria Lee", "Madison Walker", "Luna Hall", "Grace Young"
+                    "Victoria Lee", "Madison Walker", "Luna Hall", "Grace Young",
                 ].shuffled()
 
                 for i in 0..<self.config.athleteCount {
@@ -542,7 +542,8 @@ public final class SeedingService {
         if normalizedSkill.contains("jump") { return "Jumps" }
         if normalizedSkillCategory.contains("standing tumbling") { return "Standing Tumbling" }
         if normalizedSkillCategory.contains("running tumbling")
-            || normalizedSkillCategory.contains("tumbling") {
+            || normalizedSkillCategory.contains("tumbling")
+        {
             return "Running Tumbling"
         }
 
@@ -854,9 +855,9 @@ public final class SeedingService {
             let teamRequest: NSFetchRequest<Team> = Team.fetchRequest()
             teamRequest.predicate = NSPredicate(format: "id == %@", teamID as CVarArg)
             guard let team = try? backgroundContext.fetch(teamRequest).first,
-                  let routine = team.routine,
-                  let routineSkills = routine.skills as? Set<Skill>,
-                  !routineSkills.isEmpty
+                let routine = team.routine,
+                let routineSkills = routine.skills as? Set<Skill>,
+                !routineSkills.isEmpty
             else { return }
 
             let skills = Array(routineSkills)
@@ -867,7 +868,8 @@ public final class SeedingService {
             for i in 0..<runThruCount {
                 let session = PracticeSession(context: backgroundContext)
                 session.id = UUID()
-                session.date = Date().addingTimeInterval(-Double(i) * 24 * 60 * 60 * Double.random(in: 1...2))
+                session.date = Date().addingTimeInterval(
+                    -Double(i) * 24 * 60 * 60 * Double.random(in: 1...2))
                 session.team = team
                 session.routine = routine
                 session.focus = "Full Out"
@@ -910,7 +912,9 @@ public final class SeedingService {
                 performance.stuntGroup = group
 
                 if didFail {
-                    let faultType = [PerformanceStatus.buildingBobble, .buildingFall, .majorBuildingFall].randomElement()!
+                    let faultType =
+                        [PerformanceStatus.buildingBobble, .buildingFall, .majorBuildingFall]
+                        .randomElement() ?? .buildingBobble
                     performance.status = faultType.rawValue
                     performance.deductionValue = faultType.recommendedDeduction
                 } else {
@@ -927,7 +931,9 @@ public final class SeedingService {
                 performance.session = session
                 performance.skill = skill
                 performance.skillNameSnapshot = skill.name
-                performance.status = didFail ? PerformanceStatus.athleteFall.rawValue : PerformanceStatus.hit.rawValue
+                performance.status =
+                    didFail
+                    ? PerformanceStatus.athleteFall.rawValue : PerformanceStatus.hit.rawValue
                 performance.deductionValue = didFail ? 0.5 : 0
                 return
             }
@@ -942,7 +948,9 @@ public final class SeedingService {
                 performance.athleteNameSnapshot = athlete.name
 
                 if didFail {
-                    let faultType = [PerformanceStatus.athleteFall, .majorAthleteFall].randomElement()!
+                    let faultType =
+                        [PerformanceStatus.athleteFall, .majorAthleteFall].randomElement()
+                        ?? .athleteFall
                     performance.status = faultType.rawValue
                     performance.deductionValue = faultType.recommendedDeduction
                 } else {
