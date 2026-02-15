@@ -52,7 +52,7 @@ struct GuidanceRow: View {
             Spacer()
         }
         .padding()
-        .background(Color.white.opacity(0.9))
+        .background(Color(.systemBackground).opacity(0.9))
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
     

@@ -174,7 +174,7 @@ struct AddSkillToSequenceView: View {
                 .id(buttonRefreshID)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-                .background(Color.white)
+                .background(Color(.systemBackground))
             }
             .onAppear {
                 loadCategories()

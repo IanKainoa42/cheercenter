@@ -13,6 +13,7 @@ struct TeamDetailsView: View {
     @State private var selectedSizeClass = ""
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var showingError = false
     @FocusState private var isTextFieldFocused: Bool
 
     let availableLevels = Array(1...7)
@@ -162,7 +163,7 @@ struct TeamDetailsView: View {
                 }
             }
         }
-        .alert("Error", isPresented: .constant(errorMessage != nil)) {
+        .alert("Error", isPresented: $showingError) {
             Button("OK") {
                 errorMessage = nil
             }
@@ -171,6 +172,7 @@ struct TeamDetailsView: View {
                 Text(errorMessage)
             }
         }
+        .onChange(of: errorMessage) { newValue in showingError = (newValue != nil) }
         .navigationTitle("Team Details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

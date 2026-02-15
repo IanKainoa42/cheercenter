@@ -56,14 +56,37 @@ struct AddAthleteView: View {
         return !forbidden.contains(trimmed.lowercased())
     }
 
+    /// Returns an inline validation error for the first name field, or nil if valid.
+    private var firstNameError: String? {
+        guard !firstName.isEmpty else { return nil } // Don't show error before user types
+        if let error = ValidationUtils.validateNotEmpty(firstName, fieldName: "First name") {
+            return error
+        }
+        if !isNameValid(firstName) {
+            return "Please enter a real name"
+        }
+        return nil
+    }
+
+    /// Returns an inline validation error for the last name field, or nil if valid.
+    private var lastNameError: String? {
+        guard !lastName.isEmpty else { return nil }
+        if let error = ValidationUtils.validateNotEmpty(lastName, fieldName: "Last name") {
+            return error
+        }
+        if !isNameValid(lastName) {
+            return "Please enter a real name"
+        }
+        return nil
+    }
+
     var canSubmit: Bool {
         if isLoading { return false }
         switch addMode {
         case .single:
-            // Require both first and last names to be non-empty after trimming
-            let hasFirstName = !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            let hasLastName = !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            return hasFirstName && hasLastName && isNameValid(firstName) && isNameValid(lastName)
+            return ValidationUtils.validateNotEmpty(firstName, fieldName: "First name") == nil
+                && ValidationUtils.validateNotEmpty(lastName, fieldName: "Last name") == nil
+                && isNameValid(firstName) && isNameValid(lastName)
         case .bulk:
             return bulkCount > 0 && isNameValid(bulkPrefix)
         }
@@ -214,8 +237,14 @@ struct AddAthleteView: View {
                         }
                     }
                     .padding(12)
-                    .background(Color(UIColor.tertiarySystemBackground))
+                    .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(10)
+
+                    if let error = firstNameError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundColor(AppConfiguration.Colors.error)
+                    }
                 }
 
                 // Last Name
@@ -252,8 +281,14 @@ struct AddAthleteView: View {
                         }
                     }
                     .padding(12)
-                    .background(Color(UIColor.tertiarySystemBackground))
+                    .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(10)
+
+                    if let error = lastNameError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundColor(AppConfiguration.Colors.error)
+                    }
                 }
             }
             .padding(.vertical, 4)
@@ -284,7 +319,7 @@ struct AddAthleteView: View {
                             .fontWeight(.semibold)
                     }
                     .padding(12)
-                    .background(Color(UIColor.tertiarySystemBackground))
+                    .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(10)
                 }
 
@@ -310,7 +345,7 @@ struct AddAthleteView: View {
                         }
                     }
                     .padding(12)
-                    .background(Color(UIColor.tertiarySystemBackground))
+                    .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(10)
                 }
 
@@ -323,7 +358,7 @@ struct AddAthleteView: View {
                     TextField("Start Number", value: $bulkStartNumber, format: .number)
                         .keyboardType(.numberPad)
                         .padding(12)
-                        .background(Color(UIColor.tertiarySystemBackground))
+                        .background(AppConfiguration.Colors.tertiaryBackground)
                         .cornerRadius(10)
                 }
             }
@@ -847,7 +882,7 @@ private struct RoleChip: View {
                             ? Color.accentColor
                             : (isOccupied
                                 ? Color.orange.opacity(0.2)
-                                : Color(UIColor.tertiarySystemBackground)))
+                                : AppConfiguration.Colors.tertiaryBackground))
             )
             .foregroundColor(isSelected ? .white : .primary)
         }

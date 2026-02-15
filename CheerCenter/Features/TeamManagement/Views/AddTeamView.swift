@@ -140,8 +140,8 @@ struct AddTeamView: View {
     // MARK: - Computed Properties
     
     private var canSubmit: Bool {
+        guard ValidationUtils.validateNotEmpty(teamName, fieldName: "Team name") == nil else { return false }
         let trimmed = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
         guard !teamName.localizedCaseInsensitiveContains("Seeded Team") else { return false }
         guard !looksLikeTimestamp(trimmed) else { return false }
         return true

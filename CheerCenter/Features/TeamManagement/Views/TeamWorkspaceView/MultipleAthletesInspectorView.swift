@@ -300,7 +300,7 @@ struct AggregatedSkillRowView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Color.gray.opacity(0.1))
-                            .cornerRadius(4)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }
                 }
 

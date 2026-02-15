@@ -112,44 +112,6 @@ class PersistenceController {
         return result
     }()
 
-    // ...
-
-    private func setupStoreDescription(inMemory: Bool) {
-        if container.persistentStoreDescriptions.first == nil {
-            AppLogger.coreData(
-                "NSPersistentContainer is missing a store description. Creating default.",
-                level: .warning)
-            container.persistentStoreDescriptions = [NSPersistentStoreDescription()]
-        }
-
-        guard let storeDescription = container.persistentStoreDescriptions.first else {
-            return  // Should not happen after check above
-        }
-
-        if inMemory {
-            storeDescription.url = URL(fileURLWithPath: "/dev/null")
-        } else {
-            // Enable automatic lightweight migration
-            storeDescription.shouldMigrateStoreAutomatically = true
-            storeDescription.shouldInferMappingModelAutomatically = true
-        }
-    }
-
-    // ...
-
-    private func handleLoadError(_ error: NSError) {
-        let errorMessage = "Unresolved error \(error), \(error.userInfo)"
-        AppLogger.coreData(errorMessage, level: .error)
-
-        #if DEBUG
-            // Start with a non-fatal error to avoid crashing dev sessions immediately unless critical
-            print("CRITICAL CORE DATA ERROR: \(errorMessage)")
-        #else
-            // In production, you might want to log this to a remote service
-            // and perhaps show a user-friendly error message.
-        #endif
-    }
-
     let container: NSPersistentContainer
     private var currentDataSeeder: DataSeeder?
     // Store completion handler to keep self alive during async store loading.
