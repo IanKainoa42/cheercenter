@@ -22,6 +22,7 @@ final class CompetitionViewModelTests: XCTestCase {
         team.id = UUID()
         team.name = "Test Team"
         team.createdDate = Date()
+        team.level = 1
         sut.setTeam(team)
     }
 
@@ -35,7 +36,7 @@ final class CompetitionViewModelTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_availableAthletes_returnsSortedAthletes() {
+    func test_availableAthletes_returnsSortedAthletes() throws {
         // Given
         let athlete1 = Athlete(context: testContext)
         athlete1.id = UUID()
@@ -50,6 +51,9 @@ final class CompetitionViewModelTests: XCTestCase {
         athlete2.firstName = "Amy"
         athlete2.lastName = "Baker"
         athlete2.team = team
+
+        // Save so objects get permanent IDs (required by CoreDataSafetyUtils.isValidObject)
+        try testContext.save()
 
         // Invalidate cache after adding athletes
         sut.resetForm()

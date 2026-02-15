@@ -77,6 +77,7 @@ final class StuntsTabViewModelTests: XCTestCase {
         team.id = UUID()
         team.name = "Test Team"
         team.createdDate = Date()
+        team.level = 1
 
         routine = Routine(context: context)
         routine.id = UUID()
