@@ -109,7 +109,7 @@ struct RunThruLiveRecordingView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color.red.opacity(0.1))
-            .cornerRadius(20)
+            .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
         .padding()
         .background(Color(.systemBackground))
@@ -205,7 +205,7 @@ struct RunThruLiveRecordingView: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 8)
         .background(Color(.systemGray6).opacity(0.5))
-        .cornerRadius(12)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Bottom Controls
@@ -341,9 +341,9 @@ private struct SkillFlagButton: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(backgroundColor)
-        .cornerRadius(10)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(borderColor, lineWidth: isFlagged ? 2 : 0)
         )
     }
@@ -381,9 +381,9 @@ private struct SkillFlagButton: View {
         .padding(.horizontal, 8)
         .frame(width: 90, height: 100)
         .background(backgroundColor)
-        .cornerRadius(10)
+        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(borderColor, lineWidth: isFlagged ? 2 : 0)
         )
     }
