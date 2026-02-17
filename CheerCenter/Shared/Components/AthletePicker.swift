@@ -9,7 +9,7 @@ import CoreData
 import SwiftUI
 
 /// Standardized picker for selecting a single athlete.
-/// Complies with UX standards for "None" icon and name formatting.
+/// Complies with UX standards for "Unassigned" icon and name formatting.
 struct AthletePicker: View {
     let title: String
     @Binding var selection: Athlete?
@@ -24,14 +24,14 @@ struct AthletePicker: View {
     var body: some View {
         Picker(title, selection: $selection) {
             Label {
-                Text("No Athlete")
+                Text("Unassigned")
                     .foregroundColor(.secondary)
             } icon: {
                 Image(systemName: "person.slash")
                     .foregroundColor(.secondary)
             }
             .tag(nil as Athlete?)
-            .accessibilityLabel("Clear selection")
+            .accessibilityLabel("Unassigned")
 
             ForEach(athletes, id: \.objectID) { athlete in
                 Text(AthleteNameFormatter.fullName(for: athlete))
