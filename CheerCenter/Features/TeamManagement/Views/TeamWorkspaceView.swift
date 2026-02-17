@@ -285,6 +285,8 @@ struct TeamWorkspaceView: View {
             )
             .environmentObject(viewModel.athleteViewModel)
             .environmentObject(viewModel.skillViewModel)
+        case .editTeam(let team):
+            AddTeamView.editTeam(team: team)
         }
     }
 }
