@@ -17,7 +17,7 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     // swiftlint:disable:next nsmanagedobjectid
     private var mistakeCounts: [NSManagedObjectID: Int] = [:]
 
-    /// Cached latest mistake per skill to avoid O(N) filtering in the view loop
+    /// Cached latest mistake per skill to avoid O(N) search in the view loop
     // swiftlint:disable:next nsmanagedobjectid
     private var latestMistakesCache: [NSManagedObjectID: PartialMistakeReport] = [:]
 
@@ -116,6 +116,7 @@ class LiveRoutineTrackerViewModel: ObservableObject {
         for mistake in partialMistakes {
             if let skillID = mistake.skill?.objectID {
                 counts[skillID, default: 0] += 1
+                // Update latest mistake for this skill (overwrites previous ones, so last one wins)
                 latest[skillID] = mistake
             }
         }

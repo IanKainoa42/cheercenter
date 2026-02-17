@@ -15,6 +15,7 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
         state.context = stuntGroup.managedObjectContext
         // Prevent auto-updating name when editing an existing group
         state.shouldAutoUpdateName = false
+        state.updateOtherAssignments()
 
         super.init(
             stuntGroupViewModel: stuntGroupViewModel,

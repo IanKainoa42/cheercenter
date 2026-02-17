@@ -1,29 +1,6 @@
 import SwiftUI
 
-// MARK: - Reusable Quick Action Card
-
-/// A reusable navigation card for quick actions.
-/// It wraps the card content in a `NavigationLink` if enabled,
-/// otherwise it displays a disabled state.
-struct QuickActionCard<Destination: View>: View {
-    let title: String
-    let icon: String
-    let color: Color
-    let destination: Destination
-    let isEnabled: Bool
-
-    var body: some View {
-        if isEnabled {
-            NavigationLink(destination: destination) {
-                QuickActionCardContent(title: title, icon: icon, color: color, isEnabled: true)
-            }
-            .buttonStyle(PlainButtonStyle())
-        } else {
-            // If not enabled, just show the content without the link
-            QuickActionCardContent(title: title, icon: icon, color: color, isEnabled: false)
-        }
-    }
-}
+// MARK: - Team Header Section
 
 /// A model to represent the data for a single statistic card in the team header.
 private struct TeamStat: Identifiable {
@@ -180,13 +157,18 @@ struct QuickActionsSection: View {
                     GridItem(.flexible()),
                 ], spacing: 12
             ) {
-                QuickActionCard(
-                    title: "Team Details",
-                    icon: "info.circle",
-                    color: .indigo,
-                    destination: TeamDetailsView(team: team),
-                    isEnabled: true
-                )
+                // Edit Team
+                Button(action: {
+                    workspaceViewModel.activeSheet = .editTeam(team)
+                }) {
+                    QuickActionCardContent(
+                        title: "Edit Team",
+                        icon: "pencil",
+                        color: .indigo,
+                        isEnabled: true
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
 
                 // Start Practice
                 Button(action: {

@@ -26,13 +26,13 @@ struct StuntPositionPickersContent: View {
             (stuntGroupState.selectedFrontSpot != nil ? 1 : 0)
 
         Group {
-            if !stuntGroupState.isFormValid {
+            if let message = stuntGroupState.criticalValidationMessage {
                 SwiftUI.Section {
-                    Label(stuntGroupState.validationErrorMessage, systemImage: "exclamationmark.triangle.fill")
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
                         .foregroundColor(.red)
                         .multilineTextAlignment(.leading)
-                        .accessibilityLabel("Validation Error: \(stuntGroupState.validationErrorMessage)")
+                        .accessibilityLabel("Validation Error: \(message)")
                 }
                 .listRowBackground(Color.red.opacity(0.08))
             }
@@ -83,7 +83,7 @@ struct StuntPositionPickersContent: View {
     }
 
     private var switchHelpText: some View {
-        Text("Selecting an assigned athlete will switch them to this position.")
+        Text("Assigning an athlete from another position will automatically switch them here.")
             .font(.caption)
             .foregroundColor(.secondary)
     }
@@ -110,24 +110,24 @@ struct StuntPositionPickersContent: View {
             // MARK: - Picker Content
             if config.isRequired {
                 Label {
-                    Text("No Athlete (Required)")
+                    Text("Unassigned (Required)")
                         .foregroundColor(.red)
                 } icon: {
                     Image(systemName: "person.slash")
                         .foregroundColor(.red)
                 }
                 .tag(nil as Athlete?)
-                .accessibilityLabel("No Athlete, required")
+                .accessibilityLabel("Unassigned, required")
             } else {
                 Label {
-                    Text("No Athlete")
+                    Text("Unassigned")
                         .foregroundColor(.secondary)
                 } icon: {
                     Image(systemName: "person.slash")
                         .foregroundColor(.secondary)
                 }
                 .tag(nil as Athlete?)
-                .accessibilityLabel("No Athlete")
+                .accessibilityLabel("Unassigned")
             }
 
             ForEach(athletes, id: \.objectID) { athlete in
@@ -135,15 +135,25 @@ struct StuntPositionPickersContent: View {
                 let assignedRole = assignments[athlete.objectID]
                 let isTaken = assignedRole != nil && assignedRole != role
                 let name = AthleteNameFormatter.fullName(for: athlete)
+                // Check if athlete is in another group (using the pre-calculated map)
+                let otherGroupName = stuntGroupState.otherAssignments[athlete.objectID]
 
                 if isTaken {
                     // If taken, we need to know the role name. We can find it from the role enum.
-                    let roleName = assignedRole?.rawValue.capitalized ?? "Assigned"
+                    let roleName = StuntPosition.forRole(assignedRole!).title
                     Label {
-                        Text("\(name) • Switch from \(roleName)")
+                        Text("\(name) (Switch from \(roleName))")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
+                    }
+                    .tag(athlete as Athlete?)
+                } else if let otherGroup = otherGroupName {
+                    Label {
+                        Text("\(name) • In \(otherGroup)")
+                    } icon: {
+                        Image(systemName: "person.2.fill")
+                            .foregroundStyle(.secondary)
                     }
                     .tag(athlete as Athlete?)
                 } else {
@@ -228,7 +238,11 @@ struct StuntGroupFormContent<Header: View>: View {
             } header: {
                 Text("Group Name")
             } footer: {
-                if stuntGroupState.shouldAutoUpdateName {
+                if stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("Group Name is required.")
+                        .foregroundColor(.red)
+                        .font(.caption)
+                } else if stuntGroupState.shouldAutoUpdateName {
                     Text("Name automatically updates based on the selected Flyer.")
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
