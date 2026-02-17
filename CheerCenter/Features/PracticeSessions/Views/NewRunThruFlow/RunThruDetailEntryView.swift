@@ -458,13 +458,11 @@ private struct DeductionEntryCard: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            let skillType = SkillType.type(for: skill)
-            let applicableTypes = PerformanceStatus.allCases.filter { status in
-                status.applicableSkillTypes.contains(skillType) &&
-                status != .hit &&
-                status != .notAttempted &&
-                status.recommendedDeduction > 0
-            }
+            let applicableTypes = DeductionLogic.availableMistakeTypes(
+                from: PerformanceStatus.allCases,
+                filterBy: skill,
+                exclude: [.hit, .notAttempted, .missedSkill]
+            ).filter { $0.recommendedDeduction > 0 }
 
             MistakeTypeSelector(
                 selection: Binding(
