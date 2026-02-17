@@ -18,6 +18,7 @@ final class AddStuntGroupViewModel: BaseStuntGroupFormViewModel {
         // Configure state for smart naming
         state.team = team
         state.context = team.managedObjectContext
+        state.updateOtherAssignments()
 
         super.init(
             stuntGroupViewModel: stuntGroupViewModel,
