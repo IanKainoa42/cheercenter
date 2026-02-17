@@ -17,6 +17,8 @@ struct SkillRow: View {
         HStack {
             Text(skill.name ?? "Unknown Skill")
                 .foregroundColor(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
 
             Spacer()
 
@@ -24,5 +26,16 @@ struct SkillRow: View {
                 DifficultyBadge(difficulty: difficulty)
             }
         }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(skillAccessibilityLabel)
+    }
+
+    private var skillAccessibilityLabel: String {
+        var label = skill.name ?? "Unknown Skill"
+        if let difficulty = skill.difficulty, !difficulty.isEmpty {
+            label += ", Difficulty: \(difficulty)"
+        }
+        return label
     }
 }
