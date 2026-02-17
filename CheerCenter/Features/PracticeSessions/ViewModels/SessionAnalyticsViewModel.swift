@@ -117,15 +117,27 @@ final class SessionAnalyticsViewModel: ObservableObject {
 
     /// Get hit rate by category for a session
     func getHitRateByCategory(for session: PracticeSession) -> [String: Double] {
-        let categoryPerformances = getPerformanceDataByCategory(for: session)
-
-        var hitRates: [String: Double] = [:]
-        for (categoryName, performances) in categoryPerformances {
-            let hits = performances.filter { $0.statusValue.isHit }.count
-            let hitRate = !performances.isEmpty ? Double(hits) / Double(performances.count) : 0.0
-            hitRates[categoryName] = hitRate
+        // Optimized to avoid intermediate dictionary allocations [String: [SkillPerformance]]
+        // O(N) single pass vs O(N) grouping + O(N) filtering
+        guard let performances = session.performances?.allObjects as? [SkillPerformance] else {
+            return [:]
         }
-        return hitRates
+
+        var stats: [String: (hits: Int, total: Int)] = [:]
+        for performance in performances {
+            let categoryName = performance.skill?.category?.name ?? "Unknown"
+            var current = stats[categoryName] ?? (hits: 0, total: 0)
+
+            current.total += 1
+            if performance.statusValue.isHit {
+                current.hits += 1
+            }
+            stats[categoryName] = current
+        }
+
+        return stats.mapValues { stats in
+            stats.total > 0 ? Double(stats.hits) / Double(stats.total) : 0.0
+        }
     }
 
     // MARK: - Private Methods
