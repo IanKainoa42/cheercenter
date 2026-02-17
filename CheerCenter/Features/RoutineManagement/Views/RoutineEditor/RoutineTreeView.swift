@@ -91,11 +91,23 @@ struct RoutineTreeView: View {
         .listStyle(.insetGrouped)
         .sheet(isPresented: $showingEditSkill) {
             if let skill = skillToEdit {
-                EditSkillView(skill: skill) {
-                    skillToEdit = nil
-                    showingEditSkill = false
+                NavigationStack {
+                    EditSkillView(skill: skill) {
+                        skillToEdit = nil
+                        showingEditSkill = false
+                    }
+                    .environmentObject(skillViewModel)
+                    .navigationTitle("Edit Skill")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                skillToEdit = nil
+                                showingEditSkill = false
+                            }
+                        }
+                    }
                 }
-                .environmentObject(skillViewModel)
             }
         }
         .sheet(isPresented: $showingAssignSkill) {

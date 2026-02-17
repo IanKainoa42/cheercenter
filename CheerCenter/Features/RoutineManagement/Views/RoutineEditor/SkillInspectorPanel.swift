@@ -40,11 +40,9 @@ struct SkillInspectorPanel: View {
             .navigationTitle(inspectorTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if mode != .edit {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button("Done") {
-                            onDismiss()
-                        }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        onDismiss()
                     }
                 }
             }
