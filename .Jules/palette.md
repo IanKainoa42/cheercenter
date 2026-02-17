@@ -49,3 +49,7 @@
 ## 2026-02-06 - Smart Defaults for Repetitive Data
 **Learning:** Users entering repetitive data (like multiple deductions for the same stunt group) benefit significantly from "smart defaults" that pre-fill context from the previous entry.
 **Action:** When implementing forms for sequential data entry, always consider copying relevant fields from the previous item to reduce friction.
+
+## 2026-02-17 - List Row Toggles Context
+**Learning:** In list rows containing multiple status toggles (e.g., "In", "Out", "Hurt" for each athlete), standard VoiceOver navigation reads repetitive labels without context, making the list unusable.
+**Action:** Always append the item's name to the accessibility label of each toggle (e.g., "Present for Ian") to provide necessary context for screen reader users navigating by control type.
