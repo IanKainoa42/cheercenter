@@ -9,3 +9,7 @@
 ## 2026-02-02 - [Core Data Relationship Access Optimization]
 **Learning:** Accessing computed properties on Core Data objects that return collections (like `Set`) inside tight loops can cause significant memory churn due to repeated allocations. Manually checking specific relationships (if fixed, like Stunt Group positions) avoids this overhead.
 **Action:** When iterating over large datasets involving Core Data entities with fixed relationships, prefer direct property access over helper methods that aggregate them into new collections.
+
+## 2026-05-24 - [Optimized Latest Mistake Lookup]
+**Learning:** Found an O(N) linear search for the latest mistake in a loop. Although N is typically small, this deviated from the intended architecture (missing cache) and could scale poorly with long sessions.
+**Action:** Implemented `latestMistakesCache` in `LiveRoutineTrackerViewModel` to provide O(1) lookup, ensuring consistent performance regardless of session length.
