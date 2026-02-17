@@ -104,7 +104,7 @@ struct UnifiedSelectableSkillRow: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
             .background(isExcluded ? Color.orange.opacity(0.1) : Color.clear)
-            .cornerRadius(6)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
             // Expanded Content (Detailed Mode)
             if isExpanded, let expandedStuntGroupsBinding = expandedStuntGroups, let attemptedStuntGroupsBinding = attemptedStuntGroups {

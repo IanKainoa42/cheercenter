@@ -492,7 +492,7 @@ struct TreeSkillRowView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                            .cornerRadius(4)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                         Text(assignmentText)
                             .font(.caption2)

@@ -59,7 +59,7 @@ struct GapAnalysisBar: View {
                 }
                 .frame(height: 8)
                 .background(Color(.systemGray5))
-                .cornerRadius(4)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             .frame(height: 8)
         }

@@ -121,7 +121,7 @@ private struct SkillSummaryRow: View {
                         .padding(.vertical, 2)
                         .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
                         .foregroundColor(.white)
-                        .cornerRadius(4)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                     Text("Section \(skill.sectionOrder)")
                         .font(.caption)
