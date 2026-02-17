@@ -35,33 +35,9 @@ struct CompetitionDeductionForm: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             // Header
-            HStack {
-                Label(deduction.performanceStatus.rawValue, systemImage: deduction.performanceStatus.iconName)
-                    .font(.headline)
-                    .foregroundColor(deduction.performanceStatus.color)
-
-                Spacer()
-
-                Button(action: {
-                    withAnimation {
-                        deduction.isExpanded.toggle()
-                    }
-                }) {
-                    Image(systemName: "chevron.up")
-                        .rotationEffect(.degrees(deduction.isExpanded ? 0 : 180))
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, AppConfiguration.UI.smallPadding)
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .foregroundColor(.red)
-                }
-                .buttonStyle(.plain)
-            }
+            rowHeader
 
             if deduction.isExpanded {
                 DeductionEditorView(
@@ -80,6 +56,8 @@ struct CompetitionDeductionForm: View {
                     showHeader: false, // We render our own header
                     onDelete: onDelete
                 )
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -125,6 +103,10 @@ struct CompetitionDeductionForm: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Double tap to toggle details")
+            .accessibilityLabel(rowHeaderAccessibilityLabel)
 
             Spacer()
 
@@ -141,6 +123,7 @@ struct CompetitionDeductionForm: View {
                         .foregroundColor(AppConfiguration.Colors.error.opacity(0.8))
                         .font(.title3)
                 }
+                .frame(width: 44, height: 44)
                 .buttonStyle(.plain)
                 .accessibilityLabel("Remove deduction")
             }
@@ -158,5 +141,19 @@ struct CompetitionDeductionForm: View {
                 ? AppConfiguration.Colors.tertiaryBackground
                 : Color.clear
         )
+    }
+
+    private var rowHeaderAccessibilityLabel: String {
+        var label = deduction.performanceStatus.rawValue
+        if let skill = deduction.skill {
+            label += ", \(skill.name ?? "Unknown Skill")"
+        }
+        if let athlete = deduction.athlete {
+            label += ", \(AthleteNameFormatter.shortName(for: athlete))"
+        } else if let group = deduction.stuntGroup {
+            label += ", \(group.name ?? "Group")"
+        }
+        label += ", \(deduction.isExpanded ? "Expanded" : "Collapsed")"
+        return label
     }
 }
