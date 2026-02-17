@@ -158,7 +158,7 @@ struct RunThruDetailEntryView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
-                .padding(12)
+                .padding(AppConfiguration.UI.mediumPadding)
                 .background(Color.orange.opacity(0.1))
                 .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             }
@@ -271,8 +271,8 @@ struct RunThruDetailEntryView: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .foregroundColor(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, AppConfiguration.UI.largePadding)
+                    .padding(.vertical, AppConfiguration.UI.smallPadding)
                     .background(viewModel.currentSkillIssue?.isComplete == true ? Color.blue : Color.gray)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
@@ -287,8 +287,8 @@ struct RunThruDetailEntryView: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .foregroundColor(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, AppConfiguration.UI.largePadding)
+                    .padding(.vertical, AppConfiguration.UI.smallPadding)
                     .background(Color.green)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
@@ -313,8 +313,8 @@ struct RunThruDetailEntryView: View {
                 Text("View Summary")
                     .font(.headline)
                     .foregroundColor(.white)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, AppConfiguration.UI.largePadding)
+                    .padding(.vertical, AppConfiguration.UI.mediumPadding)
                     .background(Color.green)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
             }
@@ -508,7 +508,7 @@ private struct DeductionEntryCard: View {
                     .foregroundColor(.red)
             }
         }
-        .padding(8)
+        .padding(AppConfiguration.UI.smallPadding)
         .background(Color(.systemGray6))
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }

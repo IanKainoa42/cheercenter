@@ -106,12 +106,12 @@ struct RunThruLiveRecordingView: View {
                     .fontWeight(.bold)
                     .foregroundColor(.red)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+            .padding(.vertical, AppConfiguration.UI.smallPadding)
             .background(Color.red.opacity(0.1))
             .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
-        .padding()
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(Color(.systemBackground))
     }
 
@@ -202,8 +202,8 @@ struct RunThruLiveRecordingView: View {
                 )
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
+        .padding(.horizontal, AppConfiguration.UI.smallPadding)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .background(Color(.systemGray6).opacity(0.5))
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
@@ -338,8 +338,8 @@ private struct SkillFlagButton: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+        .padding(.vertical, AppConfiguration.UI.mediumPadding)
         .background(backgroundColor)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
@@ -377,8 +377,8 @@ private struct SkillFlagButton: View {
                 .multilineTextAlignment(.center)
                 .frame(width: 70)
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 8)
+        .padding(.vertical, AppConfiguration.UI.mediumPadding)
+        .padding(.horizontal, AppConfiguration.UI.smallPadding)
         .frame(width: 90, height: 100)
         .background(backgroundColor)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
