@@ -83,7 +83,7 @@ struct StuntPositionPickersContent: View {
     }
 
     private var switchHelpText: some View {
-        Text("Selecting an assigned athlete will switch them to this position.")
+        Text("Assigning an athlete from another position will automatically switch them here.")
             .font(.caption)
             .foregroundColor(.secondary)
     }
@@ -138,9 +138,9 @@ struct StuntPositionPickersContent: View {
 
                 if isTaken {
                     // If taken, we need to know the role name. We can find it from the role enum.
-                    let roleName = assignedRole?.rawValue.capitalized ?? "Assigned"
+                    let roleName = StuntPosition.forRole(assignedRole!).title
                     Label {
-                        Text("\(name) • Switch from \(roleName)")
+                        Text("\(name) (Switch from \(roleName))")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
