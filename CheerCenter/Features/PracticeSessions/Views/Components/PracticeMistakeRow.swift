@@ -1,5 +1,5 @@
 //
-//  SimpleMistakeRow.swift
+//  PracticeMistakeRow.swift
 //  CheerCenter
 //
 //  Created by Ian Richardson on 1/9/26.
@@ -9,7 +9,7 @@ import CoreData
 import SwiftUI
 
 /// Individual row displaying a mistake with expandable detail editor
-struct SimpleMistakeRow: View {
+struct PracticeMistakeRow: View {
     let mistake: PartialMistakeReport
     let allSkills: [Skill]
     let allStuntGroups: [StuntGroup]

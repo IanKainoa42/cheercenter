@@ -73,7 +73,7 @@ struct AddPracticeSessionViewSimpleMistakes: View {
             } else {
                 VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
                     ForEach(reportedMistakes) { mistake in
-                        SimpleMistakeRow(
+                        PracticeMistakeRow(
                             mistake: mistake,
                             allSkills: allSkills,
                             allStuntGroups: allStuntGroups,
