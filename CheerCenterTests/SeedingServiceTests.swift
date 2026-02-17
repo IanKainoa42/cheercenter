@@ -14,7 +14,9 @@ final class SeedingServiceTests: XCTestCase {
         // Use in-memory store for testing
         persistenceController = PersistenceController(inMemory: true)
         context = persistenceController.container.viewContext
-        service = SeedingService(context: context)
+        // Use Mock Loader
+        let mockLoader = MockSkillsLoader()
+        service = SeedingService(context: context, skillsLoader: mockLoader)
     }
 
     override func tearDown() {
@@ -92,5 +94,73 @@ final class SeedingServiceTests: XCTestCase {
         // It's possible randomly everything hits MAX, but statistically unlikely with enough skills
         // Verify we don't just have 100% full team skills for everything standing/running tumbling
         print("Stats: Full Team Skills: \(fullTeamSkills), Varied Skills: \(variedTeamSkills)")
+    }
+}
+
+// MARK: - Mock Skills Loader
+final class MockSkillsLoader: SkillsLoader, @unchecked Sendable {
+    func getAllSkills() async throws -> [OfficialSkill] {
+        return mockSkills
+    }
+
+    func getSkillsForLevel(_ level: Int) async -> [OfficialSkill] {
+        return mockSkills.filter { $0.level == level }
+    }
+
+    func clearCache() async {}
+
+    // Classification Logic (Simplified for Mock)
+    func isStuntSkill(_ skill: OfficialSkill) -> Bool {
+        skill.category.contains("Stunt") || skill.category.contains("Pyramid")
+    }
+
+    func isTossSkill(_ skill: OfficialSkill) -> Bool {
+        skill.category.contains("Toss")
+    }
+
+    func isJumpSkill(_ skill: OfficialSkill) -> Bool {
+        skill.name.contains("Jump")
+    }
+
+    func isRunningTumblingSkill(_ skill: OfficialSkill) -> Bool {
+        skill.category.contains("Running Tumbling")
+    }
+
+    // Mock Data
+    private var mockSkills: [OfficialSkill] {
+        [
+            // Stunts
+            OfficialSkill(
+                name: "Elite Stunt", difficulty: "Elite", isSequence: false, category: "Stunts",
+                level: 6),
+            OfficialSkill(
+                name: "Advanced Stunt", difficulty: "Advanced", isSequence: false,
+                category: "Stunts", level: 6),
+            OfficialSkill(
+                name: "Pyramid Skill", difficulty: "Elite", isSequence: false, category: "Pyramids",
+                level: 6),
+            OfficialSkill(
+                name: "Toss Skill", difficulty: "Elite", isSequence: false, category: "Tosses",
+                level: 6),
+
+            // Tumbling
+            OfficialSkill(
+                name: "Standing Back Tuck", difficulty: "Elite", isSequence: false,
+                category: "Standing Tumbling", level: 6),
+            OfficialSkill(
+                name: "Running Pass", difficulty: "Elite", isSequence: false,
+                category: "Running Tumbling", level: 6),
+
+            // Jumps
+            OfficialSkill(
+                name: "Toe Touch Jump", difficulty: "Advanced", isSequence: false,
+                category: "Jumps", level: 6),
+            OfficialSkill(
+                name: "Pike Jump", difficulty: "Advanced", isSequence: false, category: "Jumps",
+                level: 6),
+            OfficialSkill(
+                name: "Hurdler Jump", difficulty: "Advanced", isSequence: false, category: "Jumps",
+                level: 6),
+        ]
     }
 }

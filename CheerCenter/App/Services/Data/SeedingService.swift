@@ -31,17 +31,38 @@ public struct SeedingConfig {
     public init() {}
 }
 
+/// Protocol for loading skills, allowing for mocking in tests
+public protocol SkillsLoader: Sendable {
+    func getAllSkills() async throws -> [OfficialSkill]
+    func getSkillsForLevel(_ level: Int) async -> [OfficialSkill]
+    func clearCache() async
+
+    // Skill Classification Methods
+    func isStuntSkill(_ skill: OfficialSkill) -> Bool
+    func isTossSkill(_ skill: OfficialSkill) -> Bool
+    func isJumpSkill(_ skill: OfficialSkill) -> Bool
+    func isRunningTumblingSkill(_ skill: OfficialSkill) -> Bool
+}
+
+// Extend OfficialSkillsData to conform to SkillsLoader
+extension OfficialSkillsData: SkillsLoader {}
+
 /// Service responsible for seeding fake data for testing purposes.
 @MainActor
 public final class SeedingService {
     private let context: NSManagedObjectContext
     private let coreDataService: BaseCoreDataService
     private let config: SeedingConfig
+    private let skillsLoader: SkillsLoader
 
-    public init(context: NSManagedObjectContext, config: SeedingConfig = SeedingConfig()) {
+    public init(
+        context: NSManagedObjectContext, config: SeedingConfig = SeedingConfig(),
+        skillsLoader: SkillsLoader = OfficialSkillsData.shared
+    ) {
         self.context = context
         self.coreDataService = BaseCoreDataService(context: context)
         self.config = config
+        self.skillsLoader = skillsLoader
     }
 
     /// Seeds a fake team with 20 athletes and a maxed-out routine.
@@ -54,16 +75,19 @@ public final class SeedingService {
     func performSeeding() async throws -> UUID {
         // 5. Fetch Official Skills
         // Clear cache to ensure we get fresh data (especially if fallback logic changed)
-        await OfficialSkillsData.shared.clearCache()
+        await skillsLoader.clearCache()
 
         // We need skills to seed the routine.
         // Use the team level from the configuration
         let level = config.teamLevel
-        let officialSkills = await OfficialSkillsData.shared.getSkillsForLevel(level)
+        let officialSkills = await skillsLoader.getSkillsForLevel(level)
 
         // AppLogger is in Logger.swift - using coreData convenience method
         AppLogger.coreData(
             "Seeding: Starting clean-up of existing data...", level: AppLogger.Level.info)
+
+        AppLogger.coreData(
+            "Seeding: SeedingService.performSeeding started", level: AppLogger.Level.info)
 
         // Wipe existing teams to ensure clean state
         try await coreDataService.performInBackgroundAndSave { backgroundContext in
@@ -594,7 +618,7 @@ public final class SeedingService {
         sectionCache: [String: Section]
     ) {
         let eliteStuntSkills = skills.filter {
-            OfficialSkillsData.shared.isStuntSkill($0)
+            skillsLoader.isStuntSkill($0)
                 && $0.difficulty.localizedCaseInsensitiveContains("Elite")
         }.shuffled()
 
@@ -639,7 +663,7 @@ public final class SeedingService {
     ) {
         let standingTumblingSkills = skills.filter {
             $0.category.contains("Standing Tumbling")
-                && !OfficialSkillsData.shared.isJumpSkill($0)
+                && !skillsLoader.isJumpSkill($0)
         }
 
         let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
@@ -682,7 +706,7 @@ public final class SeedingService {
         categoryCache: inout [String: SkillCategory],
         sectionCache: [String: Section]
     ) {
-        let tossSkills = skills.filter { OfficialSkillsData.shared.isTossSkill($0) }
+        let tossSkills = skills.filter { skillsLoader.isTossSkill($0) }
 
         guard !tossSkills.isEmpty else { return }
 
@@ -718,7 +742,7 @@ public final class SeedingService {
         sectionCache: [String: Section]
     ) {
         let runningTumblingSkills = skills.filter {
-            OfficialSkillsData.shared.isRunningTumblingSkill($0)
+            skillsLoader.isRunningTumblingSkill($0)
         }
 
         let thresholds = calculateParticipationThresholds(teamSize: athletes.count)
@@ -771,7 +795,7 @@ public final class SeedingService {
         sectionCache: [String: Section]
     ) {
         let jumpSkills = skills.filter {
-            OfficialSkillsData.shared.isJumpSkill($0)
+            skillsLoader.isJumpSkill($0)
         }.shuffled()
 
         guard jumpSkills.count >= 3 else { return }

@@ -239,8 +239,12 @@ class PersistenceController {
         AppLogger.coreData("Starting to load persistent store...", level: .info)
 
         let description = container.persistentStoreDescriptions.first
-        // Use async loading now that WAL/SHM cleanup is working
-        description?.shouldAddStoreAsynchronously = true
+
+        // Only use async loading for disk-based stores. In-memory stores should load immediately
+        // to prevent race conditions in tests where the store expects to be ready.
+        if description?.type != NSInMemoryStoreType {
+            description?.shouldAddStoreAsynchronously = true
+        }
 
         // Log store location for debugging and check for corruption
         if let storeURL = description?.url {
