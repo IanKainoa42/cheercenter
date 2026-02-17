@@ -150,10 +150,12 @@ struct ScoreSheetFormRow: View {
                             .monospacedDigit()
                     }
 
-                    ScoreStepper(
+                    SteppedScoreInput(
                         value: $scoreSheet.rawScore,
-                        step: 0.1,
                         range: 0...scoreSheet.maxScore,
+                        step: 0.1,
+                        showSlider: true,
+                        showTextField: false,
                         color: .blue,
                         label: "\(scoreSheet.category.rawValue) Score"
                     )
@@ -187,58 +189,6 @@ struct ScoreSheetFormRow: View {
     }
 }
 
-struct ScoreStepper: View {
-    @Binding var value: Double
-    let step: Double
-    let range: ClosedRange<Double>
-    let color: Color
-    let label: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            StepperButton(
-                systemName: "minus", color: color, accessibilityLabel: "Decrease \(label)"
-            ) {
-                if value > range.lowerBound {
-                    let newValue = value - step
-                    value = (newValue * 10).rounded() / 10
-                }
-            }
-
-            Slider(value: $value, in: range, step: step)
-                .tint(color)
-                .accessibilityLabel(label)
-
-            StepperButton(systemName: "plus", color: color, accessibilityLabel: "Increase \(label)") {
-                if value < range.upperBound {
-                    let newValue = value + step
-                    value = (newValue * 10).rounded() / 10
-                }
-            }
-        }
-    }
-}
-
-struct StepperButton: View {
-    let systemName: String
-    let color: Color
-    let accessibilityLabel: String?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.title3)
-                .fontWeight(.bold)
-                .frame(width: 44, height: 44)
-                .background(color.opacity(0.15))
-                .foregroundColor(color)
-                .clipShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel ?? systemName)
-    }
-}
 
 // MARK: - Preview
 
