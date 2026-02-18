@@ -154,7 +154,7 @@ struct RoutineVisualLegendView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(DifficultyColorHelper.color(for: difficulty))
-                .cornerRadius(4)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 .frame(width: 100, alignment: .leading) // Fixed width for alignment
 
             Text(description)

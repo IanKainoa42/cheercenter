@@ -259,7 +259,7 @@ struct UnifiedSkillPickerView: View {
                                     .padding(.vertical, 2)
                                     .background(Color.green)
                                     .foregroundColor(.white)
-                                    .cornerRadius(4)
+                                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             }
 
                             if skill.isSequence {
