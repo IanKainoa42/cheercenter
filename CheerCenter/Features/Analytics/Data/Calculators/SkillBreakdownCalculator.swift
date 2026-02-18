@@ -20,46 +20,85 @@ struct SkillBreakdownCalculator {
         guard let performances = athlete.performances as? Set<SkillPerformance> else {
             return AthleteSkillBreakdown(stuntBreakdown: [], tumblingBreakdown: [], jumpBreakdown: [], pyramidBreakdown: [])
         }
+
+        // Single pass categorization
+        var stuntBreakdown: [SkillPerformanceDetail] = []
+        var tumblingBreakdown: [SkillPerformanceDetail] = []
+        var jumpBreakdown: [SkillPerformanceDetail] = []
+        var pyramidBreakdown: [SkillPerformanceDetail] = []
+
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
-        let stuntBreakdown = createSkillDetails(from: groupedPerformances) { AthleteAnalyticsService.isStuntSkill($0) }
-        let tumblingBreakdown = createSkillDetails(from: groupedPerformances) { AthleteAnalyticsService.isTumblingSkill($0) }
-        let jumpBreakdown = createSkillDetails(from: groupedPerformances) { AthleteAnalyticsService.isJumpSkill($0) }
-        let pyramidBreakdown = createSkillDetails(from: groupedPerformances) { skillName in
-            groupedPerformances[skillName]?.first?.skill?.sectionName?.lowercased().contains("pyramid") ?? false
+
+        // Iterate through each skill group
+        for (skillName, skillPerformances) in groupedPerformances {
+            var hits = 0
+            var deductions = 0.0
+            var maxDate: Date?
+
+            // Single pass calculation over performances
+            for performance in skillPerformances {
+                if performance.statusValue.isHit {
+                    hits += 1
+                }
+                deductions += max(Double(performance.deductionValue), 0)
+
+                if let date = performance.session?.date {
+                    if let currentMax = maxDate {
+                        if date > currentMax {
+                            maxDate = date
+                        }
+                    } else {
+                        maxDate = date
+                    }
+                }
+            }
+
+            let attempts = skillPerformances.count
+            let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
+
+            let detail = SkillPerformanceDetail(
+                skillName: skillName,
+                skillType: determineSkillType(skillName),
+                difficulty: skillPerformances.first?.skill?.difficulty ?? "Unknown",
+                attempts: attempts,
+                hits: hits,
+                deductions: deductions,
+                hitRate: hitRate,
+                lastPerformed: maxDate,
+                improvementTrend: calculateSkillImprovementTrend(skillPerformances: skillPerformances)
+            )
+
+            // Categorize into appropriate lists
+            // Note: A skill can theoretically belong to multiple categories if the definitions overlap
+            if AthleteAnalyticsService.isStuntSkill(skillName) {
+                stuntBreakdown.append(detail)
+            }
+            if AthleteAnalyticsService.isTumblingSkill(skillName) {
+                tumblingBreakdown.append(detail)
+            }
+            if AthleteAnalyticsService.isJumpSkill(skillName) {
+                jumpBreakdown.append(detail)
+            }
+
+            // Pyramid check (based on section name)
+            if let sectionName = skillPerformances.first?.skill?.sectionName,
+               sectionName.lowercased().contains("pyramid") {
+                pyramidBreakdown.append(detail)
+            }
         }
+
+        // Sort all lists by hit rate descending
+        stuntBreakdown.sort { $0.hitRate > $1.hitRate }
+        tumblingBreakdown.sort { $0.hitRate > $1.hitRate }
+        jumpBreakdown.sort { $0.hitRate > $1.hitRate }
+        pyramidBreakdown.sort { $0.hitRate > $1.hitRate }
+
         return AthleteSkillBreakdown(
             stuntBreakdown: stuntBreakdown,
             tumblingBreakdown: tumblingBreakdown,
             jumpBreakdown: jumpBreakdown,
             pyramidBreakdown: pyramidBreakdown
         )
-    }
-
-    /// Create detailed performance information for skills matching the filter
-    /// - Parameters:
-    ///   - groupedPerformances: Performances grouped by skill name
-    ///   - filter: Function to determine if a skill should be included
-    /// - Returns: Array of detailed skill performance information
-    private static func createSkillDetails(from groupedPerformances: [String: [SkillPerformance]], filter: (String) -> Bool) -> [SkillPerformanceDetail] {
-        groupedPerformances.compactMap { skillName, performances in
-            guard filter(skillName) else { return nil }
-            let attempts = performances.count
-            let hits = performances.filter { $0.statusValue.isHit }.count
-            let deductions = performances.reduce(0.0) { $0 + max(Double($1.deductionValue), 0) }
-            let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
-            let lastPerformed = performances.compactMap { $0.session?.date }.max(by: <)
-            return SkillPerformanceDetail(
-                skillName: skillName,
-                skillType: determineSkillType(skillName),
-                difficulty: performances.first?.skill?.difficulty ?? "Unknown",
-                attempts: attempts,
-                hits: hits,
-                deductions: deductions,
-                hitRate: hitRate,
-                lastPerformed: lastPerformed,
-                improvementTrend: calculateSkillImprovementTrend(skillPerformances: performances)
-            )
-        }.sorted { $0.hitRate > $1.hitRate }
     }
 
     /// Determine the type of skill based on its name
