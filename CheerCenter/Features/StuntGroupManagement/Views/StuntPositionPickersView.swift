@@ -40,10 +40,13 @@ struct StuntPositionPickersContent: View {
             SwiftUI.Section(
                 header: Text("Required Positions (\(requiredFilled)/3)"),
                 footer: Group {
-                    if requiredFilled < 3 {
-                        Text("A Flyer, Spotter, and Main Base are required to save this group.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if requiredFilled < 3 {
+                            Text("A Flyer, Spotter, and Main Base are required to save this group.")
+                                .font(.caption)
+                                .foregroundColor(.red)
+                        }
+                        switchHelpText
                     }
                 }
             ) {
@@ -169,7 +172,7 @@ struct StuntPositionPickersContent: View {
         } label: {
             HStack {
                 Image(systemName: config.icon)
-                    .foregroundColor(config.color)
+                    .foregroundColor((config.isRequired && selectedAthlete.wrappedValue == nil) ? .red : config.color)
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 Text(config.title)
