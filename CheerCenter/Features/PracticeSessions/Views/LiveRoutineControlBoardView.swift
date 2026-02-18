@@ -1,5 +1,8 @@
 import CoreData
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct LiveRoutineControlBoardView: View {
     @Environment(\.dismiss) private var dismiss
@@ -65,6 +68,7 @@ struct LiveRoutineControlBoardView: View {
                     dismiss()
                 }
                 .fontWeight(.bold)
+                .accessibilityLabel(viewModel.partialMistakes.isEmpty ? "Finish" : "Finish, \(viewModel.partialMistakes.count) mistakes recorded")
             }
         }
         .alert("Discard mistakes?", isPresented: $showDiscardAlert) {
@@ -109,7 +113,12 @@ struct SectionSkillsView: View {
                         mistakeCount: viewModel.mistakeCount(for: skill),
                         isExpanded: viewModel.isSkillExpanded(skill)
                     ) {
-                            viewModel.skillTapped(skill)
+                        viewModel.skillTapped(skill)
+                        #if os(iOS)
+                        let generator = UIImpactFeedbackGenerator(style: .medium)
+                        generator.impactOccurred()
+                        UIAccessibility.post(notification: .announcement, argument: "Mistake recorded")
+                        #endif
                     }
 
                     // Inline detail form (expands when tapped)
@@ -211,7 +220,7 @@ struct SkillButtonRow: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabelString)
-            .accessibilityHint("Double tap to view or edit details")
+            .accessibilityHint("Double tap to record mistake")
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isExpanded ? .isSelected : [])
