@@ -11,11 +11,17 @@ import SwiftUI
 /// Section header and expandable list of skills for selection.
 /// Supports both simple (Run-Thru) and detailed (Practice Session) selection modes.
 struct SkillSectionSelector: View {
+    enum SelectionMode {
+        case single
+        case multi
+    }
+
     let section: String
     let skills: [Skill]
     @Binding var selectedSkills: Set<Skill>
     var excludedSkills: Set<Skill> = [] // Optional for Run-Thru
     let isExpanded: Bool
+    var selectionMode: SelectionMode = .multi
 
     // Optional bindings for detailed mode (Add Practice Session)
     var expandedSkills: Binding<Set<Skill>>? // For skill expansion
@@ -69,7 +75,8 @@ struct SkillSectionSelector: View {
                 .accessibilityLabel("\(section), \(isExpanded ? "expanded" : "collapsed")")
                 .accessibilityHint("Double tap to toggle section visibility")
 
-                // Selection Toggle
+            // Selection Toggle (Only for multi mode)
+            if selectionMode == .multi {
                 Button(action: onToggleSection) {
                     HStack(spacing: 4) {
                         Text("\(selectedCount)/\(totalCount)")
@@ -85,16 +92,22 @@ struct SkillSectionSelector: View {
                         Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
                             .foregroundColor(allSelected ? .blue : .secondary)
                             .font(.body)
-                    }
+                        }
                     .padding(.vertical, 10)
                     .padding(.trailing, 12)
                     .padding(.leading, 8)
                     .contentShape(Rectangle())
                     .frame(minHeight: 44)
-                }
+                    }
                 .buttonStyle(.plain)
-                .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
+                .accessibilityLabel(
+                    allSelected
+                        ? "Deselect all skills in \(section)" : "Select all skills in \(section)"
+                )
                 .accessibilityValue("\(selectedCount) of \(totalCount) selected")
+            } else {
+                Spacer()
+                }
             }
             .background(Color(.systemGray6))
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)

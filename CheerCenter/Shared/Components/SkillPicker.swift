@@ -48,94 +48,43 @@ struct SkillPicker: View {
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $isPresented) {
-            UnifiedRoutineSkillPicker(skills: skills, selection: $selection)
+            NavigationStack {
+                RoutineSkillPickerSheet(skills: skills, selection: $selection)
+            }
         }
     }
 }
 
-/// Unified sheet for picking a skill from a provided list (e.g. Routine Skills)
-/// Matches the design of UnifiedSkillPickerView (Official Skills)
-struct UnifiedRoutineSkillPicker: View {
+/// A wrapper around RoutineSkillList for sheet presentation
+struct RoutineSkillPickerSheet: View {
     let skills: [Skill]
     @Binding var selection: Skill?
     @Environment(\.dismiss) private var dismiss
 
-    @State private var searchText = ""
-
-    struct SkillSectionData: Identifiable {
-        let id: String
-        let skills: [Skill]
-    }
-
-    private var filteredSkills: [Skill] {
-        if searchText.isEmpty {
-            return skills
-        } else {
-            return skills.filter { ($0.name ?? "").localizedCaseInsensitiveContains(searchText) }
-        }
-    }
-
-    private var groupedSkills: [SkillSectionData] {
-        let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.keys.sorted().map { key in
-            SkillSectionData(id: key, skills: grouped[key] ?? [])
-        }
-    }
-
     var body: some View {
-        NavigationStack {
-            contentList
-                .searchable(text: $searchText, prompt: "Search skills")
-                .navigationTitle("Select Skill")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-                    ToolbarItem(placement: .destructiveAction) {
-                        Button("Clear") {
-                            selection = nil
-                            dismiss()
-                        }
-                    }
-                }
-        }
-    }
-
-    @ViewBuilder
-    private var contentList: some View {
-        List {
-            if !searchText.isEmpty && filteredSkills.isEmpty {
-                Text("No skills found")
-                    .foregroundColor(.secondary)
-                    .listRowBackground(Color.clear)
+        RoutineSkillList(
+            skills: skills,
+            selectionMode: .single,
+            singleSelection: $selection,
+            multiSelection: .constant([])
+        )
+        .navigationTitle("Select Skill")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
             }
-
-            ForEach(groupedSkills) { section in
-                SwiftUI.Section(header: SwiftUI.Text(section.id)) {
-                    ForEach(section.skills, id: \.objectID) { skill in
-                        skillRow(for: skill)
-                    }
+            ToolbarItem(placement: .destructiveAction) {
+                Button("Clear") {
+                    selection = nil
+                    dismiss()
                 }
             }
         }
-    }
-
-    private func skillRow(for skill: Skill) -> some View {
-        Button(action: {
-            selection = skill
-            dismiss()
-        }) {
-            HStack {
-                SkillRow(skill: skill)
-                Spacer()
-                if selection == skill {
-                    Image(systemName: "checkmark")
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                }
+        .onChange(of: selection) { oldValue, newValue in
+            if newValue != nil {
+                dismiss()
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 }

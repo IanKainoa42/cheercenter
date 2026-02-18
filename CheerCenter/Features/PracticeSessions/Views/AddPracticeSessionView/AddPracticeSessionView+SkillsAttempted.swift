@@ -39,13 +39,6 @@ struct AddPracticeSessionViewSkillsAttempted: View {
         allSkills.filter { SkillType.type(for: $0) == .jumping }
     }
 
-    private var groupedSkills: [(name: String, skills: [Skill])] {
-        let grouped = Dictionary(grouping: allSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { key, value in
-            (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
-        }.sorted { $0.name < $1.name }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             // Header
@@ -85,45 +78,17 @@ struct AddPracticeSessionViewSkillsAttempted: View {
 
             // Expandable Detail View
             if isExpanded {
-                VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
-                    ForEach(groupedSkills, id: \.name) { group in
-                        SkillSectionSelector(
-                            section: group.name,
-                            skills: group.skills,
-                            selectedSkills: $selectedSkills,
-                            excludedSkills: [],  // Not used here
-                            isExpanded: expandedSections.contains(group.name),
-                            expandedSkills: $expandedSkills,
-                            expandedStuntGroups: $expandedStuntGroups,
-                            attemptedStuntGroups: $attemptedStuntGroups,
-                            onToggleSection: {
-                                // Toggle all skills in section
-                                let allSelected = group.skills.allSatisfy {
-                                    selectedSkills.contains($0)
-                                }
-                                if allSelected {
-                                    group.skills.forEach { selectedSkills.remove($0) }
-                                } else {
-                                    group.skills.forEach { selectedSkills.insert($0) }
-                                }
-                            },
-                            onToggleSkill: { skill in
-                                if selectedSkills.contains(skill) {
-                                    selectedSkills.remove(skill)
-                                } else {
-                                    selectedSkills.insert(skill)
-                                }
-                            },
-                            onToggleExpanded: {
-                                if expandedSections.contains(group.name) {
-                                    expandedSections.remove(group.name)
-                                } else {
-                                    expandedSections.insert(group.name)
-                                }
-                            }
-                        )
-                    }
-                }
+                RoutineSkillList(
+                    skills: allSkills,
+                    selectionMode: .multi,
+                    singleSelection: .constant(nil),
+                    multiSelection: $selectedSkills,
+                    expandedSkills: $expandedSkills,
+                    expandedStuntGroups: $expandedStuntGroups,
+                    attemptedStuntGroups: $attemptedStuntGroups,
+                    expandedSectionsBinding: $expandedSections,
+                    scrollable: false
+                )
                 .padding()
                 .background(Color(.systemGray6))
                 .cornerRadius(AppConfiguration.UI.smallCornerRadius)

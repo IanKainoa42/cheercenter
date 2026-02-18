@@ -169,27 +169,15 @@ struct RunThruSetupView: View {
                 }
             }
 
-            ForEach(viewModel.availableSections, id: \.self) { section in
-                SkillSectionSelector(
-                    section: section,
-                    skills: viewModel.skills(inSection: section),
-                    selectedSkills: $viewModel.selectedSkills,
-                    excludedSkills: viewModel.autoExcludedSkills,
-                    isExpanded: viewModel.expandedSections.contains(section),
-                    expandedSkills: nil,  // Simple mode
-                    expandedStuntGroups: nil,  // Simple mode
-                    attemptedStuntGroups: nil,  // Simple mode
-                    onToggleSection: { viewModel.toggleSection(section) },
-                    onToggleSkill: { viewModel.toggleSkill($0) },
-                    onToggleExpanded: {
-                        if viewModel.expandedSections.contains(section) {
-                            viewModel.expandedSections.remove(section)
-                        } else {
-                            viewModel.expandedSections.insert(section)
-                        }
-                    }
-                )
-            }
+            RoutineSkillList(
+                skills: viewModel.allRoutineSkills,
+                selectionMode: .multi,
+                singleSelection: .constant(nil),
+                multiSelection: $viewModel.selectedSkills,
+                excludedSkills: viewModel.autoExcludedSkills,
+                expandedSectionsBinding: $viewModel.expandedSections,
+                scrollable: false
+            )
         }
         .padding()
         .background(Color(.systemBackground))
