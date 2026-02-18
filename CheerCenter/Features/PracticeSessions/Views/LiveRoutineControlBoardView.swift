@@ -35,7 +35,7 @@ struct LiveRoutineControlBoardView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
+                .padding(.bottom, AppConfiguration.UI.smallPadding)
                 .accessibilityElement(children: .combine)
 
                 ForEach(sections) { section in
@@ -204,10 +204,10 @@ struct SkillButtonRow: View {
                     Text("❌\(mistakeCount)")
                         .font(.caption)
                         .foregroundColor(.red)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, AppConfiguration.UI.smallPadding)
                         .padding(.vertical, 4)
                         .background(Color.red.opacity(0.1))
-                        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }
             .frame(maxWidth: .infinity)
