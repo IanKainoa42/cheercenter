@@ -138,9 +138,8 @@ struct StuntPositionPickersContent: View {
                 // Check if athlete is in another group (using the pre-calculated map)
                 let otherGroupName = stuntGroupState.otherAssignments[athlete.objectID]
 
-                if isTaken {
-                    // If taken, we need to know the role name. We can find it from the role enum.
-                    let roleName = StuntPosition.forRole(assignedRole!).title
+                if isTaken, let assignedRole {
+                    let roleName = StuntPosition.forRole(assignedRole).title
                     Label {
                         Text("\(name) (Switch from \(roleName))")
                     } icon: {

@@ -52,8 +52,11 @@ class AthleteCRUDService: BaseCoreDataService {
 
         // Re-fetch on the service's context so the caller gets a valid main-context object
         let objectID = backgroundAthlete.objectID
-        return await MainActor.run {
-            context.object(with: objectID) as! Athlete
+        return try await MainActor.run {
+            guard let athlete = context.object(with: objectID) as? Athlete else {
+                throw CheerCenterError.coreDataError("Failed to retrieve newly created athlete")
+            }
+            return athlete
         }
     }
 

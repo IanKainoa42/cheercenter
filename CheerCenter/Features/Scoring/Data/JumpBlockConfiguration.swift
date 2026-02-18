@@ -87,7 +87,7 @@ public struct JumpBlockConfiguration: Codable, Equatable, Sendable {
     public var isComplete: Bool {
         switch blockType {
         case .triple, .doublePlusSingle:
-            return !jump1.isEmpty && !jump2.isEmpty && (jump3 != nil && !jump3!.isEmpty)
+            return !jump1.isEmpty && !jump2.isEmpty && !(jump3?.isEmpty ?? true)
         case .doubleOnly:
             return !jump1.isEmpty && !jump2.isEmpty
         }

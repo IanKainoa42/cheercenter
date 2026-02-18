@@ -54,7 +54,8 @@
       "Bash(git push)",
       "Bash(git stash:*)",
       "mcp__jules__jules_list_sources",
-      "mcp__jules__jules_create_session"
+      "mcp__jules__jules_create_session",
+      "Bash(do echo \"$line\")"
     ]
   }
 }

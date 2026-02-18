@@ -21,28 +21,38 @@ class SkillCategoryService {
 
     /// Get all available categories
     func getAllCategories() -> [SkillCategory] {
-        let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
-
-        do {
-            return try context.fetch(request)
-        } catch {
-            AppLogger.error("Failed to fetch skill categories: \(error.localizedDescription)", category: .coreData)
-            return []
+        var result: [SkillCategory] = []
+        context.performAndWait {
+            let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
+            request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
+            do {
+                result = try self.context.fetch(request)
+            } catch {
+                AppLogger.error(
+                    "Failed to fetch skill categories: \(error.localizedDescription)",
+                    category: .coreData
+                )
+            }
         }
+        return result
     }
 
     /// Get category by name
     func getCategory(by name: String) -> SkillCategory? {
-        let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
-        request.predicate = NSPredicate(format: "name == %@", name)
-
-        do {
-            return try context.fetch(request).first
-        } catch {
-            AppLogger.error("Failed to fetch skill category '\(name)': \(error.localizedDescription)", category: .coreData)
-            return nil
+        var result: SkillCategory?
+        context.performAndWait {
+            let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
+            request.predicate = NSPredicate(format: "name == %@", name)
+            do {
+                result = try self.context.fetch(request).first
+            } catch {
+                AppLogger.error(
+                    "Failed to fetch skill category '\(name)': \(error.localizedDescription)",
+                    category: .coreData
+                )
+            }
         }
+        return result
     }
 
     /// Get categories for a routine
