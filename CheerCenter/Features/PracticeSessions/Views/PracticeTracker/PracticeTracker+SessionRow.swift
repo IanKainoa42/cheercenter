@@ -63,7 +63,7 @@ struct PracticeSessionRow: View {
             metricsRow
             worstSkillRow
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabelString)
         .accessibilityHint("Double tap to view details")
