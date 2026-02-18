@@ -589,6 +589,20 @@ final class NewRunThruViewModel: ObservableObject {
         nextSkill()
     }
 
+    func removeCurrentSkillIssue() {
+        guard currentSkillIndex >= 0, currentSkillIndex < skillIssues.count else { return }
+
+        let issue = skillIssues[currentSkillIndex]
+        skillFlags.removeAll { $0.id == issue.skillFlag.id }
+        skillIssues.remove(at: currentSkillIndex)
+
+        if skillIssues.isEmpty {
+            currentPhase = .summary
+        } else if currentSkillIndex >= skillIssues.count {
+            currentSkillIndex = skillIssues.count - 1
+        }
+    }
+
     // MARK: - Helper for Copying Deductions
 
     var canCopyPreviousDeductions: Bool {
