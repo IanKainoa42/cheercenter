@@ -1,10 +1,10 @@
 import CoreData
 import Foundation
-import SwiftUI
 
 /// Concrete implementation of ScoringServiceProtocol
 /// Provides routine scoring and compliance functionality with proper error handling and Core Data integration.
-actor ScoringService {
+/// All Core Data access is performed on the context's queue via `performAndWait` for thread safety.
+class ScoringService {
     /// A private struct to hold the results of skill categorization.
     private struct SkillCategorizationData {
         let standingTumblingSkills: Set<String>
@@ -13,8 +13,8 @@ actor ScoringService {
         let tossSkills: Set<String>
     }
 
-    /// A DTO to safely pass skill data to the actor
-    private struct SkillDTO: Sendable {
+    /// A DTO to safely pass skill data between methods without requiring managed object access.
+    private struct SkillDTO {
         let name: String?
         let sectionName: String?
     }
@@ -37,188 +37,200 @@ actor ScoringService {
     // MARK: - DataServiceProtocol Implementation
 
     func save() throws {
-        guard context.hasChanges else { return }
-        try context.save()
+        var saveError: Error?
+        context.performAndWait {
+            guard self.context.hasChanges else { return }
+            do {
+                try self.context.save()
+            } catch {
+                saveError = error
+            }
+        }
+        if let saveError {
+            throw saveError
+        }
     }
 
     func rollback() {
-        context.rollback()
+        context.performAndWait {
+            self.context.rollback()
+        }
     }
 
     func refresh<T: NSManagedObject>(_ object: T) {
-        context.refresh(object, mergeChanges: false)
+        context.performAndWait {
+            self.context.refresh(object, mergeChanges: false)
+        }
     }
 
     // MARK: - ScoringServiceProtocol Implementation
 
     func calculateRoutineScore(for team: Team) async throws -> RoutineScore? {
-        guard let routine = team.routine else {
-            return nil  // No routine to score
+        var result: RoutineScore?
+        var calcError: Error?
+
+        context.performAndWait {
+            guard let routine = team.routine else { return }
+
+            let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+            request.predicate = NSPredicate(format: "routine == %@", routine)
+
+            do {
+                let skills = try self.context.fetch(request)
+                guard !skills.isEmpty else { return }
+
+                let classifier = self.ensureClassifierReady(using: skills)
+                let teamSnapshot = self.createTeamSnapshot(from: team, skills: skills, routine: routine)
+                result = CheerCenter.calculateRoutineScore(
+                    teamSnapshot: teamSnapshot, classifier: classifier)
+            } catch {
+                calcError = error
+            }
         }
 
-        // Fetch all skills for the routine
-        let skills = try fetchSkillsForRoutine(routine)
-
-        guard !skills.isEmpty else {
-            return nil  // No skills to score
+        if let calcError {
+            throw calcError
         }
-
-        // Ensure classifier data is ready even if async init hasn't finished
-        let classifier = ensureClassifierReady(using: skills)
-
-        // Create team snapshot for pure calculations
-        let teamSnapshot = createTeamSnapshot(from: team, skills: skills, routine: routine)
-
-        // Use pure calculation functions from PureScoringCalculations
-        return CheerCenter.calculateRoutineScore(teamSnapshot: teamSnapshot, classifier: classifier)
+        return result
     }
 
     func generateScoringGuidance(for team: Team) async throws -> [ScoringGuidance] {
-        guard let routine = team.routine else {
-            return [
-                ScoringGuidance(
-                    category: "General", message: "No routine found for team", priority: .high),
-            ]
+        var result: [ScoringGuidance] = []
+        var calcError: Error?
+
+        context.performAndWait {
+            guard let routine = team.routine else {
+                result = [
+                    ScoringGuidance(
+                        category: "General", message: "No routine found for team", priority: .high),
+                ]
+                return
+            }
+
+            let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+            request.predicate = NSPredicate(format: "routine == %@", routine)
+
+            do {
+                let skills = try self.context.fetch(request)
+                guard !skills.isEmpty else {
+                    result = [
+                        ScoringGuidance(
+                            category: "General",
+                            message: "No skills found in routine",
+                            priority: .high),
+                    ]
+                    return
+                }
+
+                let classifier = self.ensureClassifierReady(using: skills)
+                let teamSnapshot = self.createTeamSnapshot(from: team, skills: skills, routine: routine)
+
+                let score = CheerCenter.calculateRoutineScore(
+                    teamSnapshot: teamSnapshot, classifier: classifier)
+
+                result = CheerCenter.generateScoringGuidance(
+                    standingScore: score.standingTumbling,
+                    runningScore: score.runningTumbling,
+                    stuntsScore: score.stunts,
+                    teamSize: teamSnapshot.size
+                )
+            } catch {
+                calcError = error
+            }
         }
 
-        // Fetch all skills for the routine
-        let skills = try fetchSkillsForRoutine(routine)
-
-        guard !skills.isEmpty else {
-            return [
-                ScoringGuidance(
-                    category: "General", message: "No skills found in routine", priority: .high),
-            ]
+        if let calcError {
+            throw calcError
         }
-
-        // Ensure classifier data is ready even if async init hasn't finished
-        let classifier = ensureClassifierReady(using: skills)
-
-        // Create team snapshot and classifier
-        let teamSnapshot = createTeamSnapshot(from: team, skills: skills, routine: routine)
-
-        // Calculate scores first
-        let score = CheerCenter.calculateRoutineScore(
-            teamSnapshot: teamSnapshot, classifier: classifier)
-
-        // Generate guidance based on actual scores
-        return CheerCenter.generateScoringGuidance(
-            standingScore: score.standingTumbling,
-            runningScore: score.runningTumbling,
-            stuntsScore: score.stunts,
-            teamSize: teamSnapshot.size
-        )
+        return result
     }
 
     func validateRoutineCompliance(for team: Team) throws -> [ComplianceIssue] {
         var issues: [ComplianceIssue] = []
+        var validationError: Error?
 
-        guard let routine = team.routine else {
-            issues.append(
-                ComplianceIssue(
-                    issue: "No routine found for team",
-                    severity: .high,
-                    suggestion: "Create a routine before validation"
-                ))
-            return issues
+        context.performAndWait {
+            guard let routine = team.routine else {
+                issues.append(
+                    ComplianceIssue(
+                        issue: "No routine found for team",
+                        severity: .high,
+                        suggestion: "Create a routine before validation"
+                    ))
+                return
+            }
+
+            let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+            request.predicate = NSPredicate(format: "routine == %@", routine)
+
+            do {
+                let skills = try self.context.fetch(request)
+
+                // Check for minimum skill count
+                if skills.count < AppConfiguration.Scoring.minimumSkillsRequired {
+                    issues.append(
+                        ComplianceIssue(
+                            issue: "Insufficient skills in routine",
+                            severity: .high,
+                            suggestion:
+                                "Add more skills to meet minimum requirements (\(AppConfiguration.Scoring.minimumSkillsRequired) required)"
+                        ))
+                }
+
+                // Check for level-appropriate skills
+                let inappropriateSkills = skills.filter { skill in
+                    guard let difficulty = skill.difficulty else { return false }
+                    return difficulty == "Elite"
+                        && team.level < AppConfiguration.Scoring.eliteLevelThreshold
+                }
+
+                if !inappropriateSkills.isEmpty {
+                    issues.append(
+                        ComplianceIssue(
+                            issue: "Skills inappropriate for team level",
+                            severity: .critical,
+                            suggestion:
+                                "Remove or replace elite skills with level-appropriate alternatives"
+                        ))
+                }
+
+                // Check for required categories
+                let categorySkills = Set(skills.compactMap { $0.sectionName })
+                let missingCategories = AppConfiguration.Scoring.requiredCategories.filter {
+                    !categorySkills.contains($0)
+                }
+
+                if !missingCategories.isEmpty {
+                    issues.append(
+                        ComplianceIssue(
+                            issue:
+                                "Missing required skill categories: \(missingCategories.joined(separator: ", "))",
+                            severity: .high,
+                            suggestion: "Add skills from missing categories to complete routine"
+                        ))
+                }
+            } catch {
+                validationError = error
+            }
         }
 
-        // Fetch all skills for the routine (thread-safe via performAndWait)
-        let skills = try fetchSkillsForRoutine(routine)
-
-        // Check for minimum skill count
-        if skills.count < AppConfiguration.Scoring.minimumSkillsRequired {
-            issues.append(
-                ComplianceIssue(
-                    issue: "Insufficient skills in routine",
-                    severity: .high,
-                    suggestion:
-                        "Add more skills to meet minimum requirements (\(AppConfiguration.Scoring.minimumSkillsRequired) required)"
-                ))
+        if let validationError {
+            throw validationError
         }
-
-        // Check for level-appropriate skills
-        let inappropriateSkills = skills.filter { skill in
-            guard let difficulty = skill.difficulty else { return false }
-            return difficulty == "Elite"
-                && team.level < AppConfiguration.Scoring.eliteLevelThreshold
-        }
-
-        if !inappropriateSkills.isEmpty {
-            issues.append(
-                ComplianceIssue(
-                    issue: "Skills inappropriate for team level",
-                    severity: .critical,
-                    suggestion: "Remove or replace elite skills with level-appropriate alternatives"
-                ))
-        }
-
-        // Check for required categories
-        let categorySkills = Set(skills.compactMap { $0.sectionName })
-        let missingCategories = AppConfiguration.Scoring.requiredCategories.filter {
-            !categorySkills.contains($0)
-        }
-
-        if !missingCategories.isEmpty {
-            issues.append(
-                ComplianceIssue(
-                    issue:
-                        "Missing required skill categories: \(missingCategories.joined(separator: ", "))",
-                    severity: .high,
-                    suggestion: "Add skills from missing categories to complete routine"
-                ))
-        }
-
         return issues
     }
 
     // MARK: - Private Helper Methods
 
-    private func loadSkillsAsync() async {
-        do {
-            // Load skills from database
-            // Note: Since we are in an actor, we need to be careful about context access
-            // Ideally, we should use a background context here, but for now we'll use the injected context
-            // assuming it's safe or we are on the correct queue.
-            // However, NSManagedObjectContext is not thread-safe.
-            // The safest way is to performBlock on the context.
-
-            await context.perform { [weak self] in
-                guard let self = self else { return }
-                let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-                do {
-                    let allSkills = try self.context.fetch(request)
-                    // Extract data to DTOs to safely pass to the actor
-                    let skillDTOs = allSkills.map {
-                        SkillDTO(name: $0.name, sectionName: $0.sectionName)
-                    }
-
-                    Task { [weak self] in
-                        await self?.updateSkills(skillDTOs)
-                    }
-                } catch {
-                    // Handle error
-                }
-            }
-        }
-    }
-
-    private func updateSkills(_ skills: [SkillDTO]) {
-        let categorized = categorizeSkills(skills)
-        self.standingTumblingSkillNames = categorized.standingTumblingSkills
-        self.runningTumblingSkillNames = categorized.runningTumblingSkills
-        self.stuntSkills = categorized.stuntSkills
-        self.tossSkills = categorized.tossSkills
-        self.isInitialized = true
-    }
-
+    /// Creates a snapshot of team data for pure scoring calculations.
+    /// Must be called on the context's queue (inside performAndWait).
     private func createTeamSnapshot(from team: Team, skills: [Skill], routine: Routine? = nil)
         -> TeamSnapshot {
         let teamSize = team.athletes?.count ?? 0
         let jumpBlockConfig = routine?.jumpBlockConfiguration
 
         let skillSnapshots = skills.compactMap { skill -> SkillSnapshot? in
-            guard let name = skill.name, !name.isEmpty else { return nil }  // Use non-optional name
+            guard let name = skill.name, !name.isEmpty else { return nil }
 
             let difficulty = skill.difficulty
             let sectionName = skill.sectionName
@@ -275,8 +287,9 @@ actor ScoringService {
         )
     }
 
-    /// Ensures classifier data is available. If async preload isn't finished yet,
+    /// Ensures classifier data is available. If not yet initialized,
     /// lazily builds classification sets from the provided skills.
+    /// Must be called on the context's queue (inside performAndWait).
     private func ensureClassifierReady(using skills: [Skill]) -> SkillClassifier {
         if !isInitialized {
             let skillDTOs = skills.map { SkillDTO(name: $0.name, sectionName: $0.sectionName) }
@@ -290,27 +303,6 @@ actor ScoringService {
         return createSkillClassifier()
     }
 
-    /// Fetches all skills for a given routine.
-    /// Uses `context.performAndWait` to ensure Core Data thread confinement,
-    /// since the actor's executor is not the context's queue.
-    private func fetchSkillsForRoutine(_ routine: Routine) throws -> [Skill] {
-        var skills: [Skill] = []
-        var fetchError: Error?
-        context.performAndWait {
-            let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-            request.predicate = NSPredicate(format: "routine == %@", routine)
-            do {
-                skills = try context.fetch(request)
-            } catch {
-                fetchError = error
-            }
-        }
-        if let fetchError {
-            throw fetchError
-        }
-        return skills
-    }
-
     /// Categorizes skills in a single pass for efficiency
     private func categorizeSkills(_ skills: [SkillDTO]) -> SkillCategorizationData {
         var standingTumblingSkills: Set<String> = []
@@ -321,7 +313,7 @@ actor ScoringService {
         for skill in skills {
             guard let name = skill.name, let sectionName = skill.sectionName else { continue }
 
-            let upperSectionName = sectionName.uppercased()  // Use uppercased for consistency
+            let upperSectionName = sectionName.uppercased()
             let upperSkillName = name.uppercased()
 
             if upperSectionName.contains("STANDING") || upperSectionName.contains("TUMBLING") {

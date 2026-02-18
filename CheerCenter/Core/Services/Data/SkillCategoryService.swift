@@ -1,15 +1,21 @@
 import CoreData
 
 /// Centralized service for category management operations
-@MainActor
 class SkillCategoryService {
     static let shared = SkillCategoryService()
 
-    private var viewContext: NSManagedObjectContext {
-        PersistenceController.shared.container.viewContext
+    private var context: NSManagedObjectContext {
+        _context ?? PersistenceController.shared.container.viewContext
+    }
+    private let _context: NSManagedObjectContext?
+
+    private convenience init() {
+        self.init(context: nil)
     }
 
-    private init() {}
+    init(context: NSManagedObjectContext?) {
+        self._context = context
+    }
 
     // MARK: - Category Operations
 
@@ -19,7 +25,7 @@ class SkillCategoryService {
         request.sortDescriptors = [NSSortDescriptor(key: "displayOrder", ascending: true)]
 
         do {
-            return try viewContext.fetch(request)
+            return try context.fetch(request)
         } catch {
             AppLogger.error("Failed to fetch skill categories: \(error.localizedDescription)", category: .coreData)
             return []
@@ -32,7 +38,7 @@ class SkillCategoryService {
         request.predicate = NSPredicate(format: "name == %@", name)
 
         do {
-            return try viewContext.fetch(request).first
+            return try context.fetch(request).first
         } catch {
             AppLogger.error("Failed to fetch skill category '\(name)': \(error.localizedDescription)", category: .coreData)
             return nil

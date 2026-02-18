@@ -18,7 +18,6 @@ jobs:
   lint:
     name: SwiftLint
     runs-on: macos-latest
-    runs-on: macos-latest
     # Re-enabled linting
     # if: false
 

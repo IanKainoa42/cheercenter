@@ -127,8 +127,7 @@ final class DependencyContainer: ObservableObject {
             return service
         }
 
-        // SkillCategoryService is a singleton
-        let service = SkillCategoryService.shared
+        let service = SkillCategoryService(context: coreDataService.context)
         _categoryService = service
         return service
     }

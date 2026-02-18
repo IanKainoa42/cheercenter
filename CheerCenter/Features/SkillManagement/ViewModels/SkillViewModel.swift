@@ -416,8 +416,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
 
         Task { [weak self] in
             guard let self else { return }
-            await withLoading { [weak self] in
-                guard let self else { return }
+            await withLoading {
                 _ = try await self.coreDataService.performInBackgroundAndSave {
                     [weak self] context in
                     guard let self,
@@ -446,8 +445,7 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
     ) {
         Task { [weak self] in
             guard let self else { return }
-            await withLoading { [weak self] in
-                guard let self else { return }
+            await withLoading {
                 _ = try await self.coreDataService.performInBackgroundAndSave { context in
                     guard let skillInContext = context.object(with: skill.objectID) as? Skill else {
                         return false

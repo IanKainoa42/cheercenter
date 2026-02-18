@@ -120,6 +120,7 @@ class PersistenceController {
     }()
 
     let container: NSPersistentContainer
+    private var notificationObservers: [NSObjectProtocol] = []
     private var currentDataSeeder: DataSeeder?
     // Store completion handler to keep self alive during async store loading.
     private var initializationCompletion: ((PersistenceController) -> Void)?
@@ -212,7 +213,7 @@ class PersistenceController {
 
     private func setupNotificationObservers() {
         // Set up notification observer to merge changes from background contexts
-        NotificationCenter.default.addObserver(
+        let observer = NotificationCenter.default.addObserver(
             forName: .NSManagedObjectContextDidSave,
             object: nil,
             queue: .main
@@ -220,18 +221,20 @@ class PersistenceController {
             guard let container = container,
                 let context = notification.object as? NSManagedObjectContext,
                 context.persistentStoreCoordinator
-                    == container.viewContext.persistentStoreCoordinator
+                    == container.viewContext.persistentStoreCoordinator,
+                context != container.viewContext
             else {
                 return
             }
 
-            if context == container.viewContext {
-                // Main context saved - no need to force refresh on all background contexts
-            } else {
-                // Background context saved - merge changes into main context
-                container.viewContext.mergeChanges(fromContextDidSave: notification)
-            }
+            // Background context saved - merge changes into main context
+            container.viewContext.mergeChanges(fromContextDidSave: notification)
         }
+        notificationObservers.append(observer)
+    }
+
+    deinit {
+        notificationObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
     private func loadPersistentStore(completion: ((PersistenceController) -> Void)? = nil) {

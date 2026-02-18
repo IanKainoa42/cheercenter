@@ -66,8 +66,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
             "PracticeSessionService context should be properly set")
         XCTAssertEqual(
             analyticsService.context, context, "AnalyticsService context should be properly set")
-        let scoringContext = await scoringService.context
-        XCTAssertEqual(scoringContext, context, "ScoringService context should be properly set")
+        XCTAssertEqual(scoringService.context, context, "ScoringService context should be properly set")
     }
 
     func testSaveOperation() throws {
@@ -292,7 +291,7 @@ final class ServiceProtocolConformanceTests: XCTestCase {
     func testValidateRoutineCompliance() async throws {
         let team = try teamService.createTeam(name: "Test Team", level: 1, division: "Junior")
 
-        let issues = try await scoringService.validateRoutineCompliance(for: team)
+        let issues = try scoringService.validateRoutineCompliance(for: team)
 
         // Team has a routine (auto-created) but no skills, so expect compliance issues
         XCTAssertFalse(issues.isEmpty, "Should find compliance issues for team with empty routine")

@@ -10,7 +10,6 @@ import Foundation
 
 /// Service responsible for routine creation operations.
 /// Note: Routine updates are handled directly via Core Data managed objects rather than through service methods.
-@MainActor
 class RoutineCRUDService {
     private let context: NSManagedObjectContext
 
