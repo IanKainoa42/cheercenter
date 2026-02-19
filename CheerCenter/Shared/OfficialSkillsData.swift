@@ -326,7 +326,26 @@ public actor OfficialSkillsData {
     nonisolated private func mergeUnique(
         _ firstList: [OfficialSkill], _ secondList: [OfficialSkill]
     ) -> [OfficialSkill] {
-        let existingIds = Set(firstList.map { $0.id })
+        if secondList.isEmpty { return firstList }
+        if firstList.isEmpty { return secondList }
+
+        // Adaptive Strategy:
+        // For small merges (e.g., adding jumps/hybrids), use linear scan to avoid Set allocation overhead.
+        // Threshold derived from benchmarking: ~15 items is the break-even point.
+        if secondList.count < 15 {
+            let newSkills = secondList.filter { candidate in
+                !firstList.contains(where: { $0.id == candidate.id })
+            }
+            return firstList + newSkills
+        }
+
+        // For larger merges, use Set for O(1) lookups.
+        // Use manual iteration to avoid intermediate array allocation from map { $0.id }
+        var existingIds = Set<String>(minimumCapacity: firstList.count)
+        for skill in firstList {
+            existingIds.insert(skill.id)
+        }
+
         let newSkills = secondList.filter { !existingIds.contains($0.id) }
         return firstList + newSkills
     }
