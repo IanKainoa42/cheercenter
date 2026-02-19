@@ -13,6 +13,7 @@ struct RunThruDetailEntryView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingSkipConfirmation = false
+    @State private var showingDiscardAlert = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,9 +50,17 @@ struct RunThruDetailEntryView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
-                    dismiss()
+                    showingDiscardAlert = true
                 }
             }
+        }
+        .alert("Discard Recording?", isPresented: $showingDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                dismiss()
+            }
+            Button("Keep Editing", role: .cancel) {}
+        } message: {
+            Text("Current progress will be lost.")
         }
         .alert("Skip this skill?", isPresented: $showingSkipConfirmation) {
             Button("Skip", role: .destructive) {
