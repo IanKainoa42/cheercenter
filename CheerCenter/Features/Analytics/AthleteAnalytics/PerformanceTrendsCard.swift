@@ -81,7 +81,7 @@ private struct SessionDataPoint: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.gray.opacity(0.1))
         )
     }

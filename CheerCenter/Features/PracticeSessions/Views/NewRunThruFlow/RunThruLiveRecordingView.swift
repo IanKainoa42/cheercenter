@@ -306,7 +306,7 @@ private struct SkillFlagButton: View {
     private var verticalContent: some View {
         HStack {
             // Section indicator
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(sectionColor)
                 .frame(width: 4)
 
