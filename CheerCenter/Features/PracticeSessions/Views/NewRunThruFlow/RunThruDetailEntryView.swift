@@ -14,6 +14,7 @@ struct RunThruDetailEntryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingSkipConfirmation = false
     @State private var showingDiscardAlert = false
+    @State private var showingDeleteConfirmation = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -412,11 +413,46 @@ private struct DeductionEntryCard: View {
                     .padding(.bottom, 8)
                 }
 
-                // Who section
-                whoSection
+                // Deduction Editor
+                let applicableTypes = DeductionLogic.availableMistakeTypes(
+                    from: PerformanceStatus.allCases,
+                    filterBy: skill,
+                    exclude: [.hit, .notAttempted, .missedSkill]
+                ).filter { $0.recommendedDeduction > 0 }
 
-                // What section
-                whatSection
+                DeductionEditorView(
+                    type: Binding(
+                        get: { deduction.mistakeType },
+                        set: { onUpdate(nil, nil, nil, $0, nil) }
+                    ),
+                    athlete: Binding(
+                        get: { deduction.athlete },
+                        set: { onUpdate($0, nil, nil, nil, nil) }
+                    ),
+                    group: Binding(
+                        get: { deduction.stuntGroup },
+                        set: { onUpdate(nil, $0, nil, nil, nil) }
+                    ),
+                    skill: .constant(skill),
+                    amount: .constant(deduction.mistakeType?.recommendedDeduction ?? 0),
+                    notes: Binding(
+                        get: { deduction.notes },
+                        set: { onUpdate(nil, nil, nil, nil, $0) }
+                    ),
+                    isGroupMistake: Binding(
+                        get: { deduction.isGroupMistake },
+                        set: { onUpdate(nil, nil, $0, nil, nil) }
+                    ),
+                    availableTypes: applicableTypes,
+                    availableAthletes: isStuntSkill ? [] : athletes,
+                    availableGroups: isStuntSkill ? stuntGroups : [],
+                    availableSkills: [],
+                    showAmount: false,
+                    showNotes: false,
+                    showHeader: false,
+                    inputStyle: .chips,
+                    onDelete: onRemove
+                )
 
                 // Summary of selection
                 if deduction.isComplete {
@@ -433,83 +469,10 @@ private struct DeductionEntryCard: View {
         )
     }
 
-    private var whoSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Who?")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            if isStuntSkill {
-                // Stunt skill: Show stunt groups only
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
-                    // "Whole Group" option for when all groups messed up together
-                    SelectableChip(
-                        title: "All Groups",
-                        isSelected: deduction.isGroupMistake,
-                        action: { onUpdate(nil, nil, true, nil, nil) }
-                    )
-
-                    ForEach(stuntGroups, id: \.objectID) { group in
-                        SelectableChip(
-                            title: group.name ?? "Group",
-                            isSelected: deduction.stuntGroup?.objectID == group.objectID,
-                            action: { onUpdate(nil, group, false, nil, nil) }
-                        )
-                    }
-                }
-            } else {
-                // Non-stunt skill (tumbling, jumping, etc.): Show individual athletes only
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
-                    // "Team" option for group mistakes
-                    SelectableChip(
-                        title: "Team",
-                        isSelected: deduction.isGroupMistake,
-                        action: { onUpdate(nil, nil, true, nil, nil) }
-                    )
-
-                    ForEach(athletes, id: \.objectID) { athlete in
-                        SelectableChip(
-                            title: athlete.name ?? "?",
-                            isSelected: deduction.athlete?.objectID == athlete.objectID,
-                            action: { onUpdate(athlete, nil, false, nil, nil) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private var whatSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("What happened?")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            let applicableTypes = DeductionLogic.availableMistakeTypes(
-                from: PerformanceStatus.allCases,
-                filterBy: skill,
-                exclude: [.hit, .notAttempted, .missedSkill]
-            ).filter { $0.recommendedDeduction > 0 }
-
-            MistakeTypeSelector(
-                selection: Binding(
-                    get: { deduction.mistakeType },
-                    set: { newType in
-                         onUpdate(nil, nil, nil, newType, nil)
-                    }
-                ),
-                availableTypes: applicableTypes,
-                style: .card,
-                layout: .grid(columns: [GridItem(.flexible()), GridItem(.flexible())]),
-                showPoints: true
-            )
-        }
-    }
-
     private var selectionSummary: some View {
         HStack {
             if let athlete = deduction.athlete {
-                Text(athlete.name ?? "Athlete")
+                Text(AthleteNameFormatter.shortName(for: athlete))
                     .font(.caption)
                     .fontWeight(.medium)
             } else if let group = deduction.stuntGroup {
@@ -540,26 +503,3 @@ private struct DeductionEntryCard: View {
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
-
-// MARK: - Supporting Views
-
-private struct SelectableChip: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.caption)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundColor(isSelected ? .white : .primary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(isSelected ? Color.blue : Color(.systemGray5))
-                .cornerRadius(AppConfiguration.UI.largeCornerRadius)
-        }
-        .buttonStyle(.plain)
-    }
-}
-

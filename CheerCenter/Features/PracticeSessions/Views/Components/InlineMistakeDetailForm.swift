@@ -22,8 +22,10 @@ struct InlineMistakeDetailForm: View {
             type: Binding(
                 get: { selectedMistakeType },
                 set: { newValue in
-                    selectedMistakeType = newValue
-                    save()
+                    if let newValue {
+                        selectedMistakeType = newValue
+                        save()
+                    }
                 }
             ),
             athlete: Binding(
