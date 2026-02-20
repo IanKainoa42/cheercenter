@@ -99,7 +99,7 @@ struct RoutineSkillList: View {
                 }
                 .padding(8)
                 .background(Color(.systemGray6))
-                .cornerRadius(10)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }
