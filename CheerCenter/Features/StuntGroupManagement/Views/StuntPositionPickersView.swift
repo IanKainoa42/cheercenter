@@ -73,19 +73,23 @@ struct StuntPositionPickersContent: View {
                     assignments: assignments
                 )
             }
+
+            if !assignments.isEmpty {
+                SwiftUI.Section {
+                    // Empty section body
+                } footer: {
+                    Text("Assigning an athlete from another position will automatically switch them here.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
         }
     }
 
     @ViewBuilder
     private func sectionFooter(isRequired: Bool, filledCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if isRequired && filledCount < 3 {
-                Text("A Flyer, Spotter, and Main Base are required to save this group.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-
-            Text("Assigning an athlete from another position will automatically switch them here.")
+        if isRequired && filledCount < 3 {
+            Text("A Flyer, Spotter, and Main Base are required to save this group.")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
