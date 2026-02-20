@@ -15,6 +15,7 @@ struct SkillSectionSelector: View {
     let skills: [Skill]
     @Binding var selectedSkills: Set<Skill>
     var excludedSkills: Set<Skill> = [] // Optional for Run-Thru
+    var showBulkSelection: Bool = true // Hide for single selection mode
     let isExpanded: Bool
 
     // Optional bindings for detailed mode (Add Practice Session)
@@ -70,31 +71,33 @@ struct SkillSectionSelector: View {
                 .accessibilityHint("Double tap to toggle section visibility")
 
                 // Selection Toggle
-                Button(action: onToggleSection) {
-                    HStack(spacing: 4) {
-                        Text("\(selectedCount)/\(totalCount)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                if showBulkSelection {
+                    Button(action: onToggleSection) {
+                        HStack(spacing: 4) {
+                            Text("\(selectedCount)/\(totalCount)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
 
-                        if excludedCount > 0 {
-                            Text("(\(excludedCount) out)")
-                                .font(.caption2)
-                                .foregroundColor(.orange)
+                            if excludedCount > 0 {
+                                Text("(\(excludedCount) out)")
+                                    .font(.caption2)
+                                    .foregroundColor(.orange)
+                            }
+
+                            Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(allSelected ? .blue : .secondary)
+                                .font(.body)
                         }
-
-                        Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(allSelected ? .blue : .secondary)
-                            .font(.body)
+                        .padding(.vertical, 10)
+                        .padding(.trailing, 12)
+                        .padding(.leading, 8)
+                        .contentShape(Rectangle())
+                        .frame(minHeight: 44)
                     }
-                    .padding(.vertical, 10)
-                    .padding(.trailing, 12)
-                    .padding(.leading, 8)
-                    .contentShape(Rectangle())
-                    .frame(minHeight: 44)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
+                    .accessibilityValue("\(selectedCount) of \(totalCount) selected")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
-                .accessibilityValue("\(selectedCount) of \(totalCount) selected")
             }
             .background(Color(.systemGray6))
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
