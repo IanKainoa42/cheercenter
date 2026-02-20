@@ -24,7 +24,9 @@ extension UnifiedRoutineEditorView {
     // MARK: - State Management
 
     // Accessors for Core Data on MainActor; adjust to match your environment
-    private var managedObjectContext: NSManagedObjectContext { routine.managedObjectContext! }
+    private var managedObjectContext: NSManagedObjectContext {
+        routine.managedObjectContext ?? PersistenceController.shared.container.viewContext
+    }
     private var persistentStoreCoordinator: NSPersistentStoreCoordinator? { managedObjectContext.persistentStoreCoordinator }
 
     /// Updates cached properties asynchronously to prevent blocking the main thread

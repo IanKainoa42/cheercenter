@@ -346,7 +346,7 @@ struct AddAthleteView: View {
                     }
                     .padding(12)
                     .background(AppConfiguration.Colors.tertiaryBackground)
-                    .cornerRadius(10)
+                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {

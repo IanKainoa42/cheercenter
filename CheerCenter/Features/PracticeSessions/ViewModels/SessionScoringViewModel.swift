@@ -67,8 +67,8 @@ final class SessionScoringViewModel: ObservableObject {
         await withLoading(
             operation: {
                 let scoringService = ScoringService(context: self.context)
-                let score = try await scoringService.calculateRoutineScore(for: team)
-                let guidance = try await scoringService.generateScoringGuidance(for: team)
+                let score = try scoringService.calculateRoutineScore(for: team)
+                let guidance = try scoringService.generateScoringGuidance(for: team)
 
                 await MainActor.run {
                     self.calculatedScore = score?.totalScore

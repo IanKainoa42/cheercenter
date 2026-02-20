@@ -65,7 +65,7 @@ class ScoringService {
 
     // MARK: - ScoringServiceProtocol Implementation
 
-    func calculateRoutineScore(for team: Team) async throws -> RoutineScore? {
+    func calculateRoutineScore(for team: Team) throws -> RoutineScore? {
         var result: RoutineScore?
         var calcError: Error?
 
@@ -94,7 +94,7 @@ class ScoringService {
         return result
     }
 
-    func generateScoringGuidance(for team: Team) async throws -> [ScoringGuidance] {
+    func generateScoringGuidance(for team: Team) throws -> [ScoringGuidance] {
         var result: [ScoringGuidance] = []
         var calcError: Error?
 

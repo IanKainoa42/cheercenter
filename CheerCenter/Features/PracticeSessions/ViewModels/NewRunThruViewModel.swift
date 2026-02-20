@@ -259,18 +259,33 @@ final class NewRunThruViewModel: ObservableObject {
 
     // MARK: - Phase 2: Live Recording State
 
-    @Published var skillFlags: [SkillFlag] = []
+    @Published var skillFlags: [SkillFlag] = [] {
+        didSet {
+            recalculateFlagCounts()
+        }
+    }
     @Published var recordingStartTime: Date?
     @Published var recordingEndTime: Date?
 
+    // ⚡ Bolt: Cache for O(1) flag lookups
+    private var _cachedFlagCounts: [NSManagedObjectID: Int] = [:]
+
+    private func recalculateFlagCounts() {
+        var counts: [NSManagedObjectID: Int] = [:]
+        for flag in skillFlags {
+            counts[flag.skill.objectID] = flag.count
+        }
+        _cachedFlagCounts = counts
+    }
+
     /// Get flag count for a specific skill
     func flagCount(for skill: Skill) -> Int {
-        skillFlags.first { $0.skill.objectID == skill.objectID }?.count ?? 0
+        _cachedFlagCounts[skill.objectID] ?? 0
     }
 
     /// Check if a skill is flagged
     func isFlagged(_ skill: Skill) -> Bool {
-        skillFlags.contains { $0.skill.objectID == skill.objectID }
+        (_cachedFlagCounts[skill.objectID] ?? 0) > 0
     }
 
     /// Check if a skill is excluded (athlete out or not selected)

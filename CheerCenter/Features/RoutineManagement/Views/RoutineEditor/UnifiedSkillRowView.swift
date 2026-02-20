@@ -98,7 +98,7 @@ struct UnifiedSkillRowView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                        .cornerRadius(6)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                     // Quantity/attempt count
                     Text(assignmentText)

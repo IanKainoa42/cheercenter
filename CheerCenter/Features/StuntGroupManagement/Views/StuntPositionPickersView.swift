@@ -39,16 +39,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Required Positions (\(requiredFilled)/3)"),
-                footer: Group {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if requiredFilled < 3 {
-                            Text("A Flyer, Spotter, and Main Base are required to save this group.")
-                                .font(.caption)
-                                .foregroundColor(.red)
-                        }
-                        switchHelpText
-                    }
-                }
+                footer: sectionFooter(isRequired: true, filledCount: requiredFilled)
             ) {
                 positionPicker(
                     role: .flyer,
@@ -69,7 +60,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Optional Positions (\(optionalFilled)/2)"),
-                footer: switchHelpText
+                footer: sectionFooter(isRequired: false, filledCount: optionalFilled)
             ) {
                 positionPicker(
                     role: .sideBase,
@@ -82,13 +73,26 @@ struct StuntPositionPickersContent: View {
                     assignments: assignments
                 )
             }
+
+            if !assignments.isEmpty {
+                SwiftUI.Section {
+                    // Empty section body
+                } footer: {
+                    Text("Assigning an athlete from another position will automatically switch them here.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
         }
     }
 
-    private var switchHelpText: some View {
-        Text("Assigning an athlete from another position will automatically switch them here.")
-            .font(.caption)
-            .foregroundColor(.secondary)
+    @ViewBuilder
+    private func sectionFooter(isRequired: Bool, filledCount: Int) -> some View {
+        if isRequired && filledCount < 3 {
+            Text("A Flyer, Spotter, and Main Base are required to save this group.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
     }
 
     @ViewBuilder
@@ -141,9 +145,8 @@ struct StuntPositionPickersContent: View {
                 // Check if athlete is in another group (using the pre-calculated map)
                 let otherGroupName = stuntGroupState.otherAssignments[athlete.objectID]
 
-                if isTaken {
-                    // If taken, we need to know the role name. We can find it from the role enum.
-                    let roleName = StuntPosition.forRole(assignedRole!).title
+                if isTaken, let assignedRole {
+                    let roleName = StuntPosition.forRole(assignedRole).title
                     Label {
                         Text("\(name) (Switch from \(roleName))")
                     } icon: {

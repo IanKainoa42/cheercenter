@@ -11,12 +11,16 @@ struct EditStuntGroupView: View {
     // Optional environment value to detect if we are presented modally (approximate)
     @Environment(\.isPresented) var isPresented
 
+    /// Directly observe the nested state so SwiftUI re-evaluates the button disabled state.
+    @ObservedObject private var stuntGroupState: StuntGroupState
+
     init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
-        _viewModel = StateObject(
-            wrappedValue: EditStuntGroupViewModel(
-                stuntGroup: stuntGroup,
-                stuntGroupViewModel: stuntGroupViewModel
-            ))
+        let vm = EditStuntGroupViewModel(
+            stuntGroup: stuntGroup,
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+        _viewModel = StateObject(wrappedValue: vm)
+        _stuntGroupState = ObservedObject(wrappedValue: vm.stuntGroupState)
     }
 
     var body: some View {
@@ -75,7 +79,7 @@ struct EditStuntGroupView: View {
                         Text("Update Group")
                     }
                 }
-                .disabled(!viewModel.isFormValid || viewModel.viewState.isLoading)
+                .disabled(!stuntGroupState.isFormValid || viewModel.viewState.isLoading)
             }
         }
     }

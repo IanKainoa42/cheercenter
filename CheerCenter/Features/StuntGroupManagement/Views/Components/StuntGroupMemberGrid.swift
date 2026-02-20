@@ -16,7 +16,7 @@ struct StuntGroupMemberGrid: View {
                 let rawAthlete = stuntGroup.athlete(for: position.key)
                 // Optimized validation: Skip expensive uriRepresentation() check in hot loop.
                 // We trust the prefetching and standard Core Data state (not nil, not deleted).
-                let athlete = (rawAthlete != nil && !rawAthlete!.isDeleted) ? rawAthlete : nil
+                let athlete = rawAthlete.flatMap { $0.isDeleted ? nil : $0 }
 
                 PositionSlotView(
                     positionKey: position.key,

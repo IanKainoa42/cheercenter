@@ -25,7 +25,7 @@ struct ExecutionScoreSummaryView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                 .fill(Color.gray.opacity(0.1))
         )
     }

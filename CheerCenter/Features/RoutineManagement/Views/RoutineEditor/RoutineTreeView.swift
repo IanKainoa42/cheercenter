@@ -91,11 +91,23 @@ struct RoutineTreeView: View {
         .listStyle(.insetGrouped)
         .sheet(isPresented: $showingEditSkill) {
             if let skill = skillToEdit {
-                EditSkillView(skill: skill) {
-                    skillToEdit = nil
-                    showingEditSkill = false
+                NavigationStack {
+                    EditSkillView(skill: skill) {
+                        skillToEdit = nil
+                        showingEditSkill = false
+                    }
+                    .environmentObject(skillViewModel)
+                    .navigationTitle("Edit Skill")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                skillToEdit = nil
+                                showingEditSkill = false
+                            }
+                        }
+                    }
                 }
-                .environmentObject(skillViewModel)
             }
         }
         .sheet(isPresented: $showingAssignSkill) {
@@ -492,7 +504,7 @@ struct TreeSkillRowView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                            .cornerRadius(4)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
                         Text(assignmentText)
                             .font(.caption2)
@@ -504,7 +516,7 @@ struct TreeSkillRowView: View {
             }
             .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
             )
             .contentShape(Rectangle())
