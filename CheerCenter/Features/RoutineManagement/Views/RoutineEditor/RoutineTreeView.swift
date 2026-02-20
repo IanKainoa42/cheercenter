@@ -516,7 +516,7 @@ struct TreeSkillRowView: View {
             }
             .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
             )
             .contentShape(Rectangle())

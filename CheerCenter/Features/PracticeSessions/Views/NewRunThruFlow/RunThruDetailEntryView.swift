@@ -13,7 +13,7 @@ struct RunThruDetailEntryView: View {
     @ObservedObject var viewModel: NewRunThruViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingSkipConfirmation = false
-    @State private var showingDeleteConfirmation = false
+    @State private var showingDiscardAlert = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,9 +50,17 @@ struct RunThruDetailEntryView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
-                    dismiss()
+                    showingDiscardAlert = true
                 }
             }
+        }
+        .alert("Discard Recording?", isPresented: $showingDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                dismiss()
+            }
+            Button("Keep Editing", role: .cancel) {}
+        } message: {
+            Text("Current progress will be lost.")
         }
         .alert("Skip this skill?", isPresented: $showingSkipConfirmation) {
             Button("Skip", role: .destructive) {
@@ -79,12 +87,12 @@ struct RunThruDetailEntryView: View {
             // Progress bar
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color(.systemGray5))
                         .frame(height: 8)
 
                     let progress = Double(viewModel.detailEntryProgress.current) / Double(max(1, viewModel.detailEntryProgress.total))
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color.blue)
                         .frame(width: geometry.size.width * progress, height: 8)
                 }

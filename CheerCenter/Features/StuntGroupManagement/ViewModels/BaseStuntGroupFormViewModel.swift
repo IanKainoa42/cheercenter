@@ -35,6 +35,12 @@ class BaseStuntGroupFormViewModel: ObservableObject, BaseViewModel {
         self.athleteLookup = Dictionary(
             uniqueKeysWithValues: self.availableAthletes.map { ($0.objectID, $0) })
 
+        // Forward nested ObservableObject changes so parent views
+        // re-evaluate computed properties like isFormValid.
+        stuntGroupState.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
         // Observe viewState to automatically manage alerts.
         viewState.$showingError
             .receive(on: RunLoop.main)

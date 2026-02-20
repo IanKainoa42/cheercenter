@@ -6,19 +6,23 @@ struct AddStuntGroupView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
 
+    /// Directly observe the nested state so SwiftUI re-evaluates the button disabled state.
+    @ObservedObject private var stuntGroupState: StuntGroupState
+
     init(team: Team, stuntGroupViewModel: StuntGroupViewModel) {
-        _viewModel = StateObject(
-            wrappedValue: AddStuntGroupViewModel(
-                team: team,
-                stuntGroupViewModel: stuntGroupViewModel
-            ))
+        let vm = AddStuntGroupViewModel(
+            team: team,
+            stuntGroupViewModel: stuntGroupViewModel
+        )
+        _viewModel = StateObject(wrappedValue: vm)
+        _stuntGroupState = ObservedObject(wrappedValue: vm.stuntGroupState)
     }
 
     var body: some View {
         ModalFormContainer(
             title: "New Stunt Group",
             primaryButtonTitle: "Create Group",
-            primaryButtonDisabled: !viewModel.isFormValid,
+            primaryButtonDisabled: !stuntGroupState.isFormValid,
             leadingButtonTitle: "Cancel",
             leadingAction: { dismiss() },
             errorMessage: viewModel.viewState.error?.localizedDescription,
