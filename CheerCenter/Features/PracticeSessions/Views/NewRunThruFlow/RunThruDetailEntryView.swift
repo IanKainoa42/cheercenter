@@ -70,6 +70,14 @@ struct RunThruDetailEntryView: View {
         } message: {
             Text("All issues for this skill will be logged as 'Multiple Issues' without specific details.")
         }
+        .alert("Mark as Clean?", isPresented: $showingDeleteConfirmation) {
+            Button("Remove Issue", role: .destructive) {
+                viewModel.removeCurrentSkillIssue()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will remove all flags for this skill and count it as a hit.")
+        }
     }
 
     // MARK: - Progress Header
@@ -157,6 +165,16 @@ struct RunThruDetailEntryView: View {
                 }
 
                 Spacer()
+
+                Button(action: { showingDeleteConfirmation = true }) {
+                    Image(systemName: "trash")
+                        .font(.title3)
+                        .foregroundColor(.red)
+                        .padding(AppConfiguration.UI.smallPadding)
+                        .background(Color.red.opacity(0.1))
+                        .clipShape(Circle())
+                }
+                .padding(.trailing, AppConfiguration.UI.smallPadding)
 
                 VStack(spacing: 2) {
                     Text("\(issue.flagCount)")
