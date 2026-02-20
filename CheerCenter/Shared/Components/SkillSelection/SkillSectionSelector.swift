@@ -11,12 +11,18 @@ import SwiftUI
 /// Section header and expandable list of skills for selection.
 /// Supports both simple (Run-Thru) and detailed (Practice Session) selection modes.
 struct SkillSectionSelector: View {
+    enum SelectionMode {
+        case single
+        case multi
+    }
+
     let section: String
     let skills: [Skill]
     @Binding var selectedSkills: Set<Skill>
     var excludedSkills: Set<Skill> = [] // Optional for Run-Thru
     var showBulkSelection: Bool = true // Hide for single selection mode
     let isExpanded: Bool
+    var selectionMode: SelectionMode = .multi
 
     // Optional bindings for detailed mode (Add Practice Session)
     var expandedSkills: Binding<Set<Skill>>? // For skill expansion

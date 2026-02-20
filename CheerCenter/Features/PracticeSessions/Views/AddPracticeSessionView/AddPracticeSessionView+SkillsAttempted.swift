@@ -39,13 +39,6 @@ struct AddPracticeSessionViewSkillsAttempted: View {
         allSkills.filter { SkillType.type(for: $0) == .jumping }
     }
 
-    private var groupedSkills: [(name: String, skills: [Skill])] {
-        let grouped = Dictionary(grouping: allSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { key, value in
-            (name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
-        }.sorted { $0.name < $1.name }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             // Header
