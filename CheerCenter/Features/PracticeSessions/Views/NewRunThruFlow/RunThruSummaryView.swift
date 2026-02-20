@@ -142,7 +142,7 @@ struct RunThruSummaryView: View {
             ForEach(summary.sectionBreakdown, id: \.section) { item in
                 HStack {
                     // Section color indicator
-                    RoundedRectangle(cornerRadius: 2)
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(sectionColor(for: item.section))
                         .frame(width: 4, height: 24)
 
@@ -154,12 +154,12 @@ struct RunThruSummaryView: View {
                     // Progress bar
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 4)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                                 .fill(Color(.systemGray5))
                                 .frame(height: 8)
 
                             let progress = item.attempts > 0 ? Double(item.hits) / Double(item.attempts) : 0
-                            RoundedRectangle(cornerRadius: 4)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                                 .fill(hitPercentageColor(progress * 100))
                                 .frame(width: geometry.size.width * progress, height: 8)
                         }
