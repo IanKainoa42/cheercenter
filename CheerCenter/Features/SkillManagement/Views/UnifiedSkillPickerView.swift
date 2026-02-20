@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 /// A unified view for selecting and adding skills to a routine
 /// Replaces AddSkillView and BulkAddSkillsView
@@ -383,7 +384,7 @@ struct UnifiedSkillPickerView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button(selectionMode == .single ? "Done" : "Cancel") {
+            Button(selectionMode == .single && !lastAddedSkillName.isEmpty ? "Done" : "Cancel") {
                 dismiss()
             }
         }
@@ -412,11 +413,16 @@ struct UnifiedSkillPickerView: View {
     // MARK: - Actions
 
     private func addSingleSkill(_ skill: OfficialSkill) {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
         addSkillToRoutine(skill)
         showSuccessFeedback(for: skill.name)
     }
 
     private func addSelectedSkills() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+
         let skillsToAdd = pickerViewModel.allSkills.filter {
             pickerViewModel.selectedSkills.contains($0.id)
         }
