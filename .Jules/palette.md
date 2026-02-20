@@ -57,3 +57,7 @@
 ## 2026-05-15 - High-Stakes Action Confirmation
 **Learning:** In live recording environments, visual confirmation alone is insufficient for critical actions like "Done" or "Delete" as users may be looking at the performance, not the screen.
 **Action:** Always pair critical state-changing actions in live tools with distinct haptic feedback (success/warning) to provide confidence without requiring visual focus.
+
+## 2026-02-20 - Button Touch vs Visual Targets
+**Learning:** When creating "chip" style buttons (small visual elements) inside headers or lists, using `padding` on the content only creates a small touch target.
+**Action:** Always decouple the visual size from the touch target size by applying `.frame(minHeight: 44)` and `.contentShape(Rectangle())` to the `Button` itself, ensuring accessibility compliance without compromising the visual design.

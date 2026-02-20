@@ -94,13 +94,21 @@ struct SkillSectionSelector: View {
                                 .foregroundColor(allSelected ? .blue : .secondary)
                                 .font(.body)
                         }
-                        .padding(.vertical, 10)
-                        .padding(.trailing, 12)
-                        .padding(.leading, 8)
-                        .contentShape(Rectangle())
-                        .frame(minHeight: 44)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(Color(.systemBackground))
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                        .shadow(
+                            color: AppConfiguration.UI.Shadow.color,
+                            radius: 2,
+                            x: 0,
+                            y: 1
+                        )
                     }
                     .buttonStyle(.plain)
+                    .padding(.trailing, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
                     .accessibilityValue("\(selectedCount) of \(totalCount) selected")
                 }
