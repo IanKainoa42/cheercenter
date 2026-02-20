@@ -7,6 +7,9 @@
 //
 
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct DeductionEditorView: View {
     // MARK: - Bindings
@@ -119,7 +122,13 @@ struct DeductionEditorView: View {
 
             Spacer()
 
-            Button(action: onDelete) {
+            Button(action: {
+                #if os(iOS)
+                let generator = UINotificationFeedbackGenerator()
+                generator.notificationOccurred(.warning)
+                #endif
+                onDelete()
+            }) {
                 HStack(spacing: 4) {
                     Image(systemName: "trash")
                         .font(.system(size: 14, weight: .bold))
@@ -136,10 +145,17 @@ struct DeductionEditorView: View {
                 .clipShape(Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Delete")
+            .accessibilityLabel("Delete mistake")
+            .accessibilityHint("Permanently removes this record")
 
             if let onDone = onDone {
-                Button(action: onDone) {
+                Button(action: {
+                    #if os(iOS)
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.success)
+                    #endif
+                    onDone()
+                }) {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark")
                             .font(.system(size: 14, weight: .bold))
@@ -155,6 +171,7 @@ struct DeductionEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Save and close")
+                .accessibilityHint("Confirms details and collapses the form")
             }
         }
     }
