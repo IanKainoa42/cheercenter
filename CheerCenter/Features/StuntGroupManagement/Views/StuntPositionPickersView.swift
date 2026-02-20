@@ -175,7 +175,7 @@ struct StuntPositionPickersContent: View {
         } label: {
             HStack {
                 Image(systemName: config.icon)
-                    .foregroundColor(config.color)
+                    .foregroundColor((config.isRequired && selectedAthlete.wrappedValue == nil) ? .red : config.color)
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 Text(config.title)
