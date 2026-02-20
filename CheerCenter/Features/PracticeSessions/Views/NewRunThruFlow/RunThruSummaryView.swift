@@ -13,6 +13,7 @@ struct RunThruSummaryView: View {
     @State private var isSaving: Bool = false
     @State private var saveError: Error?
     @State private var showingErrorAlert: Bool = false
+    @State private var showingDiscardAlert: Bool = false
 
     let onSaveComplete: (PracticeSession) -> Void
     let onDismiss: () -> Void
@@ -51,10 +52,18 @@ struct RunThruSummaryView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
-                    onDismiss()
+                    showingDiscardAlert = true
                 }
                 .disabled(isSaving)
             }
+        }
+        .alert("Discard Recording?", isPresented: $showingDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                onDismiss()
+            }
+            Button("Keep Editing", role: .cancel) {}
+        } message: {
+            Text("This session will be lost.")
         }
         .alert("Save Failed", isPresented: $showingErrorAlert) {
             Button("OK") {}

@@ -14,6 +14,7 @@ struct RunThruLiveRecordingView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @State private var isLandscape: Bool = false
+    @State private var showingDiscardAlert = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -56,9 +57,17 @@ struct RunThruLiveRecordingView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
-                    dismiss()
+                    showingDiscardAlert = true
                 }
             }
+        }
+        .alert("Discard Recording?", isPresented: $showingDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                dismiss()
+            }
+            Button("Keep Recording", role: .cancel) {}
+        } message: {
+            Text("Current progress will be lost.")
         }
     }
 
