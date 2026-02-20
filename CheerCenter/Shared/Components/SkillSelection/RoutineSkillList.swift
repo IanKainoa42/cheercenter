@@ -2,45 +2,57 @@
 //  RoutineSkillList.swift
 //  CheerCenter
 //
-//  Created by Jules on 10/26/24.
+//  Created by Jules for Unified Skill Selection.
 //
 
 import CoreData
 import SwiftUI
 
-/// A unified list component for selecting skills from a routine.
-/// Supports both Single and Multi selection modes.
-/// Replaces duplicated logic in UnifiedRoutineSkillPicker and RunThruSetupView.
+/// Unified list component for selecting skills from a routine.
+/// Supports both single (Picker) and multi (Run-Thru/Session) selection modes.
+/// Handles grouping, filtering, and expansion internally while delegating state to bindings.
 struct RoutineSkillList: View {
-    // MARK: - Properties
+    enum SelectionMode {
+        case single(Binding<Skill?>)
+        case multi(Binding<Set<Skill>>)
+    }
 
+    // MARK: - Core Data
     let skills: [Skill]
-    let selectionMode: SkillSectionSelector.SelectionMode
+    let selectionMode: SelectionMode
 
-    // Selection Bindings
-    @Binding var singleSelection: Skill?
-    @Binding var multiSelection: Set<Skill>
-
-    // Configuration
+    // MARK: - Configuration
     var excludedSkills: Set<Skill> = []
+    var showSearch: Bool = true
+    var scrollable: Bool = true // Default to true for standalone sheets
 
-    // Advanced Mode Bindings (Optional)
+    // MARK: - Detailed Mode Bindings (Optional)
+    // If provided, enables detailed expansion logic
     var expandedSkills: Binding<Set<Skill>>?
     var expandedStuntGroups: Binding<Set<StuntGroup>>?
     var attemptedStuntGroups: Binding<[Skill: Set<StuntGroup>]>?
 
-    // External State Control (Optional)
-    var expandedSectionsBinding: Binding<Set<String>>?
-    var scrollable: Bool = true // Default to true for standalone usage (e.g. SkillPicker)
-
-    // Internal State
-    @State private var internalExpandedSections: Set<String> = []
+    // MARK: - Internal State
     @State private var searchText = ""
+    @State private var internalExpandedSections: Set<String> = []
+
+    // Allow external control of expanded sections if needed, otherwise use internal
+    var externalExpandedSections: Binding<Set<String>>?
+
+    // MARK: - Environment
+    @Environment(\.dismiss) private var dismiss
 
     // MARK: - Computed Properties
 
-    private var expandedSections: Binding<Set<String>> {
-        expandedSectionsBinding ?? $internalExpandedSections
+    private var isMultiSelection: Bool {
+        if case .multi = selectionMode {
+            return true
+        }
+        return false
+    }
+
+    private var expandedSectionsBinding: Binding<Set<String>> {
+        externalExpandedSections ?? $internalExpandedSections
     }
 
     private var filteredSkills: [Skill] {
@@ -51,69 +63,72 @@ struct RoutineSkillList: View {
         }
     }
 
-    private var groupedSkills: [(section: String, skills: [Skill])] {
+    private var groupedSkills: [(name: String, skills: [Skill])] {
         let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.keys.sorted().map { key in
-            (section: key, skills: grouped[key]!.sorted {
-                let order1 = $0.displayOrder
-                let order2 = $1.displayOrder
-                if order1 != order2 {
-                    return order1 < order2
-                }
-                return ($0.name ?? "") < ($1.name ?? "")
-            })
-        }
+        return grouped.map { key, value in
+            (name: key, skills: value)
+        }.sorted { $0.name < $1.name }
     }
 
     // MARK: - Body
 
     var body: some View {
-        VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            // Search Bar
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-                TextField("Search skills", text: $searchText)
-                    .textFieldStyle(.plain)
-                if !searchText.isEmpty {
-                    Button(action: { searchText = "" }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.secondary)
+        VStack(spacing: 0) {
+            if showSearch {
+                // Inline search bar if not using .searchable modifier (for embedded usage)
+                // However, standard is .searchable.
+                // If embedded in a ScrollView, .searchable might not work well.
+                // Let's rely on .searchable at the call site if scrollable is true.
+                // If scrollable is false, we might need a custom search bar?
+                // The prompt says "It supports search filtering".
+                // Let's implement a simple custom search bar if scrollable is false (embedded),
+                // or rely on .searchable if scrollable is true (list).
+                // Actually, let's keep it simple and use a custom search field if showSearch is true, regardless of scrollable.
+                // This avoids navigation stack dependency issues.
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
+                    TextField("Search skills", text: $searchText)
+                        .textFieldStyle(.plain)
+                    if !searchText.isEmpty {
+                        Button(action: { searchText = "" }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
                     }
                 }
+                .padding(8)
+                .background(Color(.systemGray6))
+                .cornerRadius(10)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
             }
-            .padding(AppConfiguration.UI.smallPadding)
-            .background(Color(.systemGray6))
-            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-            .padding(.horizontal)
 
-            // Skill List
             if scrollable {
                 ScrollView {
-                    listContent
+                    content
                 }
             } else {
-                listContent
+                content
             }
         }
     }
 
-    @ViewBuilder
-    private var listContent: some View {
-        LazyVStack(spacing: AppConfiguration.UI.mediumPadding) {
+    private var content: some View {
+        VStack(spacing: 12) {
             if groupedSkills.isEmpty {
-                Text("No skills found")
+                Text(searchText.isEmpty ? "No skills available" : "No matching skills")
                     .foregroundColor(.secondary)
                     .padding()
             } else {
-                ForEach(groupedSkills, id: \.section) { group in
+                ForEach(groupedSkills, id: \.name) { group in
                     SkillSectionSelector(
-                        section: group.section,
+                        section: group.name,
                         skills: group.skills,
-                        selectedSkills: bindingForSection(group.skills),
+                        selectedSkills: selectedSkillsBinding(for: group.skills),
                         excludedSkills: excludedSkills,
-                        isExpanded: expandedSections.wrappedValue.contains(group.section),
-                        selectionMode: selectionMode,
+                        showBulkSelection: isMultiSelection,
+                        isExpanded: expandedSectionsBinding.wrappedValue.contains(group.name),
                         expandedSkills: expandedSkills,
                         expandedStuntGroups: expandedStuntGroups,
                         attemptedStuntGroups: attemptedStuntGroups,
@@ -124,64 +139,80 @@ struct RoutineSkillList: View {
                             toggleSkill(skill)
                         },
                         onToggleExpanded: {
-                            toggleExpansion(for: group.section)
+                            toggleExpansion(group.name)
                         }
                     )
                 }
             }
         }
-        .padding(.horizontal)
-        .padding(.bottom, AppConfiguration.UI.largePadding)
+        .padding(.horizontal, scrollable ? 16 : 0) // Add padding if scrollable, else assume parent handles it
+        .padding(.bottom, scrollable ? 16 : 0)
     }
 
-    // MARK: - Helpers
+    // MARK: - Logic
 
-    private func bindingForSection(_ sectionSkills: [Skill]) -> Binding<Set<Skill>> {
-        Binding(
-            get: {
-                if selectionMode == .single {
-                    if let selected = singleSelection, sectionSkills.contains(selected) {
+    private func selectedSkillsBinding(for sectionSkills: [Skill]) -> Binding<Set<Skill>> {
+        switch selectionMode {
+        case .single(let binding):
+            // Create a temporary binding for display purposes
+            return Binding(
+                get: {
+                    if let selected = binding.wrappedValue, sectionSkills.contains(selected) {
                         return [selected]
                     }
                     return []
-                } else {
-                    return multiSelection
-                }
-            },
-            set: { _ in
-                // Mutations handled by callbacks
-            }
-        )
+                },
+                set: { _ in } // Set is handled by onToggleSkill
+            )
+        case .multi(let binding):
+            return binding
+        }
     }
 
-    private func toggleSection(_ skills: [Skill]) {
-        guard selectionMode == .multi else { return }
-
-        let allSelected = skills.allSatisfy { multiSelection.contains($0) }
-        if allSelected {
-            skills.forEach { multiSelection.remove($0) }
-        } else {
-            skills.forEach { multiSelection.insert($0) }
+    private func toggleSection(_ sectionSkills: [Skill]) {
+        switch selectionMode {
+        case .single:
+            // Single selection doesn't support bulk toggle
+            break
+        case .multi(let binding):
+            let allSelected = sectionSkills.allSatisfy { binding.wrappedValue.contains($0) }
+            if allSelected {
+                sectionSkills.forEach { binding.wrappedValue.remove($0) }
+            } else {
+                sectionSkills.forEach { binding.wrappedValue.insert($0) }
+            }
         }
     }
 
     private func toggleSkill(_ skill: Skill) {
-        if selectionMode == .single {
-            singleSelection = skill
-        } else {
-            if multiSelection.contains(skill) {
-                multiSelection.remove(skill)
+        switch selectionMode {
+        case .single(let binding):
+            if binding.wrappedValue == skill {
+                binding.wrappedValue = nil
             } else {
-                multiSelection.insert(skill)
+                binding.wrappedValue = skill
+                // Auto-dismiss if presented as a sheet (common picker behavior)
+                // Wait, if we dismiss immediately, we might not see the checkmark animation.
+                // Let's delay slightly or let the parent handle it?
+                // Standard picker behavior usually dismisses on selection.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    dismiss()
+                }
+            }
+        case .multi(let binding):
+            if binding.wrappedValue.contains(skill) {
+                binding.wrappedValue.remove(skill)
+            } else {
+                binding.wrappedValue.insert(skill)
             }
         }
     }
 
-    private func toggleExpansion(for section: String) {
-        if expandedSections.wrappedValue.contains(section) {
-            expandedSections.wrappedValue.remove(section)
+    private func toggleExpansion(_ sectionName: String) {
+        if expandedSectionsBinding.wrappedValue.contains(sectionName) {
+            expandedSectionsBinding.wrappedValue.remove(sectionName)
         } else {
-            expandedSections.wrappedValue.insert(section)
+            expandedSectionsBinding.wrappedValue.insert(sectionName)
         }
     }
 }

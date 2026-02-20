@@ -81,9 +81,9 @@ struct SummaryPerformanceRow: View {
                 }
             }
         }
-        .padding(12)
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                 .fill(backgroundColorForSummary())
         )
     }

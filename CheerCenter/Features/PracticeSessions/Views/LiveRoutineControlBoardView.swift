@@ -1,5 +1,8 @@
 import CoreData
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct LiveRoutineControlBoardView: View {
     @Environment(\.dismiss) private var dismiss
@@ -32,7 +35,7 @@ struct LiveRoutineControlBoardView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
+                .padding(.bottom, AppConfiguration.UI.smallPadding)
                 .accessibilityElement(children: .combine)
 
                 ForEach(sections) { section in
@@ -65,6 +68,7 @@ struct LiveRoutineControlBoardView: View {
                     dismiss()
                 }
                 .fontWeight(.bold)
+                .accessibilityLabel(viewModel.partialMistakes.isEmpty ? "Finish" : "Finish, \(viewModel.partialMistakes.count) mistakes recorded")
             }
         }
         .alert("Discard mistakes?", isPresented: $showDiscardAlert) {
@@ -109,7 +113,12 @@ struct SectionSkillsView: View {
                         mistakeCount: viewModel.mistakeCount(for: skill),
                         isExpanded: viewModel.isSkillExpanded(skill)
                     ) {
-                            viewModel.skillTapped(skill)
+                        viewModel.skillTapped(skill)
+                        #if os(iOS)
+                        let generator = UIImpactFeedbackGenerator(style: .medium)
+                        generator.impactOccurred()
+                        UIAccessibility.post(notification: .announcement, argument: "Mistake recorded")
+                        #endif
                     }
 
                     // Inline detail form (expands when tapped)
@@ -195,10 +204,10 @@ struct SkillButtonRow: View {
                     Text("❌\(mistakeCount)")
                         .font(.caption)
                         .foregroundColor(.red)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, AppConfiguration.UI.smallPadding)
                         .padding(.vertical, 4)
                         .background(Color.red.opacity(0.1))
-                        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -211,7 +220,7 @@ struct SkillButtonRow: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabelString)
-            .accessibilityHint("Double tap to view or edit details")
+            .accessibilityHint("Double tap to record mistake")
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isExpanded ? .isSelected : [])

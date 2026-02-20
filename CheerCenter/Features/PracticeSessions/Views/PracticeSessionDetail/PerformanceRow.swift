@@ -177,9 +177,9 @@ struct PerformanceRow: View {
                 .lineLimit(1...2)
                 .textFieldStyle(.roundedBorder)
         }
-        .padding(12)
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                 .fill(backgroundColorForPerformance(performance))
         )
         .onAppear {
@@ -286,10 +286,10 @@ private struct DeductionButtonStyle: ButtonStyle {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(Color.blue.opacity(0.1))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                             .stroke(Color.blue.opacity(0.3), lineWidth: 1)
                     )
             )

@@ -45,7 +45,7 @@ struct EnhancedSectionHeaderView: View {
                 .padding(.vertical, 4)
                 .background(Color.blue.opacity(0.1))
                 .foregroundColor(.blue)
-                .cornerRadius(6)
+                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             .buttonStyle(.plain)
 
@@ -64,7 +64,7 @@ struct EnhancedSectionHeaderView: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.orange.opacity(0.1))
-                        .cornerRadius(4)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }
         }

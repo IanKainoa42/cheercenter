@@ -14,6 +14,7 @@ struct RunThruLiveRecordingView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @State private var isLandscape: Bool = false
+    @State private var showingDiscardAlert = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -56,9 +57,17 @@ struct RunThruLiveRecordingView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
-                    dismiss()
+                    showingDiscardAlert = true
                 }
             }
+        }
+        .alert("Discard Recording?", isPresented: $showingDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                dismiss()
+            }
+            Button("Keep Recording", role: .cancel) {}
+        } message: {
+            Text("Current progress will be lost.")
         }
     }
 
@@ -306,7 +315,7 @@ private struct SkillFlagButton: View {
     private var verticalContent: some View {
         HStack {
             // Section indicator
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(sectionColor)
                 .frame(width: 4)
 

@@ -145,7 +145,7 @@ struct JumpBlockConfigurationView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(
                     configuration.hasVariety ? Color.green.opacity(0.1) : Color.orange.opacity(0.1))
         )

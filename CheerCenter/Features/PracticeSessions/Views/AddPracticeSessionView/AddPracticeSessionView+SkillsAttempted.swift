@@ -79,15 +79,14 @@ struct AddPracticeSessionViewSkillsAttempted: View {
             // Expandable Detail View
             if isExpanded {
                 RoutineSkillList(
-                    skills: allSkills,
-                    selectionMode: .multi,
-                    singleSelection: .constant(nil),
-                    multiSelection: $selectedSkills,
+                    skills: allSkills.sorted { ($0.name ?? "") < ($1.name ?? "") },
+                    selectionMode: .multi($selectedSkills),
+                    showSearch: false,
+                    scrollable: false,
                     expandedSkills: $expandedSkills,
                     expandedStuntGroups: $expandedStuntGroups,
                     attemptedStuntGroups: $attemptedStuntGroups,
-                    expandedSectionsBinding: $expandedSections,
-                    scrollable: false
+                    externalExpandedSections: $expandedSections
                 )
                 .padding()
                 .background(Color(.systemGray6))

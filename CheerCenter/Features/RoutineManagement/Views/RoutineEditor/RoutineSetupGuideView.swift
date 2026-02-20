@@ -180,7 +180,7 @@ private struct ReadinessRow: View {
                             status.isComplete ? Color.green.opacity(0.1) : Color.orange.opacity(0.1)
                         )
                         .foregroundColor(status.isComplete ? .green : .orange)
-                        .cornerRadius(4)
+                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
 
                 HStack {

@@ -39,13 +39,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Required Positions (\(requiredFilled)/3)"),
-                footer: Group {
-                    if requiredFilled < 3 {
-                        Text("A Flyer, Spotter, and Main Base are required to save this group.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
+                footer: sectionFooter(isRequired: true, filledCount: requiredFilled)
             ) {
                 positionPicker(
                     role: .flyer,
@@ -66,7 +60,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Optional Positions (\(optionalFilled)/2)"),
-                footer: switchHelpText
+                footer: sectionFooter(isRequired: false, filledCount: optionalFilled)
             ) {
                 positionPicker(
                     role: .sideBase,
@@ -79,13 +73,26 @@ struct StuntPositionPickersContent: View {
                     assignments: assignments
                 )
             }
+
+            if !assignments.isEmpty {
+                SwiftUI.Section {
+                    // Empty section body
+                } footer: {
+                    Text("Assigning an athlete from another position will automatically switch them here.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
         }
     }
 
-    private var switchHelpText: some View {
-        Text("Assigning an athlete from another position will automatically switch them here.")
-            .font(.caption)
-            .foregroundColor(.secondary)
+    @ViewBuilder
+    private func sectionFooter(isRequired: Bool, filledCount: Int) -> some View {
+        if isRequired && filledCount < 3 {
+            Text("A Flyer, Spotter, and Main Base are required to save this group.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
     }
 
     @ViewBuilder

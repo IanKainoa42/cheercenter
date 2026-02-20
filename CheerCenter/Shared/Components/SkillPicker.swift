@@ -48,42 +48,37 @@ struct SkillPicker: View {
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $isPresented) {
-            NavigationStack {
-                RoutineSkillPickerSheet(skills: skills, selection: $selection)
-            }
+            SkillPickerSheet(skills: skills, selection: $selection)
         }
     }
 }
 
-/// A wrapper around RoutineSkillList for sheet presentation
-struct RoutineSkillPickerSheet: View {
+/// Internal sheet wrapper for RoutineSkillList
+struct SkillPickerSheet: View {
     let skills: [Skill]
     @Binding var selection: Skill?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        RoutineSkillList(
-            skills: skills,
-            selectionMode: .single,
-            singleSelection: $selection,
-            multiSelection: .constant([])
-        )
-        .navigationTitle("Select Skill")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .destructiveAction) {
-                Button("Clear") {
-                    selection = nil
-                    dismiss()
+        NavigationStack {
+            RoutineSkillList(
+                skills: skills,
+                selectionMode: .single($selection),
+                showSearch: true,
+                scrollable: true
+            )
+            .navigationTitle("Select Skill")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
-            }
-        }
-        .onChange(of: selection) { oldValue, newValue in
-            if newValue != nil {
-                dismiss()
+                ToolbarItem(placement: .destructiveAction) {
+                    Button("Clear") {
+                        selection = nil
+                        dismiss()
+                    }
+                }
             }
         }
     }

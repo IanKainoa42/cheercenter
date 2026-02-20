@@ -68,7 +68,7 @@ struct SequenceRowView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(Color.blue)
-                            .cornerRadius(6)
+                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                         
                         Text("\(childSkills.count) skill\(childSkills.count == 1 ? "" : "s")")
                             .font(.caption)
@@ -115,7 +115,7 @@ struct SequenceRowView: View {
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
                                         .background(DifficultyColorHelper.color(for: childSkill.difficulty ?? ""))
-                                        .cornerRadius(4)
+                                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                                 }
                             }
                             

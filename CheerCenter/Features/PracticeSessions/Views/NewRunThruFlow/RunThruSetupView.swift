@@ -171,12 +171,11 @@ struct RunThruSetupView: View {
 
             RoutineSkillList(
                 skills: viewModel.allRoutineSkills,
-                selectionMode: .multi,
-                singleSelection: .constant(nil),
-                multiSelection: $viewModel.selectedSkills,
+                selectionMode: .multi($viewModel.selectedSkills),
                 excludedSkills: viewModel.autoExcludedSkills,
-                expandedSectionsBinding: $viewModel.expandedSections,
-                scrollable: false
+                showSearch: false,
+                scrollable: false,
+                externalExpandedSections: $viewModel.expandedSections
             )
         }
         .padding()
@@ -256,6 +255,8 @@ private struct PresetButton: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(preset.rawValue)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 
@@ -306,6 +307,8 @@ private struct AthleteAvailabilityRow: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("\(availabilityStatus.rawValue) for \(athlete.name ?? "Unknown Athlete")")
+                    .accessibilityAddTraits(status == availabilityStatus ? [.isSelected] : [])
                 }
             }
         }
