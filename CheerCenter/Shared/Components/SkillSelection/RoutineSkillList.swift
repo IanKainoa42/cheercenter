@@ -87,21 +87,21 @@ struct RoutineSkillList: View {
                 // This avoids navigation stack dependency issues.
                 HStack {
                     Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppConfiguration.Colors.secondaryText)
                     TextField("Search skills", text: $searchText)
                         .textFieldStyle(.plain)
                     if !searchText.isEmpty {
                         Button(action: { searchText = "" }) {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(AppConfiguration.Colors.secondaryText)
                         }
                     }
                 }
-                .padding(8)
-                .background(Color(.systemGray6))
-                .cornerRadius(10)
+                .padding(AppConfiguration.UI.smallPadding)
+                .background(AppConfiguration.Colors.secondaryBackground)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .padding(.horizontal)
-                .padding(.bottom, 8)
+                .padding(.bottom, AppConfiguration.UI.smallPadding)
             }
 
             if scrollable {
@@ -118,7 +118,7 @@ struct RoutineSkillList: View {
         VStack(spacing: 12) {
             if groupedSkills.isEmpty {
                 Text(searchText.isEmpty ? "No skills available" : "No matching skills")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
                     .padding()
             } else {
                 ForEach(groupedSkills, id: \.name) { group in

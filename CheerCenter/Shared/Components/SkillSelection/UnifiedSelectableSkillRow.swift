@@ -85,10 +85,10 @@ struct UnifiedSelectableSkillRow: View {
                         if isExcluded {
                             Text("Athlete out")
                                 .font(.caption2)
-                                .foregroundColor(.orange)
+                                .foregroundColor(AppConfiguration.Colors.warning)
                         } else {
                             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                .foregroundColor(isSelected ? .blue : .secondary)
+                                .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
                                 .font(.body) // Ensure consistent size
                         }
                     }
@@ -103,7 +103,7 @@ struct UnifiedSelectableSkillRow: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
-            .background(isExcluded ? Color.orange.opacity(0.1) : Color.clear)
+            .background(isExcluded ? AppConfiguration.Colors.warning.opacity(0.1) : Color.clear)
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
             // Expanded Content (Detailed Mode)
