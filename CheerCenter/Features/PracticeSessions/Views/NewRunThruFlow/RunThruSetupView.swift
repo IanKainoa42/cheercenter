@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// Phase 1: Setup screen for the new run-thru flow
 /// Provides quick presets, skill selection, and athlete availability management
@@ -81,6 +82,8 @@ struct RunThruSetupView: View {
                         preset: preset,
                         isSelected: viewModel.selectedPreset == preset,
                         action: {
+                            let generator = UINotificationFeedbackGenerator()
+                            generator.notificationOccurred(.success)
                             viewModel.selectPreset(preset)
                             showFeedback("Applied \(preset.rawValue) preset")
                         }
