@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Reusable content view for stunt position pickers (without Form wrapper)
 struct StuntPositionPickersContent: View {
@@ -106,6 +107,7 @@ struct StuntPositionPickersContent: View {
         let binding = Binding<Athlete?>(
             get: { selectedAthlete.wrappedValue },
             set: { newValue in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if let athlete = newValue {
                     stuntGroupState.clearOtherAssignments(for: athlete, excluding: role)
                 }

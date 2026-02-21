@@ -100,7 +100,7 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
                 
                 Picker("Tier", selection: $selectedTier) {
-                    Text("Select Tier").tag("")
+                    Text("Unassigned").tag("")
                     ForEach(availableTiers, id: \.self) { tier in
                         Text(tier).tag(tier)
                     }
@@ -108,7 +108,7 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
                 
                 Picker("Division", selection: $selectedDivision) {
-                    Text("Select Age Division").tag("")
+                    Text("Unassigned").tag("")
                     ForEach(availableDivisions, id: \.self) { division in
                         Text(division).tag(division)
                     }
@@ -116,7 +116,7 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
                 
                 Picker("Size Class", selection: $selectedSizeClass) {
-                    Text("Select Size Class").tag("")
+                    Text("Unassigned").tag("")
                     ForEach(availableSizeClasses, id: \.self) { sizeClass in
                         Text(sizeClass).tag(sizeClass)
                     }
