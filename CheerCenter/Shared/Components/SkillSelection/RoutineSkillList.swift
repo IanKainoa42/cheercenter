@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Unified list component for selecting skills from a routine.
 /// Supports both single (Picker) and multi (Run-Thru/Session) selection modes.
@@ -170,6 +171,8 @@ struct RoutineSkillList: View {
     }
 
     private func toggleSection(_ sectionSkills: [Skill]) {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
         switch selectionMode {
         case .single:
             // Single selection doesn't support bulk toggle
@@ -185,6 +188,8 @@ struct RoutineSkillList: View {
     }
 
     private func toggleSkill(_ skill: Skill) {
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
         switch selectionMode {
         case .single(let binding):
             if binding.wrappedValue == skill {
