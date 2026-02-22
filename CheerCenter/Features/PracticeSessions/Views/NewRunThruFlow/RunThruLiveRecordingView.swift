@@ -154,6 +154,7 @@ struct RunThruLiveRecordingView: View {
                         onTap: { viewModel.flagSkill(skill) },
                         onLongPress: { viewModel.unflagSkill(skill) }
                     )
+                    .equatable()
                 }
             }
         }
@@ -209,6 +210,7 @@ struct RunThruLiveRecordingView: View {
                     onTap: { viewModel.flagSkill(skill) },
                     onLongPress: { viewModel.unflagSkill(skill) }
                 )
+                .equatable()
             }
         }
         .padding(.horizontal, AppConfiguration.UI.smallPadding)
@@ -250,7 +252,7 @@ struct RunThruLiveRecordingView: View {
 
 // MARK: - Skill Flag Button
 
-private struct SkillFlagButton: View {
+private struct SkillFlagButton: View, Equatable {
     let skill: Skill
     let flagCount: Int
     let isExcluded: Bool
@@ -261,6 +263,13 @@ private struct SkillFlagButton: View {
     enum Orientation {
         case vertical
         case horizontal
+    }
+
+    static func == (lhs: SkillFlagButton, rhs: SkillFlagButton) -> Bool {
+        return lhs.skill.objectID == rhs.skill.objectID &&
+            lhs.flagCount == rhs.flagCount &&
+            lhs.isExcluded == rhs.isExcluded &&
+            lhs.orientation == rhs.orientation
     }
 
     @State private var isPressed: Bool = false
