@@ -67,7 +67,7 @@ struct SkillSectionSelector: View {
 
                         Spacer()
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, AppConfiguration.UI.smallPadding)
                     .padding(.leading, 12)
                     .contentShape(Rectangle())
                     .frame(minHeight: 44)
@@ -87,14 +87,14 @@ struct SkillSectionSelector: View {
                             if excludedCount > 0 {
                                 Text("(\(excludedCount) out)")
                                     .font(.caption2)
-                                    .foregroundColor(.orange)
+                                    .foregroundColor(AppConfiguration.Colors.warning)
                             }
 
                             Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                                .foregroundColor(allSelected ? .blue : .secondary)
+                                .foregroundColor(allSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
                                 .font(.body)
                         }
-                        .padding(.vertical, 10)
+                        .padding(.vertical, AppConfiguration.UI.smallPadding)
                         .padding(.trailing, 12)
                         .padding(.leading, 8)
                         .contentShape(Rectangle())
@@ -105,7 +105,7 @@ struct SkillSectionSelector: View {
                     .accessibilityValue("\(selectedCount) of \(totalCount) selected")
                 }
             }
-            .background(Color(.systemGray6))
+            .background(AppConfiguration.Colors.secondaryBackground)
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
             // Expanded Skill List
