@@ -832,23 +832,23 @@ final class NewRunThruViewModel: ObservableObject {
 
         // Add hits for all attempted skills that weren't flagged
         let attempted = attemptedSkills
-        let flaggedSkillIDs = Set(skillFlags.map { $0.skill.objectID })
+
+        // ⚡ Bolt: Use a dictionary for O(1) lookup of issues, avoiding O(N*M) nested loop
+        let issuesMap = Dictionary(skillIssues.map { ($0.skill.objectID, $0) }, uniquingKeysWith: { first, _ in first })
 
         for skill in attempted {
-            if flaggedSkillIDs.contains(skill.objectID) {
+            if let issue = issuesMap[skill.objectID] {
                 // Find the skill issue and add all deductions as mistakes
-                if let issue = skillIssues.first(where: { $0.skill.objectID == skill.objectID }) {
-                    for deduction in issue.deductions {
-                        performances.append(
-                            SkillPerformanceData(
-                                skill: skill,
-                                athlete: deduction.athlete,
-                                stuntGroup: deduction.stuntGroup,
-                                status: deduction.mistakeType ?? .multipleIssues,
-                                deduction: deduction.mistakeType?.recommendedDeduction ?? 0,
-                                notes: deduction.notes
-                            ))
-                    }
+                for deduction in issue.deductions {
+                    performances.append(
+                        SkillPerformanceData(
+                            skill: skill,
+                            athlete: deduction.athlete,
+                            stuntGroup: deduction.stuntGroup,
+                            status: deduction.mistakeType ?? .multipleIssues,
+                            deduction: deduction.mistakeType?.recommendedDeduction ?? 0,
+                            notes: deduction.notes
+                        ))
                 }
             } else {
                 // Add as a hit
