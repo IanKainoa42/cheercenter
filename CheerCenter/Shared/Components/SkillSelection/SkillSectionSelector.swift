@@ -101,6 +101,9 @@ struct SkillSectionSelector: View {
                         .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
+                    .padding(.trailing, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
                     .accessibilityValue("\(selectedCount) of \(totalCount) selected")
                 }
