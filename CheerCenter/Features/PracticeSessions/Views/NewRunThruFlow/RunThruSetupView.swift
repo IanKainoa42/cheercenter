@@ -17,14 +17,23 @@ struct RunThruSetupView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            ScrollView {
-                VStack(spacing: 20) {
-                    presetSection
-                    athleteAvailabilitySection
-                    skillSelectionSection
-                    startButton
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        presetSection
+                        athleteAvailabilitySection
+                        skillSelectionSection
+                    }
+                    .padding()
                 }
-                .padding()
+
+                // Sticky Footer
+                VStack(spacing: 0) {
+                    Divider()
+                    startButton
+                        .padding()
+                }
+                .background(Color(.systemBackground))
             }
 
             if let message = feedbackMessage {
