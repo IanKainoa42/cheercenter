@@ -123,7 +123,7 @@ struct RunThruSummaryView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(AppConfiguration.UI.largePadding)
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground))
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
