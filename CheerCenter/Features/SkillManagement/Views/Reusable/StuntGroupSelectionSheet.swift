@@ -52,31 +52,17 @@ struct StuntGroupSelectionSheet: View {
         NavigationStack {
             VStack {
                 if allGroups.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        Text("No Stunt Groups")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                        Text("There are no stunt groups available to assign.")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding()
+                    EmptyStateView(
+                        systemImage: "person.3.fill",
+                        title: "No Stunt Groups",
+                        message: "There are no stunt groups available to assign."
+                    )
                 } else if filteredGroups.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        Text("No Results")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                        Text("No stunt groups found for \"\(searchText)\"")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding()
+                    EmptyStateView(
+                        systemImage: "magnifyingglass",
+                        title: "No Results",
+                        message: "No stunt groups found for \"\(searchText)\""
+                    )
                 } else {
                     List(filteredGroups, id: \.objectID) { group in
                         let isSelected = selectedGroups.contains { $0.objectID == group.objectID }
