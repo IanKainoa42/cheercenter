@@ -109,7 +109,6 @@ struct StuntPositionPickersContent: View {
             set: { newValue in
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if let athlete = newValue {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     stuntGroupState.clearOtherAssignments(for: athlete, excluding: role)
                 }
                 selectedAthlete.wrappedValue = newValue
@@ -119,7 +118,7 @@ struct StuntPositionPickersContent: View {
         Picker(selection: binding) {
             // MARK: - Picker Content
             Label {
-                Text(config.isRequired ? "Unassigned (Required)" : "Unassigned")
+                Text("Unassigned")
                     .foregroundColor(config.isRequired ? .red : .secondary)
             } icon: {
                 Image(systemName: "person.slash")
