@@ -79,7 +79,14 @@ struct SkillSectionSelector: View {
                 // Selection Toggle
                 if showBulkSelection {
                     Button(action: onToggleSection) {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 6) {
+                            if !allSelected {
+                                Text("Select All")
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .foregroundColor(AppConfiguration.Colors.primary)
+                            }
+
                             Text("\(selectedCount)/\(totalCount)")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
