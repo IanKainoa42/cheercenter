@@ -6,6 +6,7 @@
 //  Unified component for editing deductions in both Practice and Competition modes.
 //
 
+import CoreData
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
