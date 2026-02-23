@@ -309,24 +309,14 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 40))
-                .foregroundColor(.secondary)
-            Text(pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results")
-                .font(.headline)
-                .foregroundColor(.primary)
-            Text(
-                pickerViewModel.searchText.isEmpty
-                    ? "No skills found for Level \(pickerViewModel.teamLevel)"
-                    : "Try a different search term"
-            )
-            .font(.subheadline)
-            .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .multilineTextAlignment(.center)
-        .padding()
+        EmptyStateView(
+            systemImage: "magnifyingglass",
+            title: pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results",
+            message: pickerViewModel.searchText.isEmpty
+                ? "No skills found for Level \(pickerViewModel.teamLevel)"
+                : "Try a different search term"
+        )
+        .frame(maxHeight: .infinity)
     }
 
     private var successBanner: some View {
