@@ -11,7 +11,7 @@ import SwiftUI
 /// Main view for managing skill assignments (athletes or stunt groups)
 /// Extracted components are in SkillAssignmentView/ directory
 struct SkillAssignmentView: View {
-    let skill: Skill
+    @ObservedObject var skill: Skill
     let forceStuntGroupAssignment: Bool
     @EnvironmentObject var skillViewModel: SkillViewModel
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
@@ -25,6 +25,7 @@ struct SkillAssignmentView: View {
     @State private var pendingStuntGroupAssignment: StuntGroupAssignment?
     @State private var editingStuntGroup: StuntGroup?
     @State private var showingExistingGroupSelection = false
+    @State private var hasChanges = false
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
 
@@ -128,9 +129,10 @@ struct SkillAssignmentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
+                    Button(hasChanges ? "Done" : "Cancel") {
                         dismiss()
                     }
+                    .fontWeight(hasChanges ? .semibold : .regular)
                 }
             }
         }
@@ -165,7 +167,13 @@ struct SkillAssignmentView: View {
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
                 skill: skill,
-                selectedAthletes: $selectedAthletes,
+                selectedAthletes: Binding(
+                    get: { selectedAthletes },
+                    set: {
+                        selectedAthletes = $0
+                        hasChanges = true
+                    }
+                ),
                 athletes: Array(athletes)
             )
             .environmentObject(skillViewModel)
@@ -193,6 +201,8 @@ struct SkillAssignmentView: View {
                         for group in toAdd {
                             skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
                         }
+
+                        hasChanges = true
                     },
                     onCancel: {
                         showingExistingGroupSelection = false
@@ -208,6 +218,7 @@ struct SkillAssignmentView: View {
                         for group in groups {
                             skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
                         }
+                        hasChanges = true
                     },
                     onCancel: {
                         showingExistingGroupSelection = false
@@ -229,10 +240,12 @@ struct SkillAssignmentView: View {
 
     private func removeStuntGroup(_ stuntGroup: StuntGroup) {
         skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
+        hasChanges = true
     }
 
     private func removeAthlete(_ athlete: Athlete) {
         skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
+        hasChanges = true
     }
 
     private func clearAllAssignments() {
@@ -250,6 +263,7 @@ struct SkillAssignmentView: View {
                 }
             }
         }
+        hasChanges = true
     }
 
     private var sortedAthletes: [Athlete] {
@@ -340,6 +354,7 @@ struct SkillAssignmentView: View {
         editingStuntGroup = nil
         showingStuntGroupAssignment = false
         loadExistingAssignments()
+        hasChanges = true
     }
 
     private func removeIndividualAssignmentsForStuntSkill() {
