@@ -93,7 +93,8 @@ struct PracticeAnalytics {
         for record in records {
             // Skip non-attempts for analytics rollups
             if record.status == .notAttempted { continue }
-            let key = normalizedSkillName(record.skillName)
+            // Optimization: Assume record.skillName is already trimmed/normalized from toRecord()
+            let key = record.skillName
             var entry = storage[key] ?? (0, 0, 0, 0, 0)
             entry.attempts += 1
             entry.deduction += max(record.deduction, 0)
@@ -150,7 +151,8 @@ struct PracticeAnalytics {
         for record in records {
             // Skip non-attempts
             if record.status == .notAttempted { continue }
-            let key = normalizedAthleteName(record.athleteName)
+            // Optimization: Assume record.athleteName is already trimmed or nil from toRecord()
+            let key = record.athleteName ?? "Team"
             var entry = storage[key] ?? (0, 0, 0)
             entry.attempts += 1
             entry.deduction += max(record.deduction, 0)

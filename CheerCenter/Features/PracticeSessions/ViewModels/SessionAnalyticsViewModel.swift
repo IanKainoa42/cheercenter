@@ -178,15 +178,16 @@ final class SessionAnalyticsViewModel: ObservableObject {
         guard !detailAnalyticsCache.isLoading else { return }
         detailAnalyticsCache.isLoading = true
 
-        let records = await MemoryOptimizer.processInChunksAsync([session], chunkSize: 1) { chunk in
-            chunk.compactMap { $0.performanceRecords() }
-        }
+        // Fetch records on MainActor to avoid threading issues with Core Data
+        let flattenedRecords = session.performanceRecords()
 
-        let flattenedRecords = records.flatMap { $0 }
-        let totals = PracticeAnalytics.totals(for: flattenedRecords)
-        let summaries = await MemoryOptimizer.processInChunksAsync(flattenedRecords, chunkSize: 50) { chunk in
-            PracticeAnalytics.summariesBySkill(for: chunk)
-        }.compactMap { $0 }
+        // Offload heavy calculation to background task
+        // Also fixes bug where chunking caused fragmented analytics summaries
+        let (totals, summaries) = await Task.detached(priority: .userInitiated) {
+            let totals = PracticeAnalytics.totals(for: flattenedRecords)
+            let summaries = PracticeAnalytics.summariesBySkill(for: flattenedRecords)
+            return (totals, summaries)
+        }.value
 
         guard !Task.isCancelled else { return }
 
