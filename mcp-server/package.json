@@ -19,6 +19,6 @@
   "author": "Ian Richardson",
   "license": "ISC",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.25.1"
+    "@modelcontextprotocol/sdk": "^1.26.0"
   }
 }
