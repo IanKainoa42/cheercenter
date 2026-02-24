@@ -88,7 +88,7 @@ struct JumpBlockConfigurationView: View {
                 .frame(width: 80, alignment: .leading)
 
             Picker(label, selection: selection) {
-                Text("Select Jump").tag("")
+                Text("Unassigned").tag("")
                 ForEach(JumpOptions.standardJumps, id: \.self) { jump in
                     Text(jump).tag(jump)
                 }

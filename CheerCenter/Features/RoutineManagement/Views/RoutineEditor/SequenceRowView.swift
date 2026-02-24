@@ -124,7 +124,7 @@ struct SequenceRowView: View {
                         .padding(.vertical, 6)
                         .padding(.horizontal, 4)
                         .background(
-                            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius / 2)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                                 .fill(Color.secondary.opacity(0.05))
                         )
                     }
