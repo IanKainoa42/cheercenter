@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Reusable content view for stunt position pickers (without Form wrapper)
 struct StuntPositionPickersContent: View {
@@ -106,6 +107,7 @@ struct StuntPositionPickersContent: View {
         let binding = Binding<Athlete?>(
             get: { selectedAthlete.wrappedValue },
             set: { newValue in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if let athlete = newValue {
                     stuntGroupState.clearOtherAssignments(for: athlete, excluding: role)
                 }
@@ -115,27 +117,15 @@ struct StuntPositionPickersContent: View {
 
         Picker(selection: binding) {
             // MARK: - Picker Content
-            if config.isRequired {
-                Label {
-                    Text("Unassigned (Required)")
-                        .foregroundColor(.red)
-                } icon: {
-                    Image(systemName: "person.slash")
-                        .foregroundColor(.red)
-                }
-                .tag(nil as Athlete?)
-                .accessibilityLabel("Unassigned, required")
-            } else {
-                Label {
-                    Text("Unassigned")
-                        .foregroundColor(.secondary)
-                } icon: {
-                    Image(systemName: "person.slash")
-                        .foregroundColor(.secondary)
-                }
-                .tag(nil as Athlete?)
-                .accessibilityLabel("Unassigned")
+            Label {
+                Text("Unassigned")
+                    .foregroundColor(config.isRequired ? .red : .secondary)
+            } icon: {
+                Image(systemName: "person.slash")
+                    .foregroundColor(config.isRequired ? .red : .secondary)
             }
+            .tag(nil as Athlete?)
+            .accessibilityLabel(config.isRequired ? "Unassigned, required" : "Unassigned")
 
             ForEach(athletes, id: \.objectID) { athlete in
                 // Optimized lookup: use passed map instead of reconstructing it for each row
@@ -148,7 +138,7 @@ struct StuntPositionPickersContent: View {
                 if isTaken, let assignedRole {
                     let roleName = StuntPosition.forRole(assignedRole).title
                     Label {
-                        Text("\(name) (Switch from \(roleName))")
+                        Text("\(name) • Switch from \(roleName)")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)

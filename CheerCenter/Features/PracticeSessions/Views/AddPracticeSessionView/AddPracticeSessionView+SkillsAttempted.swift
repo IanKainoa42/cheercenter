@@ -14,11 +14,10 @@ struct AddPracticeSessionViewSkillsAttempted: View {
     let allSkills: [Skill]
     @Binding var selectedSkills: Set<Skill>
     @Binding var attemptedStuntGroups: [Skill: Set<StuntGroup>]
-    let attendanceStatuses: [Athlete: AttendanceStatus]
 
     @State private var isExpanded = false
 
-    // State for detailed expansion (lifted from SkillTreeView)
+    // State for detailed expansion
     @State private var expandedSections: Set<String> = []
     @State private var expandedSkills: Set<Skill> = []
     @State private var expandedStuntGroups: Set<StuntGroup> = []

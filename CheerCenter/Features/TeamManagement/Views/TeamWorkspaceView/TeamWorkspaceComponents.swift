@@ -89,7 +89,7 @@ struct LoadingOverlayView: View {
                     .font(.headline)
                     .foregroundColor(.primary)
             }
-            .padding(24)
+            .padding(AppConfiguration.UI.largePadding)
             .background(.ultraThinMaterial)
             .cornerRadius(AppConfiguration.UI.largeCornerRadius)
             .accessibilityElement(children: .combine)

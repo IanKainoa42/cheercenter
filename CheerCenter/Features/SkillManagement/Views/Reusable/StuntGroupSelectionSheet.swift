@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 struct StuntGroupSelectionSheet: View {
     let stuntGroups: [StuntGroup]
@@ -52,66 +53,56 @@ struct StuntGroupSelectionSheet: View {
         NavigationStack {
             VStack {
                 if allGroups.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        Text("No Stunt Groups")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                        Text("There are no stunt groups available to assign.")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding()
+                    EmptyStateView(
+                        systemImage: "person.3.fill",
+                        title: "No Stunt Groups",
+                        message: "There are no stunt groups available to assign."
+                    )
                 } else if filteredGroups.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        Text("No Results")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                        Text("No stunt groups found for \"\(searchText)\"")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding()
+                    EmptyStateView(
+                        systemImage: "magnifyingglass",
+                        title: "No Results",
+                        message: "No stunt groups found for \"\(searchText)\""
+                    )
                 } else {
-                    List(filteredGroups, id: \.objectID) { group in
-                        let isSelected = selectedGroups.contains { $0.objectID == group.objectID }
+                    List {
+                        Section(header: headerView) {
+                            ForEach(filteredGroups, id: \.objectID) { group in
+                                let isSelected = selectedGroups.contains { $0.objectID == group.objectID }
 
-                        Button {
-                            toggleSelection(for: group)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(group.name ?? "Unnamed Group")
-                                        .font(.headline)
-                                        .foregroundColor(.primary)
+                                Button {
+                                    toggleSelection(for: group)
+                                } label: {
+                                    HStack {
+                                        Image(
+                                            systemName: isSelected ? "checkmark.circle.fill" : "circle"
+                                        )
+                                        .foregroundColor(isSelected ? .blue : .gray)
+                                        .font(.title3)
 
-                                    Group {
-                                        if let flyer = group.flyer {
-                                            Text("Flyer: \(flyer.name ?? "Unknown")")
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(group.name ?? "Unnamed Group")
+                                                .font(.headline)
+                                                .foregroundColor(.primary)
+
+                                            Group {
+                                                if let flyer = group.flyer {
+                                                    Text("Flyer: \(flyer.name ?? "Unknown")")
+                                                }
+                                                if let mainBase = group.mainBase {
+                                                    Text("Main Base: \(mainBase.name ?? "Unknown")")
+                                                }
+                                            }
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
                                         }
-                                        if let mainBase = group.mainBase {
-                                            Text("Main Base: \(mainBase.name ?? "Unknown")")
-                                        }
+
+                                        Spacer()
                                     }
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .padding(.vertical, 4)
+                                    .contentShape(Rectangle())
                                 }
-
-                                Spacer()
-
-                                Image(
-                                    systemName: isSelected ? "checkmark.circle.fill" : "circle"
-                                )
-                                .foregroundColor(isSelected ? .blue : .gray)
-                                .font(.title3)
                             }
-                            .padding(.vertical, 4)
-                            .contentShape(Rectangle())
                         }
                     }
                     .listStyle(.plain)
@@ -126,16 +117,51 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button(selectedGroups.isEmpty ? "Clear Selection" : "Assign (\(selectedGroups.count))") {
                         onSelect(Array(selectedGroups))
                     }
+                    .fontWeight(.bold)
                 }
             }
         }
         .interactiveDismissDisabled()
     }
 
+    private var headerView: some View {
+        HStack {
+            Text("\(selectedGroups.count) Selected")
+            Spacer()
+            Button(action: toggleSelectAll) {
+                Text(areAllSelected ? "Deselect All" : "Select All")
+                    .font(.subheadline)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+    }
+
+    private var areAllSelected: Bool {
+        !filteredGroups.isEmpty && filteredGroups.allSatisfy { group in
+            selectedGroups.contains { $0.objectID == group.objectID }
+        }
+    }
+
+    private func toggleSelectAll() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if areAllSelected {
+            // Only remove visible groups
+            let visibleIDs = Set(filteredGroups.map { $0.objectID })
+            selectedGroups = selectedGroups.filter { !visibleIDs.contains($0.objectID) }
+        } else {
+            // Only add visible groups
+            for group in filteredGroups {
+                selectedGroups.insert(group)
+            }
+        }
+    }
+
     private func toggleSelection(for group: StuntGroup) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if selectedGroups.contains(where: { $0.objectID == group.objectID }) {
             selectedGroups = selectedGroups.filter { $0.objectID != group.objectID }
         } else {

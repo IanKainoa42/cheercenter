@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// Unified athlete selection row component with configurable styling
 struct AthleteSelectionRow: View {
@@ -21,7 +22,10 @@ struct AthleteSelectionRow: View {
 
     var body: some View {
         HStack {
-            Button(action: onToggle) {
+            Button(action: {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                onToggle()
+            }) {
                 HStack {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundColor(isSelected ? selectionColor : .gray)

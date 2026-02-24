@@ -27,7 +27,15 @@ struct SkillBreakdownCalculator {
         var jumpBreakdown: [SkillPerformanceDetail] = []
         var pyramidBreakdown: [SkillPerformanceDetail] = []
 
-        let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
+        // Optimization: Sort all performances once by date upfront
+        // This avoids O(N log N) sorting for each skill group in trend calculation
+        let now = Date()
+        let sortedPerformances = Array(performances).sorted {
+            ($0.session?.date ?? now) < ($1.session?.date ?? now)
+        }
+
+        // Grouping preserves the sorted order of elements within each group
+        let groupedPerformances = Dictionary(grouping: sortedPerformances) { $0.displaySkillName }
 
         // Iterate through each skill group
         for (skillName, skillPerformances) in groupedPerformances {
@@ -35,10 +43,27 @@ struct SkillBreakdownCalculator {
             var deductions = 0.0
             var maxDate: Date?
 
+            // Trend calculation variables
+            let count = skillPerformances.count
+            let midPoint = count / 2
+            var firstHalfHits = 0
+            var secondHalfHits = 0
+
             // Single pass calculation over performances
-            for performance in skillPerformances {
-                if performance.statusValue.isHit {
+            // Using enumerated() to track index for trend analysis
+            for (index, performance) in skillPerformances.enumerated() {
+                let isHit = performance.statusValue.isHit
+                if isHit {
                     hits += 1
+
+                    // Logic to track hits in first and second halves for trend
+                    if count >= 3 {
+                        if index < midPoint {
+                            firstHalfHits += 1
+                        } else if index >= (count - midPoint) {
+                            secondHalfHits += 1
+                        }
+                    }
                 }
                 deductions += max(Double(performance.deductionValue), 0)
 
@@ -53,8 +78,17 @@ struct SkillBreakdownCalculator {
                 }
             }
 
-            let attempts = skillPerformances.count
+            let attempts = count
             let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
+
+            // Calculate trend efficiently without re-sorting or extra iterations
+            var improvementTrend: Double = 0.0
+            if count >= 3 {
+                let firstHalfHitRate = midPoint > 0 ? Double(firstHalfHits) / Double(midPoint) : 0.0
+                let secondHalfHitRate = midPoint > 0 ? Double(secondHalfHits) / Double(midPoint) : 0.0
+                let improvementDifference = secondHalfHitRate - firstHalfHitRate
+                improvementTrend = max(-1.0, min(1.0, improvementDifference))
+            }
 
             let detail = SkillPerformanceDetail(
                 skillName: skillName,
@@ -65,7 +99,7 @@ struct SkillBreakdownCalculator {
                 deductions: deductions,
                 hitRate: hitRate,
                 lastPerformed: maxDate,
-                improvementTrend: calculateSkillImprovementTrend(skillPerformances: skillPerformances)
+                improvementTrend: improvementTrend
             )
 
             // Categorize into appropriate lists
@@ -110,21 +144,5 @@ struct SkillBreakdownCalculator {
         if AthleteAnalyticsService.isJumpSkill(skillName) { return "Jump" }
         if AthleteAnalyticsService.isTossSkill(skillName) { return "Toss" }
         return "Other"
-    }
-
-    /// Calculates skill improvement trend by comparing first half vs second half performance
-    /// Returns a value between -1 and 1, where positive values indicate improvement
-    /// - Parameter skillPerformances: Array of performances for a specific skill
-    /// - Returns: Improvement trend value between -1 and 1
-    private static func calculateSkillImprovementTrend(skillPerformances: [SkillPerformance]) -> Double {
-        guard skillPerformances.count >= 3 else { return 0.0 }
-        let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
-        let midPoint = sortedPerformances.count / 2
-        let firstHalf = Array(sortedPerformances.prefix(midPoint))
-        let secondHalf = Array(sortedPerformances.suffix(midPoint))
-        let firstHalfHitRate: Double = firstHalf.isEmpty ? 0.0 : Double(firstHalf.filter { $0.statusValue.isHit }.count) / Double(firstHalf.count)
-        let secondHalfHitRate: Double = secondHalf.isEmpty ? 0.0 : Double(secondHalf.filter { $0.statusValue.isHit }.count) / Double(secondHalf.count)
-        let improvementDifference: Double = secondHalfHitRate - firstHalfHitRate
-        return max(-1.0, min(1.0, improvementDifference))
     }
 }

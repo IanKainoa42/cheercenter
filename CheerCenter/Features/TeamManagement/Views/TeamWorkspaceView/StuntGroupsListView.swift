@@ -31,28 +31,20 @@ struct StuntGroupsListView: View {
         List {
             if filteredStuntGroups.isEmpty && !searchText.isEmpty {
                 // Search-specific empty state
-                EmptyStateView(
+                ListEmptyStateView(
                     systemImage: "magnifyingglass",
                     title: "No matches found",
-                    message: "No stunt groups match '\(searchText)'",
-                    actionTitle: nil,
-                    action: nil
+                    message: "No stunt groups match '\(searchText)'"
                 )
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .padding(.top, 20)
             } else if stuntGroups.isEmpty {
                 // Display an empty state view if there are no stunt groups
-                EmptyStateView(
+                ListEmptyStateView(
                     systemImage: "person.3.fill",
                     title: "No Stunt Groups",
                     message: "Create stunt groups to assign to your stunt and toss skills",
                     actionTitle: "Add Stunt Group",
                     action: onAddGroup
                 )
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .padding(.top, 20)
             } else {
                 // Display a card for each stunt group
                 ForEach(filteredStuntGroups, id: \.objectID) { group in

@@ -77,6 +77,48 @@ extension EmptyStateView where Content == AnyView {
     }
 }
 
+/// A wrapper for EmptyStateView that applies modifiers for use within a List.
+/// This ensures the empty state appears correctly without list separators or backgrounds.
+struct ListEmptyStateView: View {
+    let systemImage: String
+    let title: String
+    let message: String
+    let iconColor: Color?
+    let actionTitle: String?
+    let action: (() -> Void)?
+
+    init(
+        systemImage: String,
+        title: String,
+        message: String,
+        iconColor: Color? = nil,
+        actionTitle: String? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.systemImage = systemImage
+        self.title = title
+        self.message = message
+        self.iconColor = iconColor
+        self.actionTitle = actionTitle
+        self.action = action
+    }
+
+    var body: some View {
+        EmptyStateView(
+            systemImage: systemImage,
+            title: title,
+            message: message,
+            iconColor: iconColor,
+            actionTitle: actionTitle,
+            action: action
+        )
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        // Add some top padding to push it down from the navigation bar/header
+        .padding(.top, AppConfiguration.UI.largePadding)
+    }
+}
+
 #Preview {
     EmptyStateView(
         systemImage: "person.3.fill",
@@ -99,4 +141,16 @@ extension EmptyStateView where Content == AnyView {
                 .buttonStyle(.bordered)
         }
     }
+}
+
+#Preview("Inside List") {
+    List {
+        ListEmptyStateView(
+            systemImage: "person.3.fill",
+            title: "No teams yet",
+            message: "Create your first team to start organizing athletes and routines",
+            actionTitle: "Create First Team"
+        ) {}
+    }
+    .listStyle(.plain)
 }
