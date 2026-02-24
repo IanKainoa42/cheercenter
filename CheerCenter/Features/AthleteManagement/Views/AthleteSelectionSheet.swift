@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 struct AthleteSelectionSheet: View {
     let skill: Skill
@@ -11,6 +12,17 @@ struct AthleteSelectionSheet: View {
 
     @State private var isAssigning = false
     @State private var localSelectedAthletes: Set<Athlete> = []
+    @State private var searchText = ""
+
+    private var filteredAthletes: [Athlete] {
+        if searchText.isEmpty {
+            return athletes
+        } else {
+            return athletes.filter { athlete in
+                (athlete.name ?? "").localizedCaseInsensitiveContains(searchText)
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -20,6 +32,12 @@ struct AthleteSelectionSheet: View {
                         systemImage: "person.slash",
                         title: "No athletes available",
                         message: "Add athletes to the team first"
+                    )
+                } else if filteredAthletes.isEmpty {
+                    EmptyStateView(
+                        systemImage: "magnifyingglass",
+                        title: "No Results",
+                        message: "No athletes found for \"\(searchText)\""
                     )
                 } else {
                     List {
@@ -38,7 +56,7 @@ struct AthleteSelectionSheet: View {
                                 "Selected athletes will be assigned to \(skill.name ?? "this skill")."
                             )
                         ) {
-                            ForEach(athletes, id: \.objectID) { athlete in
+                            ForEach(filteredAthletes, id: \.objectID) { athlete in
                                 AthleteSelectionRow(
                                     athlete: athlete,
                                     isSelected: localSelectedAthletes.contains(athlete),
@@ -52,10 +70,12 @@ struct AthleteSelectionSheet: View {
                         }
                     }
                     .listStyle(PlainListStyle())
+                    .scrollDismissesKeyboard(.interactively)
                 }
             }
             .navigationTitle("Assign Athletes")
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $searchText, prompt: "Search athletes")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -82,14 +102,20 @@ struct AthleteSelectionSheet: View {
     }
 
     private var areAllSelected: Bool {
-        !athletes.isEmpty && localSelectedAthletes.count == athletes.count
+        !filteredAthletes.isEmpty && filteredAthletes.allSatisfy { localSelectedAthletes.contains($0) }
     }
 
     private func toggleSelectAll() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if areAllSelected {
-            localSelectedAthletes.removeAll()
+            // Only remove visible athletes
+            let visibleIDs = Set(filteredAthletes.map { $0.objectID })
+            localSelectedAthletes = localSelectedAthletes.filter { !visibleIDs.contains($0.objectID) }
         } else {
-            localSelectedAthletes = Set(athletes)
+            // Only add visible athletes
+            for athlete in filteredAthletes {
+                localSelectedAthletes.insert(athlete)
+            }
         }
     }
 
