@@ -143,8 +143,7 @@ struct AddPracticeSessionFormContent: View {
                 AddPracticeSessionViewSkillsAttempted(
                     allSkills: viewModel.allRoutineSkills,
                     selectedSkills: $viewModel.selectedSkills,
-                    attemptedStuntGroups: $viewModel.attemptedStuntGroups,
-                    attendanceStatuses: viewModel.attendanceStatuses
+                    attemptedStuntGroups: $viewModel.attemptedStuntGroups
                 )
 
                 // NEW: Simplified Mistakes Section

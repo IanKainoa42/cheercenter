@@ -36,8 +36,7 @@ struct AddPracticeSessionContentView: View {
                         AddPracticeSessionViewSkillsAttempted(
                             allSkills: allRoutineSkills,
                             selectedSkills: $selectedSkills,
-                            attemptedStuntGroups: $attemptedStuntGroups,
-                            attendanceStatuses: attendanceStatuses
+                            attemptedStuntGroups: $attemptedStuntGroups
                         )
 
                         // NEW: Simplified Mistakes Section
