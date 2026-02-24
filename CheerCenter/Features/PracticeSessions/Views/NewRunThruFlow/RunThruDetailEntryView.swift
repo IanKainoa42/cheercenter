@@ -95,6 +95,7 @@ struct RunThruDetailEntryView: View {
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color.blue)
                         .frame(width: geometry.size.width * progress, height: 8)
+                        .animation(.spring(), value: viewModel.detailEntryProgress.current)
                 }
             }
             .frame(height: 8)
@@ -114,6 +115,10 @@ struct RunThruDetailEntryView: View {
         }
         .padding()
         .background(Color(.systemBackground))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Entry Progress")
+        .accessibilityValue("Skill \(viewModel.detailEntryProgress.current) of \(viewModel.detailEntryProgress.total), \(viewModel.completedDeductionCount) of \(viewModel.totalDeductionCount) deductions filled")
+        .accessibilityTraits(.updatesFrequently)
     }
 
     // MARK: - Skill Deductions Form
