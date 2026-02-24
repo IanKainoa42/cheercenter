@@ -18,7 +18,7 @@ private enum SharedLayout {
     static let badgeHStackSpacing: CGFloat = 12
     static let detailHStackSpacing: CGFloat = 20
     static let expandedVStackSpacing: CGFloat = 8
-    static let cornerRadius: CGFloat = 12
+    static let cornerRadius: CGFloat = AppConfiguration.UI.mediumCornerRadius
 }
 
 /// View component for displaying skill counts by category and difficulty level
