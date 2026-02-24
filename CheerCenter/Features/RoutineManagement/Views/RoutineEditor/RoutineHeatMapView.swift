@@ -61,7 +61,7 @@ struct RoutineHeatMapView: View {
 
     private func legendItem(color: Color, label: String) -> some View {
         HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius / 4)
                 .fill(color)
                 .frame(width: 12, height: 12)
             Text(label)
@@ -123,7 +123,7 @@ struct RoutineHeatMapView: View {
         } label: {
             VStack(spacing: 2) {
                 // Skill indicator
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius / 2)
                     .fill(cellColor(for: hitRate))
                     .frame(height: 24)
                     .overlay(

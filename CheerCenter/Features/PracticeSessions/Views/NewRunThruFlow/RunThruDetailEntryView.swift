@@ -96,6 +96,7 @@ struct RunThruDetailEntryView: View {
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(Color.blue)
                         .frame(width: geometry.size.width * progress, height: 8)
+                        .animation(.spring(), value: viewModel.detailEntryProgress.current)
                 }
             }
             .frame(height: 8)
@@ -115,6 +116,10 @@ struct RunThruDetailEntryView: View {
         }
         .padding()
         .background(Color(.systemBackground))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Entry Progress")
+        .accessibilityValue("Skill \(viewModel.detailEntryProgress.current) of \(viewModel.detailEntryProgress.total), \(viewModel.completedDeductionCount) of \(viewModel.totalDeductionCount) deductions filled")
+        .accessibilityTraits(.updatesFrequently)
     }
 
     // MARK: - Skill Deductions Form
@@ -368,6 +373,14 @@ private struct DeductionEntryCard: View {
 
     @State private var isExpanded = true
 
+    // Local state to buffer updates and support DeductionEditorView's sequential bindings
+    @State private var localAthlete: Athlete?
+    @State private var localGroup: StuntGroup?
+    @State private var localIsGroupMistake: Bool = false
+    @State private var localType: PerformanceStatus = .multipleIssues // Default, updated on load
+    @State private var localAmount: Double = 0.0
+    @State private var localNotes: String = ""
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Header with expand/collapse and remove
@@ -467,6 +480,14 @@ private struct DeductionEntryCard: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .stroke(deduction.isComplete ? Color.green.opacity(0.5) : Color.gray.opacity(0.2), lineWidth: 1)
         )
+        .onAppear { syncFromSource() }
+        .onChange(of: deduction) { _, _ in syncFromSource() }
+        // Push updates when local state changes
+        .onChange(of: localAthlete) { _, _ in pushUpdate() }
+        .onChange(of: localGroup) { _, _ in pushUpdate() }
+        .onChange(of: localIsGroupMistake) { _, _ in pushUpdate() }
+        .onChange(of: localType) { _, _ in pushUpdate() }
+        .onChange(of: localNotes) { _, _ in pushUpdate() }
     }
 
     private var selectionSummary: some View {

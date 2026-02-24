@@ -6,10 +6,19 @@
 //  Unified component for editing deductions in both Practice and Competition modes.
 //
 
+import CoreData
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
+
+/// Defines the input style for the deduction editor.
+enum DeductionInputMode {
+    /// detailed editing with dropdown pickers (default)
+    case pickers
+    /// rapid entry with selection chips
+    case chips
+}
 
 struct DeductionEditorView: View {
     // MARK: - Bindings
@@ -29,6 +38,7 @@ struct DeductionEditorView: View {
     let availableGroups: [StuntGroup]
     let availableSkills: [Skill]
 
+    var mode: DeductionInputMode = .pickers
     var showAmount: Bool = true
     var showNotes: Bool = true
     var showHeader: Bool = true
@@ -314,6 +324,77 @@ struct DeductionEditorView: View {
                         .padding(AppConfiguration.UI.smallPadding)
                         .background(Color(.systemBackground))
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var chipsSection: some View {
+        // Determine what to show based on skill type or available data
+        // Logic mirrored from RunThruDetailEntryView
+        let isStuntSkill = type.applicableSkillTypes.contains(.stunting) || !availableGroups.isEmpty
+
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Who?")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            if isStuntSkill {
+                // Stunt skill: Show stunt groups only
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                    // "Whole Group" option for when all groups messed up together
+                    if let isGroupMistakeBinding = isGroupMistake {
+                        SelectableChip(
+                            title: "All Groups",
+                            isSelected: isGroupMistakeBinding.wrappedValue,
+                            action: {
+                                isGroupMistakeBinding.wrappedValue = true
+                                athlete = nil
+                                group = nil
+                            }
+                        )
+                    }
+
+                    ForEach(availableGroups, id: \.objectID) { stuntGroup in
+                        SelectableChip(
+                            title: stuntGroup.name ?? "Group",
+                            isSelected: group?.objectID == stuntGroup.objectID,
+                            action: {
+                                group = stuntGroup
+                                athlete = nil
+                                isGroupMistake?.wrappedValue = false
+                            }
+                        )
+                    }
+                }
+            } else {
+                // Non-stunt skill: Show individual athletes only
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
+                    // "Team" option for group mistakes
+                    if let isGroupMistakeBinding = isGroupMistake {
+                        SelectableChip(
+                            title: "Team",
+                            isSelected: isGroupMistakeBinding.wrappedValue,
+                            action: {
+                                isGroupMistakeBinding.wrappedValue = true
+                                athlete = nil
+                                group = nil
+                            }
+                        )
+                    }
+
+                    ForEach(availableAthletes, id: \.objectID) { ath in
+                        SelectableChip(
+                            title: ath.name ?? "?",
+                            isSelected: athlete?.objectID == ath.objectID,
+                            action: {
+                                athlete = ath
+                                group = nil
+                                isGroupMistake?.wrappedValue = false
+                            }
+                        )
+                    }
                 }
             }
         }

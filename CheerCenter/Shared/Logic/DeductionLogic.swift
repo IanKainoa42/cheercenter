@@ -30,14 +30,24 @@ struct DeductionLogic {
         var result = allAthletes
 
         // 1. Filter by Skill (if selected)
-        if let skill = skill, let skillAthletes = skill.athletes as? Set<Athlete> {
-            // Intersection: Only athletes that are in the skill AND in the current list
-            // Optimization: Just take skill athletes and intersect with 'result' to respect previous filters?
-            // Actually, `allAthletes` is usually the Universe. `skill.athletes` is a subset.
-            // So we can just start with skill.athletes?
-            // But we must respect `allAthletes` in case the caller passed a filtered list (unlikely, but safe).
-            let skillAthleteSet = skillAthletes
-            result = result.filter { skillAthleteSet.contains($0) }
+        if let skill = skill {
+            // Gather all athletes associated with the skill (directly or via stunt groups)
+            var associatedAthletes = Set<Athlete>()
+
+            // Direct assignments
+            if let directAthletes = skill.athletes as? Set<Athlete> {
+                associatedAthletes.formUnion(directAthletes)
+            }
+
+            // Stunt group members
+            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
+                for group in stuntGroups {
+                    associatedAthletes.formUnion(group.allAthletes)
+                }
+            }
+
+            // Intersection: Only athletes that are associated with the skill AND in the current list
+            result = result.filter { associatedAthletes.contains($0) }
         }
 
         // 2. Filter by Stunt Group (if selected)

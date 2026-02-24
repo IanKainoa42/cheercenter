@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Unified list component for selecting skills from a routine.
 /// Supports both single (Picker) and multi (Run-Thru/Session) selection modes.
@@ -87,21 +88,21 @@ struct RoutineSkillList: View {
                 // This avoids navigation stack dependency issues.
                 HStack {
                     Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppConfiguration.Colors.secondaryText)
                     TextField("Search skills", text: $searchText)
                         .textFieldStyle(.plain)
                     if !searchText.isEmpty {
                         Button(action: { searchText = "" }) {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(AppConfiguration.Colors.secondaryText)
                         }
                     }
                 }
-                .padding(8)
-                .background(Color(.systemGray6))
-                .cornerRadius(10)
+                .padding(AppConfiguration.UI.smallPadding)
+                .background(AppConfiguration.Colors.secondaryBackground)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .padding(.horizontal)
-                .padding(.bottom, 8)
+                .padding(.bottom, AppConfiguration.UI.smallPadding)
             }
 
             if scrollable {
@@ -118,7 +119,7 @@ struct RoutineSkillList: View {
         VStack(spacing: 12) {
             if groupedSkills.isEmpty {
                 Text(searchText.isEmpty ? "No skills available" : "No matching skills")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
                     .padding()
             } else {
                 ForEach(groupedSkills, id: \.name) { group in
@@ -170,6 +171,8 @@ struct RoutineSkillList: View {
     }
 
     private func toggleSection(_ sectionSkills: [Skill]) {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
         switch selectionMode {
         case .single:
             // Single selection doesn't support bulk toggle
@@ -185,6 +188,8 @@ struct RoutineSkillList: View {
     }
 
     private func toggleSkill(_ skill: Skill) {
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
         switch selectionMode {
         case .single(let binding):
             if binding.wrappedValue == skill {

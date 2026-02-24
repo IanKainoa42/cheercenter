@@ -25,6 +25,7 @@ struct PerformanceStatusLegendView: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .foregroundColor(.secondary)
+                .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: 12) {
                 legendRow(color: .green, label: "Hit / Clean", description: "Skill executed correctly with no deductions")
@@ -46,6 +47,7 @@ struct PerformanceStatusLegendView: View {
                 .fill(color)
                 .frame(width: 12, height: 12)
                 .padding(.top, 4)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
@@ -59,6 +61,8 @@ struct PerformanceStatusLegendView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(description)")
     }
 }
 

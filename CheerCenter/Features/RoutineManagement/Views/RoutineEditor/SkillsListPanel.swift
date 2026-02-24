@@ -278,7 +278,7 @@ struct SkillsListPanel: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(
-                            RoundedRectangle(cornerRadius: 6)
+                            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius / 2)
                                 .fill(
                                     isMultiSelectMode
                                         ? Color.accentColor.opacity(0.1)

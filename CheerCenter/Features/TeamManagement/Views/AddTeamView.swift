@@ -13,9 +13,9 @@ struct AddTeamView: View {
     // Form state
     @State private var teamName = ""
     @State private var selectedLevel = 1
-    @State private var selectedDivision: String? // This will now use age division options
-    @State private var selectedTier: String?
-    @State private var selectedSizeClass: String?
+    @State private var selectedDivision: String = "" // This will now use age division options
+    @State private var selectedTier: String = ""
+    @State private var selectedSizeClass: String = ""
     @State private var errorMessage: String?
     @State private var showValidationError = false
     @State private var hasLoadedData = false
@@ -100,7 +100,7 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
                 
                 Picker("Tier", selection: $selectedTier) {
-                    Text("Select Tier").tag("")
+                    Text("Unassigned").tag("")
                     ForEach(availableTiers, id: \.self) { tier in
                         Text(tier).tag(tier)
                     }
@@ -108,7 +108,7 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
                 
                 Picker("Division", selection: $selectedDivision) {
-                    Text("Select Age Division").tag("")
+                    Text("Unassigned").tag("")
                     ForEach(availableDivisions, id: \.self) { division in
                         Text(division).tag(division)
                     }
@@ -116,7 +116,7 @@ struct AddTeamView: View {
                 .pickerStyle(.menu)
                 
                 Picker("Size Class", selection: $selectedSizeClass) {
-                    Text("Select Size Class").tag("")
+                    Text("Unassigned").tag("")
                     ForEach(availableSizeClasses, id: \.self) { sizeClass in
                         Text(sizeClass).tag(sizeClass)
                     }
@@ -132,7 +132,7 @@ struct AddTeamView: View {
         }
         .task {
             // Delay focus to allow view transition to complete
-            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+            try? await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
             isTextFieldFocused = true
         }
     }
@@ -196,9 +196,9 @@ struct AddTeamView: View {
         
         teamName = team.name ?? ""
         selectedLevel = Int(team.level)
-        selectedTier = team.tier
-        selectedDivision = team.division
-        selectedSizeClass = team.sizeClass
+        selectedTier = team.tier ?? ""
+        selectedDivision = team.division ?? ""
+        selectedSizeClass = team.sizeClass ?? ""
     }
     
     private func saveTeam() {
@@ -221,18 +221,18 @@ struct AddTeamView: View {
                 
                 teamInContext.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
                 teamInContext.level = Int16(selectedLevel)
-                teamInContext.tier = selectedTier
-                teamInContext.division = selectedDivision
-                teamInContext.sizeClass = selectedSizeClass
+                teamInContext.tier = selectedTier.isEmpty ? nil : selectedTier
+                teamInContext.division = selectedDivision.isEmpty ? nil : selectedDivision
+                teamInContext.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
             } else {
                 // Create new team
                 let team = Team(context: viewContext)
                 team.id = UUID()
                 team.name = teamName.trimmingCharacters(in: .whitespacesAndNewlines)
                 team.level = Int16(selectedLevel)
-                team.tier = selectedTier
-                team.division = selectedDivision
-                team.sizeClass = selectedSizeClass
+                team.tier = selectedTier.isEmpty ? nil : selectedTier
+                team.division = selectedDivision.isEmpty ? nil : selectedDivision
+                team.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
                 team.createdDate = Date()
                 
                 // Automatically create routine with Section 1

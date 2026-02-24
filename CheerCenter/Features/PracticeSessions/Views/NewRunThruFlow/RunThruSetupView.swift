@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// Phase 1: Setup screen for the new run-thru flow
 /// Provides quick presets, skill selection, and athlete availability management
@@ -17,14 +18,23 @@ struct RunThruSetupView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            ScrollView {
-                VStack(spacing: 20) {
-                    presetSection
-                    athleteAvailabilitySection
-                    skillSelectionSection
-                    startButton
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        presetSection
+                        athleteAvailabilitySection
+                        skillSelectionSection
+                    }
+                    .padding()
                 }
-                .padding()
+
+                // Sticky Footer
+                VStack(spacing: 0) {
+                    Divider()
+                    startButton
+                        .padding()
+                }
+                .background(Color(.systemBackground))
             }
 
             if let message = feedbackMessage {
@@ -81,6 +91,8 @@ struct RunThruSetupView: View {
                         preset: preset,
                         isSelected: viewModel.selectedPreset == preset,
                         action: {
+                            let generator = UINotificationFeedbackGenerator()
+                            generator.notificationOccurred(.success)
                             viewModel.selectPreset(preset)
                             showFeedback("Applied \(preset.rawValue) preset")
                         }

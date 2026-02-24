@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 /// A unified view for selecting and adding skills to a routine
 /// Replaces AddSkillView and BulkAddSkillsView
@@ -308,24 +309,14 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 40))
-                .foregroundColor(.secondary)
-            Text(pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results")
-                .font(.headline)
-                .foregroundColor(.primary)
-            Text(
-                pickerViewModel.searchText.isEmpty
-                    ? "No skills found for Level \(pickerViewModel.teamLevel)"
-                    : "Try a different search term"
-            )
-            .font(.subheadline)
-            .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .multilineTextAlignment(.center)
-        .padding()
+        EmptyStateView(
+            systemImage: "magnifyingglass",
+            title: pickerViewModel.searchText.isEmpty ? "No Skills Available" : "No Results",
+            message: pickerViewModel.searchText.isEmpty
+                ? "No skills found for Level \(pickerViewModel.teamLevel)"
+                : "Try a different search term"
+        )
+        .frame(maxHeight: .infinity)
     }
 
     private var successBanner: some View {
@@ -383,7 +374,7 @@ struct UnifiedSkillPickerView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            Button(selectionMode == .single ? "Done" : "Cancel") {
+            Button(selectionMode == .single && !lastAddedSkillName.isEmpty ? "Done" : "Cancel") {
                 dismiss()
             }
         }
@@ -412,11 +403,16 @@ struct UnifiedSkillPickerView: View {
     // MARK: - Actions
 
     private func addSingleSkill(_ skill: OfficialSkill) {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
         addSkillToRoutine(skill)
         showSuccessFeedback(for: skill.name)
     }
 
     private func addSelectedSkills() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+
         let skillsToAdd = pickerViewModel.allSkills.filter {
             pickerViewModel.selectedSkills.contains($0.id)
         }
