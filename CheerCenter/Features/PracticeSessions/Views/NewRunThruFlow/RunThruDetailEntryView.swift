@@ -377,108 +377,37 @@ private struct DeductionEntryCard: View {
     @State private var localAthlete: Athlete?
     @State private var localGroup: StuntGroup?
     @State private var localIsGroupMistake: Bool = false
-    @State private var localType: PerformanceStatus = .multipleIssues // Default, updated on load
+    @State private var localType: PerformanceStatus? // Optional to match binding
     @State private var localAmount: Double = 0.0
     @State private var localNotes: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Header with expand/collapse and remove
-            HStack {
-                Button(action: { withAnimation { isExpanded.toggle() } }) {
-                    HStack {
-                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption)
-                        Text("Deduction \(index + 1)")
-                            .font(.subheadline)
-                            .fontWeight(.medium)
+        let applicableTypes = DeductionLogic.availableMistakeTypes(
+            from: PerformanceStatus.allCases,
+            filterBy: skill,
+            exclude: [.hit, .notAttempted, .missedSkill]
+        ).filter { $0.recommendedDeduction > 0 }
 
-                        if deduction.isComplete {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundColor(.green)
-                                .font(.caption)
-                        }
-                    }
-                    .foregroundColor(.primary)
-                }
-
-                Spacer()
-
-                if canRemove {
-                    Button(action: onRemove) {
-                        Image(systemName: "trash")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                }
-            }
-
-            if isExpanded {
-                // Copy Previous Option
-                if canCopyPrevious && !deduction.isComplete {
-                    Button(action: onCopyPrevious) {
-                        Label("Copy from Previous Deduction", systemImage: "arrow.up.doc")
-                            .font(.subheadline)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.blue)
-                    .padding(.bottom, 8)
-                }
-
-                // Deduction Editor
-                let applicableTypes = DeductionLogic.availableMistakeTypes(
-                    from: PerformanceStatus.allCases,
-                    filterBy: skill,
-                    exclude: [.hit, .notAttempted, .missedSkill]
-                ).filter { $0.recommendedDeduction > 0 }
-
-                DeductionEditorView(
-                    type: Binding(
-                        get: { deduction.mistakeType },
-                        set: { onUpdate(nil, nil, nil, $0, nil) }
-                    ),
-                    athlete: Binding(
-                        get: { deduction.athlete },
-                        set: { onUpdate($0, nil, nil, nil, nil) }
-                    ),
-                    group: Binding(
-                        get: { deduction.stuntGroup },
-                        set: { onUpdate(nil, $0, nil, nil, nil) }
-                    ),
-                    skill: .constant(skill),
-                    amount: .constant(deduction.mistakeType?.recommendedDeduction ?? 0),
-                    notes: Binding(
-                        get: { deduction.notes },
-                        set: { onUpdate(nil, nil, nil, nil, $0) }
-                    ),
-                    isGroupMistake: Binding(
-                        get: { deduction.isGroupMistake },
-                        set: { onUpdate(nil, nil, $0, nil, nil) }
-                    ),
-                    availableTypes: applicableTypes,
-                    availableAthletes: isStuntSkill ? [] : athletes,
-                    availableGroups: isStuntSkill ? stuntGroups : [],
-                    availableSkills: [],
-                    showAmount: false,
-                    showNotes: false,
-                    showHeader: false,
-                    inputStyle: .chips,
-                    onDelete: onRemove
-                )
-
-                // Summary of selection
-                if deduction.isComplete {
-                    selectionSummary
-                }
-            }
-        }
-        .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-        .overlay(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .stroke(deduction.isComplete ? Color.green.opacity(0.5) : Color.gray.opacity(0.2), lineWidth: 1)
+        CollapsibleDeductionCard(
+            type: $localType,
+            athlete: $localAthlete,
+            group: $localGroup,
+            skill: .constant(skill),
+            amount: $localAmount,
+            notes: $localNotes,
+            isGroupMistake: $localIsGroupMistake,
+            isExpanded: $isExpanded,
+            title: "Deduction \(index + 1)",
+            availableTypes: applicableTypes,
+            availableAthletes: isStuntSkill ? [] : athletes,
+            availableGroups: isStuntSkill ? stuntGroups : [],
+            availableSkills: [],
+            inputStyle: .chips,
+            showAmount: false,
+            isComplete: deduction.isComplete,
+            canDelete: canRemove,
+            onDelete: onRemove,
+            onCopyPrevious: (canCopyPrevious && !deduction.isComplete) ? onCopyPrevious : nil
         )
         .onAppear { syncFromSource() }
         .onChange(of: deduction) { _, _ in syncFromSource() }
@@ -490,37 +419,41 @@ private struct DeductionEntryCard: View {
         .onChange(of: localNotes) { _, _ in pushUpdate() }
     }
 
-    private var selectionSummary: some View {
-        HStack {
-            if let athlete = deduction.athlete {
-                Text(AthleteNameFormatter.shortName(for: athlete))
-                    .font(.caption)
-                    .fontWeight(.medium)
-            } else if let group = deduction.stuntGroup {
-                Text(group.name ?? "Group")
-                    .font(.caption)
-                    .fontWeight(.medium)
-            } else if deduction.isGroupMistake {
-                Text("Group/Team")
-                    .font(.caption)
-                    .fontWeight(.medium)
-            }
-
-            if let type = deduction.mistakeType {
-                Text("•")
-                    .foregroundColor(.secondary)
-                Text(type.rawValue)
-                    .font(.caption)
-                    .foregroundColor(type.color)
-                Text("•")
-                    .foregroundColor(.secondary)
-                Text("-\(String(format: "%.2f", type.recommendedDeduction))")
-                    .font(.caption)
-                    .foregroundColor(.red)
-            }
+    private func syncFromSource() {
+        if localAthlete?.id != deduction.athlete?.id {
+             localAthlete = deduction.athlete
         }
-        .padding(AppConfiguration.UI.smallPadding)
-        .background(Color(.systemGray6))
-        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+        if localGroup?.id != deduction.stuntGroup?.id {
+             localGroup = deduction.stuntGroup
+        }
+        if localIsGroupMistake != deduction.isGroupMistake {
+             localIsGroupMistake = deduction.isGroupMistake
+        }
+        if localType != deduction.mistakeType {
+             localType = deduction.mistakeType ?? .multipleIssues
+        }
+        // Sync amount if it's vastly different (floating point check)
+        let dedAmount = deduction.mistakeType?.recommendedDeduction ?? 0.0
+        if abs(localAmount - dedAmount) > 0.001 {
+             localAmount = dedAmount
+        }
+        if localNotes != (deduction.notes ?? "") {
+             localNotes = deduction.notes ?? ""
+        }
+    }
+
+    private func pushUpdate() {
+        // Only push if something actually changed from the source of truth to avoid loops
+        let dedAmount = deduction.mistakeType?.recommendedDeduction ?? 0.0
+        let currentNotes = deduction.notes ?? ""
+
+        if localAthlete?.id != deduction.athlete?.id ||
+           localGroup?.id != deduction.stuntGroup?.id ||
+           localIsGroupMistake != deduction.isGroupMistake ||
+           localType != deduction.mistakeType ||
+           localNotes != currentNotes {
+
+            onUpdate(localAthlete, localGroup, localIsGroupMistake, localType, localNotes)
+        }
     }
 }
