@@ -54,18 +54,19 @@ class SkillSectionService: BaseCoreDataService {
 
         guard let skills = routine.skills as? Set<Skill> else { return [] }
 
-        let sectionNames = skills.compactMap { skill in
-            skill.sectionName
+        // Pre-calculate section orders for O(1) lookup during sort
+        var sectionOrders: [String: Int16] = [:]
+        for skill in skills {
+            if let name = skill.sectionName {
+                if sectionOrders[name] == nil {
+                    sectionOrders[name] = skill.sectionOrder
+                }
+            }
         }
-        let result = Array(Set(sectionNames)).sorted { first, second in
-            let order1 =
-                skills.first { skill in
-                    skill.sectionName == first
-                }?.sectionOrder ?? 0
-            let order2 =
-                skills.first { skill in
-                    skill.sectionName == second
-                }?.sectionOrder ?? 0
+
+        let result = Array(sectionOrders.keys).sorted { first, second in
+            let order1 = sectionOrders[first] ?? 0
+            let order2 = sectionOrders[second] ?? 0
             return order1 < order2
         }
 
@@ -85,12 +86,21 @@ class SkillSectionService: BaseCoreDataService {
         var stats: [String: SectionStats] = [:]
 
         for (sectionName, sectionSkills) in groupedSkills {
-            let assignedSkills = sectionSkills.filter { !($0.athletes?.allObjects.isEmpty ?? true) }
-            let totalAthletes = sectionSkills.compactMap { $0.athletes?.count }.reduce(0, +)
+            // Optimized: Single pass calculation for assigned skills and total athletes
+            var assignedSkillsCount = 0
+            var totalAthletes = 0
+
+            for skill in sectionSkills {
+                let athleteCount = skill.athletes?.count ?? 0
+                if athleteCount > 0 {
+                    assignedSkillsCount += 1
+                    totalAthletes += athleteCount
+                }
+            }
 
             stats[sectionName ?? "Unknown"] = SectionStats(
                 skillCount: sectionSkills.count,
-                assignedSkills: assignedSkills.count,
+                assignedSkills: assignedSkillsCount,
                 totalAthletes: totalAthletes,
                 sectionOrder: sectionSkills.first?.sectionOrder ?? 0
             )
