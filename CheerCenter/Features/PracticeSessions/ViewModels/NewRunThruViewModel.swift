@@ -326,34 +326,30 @@ final class NewRunThruViewModel: ObservableObject {
         guard let issue = currentSkillIssue else { return [] }
         let skill = issue.skill
 
-        var athletes: Set<Athlete> = []
-
-        // Direct assignments
-        if let directAthletes = skill.athletes as? Set<Athlete> {
-            athletes.formUnion(directAthletes)
-        }
-
-        // Stunt group members
-        if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-            for group in stuntGroups {
-                // Optimization: Insert directly to avoid creating intermediate Sets via group.allAthletes
-                if let flyer = group.flyer { athletes.insert(flyer) }
-                if let mainBase = group.mainBase { athletes.insert(mainBase) }
-                if let sideBase = group.sideBase { athletes.insert(sideBase) }
-                if let frontSpot = group.frontSpot { athletes.insert(frontSpot) }
-                if let spotter = group.spotter { athletes.insert(spotter) }
+        return DeductionLogic.availableAthletes(
+            from: teamAthletes,
+            filterBy: skill,
+            filterBy: nil,
+            attendanceFilter: { [weak self] athlete in
+                self?.athleteAvailability[athlete]?.isAvailableForAttempt ?? true
             }
-        }
-
-        return athletes.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        )
     }
 
     /// Stunt groups assigned to the current skill
     func stuntGroupsForCurrentSkill() -> [StuntGroup] {
         guard let issue = currentSkillIssue else { return [] }
         let skill = issue.skill
-        guard let groups = skill.stuntGroups as? Set<StuntGroup> else { return [] }
-        return groups.sorted { ($0.name ?? "") < ($1.name ?? "") }
+        // Use the skill's assigned groups as the base set
+        let candidateGroups = Array(skill.stuntGroups as? Set<StuntGroup> ?? [])
+
+        return DeductionLogic.availableStuntGroups(
+            from: candidateGroups,
+            filterBy: skill,
+            attendanceFilter: { [weak self] athlete in
+                self?.athleteAvailability[athlete]?.isAvailableForAttempt ?? true
+            }
+        )
     }
 
     // MARK: - Phase 4: Summary State
