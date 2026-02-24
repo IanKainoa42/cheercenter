@@ -1,16 +1,8 @@
-//
-//  SelectionChips.swift
-//  CheerCenter
-//
-//  Created for architectural standardization.
-//  Reusable component for rendering grid-based selection buttons, primarily used by DeductionEditorView.
-//
-
 import SwiftUI
 
-/// A reusable chip component for selection interfaces.
-/// Displays a title and supports selected/unselected states with appropriate styling.
-struct SelectableChip: View {
+/// A reusable chip component for selection (e.g. athletes, groups).
+/// Used in "Rapid Entry" forms where a grid of options is preferred over a picker.
+struct SelectionChip: View {
     let title: String
     let isSelected: Bool
     let action: () -> Void
@@ -27,6 +19,15 @@ struct SelectableChip: View {
                 .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityLabel(title)
     }
+}
+
+#Preview {
+    HStack {
+        SelectionChip(title: "Selected", isSelected: true, action: {})
+        SelectionChip(title: "Unselected", isSelected: false, action: {})
+    }
+    .padding()
 }

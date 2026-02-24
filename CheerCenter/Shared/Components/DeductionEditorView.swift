@@ -22,14 +22,14 @@ enum DeductionInputMode {
 
 struct DeductionEditorView: View {
     // MARK: - Bindings
-    @Binding var type: PerformanceStatus
+    @Binding var type: PerformanceStatus?
     @Binding var athlete: Athlete?
     @Binding var group: StuntGroup?
     @Binding var skill: Skill?
     @Binding var amount: Double
     @Binding var notes: String
 
-    /// Optional binding for "Team/Group" mistake toggle (primary for chips mode)
+    /// Optional binding for "Team/Group" mistake (used in Rapid Entry / Run-Thru mode)
     var isGroupMistake: Binding<Bool>? = nil
 
     // MARK: - Configuration
@@ -44,6 +44,13 @@ struct DeductionEditorView: View {
     var showHeader: Bool = true
     var title: String = "Deduction Details"
 
+    var inputStyle: InputStyle = .pickers
+
+    enum InputStyle {
+        case pickers
+        case chips
+    }
+
     // MARK: - Actions
     var onDelete: () -> Void
     var onDone: (() -> Void)? = nil
@@ -56,23 +63,30 @@ struct DeductionEditorView: View {
             }
 
             VStack(alignment: .leading, spacing: 16) {
-                if mode == .chips {
-                    // Chips Mode: Who -> What (Type) -> Amount (if enabled)
-                    chipsSection
+                if inputStyle == .chips {
+                    // Rapid Entry Mode: Who -> What
+                    whoChipsSection
 
                     typeSelectorSection
-
-                    if showAmount {
-                        amountSection
-                    }
                 } else {
-                    // Pickers Mode: What (Type) -> Amount -> Pickers (Who)
+                    // Form Mode: What -> Details -> Who
                     typeSelectorSection
 
+                    // Amount Override
                     if showAmount {
-                        amountSection
+                        HStack {
+                            Text("Deduction Amount:")
+                                .font(.subheadline)
+                            Spacer()
+                            TextField("Amount", value: $amount, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 80)
+                                .textFieldStyle(.roundedBorder)
+                        }
                     }
 
+                    // Pickers
                     pickersSection
                 }
 
@@ -90,14 +104,14 @@ struct DeductionEditorView: View {
         .overlay(
             showHeader ?
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .stroke(type.color.opacity(0.5), lineWidth: 1)
+                .stroke(type?.color.opacity(0.5) ?? Color.gray.opacity(0.3), lineWidth: 1)
             : nil
         )
     }
 
     private var headerView: some View {
         HStack {
-            if title.isEmpty {
+            if let type = type, title.isEmpty {
                 Label(type.rawValue, systemImage: type.iconName)
                     .font(.headline)
                     .foregroundColor(type.color)
@@ -165,45 +179,105 @@ struct DeductionEditorView: View {
 
     private var typeSelectorSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(mode == .chips ? "What happened?" : "Type:")
+            Text(inputStyle == .chips ? "What happened?" : "Type:")
                 .font(.caption)
                 .foregroundColor(.secondary)
 
             MistakeTypeSelector(
-                selection: Binding<PerformanceStatus?>(
-                    get: { type },
-                    set: { if let val = $0 { type = val } }
-                ),
+                selection: $type,
                 availableTypes: availableTypes,
-                style: mode == .chips ? .card : .capsule,
-                layout: mode == .chips ? .grid(columns: [GridItem(.flexible()), GridItem(.flexible())]) : .horizontal,
-                showPoints: mode == .chips,
-                onSelection: { newType in
-                     // Auto-update amount if showing amount or if in chips mode (where logic is implied)
-                    if showAmount || mode == .chips {
-                        amount = newType.recommendedDeduction
-                    }
-                }
-            )
+                style: inputStyle == .chips ? .card : .capsule,
+                layout: inputStyle == .chips ? .grid(columns: [GridItem(.flexible()), GridItem(.flexible())]) : .horizontal,
+                showPoints: inputStyle == .chips
+            ) { newType in
+                 // Auto-update amount if needed (even if field is hidden, data should be consistent)
+                 amount = newType.recommendedDeduction
+            }
         }
     }
 
-    private var amountSection: some View {
-        HStack {
-            Text("Deduction Amount:")
-                .font(.subheadline)
-            Spacer()
-            TextField("Amount", value: $amount, format: .number)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 80)
-                .textFieldStyle(.roundedBorder)
+    @ViewBuilder
+    private var whoChipsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Who?")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            if !availableGroups.isEmpty {
+                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                    if let isGroupMistakeBinding = isGroupMistake {
+                        SelectionChip(
+                            title: "All Groups",
+                            isSelected: isGroupMistakeBinding.wrappedValue,
+                            action: {
+                                isGroupMistakeBinding.wrappedValue = true
+                                athlete = nil
+                                group = nil
+                            }
+                        )
+                    }
+
+                    ForEach(availableGroups, id: \.objectID) { stuntGroup in
+                        SelectionChip(
+                            title: stuntGroup.name ?? "Group",
+                            isSelected: group?.objectID == stuntGroup.objectID,
+                            action: {
+                                group = stuntGroup
+                                athlete = nil
+                                if let isGroupMistakeBinding = isGroupMistake {
+                                    isGroupMistakeBinding.wrappedValue = false
+                                }
+                            }
+                        )
+                    }
+                 }
+            } else if !availableAthletes.isEmpty {
+                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
+                    if let isGroupMistakeBinding = isGroupMistake {
+                        SelectionChip(
+                            title: "Team",
+                            isSelected: isGroupMistakeBinding.wrappedValue,
+                            action: {
+                                isGroupMistakeBinding.wrappedValue = true
+                                athlete = nil
+                                group = nil
+                            }
+                        )
+                    }
+
+                    ForEach(availableAthletes, id: \.objectID) { ath in
+                        SelectionChip(
+                            title: AthleteNameFormatter.shortName(for: ath),
+                            isSelected: athlete?.objectID == ath.objectID,
+                            action: {
+                                athlete = ath
+                                group = nil
+                                if let isGroupMistakeBinding = isGroupMistake {
+                                    isGroupMistakeBinding.wrappedValue = false
+                                }
+                            }
+                        )
+                    }
+                 }
+            } else {
+                // If no athletes/groups provided (e.g. generic skill issue), show nothing or maybe "Team"?
+                // If isGroupMistake is provided, show Team option at least?
+                if let isGroupMistakeBinding = isGroupMistake {
+                     SelectionChip(
+                        title: "Team/Generic",
+                        isSelected: isGroupMistakeBinding.wrappedValue,
+                        action: {
+                            isGroupMistakeBinding.wrappedValue = true
+                        }
+                    )
+                }
+            }
         }
     }
 
     @ViewBuilder
     private var pickersSection: some View {
-        let applicable = type.applicableSkillTypes
+        let applicable = type?.applicableSkillTypes ?? []
 
         if applicable.contains(.stunting) || group != nil {
              if !availableGroups.isEmpty {
@@ -324,14 +398,5 @@ struct DeductionEditorView: View {
                 }
             }
         }
-    }
-}
-
-extension Binding where Value == PerformanceStatus? {
-    func withDefault(_ defaultValue: PerformanceStatus) -> Binding<PerformanceStatus> {
-        Binding<PerformanceStatus>(
-            get: { self.wrappedValue ?? defaultValue },
-            set: { self.wrappedValue = $0 }
-        )
     }
 }

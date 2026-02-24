@@ -14,6 +14,7 @@ struct RunThruDetailEntryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingSkipConfirmation = false
     @State private var showingDiscardAlert = false
+    @State private var showingDeleteConfirmation = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -425,23 +426,44 @@ private struct DeductionEntryCard: View {
                     .padding(.bottom, 8)
                 }
 
-                // Unified Deduction Editor
+                // Deduction Editor
+                let applicableTypes = DeductionLogic.availableMistakeTypes(
+                    from: PerformanceStatus.allCases,
+                    filterBy: skill,
+                    exclude: [.hit, .notAttempted, .missedSkill]
+                ).filter { $0.recommendedDeduction > 0 }
+
                 DeductionEditorView(
-                    type: $localType,
-                    athlete: $localAthlete,
-                    group: $localGroup,
-                    skill: .constant(skill), // Skill is fixed context
-                    amount: $localAmount,
-                    notes: $localNotes,
-                    isGroupMistake: $localIsGroupMistake,
-                    availableTypes: availableMistakeTypes,
+                    type: Binding(
+                        get: { deduction.mistakeType },
+                        set: { onUpdate(nil, nil, nil, $0, nil) }
+                    ),
+                    athlete: Binding(
+                        get: { deduction.athlete },
+                        set: { onUpdate($0, nil, nil, nil, nil) }
+                    ),
+                    group: Binding(
+                        get: { deduction.stuntGroup },
+                        set: { onUpdate(nil, $0, nil, nil, nil) }
+                    ),
+                    skill: .constant(skill),
+                    amount: .constant(deduction.mistakeType?.recommendedDeduction ?? 0),
+                    notes: Binding(
+                        get: { deduction.notes },
+                        set: { onUpdate(nil, nil, nil, nil, $0) }
+                    ),
+                    isGroupMistake: Binding(
+                        get: { deduction.isGroupMistake },
+                        set: { onUpdate(nil, nil, $0, nil, nil) }
+                    ),
+                    availableTypes: applicableTypes,
                     availableAthletes: isStuntSkill ? [] : athletes,
                     availableGroups: isStuntSkill ? stuntGroups : [],
                     availableSkills: [],
-                    mode: .chips,
                     showAmount: false,
                     showNotes: false,
                     showHeader: false,
+                    inputStyle: .chips,
                     onDelete: onRemove
                 )
 
@@ -468,33 +490,10 @@ private struct DeductionEntryCard: View {
         .onChange(of: localNotes) { _, _ in pushUpdate() }
     }
 
-    private func syncFromSource() {
-        localAthlete = deduction.athlete
-        localGroup = deduction.stuntGroup
-        localIsGroupMistake = deduction.isGroupMistake
-        if let type = deduction.mistakeType {
-            localType = type
-        }
-        localNotes = deduction.notes ?? ""
-        // No amount sync needed as we don't edit amount here
-    }
-
-    private func pushUpdate() {
-        onUpdate(localAthlete, localGroup, localIsGroupMistake, localType, localNotes)
-    }
-
-    private var availableMistakeTypes: [PerformanceStatus] {
-        DeductionLogic.availableMistakeTypes(
-            from: PerformanceStatus.allCases,
-            filterBy: skill,
-            exclude: [.hit, .notAttempted, .missedSkill]
-        ).filter { $0.recommendedDeduction > 0 }
-    }
-
     private var selectionSummary: some View {
         HStack {
             if let athlete = deduction.athlete {
-                Text(athlete.name ?? "Athlete")
+                Text(AthleteNameFormatter.shortName(for: athlete))
                     .font(.caption)
                     .fontWeight(.medium)
             } else if let group = deduction.stuntGroup {
@@ -525,4 +524,3 @@ private struct DeductionEntryCard: View {
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }
-
