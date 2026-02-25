@@ -89,13 +89,21 @@ struct RoutineSkillList: View {
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(AppConfiguration.Colors.secondaryText)
+                        .accessibilityHidden(true)
                     TextField("Search skills", text: $searchText)
                         .textFieldStyle(.plain)
+                        .accessibilityLabel("Search skills")
+                        .submitLabel(.search)
                     if !searchText.isEmpty {
-                        Button(action: { searchText = "" }) {
+                        Button(action: {
+                            searchText = ""
+                            let generator = UIImpactFeedbackGenerator(style: .light)
+                            generator.impactOccurred()
+                        }) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(AppConfiguration.Colors.secondaryText)
                         }
+                        .accessibilityLabel("Clear search")
                     }
                 }
                 .padding(8)
@@ -106,8 +114,15 @@ struct RoutineSkillList: View {
             }
 
             if scrollable {
-                ScrollView {
-                    content
+                if #available(iOS 16.0, *) {
+                    ScrollView {
+                        content
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                } else {
+                    ScrollView {
+                        content
+                    }
                 }
             } else {
                 content
