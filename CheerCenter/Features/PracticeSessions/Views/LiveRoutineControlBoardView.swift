@@ -13,10 +13,7 @@ struct LiveRoutineControlBoardView: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let onComplete: ([PartialMistakeReport]) -> Void  // Changed: now receives ALL mistakes including incomplete
 
-    private var sections: [Section] {
-        (routine.sections?.allObjects as? [Section] ?? [])
-            .sorted { ($0.order) < ($1.order) }
-    }
+    @State private var sortedSections: [Section] = []
 
     var body: some View {
         // Full-screen skills grid
@@ -38,7 +35,7 @@ struct LiveRoutineControlBoardView: View {
                 .padding(.bottom, AppConfiguration.UI.smallPadding)
                 .accessibilityElement(children: .combine)
 
-                ForEach(sections) { section in
+                ForEach(sortedSections) { section in
                     Section(header: LiveSectionHeader(title: section.name ?? "Unknown Section")) {
                         SectionSkillsView(
                             routine: routine,
@@ -50,6 +47,11 @@ struct LiveRoutineControlBoardView: View {
                 }
             }
             .padding()
+        }
+        .task {
+            // Sort sections once to avoid re-sorting on every view update
+            sortedSections = (routine.sections?.allObjects as? [Section] ?? [])
+                .sorted { ($0.order) < ($1.order) }
         }
         .navigationTitle("Live Tracker")
         .navigationBarTitleDisplayMode(.inline)
@@ -92,17 +94,12 @@ struct SectionSkillsView: View {
     @ObservedObject var viewModel: LiveRoutineTrackerViewModel
     let attendanceStatuses: [Athlete: AttendanceStatus]
 
-    private var skills: [Skill] {
-        (section.skills?.allObjects as? [Skill] ?? [])
-            .sorted { skill1, skill2 in
-                (skill1.name ?? "") < (skill2.name ?? "")
-            }
-    }
+    @State private var sortedSkills: [Skill] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Skills with inline detail forms
-            ForEach(skills, id: \.objectID) { skill in
+            ForEach(sortedSkills, id: \.objectID) { skill in
                 VStack(spacing: 0) {
                     // Skill button
                     SkillButtonRow(
@@ -142,6 +139,12 @@ struct SectionSkillsView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: viewModel.isSkillExpanded(skill))
             }
+        }
+        .task {
+            sortedSkills = (section.skills?.allObjects as? [Skill] ?? [])
+                .sorted { skill1, skill2 in
+                    (skill1.name ?? "") < (skill2.name ?? "")
+                }
         }
     }
 }
