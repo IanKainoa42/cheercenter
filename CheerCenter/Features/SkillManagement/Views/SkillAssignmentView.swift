@@ -166,24 +166,31 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
-                skill: skill,
-                selectedAthletes: Binding(
-                    get: { selectedAthletes },
-                    set: {
-                        selectedAthletes = $0
-                        hasChanges = true
+                title: "Assign Athletes",
+                athletes: Array(athletes),
+                selectedAthletes: selectedAthletes,
+                footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
+                onSelect: { newSelection in
+                    selectedAthletes = Set(newSelection)
+                    hasChanges = true
+
+                    Task {
+                        await skillViewModel.syncSkillAthletes(
+                            newSelection, for: skill, context: viewContext)
                     }
-                ),
-                athletes: Array(athletes)
+                    showingAthleteSelection = false
+                },
+                onCancel: {
+                    showingAthleteSelection = false
+                }
             )
-            .environmentObject(skillViewModel)
         }
         .sheet(isPresented: $showingExistingGroupSelection) {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
                 skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
                     stuntGroups: stuntGroupViewModel.stuntGroups,
-                    currentlyAssignedGroups: Set(stuntGroups),
+                    selectedGroups: Set(stuntGroups),
                     onSelect: { selectedGroups in
                         showingExistingGroupSelection = false
 
@@ -211,7 +218,7 @@ struct SkillAssignmentView: View {
             } else {
                 StuntGroupSelectionSheet(
                     stuntGroups: stuntGroupViewModel.stuntGroups,
-                    currentlyAssignedGroups: [],
+                    selectedGroups: [],
                     onSelect: { groups in
                         showingExistingGroupSelection = false
                         // Initial assignment - just add all
