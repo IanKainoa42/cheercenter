@@ -27,11 +27,21 @@ struct PerformanceSeedingService {
     ///   - context: The Core Data context to perform operations in.
     static func seedPerformances(for session: PracticeSession, in context: NSManagedObjectContext) {
         guard let team = session.team,
-            let routine = session.routine ?? team.routine,
-            let routineSkills = routine.skills as? Set<Skill>
+            let routine = session.routine ?? team.routine
         else { return }
 
-        let existingPerformances = (session.performances as? Set<SkillPerformance>) ?? []
+        // Prefetch skills with necessary relationships to avoid N+1 faults in the loop
+        let skillRequest = Skill.fetchRequest()
+        skillRequest.predicate = NSPredicate(format: "routine == %@", routine)
+        skillRequest.relationshipKeyPathsForPrefetching = ["category", "stuntGroups", "athletes"]
+        let routineSkills = (try? context.fetch(skillRequest)) ?? []
+
+        // Prefetch existing performances to avoid N+1 faults when building the lookup
+        let performanceRequest = SkillPerformance.fetchRequest()
+        performanceRequest.predicate = NSPredicate(format: "session == %@", session)
+        performanceRequest.relationshipKeyPathsForPrefetching = ["skill", "athlete", "stuntGroup"]
+        let existingPerformances = (try? context.fetch(performanceRequest)) ?? []
+
         updatePerformanceSnapshots(existingPerformances)
         var lookup = buildExistingPerformanceLookup(existingPerformances)
 
@@ -44,7 +54,7 @@ struct PerformanceSeedingService {
         }
     }
 
-    private static func updatePerformanceSnapshots(_ performances: Set<SkillPerformance>) {
+    private static func updatePerformanceSnapshots(_ performances: some Sequence<SkillPerformance>) {
         for performance in performances {
             if let skillName = performance.skill?.name,
                 performance.skillNameSnapshot != skillName {
@@ -58,7 +68,7 @@ struct PerformanceSeedingService {
     }
 
     /// Builds a lookup set of existing performance keys to avoid duplicates.
-    private static func buildExistingPerformanceLookup(_ performances: Set<SkillPerformance>)
+    private static func buildExistingPerformanceLookup(_ performances: some Sequence<SkillPerformance>)
         -> Set<PerformanceKey> {
         Set(
             performances.compactMap { performance in
