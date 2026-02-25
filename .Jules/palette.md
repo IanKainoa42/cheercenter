@@ -61,3 +61,7 @@
 ## 2026-02-20 - Button Touch vs Visual Targets
 **Learning:** When creating "chip" style buttons (small visual elements) inside headers or lists, using `padding` on the content only creates a small touch target.
 **Action:** Always decouple the visual size from the touch target size by applying `.frame(minHeight: 44)` and `.contentShape(Rectangle())` to the `Button` itself, ensuring accessibility compliance without compromising the visual design.
+
+## 2026-05-23 - Sticky Headers for Long Lists
+**Learning:** In long scrolling lists where items are grouped by section (like skills in a routine), users lose context of which section they are viewing as they scroll.
+**Action:** Use `LazyVStack(pinnedViews: [.sectionHeaders])` combined with `Section(header: ...)` to provide persistent context. Ensure the header has a background (e.g., `Color(.systemBackground).opacity(0.95)`) to prevent content bleeding.
