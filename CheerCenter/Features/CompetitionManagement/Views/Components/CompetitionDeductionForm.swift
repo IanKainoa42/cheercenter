@@ -41,7 +41,10 @@ struct CompetitionDeductionForm: View {
 
             if deduction.isExpanded {
                 DeductionEditorView(
-                    type: $deduction.performanceStatus,
+                    type: Binding(
+                        get: { deduction.performanceStatus },
+                        set: { if let v = $0 { deduction.performanceStatus = v } }
+                    ),
                     athlete: $deduction.athlete,
                     group: $deduction.stuntGroup,
                     skill: $deduction.skill,

@@ -98,8 +98,8 @@ struct RoutineSkillList: View {
                         }
                     }
                 }
-                .padding(AppConfiguration.UI.smallPadding)
-                .background(AppConfiguration.Colors.secondaryBackground)
+                .padding(8)
+                .background(Color(.systemGray6))
                 .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .padding(.horizontal)
                 .padding(.bottom, AppConfiguration.UI.smallPadding)
