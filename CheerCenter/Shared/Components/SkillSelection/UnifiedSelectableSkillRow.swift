@@ -10,6 +10,7 @@ import SwiftUI
 
 /// Unified row for displaying and selecting a skill.
 /// Supports both simple selection (Run-Thru) and detailed expansion (Practice Session).
+/// Refactored to use StandardSkillRow.
 struct UnifiedSelectableSkillRow: View {
     let skill: Skill
     let isSelected: Bool
@@ -52,57 +53,30 @@ struct UnifiedSelectableSkillRow: View {
         expandedStuntGroups != nil && hasChildren
     }
 
+    // Width of the expansion indicator (24) + spacing (12) in StandardSkillRow
+    private let expansionIndent: CGFloat = 36
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Main Skill Row
-            HStack(spacing: 8) {
-                // Expansion Chevron (only if detailed mode and has children)
-                if let onToggleExpansion = onToggleExpansion, canExpand {
-                    Button(action: onToggleExpansion) {
-                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                } else if expandedStuntGroups != nil {
-                     // Spacer to align with expanded rows even if no children
-                    Spacer().frame(width: 44)
+            HStack(spacing: 0) {
+                // Indentation for items without children in detailed mode
+                if expandedStuntGroups != nil && !canExpand {
+                    Spacer().frame(width: expansionIndent)
                 }
 
-                // Skill Name (with strikethrough if excluded)
-                Button(action: onToggleSelection) {
-                    HStack {
-                        Text(skill.name ?? "Unknown")
-                            .font(.subheadline)
-                            .foregroundColor(isExcluded ? .secondary : .primary)
-                            .strikethrough(isExcluded)
-
-                        Spacer()
-
-                        // Status Indicator
-                        if isExcluded {
-                            Text("Athlete out")
-                                .font(.caption2)
-                                .foregroundColor(AppConfiguration.Colors.warning)
-                        } else {
-                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
-                                .font(.body) // Ensure consistent size
-                        }
-                    }
-                }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(isExcluded)
-
-                // If in detailed mode, we might want a specific selection button separate from the name?
-                // The legacy ExpandableSkillRowView had a separate button.
-                // The legacy SkillSelectionRow had the whole row as a button.
-                // Here, I'm making the name + status clickable for selection.
+                StandardSkillRow(
+                    skill: skill,
+                    isSelected: isSelected,
+                    selectionMode: .multi,
+                    isExpanded: isExpanded,
+                    showExpansionIndicator: canExpand && onToggleExpansion != nil,
+                    isExcluded: isExcluded,
+                    showDifficulty: false, // Simple display for selection lists
+                    onToggleSelection: onToggleSelection,
+                    onToggleExpansion: onToggleExpansion
+                )
             }
-            .padding(.vertical, 6)
-            .padding(.horizontal, 4)
             .background(isExcluded ? AppConfiguration.Colors.warning.opacity(0.1) : Color.clear)
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
 
@@ -134,7 +108,7 @@ struct UnifiedSelectableSkillRow: View {
                                 }
                             }
                         )
-                        .padding(.leading, 28)
+                        .padding(.leading, 28) // Alignment for children
                     }
                 } else {
                     // Show athletes directly
