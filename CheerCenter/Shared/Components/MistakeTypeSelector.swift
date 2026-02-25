@@ -99,7 +99,7 @@ struct MistakeTypeSelector: View {
             .frame(height: 44)
             .background(
                 selection == type
-                    ? type.color : Color.gray.opacity(0.2)
+                    ? type.color : AppConfiguration.Colors.tertiaryBackground
             )
             .foregroundColor(selection == type ? .white : .primary)
             .clipShape(Capsule())
@@ -127,7 +127,7 @@ struct MistakeTypeSelector: View {
             .frame(minHeight: 44)
             .frame(maxWidth: .infinity)
             .background(
-                selection == type ? type.color : Color(.systemGray5)
+                selection == type ? type.color : AppConfiguration.Colors.secondaryBackground
             )
             .foregroundColor(selection == type ? .white : .primary)
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)

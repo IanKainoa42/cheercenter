@@ -15,7 +15,7 @@ struct SelectionChip: View {
                 .foregroundColor(isSelected ? .white : .primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(isSelected ? Color.blue : Color(.systemGray5))
+                .background(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryBackground)
                 .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
         .buttonStyle(.plain)

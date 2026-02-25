@@ -15,7 +15,7 @@ struct AssignmentDescriptionView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: isStuntSkill ? "person.3.fill" : "person.fill")
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
 
                 Text(isStuntSkill ? "Group Skill Assignment" : "Individual Skill Assignment")
                     .font(.headline)
@@ -33,7 +33,7 @@ struct AssignmentDescriptionView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .fill(Color.blue.opacity(0.1))
+                .fill(AppConfiguration.Colors.primary.opacity(0.1))
         )
     }
 }
