@@ -19,179 +19,143 @@ struct PracticeMistakeRow: View {
 
     @State private var isExpanded = false
 
+    // Local State for CollapsibleDeductionCard
+    @State private var localType: PerformanceStatus?
+    @State private var localAthlete: Athlete?
+    @State private var localGroup: StuntGroup?
+    @State private var localSkill: Skill?
+    @State private var localAmount: Double = 0.0
+    @State private var localNotes: String = "" // Unused but required by binding
+
+    // Internal flags
+    @State private var hasInitialized = false
+
     private var isComplete: Bool {
         mistake.isComplete
     }
 
-    private var accessibilityLabelString: String {
-        var components: [String] = []
+    // MARK: - Computed Properties for Available Options
 
-        // Mistake Type
-        if let type = mistake.mistakeType {
-            components.append(type.rawValue)
+    private var availableMistakeTypes: [PerformanceStatus] {
+        DeductionLogic.availableMistakeTypes(
+            from: PerformanceStatus.allCases,
+            filterBy: localSkill,
+            exclude: [.hit, .notAttempted]
+        )
+    }
+
+    private var availableAthletes: [Athlete] {
+        // Universe of athletes comes from attendanceStatuses keys
+        let universe = Array(attendanceStatuses.keys)
+
+        return DeductionLogic.availableAthletes(
+            from: universe,
+            filterBy: localSkill,
+            filterBy: localGroup,
+            attendanceFilter: { attendanceStatuses[$0] == .present }
+        )
+    }
+
+    private var availableStuntGroups: [StuntGroup] {
+        // Use provided allStuntGroups or fallback to deriving from skills
+        let universe: [StuntGroup]
+        if !allStuntGroups.isEmpty {
+            universe = allStuntGroups
+        } else if !allSkills.isEmpty {
+            universe = Array(
+                Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
         } else {
-            components.append("Mistake")
+            universe = []
         }
 
-        // Deduction
-        let deduction: Double
-        if let complete = mistake.toMistakeReport() {
-            deduction = complete.deduction
-        } else if let type = mistake.mistakeType {
-            deduction = type.recommendedDeduction
-        } else {
-            deduction = 0
-        }
+        return DeductionLogic.availableStuntGroups(
+            from: universe,
+            filterBy: localSkill,
+            attendanceFilter: { attendanceStatuses[$0] == .present }
+        )
+    }
 
-        if deduction > 0 {
-            components.append("\(String(format: "%.2f", deduction)) points")
-        }
-
-        // Status/Details
-        if !isComplete {
-            components.append("Details missing")
-        } else {
-            if let skill = mistake.skill {
-                components.append("on \(skill.name ?? "Skill")")
-            } else if let group = mistake.stuntGroup {
-                components.append("on \(group.name ?? "Group")")
-            } else if let athlete = mistake.athlete {
-                components.append("by \(AthleteNameFormatter.fullName(for: athlete))")
-            }
-        }
-
-        return components.joined(separator: ", ")
+    private var availableSkills: [Skill] {
+        return allSkills
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Minimal Display
-            ZStack(alignment: .bottomTrailing) {
-                // Main Expand Action
-                Button(action: {
-                    withAnimation {
-                        isExpanded.toggle()
-                    }
-                }) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
-                                if let mistakeType = mistake.mistakeType {
-                                    Text(mistakeType.rawValue)
-                                        .font(.subheadline)
-                                        .fontWeight(.semibold)
-                                        .foregroundColor(.red)
-                                } else {
-                                    Text("Mistake")
-                                        .font(.subheadline)
-                                        .foregroundColor(.secondary)
-                                }
+        CollapsibleDeductionCard(
+            type: $localType,
+            athlete: $localAthlete,
+            group: $localGroup,
+            skill: $localSkill,
+            amount: $localAmount,
+            notes: $localNotes,
+            isExpanded: $isExpanded,
+            title: localType?.rawValue ?? "Mistake",
+            availableTypes: availableMistakeTypes,
+            availableAthletes: availableAthletes,
+            availableGroups: availableStuntGroups,
+            availableSkills: availableSkills,
+            inputStyle: .pickers,
+            showAmount: false,
+            showNotes: false,
+            isComplete: isComplete,
+            warningMessage: isComplete ? nil : "Add Details",
+            canDelete: true,
+            onDelete: onRemove
+        )
+        .onAppear {
+            syncState()
+        }
+        .onChange(of: mistake.mistakeType) { _, _ in syncState() }
+        .onChange(of: mistake.athlete) { _, _ in syncState() }
+        .onChange(of: mistake.stuntGroup) { _, _ in syncState() }
+        .onChange(of: mistake.skill) { _, _ in syncState() }
 
-                                if !isComplete {
-                                    Text("•")
-                                        .foregroundColor(.orange)
-                                    Text("Add Details")
-                                        .font(.caption2)
-                                        .foregroundColor(.orange)
-                                        .fontWeight(.medium)
-                                }
-                            }
+        // Push updates when local state changes
+        .onChange(of: localType) { _, _ in save() }
+        .onChange(of: localAthlete) { _, _ in save() }
+        .onChange(of: localGroup) { _, _ in save() }
+        .onChange(of: localSkill) { _, _ in save() }
+    }
 
-                            if isComplete {
-                                // Show details without repeating mistake type (already shown as title)
-                                if let skill = mistake.skill {
-                                    Text(skill.name ?? "Unknown Skill")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                } else if let group = mistake.stuntGroup {
-                                    Text(group.name ?? "Stunt Group")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                } else if let athlete = mistake.athlete {
-                                    Text(AthleteNameFormatter.fullName(for: athlete))
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                } else {
-                                    Text("Generic")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                            } else {
-                                Text("Tap to add details")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .italic()
-                            }
-                        }
+    private func syncState() {
+        if !hasInitialized || localType != mistake.mistakeType {
+            localType = mistake.mistakeType
+        }
+        if !hasInitialized || localAthlete?.objectID != mistake.athlete?.objectID {
+            localAthlete = mistake.athlete
+        }
+        if !hasInitialized || localGroup?.objectID != mistake.stuntGroup?.objectID {
+            localGroup = mistake.stuntGroup
+        }
+        if !hasInitialized || localSkill?.objectID != mistake.skill?.objectID {
+            localSkill = mistake.skill
+        }
 
-                        Spacer()
+        if let type = mistake.mistakeType {
+            localAmount = type.recommendedDeduction
+        }
 
-                        VStack(alignment: .trailing, spacing: 4) {
-                            if let completeMistake = mistake.toMistakeReport() {
-                                Text("\(completeMistake.deduction, specifier: "%.2f") pts")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(.red)
-                            } else if let type = mistake.mistakeType {
-                                Text(
-                                    "\(type.recommendedDeduction, specifier: "%.2f") pts"
-                                )
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            }
+        hasInitialized = true
+    }
 
-                            // Ghost view to reserve space for the overlaid delete button
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.title3)
-                                .opacity(0)
-                        }
-                    }
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                            .fill(isComplete ? Color(.systemGray6) : Color.orange.opacity(0.1))
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(accessibilityLabelString)
-                .accessibilityHint(
-                    isExpanded ? "Double tap to collapse details" : "Double tap to view details"
-                )
+    private func save() {
+        guard hasInitialized else { return }
 
-                // Overlaid Delete Action
-                Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.red)
-                        .font(.title3)
-                }
-                .accessibilityLabel("Remove mistake")
-                .padding(12) // Match container padding
-            }
+        // Only update if something changed to avoid loops
+        if localType != mistake.mistakeType ||
+           localAthlete?.objectID != mistake.athlete?.objectID ||
+           localGroup?.objectID != mistake.stuntGroup?.objectID ||
+           localSkill?.objectID != mistake.skill?.objectID {
 
-            // Expanded Detail Form
-            if isExpanded {
-                InlineMistakeDetailForm(
-                    mistake: mistake,
-                    attendanceStatuses: attendanceStatuses,
-                    allSkills: allSkills,
-                    allStuntGroups: allStuntGroups,
-                    onSave: { type, athlete, group, skill in
-                        var updated = mistake
-                        updated.mistakeType = type
-                        updated.athlete = athlete
-                        updated.stuntGroup = group
-                        updated.skill = skill
-                        onUpdate(updated)
-                    },
-                    onDelete: onRemove,
-                    onCollapse: {
-                        withAnimation {
-                            isExpanded = false
-                        }
-                    }
-                )
-                .transition(.opacity.combined(with: .move(edge: .top)))
+            var updated = mistake
+            updated.mistakeType = localType
+            updated.athlete = localAthlete
+            updated.stuntGroup = localGroup
+            updated.skill = localSkill
+            onUpdate(updated)
+
+            // Update amount display if type changes
+            if let type = localType {
+                localAmount = type.recommendedDeduction
             }
         }
     }
