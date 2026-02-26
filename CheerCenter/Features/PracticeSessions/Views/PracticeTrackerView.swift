@@ -60,7 +60,7 @@ struct PracticeTrackerView: View {
 
                     Menu {
                         Toggle(isOn: $useNewRunThruFlow) {
-                            Label("New Session Flow (Beta)", systemImage: "sparkles")
+                            Label("New Practice Session Flow (Beta)", systemImage: "sparkles")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")

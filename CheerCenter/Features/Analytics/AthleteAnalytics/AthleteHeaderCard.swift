@@ -55,13 +55,13 @@ struct AthleteHeaderCard: View {
                 }
             }
             
-            // Run-thru Breakdown Summary
+            // Practice Session Summary
             if profile.performanceStats.runThruCount > 0 {
                 HStack(spacing: 4) {
                     Text("\(profile.performanceStats.runThruCount)")
                         .fontWeight(.semibold)
                         .foregroundColor(AppConfiguration.Colors.info)
-                    Text("run-thrus")
+                    Text("sessions")
                         .foregroundColor(.secondary)
                     Text("×")
                         .foregroundColor(.secondary)

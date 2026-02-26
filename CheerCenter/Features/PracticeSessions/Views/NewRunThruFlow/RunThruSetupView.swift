@@ -43,7 +43,7 @@ struct RunThruSetupView: View {
                     .zIndex(1)
             }
         }
-        .navigationTitle("Session Setup")
+        .navigationTitle("Practice Session Setup")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
