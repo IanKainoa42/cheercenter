@@ -3,6 +3,9 @@ import SwiftUI
 import UIKit
 
 struct StuntGroupSelectionSheet: View {
+    let stuntGroups: [StuntGroup]
+    let currentlyAssignedGroups: Set<StuntGroup>
+    let targetName: String?
     let onSelect: ([StuntGroup]) -> Void
     let onCancel: () -> Void
 
@@ -14,19 +17,22 @@ struct StuntGroupSelectionSheet: View {
 
     init(
         stuntGroups: [StuntGroup],
-        selectedGroups: Set<StuntGroup> = [],
+        currentlyAssignedGroups: Set<StuntGroup> = [],
+        targetName: String? = nil,
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
+        self.stuntGroups = stuntGroups
+        self.currentlyAssignedGroups = currentlyAssignedGroups
+        self.targetName = targetName
         // Combine provided groups and initially selected groups to ensure all are visible
-        let selectedIDs = Set(selectedGroups.map { $0.objectID })
+        let selectedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
         let otherGroups = stuntGroups.filter { !selectedIDs.contains($0.objectID) }
-        let combined = (Array(selectedGroups) + otherGroups).sorted {
+        let combined = (Array(currentlyAssignedGroups) + otherGroups).sorted {
             ($0.name ?? "") < ($1.name ?? "")
         }
-
         self.displayGroups = combined
-        self._selectedGroups = State(initialValue: selectedGroups)
+        self._selectedGroups = State(initialValue: currentlyAssignedGroups)
         self.onSelect = onSelect
         self.onCancel = onCancel
     }
@@ -52,8 +58,8 @@ struct StuntGroupSelectionSheet: View {
                 if displayGroups.isEmpty {
                     EmptyStateView(
                         systemImage: "person.3.fill",
-                        title: "No Stunt Groups",
-                        message: "There are no stunt groups available to assign."
+                        title: "No Groups Found",
+                        message: "Create a stunt group to assign it."
                     )
                 } else if filteredGroups.isEmpty {
                     EmptyStateView(
@@ -63,7 +69,7 @@ struct StuntGroupSelectionSheet: View {
                     )
                 } else {
                     List {
-                        Section(header: headerView) {
+                        Section(header: headerView, footer: Text("Selected groups will be assigned to \(targetName ?? "this skill").")) {
                             ForEach(filteredGroups, id: \.objectID) { group in
                                 StuntGroupSelectionRow(
                                     group: group,
@@ -79,7 +85,7 @@ struct StuntGroupSelectionSheet: View {
                     .scrollDismissesKeyboard(.interactively)
                 }
             }
-            .navigationTitle("Select Stunt Groups")
+            .navigationTitle("Assign Stunt Groups")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search groups or athletes")
             .toolbar {

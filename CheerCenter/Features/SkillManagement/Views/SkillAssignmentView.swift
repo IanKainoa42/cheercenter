@@ -190,7 +190,8 @@ struct SkillAssignmentView: View {
                 skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
                     stuntGroups: stuntGroupViewModel.stuntGroups,
-                    selectedGroups: Set(stuntGroups),
+                    currentlyAssignedGroups: Set(stuntGroups),
+                    targetName: skill.name,
                     onSelect: { selectedGroups in
                         showingExistingGroupSelection = false
 
@@ -218,7 +219,8 @@ struct SkillAssignmentView: View {
             } else {
                 StuntGroupSelectionSheet(
                     stuntGroups: stuntGroupViewModel.stuntGroups,
-                    selectedGroups: [],
+                    currentlyAssignedGroups: [],
+                    targetName: skill.name,
                     onSelect: { groups in
                         showingExistingGroupSelection = false
                         // Initial assignment - just add all
