@@ -46,7 +46,7 @@ struct RunThruSetupView: View {
         .navigationTitle("Session Setup")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
                     dismiss()
                 }
