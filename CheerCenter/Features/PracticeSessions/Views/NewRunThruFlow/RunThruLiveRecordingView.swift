@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// Phase 2: Live recording screen for flagging skills during a run-thru
 /// Supports both portrait (vertical timeline) and landscape (horizontal timeline) orientations
@@ -231,6 +232,8 @@ struct RunThruLiveRecordingView: View {
 
             // Done button
             Button(action: {
+                let generator = UINotificationFeedbackGenerator()
+                generator.notificationOccurred(.success)
                 viewModel.finishRecording()
             }) {
                 HStack {
