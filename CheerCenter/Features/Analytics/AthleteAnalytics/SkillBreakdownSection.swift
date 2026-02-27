@@ -17,26 +17,26 @@ struct SkillBreakdownSection: View {
                 .fontWeight(.bold)
             
             if !profile.skillBreakdown.stuntBreakdown.isEmpty {
-                SkillCategorySection(title: "Stunts", skills: profile.skillBreakdown.stuntBreakdown, color: .purple)
+                SkillCategorySection(title: "Stunts", skills: profile.skillBreakdown.stuntBreakdown, color: AppConfiguration.Colors.accent)
             }
             
             if !profile.skillBreakdown.tumblingBreakdown.isEmpty {
-                SkillCategorySection(title: "Tumbling", skills: profile.skillBreakdown.tumblingBreakdown, color: .orange)
+                SkillCategorySection(title: "Tumbling", skills: profile.skillBreakdown.tumblingBreakdown, color: AppConfiguration.Colors.warning)
             }
             
             if !profile.skillBreakdown.jumpBreakdown.isEmpty {
-                SkillCategorySection(title: "Jumps", skills: profile.skillBreakdown.jumpBreakdown, color: .cyan)
+                SkillCategorySection(title: "Jumps", skills: profile.skillBreakdown.jumpBreakdown, color: AppConfiguration.Colors.info)
             }
             
             if !profile.skillBreakdown.pyramidBreakdown.isEmpty {
-                SkillCategorySection(title: "Pyramid", skills: profile.skillBreakdown.pyramidBreakdown, color: .pink)
+                SkillCategorySection(title: "Pyramid", skills: profile.skillBreakdown.pyramidBreakdown, color: AppConfiguration.Colors.accent)
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
-                .fill(Color.white)
-                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+                .fill(AppConfiguration.Colors.cardBackground)
+                .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.largeRadius, x: AppConfiguration.UI.Shadow.largeX, y: AppConfiguration.UI.Shadow.largeY)
         )
     }
 }
@@ -57,7 +57,7 @@ private struct SkillCategorySection: View {
                 
                 Text("\(skills.count) skills")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
             }
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 1), spacing: 8) {
@@ -66,7 +66,7 @@ private struct SkillCategorySection: View {
                 }
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(color.opacity(0.05))
@@ -86,7 +86,7 @@ private struct SkillDetailRow: View {
                 
                 Text(skill.difficulty)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
             }
             
             Spacer()
@@ -99,18 +99,18 @@ private struct SkillDetailRow: View {
                 
                 Text("\(skill.hits)/\(skill.attempts)")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
             }
             
             Circle()
                 .fill(skill.status.color)
                 .frame(width: 8, height: 8)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+        .padding(.vertical, AppConfiguration.UI.smallPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                .fill(Color.gray.opacity(0.2))
+                .fill(AppConfiguration.Colors.tertiaryBackground)
         )
     }
 }

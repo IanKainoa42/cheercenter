@@ -60,7 +60,7 @@ private struct PerformanceCard: View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
             Text(title)
                 .font(.headline)
-                .foregroundColor(.primary)
+                .foregroundColor(AppConfiguration.Colors.text)
             
             Text(value)
                 .font(.title)
@@ -69,7 +69,7 @@ private struct PerformanceCard: View {
             
             Text(subtitle)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppConfiguration.UI.cardPadding)

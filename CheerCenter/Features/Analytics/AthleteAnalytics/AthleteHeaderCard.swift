@@ -35,7 +35,7 @@ struct AthleteHeaderCard: View {
                     // Overall Rating
                     ZStack {
                         Circle()
-                            .stroke(Color.gray.opacity(0.3), lineWidth: 8)
+                            .stroke(AppConfiguration.Colors.tertiaryBackground, lineWidth: 8)
                             .frame(width: 80, height: 80)
                         
                         Circle()
@@ -115,7 +115,7 @@ struct AthleteHeaderCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
-                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+                .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.largeRadius, x: AppConfiguration.UI.Shadow.largeX, y: AppConfiguration.UI.Shadow.largeY)
         )
     }
 

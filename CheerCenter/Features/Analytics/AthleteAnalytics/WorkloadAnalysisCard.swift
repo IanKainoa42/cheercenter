@@ -46,9 +46,9 @@ struct WorkloadAnalysisCard: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: AppConfiguration.UI.mediumCornerRadius) {
                 WorkloadItem(title: "Stunts", count: profile.workload.stuntSkills, color: AppConfiguration.Colors.accent)
                 WorkloadItem(title: "Tumbling", count: profile.workload.tumblingPasses, color: AppConfiguration.Colors.warning)
-                WorkloadItem(title: "Jumps", count: profile.workload.jumpSkills, color: .cyan)
-                WorkloadItem(title: "Pyramid", count: profile.workload.pyramidPositions, color: .pink)
-                WorkloadItem(title: "Tosses", count: profile.workload.tossSkills, color: .yellow)
+                WorkloadItem(title: "Jumps", count: profile.workload.jumpSkills, color: AppConfiguration.Colors.info)
+                WorkloadItem(title: "Pyramid", count: profile.workload.pyramidPositions, color: AppConfiguration.Colors.accent) // Using accent for pyramid as pink/purple
+                WorkloadItem(title: "Tosses", count: profile.workload.tossSkills, color: AppConfiguration.Colors.gold)
                 WorkloadItem(title: "Total", count: profile.workload.totalSkills, color: AppConfiguration.Colors.info)
             }
             
@@ -82,7 +82,7 @@ struct WorkloadAnalysisCard: View {
         case 0.6..<0.8:
             return AppConfiguration.Colors.warning
         case 0.4..<0.6:
-            return .yellow
+            return AppConfiguration.Colors.gold
         default:
             return AppConfiguration.Colors.success
         }
@@ -133,7 +133,7 @@ private struct RoleChip: View {
         .padding(.horizontal, AppConfiguration.UI.smallPadding)
         .padding(.vertical, AppConfiguration.UI.smallPadding / 2)
         .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius - 2) // 6 -> 8-2=6 or just 8
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(AppConfiguration.Colors.accent)
         )
     }
