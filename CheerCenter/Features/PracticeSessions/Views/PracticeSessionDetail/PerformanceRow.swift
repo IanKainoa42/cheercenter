@@ -162,14 +162,17 @@ struct PerformanceRow: View {
                 .buttonStyle(DeductionButtonStyle())
             }
 
-            // Status picker
-            Picker("Status", selection: statusBinding) {
-                ForEach(PerformanceStatus.allCases) { status in
-                    Text(status.rawValue).tag(status)
-                }
-            }
-            .pickerStyle(.segmented)
-            .opacity(0.8)
+            // Status selector
+            MistakeTypeSelector(
+                selection: Binding(
+                    get: { statusBinding.wrappedValue },
+                    set: { if let val = $0 { statusBinding.wrappedValue = val } }
+                ),
+                availableTypes: PerformanceStatus.allCases,
+                style: .capsule,
+                layout: .horizontal,
+                showPoints: false
+            )
 
             // Notes field
             TextField("Notes", text: notesBinding, axis: .vertical)
