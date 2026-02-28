@@ -63,8 +63,14 @@ struct CollapsibleDeductionCard: View {
     /// Whether to show the amount field
     var showAmount: Bool = true
 
+    /// Whether to show the notes field
+    var showNotes: Bool = true
+
     /// Whether the deduction is considered "complete" (used for visual indicators)
     var isComplete: Bool = false
+
+    /// Optional warning message to display when collapsed (e.g., "Add Details")
+    var warningMessage: String? = nil
 
     /// Whether the delete button is available
     var canDelete: Bool = true
@@ -115,7 +121,7 @@ struct CollapsibleDeductionCard: View {
                         availableGroups: availableGroups,
                         availableSkills: availableSkills,
                         showAmount: showAmount,
-                        showNotes: true,
+                        showNotes: showNotes,
                         showHeader: false, // We provide our own header
                         inputStyle: inputStyle,
                         onDelete: onDelete
@@ -167,8 +173,15 @@ struct CollapsibleDeductionCard: View {
                         }
 
                         // Show summary if collapsed and has data
-                        if !isExpanded && (type != nil || athlete != nil || group != nil || (isGroupMistake?.wrappedValue == true)) {
-                            summaryView
+                        if !isExpanded {
+                            if let warning = warningMessage {
+                                Text(warning)
+                                    .font(.caption)
+                                    .foregroundColor(.orange)
+                                    .fontWeight(.medium)
+                            } else if type != nil || athlete != nil || group != nil || (isGroupMistake?.wrappedValue == true) {
+                                summaryView
+                            }
                         }
                     }
                 }
