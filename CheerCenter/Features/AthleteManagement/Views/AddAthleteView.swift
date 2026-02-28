@@ -226,14 +226,10 @@ struct AddAthleteView: View {
                             }
 
                         if !firstName.isEmpty {
-                            Button {
-                                firstName = ""
-                            } label: {
-                                Image(systemName: "multiply.circle.fill")
-                                    .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Clear first name")
+                            ClearButton(
+                                action: { firstName = "" },
+                                accessibilityLabel: "Clear first name"
+                            )
                         }
                     }
                     .padding(12)
@@ -270,14 +266,10 @@ struct AddAthleteView: View {
                             }
 
                         if !lastName.isEmpty {
-                            Button {
-                                lastName = ""
-                            } label: {
-                                Image(systemName: "multiply.circle.fill")
-                                    .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Clear last name")
+                            ClearButton(
+                                action: { lastName = "" },
+                                accessibilityLabel: "Clear last name"
+                            )
                         }
                     }
                     .padding(12)
@@ -334,14 +326,10 @@ struct AddAthleteView: View {
                             .focused($focusedField, equals: .bulkPrefix)
 
                         if !bulkPrefix.isEmpty {
-                            Button {
-                                bulkPrefix = ""
-                            } label: {
-                                Image(systemName: "multiply.circle.fill")
-                                    .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Clear prefix")
+                            ClearButton(
+                                action: { bulkPrefix = "" },
+                                accessibilityLabel: "Clear prefix"
+                            )
                         }
                     }
                     .padding(12)
@@ -817,6 +805,24 @@ private struct AthleteSkillAssignmentRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Helper Components
+
+private struct ClearButton: View {
+    let action: () -> Void
+    let accessibilityLabel: String
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "multiply.circle.fill")
+                .foregroundColor(.secondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
     }
 }
 
