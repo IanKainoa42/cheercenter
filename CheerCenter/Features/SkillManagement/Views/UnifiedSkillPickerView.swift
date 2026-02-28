@@ -116,7 +116,7 @@ struct UnifiedSkillPickerView: View {
                     filterOptions: $pickerViewModel.filterOptions,
                     lockedFilters: pickerViewModel.lockedFilterOptions
                 )
-                .background(Color(.systemBackground))
+                .background(AppConfiguration.Colors.background)
                 .padding(.horizontal)
 
                 Divider()
@@ -190,7 +190,7 @@ struct UnifiedSkillPickerView: View {
                             if !pickerViewModel.selectedSkills.isEmpty {
                                 Text("\(selectedSkillsCount) selected")
                                     .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(AppConfiguration.Colors.secondaryText)
                             }
                         }
                     }
@@ -246,7 +246,7 @@ struct UnifiedSkillPickerView: View {
                         Text(skill.name)
                             .font(.body)
                             .fontWeight(.medium)
-                            .foregroundColor(.primary)
+                            .foregroundColor(AppConfiguration.Colors.text)
                             .multilineTextAlignment(.leading)
 
                         HStack(spacing: 8) {
@@ -258,7 +258,7 @@ struct UnifiedSkillPickerView: View {
                                     .fontWeight(.bold)
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 2)
-                                    .background(Color.green)
+                                    .background(AppConfiguration.Colors.success)
                                     .foregroundColor(.white)
                                     .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             }
@@ -266,7 +266,7 @@ struct UnifiedSkillPickerView: View {
                             if skill.isSequence {
                                 Label("Sequence", systemImage: "link")
                                     .font(.caption2)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(AppConfiguration.Colors.secondaryText)
                             }
                         }
                     }
@@ -275,7 +275,7 @@ struct UnifiedSkillPickerView: View {
 
                     if case .addToRoutine = mode {
                         Image(systemName: "plus.circle.fill")
-                            .foregroundColor(.blue)
+                            .foregroundColor(AppConfiguration.Colors.primary)
                             .imageScale(.large)
                     }
                 }
@@ -303,7 +303,7 @@ struct UnifiedSkillPickerView: View {
                 .scaleEffect(1.5)
             Text("Loading Level \(pickerViewModel.teamLevel) Skills...")
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -323,12 +323,12 @@ struct UnifiedSkillPickerView: View {
         VStack {
             HStack {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
+                    .foregroundColor(AppConfiguration.Colors.success)
                 Text("Added: \(lastAddedSkillName)")
                     .fontWeight(.medium)
             }
             .padding()
-            .background(Color(.systemBackground))
+            .background(AppConfiguration.Colors.background)
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .shadow(radius: 8)
             .padding()
@@ -342,7 +342,7 @@ struct UnifiedSkillPickerView: View {
             // Selected count
             HStack {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                 Text("\(selectedSkillsCount) skills selected")
                     .fontWeight(.medium)
                 Spacer()
@@ -359,7 +359,7 @@ struct UnifiedSkillPickerView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(Color.blue)
+                .background(AppConfiguration.Colors.primary)
                 .foregroundColor(.white)
                 .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .fontWeight(.semibold)
@@ -367,8 +367,8 @@ struct UnifiedSkillPickerView: View {
             .padding(.horizontal)
         }
         .padding(.vertical, AppConfiguration.UI.cardPadding)
-        .background(Color(.systemGroupedBackground))
-        .shadow(color: .black.opacity(0.1), radius: 8, y: -4)
+        .background(AppConfiguration.Colors.secondaryBackground)
+        .shadow(color: AppConfiguration.UI.Shadow.color, radius: 8, y: -4)
     }
 
     @ToolbarContentBuilder
@@ -395,7 +395,7 @@ struct UnifiedSkillPickerView: View {
                         pickerViewModel.clearSelection()
                     }
                 }
-                .foregroundColor(.red)
+                .foregroundColor(AppConfiguration.Colors.error)
             }
         }
     }
@@ -483,7 +483,7 @@ private struct SelectableSkillRow: View {
                 ZStack {
                     if isSelected {
                         Circle()
-                            .fill(Color.blue)
+                            .fill(AppConfiguration.Colors.primary)
                             .frame(width: 24, height: 24)
 
                         Image(systemName: "checkmark")
@@ -491,7 +491,7 @@ private struct SelectableSkillRow: View {
                             .foregroundColor(.white)
                     } else {
                         Circle()
-                            .strokeBorder(Color.secondary.opacity(0.3), lineWidth: 2)
+                            .strokeBorder(AppConfiguration.Colors.secondaryText.opacity(0.3), lineWidth: 2)
                             .frame(width: 24, height: 24)
                     }
                 }
@@ -501,7 +501,7 @@ private struct SelectableSkillRow: View {
                     Text(skill.name)
                         .font(.body)
                         .fontWeight(isSelected ? .semibold : .medium)
-                        .foregroundColor(isSelected ? .primary : .primary)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.text : AppConfiguration.Colors.text)
                         .multilineTextAlignment(.leading)
 
                     HStack(spacing: 8) {
@@ -512,7 +512,7 @@ private struct SelectableSkillRow: View {
                                 .font(.caption2)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(Color.secondary.opacity(0.1))
+                                .background(AppConfiguration.Colors.secondaryText.opacity(0.1))
                                 .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
                         }
                     }
@@ -525,12 +525,12 @@ private struct SelectableSkillRow: View {
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(
                         isSelected
-                            ? Color.blue.opacity(0.1)
-                            : Color(UIColor.secondarySystemGroupedBackground))
+                            ? AppConfiguration.Colors.primary.opacity(0.1)
+                            : AppConfiguration.Colors.secondaryBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                    .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
+                    .stroke(isSelected ? AppConfiguration.Colors.primary : Color.clear, lineWidth: 2)
             )
             .contentShape(Rectangle())
         }

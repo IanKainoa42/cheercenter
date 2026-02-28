@@ -51,7 +51,7 @@ struct EnhancedSkillRowView: View {
         .padding(.horizontal, 4)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
+                .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
         )
         .contentShape(Rectangle())
         // Tap gesture only active in multi-select mode to avoid conflicts with button actions
@@ -67,7 +67,7 @@ struct EnhancedSkillRowView: View {
             if isMultiSelectMode {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundColor(isSelected ? .blue : .gray)
+                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                     .onTapGesture { onToggleSelection() }
@@ -78,7 +78,7 @@ struct EnhancedSkillRowView: View {
     private var skillIcon: some View {
         Image(systemName: isAssigned ? "person.circle.fill" : "person.circle")
             .font(.title2)
-            .foregroundColor(isAssigned ? .green : .gray)
+            .foregroundColor(isAssigned ? AppConfiguration.Colors.success : AppConfiguration.Colors.secondaryText)
     }
 
     private var detailsSection: some View {
@@ -86,7 +86,7 @@ struct EnhancedSkillRowView: View {
             HStack(alignment: .center, spacing: 8) {
                 Text(skill.name ?? "Unnamed Skill")
                     .font(.headline)
-                    .foregroundColor(.primary)
+                    .foregroundColor(AppConfiguration.Colors.text)
 
                 if let type = skillType {
                     SkillTypeBadge(type: type)
@@ -108,10 +108,10 @@ struct EnhancedSkillRowView: View {
                         systemName: isAssigned ? "checkmark.circle.fill" : "exclamationmark.circle"
                     )
                     .font(.caption2)
-                    .foregroundColor(isAssigned ? .green : .orange)
+                    .foregroundColor(isAssigned ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                     Text(assignmentText)
                         .font(.caption)
-                        .foregroundColor(isAssigned ? .green : .orange)
+                        .foregroundColor(isAssigned ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                 }
             }
         }
@@ -154,7 +154,7 @@ struct EnhancedSkillRowView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .foregroundColor(.blue)
+                .foregroundColor(AppConfiguration.Colors.primary)
             }
             Button(
                 action: onEdit
