@@ -383,19 +383,12 @@ public struct OfficialSkill: Identifiable, Sendable {
     ) {
         // Create unique ID combining level, category, difficulty, and name
         // This ensures uniqueness even if the same skill name appears in multiple categories
-        // Handle empty strings and normalize for consistent IDs
-        let normalizedCategory =
-            category.isEmpty
-            ? "unknown" : category.replacingOccurrences(of: " ", with: "_").lowercased()
-        let normalizedDifficulty =
-            difficulty.isEmpty
-            ? "level_appropriate" : difficulty.replacingOccurrences(of: " ", with: "_").lowercased()
-        let normalizedName =
-            name.isEmpty ? "unnamed" : name.replacingOccurrences(of: " ", with: "_").lowercased()
 
-        let categoryKey = Self.sanitizeID(normalizedCategory)
-        let difficultyKey = Self.sanitizeID(normalizedDifficulty)
-        let nameKey = Self.sanitizeID(normalizedName)
+        // Optimization: Use a single-pass helper to handle lowercasing, space replacement,
+        // and special character sanitization without creating intermediate strings or arrays.
+        let categoryKey = Self.normalizeIDPart(category, defaultVal: "unknown")
+        let difficultyKey = Self.normalizeIDPart(difficulty, defaultVal: "level_appropriate")
+        let nameKey = Self.normalizeIDPart(name, defaultVal: "unnamed")
 
         self.id = "\(level)-\(categoryKey)-\(difficultyKey)-\(nameKey)"
         self.name = name
@@ -418,10 +411,19 @@ public struct OfficialSkill: Identifiable, Sendable {
         }
     }
 
-    private static func sanitizeID(_ str: String) -> String {
-        String(str.map { char in
+    /// Normalizes a string component for ID generation in a single pass.
+    /// Performs lowercasing, replaces spaces with underscores, and sanitizes special characters.
+    /// - Parameters:
+    ///   - str: The input string.
+    ///   - defaultVal: The default value to return if the input string is empty.
+    /// - Returns: A normalized, sanitized string safe for use in an ID.
+    private static func normalizeIDPart(_ str: String, defaultVal: String) -> String {
+        if str.isEmpty { return defaultVal }
+
+        let lower = str.lowercased()
+        return String(lower.lazy.map { char in
             switch char {
-            case "/", "\\", "|", ":", ";", ",", ".", "?", "!", "(", ")", "[", "]", "{", "}":
+            case " ", "/", "\\", "|", ":", ";", ",", ".", "?", "!", "(", ")", "[", "]", "{", "}":
                 return "_"
             default:
                 return char
