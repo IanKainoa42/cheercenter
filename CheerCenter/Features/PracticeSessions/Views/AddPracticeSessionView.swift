@@ -113,7 +113,7 @@ struct AddPracticeSessionFormContent: View {
             HStack(spacing: 8) {
                 Image(systemName: "play.circle.fill")
                     .font(.subheadline)
-                Text("Practice Run-Thru")
+                Text("Practice Session")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 Text("Recording live performance")
