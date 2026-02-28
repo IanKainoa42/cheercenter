@@ -83,13 +83,6 @@ struct CompetitionTab: View {
                 .environmentObject(competitionViewModel)
         }
         .modifier(CompetitionAlerts())
-        .sheet(item: $competitionViewModel.selectedCompetition) { competition in
-            // Only show detail sheet if we are NOT showing the add/edit sheet
-            if !competitionViewModel.showingAddCompetition {
-                CompetitionDetailView(competition: competition)
-                    .environmentObject(competitionViewModel)
-            }
-        }
     }
 
     // MARK: - List Content
@@ -199,15 +192,6 @@ struct CompetitionTab: View {
             } label: {
                 Label("Add Competition", systemImage: "plus")
             }
-        }
-    }
-    @ViewBuilder
-    private var competitionDetailSheet: some View {
-        if let competition = competitionViewModel.selectedCompetition {
-            CompetitionDetailView(competition: competition)
-                .environmentObject(competitionViewModel)
-        } else {
-            EmptyView()
         }
     }
 }
