@@ -69,7 +69,7 @@ struct StuntGroupSelectionSheet: View {
                     )
                 } else {
                     List {
-                        Section(header: headerView, footer: Text("Selected groups will be assigned to \(targetName ?? "this skill").")) {
+                        Section(header: headerView, footer: footerView) {
                             ForEach(filteredGroups, id: \.objectID) { group in
                                 StuntGroupSelectionRow(
                                     group: group,
@@ -94,7 +94,7 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? "Clear Selection" : "Assign (\(selectedGroups.count))") {
+                    Button(selectedGroups.isEmpty ? "Clear Assignments" : "Assign (\(selectedGroups.count))") {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
@@ -115,6 +115,10 @@ struct StuntGroupSelectionSheet: View {
                     .contentShape(Rectangle())
             }
         }
+    }
+
+    private var footerView: some View {
+        Text("Selected groups will be assigned to \(targetName ?? "this skill").")
     }
 
     private var areAllSelected: Bool {

@@ -46,7 +46,7 @@ struct UnifiedStuntPositionView: View {
                     }
                 }
         }
-        .navigationTitle("Stunt Positions")
+        .navigationTitle("Assign Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -56,7 +56,7 @@ struct UnifiedStuntPositionView: View {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
+                    Button("Assign") {
                         assignPositions()
                     }
                     .disabled(!canAssign || isAssigning)
@@ -66,7 +66,7 @@ struct UnifiedStuntPositionView: View {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button("Assign") {
                         assignPositions()
                     }
                     .fontWeight(.bold)
