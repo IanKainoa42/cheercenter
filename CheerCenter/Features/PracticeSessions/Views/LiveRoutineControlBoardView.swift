@@ -8,13 +8,17 @@ struct LiveRoutineControlBoardView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = LiveRoutineTrackerViewModel()
     @State private var showDiscardAlert = false
+    @State private var sortedSections: [Section] = []
 
     let routine: Routine
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let onComplete: ([PartialMistakeReport]) -> Void  // Changed: now receives ALL mistakes including incomplete
 
+<<<<<<< HEAD
     @State private var sortedSections: [Section] = []
 
+=======
+>>>>>>> b15880f3 (⚡ Bolt: Optimize section and skill rendering in LiveRoutineControlBoardView)
     var body: some View {
         // Full-screen skills grid
         ScrollView {
@@ -93,7 +97,10 @@ struct SectionSkillsView: View {
     let section: Section
     @ObservedObject var viewModel: LiveRoutineTrackerViewModel
     let attendanceStatuses: [Athlete: AttendanceStatus]
+<<<<<<< HEAD
 
+=======
+>>>>>>> b15880f3 (⚡ Bolt: Optimize section and skill rendering in LiveRoutineControlBoardView)
     @State private var sortedSkills: [Skill] = []
 
     var body: some View {
