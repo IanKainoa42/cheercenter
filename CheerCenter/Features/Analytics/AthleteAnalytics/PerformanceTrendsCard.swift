@@ -15,15 +15,17 @@ struct PerformanceTrendsCard: View {
             Text("Performance Trends")
                 .font(.title2)
                 .fontWeight(.bold)
+                .foregroundColor(AppConfiguration.Colors.text)
             
             HStack(spacing: 20) {
-                TrendIndicator(title: "Improvement", value: profile.trendsData.improvementTrend, color: .green)
-                TrendIndicator(title: "Consistency", value: profile.trendsData.consistencyTrend, color: .blue)
+                TrendIndicator(title: "Improvement", value: profile.trendsData.improvementTrend, color: AppConfiguration.Colors.success)
+                TrendIndicator(title: "Consistency", value: profile.trendsData.consistencyTrend, color: AppConfiguration.Colors.info)
             }
             
             if !profile.trendsData.performanceOverTime.isEmpty {
                 Text("Recent Sessions")
                     .font(.headline)
+                    .foregroundColor(AppConfiguration.Colors.text)
                 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
                     ForEach(profile.trendsData.performanceOverTime.suffix(8).reversed(), id: \.date) { dataPoint in
@@ -32,7 +34,7 @@ struct PerformanceTrendsCard: View {
                 }
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
@@ -51,11 +53,12 @@ private struct TrendIndicator: View {
             HStack {
                 Text(title)
                     .font(.subheadline)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
                 
                 Spacer()
                 
                 Image(systemName: value > 0 ? "arrow.up.right" : value < 0 ? "arrow.down.right" : "arrow.right")
-                    .foregroundColor(value > 0 ? .green : value < 0 ? .red : .gray)
+                    .foregroundColor(value > 0 ? AppConfiguration.Colors.success : value < 0 ? AppConfiguration.Colors.error : AppConfiguration.Colors.tertiaryText)
             }
             
             ProgressView(value: abs(value))
@@ -76,26 +79,26 @@ private struct SessionDataPoint: View {
             
             Text(dataPoint.date, style: .date)
                 .font(.caption2)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                .fill(Color.gray.opacity(0.1))
+                .fill(AppConfiguration.Colors.secondaryBackground)
         )
     }
 
     private func hitRateColor(_ hitRate: Double) -> Color {
         switch hitRate {
         case 0.8...:
-            return .green
+            return AppConfiguration.Colors.success
         case 0.6..<0.8:
-            return .blue
+            return AppConfiguration.Colors.info
         case 0.4..<0.6:
-            return .orange
+            return AppConfiguration.Colors.warning
         default:
-            return .red
+            return AppConfiguration.Colors.error
         }
     }
 }

@@ -15,13 +15,14 @@ struct CompetitiveMetricsCard: View {
             Text("Competitive Metrics")
                 .font(.title2)
                 .fontWeight(.bold)
+                .foregroundColor(AppConfiguration.Colors.text)
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 16) {
                 CompetitiveStatCard(
                     title: "VALOR Rating",
                     value: String(format: "%.0f", profile.competitiveMetrics.valorRating),
                     subtitle: "Overall performance score",
-                    color: .purple
+                    color: AppConfiguration.Colors.accent
                 )
                 CompetitiveStatCard(
                     title: "MVP Probability",
@@ -33,13 +34,13 @@ struct CompetitiveMetricsCard: View {
                     title: "Hit Streak",
                     value: "\(profile.competitiveMetrics.longestHitStreak)",
                     subtitle: "Longest consecutive hits",
-                    color: .green
+                    color: AppConfiguration.Colors.success
                 )
                 CompetitiveStatCard(
                     title: "Clutch Rating",
                     value: String(format: "%.0f", profile.competitiveMetrics.clutchRating),
                     subtitle: "High-pressure performance",
-                    color: .red
+                    color: AppConfiguration.Colors.error
                 )
             }
             
@@ -47,6 +48,7 @@ struct CompetitiveMetricsCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Season Totals")
                     .font(.headline)
+                    .foregroundColor(AppConfiguration.Colors.text)
                 
                 HStack {
                     SeasonTotal(title: "Attempts", value: profile.competitiveMetrics.seasonAttempts)
@@ -57,7 +59,7 @@ struct CompetitiveMetricsCard: View {
                 }
             }
         }
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(AppConfiguration.Colors.cardBackground)
@@ -77,6 +79,7 @@ private struct CompetitiveStatCard: View {
             Text(title)
                 .font(.subheadline)
                 .fontWeight(.medium)
+                .foregroundColor(AppConfiguration.Colors.text)
             
             Text(value)
                 .font(.title2)
@@ -85,13 +88,13 @@ private struct CompetitiveStatCard: View {
             
             Text(subtitle)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        .padding(AppConfiguration.UI.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .fill(Color.secondary.opacity(0.1))
+                .fill(AppConfiguration.Colors.secondaryBackground)
         )
     }
 }
@@ -105,10 +108,11 @@ private struct SeasonTotal: View {
             Text(verbatim: "\(value)")
                 .font(.headline)
                 .fontWeight(.bold)
+                .foregroundColor(AppConfiguration.Colors.text)
             
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
     }
 }
