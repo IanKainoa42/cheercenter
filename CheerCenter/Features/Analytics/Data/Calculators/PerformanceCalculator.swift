@@ -60,9 +60,11 @@ struct PerformanceCalculator {
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
         let avgDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
 
+        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+
         let consistency = calculateConsistency(from: performances)
-        let clutchFactor = calculateClutchFactor(from: performances)
-        let improvementRate = calculateImprovementRate(from: performances)
+        let clutchFactor = calculateClutchFactor(from: sortedPerformances)
+        let improvementRate = calculateImprovementRate(from: sortedPerformances)
 
         return AthletePerformanceStats(
             totalAttempts: totalAttempts,
@@ -108,10 +110,9 @@ struct PerformanceCalculator {
     // MARK: - Clutch Performance Analysis
     
     /// Calculate clutch factor - performance under pressure (late in sessions)
-    /// - Parameter performances: Set of all performances to analyze
+    /// - Parameter sortedPerformances: Array of performances sorted by date to analyze
     /// - Returns: Clutch factor between 0 and 1, where higher values indicate better late performance
-    static func calculateClutchFactor(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
+    static func calculateClutchFactor(from sortedPerformances: [SkillPerformance]) -> Double {
         guard sortedPerformances.count >= 4 else { return 0.5 }
         let splitPoint = max(1, sortedPerformances.count / 4)
         let earlyPerformances = Array(sortedPerformances.prefix(splitPoint))
@@ -182,8 +183,7 @@ struct PerformanceCalculator {
 
     /// Calculates improvement rate using linear regression analysis
     /// Returns a value between 0 and 1, where higher values indicate better improvement trends
-    private static func calculateImprovementRate(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = performances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
+    private static func calculateImprovementRate(from sortedPerformances: [SkillPerformance]) -> Double {
         guard sortedPerformances.count >= 3 else { return 0.0 }
         let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
         let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
