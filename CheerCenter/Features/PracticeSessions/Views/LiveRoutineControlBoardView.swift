@@ -21,7 +21,7 @@ struct LiveRoutineControlBoardView: View {
     var body: some View {
         // Full-screen skills grid
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16, pinnedViews: []) {
+            LazyVStack(alignment: .leading, spacing: 16, pinnedViews: [.sectionHeaders]) {
                 VStack(spacing: 4) {
                     Text("Tap a skill to record a mistake")
                         .font(.subheadline)
@@ -39,12 +39,14 @@ struct LiveRoutineControlBoardView: View {
                 .accessibilityElement(children: .combine)
 
                 ForEach(sections) { section in
-                    SectionSkillsView(
-                        routine: routine,
-                        section: section,
-                        viewModel: viewModel,
-                        attendanceStatuses: attendanceStatuses
-                    )
+                    Section(header: LiveSectionHeader(title: section.name ?? "Unknown Section")) {
+                        SectionSkillsView(
+                            routine: routine,
+                            section: section,
+                            viewModel: viewModel,
+                            attendanceStatuses: attendanceStatuses
+                        )
+                    }
                 }
             }
             .padding()
@@ -99,11 +101,6 @@ struct SectionSkillsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Section header
-            Text(section.name ?? "Unknown Section")
-                .font(.title3)
-                .fontWeight(.semibold)
-
             // Skills with inline detail forms
             ForEach(skills, id: \.objectID) { skill in
                 VStack(spacing: 0) {
@@ -146,6 +143,22 @@ struct SectionSkillsView: View {
                 .animation(.easeInOut(duration: 0.2), value: viewModel.isSkillExpanded(skill))
             }
         }
+    }
+}
+
+// MARK: - Live Section Header
+
+private struct LiveSectionHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.title3)
+            .fontWeight(.semibold)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 8)
+            .background(Color(.systemBackground).opacity(0.95))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
