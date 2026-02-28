@@ -3,22 +3,46 @@ import SwiftUI
 import UIKit
 
 struct AthleteSelectionSheet: View {
-    let skill: Skill
-    @Binding var selectedAthletes: Set<Athlete>
-    let athletes: [Athlete]
-    @EnvironmentObject var skillViewModel: SkillViewModel
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var viewContext
+    let title: String
+    let footerText: String?
+    let onSelect: ([Athlete]) -> Void
+    let onCancel: () -> Void
 
-    @State private var isAssigning = false
-    @State private var localSelectedAthletes: Set<Athlete> = []
+    // Store all unique athletes to display
+    private let displayAthletes: [Athlete]
+
+    @State private var localSelectedAthletes: Set<Athlete>
     @State private var searchText = ""
+
+    init(
+        title: String = "Assign Athletes",
+        athletes: [Athlete],
+        selectedAthletes: Set<Athlete> = [],
+        footerText: String? = nil,
+        onSelect: @escaping ([Athlete]) -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.title = title
+        self.footerText = footerText
+
+        // Combine provided athletes and initially selected ones to ensure all are visible
+        let selectedIDs = Set(selectedAthletes.map { $0.objectID })
+        let otherAthletes = athletes.filter { !selectedIDs.contains($0.objectID) }
+        let combined = (Array(selectedAthletes) + otherAthletes).sorted {
+            ($0.name ?? "") < ($1.name ?? "")
+        }
+
+        self.displayAthletes = combined
+        self._localSelectedAthletes = State(initialValue: selectedAthletes)
+        self.onSelect = onSelect
+        self.onCancel = onCancel
+    }
 
     private var filteredAthletes: [Athlete] {
         if searchText.isEmpty {
-            return athletes
+            return displayAthletes
         } else {
-            return athletes.filter { athlete in
+            return displayAthletes.filter { athlete in
                 (athlete.name ?? "").localizedCaseInsensitiveContains(searchText)
             }
         }
@@ -27,7 +51,7 @@ struct AthleteSelectionSheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if athletes.isEmpty {
+                if displayAthletes.isEmpty {
                     EmptyStateView(
                         systemImage: "person.slash",
                         title: "No athletes available",
@@ -42,19 +66,8 @@ struct AthleteSelectionSheet: View {
                 } else {
                     List {
                         SwiftUI.Section(
-                            header: HStack {
-                                Text("\(localSelectedAthletes.count) Selected")
-                                Spacer()
-                                Button(action: toggleSelectAll) {
-                                    Text(areAllSelected ? "Deselect All" : "Select All")
-                                        .font(.subheadline)
-                                        .frame(minWidth: 44, minHeight: 44)
-                                        .contentShape(Rectangle())
-                                }
-                            },
-                            footer: Text(
-                                "Selected athletes will be assigned to \(skill.name ?? "this skill")."
-                            )
+                            header: headerView,
+                            footer: footerText.map { Text($0) }
                         ) {
                             ForEach(filteredAthletes, id: \.objectID) { athlete in
                                 AthleteSelectionRow(
@@ -73,12 +86,12 @@ struct AthleteSelectionSheet: View {
                     .scrollDismissesKeyboard(.interactively)
                 }
             }
-            .navigationTitle("Assign Athletes")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search athletes")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", action: onCancel)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
@@ -87,17 +100,26 @@ struct AthleteSelectionSheet: View {
             }
             .interactiveDismissDisabled()
         }
-        .onAppear {
-            localSelectedAthletes = selectedAthletes
+    }
+
+    private var headerView: some View {
+        HStack {
+            Text("\(localSelectedAthletes.count) Selected")
+            Spacer()
+            Button(action: toggleSelectAll) {
+                Text(areAllSelected ? "Deselect All" : "Select All")
+                    .font(.subheadline)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
         }
     }
 
     private var assignButton: some View {
         Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))") {
-            assignSelectedAthletes()
+            onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .disabled(isAssigning)
         .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
     }
 
@@ -120,27 +142,11 @@ struct AthleteSelectionSheet: View {
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {
+        // Haptic handled by AthleteSelectionRow
         if localSelectedAthletes.contains(athlete) {
             localSelectedAthletes.remove(athlete)
         } else {
             localSelectedAthletes.insert(athlete)
-        }
-    }
-
-    private func assignSelectedAthletes() {
-        isAssigning = true
-
-        Task {
-            await MainActor.run {
-                // Update parent binding
-                selectedAthletes = localSelectedAthletes
-
-                let selectedAthleteObjects = Array(localSelectedAthletes)
-                skillViewModel.syncSkillAthletes(
-                    selectedAthleteObjects, for: skill, context: viewContext)
-                isAssigning = false
-                dismiss()
-            }
         }
     }
 }
@@ -148,12 +154,6 @@ struct AthleteSelectionSheet: View {
 #Preview {
     @MainActor func makePreview() -> some View {
         let context = PersistenceController.shared.container.viewContext
-        let skill = Skill(context: context)
-        skill.id = UUID()
-        skill.name = "Liberty"
-        skill.difficulty = "Intermediate"
-        skill.sectionName = "Stunts"
-
         let athlete1 = Athlete(context: context)
         athlete1.id = UUID()
         athlete1.name = "Sarah Johnson"
@@ -163,11 +163,13 @@ struct AthleteSelectionSheet: View {
         athlete2.name = "Mike Smith"
 
         return AthleteSelectionSheet(
-            skill: skill,
-            selectedAthletes: .constant(Set<Athlete>()),
-            athletes: [athlete1, athlete2]
+            title: "Assign Athletes",
+            athletes: [athlete1, athlete2],
+            selectedAthletes: [],
+            footerText: "Selected athletes will be assigned.",
+            onSelect: { _ in },
+            onCancel: {}
         )
-        .environmentObject(SkillViewModel())
     }
     return makePreview()
 }

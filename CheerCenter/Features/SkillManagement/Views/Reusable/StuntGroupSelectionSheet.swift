@@ -3,42 +3,39 @@ import SwiftUI
 import UIKit
 
 struct StuntGroupSelectionSheet: View {
-    let stuntGroups: [StuntGroup]
-    let currentlyAssignedGroups: Set<StuntGroup>
     let onSelect: ([StuntGroup]) -> Void
     let onCancel: () -> Void
 
+    // Store all unique groups to display
+    private let displayGroups: [StuntGroup]
+
     @State private var searchText = ""
-    @State private var selectedGroups: Set<StuntGroup> = []
+    @State private var selectedGroups: Set<StuntGroup>
 
     init(
         stuntGroups: [StuntGroup],
-        currentlyAssignedGroups: Set<StuntGroup> = [],
+        selectedGroups: Set<StuntGroup> = [],
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
-        self.stuntGroups = stuntGroups
-        self.currentlyAssignedGroups = currentlyAssignedGroups
-        self._selectedGroups = State(initialValue: currentlyAssignedGroups)
+        // Combine provided groups and initially selected groups to ensure all are visible
+        let selectedIDs = Set(selectedGroups.map { $0.objectID })
+        let otherGroups = stuntGroups.filter { !selectedIDs.contains($0.objectID) }
+        let combined = (Array(selectedGroups) + otherGroups).sorted {
+            ($0.name ?? "") < ($1.name ?? "")
+        }
+
+        self.displayGroups = combined
+        self._selectedGroups = State(initialValue: selectedGroups)
         self.onSelect = onSelect
         self.onCancel = onCancel
     }
 
-    private var allGroups: [StuntGroup] {
-        // Combine available groups and currently assigned groups, preventing duplicates
-        let assignedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
-        let availableGroups = stuntGroups.filter { !assignedIDs.contains($0.objectID) }
-        return (Array(currentlyAssignedGroups) + availableGroups).sorted {
-            ($0.name ?? "") < ($1.name ?? "")
-        }
-    }
-
     private var filteredGroups: [StuntGroup] {
-        let groups = allGroups
         if searchText.isEmpty {
-            return groups
+            return displayGroups
         } else {
-            return groups.filter { group in
+            return displayGroups.filter { group in
                 (group.name ?? "").localizedCaseInsensitiveContains(searchText)
                     || (group.flyer?.name ?? "").localizedCaseInsensitiveContains(searchText)
                     || (group.mainBase?.name ?? "").localizedCaseInsensitiveContains(searchText)
@@ -52,7 +49,7 @@ struct StuntGroupSelectionSheet: View {
     var body: some View {
         NavigationStack {
             VStack {
-                if allGroups.isEmpty {
+                if displayGroups.isEmpty {
                     EmptyStateView(
                         systemImage: "person.3.fill",
                         title: "No Stunt Groups",
@@ -68,44 +65,18 @@ struct StuntGroupSelectionSheet: View {
                     List {
                         Section(header: headerView) {
                             ForEach(filteredGroups, id: \.objectID) { group in
-                                let isSelected = selectedGroups.contains { $0.objectID == group.objectID }
-
-                                Button {
-                                    toggleSelection(for: group)
-                                } label: {
-                                    HStack {
-                                        Image(
-                                            systemName: isSelected ? "checkmark.circle.fill" : "circle"
-                                        )
-                                        .foregroundColor(isSelected ? .blue : .gray)
-                                        .font(.title3)
-
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(group.name ?? "Unnamed Group")
-                                                .font(.headline)
-                                                .foregroundColor(.primary)
-
-                                            Group {
-                                                if let flyer = group.flyer {
-                                                    Text("Flyer: \(flyer.name ?? "Unknown")")
-                                                }
-                                                if let mainBase = group.mainBase {
-                                                    Text("Main Base: \(mainBase.name ?? "Unknown")")
-                                                }
-                                            }
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                        }
-
-                                        Spacer()
+                                StuntGroupSelectionRow(
+                                    group: group,
+                                    isSelected: selectedGroups.contains { $0.objectID == group.objectID },
+                                    onToggle: {
+                                        toggleSelection(for: group)
                                     }
-                                    .padding(.vertical, 4)
-                                    .contentShape(Rectangle())
-                                }
+                                )
                             }
                         }
                     }
                     .listStyle(.plain)
+                    .scrollDismissesKeyboard(.interactively)
                 }
             }
             .navigationTitle("Select Stunt Groups")
@@ -161,7 +132,7 @@ struct StuntGroupSelectionSheet: View {
     }
 
     private func toggleSelection(for group: StuntGroup) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        // Haptic is handled by the row
         if selectedGroups.contains(where: { $0.objectID == group.objectID }) {
             selectedGroups = selectedGroups.filter { $0.objectID != group.objectID }
         } else {
