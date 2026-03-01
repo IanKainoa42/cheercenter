@@ -62,9 +62,22 @@ struct SkillsListView: View {
 
     private var skillsList: some View {
         List(filteredSkills) { officialSkill in
-            SkillRowView(skill: officialSkill) {
-                selectedSkill = officialSkill
-            }
+            SkillRowView(
+                skill: officialSkill,
+                onTap: {
+                    selectedSkill = officialSkill
+                },
+                isSelected: selectedSkill?.name == officialSkill.name
+                    && selectedSkill?.difficulty == officialSkill.difficulty,
+                isInRoutine: false,
+                selectionMode: .none
+            )
+            .listRowBackground(
+                (selectedSkill?.name == officialSkill.name
+                    && selectedSkill?.difficulty == officialSkill.difficulty)
+                    ? Color.blue.opacity(0.1)
+                    : Color.clear
+            )
         }
         .listStyle(PlainListStyle())
     }
