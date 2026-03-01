@@ -45,7 +45,12 @@ struct JumpSectionCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color(.systemGray6))
-                .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
+                .shadow(
+                    color: AppConfiguration.UI.Shadow.color,
+                    radius: AppConfiguration.UI.Shadow.radius,
+                    x: AppConfiguration.UI.Shadow.x,
+                    y: AppConfiguration.UI.Shadow.y
+                )
         )
         .sheet(isPresented: $showingConfiguration) {
             NavigationStack {

@@ -330,7 +330,12 @@ struct UnifiedSkillPickerView: View {
             .padding()
             .background(AppConfiguration.Colors.background)
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-            .shadow(radius: 8)
+            .shadow(
+                color: AppConfiguration.UI.Shadow.color,
+                radius: AppConfiguration.UI.Shadow.largeRadius,
+                x: AppConfiguration.UI.Shadow.largeX,
+                y: AppConfiguration.UI.Shadow.largeY
+            )
             .padding()
             Spacer()
         }
