@@ -19,7 +19,7 @@ struct QuickActionButton: View {
                 .fontWeight(.medium)
                 .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
-                .background(Color.blue)
+                .background(AppConfiguration.Colors.primary)
                 .foregroundColor(.white)
                 .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }

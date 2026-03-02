@@ -50,7 +50,7 @@ struct AthleteAnalyticsView: View {
     private var loadingView: some View {
         VStack(spacing: 20) {
             ProgressView("Calculating Analytics...")
-                .progressViewStyle(CircularProgressViewStyle(tint: .blue))
+                .progressViewStyle(CircularProgressViewStyle(tint: AppConfiguration.Colors.primary))
             Text("Analyzing performance data...")
                 .foregroundColor(.secondary)
         }

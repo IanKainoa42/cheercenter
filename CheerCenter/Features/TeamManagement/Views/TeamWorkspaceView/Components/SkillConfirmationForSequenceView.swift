@@ -35,7 +35,7 @@ struct SkillConfirmationForSequenceView: View {
 
                     Text("Will be added to sequence: \(sequence.name ?? "Unknown")")
                         .font(.subheadline)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                         .fontWeight(.medium)
                 }
                 .padding()

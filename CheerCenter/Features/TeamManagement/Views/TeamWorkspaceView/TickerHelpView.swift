@@ -55,7 +55,7 @@ struct TickerHelpView: View {
                 Text(abbr)
                     .font(.system(.subheadline, design: .monospaced))
                     .fontWeight(.bold)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                     .frame(width: 50, alignment: .leading)
 
                 Text(title)

@@ -289,7 +289,7 @@ struct RunThruSummaryView: View {
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .padding()
-            .background(isSaving ? Color.gray : Color.blue)
+            .background(isSaving ? Color.gray : AppConfiguration.Colors.primary)
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
         .disabled(isSaving)
@@ -330,7 +330,7 @@ struct RunThruSummaryView: View {
     private func sectionColor(for section: String) -> Color {
         let lowercased = section.lowercased()
         if lowercased.contains("stunt") || lowercased.contains("pyramid") {
-            return .blue
+            return AppConfiguration.Colors.primary
         } else if lowercased.contains("tumbling") {
             return .purple
         } else if lowercased.contains("toss") {

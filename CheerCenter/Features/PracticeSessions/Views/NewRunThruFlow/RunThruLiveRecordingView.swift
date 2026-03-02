@@ -436,7 +436,7 @@ private struct SkillFlagButton: View, Equatable {
     private var sectionColor: Color {
         let sectionName = (skill.sectionName ?? "").lowercased()
         if sectionName.contains("stunt") || sectionName.contains("pyramid") {
-            return .blue
+            return AppConfiguration.Colors.primary
         } else if sectionName.contains("tumbling") {
             return .purple
         } else if sectionName.contains("toss") {

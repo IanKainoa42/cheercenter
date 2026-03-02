@@ -270,7 +270,7 @@ struct PerformanceRow: View {
         case .buildingFall, .majorBuildingFall:
             return Color.red.opacity(0.1)
         case .boundaryViolation, .timeLimitViolation:
-            return Color.blue.opacity(0.1)
+            return AppConfiguration.Colors.info.opacity(0.1)
         case .divisionViolation:
             return Color.purple.opacity(0.1)
         case .imagePolicyUniform, .imagePolicyAPS, .usasfGeneralRules, .usasfBuildingOutOfLevel,
@@ -290,10 +290,10 @@ private struct DeductionButtonStyle: ButtonStyle {
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                    .fill(Color.blue.opacity(0.1))
+                    .fill(AppConfiguration.Colors.info.opacity(0.1))
                     .overlay(
                         RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                            .stroke(Color.blue.opacity(0.3), lineWidth: 1)
+                            .stroke(AppConfiguration.Colors.info.opacity(0.3), lineWidth: 1)
                     )
             )
             .scaleEffect(configuration.isPressed ? 0.95 : 1.0)

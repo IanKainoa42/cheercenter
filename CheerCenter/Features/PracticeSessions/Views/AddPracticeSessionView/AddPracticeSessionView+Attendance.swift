@@ -67,7 +67,7 @@ struct AttendanceRowView: View {
             if status == .present {
                 Button(action: onSettingsTapped) {
                     Image(systemName: "gear")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
             }
         }

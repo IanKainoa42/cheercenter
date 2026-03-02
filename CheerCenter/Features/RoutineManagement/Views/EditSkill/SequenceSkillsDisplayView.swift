@@ -21,13 +21,13 @@ struct SequenceSkillsDisplayView: View {
                     Text("\(skillCounts[skillName] ?? 0)")
                         .font(.caption)
                         .fontWeight(.bold)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color.blue.opacity(0.1))
+        .background(AppConfiguration.Colors.primary.opacity(0.1))
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
     }
 }

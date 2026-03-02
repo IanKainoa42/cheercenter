@@ -118,7 +118,7 @@ struct CompetitionTab: View {
                             } label: {
                                 Label("Edit", systemImage: "pencil")
                             }
-                            .tint(.blue)
+                            .tint(AppConfiguration.Colors.primary)
                         }
                     }
                 }
@@ -299,7 +299,7 @@ struct PlacementBadge: View {
         case 1: return AppConfiguration.Colors.gold
         case 2: return .gray
         case 3: return .orange
-        default: return .blue
+        default: return AppConfiguration.Colors.primary
         }
     }
 }

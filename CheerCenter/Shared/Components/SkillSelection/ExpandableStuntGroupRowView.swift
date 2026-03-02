@@ -37,7 +37,7 @@ struct ExpandableStuntGroupRowView: View {
                 Button(action: onToggleSelection) {
                     if isSelected {
                         Image(systemName: "checkmark.square.fill")
-                            .foregroundColor(.blue)
+                            .foregroundColor(AppConfiguration.Colors.primary)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     } else {

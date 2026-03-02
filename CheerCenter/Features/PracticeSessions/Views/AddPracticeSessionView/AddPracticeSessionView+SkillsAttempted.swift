@@ -98,10 +98,10 @@ struct AddPracticeSessionViewSkillsAttempted: View {
                 HStack {
                     Text(isExpanded ? "Hide Details" : "Show Details")
                         .font(.subheadline)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                     Spacer()
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
             }
         }

@@ -58,7 +58,7 @@ struct SummaryPerformanceRow: View {
                     showingDetails.toggle()
                 }
                 .font(.caption2)
-                .foregroundColor(.blue)
+                .foregroundColor(AppConfiguration.Colors.info)
             }
             
             if showingDetails {

@@ -12,7 +12,7 @@ struct AthleteSelectionSection: View {
             HStack {
                 Text("Select Athletes")
                     .font(.headline)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                 Spacer()
                 Button(action: {
                     if selectedAthletes.count == athletes.count {
@@ -24,7 +24,7 @@ struct AthleteSelectionSection: View {
                     Text(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All")
                 })
                 .font(.caption)
-                .foregroundColor(.blue)
+                .foregroundColor(AppConfiguration.Colors.primary)
             }
             .padding(.horizontal)
 
@@ -39,7 +39,7 @@ struct AthleteSelectionSection: View {
                         athlete: athlete,
                         isSelected: selectedAthletes.contains(athlete.objectID),
                         onToggle: { toggleAthleteSelection(athlete) },
-                        selectionColor: .blue,
+                        selectionColor: AppConfiguration.Colors.primary,
                         showFullName: false
                     )
                 }

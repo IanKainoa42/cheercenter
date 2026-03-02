@@ -20,7 +20,7 @@ struct AthleteSummaryView: View {
 
             Image(systemName: "person.3.fill")
                 .font(.largeTitle)
-                .foregroundStyle(.blue.opacity(0.2))
+                .foregroundStyle(AppConfiguration.Colors.primary.opacity(0.2))
         }
         .padding()
         .background(

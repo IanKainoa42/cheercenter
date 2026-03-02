@@ -9,10 +9,10 @@ struct LevelBadge: View {
     var body: some View {
         Text("Level \(level)")
             .font(font)
-            .foregroundColor(.blue)
+            .foregroundColor(AppConfiguration.Colors.primary)
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, verticalPadding)
-            .background(Color.blue.opacity(0.12))
+            .background(AppConfiguration.Colors.primary.opacity(0.12))
             .clipShape(Capsule())
     }
 }

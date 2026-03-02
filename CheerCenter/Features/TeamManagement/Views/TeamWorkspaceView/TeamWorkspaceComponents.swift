@@ -152,7 +152,7 @@ struct PulsingDotsView: View {
             title: "Athletes",
             value: "12",
             icon: "person.3.fill",
-            color: .blue
+            color: AppConfiguration.Colors.primary
         )
         TeamStatCard(
             title: "Sessions",
@@ -166,7 +166,7 @@ struct PulsingDotsView: View {
 
 #Preview("LoadingOverlayView") {
     ZStack {
-        Color.blue.opacity(0.3)
+        AppConfiguration.Colors.primary.opacity(0.3)
         LoadingOverlayView(message: "Syncing team data…")
     }
 }

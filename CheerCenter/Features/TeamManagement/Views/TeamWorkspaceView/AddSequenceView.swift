@@ -49,7 +49,7 @@ struct AddSequenceView: View {
                                 if sequenceName == option {
                                     Spacer()
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundColor(AppConfiguration.Colors.primary)
                                 }
                             }
                         }
@@ -113,7 +113,7 @@ struct AddSequenceView: View {
                 Spacer()
                 if sequenceName == skill.name {
                     Image(systemName: "checkmark")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
             }
         }

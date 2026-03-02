@@ -31,7 +31,7 @@ struct RoutineVisualLegendView: View {
 
                         legendRow(
                             icon: "square.stack.3d.up.fill",
-                            iconColor: .blue,
+                            iconColor: AppConfiguration.Colors.primary,
                             title: "Sequences",
                             description: "Groups of related skills performed together (e.g., Stunt Sequence)."
                         )

@@ -13,7 +13,7 @@ struct StuntGroupSelectionRow: View {
     let group: StuntGroup
     let isSelected: Bool
     let onToggle: () -> Void
-    var selectionColor: Color = .blue
+    var selectionColor: Color = AppConfiguration.Colors.primary
 
     var body: some View {
         HStack {

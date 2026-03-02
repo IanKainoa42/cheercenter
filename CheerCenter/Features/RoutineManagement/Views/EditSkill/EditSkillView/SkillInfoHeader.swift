@@ -34,10 +34,10 @@ struct SkillInfoHeader<AssignmentStatus: View>: View {
             if skill.isSequence {
                 HStack {
                     Image(systemName: "list.number")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                     Text("Sequence Skill")
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                     Spacer()
                 }
             }

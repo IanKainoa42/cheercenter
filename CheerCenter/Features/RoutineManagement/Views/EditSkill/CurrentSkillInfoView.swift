@@ -16,10 +16,10 @@ struct CurrentSkillInfoView: View {
                 
                 Text(NSLocalizedString("Level \(currentTeamLevel) Team", comment: "Team level indicator"))
                     .font(.caption)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Color.blue.opacity(0.1))
+                    .background(AppConfiguration.Colors.primary.opacity(0.1))
                     .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             
@@ -30,7 +30,7 @@ struct CurrentSkillInfoView: View {
                 
                 if skill.isSequence {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
             }
             

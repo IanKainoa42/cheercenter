@@ -113,7 +113,7 @@ struct SkillPerformanceEditor: View {
                             }
                         }
                         .font(.caption2)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.info)
                     }
                 }
             }

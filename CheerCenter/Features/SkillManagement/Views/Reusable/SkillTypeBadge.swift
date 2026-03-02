@@ -36,7 +36,7 @@ public struct SkillTypeBadge: View {
     private var badgeColor: Color {
         let normalizedType = type.lowercased()
         if normalizedType.contains("stunt") {
-            return .blue
+            return AppConfiguration.Colors.primary
         } else if normalizedType.contains("pyramid") {
             return .purple
         } else if normalizedType.contains("toss") {

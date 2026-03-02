@@ -20,7 +20,7 @@ struct LoadingScreen: View {
             // Background gradient
             LinearGradient(
                 gradient: Gradient(colors: [
-                    Color.blue.opacity(0.8),
+                    AppConfiguration.Colors.primary.opacity(0.8),
                     Color.purple.opacity(0.6),
                 ]),
                 startPoint: .topLeading,

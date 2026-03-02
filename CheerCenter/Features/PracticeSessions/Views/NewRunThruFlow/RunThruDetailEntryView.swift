@@ -94,7 +94,7 @@ struct RunThruDetailEntryView: View {
 
                     let progress = Double(viewModel.detailEntryProgress.current) / Double(max(1, viewModel.detailEntryProgress.total))
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .fill(Color.blue)
+                        .fill(AppConfiguration.Colors.primary)
                         .frame(width: geometry.size.width * progress, height: 8)
                         .animation(.spring(), value: viewModel.detailEntryProgress.current)
                 }
@@ -142,7 +142,7 @@ struct RunThruDetailEntryView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
-                    .tint(.blue)
+                    .tint(AppConfiguration.Colors.primary)
                 }
 
                 // Deductions list
@@ -253,10 +253,10 @@ struct RunThruDetailEntryView: View {
                 Text("Add Another Deduction")
             }
             .font(.subheadline)
-            .foregroundColor(.blue)
+            .foregroundColor(AppConfiguration.Colors.primary)
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.blue.opacity(0.1))
+            .background(AppConfiguration.Colors.primary.opacity(0.1))
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
     }
@@ -274,7 +274,7 @@ struct RunThruDetailEntryView: View {
                     Text("Previous")
                 }
                 .font(.subheadline)
-                .foregroundColor(.blue)
+                .foregroundColor(AppConfiguration.Colors.primary)
             }
             .disabled(viewModel.currentSkillIndex == 0)
             .opacity(viewModel.currentSkillIndex == 0 ? 0.5 : 1)
@@ -306,7 +306,7 @@ struct RunThruDetailEntryView: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, AppConfiguration.UI.largePadding)
                     .padding(.vertical, AppConfiguration.UI.smallPadding)
-                    .background(viewModel.currentSkillIssue?.isComplete == true ? Color.blue : Color.gray)
+                    .background(viewModel.currentSkillIssue?.isComplete == true ? AppConfiguration.Colors.primary : Color.gray)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
             } else {
