@@ -165,8 +165,10 @@ struct SkillAssignmentView: View {
             .environmentObject(stuntGroupViewModel)
         }
         .sheet(isPresented: $showingAthleteSelection) {
+            let isUpdating = !selectedAthletes.isEmpty
             AthleteSelectionSheet(
-                title: "Assign Athletes",
+                title: isUpdating ? "Modify Athletes" : "Assign Athletes",
+                isUpdating: isUpdating,
                 athletes: Array(athletes),
                 selectedAthletes: selectedAthletes,
                 footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
@@ -188,7 +190,10 @@ struct SkillAssignmentView: View {
         .sheet(isPresented: $showingExistingGroupSelection) {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
                 skill.stuntGroups, as: StuntGroup.self) {
+                let isUpdating = !stuntGroups.isEmpty
                 StuntGroupSelectionSheet(
+                    title: isUpdating ? "Modify Groups" : "Assign Groups",
+                    isUpdating: isUpdating,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
                     targetName: skill.name,
@@ -218,6 +223,8 @@ struct SkillAssignmentView: View {
                 )
             } else {
                 StuntGroupSelectionSheet(
+                    title: "Assign Groups",
+                    isUpdating: false,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: [],
                     targetName: skill.name,
