@@ -48,14 +48,11 @@ struct AthleteAnalyticsView: View {
     // MARK: - Loading States
 
     private var loadingView: some View {
-        VStack(spacing: 20) {
-            ProgressView("Calculating Analytics...")
-                .progressViewStyle(CircularProgressViewStyle(tint: .blue))
-            Text("Analyzing performance data...")
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        LoadingStateView(
+            message: "Calculating Analytics...",
+            secondaryMessage: "Analyzing performance data...",
+            tintColor: .blue
+        )
     }
 
     private var errorView: some View {
