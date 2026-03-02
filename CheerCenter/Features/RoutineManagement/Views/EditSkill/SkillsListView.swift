@@ -35,29 +35,19 @@ struct SkillsListView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 60))
-                .foregroundColor(.secondary)
-
-            Text(
-                NSLocalizedString(
-                    "No Level \(currentTeamLevel) skills available",
-                    comment: "No skills available message")
+        EmptyStateView(
+            systemImage: "exclamationmark.triangle",
+            title: NSLocalizedString(
+                "No Level \(currentTeamLevel) skills available",
+                comment: "No skills available message"
+            ),
+            message: NSLocalizedString(
+                "Try adjusting your search or category filter",
+                comment: "Suggestion for no skills found"
             )
-            .font(.title2)
-            .foregroundColor(.secondary)
-
-            Text(
-                NSLocalizedString(
-                    "Try adjusting your search or category filter",
-                    comment: "Suggestion for no skills found")
-            )
-            .font(.body)
-            .foregroundColor(.secondary)
-            .multilineTextAlignment(.center)
+        ) {
+            EmptyView()
         }
-        .padding(AppConfiguration.UI.cardPadding)
     }
 
     private var skillsList: some View {

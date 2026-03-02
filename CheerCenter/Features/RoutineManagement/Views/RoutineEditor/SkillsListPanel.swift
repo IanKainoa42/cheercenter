@@ -311,24 +311,30 @@ struct SkillsListPanel: View {
     }
 
     private var emptyStateView: some View {
-        VStack {
-            EmptyStateView(
-                systemImage: "star.circle",
-                title: "No Skills Yet",
-                message: "Add skills to build this section",
-                actionTitle: "Add First Skill"
-            ) {
-                showingAddSkill = true
-            }
+        EmptyStateView(
+            systemImage: "star.circle",
+            title: "No Skills Yet",
+            message: "Add skills to build this section"
+        ) {
+            VStack(spacing: AppConfiguration.UI.smallPadding) {
+                Button {
+                    showingAddSkill = true
+                } label: {
+                    Label("Add First Skill", systemImage: "plus")
+                        .font(.headline)
+                        .padding(.horizontal, AppConfiguration.UI.largePadding)
+                        .padding(.vertical, AppConfiguration.UI.mediumPadding)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
 
-            // Secondary action not supported by standard component, adding manually below
-            Button("Bulk Add Skills") {
-                showingBulkAdd = true
+                Button("Bulk Add Skills") {
+                    showingBulkAdd = true
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .accessibilityLabel("Bulk Add Multiple Skills")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
-            .accessibilityLabel("Bulk Add Multiple Skills")
-            .padding(.top, -AppConfiguration.UI.largePadding)  // Reduce spacing to group with primary action
         }
     }
 
