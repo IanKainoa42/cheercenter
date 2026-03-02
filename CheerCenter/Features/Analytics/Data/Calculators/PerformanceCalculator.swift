@@ -7,6 +7,8 @@
 
 import CoreData
 import Foundation
+// Optimization: Using .lazy.filter avoids intermediate array allocations during O(N) counts.
+
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
@@ -40,9 +42,9 @@ struct PerformanceCalculator {
         }
 
         let totalAttempts = performances.count
-        let hits = performances.filter { $0.statusValue.isHit }.count
+        let hits = performances.lazy.filter { $0.statusValue.isHit }.count
         let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
-        let majorFaults = performances.filter { $0.statusValue.isMajorFault }.count
+        let majorFaults = performances.lazy.filter { $0.statusValue.isMajorFault }.count
         let minorFaults = totalAttempts - hits - majorFaults
 
         // Count distinct run-thrus (practice sessions)
@@ -116,8 +118,8 @@ struct PerformanceCalculator {
         let splitPoint = max(1, sortedPerformances.count / 4)
         let earlyPerformances = Array(sortedPerformances.prefix(splitPoint))
         let latePerformances = Array(sortedPerformances.suffix(splitPoint))
-        let earlyHitRate: Double = earlyPerformances.isEmpty ? 0.0 : Double(earlyPerformances.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
-        let lateHitRate: Double = latePerformances.isEmpty ? 0.0 : Double(latePerformances.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
+        let earlyHitRate: Double = earlyPerformances.isEmpty ? 0.0 : Double(earlyPerformances.lazy.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
+        let lateHitRate: Double = latePerformances.isEmpty ? 0.0 : Double(latePerformances.lazy.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
         let clutchDifference: Double = lateHitRate - earlyHitRate + 0.5
         return max(0, min(1, clutchDifference))
     }
@@ -175,7 +177,7 @@ struct PerformanceCalculator {
 
     private static func calculateCategoryStats(_ performances: Set<SkillPerformance>, skillCount: Int) -> CategoryPerformanceStats {
         let attempts = performances.count
-        let hits = performances.filter { $0.statusValue.isHit }.count
+        let hits = performances.lazy.filter { $0.statusValue.isHit }.count
         let deductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
         return CategoryPerformanceStats(attempts: attempts, hits: hits, deductions: deductions, skillsInCategory: skillCount)
     }
@@ -188,7 +190,7 @@ struct PerformanceCalculator {
         let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
         let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
             guard !perfs.isEmpty else { return nil }
-            let hitRate = Double(perfs.filter { $0.statusValue.isHit }.count) / Double(perfs.count)
+            let hitRate = Double(perfs.lazy.filter { $0.statusValue.isHit }.count) / Double(perfs.count)
             guard let sessionIndex = sortedPerformances.firstIndex(where: { $0.session?.date == date }) else { return nil }
             return (x: Double(sessionIndex), y: hitRate)
         }.sorted { $0.x < $1.x }
