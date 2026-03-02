@@ -49,9 +49,23 @@ struct AddSkillHeaderView: View {
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
                 TextField("Search skills...", text: $searchText)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
+                    .accessibilityLabel("Search skills")
+                    .submitLabel(.search)
+                if !searchText.isEmpty {
+                    Button(action: {
+                        searchText = ""
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel("Clear search")
+                }
             }
             .padding()
             #if os(iOS)

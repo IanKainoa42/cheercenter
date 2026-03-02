@@ -27,8 +27,10 @@ struct SkillSelectionView: View {
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
                 TextField(NSLocalizedString("Search skills...", comment: "Search field placeholder"), text: $searchText)
                     .focused($isSearchFieldFocused)
+                    .accessibilityLabel("Search skills")
                     .submitLabel(.search)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
@@ -39,6 +41,19 @@ struct SkillSelectionView: View {
                         // Dismiss keyboard when search is submitted
                         isSearchFieldFocused = false
                     }
+
+                if !searchText.isEmpty {
+                    Button(action: {
+                        searchText = ""
+                        isSearchFieldFocused = true
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel("Clear search")
+                }
             }
             .padding()
             .background(Color.gray.opacity(0.1))
