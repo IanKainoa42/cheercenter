@@ -236,7 +236,7 @@ struct ScoringTickerView: View {
                     Image(systemName: "questionmark.circle.fill")
                         .font(.system(size: 20))
                         .foregroundColor(.white.opacity(0.8))
-                        .padding(8)
+                        .padding(AppConfiguration.UI.smallPadding)
                         .background(Color.black.opacity(0.4))
                         .clipShape(Circle())
                 }

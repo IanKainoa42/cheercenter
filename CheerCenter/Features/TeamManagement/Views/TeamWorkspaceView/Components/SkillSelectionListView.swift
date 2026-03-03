@@ -14,7 +14,9 @@ struct SkillSelectionListView: View {
                     buttonRefreshID = UUID()
                 },
                 isSelected: selectedSkill?.name == skill.name
-                    && selectedSkill?.difficulty == skill.difficulty
+                    && selectedSkill?.difficulty == skill.difficulty,
+                isInRoutine: false,
+                selectionMode: .none
             )
             .listRowBackground(
                 (selectedSkill?.name == skill.name

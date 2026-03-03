@@ -99,7 +99,7 @@ struct SkillPerformanceEditor: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .trailing, spacing: 4) {
-                    Button(cachedAssignedAthletes.isEmpty ? "Assign Athletes" : "Manage Athletes") {
+                    Button(cachedAssignedAthletes.isEmpty ? "Assign Athletes" : "Modify Athletes") {
                         openAssignment()
                     }
                     .font(.caption)

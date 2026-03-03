@@ -32,6 +32,7 @@ struct ExpandableStuntGroupRowView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel(isExpanded ? "Collapse \(stuntGroup.name ?? "group")" : "Expand \(stuntGroup.name ?? "group")")
 
                 // Group Selection Toggle
                 Button(action: onToggleSelection) {
@@ -48,6 +49,7 @@ struct ExpandableStuntGroupRowView: View {
                     }
                 }
                 .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel(isSelected ? "Deselect \(stuntGroup.name ?? "group")" : "Select \(stuntGroup.name ?? "group")")
 
                 Text(stuntGroup.name ?? "Unnamed Group")
                     .font(.caption)

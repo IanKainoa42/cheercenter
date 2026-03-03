@@ -4,6 +4,7 @@ import UIKit
 
 struct AthleteSelectionSheet: View {
     let title: String
+    let isUpdating: Bool
     let footerText: String?
     let onSelect: ([Athlete]) -> Void
     let onCancel: () -> Void
@@ -16,6 +17,7 @@ struct AthleteSelectionSheet: View {
 
     init(
         title: String = "Assign Athletes",
+        isUpdating: Bool = false,
         athletes: [Athlete],
         selectedAthletes: Set<Athlete> = [],
         footerText: String? = nil,
@@ -23,6 +25,7 @@ struct AthleteSelectionSheet: View {
         onCancel: @escaping () -> Void
     ) {
         self.title = title
+        self.isUpdating = isUpdating
         self.footerText = footerText
 
         // Combine provided athletes and initially selected ones to ensure all are visible
@@ -116,11 +119,11 @@ struct AthleteSelectionSheet: View {
     }
 
     private var assignButton: some View {
-        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))") {
+        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : (isUpdating ? "Update (\(localSelectedAthletes.count))" : "Assign (\(localSelectedAthletes.count))")) {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : (isUpdating ? "Update \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"))
     }
 
     private var areAllSelected: Bool {

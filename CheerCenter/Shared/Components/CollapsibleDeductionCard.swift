@@ -211,7 +211,7 @@ struct CollapsibleDeductionCard: View {
                         Image(systemName: "trash")
                             .font(.system(size: 14))
                             .foregroundColor(AppConfiguration.Colors.error)
-                            .padding(8)
+                            .padding(AppConfiguration.UI.smallPadding)
                             .background(AppConfiguration.Colors.error.opacity(0.1))
                             .clipShape(Circle())
                     }
