@@ -34,7 +34,7 @@ struct AddSkillToSequenceView: View {
     }
 
     private var buttonBackgroundColor: Color {
-        selectedSkill == nil ? Color.gray.opacity(0.6) : Color.blue
+        selectedSkill == nil ? Color.gray.opacity(0.6) : AppConfiguration.Colors.primary
     }
 
     private var mainCategories: [String] {

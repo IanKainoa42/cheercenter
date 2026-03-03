@@ -59,7 +59,7 @@ struct TeamHeaderSection: View {
                 title: "Athletes",
                 value: "\(athleteCount)",
                 icon: "person.3.fill",
-                color: .blue
+                color: AppConfiguration.Colors.primary
             ),
             TeamStat(
                 title: "Run-throughs",
@@ -191,7 +191,7 @@ struct QuickActionsSection: View {
                     QuickActionCardContent(
                         title: "Add Athletes",
                         icon: "person.badge.plus",
-                        color: .blue,
+                        color: AppConfiguration.Colors.primary,
                         isEnabled: true
                     )
                 }

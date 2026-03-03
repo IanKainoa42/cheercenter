@@ -66,7 +66,7 @@ struct MultiSkillAssignmentView: View {
 
                     Text(assignmentDescriptionText)
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
                 .padding()
                 .background(Color.gray.opacity(0.1))

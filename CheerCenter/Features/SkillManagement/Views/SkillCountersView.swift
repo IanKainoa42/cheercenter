@@ -77,7 +77,7 @@ struct CategorySkillCounterView: View {
     // MARK: - Difficulty Level Configuration
     private var difficultyLevels: [DifficultyLevel] {
         [
-            DifficultyLevel(count: categoryCount.levelAppropriate, name: "Level Appropriate", color: .blue),
+            DifficultyLevel(count: categoryCount.levelAppropriate, name: "Level Appropriate", color: AppConfiguration.Colors.primary),
             DifficultyLevel(count: categoryCount.advanced, name: "Advanced", color: .orange),
             DifficultyLevel(count: categoryCount.elite, name: "Elite", color: .red),
         ]

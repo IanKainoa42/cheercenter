@@ -37,7 +37,7 @@ struct StuntGroupAssignmentsView: View {
                             }
                         }
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
 
                         Button("Remove") {
                             onRemove(stuntGroup)

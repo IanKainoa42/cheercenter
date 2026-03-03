@@ -53,7 +53,7 @@ struct SequenceRowView: View {
                 // Sequence icon
                 Image(systemName: "square.stack.3d.up.fill")
                     .font(.caption)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sequence.name ?? "Unnamed Sequence")
@@ -67,7 +67,7 @@ struct SequenceRowView: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Color.blue)
+                            .background(AppConfiguration.Colors.primary)
                             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                         
                         Text("\(childSkills.count) skill\(childSkills.count == 1 ? "" : "s")")

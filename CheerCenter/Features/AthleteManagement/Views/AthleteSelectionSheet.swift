@@ -79,7 +79,7 @@ struct AthleteSelectionSheet: View {
                                     onToggle: {
                                         toggleAthleteSelection(athlete)
                                     },
-                                    selectionColor: .blue,
+                                    selectionColor: AppConfiguration.Colors.primary,
                                     showFullName: true
                                 )
                             }

@@ -469,7 +469,7 @@ struct TreeSkillRowView: View {
 
                     Image(systemName: "square.stack.3d.up.fill")
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 } else {
                     // Document/file icon for regular skills
                     Image(systemName: "doc.fill")

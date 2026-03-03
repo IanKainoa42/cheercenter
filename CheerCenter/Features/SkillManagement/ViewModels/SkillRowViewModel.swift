@@ -78,7 +78,7 @@ class SkillRowViewModel: ObservableObject, BaseViewModel {
     func getDifficultyColor(_ difficulty: String) -> Color {
         switch difficulty {
         case "Level Appropriate":
-            return .blue
+            return AppConfiguration.Colors.primary
         case "Advanced Level Appropriate":
             return .orange
         case "Elite Level Appropriate":

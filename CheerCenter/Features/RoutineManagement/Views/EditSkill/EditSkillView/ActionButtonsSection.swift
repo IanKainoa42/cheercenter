@@ -110,7 +110,7 @@ struct ActionButtonsSection: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(Color.blue)
+                        .background(AppConfiguration.Colors.primary)
                         .foregroundColor(.white)
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                     }

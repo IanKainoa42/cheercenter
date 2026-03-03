@@ -119,7 +119,7 @@ struct UnifiedStuntPositionView: View {
                 let isSequence = skill.isSequence
                 if isSequence {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                 }
             }
 

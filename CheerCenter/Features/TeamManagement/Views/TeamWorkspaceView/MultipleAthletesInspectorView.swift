@@ -101,7 +101,7 @@ struct MultipleAthletesInspectorView: View {
                             }
                         }
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
                     }
                 }
                 .padding()
@@ -281,7 +281,7 @@ struct AggregatedSkillRowView: View {
             Button(action: onToggle) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundColor(isSelected ? .blue : .gray)
+                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
             }
             .buttonStyle(.plain)
 
@@ -307,7 +307,7 @@ struct AggregatedSkillRowView: View {
                 HStack(spacing: 8) {
                     Text(aggregatedSkill.sectionName)
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppConfiguration.Colors.primary)
 
                     Text("•")
                         .font(.caption)
@@ -326,7 +326,7 @@ struct AggregatedSkillRowView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                .fill(isSelected ? Color.blue.opacity(0.1) : Color.secondary.opacity(0.05))
+                .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.secondary.opacity(0.05))
         )
         .contentShape(Rectangle())
         .onTapGesture {

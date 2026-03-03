@@ -28,7 +28,7 @@ struct SkillCategoryTabsView: View {
                                     .fill(
                                         selectedTab == index
                                             ? (category == "All"
-                                                ? Color.blue
+                                                ? AppConfiguration.Colors.primary
                                                 : SkillCategoryConstants.color(for: category))
                                             : Color.clear)
                             )

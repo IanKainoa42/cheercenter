@@ -116,7 +116,7 @@ struct TeamStatsView: View {
                         value: "\(runThroughsLast7Days)",
                         subtitle: "Last 7 Days",
                         icon: "clock.arrow.circlepath",
-                        color: .blue
+                        color: AppConfiguration.Colors.primary
                     )
                 }
 

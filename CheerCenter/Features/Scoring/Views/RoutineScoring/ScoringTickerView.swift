@@ -111,7 +111,7 @@ private enum Layout {
 
         static func color(for percent: Double) -> Color {
             if percent >= excellent { return .green }
-            if percent >= good { return .blue }
+            if percent >= good { return AppConfiguration.Colors.primary }
             if percent >= fair { return .orange }
             return .red
         }

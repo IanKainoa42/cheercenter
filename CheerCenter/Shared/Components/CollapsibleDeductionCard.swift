@@ -103,7 +103,7 @@ struct CollapsibleDeductionCard: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        .tint(.blue)
+                        .tint(AppConfiguration.Colors.primary)
                         .padding(.top, 8)
                     }
 

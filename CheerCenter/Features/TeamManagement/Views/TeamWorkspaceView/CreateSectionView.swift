@@ -32,7 +32,7 @@ struct CreateSectionView: View {
                                 if sectionName == name {
                                     Spacer()
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundColor(AppConfiguration.Colors.primary)
                                 }
                             }
                         }

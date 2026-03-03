@@ -14,7 +14,7 @@ struct RunThroughExplanationView: View {
             .padding()
             .background(
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
-                    .fill(Color.blue.opacity(0.1))
+                    .fill(AppConfiguration.Colors.info.opacity(0.1))
             )
 
             if showingLegend {

@@ -215,7 +215,7 @@ struct ScoreSheetRow: View {
         let percentage = sheet.scorePercentage
         switch percentage {
         case 90...100: return .green
-        case 75..<90: return .blue
+        case 75..<90: return AppConfiguration.Colors.primary
         case 60..<75: return .orange
         default: return .red
         }

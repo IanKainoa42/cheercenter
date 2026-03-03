@@ -13,7 +13,7 @@ struct AthleteSelectionRow: View {
     let athlete: Athlete
     let isSelected: Bool
     let onToggle: () -> Void
-    var selectionColor: Color = .blue
+    var selectionColor: Color = AppConfiguration.Colors.primary
     var showFullName: Bool = false
     
     private var athleteName: String {

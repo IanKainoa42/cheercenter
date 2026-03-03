@@ -19,7 +19,7 @@ struct StuntSkillCard: View {
         if let sectionName = skill.sectionName {
             return SkillCategoryConstants.color(for: sectionName)
         }
-        return .blue
+        return AppConfiguration.Colors.primary
     }
 
     var body: some View {

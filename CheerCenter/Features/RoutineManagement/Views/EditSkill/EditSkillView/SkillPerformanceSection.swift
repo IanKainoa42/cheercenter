@@ -86,7 +86,7 @@ struct SkillPerformanceSection: View {
             }
         }
         .padding()
-        .background(Color.blue.opacity(0.05))
+        .background(AppConfiguration.Colors.primary.opacity(0.05))
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }

@@ -200,7 +200,7 @@ struct SkillButtonRow: View {
         } else if mistakeCount > 0 {
             return Color.orange.opacity(0.2)
         } else {
-            return Color.blue.opacity(0.1)
+            return AppConfiguration.Colors.info.opacity(0.1)
         }
     }
 
@@ -210,7 +210,7 @@ struct SkillButtonRow: View {
         } else if mistakeCount > 0 {
             return Color.orange
         } else {
-            return Color.blue.opacity(0.3)
+            return AppConfiguration.Colors.info.opacity(0.3)
         }
     }
 

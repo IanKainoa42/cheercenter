@@ -74,7 +74,7 @@ struct TeamDashboardView: View {
                         icon: "dumbbell.fill",
                         athletes: viewModel.hardestWorkerAthletes,
                         emptyMessage: "No data available",
-                        color: .blue
+                        color: AppConfiguration.Colors.primary
                     )
 
                     LeaderboardCard(

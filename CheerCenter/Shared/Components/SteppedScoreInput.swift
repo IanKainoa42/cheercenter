@@ -19,7 +19,7 @@ struct SteppedScoreInput: View {
     var precision: Int = 1
     var showSlider: Bool = false
     var showTextField: Bool = true
-    var color: Color = .blue
+    var color: Color = AppConfiguration.Colors.primary
     var label: String // For accessibility
 
     // MARK: - Internal State

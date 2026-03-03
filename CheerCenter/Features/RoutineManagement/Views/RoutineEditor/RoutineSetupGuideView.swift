@@ -116,7 +116,7 @@ struct RoutineSetupGuideView: View {
 
                         if let readiness = scoringEngine.scoringReadiness {
                             ProgressView(value: readiness.overallProgress)
-                                .tint(readiness.isFullyReady ? .green : .blue)
+                                .tint(readiness.isFullyReady ? .green : AppConfiguration.Colors.primary)
                                 .frame(height: 4)
                         }
                     }

@@ -210,7 +210,7 @@ struct RunThruSetupView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(viewModel.attemptedSkills.isEmpty ? Color.gray : Color.blue)
+                .background(viewModel.attemptedSkills.isEmpty ? Color.gray : AppConfiguration.Colors.primary)
                 .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             }
             .disabled(viewModel.attemptedSkills.isEmpty)
@@ -259,11 +259,11 @@ private struct PresetButton: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .foregroundColor(isSelected ? .white : .primary)
-            .background(isSelected ? Color.blue : Color(.systemGray6))
+            .background(isSelected ? AppConfiguration.Colors.primary : Color(.systemGray6))
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             .overlay(
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                    .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
+                    .stroke(isSelected ? AppConfiguration.Colors.primary : Color.clear, lineWidth: 2)
             )
         }
         .buttonStyle(.plain)

@@ -156,7 +156,7 @@ struct ScoreSheetFormRow: View {
                         step: 0.1,
                         showSlider: true,
                         showTextField: false,
-                        color: .blue,
+                        color: AppConfiguration.Colors.primary,
                         label: "\(scoreSheet.category.rawValue) Score"
                     )
                 }

@@ -135,7 +135,7 @@ private struct FilterButton: View {
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .fill(isSelected ? Color.blue : Color(.systemGray5))
+                        .fill(isSelected ? AppConfiguration.Colors.primary : Color(.systemGray5))
                 )
         }
         .buttonStyle(.plain)
