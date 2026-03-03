@@ -39,6 +39,9 @@ struct StuntGroupManagementView: View {
         .sheet(isPresented: $showingAddStuntGroup) {
             AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
         }
+        .navigationDestination(for: StuntGroup.self) { stuntGroup in
+            EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
+        }
         .onAppear {
             stuntGroupViewModel.setTeam(team)
         }
