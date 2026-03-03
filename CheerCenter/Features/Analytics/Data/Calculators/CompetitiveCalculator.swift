@@ -7,6 +7,8 @@
 
 import CoreData
 import Foundation
+// Optimization: Using .lazy.filter avoids intermediate array allocations during O(N) counts.
+
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
@@ -24,14 +26,14 @@ struct CompetitiveCalculator {
         }
 
         let seasonAttempts = performances.count
-        let seasonHits = performances.filter { $0.statusValue.isHit }.count
+        let seasonHits = performances.lazy.filter { $0.statusValue.isHit }.count
         let seasonDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
 
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
 
         let sessionPerformances = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
         let bestSessionHitRate = sessionPerformances.values.map { sessionPerfs in
-            let hits = sessionPerfs.filter { $0.statusValue.isHit }.count
+            let hits = sessionPerfs.lazy.filter { $0.statusValue.isHit }.count
             return !sessionPerfs.isEmpty ? Double(hits) / Double(sessionPerfs.count) : 0
         }.max() ?? 0
 
@@ -128,7 +130,7 @@ struct CompetitiveCalculator {
         switch metric {
         case .hitRate:
             guard let performances = athlete.performances as? Set<SkillPerformance>, !performances.isEmpty else { return 0 }
-            let hits = performances.filter { $0.statusValue.isHit }.count
+            let hits = performances.lazy.filter { $0.statusValue.isHit }.count
             return Double(hits) / Double(performances.count)
         case .consistency:
             guard let performances = athlete.performances as? Set<SkillPerformance> else { return 0 }
