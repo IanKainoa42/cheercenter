@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct AddSkillHeaderView: View {
     let sequence: Skill
@@ -49,9 +52,28 @@ struct AddSkillHeaderView: View {
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
                 TextField("Search skills...", text: $searchText)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
+                    .accessibilityLabel("Search skills")
+                    .submitLabel(.search)
+                if !searchText.isEmpty {
+                    Button(action: {
+                        searchText = ""
+                        #if canImport(UIKit)
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
+                        #endif
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Clear search")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
             }
             .padding()
             #if os(iOS)
