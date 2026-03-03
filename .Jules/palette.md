@@ -65,3 +65,7 @@
 ## 2026-05-23 - Sticky Headers for Long Lists
 **Learning:** In long scrolling lists where items are grouped by section (like skills in a routine), users lose context of which section they are viewing as they scroll.
 **Action:** Use `LazyVStack(pinnedViews: [.sectionHeaders])` combined with `Section(header: ...)` to provide persistent context. Ensure the header has a background (e.g., `Color(.systemBackground).opacity(0.95)`) to prevent content bleeding.
+
+## 2026-06-25 - Search Bar Accessibility Pattern
+**Learning:** Custom SwiftUI search bars frequently lack proper screen reader support for the decorative icon and clear button, creating redundant or confusing navigation points.
+**Action:** Always apply `.accessibilityHidden(true)` to decorative magnifying glass icons, add an explicit `.accessibilityLabel("Search [context]")` and `.submitLabel(.search)` to the `TextField`, and ensure the clear button has a minimum 44x44 points frame (`.frame(minWidth: 44, minHeight: 44)` with `.contentShape(Rectangle())`) and `.accessibilityLabel("Clear search")`.

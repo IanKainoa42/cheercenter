@@ -33,6 +33,7 @@ struct SkillSelectionView: View {
                     .accessibilityHidden(true)
                 TextField(NSLocalizedString("Search skills...", comment: "Search field placeholder"), text: $searchText)
                     .focused($isSearchFieldFocused)
+                    .accessibilityLabel("Search skills")
                     .submitLabel(.search)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
