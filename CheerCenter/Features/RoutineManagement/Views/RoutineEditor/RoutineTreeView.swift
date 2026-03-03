@@ -568,7 +568,7 @@ struct TreeSkillRowView: View {
 
     private var skillType: String? {
         if let categoryName = skill.category?.name {
-            return categoryName
+            return categoryName.replacingOccurrences(of: "/", with: " & ")
         }
         if let sectionName = skill.sectionName {
             let lower = sectionName.lowercased()
