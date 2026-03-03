@@ -167,6 +167,7 @@ struct AthleteSelectionSheet: View {
 
         return AthleteSelectionSheet(
             title: "Assign Athletes",
+            isUpdating: false,
             athletes: [athlete1, athlete2],
             selectedAthletes: [],
             footerText: "Selected athletes will be assigned.",

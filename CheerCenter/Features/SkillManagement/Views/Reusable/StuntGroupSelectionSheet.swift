@@ -3,6 +3,8 @@ import SwiftUI
 import UIKit
 
 struct StuntGroupSelectionSheet: View {
+    let title: String
+    let isUpdating: Bool
     let stuntGroups: [StuntGroup]
     let currentlyAssignedGroups: Set<StuntGroup>
     let targetName: String?
@@ -18,6 +20,8 @@ struct StuntGroupSelectionSheet: View {
     @State private var selectedGroups: Set<StuntGroup>
 
     init(
+        title: String = "Assign Stunt Groups",
+        isUpdating: Bool = false,
         stuntGroups: [StuntGroup],
         currentlyAssignedGroups: Set<StuntGroup> = [],
         targetName: String? = nil,
@@ -26,6 +30,8 @@ struct StuntGroupSelectionSheet: View {
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
+        self.title = title
+        self.isUpdating = isUpdating
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
         self.targetName = targetName
@@ -104,6 +110,7 @@ struct StuntGroupSelectionSheet: View {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
+                    .accessibilityLabel(selectedGroups.isEmpty ? "Clear all assignments" : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
                 }
             }
         }
