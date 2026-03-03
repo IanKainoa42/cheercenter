@@ -19,19 +19,13 @@ struct SkillsListView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            ProgressView()
-                .scaleEffect(AppConfiguration.UI.progressViewScale)
-
-            Text(
-                NSLocalizedString(
-                    "Loading Level \(currentTeamLevel) skills...",
-                    comment: "Loading message for skills")
-            )
-            .font(.subheadline)
-            .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadingStateView(
+            message: NSLocalizedString(
+                "Loading Level \(currentTeamLevel) skills...",
+                comment: "Loading message for skills"
+            ),
+            scale: AppConfiguration.UI.progressViewScale
+        )
     }
 
     private var emptyStateView: some View {

@@ -271,14 +271,10 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            ProgressView()
-                .scaleEffect(1.5)
-            Text("Loading Level \(pickerViewModel.teamLevel) Skills...")
-                .font(.subheadline)
-                .foregroundColor(AppConfiguration.Colors.secondaryText)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadingStateView(
+            message: "Loading Level \(pickerViewModel.teamLevel) Skills...",
+            scale: 1.5
+        )
     }
 
     private var emptyStateView: some View {
