@@ -83,6 +83,7 @@ struct DeductionEditorView: View {
                                 .multilineTextAlignment(.trailing)
                                 .frame(width: 80)
                                 .textFieldStyle(.roundedBorder)
+                                .accessibilityLabel("Deduction Amount")
                         }
                     }
 
@@ -95,6 +96,7 @@ struct DeductionEditorView: View {
                     TextField("Notes / Impact (Optional)", text: $notes, axis: .vertical)
                         .lineLimit(2...4)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Notes or Impact")
                 }
             }
         }
