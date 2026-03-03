@@ -59,7 +59,7 @@ struct TeamAthletesTab: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 16) {
                         if isMultiSelectMode && !selectedAthletes.isEmpty {
-                            Button("Manage Skills (\(selectedAthletes.count))") {
+                            Button("Modify Skills (\(selectedAthletes.count))") {
                                 workspaceViewModel.activeSheet = .multipleAthletesInspector(
                                     selectedAthletes)
                             }

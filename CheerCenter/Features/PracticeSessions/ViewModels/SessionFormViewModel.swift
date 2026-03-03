@@ -26,6 +26,12 @@ final class SessionFormViewModel: ObservableObject {
     @Published var selectedSkills: Set<Skill> = []
     @Published var attemptedStuntGroups: [Skill: Set<StuntGroup>] = [:]
 
+    // Cached Sorted Data for Performance
+    @Published private(set) var teamAthletes: [Athlete] = []
+    @Published private(set) var allRoutineSkills: [Skill] = []
+    @Published private(set) var allStuntGroups: [StuntGroup] = []
+    @Published private(set) var availableSections: [String] = []
+
     // MARK: - Constants
 
     private static let maxFocusLength = 100
@@ -37,35 +43,6 @@ final class SessionFormViewModel: ObservableObject {
 
     // MARK: - Computed Properties
 
-    var teamAthletes: [Athlete] {
-        guard let team = self.team else { return [] }
-        return (team.athletes as? Set<Athlete> ?? []).sorted {
-            $0.name ?? "" < $1.name ?? ""
-        }
-    }
-
-    var allRoutineSkills: [Skill] {
-        guard let routine = team?.routine else { return [] }
-        return (routine.skills as? Set<Skill> ?? []).sorted {
-            $0.name ?? "" < $1.name ?? ""
-        }
-    }
-
-    var allStuntGroups: [StuntGroup] {
-        guard let team = self.team else { return [] }
-        return (team.stuntGroups as? Set<StuntGroup> ?? []).sorted {
-            $0.name ?? "" < $1.name ?? ""
-        }
-    }
-
-    var availableSections: [String] {
-        let names = allRoutineSkills.compactMap { skill in
-            skill.sectionName
-        }.map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
-        let unique = Array(Set(names.filter { !$0.isEmpty }))
-        return unique.sorted()
-    }
-
     var isFormValid: Bool {
         validateForm().isEmpty
     }
@@ -74,12 +51,42 @@ final class SessionFormViewModel: ObservableObject {
 
     init(team: Team? = nil) {
         self.team = team
+        updateCaches()
     }
 
     // MARK: - Public Methods
 
     func setTeam(_ team: Team) {
         self.team = team
+        updateCaches()
+    }
+
+    func updateCaches() {
+        guard let team = self.team else {
+            self.teamAthletes = []
+            self.allRoutineSkills = []
+            self.allStuntGroups = []
+            self.availableSections = []
+            return
+        }
+
+        self.teamAthletes = (team.athletes as? Set<Athlete> ?? []).sorted {
+            $0.name ?? "" < $1.name ?? ""
+        }
+
+        self.allRoutineSkills = (team.routine?.skills as? Set<Skill> ?? []).sorted {
+            $0.name ?? "" < $1.name ?? ""
+        }
+
+        self.allStuntGroups = (team.stuntGroups as? Set<StuntGroup> ?? []).sorted {
+            $0.name ?? "" < $1.name ?? ""
+        }
+
+        let names = self.allRoutineSkills.compactMap { skill in
+            skill.sectionName
+        }.map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
+
+        self.availableSections = Array(Set(names.filter { !$0.isEmpty })).sorted()
     }
 
     func prepareForNewSession(defaultFocus: String? = nil) {

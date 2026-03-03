@@ -166,7 +166,8 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
-                title: "Assign Athletes",
+                title: hasAssignments ? "Modify Athletes" : "Assign Athletes",
+                isUpdating: hasAssignments,
                 athletes: Array(athletes),
                 selectedAthletes: selectedAthletes,
                 footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
@@ -192,6 +193,8 @@ struct SkillAssignmentView: View {
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
                     targetName: skill.name,
+                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
+                    isUpdating: hasAssignments,
                     onSelect: { selectedGroups in
                         showingExistingGroupSelection = false
 
@@ -221,6 +224,8 @@ struct SkillAssignmentView: View {
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: [],
                     targetName: skill.name,
+                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
+                    isUpdating: hasAssignments,
                     onSelect: { groups in
                         showingExistingGroupSelection = false
                         // Initial assignment - just add all

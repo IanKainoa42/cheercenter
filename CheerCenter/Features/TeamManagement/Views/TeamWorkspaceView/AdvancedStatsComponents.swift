@@ -102,7 +102,7 @@ struct CategoryStatsView: View {
                             GeometryReader { geometry in
                                 ZStack(alignment: .leading) {
                                     Capsule()
-                                        .fill(Color(.secondarySystemGroupedBackground))
+                                        .fill(AppConfiguration.Colors.secondaryBackground)
                                         .frame(height: 8)
 
                                     Capsule()

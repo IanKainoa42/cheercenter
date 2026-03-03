@@ -230,67 +230,40 @@ struct UnifiedSkillPickerView: View {
     private func skillRow(for skill: OfficialSkill) -> some View {
         if selectionMode == .single {
             // Single Mode Row (Button with + icon)
-            Button(action: {
-                switch mode {
-                case .selection(let binding):
-                    binding.wrappedValue = skill.name
-                    dismiss()
-                case .onSelection(let action):
-                    action(skill)
-                case .addToRoutine:
-                    addSingleSkill(skill)
-                }
-            }) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(skill.name)
-                            .font(.body)
-                            .fontWeight(.medium)
-                            .foregroundColor(AppConfiguration.Colors.text)
-                            .multilineTextAlignment(.leading)
-
-                        HStack(spacing: 8) {
-                            DifficultyBadge(difficulty: skill.difficulty)
-
-                            if routineSkillNames.contains(skill.name) {
-                                Text("IN ROUTINE")
-                                    .font(.caption2)
-                                    .fontWeight(.bold)
-                                    .padding(.horizontal, 4)
-                                    .padding(.vertical, 2)
-                                    .background(AppConfiguration.Colors.success)
-                                    .foregroundColor(.white)
-                                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-                            }
-
-                            if skill.isSequence {
-                                Label("Sequence", systemImage: "link")
-                                    .font(.caption2)
-                                    .foregroundColor(AppConfiguration.Colors.secondaryText)
-                            }
-                        }
+            SkillRowView(
+                skill: skill,
+                onTap: {
+                    switch mode {
+                    case .selection(let binding):
+                        binding.wrappedValue = skill.name
+                        dismiss()
+                    case .onSelection(let action):
+                        action(skill)
+                    case .addToRoutine:
+                        addSingleSkill(skill)
                     }
-
-                    Spacer()
-
-                    if case .addToRoutine = mode {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundColor(AppConfiguration.Colors.primary)
-                            .imageScale(.large)
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Add \(skill.name), \(skill.difficulty)")
+                },
+                isSelected: false,
+                isInRoutine: routineSkillNames.contains(skill.name),
+                selectionMode: .single,
+                showAddIcon: {
+                    if case .addToRoutine = mode { return true }
+                    return false
+                }()
+            )
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
         } else {
             // Multi Mode Row (Selectable with checkmark)
-            SelectableSkillRow(
+            SkillRowView(
                 skill: skill,
-                isSelected: pickerViewModel.selectedSkills.contains(skill.id)
-            ) {
-                pickerViewModel.toggleSelection(skill)
-            }
+                onTap: {
+                    pickerViewModel.toggleSelection(skill)
+                },
+                isSelected: pickerViewModel.selectedSkills.contains(skill.id),
+                isInRoutine: routineSkillNames.contains(skill.name),
+                selectionMode: .multi
+            )
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
@@ -298,14 +271,10 @@ struct UnifiedSkillPickerView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            ProgressView()
-                .scaleEffect(1.5)
-            Text("Loading Level \(pickerViewModel.teamLevel) Skills...")
-                .font(.subheadline)
-                .foregroundColor(AppConfiguration.Colors.secondaryText)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadingStateView(
+            message: "Loading Level \(pickerViewModel.teamLevel) Skills...",
+            scale: 1.5
+        )
     }
 
     private var emptyStateView: some View {
@@ -373,7 +342,12 @@ struct UnifiedSkillPickerView: View {
         }
         .padding(.vertical, AppConfiguration.UI.cardPadding)
         .background(AppConfiguration.Colors.secondaryBackground)
-        .shadow(color: AppConfiguration.UI.Shadow.color, radius: 8, y: -4)
+        .shadow(
+            color: AppConfiguration.UI.Shadow.color,
+            radius: AppConfiguration.UI.Shadow.largeRadius,
+            x: AppConfiguration.UI.Shadow.largeX,
+            y: -AppConfiguration.UI.Shadow.largeY
+        )
     }
 
     @ToolbarContentBuilder
@@ -482,75 +456,6 @@ struct UnifiedSkillPickerView: View {
                 showingSuccessBanner = false
             }
         }
-    }
-}
-
-// MARK: - Selectable Skill Row (Helper)
-
-private struct SelectableSkillRow: View {
-    let skill: OfficialSkill
-    let isSelected: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        Button(action: onToggle) {
-            HStack(spacing: 16) {
-                // Selection Indicator
-                ZStack {
-                    if isSelected {
-                        Circle()
-                            .fill(AppConfiguration.Colors.primary)
-                            .frame(width: 24, height: 24)
-
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.white)
-                    } else {
-                        Circle()
-                            .strokeBorder(AppConfiguration.Colors.secondaryText.opacity(0.3), lineWidth: 2)
-                            .frame(width: 24, height: 24)
-                    }
-                }
-                .frame(width: 24, height: 24)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(skill.name)
-                        .font(.body)
-                        .fontWeight(isSelected ? .semibold : .medium)
-                        .foregroundColor(isSelected ? AppConfiguration.Colors.text : AppConfiguration.Colors.text)
-                        .multilineTextAlignment(.leading)
-
-                    HStack(spacing: 8) {
-                        DifficultyBadge(difficulty: skill.difficulty)
-
-                        if skill.isSequence {
-                            Label("Sequence", systemImage: "link")
-                                .font(.caption2)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(AppConfiguration.Colors.secondaryText.opacity(0.1))
-                                .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
-                        }
-                    }
-                }
-
-                Spacer()
-            }
-            .padding(AppConfiguration.UI.cardPadding)
-            .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                    .fill(
-                        isSelected
-                            ? AppConfiguration.Colors.primary.opacity(0.1)
-                            : AppConfiguration.Colors.secondaryBackground)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                    .stroke(isSelected ? AppConfiguration.Colors.primary : Color.clear, lineWidth: 2)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 

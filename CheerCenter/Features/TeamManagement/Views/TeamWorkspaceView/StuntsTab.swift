@@ -159,7 +159,7 @@ private struct RoutineIntegrationHeader: View {
             .buttonStyle(.borderedProminent)
         }
         .padding(AppConfiguration.UI.cardPadding)
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .shadow(
             color: AppConfiguration.UI.Shadow.color,

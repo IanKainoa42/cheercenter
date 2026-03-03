@@ -27,7 +27,7 @@ struct JumpBlockConfigurationView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .fill(colorScheme == .dark ? Color(.systemGray6) : Color(.systemBackground))
+                .fill(colorScheme == .dark ? AppConfiguration.Colors.secondaryBackground : AppConfiguration.Colors.background)
                 .shadow(
                     color: AppConfiguration.UI.Shadow.color,
                     radius: AppConfiguration.UI.Shadow.largeRadius,

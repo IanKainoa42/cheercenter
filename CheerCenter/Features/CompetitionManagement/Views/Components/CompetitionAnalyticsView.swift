@@ -84,7 +84,7 @@ struct CompetitionAnalyticsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
@@ -110,7 +110,7 @@ struct CompetitionAnalyticsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(AppConfiguration.Colors.secondaryBackground)
             .cornerRadius(AppConfiguration.UI.largeCornerRadius)
 
             // Performance Yield
@@ -125,7 +125,7 @@ struct CompetitionAnalyticsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(AppConfiguration.Colors.secondaryBackground)
             .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
     }
@@ -170,7 +170,7 @@ struct CompetitionAnalyticsView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
@@ -194,7 +194,7 @@ struct CompetitionAnalyticsView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
@@ -221,7 +221,7 @@ struct CompetitionAnalyticsView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 
@@ -273,7 +273,7 @@ struct CompetitionAnalyticsView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
     }
 }
