@@ -30,7 +30,7 @@ struct TeamWorkspaceView: View {
         case .routine:
             return "Routine"
         case .scoresheet:
-            return "Scoresheet"
+            return "Difficulty Scoresheet"
         case .practice:
             return "Practice Sessions"
         case .competition:
@@ -188,8 +188,8 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.skillViewModel)
             .tabItem {
                 Label("Scoresheet", systemImage: "star.circle")
-                    .accessibilityLabel("Routine Scoresheet")
-                    .accessibilityHint("View detailed scoring breakdown")
+                    .accessibilityLabel("Difficulty Scoresheet")
+                    .accessibilityHint("View difficulty scoring breakdown based on routine structure")
             }
             .accessibilityIdentifier("tab_scoresheet")
             .tag(TeamTab.scoresheet)
