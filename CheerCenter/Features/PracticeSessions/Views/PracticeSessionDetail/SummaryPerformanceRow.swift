@@ -12,7 +12,7 @@ struct SummaryPerformanceRow: View {
     }
     
     private var hitCount: Int {
-        allPerformances.filter { $0.statusValue.isHit }.count
+        allPerformances.lazy.filter { $0.statusValue.isHit }.count
     }
     
     private var hasMultipleAttempts: Bool {

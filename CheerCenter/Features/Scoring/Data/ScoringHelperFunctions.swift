@@ -35,7 +35,7 @@ func calculateMaxParticipation(
         let categorySkills = skills.filter { classifier($0.name) }
         let count: Int
         if countGroups {
-            count = categorySkills.filter { $0.stuntGroupHasMembers }.count
+            count = categorySkills.lazy.filter { $0.stuntGroupHasMembers }.count
         } else {
             count =
                 categorySkills.reduce(into: Set<String>()) { set, skill in
@@ -86,7 +86,7 @@ func calculateDistinctSkillsByMost(
 
             let count: Int
             if countGroups {
-                count = sameSkills.filter { $0.stuntGroupHasMembers }.count
+                count = sameSkills.lazy.filter { $0.stuntGroupHasMembers }.count
             } else {
                 count =
                     sameSkills.reduce(into: Set<String>()) { set, skill in

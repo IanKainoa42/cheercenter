@@ -124,7 +124,7 @@ final class AnalyticsService: AnalyticsServiceProtocol {
 
     internal func calculateHitRate(from performances: [SkillPerformance]) -> Double {
         guard !performances.isEmpty else { return 0.0 }
-        let hits = performances.filter { $0.status == "Hit" }.count
+        let hits = performances.lazy.filter { $0.status == "Hit" }.count
         return Double(hits) / Double(performances.count)
     }
 }

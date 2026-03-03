@@ -12,7 +12,7 @@ struct AthleteAnalyticsCalculator {
         }
 
         let totalAttempts = performances.count
-        let hits = performances.filter { $0.statusValue.isHit }.count
+        let hits = performances.lazy.filter { $0.statusValue.isHit }.count
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
         let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
         let averageDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
@@ -22,7 +22,7 @@ struct AthleteAnalyticsCalculator {
             ($0.session?.date ?? Date()) > ($1.session?.date ?? Date())
         }.prefix(min(10, performances.count))
 
-        let recentHits = recentPerformances.filter { $0.statusValue.isHit }.count
+        let recentHits = recentPerformances.lazy.filter { $0.statusValue.isHit }.count
         let recentHitRate = !recentPerformances.isEmpty ? Double(recentHits) / Double(recentPerformances.count) : 0
 
         let recentForm: String
@@ -89,7 +89,7 @@ struct AthleteAnalyticsCalculator {
             let attempts = skillPerformances.count
             guard attempts >= 2 else { return nil } // Only include skills with multiple attempts
 
-            let hits = skillPerformances.filter { $0.statusValue.isHit }.count
+            let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
             let hitRate = Double(hits) / Double(attempts)
 
             return TopSkillPerformance(
@@ -114,7 +114,7 @@ struct AthleteAnalyticsCalculator {
             let attempts = skillPerformances.count
             guard attempts >= 3 else { return nil } // Only include skills with multiple attempts
 
-            let hits = skillPerformances.filter { $0.statusValue.isHit }.count
+            let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
             let hitRate = Double(hits) / Double(attempts)
 
             // Only return skills with concerning hit rates
@@ -142,7 +142,7 @@ struct AthleteAnalyticsCalculator {
     static func getSkillAssignmentStats(assignments: [SkillAssignment]) -> AthleteSkillStats {
         let sections = Set(assignments.map { $0.sectionName }).sorted()
         let totalSkills = assignments.count
-        let sequenceSkills = assignments.filter { $0.isSequence }.count
+        let sequenceSkills = assignments.lazy.filter { $0.isSequence }.count
 
         return AthleteSkillStats(
             totalSkills: totalSkills,

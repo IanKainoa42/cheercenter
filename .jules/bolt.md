@@ -1,0 +1,3 @@
+## 2026-03-03 - Optimization: Use `.lazy.filter` to avoid intermediate array allocations
+**Learning:** When counting elements that match a predicate in Swift using `.filter { ... }.count`, Swift creates a new intermediate array just to count it. Using `.lazy.filter { ... }.count` skips the allocation of the intermediate array, avoiding unnecessary memory overhead and speeding up the execution, which is especially important for performance-sensitive analytics and computed properties.
+**Action:** Next time, always check for `.filter { ... }.count` and consider replacing it with `.lazy.filter { ... }.count`.
