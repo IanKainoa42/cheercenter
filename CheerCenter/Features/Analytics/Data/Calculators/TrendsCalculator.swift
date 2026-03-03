@@ -7,6 +7,8 @@
 
 import CoreData
 import Foundation
+// Optimization: Using .lazy.filter avoids intermediate array allocations during O(N) counts.
+
 
 // Import required models and utilities
 // Note: These imports will be resolved when the files are properly organized
@@ -28,7 +30,7 @@ struct TrendsCalculator {
         }
         let groupedBySession = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
         let performanceOverTime: [PerformanceDataPoint] = groupedBySession.compactMap { date, sessionPerformances in
-            let hits = sessionPerformances.filter { $0.statusValue.isHit }.count
+            let hits = sessionPerformances.lazy.filter { $0.statusValue.isHit }.count
             let attempts = sessionPerformances.count
             let deductions = sessionPerformances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
             let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
@@ -105,7 +107,7 @@ struct TrendsCalculator {
                     guard index < sortedPerformances.count else { return nil }
                     let performance = sortedPerformances[index]
                     let performancesToDate = Array(sortedPerformances[0...index])
-                    let hits = performancesToDate.filter { $0.statusValue.isHit }.count
+                    let hits = performancesToDate.lazy.filter { $0.statusValue.isHit }.count
                     let hitRate = Double(hits) / Double(performancesToDate.count)
                     return SkillProgressionPoint(
                         date: performance.session?.date ?? Date(),

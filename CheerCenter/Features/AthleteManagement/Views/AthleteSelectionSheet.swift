@@ -119,12 +119,11 @@ struct AthleteSelectionSheet: View {
     }
 
     private var assignButton: some View {
-        let buttonText = isUpdating ? "Update (\(localSelectedAthletes.count))" : "Assign (\(localSelectedAthletes.count))"
-        return Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : buttonText) {
+        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : (isUpdating ? "Update (\(localSelectedAthletes.count))" : "Assign (\(localSelectedAthletes.count))")) {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : "\(isUpdating ? "Update" : "Assign") \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : (isUpdating ? "Update \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"))
     }
 
     private var areAllSelected: Bool {

@@ -50,13 +50,9 @@ struct StuntGroupManagementView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            ProgressView()
-                .scaleEffect(1.2)
-            Text("Loading stunt groups...")
-                .font(.body)
-                .foregroundColor(.secondary)
-        }
+        LoadingStateView(
+            message: "Loading stunt groups..."
+        )
         .padding(.vertical, 48)
     }
 
