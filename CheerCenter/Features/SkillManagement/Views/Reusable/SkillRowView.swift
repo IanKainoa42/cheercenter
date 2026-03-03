@@ -1,57 +1,109 @@
 import SwiftUI
 
 struct SkillRowView: View {
+    // MARK: - Types
+
+    enum SelectionMode {
+        case none
+        case single // e.g. Add immediate or single choice
+        case multi  // Multiple selection with checkmarks
+    }
+
     let skill: OfficialSkill
     let onTap: () -> Void
     let isSelected: Bool
     let isInRoutine: Bool
-    let isSelectable: Bool
+    let selectionMode: SelectionMode
+
+    // For single mode specific UI
+    let showAddIcon: Bool
 
     init(
-        skill: OfficialSkill, onTap: @escaping () -> Void, isSelected: Bool = false,
-        isInRoutine: Bool = false, isSelectable: Bool = true
+        skill: OfficialSkill,
+        onTap: @escaping () -> Void,
+        isSelected: Bool = false,
+        isInRoutine: Bool = false,
+        selectionMode: SelectionMode = .none,
+        showAddIcon: Bool = false
     ) {
         self.skill = skill
         self.onTap = onTap
         self.isSelected = isSelected
         self.isInRoutine = isInRoutine
-        self.isSelectable = isSelectable
+        self.selectionMode = selectionMode
+        self.showAddIcon = showAddIcon
+    }
+
+    // Legacy initializer to keep compatibility
+    init(
+        skill: OfficialSkill,
+        onTap: @escaping () -> Void,
+        isSelected: Bool = false,
+        isInRoutine: Bool = false,
+        isSelectable: Bool
+    ) {
+        self.skill = skill
+        self.onTap = onTap
+        self.isSelected = isSelected
+        self.isInRoutine = isInRoutine
+        self.selectionMode = isSelectable ? .multi : .none
+        self.showAddIcon = false
     }
 
     var body: some View {
         Button(action: onTap) {
-            HStack(alignment: .top, spacing: AppConfiguration.UI.mediumPadding) {
-                // Selection indicator
-                if isSelectable {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
-                        .imageScale(.large)
-                        .frame(width: 24, height: 24)
+            HStack(alignment: .top, spacing: 12) {
+                // Selection indicator for multi mode
+                if selectionMode == .multi {
+                    ZStack {
+                        if isSelected {
+                            Circle()
+                                .fill(AppConfiguration.Colors.primary)
+                                .frame(width: 24, height: 24)
+
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(.white)
+                        } else {
+                            Circle()
+                                .strokeBorder(AppConfiguration.Colors.secondaryText.opacity(0.3), lineWidth: 2)
+                                .frame(width: 24, height: 24)
+                        }
+                    }
+                    .frame(width: 24, height: 24)
                 }
 
-                VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
-                    HStack {
-                        HStack(spacing: AppConfiguration.UI.smallPadding) {
-                            Text(skill.name)
-                                .font(.headline)
-                                .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.text)
-                                .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(skill.name)
+                            .font(.body)
+                            .fontWeight(selectionMode == .multi && isSelected ? .semibold : .medium)
+                            .foregroundColor(selectionMode == .multi && isSelected ? AppConfiguration.Colors.text : AppConfiguration.Colors.text)
+                            .multilineTextAlignment(.leading)
+                    }
 
-                            if isInRoutine {
-                                Text("IN ROUTINE")
-                                    .font(.caption2)
-                                    .fontWeight(.bold)
-                                    .padding(.horizontal, AppConfiguration.UI.smallPadding)
-                                    .padding(.vertical, AppConfiguration.UI.smallPadding / 4)
-                                    .background(AppConfiguration.Colors.success)
-                                    .foregroundColor(.white)
-                                    .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
-                            }
+                    HStack(spacing: 8) {
+                        DifficultyBadge(difficulty: skill.difficulty)
+
+                        if isInRoutine {
+                            Text("IN ROUTINE")
+                                .font(.caption2)
+                                .fontWeight(.bold)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 2)
+                                .background(AppConfiguration.Colors.success)
+                                .foregroundColor(.white)
+                                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                         }
 
-                        Spacer()
-
-                        DifficultyBadge(difficulty: skill.difficulty)
+                        if skill.isSequence {
+                            Label("Sequence", systemImage: "link")
+                                .font(.caption2)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(AppConfiguration.Colors.secondaryText.opacity(0.1))
+                                .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2)
+                        }
                     }
 
                     if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
@@ -61,24 +113,42 @@ struct SkillRowView: View {
                             .italic()
                     }
 
-                    SkillTypeBadge(type: skill.category)
+                    if selectionMode == .none && !showAddIcon {
+                        SkillTypeBadge(type: skill.category)
+                            .padding(.top, 2)
+                    }
                 }
 
                 Spacer()
+
+                if showAddIcon {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundColor(AppConfiguration.Colors.primary)
+                        .imageScale(.large)
+                }
             }
-            .padding(.vertical, AppConfiguration.UI.smallPadding)
-            .padding(.horizontal, AppConfiguration.UI.cardPadding)
+            .padding(selectionMode == .multi ? AppConfiguration.UI.cardPadding : EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.cardCornerRadius)
-                    .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
-                    .overlay(
+                Group {
+                    if selectionMode == .multi {
                         RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                            .stroke(
-                                isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.border,
-                                lineWidth: isSelected ? 2 : 1)
-                    )
+                            .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : AppConfiguration.Colors.secondaryBackground)
+                    } else {
+                        Color.clear
+                    }
+                }
             )
+            .overlay(
+                Group {
+                    if selectionMode == .multi {
+                        RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
+                            .stroke(isSelected ? AppConfiguration.Colors.primary : Color.clear, lineWidth: 2)
+                    }
+                }
+            )
+            .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(.plain)
+        .accessibilityLabel("Select \(skill.name), \(skill.difficulty)")
     }
 }

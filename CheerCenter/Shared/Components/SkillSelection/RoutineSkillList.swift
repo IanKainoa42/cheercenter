@@ -108,7 +108,7 @@ struct RoutineSkillList: View {
                         .accessibilityLabel("Clear search")
                     }
                 }
-                .padding(8)
+                .padding(AppConfiguration.UI.smallPadding)
                 .background(Color(.systemGray6))
                 .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 .padding(.horizontal)

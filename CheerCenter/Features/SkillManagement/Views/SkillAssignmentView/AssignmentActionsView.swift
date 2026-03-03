@@ -32,7 +32,7 @@ struct AssignmentActionsView: View {
                 )
 
                 ActionButtonView(
-                    title: "Assign Existing Group",
+                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
                     action: onAssignExistingGroup,
                     style: .secondary,
                     isLoading: isAssigning,

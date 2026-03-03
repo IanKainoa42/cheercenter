@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct SkillSelectionView: View {
     let currentTeamLevel: Int
@@ -34,6 +37,7 @@ struct SkillSelectionView: View {
                     .submitLabel(.search)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
+                    .accessibilityLabel(NSLocalizedString("Search skills", comment: "Search field accessibility label"))
                     .onTapGestureWithHaptic(.light) {
                         // Search bar tapped - haptic feedback provided
                     }
@@ -45,14 +49,18 @@ struct SkillSelectionView: View {
                 if !searchText.isEmpty {
                     Button(action: {
                         searchText = ""
-                        isSearchFieldFocused = true
+                        #if canImport(UIKit)
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
+                        #endif
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.secondary)
                     }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel(NSLocalizedString("Clear search", comment: "Clear search field accessibility label"))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
-                    .accessibilityLabel("Clear search")
                 }
             }
             .padding()

@@ -6,6 +6,8 @@ struct StuntGroupSelectionSheet: View {
     let stuntGroups: [StuntGroup]
     let currentlyAssignedGroups: Set<StuntGroup>
     let targetName: String?
+    let title: String
+    let isUpdating: Bool
     let onSelect: ([StuntGroup]) -> Void
     let onCancel: () -> Void
 
@@ -19,12 +21,16 @@ struct StuntGroupSelectionSheet: View {
         stuntGroups: [StuntGroup],
         currentlyAssignedGroups: Set<StuntGroup> = [],
         targetName: String? = nil,
+        title: String = "Assign Stunt Groups",
+        isUpdating: Bool = false,
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
         self.targetName = targetName
+        self.title = title
+        self.isUpdating = isUpdating
         // Combine provided groups and initially selected groups to ensure all are visible
         let selectedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
         let otherGroups = stuntGroups.filter { !selectedIDs.contains($0.objectID) }
@@ -85,7 +91,7 @@ struct StuntGroupSelectionSheet: View {
                     .scrollDismissesKeyboard(.interactively)
                 }
             }
-            .navigationTitle("Assign Stunt Groups")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search groups or athletes")
             .toolbar {
@@ -94,7 +100,7 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? "Clear Assignments" : "Assign (\(selectedGroups.count))") {
+                    Button(selectedGroups.isEmpty ? "Clear Assignments" : (isUpdating ? "Update (\(selectedGroups.count))" : "Assign (\(selectedGroups.count))")) {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)

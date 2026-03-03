@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct AddSkillHeaderView: View {
     let sequence: Skill
@@ -58,13 +61,18 @@ struct AddSkillHeaderView: View {
                 if !searchText.isEmpty {
                     Button(action: {
                         searchText = ""
+                        #if canImport(UIKit)
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
+                        #endif
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.secondary)
                     }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Clear search")
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
-                    .accessibilityLabel("Clear search")
                 }
             }
             .padding()
