@@ -38,6 +38,13 @@ struct RoutineScoringView: View {
                     Text("Based on routine structure")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Button {
+                        showingLegend = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .font(.subheadline)
+                    }
+                    .accessibilityLabel("Status Legend")
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -74,15 +81,8 @@ struct RoutineScoringView: View {
                 }
             }
             .environmentObject(scoringEngine)
-            .navigationTitle("Scoresheet")
+            .navigationTitle(isPresentedAsSheet ? "Scoresheet" : "")
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        showingLegend = true
-                    } label: {
-                        Image(systemName: "info.circle")
-                    }
-                }
                 if isPresentedAsSheet {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Done") {
@@ -116,7 +116,6 @@ struct RoutineScoringView: View {
                     .foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("Scoresheet")
         }
     }
 
