@@ -290,7 +290,7 @@ struct DeductionEditorView: View {
                         .tint(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(AppConfiguration.UI.smallPadding)
-                        .background(Color(.systemBackground))
+                        .background(AppConfiguration.Colors.background)
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
              }
@@ -306,7 +306,7 @@ struct DeductionEditorView: View {
                     .tint(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(AppConfiguration.UI.smallPadding)
-                    .background(Color(.systemBackground))
+                    .background(AppConfiguration.Colors.background)
                     .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
         }
@@ -322,7 +322,7 @@ struct DeductionEditorView: View {
                         .tint(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(AppConfiguration.UI.smallPadding)
-                        .background(Color(.systemBackground))
+                        .background(AppConfiguration.Colors.background)
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }

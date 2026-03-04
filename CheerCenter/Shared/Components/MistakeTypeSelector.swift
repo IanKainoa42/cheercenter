@@ -38,13 +38,13 @@ struct MistakeTypeSelector: View {
         switch layout {
         case .horizontal:
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppConfiguration.UI.smallPadding) {
                     items
                 }
                 .padding(.horizontal, 1) // Avoid clipping shadows if any
             }
         case .grid(let columns):
-            LazyVGrid(columns: columns, spacing: 8) {
+            LazyVGrid(columns: columns, spacing: AppConfiguration.UI.smallPadding) {
                 items
             }
         }
@@ -88,14 +88,14 @@ struct MistakeTypeSelector: View {
     private func content(for type: PerformanceStatus) -> some View {
         switch style {
         case .capsule:
-            HStack(spacing: 6) {
+            HStack(spacing: AppConfiguration.UI.smallPadding - 2) {
                 Image(systemName: type.iconName)
                     .font(.caption)
                 Text(type.rawValue)
                     .font(.caption)
                     .fontWeight(.medium)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, AppConfiguration.UI.mediumPadding)
             .frame(height: 44)
             .background(
                 selection == type
@@ -122,8 +122,8 @@ struct MistakeTypeSelector: View {
                         .foregroundColor(selection == type ? .white.opacity(0.8) : type.color)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, AppConfiguration.UI.smallPadding + 4)
+            .padding(.vertical, AppConfiguration.UI.smallPadding)
             .frame(minHeight: 44)
             .frame(maxWidth: .infinity)
             .background(
