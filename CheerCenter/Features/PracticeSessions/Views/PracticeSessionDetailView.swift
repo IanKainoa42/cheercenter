@@ -21,6 +21,16 @@ struct PracticeSessionDetailView: View {
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
 
+    private var navigationTitleString: String {
+        if let date = session.date {
+            let formatter = DateFormatter()
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .none
+            return formatter.string(from: date) + " Session"
+        }
+        return "Session Details"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -70,7 +80,7 @@ struct PracticeSessionDetailView: View {
             }
             .padding()
         }
-        .navigationTitle("Session Details")
+        .navigationTitle(navigationTitleString)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
