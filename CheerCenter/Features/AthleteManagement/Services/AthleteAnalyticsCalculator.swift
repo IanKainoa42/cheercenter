@@ -12,6 +12,8 @@ struct AthleteAnalyticsCalculator {
         }
 
         let totalAttempts = performances.count
+        // ⚡ Bolt: Use .lazy.filter to prevent O(N) intermediate array allocation during hit counting
+        // Impact: Reduces memory pressure during analytics calculations for athletes with many performances
         let hits = performances.lazy.filter { $0.statusValue.isHit }.count
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
         let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
@@ -22,6 +24,7 @@ struct AthleteAnalyticsCalculator {
             ($0.session?.date ?? Date()) > ($1.session?.date ?? Date())
         }.prefix(min(10, performances.count))
 
+        // ⚡ Bolt: Use .lazy.filter on array prefix to prevent intermediate Array allocation
         let recentHits = recentPerformances.lazy.filter { $0.statusValue.isHit }.count
         let recentHitRate = !recentPerformances.isEmpty ? Double(recentHits) / Double(recentPerformances.count) : 0
 
@@ -89,6 +92,7 @@ struct AthleteAnalyticsCalculator {
             let attempts = skillPerformances.count
             guard attempts >= 2 else { return nil } // Only include skills with multiple attempts
 
+            // ⚡ Bolt: Use .lazy.filter for O(1) allocation during dictionary grouping iterations
             let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
             let hitRate = Double(hits) / Double(attempts)
 
@@ -142,6 +146,7 @@ struct AthleteAnalyticsCalculator {
     static func getSkillAssignmentStats(assignments: [SkillAssignment]) -> AthleteSkillStats {
         let sections = Set(assignments.map { $0.sectionName }).sorted()
         let totalSkills = assignments.count
+        // ⚡ Bolt: Use .lazy.filter for memory-efficient iteration over assignments
         let sequenceSkills = assignments.lazy.filter { $0.isSequence }.count
 
         return AthleteSkillStats(
