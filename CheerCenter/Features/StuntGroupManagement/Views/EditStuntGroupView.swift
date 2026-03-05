@@ -74,7 +74,7 @@ struct EditStuntGroupView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: saveStuntGroup) {
                     if viewModel.viewState.isLoading {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(AppConfiguration.Colors.background)
                     } else {
                         Text("Update Group")
                     }
