@@ -124,14 +124,7 @@ struct AddSkillToSequenceView: View {
 
                 // Skills List with Tabs
                 if pickerViewModel.isLoading {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .scaleEffect(1.5)
-                        Text("Loading skills...")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    LoadingStateView(message: "Loading skills...", scale: 1.5)
                 } else {
                     // Skills List for Selected Tab with Sticky Tabs
                     SkillSelectionListView(
