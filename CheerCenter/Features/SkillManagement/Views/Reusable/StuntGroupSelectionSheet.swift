@@ -7,9 +7,7 @@ struct StuntGroupSelectionSheet: View {
     let isUpdating: Bool
     let stuntGroups: [StuntGroup]
     let currentlyAssignedGroups: Set<StuntGroup>
-    let targetName: String?
-    let title: String
-    let isUpdating: Bool
+    let footerText: String?
     let onSelect: ([StuntGroup]) -> Void
     let onCancel: () -> Void
 
@@ -24,9 +22,7 @@ struct StuntGroupSelectionSheet: View {
         isUpdating: Bool = false,
         stuntGroups: [StuntGroup],
         currentlyAssignedGroups: Set<StuntGroup> = [],
-        targetName: String? = nil,
-        title: String = "Assign Stunt Groups",
-        isUpdating: Bool = false,
+        footerText: String? = nil,
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -34,9 +30,7 @@ struct StuntGroupSelectionSheet: View {
         self.isUpdating = isUpdating
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
-        self.targetName = targetName
-        self.title = title
-        self.isUpdating = isUpdating
+        self.footerText = footerText
         // Combine provided groups and initially selected groups to ensure all are visible
         let selectedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
         let otherGroups = stuntGroups.filter { !selectedIDs.contains($0.objectID) }
@@ -81,7 +75,7 @@ struct StuntGroupSelectionSheet: View {
                     )
                 } else {
                     List {
-                        Section(header: headerView, footer: footerView) {
+                        Section(header: headerView, footer: footerText.map { Text($0) }) {
                             ForEach(filteredGroups, id: \.objectID) { group in
                                 StuntGroupSelectionRow(
                                     group: group,
@@ -106,11 +100,11 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? "Clear Assignments" : (isUpdating ? "Update (\(selectedGroups.count))" : "Assign (\(selectedGroups.count))")) {
+                    Button(selectedGroups.isEmpty ? (isUpdating ? "Clear Assignments" : "Done") : (isUpdating ? "Update (\(selectedGroups.count))" : "Assign (\(selectedGroups.count))")) {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
-                    .accessibilityLabel(selectedGroups.isEmpty ? "Clear all assignments" : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
+                    .accessibilityLabel(selectedGroups.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning") : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
                 }
             }
         }
@@ -128,10 +122,6 @@ struct StuntGroupSelectionSheet: View {
                     .contentShape(Rectangle())
             }
         }
-    }
-
-    private var footerView: some View {
-        Text("Selected groups will be assigned to \(targetName ?? "this skill").")
     }
 
     private var areAllSelected: Bool {
