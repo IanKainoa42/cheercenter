@@ -52,6 +52,7 @@ struct SteppedScoreInput: View {
                     .multilineTextAlignment(.center)
                     .frame(width: 60)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("\(label) Text Input")
                     .focused($isFocused)
                     .onChange(of: isFocused) { _, focused in
                         if !focused {
