@@ -69,6 +69,6 @@
 ## 2026-06-25 - Search Bar Accessibility Pattern
 **Learning:** Custom SwiftUI search bars frequently lack proper screen reader support for the decorative icon and clear button, creating redundant or confusing navigation points.
 **Action:** Always apply `.accessibilityHidden(true)` to decorative magnifying glass icons, add an explicit `.accessibilityLabel("Search [context]")` and `.submitLabel(.search)` to the `TextField`, and ensure the clear button has a minimum 44x44 points frame (`.frame(minWidth: 44, minHeight: 44)` with `.contentShape(Rectangle())`) and `.accessibilityLabel("Clear search")`.
-## $(date +%Y-%m-%d) - Add accessibility label to Add Practice Session button
-**Learning:** General icon-only buttons in SwiftUI (e.g., Toolbar items or standard layout buttons containing only `Image(systemName:)`) must include an explicit `.accessibilityLabel` (e.g., `.accessibilityLabel("Add Practice Session")`) to provide descriptive text for VoiceOver users. Without this, VoiceOver may just read the system name (e.g., "plus"), which lacks context.
-**Action:** When adding new icon-only buttons or reviewing existing ones, always check for and add `.accessibilityLabel("Descriptive Action")`.
+## 2025-01-28 - Expandable Components Need State Context in VoiceOver
+**Learning:** Found that the primary expand/collapse button in `CollapsibleDeductionCard` was missing an `.accessibilityLabel`. VoiceOver would read the inner contents but not convey the critical `isExpanded` state or the button's action.
+**Action:** Always add an explicit `.accessibilityLabel` indicating the component name and its current state (e.g., `"\(title), \(isExpanded ? "expanded" : "collapsed")"`) to the trigger button of collapsible views, along with an `.accessibilityHint` to clarify the interaction.
