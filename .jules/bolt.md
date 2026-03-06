@@ -1,0 +1,3 @@
+## 2024-05-24 - Avoid `filter { }.count` and `filter { }.isEmpty` in Swift
+**Learning:** Checking condition matches using `filter { }.count` or `filter { }.isEmpty` causes Swift to allocate a brand new throw-away array holding all matching elements. This turns an O(N) evaluation with early-exit into a full O(N) processing plus memory allocation.
+**Action:** Always replace `.filter { ... }.isEmpty` with `.contains(where: { ... })` for O(1) best-case exits. Replace `.filter { ... }.count` with `.lazy.filter { ... }.count` to skip the intermediate array allocation, especially in frequently executed view-model properties or loops.

@@ -48,7 +48,8 @@ struct SkillIssueDetail: Identifiable {
 
     /// Number of deductions that have been filled out
     var completedCount: Int {
-        deductions.filter { $0.isComplete }.count
+        // ⚡ Bolt: Use .lazy to avoid allocating an intermediate array
+        deductions.lazy.filter { $0.isComplete }.count
     }
 
     /// All deductions are complete
@@ -605,7 +606,8 @@ final class NewRunThruViewModel: ObservableObject {
         guard currentSkillIndex > 0 else { return false }
         let previousIndex = currentSkillIndex - 1
         guard previousIndex < skillIssues.count else { return false }
-        return !skillIssues[previousIndex].deductions.filter { $0.isComplete }.isEmpty
+        // ⚡ Bolt: Use .contains(where:) to avoid intermediate array allocation and O(N) worst-case processing
+        return skillIssues[previousIndex].deductions.contains(where: { $0.isComplete })
     }
 
     func copyPreviousDeductions() {
@@ -772,7 +774,8 @@ final class NewRunThruViewModel: ObservableObject {
         let attempted = attemptedSkills
         let totalAttempts = attempted.count
         let flaggedSkillIDs = Set(skillFlags.map { $0.skill.objectID })
-        let hitCount = attempted.filter { !flaggedSkillIDs.contains($0.objectID) }.count
+        // ⚡ Bolt: Use .lazy to avoid allocating an intermediate array
+        let hitCount = attempted.lazy.filter { !flaggedSkillIDs.contains($0.objectID) }.count
 
         let hitPercentage = totalAttempts > 0 ? Double(hitCount) / Double(totalAttempts) * 100 : 0
 
@@ -786,8 +789,8 @@ final class NewRunThruViewModel: ObservableObject {
 
         for section in availableSections {
             if let sectionSkills = skillsBySection[section] {
-                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }
-                    .count
+                // ⚡ Bolt: Use .lazy to avoid allocating an intermediate array
+                let sectionHits = sectionSkills.lazy.filter { !flaggedSkillIDs.contains($0.objectID) }.count
                 sectionBreakdown.append(
                     (section: section, hits: sectionHits, attempts: sectionSkills.count))
             }
