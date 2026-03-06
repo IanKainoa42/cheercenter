@@ -115,13 +115,7 @@ private struct SkillSummaryRow: View {
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(skill.difficulty ?? "Unknown")
-                        .font(.caption)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                        .foregroundColor(.white)
-                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                    DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
 
                     Text("Section \(skill.sectionOrder)")
                         .font(.caption)

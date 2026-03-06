@@ -147,14 +147,7 @@ struct RoutineVisualLegendView: View {
 
     private func difficultyRow(difficulty: String, description: String) -> some View {
         HStack(alignment: .top, spacing: 16) {
-            Text(difficulty)
-                .font(.caption2)
-                .fontWeight(.medium)
-                .foregroundColor(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(DifficultyColorHelper.color(for: difficulty))
-                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+            DifficultyBadge(difficulty: difficulty)
                 .frame(width: 100, alignment: .leading) // Fixed width for alignment
 
             Text(description)
