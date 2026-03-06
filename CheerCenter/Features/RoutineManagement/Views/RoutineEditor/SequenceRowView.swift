@@ -108,14 +108,7 @@ struct SequenceRowView: View {
                                     .foregroundColor(.primary)
                                 
                                 HStack(spacing: 8) {
-                                    Text(childSkill.difficulty ?? "Unknown")
-                                        .font(.caption)
-                                        .fontWeight(.medium)
-                                        .foregroundColor(.white)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(DifficultyColorHelper.color(for: childSkill.difficulty ?? ""))
-                                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                                    DifficultyBadge(difficulty: childSkill.difficulty ?? "Unknown")
                                 }
                             }
                             

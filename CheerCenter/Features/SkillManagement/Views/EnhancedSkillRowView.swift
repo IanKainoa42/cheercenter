@@ -94,14 +94,7 @@ struct EnhancedSkillRowView: View {
             }
 
             HStack(spacing: 8) {
-                Text(skill.difficulty ?? "Unknown")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                    .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
 
                 HStack(spacing: 4) {
                     Image(

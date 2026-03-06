@@ -497,14 +497,7 @@ struct TreeSkillRowView: View {
                     }
 
                     HStack(spacing: 6) {
-                        Text(skill.difficulty ?? "Unknown")
-                            .font(.caption2)
-                            .fontWeight(.medium)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(DifficultyColorHelper.color(for: skill.difficulty ?? ""))
-                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                        DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
 
                         Text(assignmentText)
                             .font(.caption2)

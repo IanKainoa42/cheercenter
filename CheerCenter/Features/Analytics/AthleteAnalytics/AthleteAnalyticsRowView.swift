@@ -323,15 +323,7 @@ struct AthleteAnalyticsRowView: View {
                                     Spacer()
 
                                     HStack(spacing: AppConfiguration.UI.smallPadding / 2) {
-                                        Text(skill.difficulty)
-                                            .font(.caption2)
-                                            .padding(.horizontal, AppConfiguration.UI.smallPadding / 2)
-                                            .padding(.vertical, AppConfiguration.UI.smallPadding / 4)
-                                            .background(
-                                                DifficultyColorHelper.color(for: skill.difficulty)
-                                            )
-                                            .foregroundColor(.white)
-                                            .cornerRadius(AppConfiguration.UI.smallCornerRadius / 2) // approx 3 -> 4
+                                        DifficultyBadge(difficulty: skill.difficulty)
 
                                         if skill.isSequence {
                                             Image(systemName: "arrow.triangle.2.circlepath")
