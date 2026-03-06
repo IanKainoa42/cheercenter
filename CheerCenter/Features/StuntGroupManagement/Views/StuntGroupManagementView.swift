@@ -161,7 +161,7 @@ struct StuntGroupManagementRowView: View {
                     Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
                         .font(.caption)
                         .foregroundColor(
-                            filledPositions == StuntPosition.all.count ? .green : .orange)
+                            filledPositions == StuntPosition.all.count ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                 }
                 Spacer()
 
@@ -175,7 +175,7 @@ struct StuntGroupManagementRowView: View {
         }
         .padding(.vertical, AppConfiguration.UI.smallPadding)
         .padding(.horizontal, AppConfiguration.UI.mediumPadding)
-        .background(Color.gray.opacity(0.1))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
@@ -229,7 +229,7 @@ struct StuntGroupSummaryView: View {
                     Text("\(Int(completionPercentage * 100))% Complete")
                         .font(.headline)
                         .fontWeight(.semibold)
-                        .foregroundColor(completionPercentage == 1.0 ? .green : .orange)
+                        .foregroundColor(completionPercentage == 1.0 ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
 
                     Text("\(filledPositions)/\(totalPositions) positions")
                         .font(.caption)
@@ -240,7 +240,7 @@ struct StuntGroupSummaryView: View {
             // Progress bar
             ProgressView(value: completionPercentage)
                 .progressViewStyle(
-                    LinearProgressViewStyle(tint: completionPercentage == 1.0 ? .green : .orange)
+                    LinearProgressViewStyle(tint: completionPercentage == 1.0 ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                 )
                 .scaleEffect(x: 1, y: 2, anchor: .center)
                 .accessibilityLabel("Stunt group completion")
@@ -249,35 +249,35 @@ struct StuntGroupSummaryView: View {
             if missingPositions > 0 {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppConfiguration.Colors.warning)
                         .accessibilityHidden(true)
                     Text(
                         "\(missingPositions) position\(missingPositions == 1 ? "" : "s") still need\(missingPositions == 1 ? "s" : "") to be filled"
                     )
                     .font(.caption)
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppConfiguration.Colors.warning)
                 }
                 .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 .padding(.vertical, 6)
-                .background(Color.orange.opacity(0.1))
+                .background(AppConfiguration.Colors.warning.opacity(0.1))
                 .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             } else {
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
+                        .foregroundColor(AppConfiguration.Colors.success)
                         .accessibilityHidden(true)
                     Text("All positions filled!")
                         .font(.caption)
-                        .foregroundColor(.green)
+                        .foregroundColor(AppConfiguration.Colors.success)
                 }
                 .padding(.horizontal, AppConfiguration.UI.mediumPadding)
                 .padding(.vertical, 6)
-                .background(Color.green.opacity(0.1))
+                .background(AppConfiguration.Colors.success.opacity(0.1))
                 .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
         }
         .padding()
-        .background(Color.gray.opacity(0.1))
+        .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 }
