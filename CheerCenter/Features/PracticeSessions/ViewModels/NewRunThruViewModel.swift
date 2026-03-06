@@ -48,7 +48,7 @@ struct SkillIssueDetail: Identifiable {
 
     /// Number of deductions that have been filled out
     var completedCount: Int {
-        deductions.filter { $0.isComplete }.count
+        deductions.lazy.filter { $0.isComplete }.count
     }
 
     /// All deductions are complete
@@ -772,7 +772,7 @@ final class NewRunThruViewModel: ObservableObject {
         let attempted = attemptedSkills
         let totalAttempts = attempted.count
         let flaggedSkillIDs = Set(skillFlags.map { $0.skill.objectID })
-        let hitCount = attempted.filter { !flaggedSkillIDs.contains($0.objectID) }.count
+        let hitCount = attempted.lazy.filter { !flaggedSkillIDs.contains($0.objectID) }.count
 
         let hitPercentage = totalAttempts > 0 ? Double(hitCount) / Double(totalAttempts) * 100 : 0
 

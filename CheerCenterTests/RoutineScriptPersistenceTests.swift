@@ -321,10 +321,10 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         // Then
         XCTAssertEqual(stunts.skillSlots.count, 4, "Stunts should track four elite/advanced slots")
         XCTAssertEqual(
-            stunts.skillSlots.filter { $0.requiredTier == .elite }.count, 3,
+            stunts.skillSlots.lazy.filter { $0.requiredTier == .elite }.count, 3,
             "Three elite slots are expected")
         XCTAssertEqual(
-            stunts.skillSlots.filter { $0.requiredTier == .advanced }.count, 1,
+            stunts.skillSlots.lazy.filter { $0.requiredTier == .advanced }.count, 1,
             "One advanced slot is expected")
         XCTAssertTrue(
             stunts.skillSlots.allSatisfy { $0.requiredParticipation == .most },

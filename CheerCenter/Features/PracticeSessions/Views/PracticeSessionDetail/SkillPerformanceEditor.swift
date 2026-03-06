@@ -75,7 +75,7 @@ struct SkillPerformanceEditor: View {
     }
 
     private var hitCount: Int {
-        performances.filter { $0.statusValue.isHit }.count
+        performances.lazy.filter { $0.statusValue.isHit }.count
     }
 
     private var totalAttempts: Int {

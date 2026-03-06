@@ -34,7 +34,7 @@ struct SkillSectionSelector: View {
     let onToggleExpanded: () -> Void
 
     private var selectedCount: Int {
-        skills.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
+        skills.lazy.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
     }
 
     private var totalCount: Int {
@@ -42,7 +42,7 @@ struct SkillSectionSelector: View {
     }
 
     private var excludedCount: Int {
-        skills.filter { excludedSkills.contains($0) }.count
+        skills.lazy.filter { excludedSkills.contains($0) }.count
     }
 
     private var allSelected: Bool {
