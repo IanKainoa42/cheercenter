@@ -107,15 +107,7 @@ struct RoutineScoringView: View {
                 refreshScoringForCurrentTeam(force: true)
             }
         } else {
-            VStack(spacing: 20) {
-                ProgressView()
-                    .scaleEffect(1.5)
-
-                Text("Loading scoring engine...")
-                    .font(.headline)
-                    .foregroundColor(.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            LoadingStateView(message: "Loading scoring engine...", scale: 1.5)
         }
     }
 
