@@ -180,7 +180,7 @@ struct JumpBlockConfigurationView: View {
 
             Spacer()
         }
-        .padding(10)
+        .padding(AppConfiguration.UI.smallPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color.orange.opacity(0.1))

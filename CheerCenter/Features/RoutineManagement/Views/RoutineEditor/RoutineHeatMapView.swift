@@ -105,7 +105,7 @@ struct RoutineHeatMapView: View {
                 }
             }
         }
-        .padding(10)
+        .padding(AppConfiguration.UI.smallPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(Color(uiColor: .secondarySystemBackground))

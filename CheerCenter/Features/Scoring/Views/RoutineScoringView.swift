@@ -306,7 +306,7 @@ struct SectionBreakdownView: View {
                                         Spacer()
                                         Text(skill.difficulty ?? "")
                                             .font(.caption)
-                                            .padding(4)
+                                            .padding(AppConfiguration.UI.smallPadding)
                                             .background(AppConfiguration.Colors.tertiaryBackground)
                                             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                                     }

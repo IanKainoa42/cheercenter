@@ -220,7 +220,7 @@ struct CollapsibleDeductionCard: View {
                 }
             }
         }
-        .padding(AppConfiguration.UI.smallPadding + 4)
+        .padding(AppConfiguration.UI.mediumPadding)
         .contentShape(Rectangle()) // Make the whole header area tappable (if we wanted tapping anywhere to toggle, but buttons interfere)
     }
 

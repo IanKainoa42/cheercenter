@@ -232,7 +232,7 @@ struct AddAthleteView: View {
                             )
                         }
                     }
-                    .padding(12)
+                    .padding(AppConfiguration.UI.mediumPadding)
                     .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
@@ -272,7 +272,7 @@ struct AddAthleteView: View {
                             )
                         }
                     }
-                    .padding(12)
+                    .padding(AppConfiguration.UI.mediumPadding)
                     .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
@@ -310,7 +310,7 @@ struct AddAthleteView: View {
                         Text("\(bulkCount)")
                             .fontWeight(.semibold)
                     }
-                    .padding(12)
+                    .padding(AppConfiguration.UI.mediumPadding)
                     .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
@@ -332,7 +332,7 @@ struct AddAthleteView: View {
                             )
                         }
                     }
-                    .padding(12)
+                    .padding(AppConfiguration.UI.mediumPadding)
                     .background(AppConfiguration.Colors.tertiaryBackground)
                     .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }
@@ -345,7 +345,7 @@ struct AddAthleteView: View {
 
                     TextField("Start Number", value: $bulkStartNumber, format: .number)
                         .keyboardType(.numberPad)
-                        .padding(12)
+                        .padding(AppConfiguration.UI.mediumPadding)
                         .background(AppConfiguration.Colors.tertiaryBackground)
                         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
                 }

@@ -111,7 +111,7 @@ struct AthleteRowHeader: View {
                     .fontWeight(.bold)
                     .foregroundColor(.secondary)
                     .frame(minWidth: 20, alignment: .center)
-                    .padding(6)
+                    .padding(AppConfiguration.UI.smallPadding)
                     .background(Color.secondary.opacity(0.1))
                     .clipShape(Circle())
             }

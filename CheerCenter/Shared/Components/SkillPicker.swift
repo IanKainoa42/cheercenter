@@ -39,7 +39,7 @@ struct SkillPicker: View {
                     .font(.caption)
                     .foregroundColor(AppConfiguration.Colors.secondaryText)
             }
-            .padding(12)
+            .padding(AppConfiguration.UI.mediumPadding)
             .background(
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .stroke(AppConfiguration.Colors.border)
