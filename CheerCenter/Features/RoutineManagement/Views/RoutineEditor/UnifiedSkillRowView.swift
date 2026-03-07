@@ -112,11 +112,14 @@ struct UnifiedSkillRowView: View {
             Button(action: {
                 onAssign(skill)
             }) {
+                let isStunt = skillViewModel.isStuntOrTossSkill(skill)
+                let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
+
                 Label(
-                    skillViewModel.isStuntOrTossSkill(skill)
-                        ? "Assign Stunt Groups" : "Assign Athletes",
-                    systemImage: skillViewModel.isStuntOrTossSkill(skill)
-                        ? "person.3.fill" : "person.fill"
+                    isStunt
+                        ? (hasAssignments ? "Modify Groups" : "Assign Groups")
+                        : (hasAssignments ? "Modify Athletes" : "Assign Athletes"),
+                    systemImage: isStunt ? "person.3.fill" : "person.fill"
                 )
             }
         }

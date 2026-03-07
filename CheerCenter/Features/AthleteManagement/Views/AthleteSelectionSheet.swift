@@ -24,7 +24,7 @@ struct AthleteSelectionSheet: View {
         onSelect: @escaping ([Athlete]) -> Void,
         onCancel: @escaping () -> Void
     ) {
-        self.title = title
+        self.title = isUpdating ? "Modify Athletes" : "Assign Athletes"
         self.isUpdating = isUpdating
         self.footerText = footerText
 

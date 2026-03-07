@@ -50,14 +50,15 @@ struct ActionButtonsSection: View {
                     showingAssignment = true
                 }) {
                     HStack {
-                        Image(
-                            systemName: skillViewModel.isStuntSkill(skill.name ?? "")
-                                || skillViewModel.isTossSkill(skill.name ?? "")
-                                ? "person.3.fill" : "person.fill")
+                        let isStunt = skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
+                        let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
+
+                        Image(systemName: isStunt ? "person.3.fill" : "person.fill")
                         Text(
-                            skillViewModel.isStuntSkill(skill.name ?? "")
-                                || skillViewModel.isTossSkill(skill.name ?? "")
-                                ? "Assign Stunt Groups" : "Assign Athletes")
+                            isStunt
+                                ? (hasAssignments ? "Modify Groups" : "Assign Groups")
+                                : (hasAssignments ? "Modify Athletes" : "Assign Athletes")
+                        )
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
