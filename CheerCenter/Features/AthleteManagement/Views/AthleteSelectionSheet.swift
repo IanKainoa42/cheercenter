@@ -123,7 +123,7 @@ struct AthleteSelectionSheet: View {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .accessibilityLabel(localSelectedAthletes.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning") : (isUpdating ? "Update \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"))
+        .accessibilityLabel(localSelectedAthletes.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning athletes") : (isUpdating ? "Update \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"))
     }
 
     private var areAllSelected: Bool {

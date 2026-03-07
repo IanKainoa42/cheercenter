@@ -7,7 +7,7 @@ struct StuntGroupSelectionSheet: View {
     let isUpdating: Bool
     let stuntGroups: [StuntGroup]
     let currentlyAssignedGroups: Set<StuntGroup>
-    let footerText: String?
+    let targetName: String?
     let onSelect: ([StuntGroup]) -> Void
     let onCancel: () -> Void
 
@@ -22,7 +22,7 @@ struct StuntGroupSelectionSheet: View {
         isUpdating: Bool = false,
         stuntGroups: [StuntGroup],
         currentlyAssignedGroups: Set<StuntGroup> = [],
-        footerText: String? = nil,
+        targetName: String? = nil,
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -30,7 +30,7 @@ struct StuntGroupSelectionSheet: View {
         self.isUpdating = isUpdating
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
-        self.footerText = footerText
+        self.targetName = targetName
         // Combine provided groups and initially selected groups to ensure all are visible
         let selectedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
         let otherGroups = stuntGroups.filter { !selectedIDs.contains($0.objectID) }
@@ -75,7 +75,7 @@ struct StuntGroupSelectionSheet: View {
                     )
                 } else {
                     List {
-                        Section(header: headerView, footer: footerText.map { Text($0) }) {
+                        Section(header: headerView, footer: footerView) {
                             ForEach(filteredGroups, id: \.objectID) { group in
                                 StuntGroupSelectionRow(
                                     group: group,
@@ -104,7 +104,7 @@ struct StuntGroupSelectionSheet: View {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
-                    .accessibilityLabel(selectedGroups.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning") : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
+                    .accessibilityLabel(selectedGroups.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning stunt groups") : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
                 }
             }
         }
@@ -122,6 +122,10 @@ struct StuntGroupSelectionSheet: View {
                     .contentShape(Rectangle())
             }
         }
+    }
+
+    private var footerView: some View {
+        Text("Selected groups will be assigned to \(targetName ?? "this skill").")
     }
 
     private var areAllSelected: Bool {
