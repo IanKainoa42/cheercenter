@@ -26,7 +26,7 @@ struct AddPracticeSessionViewAttendanceRow: View {
             .pickerStyle(.segmented)
             .tint(status.tint)
         }
-        .padding(12)
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(Color(UIColor.tertiarySystemBackground))

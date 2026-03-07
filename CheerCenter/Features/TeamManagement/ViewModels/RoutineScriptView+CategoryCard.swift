@@ -40,7 +40,7 @@ struct RoutineDifficultyCategoryCard: View {
 
             notesField
         }
-        .padding(12)
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
                 .fill(Color(UIColor.secondarySystemBackground))

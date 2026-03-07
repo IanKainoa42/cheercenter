@@ -27,7 +27,7 @@ struct RunThruTypeSelectionView: View {
                 )
             }
         }
-        .padding(20)
+        .padding(AppConfiguration.UI.largePadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .fill(Color(.secondarySystemBackground))

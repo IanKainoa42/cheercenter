@@ -295,7 +295,7 @@ private struct RoutineDifficultySnapshotCard: View {
                 }
             }
         }
-        .padding(12)
+        .padding(AppConfiguration.UI.mediumPadding)
         .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .shadow(
