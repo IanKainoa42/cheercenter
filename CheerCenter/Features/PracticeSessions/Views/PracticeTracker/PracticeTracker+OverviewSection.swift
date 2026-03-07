@@ -20,13 +20,7 @@ struct PracticeTrackerOverviewSection: View {
     // MARK: - Subviews
     
     private var calculatingView: some View {
-        HStack {
-            ProgressView()
-                .scaleEffect(0.8)
-            Text("Calculating analytics...")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
+        LoadingStateView(message: "Calculating analytics...")
         .frame(maxWidth: .infinity)
         .padding()
         .listRowSeparator(.hidden)
