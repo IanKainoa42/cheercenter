@@ -42,7 +42,7 @@ public struct ModalFormContainer<Content: View>: View {
                     SwiftUI.Section {
                         HStack {
                             Spacer()
-                            ProgressView()
+                            LoadingStateView(message: "Processing...", scale: 1.0)
                             Spacer()
                         }
                     }

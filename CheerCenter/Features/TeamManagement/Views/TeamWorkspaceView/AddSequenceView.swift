@@ -58,8 +58,7 @@ struct AddSequenceView: View {
 
                 if isLoadingSkills {
                     SwiftUI.Section {
-                        ProgressView(
-                            "Loading Level \(Int(routine.team?.level ?? 1)) Stunt Skills...")
+                        LoadingStateView(message: "Loading Level \(Int(routine.team?.level ?? 1)) Stunt Skills...")
                     }
                 } else if !allStuntSkills.isEmpty {
                     SwiftUI.Section("Level \(Int(routine.team?.level ?? 1)) Stunt Suggestions") {
