@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A standardized loading view for indicating ongoing operations or data fetching.
 struct LoadingStateView: View {
-    let message: String
+    var message: String? = nil
     var secondaryMessage: String?
     var tintColor: Color? = nil
     var scale: CGFloat = 1.2
@@ -18,9 +18,11 @@ struct LoadingStateView: View {
                     .scaleEffect(scale)
             }
 
-            Text(message)
-                .font(.subheadline)
-                .foregroundColor(AppConfiguration.Colors.secondaryText)
+            if let message {
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+            }
 
             if let secondaryMessage = secondaryMessage {
                 Text(secondaryMessage)
