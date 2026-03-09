@@ -345,6 +345,7 @@ extension TeamWorkspaceView {
             } label: {
                 Image(systemName: "gear")
             }
+            .accessibilityLabel("Team Settings")
         }
     }
 
