@@ -269,7 +269,8 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
                 // Set order to be the minimum of the included skills, or at the end
                 if !skillsToInclude.isEmpty {
-                    sequence.sectionOrder = skillsToInclude.map { $0.sectionOrder }.min() ?? 0
+                    // Optimization: Using .lazy avoids allocating an intermediate array before calculating the min
+                    sequence.sectionOrder = skillsToInclude.lazy.map { $0.sectionOrder }.min() ?? 0
                 } else {
                     // If no skills included, put at the end of the section
                     let request: NSFetchRequest<Skill> = Skill.fetchRequest()

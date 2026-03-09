@@ -106,7 +106,8 @@ struct RunningTumblingResult {
 public func calculateRunningTumblingScore(passes: [RunningPass], teamSize: Int) -> CategoryScore {
     // Find maximum participant count among level appropriate skills
     let levelAppropriatePasses = passes.filter { $0.isLevelAppropriate }
-    let maxLevelAppropriateParticipants = levelAppropriatePasses.map { $0.participants }.max() ?? 0
+    // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+    let maxLevelAppropriateParticipants = levelAppropriatePasses.lazy.map { $0.participants }.max() ?? 0
 
     let difficultyScore = StandingTumblingCalculations.standingTumblingDifficulty(
         teamSize: teamSize,

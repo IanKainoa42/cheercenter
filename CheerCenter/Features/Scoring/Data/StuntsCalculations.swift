@@ -48,7 +48,8 @@ func stuntDoD(teamSize: Int, skills: [StuntSkill]) -> Double {
     let validSkills = groupedBySkill.compactMap { _, group -> StuntSkill? in
         // For stunts, participants is group count, but we check threshold using group count
         // Find an instance that meets both tier and participation requirements
-        let maxParticipants = group.map { $0.participants }.max() ?? 0
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+        let maxParticipants = group.lazy.map { $0.participants }.max() ?? 0
         let meetsThreshold = maxParticipants >= majorityGroups
         
         // Find best tier instance that also meets threshold
