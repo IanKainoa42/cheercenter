@@ -1,0 +1,54 @@
+--- ./CheerCenter/Features/SkillManagement/Views/Reusable/UnifiedStuntPositionView.swift
++++ ./CheerCenter/Features/SkillManagement/Views/Reusable/UnifiedStuntPositionView.swift
+@@ -10,6 +10,7 @@
+     let skill: Skill?
+     let attemptNumber: Int?
+     let athletes: [Athlete]
++    let isUpdating: Bool
+     let initialAssignment: StuntGroupAssignment?
+     let onSave: (StuntGroupAssignment) -> Void
+     let onCancel: () -> Void
+@@ -21,11 +22,13 @@
+         skill: Skill? = nil,
+         attemptNumber: Int? = nil,
+         athletes: [Athlete],
++        isUpdating: Bool = false,
+         initialAssignment: StuntGroupAssignment? = nil,
+         onSave: @escaping (StuntGroupAssignment) -> Void,
+         onCancel: @escaping () -> Void
+     ) {
+         self.skill = skill
+         self.attemptNumber = attemptNumber
+         self.athletes = athletes
++        self.isUpdating = isUpdating
+         self.initialAssignment = initialAssignment
+         self.onSave = onSave
+@@ -46,7 +49,7 @@
+                     }
+                 }
+         }
+-        .navigationTitle("Assign Positions")
++        .navigationTitle(isUpdating ? "Modify Positions" : "Assign Positions")
+         #if os(iOS)
+             .navigationBarTitleDisplayMode(.inline)
+         #endif
+@@ -56,15 +59,15 @@
+                     Button("Cancel", action: onCancel)
+                 }
+                 ToolbarItem(placement: .navigationBarTrailing) {
+-                    Button("Assign") {
++                    Button(isUpdating ? "Update" : "Assign") {
+                         assignPositions()
+                     }
+                     .disabled(!canAssign || isAssigning)
+                 }
+             #else
+                 ToolbarItem(placement: .cancellationAction) {
+                     Button("Cancel", action: onCancel)
+                 }
+                 ToolbarItem(placement: .confirmationAction) {
+-                    Button("Assign") {
++                    Button(isUpdating ? "Update" : "Assign") {
+                         assignPositions()
+                     }
+                     .fontWeight(.bold)
