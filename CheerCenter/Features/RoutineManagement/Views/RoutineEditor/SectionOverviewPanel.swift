@@ -54,7 +54,7 @@ struct SectionOverviewPanel: View {
                 }
             }
         }
-        .background(Color(UIColor.systemBackground))
+        .background(AppConfiguration.Colors.background)
     }
 
     private var headerView: some View {

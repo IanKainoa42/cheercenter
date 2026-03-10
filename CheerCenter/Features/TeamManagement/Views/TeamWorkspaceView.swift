@@ -72,7 +72,7 @@ struct TeamWorkspaceView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(AppConfiguration.Colors.secondaryBackground)
             .environmentObject(viewModel)
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)

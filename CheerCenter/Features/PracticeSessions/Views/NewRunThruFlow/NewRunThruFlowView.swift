@@ -26,7 +26,7 @@ struct NewRunThruFlowView: View {
         NavigationStack {
             ZStack {
                 // Background
-                Color(.systemGroupedBackground)
+                AppConfiguration.Colors.secondaryBackground
                     .ignoresSafeArea()
 
                 // Phase content
