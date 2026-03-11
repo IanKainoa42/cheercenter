@@ -79,7 +79,7 @@ struct StuntGroupSelectionSheet: View {
                             ForEach(filteredGroups, id: \.objectID) { group in
                                 StuntGroupSelectionRow(
                                     group: group,
-                                    isSelected: selectedGroups.contains { $0.objectID == group.objectID },
+                                    isSelected: selectedGroups.contains(group),
                                     onToggle: {
                                         toggleSelection(for: group)
                                     }
@@ -129,17 +129,14 @@ struct StuntGroupSelectionSheet: View {
     }
 
     private var areAllSelected: Bool {
-        !filteredGroups.isEmpty && filteredGroups.allSatisfy { group in
-            selectedGroups.contains { $0.objectID == group.objectID }
-        }
+        !filteredGroups.isEmpty && filteredGroups.allSatisfy { selectedGroups.contains($0) }
     }
 
     private func toggleSelectAll() {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if areAllSelected {
             // Only remove visible groups
-            let visibleIDs = Set(filteredGroups.map { $0.objectID })
-            selectedGroups = selectedGroups.filter { !visibleIDs.contains($0.objectID) }
+            selectedGroups.subtract(filteredGroups)
         } else {
             // Only add visible groups
             for group in filteredGroups {
@@ -150,8 +147,8 @@ struct StuntGroupSelectionSheet: View {
 
     private func toggleSelection(for group: StuntGroup) {
         // Haptic is handled by the row
-        if selectedGroups.contains(where: { $0.objectID == group.objectID }) {
-            selectedGroups = selectedGroups.filter { $0.objectID != group.objectID }
+        if selectedGroups.contains(group) {
+            selectedGroups.remove(group)
         } else {
             selectedGroups.insert(group)
         }
