@@ -305,6 +305,8 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
+            .accessibilityLabel("Back to Teams")
+            .accessibilityIdentifier("workspace_back_button")
         }
     }
 
