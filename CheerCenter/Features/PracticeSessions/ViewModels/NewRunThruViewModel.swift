@@ -605,7 +605,8 @@ final class NewRunThruViewModel: ObservableObject {
         guard currentSkillIndex > 0 else { return false }
         let previousIndex = currentSkillIndex - 1
         guard previousIndex < skillIssues.count else { return false }
-        return !skillIssues[previousIndex].deductions.filter { $0.isComplete }.isEmpty
+        // ⚡ Bolt: Use .contains(where:) instead of .filter { ... }.isEmpty for O(1) early exit and zero allocation
+        return skillIssues[previousIndex].deductions.contains(where: { $0.isComplete })
     }
 
     func copyPreviousDeductions() {
