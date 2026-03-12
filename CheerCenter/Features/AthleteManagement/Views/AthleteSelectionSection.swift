@@ -1,6 +1,7 @@
 import CoreData
 import Foundation
 import SwiftUI
+import UIKit
 
 struct AthleteSelectionSection: View {
     let skills: [Skill]
@@ -15,6 +16,7 @@ struct AthleteSelectionSection: View {
                     .foregroundColor(AppConfiguration.Colors.primary)
                 Spacer()
                 Button(action: {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     if selectedAthletes.count == athletes.count {
                         selectedAthletes.removeAll()
                     } else {
@@ -22,9 +24,11 @@ struct AthleteSelectionSection: View {
                     }
                 }, label: {
                     Text(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All")
+                        .font(.caption)
+                        .foregroundColor(AppConfiguration.Colors.primary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 })
-                .font(.caption)
-                .foregroundColor(AppConfiguration.Colors.primary)
             }
             .padding(.horizontal)
 

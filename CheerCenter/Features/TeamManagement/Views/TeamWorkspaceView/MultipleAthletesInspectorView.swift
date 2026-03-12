@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Inspector view for multiple selected athletes showing aggregated skills and bulk actions
 struct MultipleAthletesInspectorView: View {
@@ -90,18 +91,20 @@ struct MultipleAthletesInspectorView: View {
                     Spacer()
 
                     if !aggregatedSkills.isEmpty {
-                        Button(
-                            selectedSkills.count == aggregatedSkills.count
-                                ? "Deselect All" : "Select All"
-                        ) {
+                        Button(action: {
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             if selectedSkills.count == aggregatedSkills.count {
                                 selectedSkills.removeAll()
                             } else {
                                 selectedSkills = Set(aggregatedSkills.compactMap { $0.skill.id })
                             }
+                        }) {
+                            Text(selectedSkills.count == aggregatedSkills.count ? "Deselect All" : "Select All")
+                                .font(.caption)
+                                .foregroundColor(AppConfiguration.Colors.primary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .font(.caption)
-                        .foregroundColor(AppConfiguration.Colors.primary)
                     }
                 }
                 .padding()
