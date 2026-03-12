@@ -32,8 +32,7 @@ struct StuntGroupSelectionSheet: View {
         self.currentlyAssignedGroups = currentlyAssignedGroups
         self.targetName = targetName
         // Combine provided groups and initially selected groups to ensure all are visible
-        let selectedIDs = Set(currentlyAssignedGroups.map { $0.objectID })
-        let otherGroups = stuntGroups.filter { !selectedIDs.contains($0.objectID) }
+        let otherGroups = stuntGroups.filter { !currentlyAssignedGroups.contains($0) }
         let combined = (Array(currentlyAssignedGroups) + otherGroups).sorted {
             ($0.name ?? "") < ($1.name ?? "")
         }
@@ -138,13 +137,10 @@ struct StuntGroupSelectionSheet: View {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if areAllSelected {
             // Only remove visible groups
-            let visibleIDs = Set(filteredGroups.map { $0.objectID })
-            selectedGroups = selectedGroups.filter { !visibleIDs.contains($0.objectID) }
+            selectedGroups.subtract(filteredGroups)
         } else {
             // Only add visible groups
-            for group in filteredGroups {
-                selectedGroups.insert(group)
-            }
+            selectedGroups.formUnion(filteredGroups)
         }
     }
 
