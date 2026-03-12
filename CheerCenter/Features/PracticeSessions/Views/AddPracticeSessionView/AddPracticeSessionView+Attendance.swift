@@ -69,6 +69,7 @@ struct AttendanceRowView: View {
                     Image(systemName: "gear")
                         .foregroundColor(AppConfiguration.Colors.primary)
                 }
+                .accessibilityLabel("Edit attendance settings")
             }
         }
     }

@@ -180,6 +180,7 @@ struct RunThruDetailEntryView: View {
                         .background(Color.red.opacity(0.1))
                         .clipShape(Circle())
                 }
+                .accessibilityLabel("Delete issue")
                 .padding(.trailing, AppConfiguration.UI.smallPadding)
 
                 VStack(spacing: 2) {
