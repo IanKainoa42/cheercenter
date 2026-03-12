@@ -18,7 +18,7 @@ struct StuntGroupSelectionSheet: View {
     @State private var selectedGroups: Set<StuntGroup>
 
     init(
-        title: String = "Assign Stunt Groups",
+        title: String = "Assign Groups",
         isUpdating: Bool = false,
         stuntGroups: [StuntGroup],
         currentlyAssignedGroups: Set<StuntGroup> = [],
@@ -26,7 +26,7 @@ struct StuntGroupSelectionSheet: View {
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
-        self.title = title
+        self.title = isUpdating ? "Modify Groups" : "Assign Groups"
         self.isUpdating = isUpdating
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
