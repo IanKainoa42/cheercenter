@@ -8,8 +8,8 @@ enum TeamTab: String, CaseIterable {
     case athletes = "Athletes"
     case stuntGroups = "Stunt Groups"
     case routine = "Routine"
-    case scoresheet = "Scoresheet"
-    case practice = "Practice"
+    case scoresheet = "Difficulty"
+    case practice = "Run-Thrus"
     case competition = "Competition"
 }
 

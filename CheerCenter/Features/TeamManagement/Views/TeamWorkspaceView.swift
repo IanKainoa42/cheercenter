@@ -32,7 +32,7 @@ struct TeamWorkspaceView: View {
         case .scoresheet:
             return "Difficulty Scoresheet"
         case .practice:
-            return "Practice Sessions"
+            return "Run-Thrus"
         case .competition:
             return "Competitions"
         }
@@ -187,7 +187,7 @@ struct TeamWorkspaceView: View {
         RoutineScoringView(team: team)
             .environmentObject(viewModel.skillViewModel)
             .tabItem {
-                Label("Scoresheet", systemImage: "star.circle")
+                Label("Difficulty", systemImage: "checklist")
                     .accessibilityLabel("Difficulty Scoresheet")
                     .accessibilityHint("View difficulty scoring breakdown based on routine structure")
             }
@@ -219,9 +219,9 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
             .tabItem {
-                Label("Practice", systemImage: "chart.bar.doc.horizontal")
-                    .accessibilityLabel("Practice Sessions")
-                    .accessibilityHint("View and track practice sessions")
+                Label("Run-Thrus", systemImage: "play.circle.fill")
+                    .accessibilityLabel("Run-Thrus")
+                    .accessibilityHint("View and track run-thru sessions")
             }
             .accessibilityIdentifier("tab_practice")
             .tag(TeamTab.practice)

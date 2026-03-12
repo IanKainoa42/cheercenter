@@ -290,12 +290,12 @@ struct ProbabilityCard: View {
                                     .font(.largeTitle)
                                     .foregroundColor(.secondary.opacity(0.5))
 
-                                Text("Run some practices to see hit probability")
+                                Text("Log run-thrus to see hit probability")
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                                     .multilineTextAlignment(.center)
 
-                                Label("Start Practice", systemImage: "play.fill")
+                                Label("Start Run-Thru", systemImage: "play.fill")
                                     .font(.headline.weight(.bold))
                                     .padding(.vertical, AppConfiguration.UI.smallPadding)
                                     .padding(.horizontal, AppConfiguration.UI.mediumPadding)
@@ -305,14 +305,14 @@ struct ProbabilityCard: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Start Practice to see hit probability")
+                        .accessibilityLabel("Start Run-Thru to see hit probability")
                     } else {
                         VStack(spacing: AppConfiguration.UI.smallPadding) {
                             Image(systemName: "chart.line.uptrend.xyaxis.circle")
                                 .font(.largeTitle)
                                 .foregroundColor(.secondary.opacity(0.5))
 
-                            Text("Run some practices to see hit probability")
+                            Text("Log run-thrus to see hit probability")
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)

@@ -74,13 +74,13 @@ struct CategoryStatsView: View {
                 HStack {
                     Spacer()
                     VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Text("Run practices to see category hit rates")
+                        Text("Log run-thrus to see category hit rates")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
 
                         if let onStartPractice {
                             Button(action: onStartPractice) {
-                                Label("Start Practice", systemImage: "play.circle.fill")
+                                Label("Start Run-Thru", systemImage: "play.circle.fill")
                                     .font(.subheadline.weight(.medium))
                             }
                             .buttonStyle(.borderedProminent)

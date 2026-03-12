@@ -170,13 +170,13 @@ struct QuickActionsSection: View {
                 }
                 .buttonStyle(PlainButtonStyle())
 
-                // Start Practice
+                // Start Run-Thru
                 Button(action: {
                     workspaceViewModel.selectedTab = .practice
                     workspaceViewModel.practiceTrackerViewModel.prepareForNewSession()
                 }) {
                     QuickActionCardContent(
-                        title: "Start Practice",
+                        title: "Start Run-Thru",
                         icon: "play.fill",
                         color: .green,
                         isEnabled: true
@@ -197,13 +197,13 @@ struct QuickActionsSection: View {
                 }
                 .buttonStyle(PlainButtonStyle())
 
-                // Switch to Scoresheet Tab
+                // Switch to Difficulty Tab
                 Button(action: {
                     workspaceViewModel.selectedTab = .scoresheet
                 }) {
                     QuickActionCardContent(
-                        title: "Scoresheet",
-                        icon: "star.circle",
+                        title: "Difficulty",
+                        icon: "checklist",
                         color: .purple,
                         isEnabled: team.routine != nil
                     )
