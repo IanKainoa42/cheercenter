@@ -100,7 +100,7 @@ struct MultipleAthletesInspectorView: View {
                             }
                         }) {
                             Text(selectedSkills.count == aggregatedSkills.count ? "Deselect All" : "Select All")
-                                .font(.caption)
+                                .font(.subheadline)
                                 .foregroundColor(AppConfiguration.Colors.primary)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
@@ -112,7 +112,7 @@ struct MultipleAthletesInspectorView: View {
                 if !selectedSkills.isEmpty {
                     HStack {
                         Text("\(selectedSkills.count) skill(s) selected")
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundColor(.secondary)
 
                         Spacer()
@@ -124,7 +124,7 @@ struct MultipleAthletesInspectorView: View {
                                 Image(systemName: "trash")
                                 Text("Remove Selected")
                             }
-                            .font(.caption)
+                            .font(.subheadline)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(Color.red)
@@ -298,7 +298,7 @@ struct AggregatedSkillRowView: View {
 
                     if let difficulty = aggregatedSkill.skill.difficulty, !difficulty.isEmpty {
                         Text(difficulty)
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -309,17 +309,17 @@ struct AggregatedSkillRowView: View {
 
                 HStack(spacing: 8) {
                     Text(aggregatedSkill.sectionName)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(AppConfiguration.Colors.primary)
 
                     Text("•")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
 
                     Text(
                         "\(aggregatedSkill.athleteCount) of \(aggregatedSkill.athletes.count) athlete(s)"
                     )
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
                 }
             }
