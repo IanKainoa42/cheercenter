@@ -52,6 +52,15 @@ struct AthleteSelectionSection: View {
         }
     }
 
+    private func toggleSelectAll() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if selectedAthletes.count == athletes.count {
+            selectedAthletes.removeAll()
+        } else {
+            selectedAthletes = Set(athletes.map { $0.objectID })
+        }
+    }
+
     private func toggleAthleteSelection(_ athlete: Athlete) {
         if selectedAthletes.contains(athlete.objectID) {
             selectedAthletes.remove(athlete.objectID)
