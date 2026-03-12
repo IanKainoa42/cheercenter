@@ -121,6 +121,8 @@ struct PerformanceRow: View {
                                 .clipShape(Circle())
                         }
                         .accessibilityLabel("Reset deduction")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                         .buttonStyle(.plain)
                         .transition(.scale.combined(with: .opacity))
                     }
