@@ -116,8 +116,10 @@ extension UnifiedRoutineEditorView {
     @ToolbarContentBuilder
     fileprivate func editorToolbar() -> some ToolbarContent {
         // Leading items
+
+        // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
         if isMultiSelectMode {
-            ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Cancel") {
                     isMultiSelectMode = false
                     selectedSkills.removeAll()
@@ -126,8 +128,6 @@ extension UnifiedRoutineEditorView {
                 .accessibilityLabel("Exit Multi-Select Mode")
             }
         }
-
-        // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
         ToolbarItem(placement: .navigationBarTrailing) {
             Button(action: { showingLegend = true }) {
                 Image(systemName: "questionmark.circle")
