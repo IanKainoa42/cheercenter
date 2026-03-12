@@ -1,0 +1,10 @@
+--- ./CheerCenter/Features/SkillManagement/Views/SkillAssignmentView.swift
++++ ./CheerCenter/Features/SkillManagement/Views/SkillAssignmentView.swift
+@@ -149,6 +149,7 @@
+                     skill: skill,
+                     attemptNumber: nil as Int?,
+                     athletes: sortedAthletes,
++                    isUpdating: editingStuntGroup != nil,
+                     initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
+                     onSave: { assignment in
+                         Task {
