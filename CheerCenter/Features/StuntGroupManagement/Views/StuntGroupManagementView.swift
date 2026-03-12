@@ -158,7 +158,7 @@ struct StuntGroupManagementRowView: View {
 
                     // Show completion status
                     let filledPositions = stuntGroup.filledPositionsCount
-                    Text("\(filledPositions)/\(StuntPosition.all.count) positions filled")
+                    Text(filledPositions == StuntPosition.all.count ? "Complete (\(filledPositions)/\(StuntPosition.all.count))" : "In Progress (\(filledPositions)/\(StuntPosition.all.count))")
                         .font(.caption)
                         .foregroundColor(
                             filledPositions == StuntPosition.all.count ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
