@@ -6,7 +6,7 @@ import UIKit
 struct AthleteSelectionSection: View {
     let skills: [Skill]
     let athletes: [Athlete]
-    @Binding var selectedAthletes: Set<NSManagedObjectID>
+    @Binding var selectedAthletes: Set<Athlete>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -20,11 +20,11 @@ struct AthleteSelectionSection: View {
                     if selectedAthletes.count == athletes.count {
                         selectedAthletes.removeAll()
                     } else {
-                        selectedAthletes = Set(athletes.map { $0.objectID })
+                        selectedAthletes = Set(athletes)
                     }
                 }, label: {
                     Text(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(AppConfiguration.Colors.primary)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -41,9 +41,8 @@ struct AthleteSelectionSection: View {
                 ForEach(athletes, id: \.objectID) { athlete in
                     AthleteSelectionRow(
                         athlete: athlete,
-                        isSelected: selectedAthletes.contains(athlete.objectID),
+                        isSelected: selectedAthletes.contains(athlete),
                         onToggle: { toggleAthleteSelection(athlete) },
-                        selectionColor: AppConfiguration.Colors.primary,
                         showFullName: false
                     )
                 }
@@ -57,15 +56,15 @@ struct AthleteSelectionSection: View {
         if selectedAthletes.count == athletes.count {
             selectedAthletes.removeAll()
         } else {
-            selectedAthletes = Set(athletes.map { $0.objectID })
+            selectedAthletes = Set(athletes)
         }
     }
 
     private func toggleAthleteSelection(_ athlete: Athlete) {
-        if selectedAthletes.contains(athlete.objectID) {
-            selectedAthletes.remove(athlete.objectID)
+        if selectedAthletes.contains(athlete) {
+            selectedAthletes.remove(athlete)
         } else {
-            selectedAthletes.insert(athlete.objectID)
+            selectedAthletes.insert(athlete)
         }
     }
 }

@@ -29,8 +29,7 @@ struct AthleteSelectionSheet: View {
         self.footerText = footerText
 
         // Combine provided athletes and initially selected ones to ensure all are visible
-        let selectedIDs = Set(selectedAthletes.map { $0.objectID })
-        let otherAthletes = athletes.filter { !selectedIDs.contains($0.objectID) }
+        let otherAthletes = athletes.filter { !selectedAthletes.contains($0) }
         let combined = (Array(selectedAthletes) + otherAthletes).sorted {
             ($0.name ?? "") < ($1.name ?? "")
         }
@@ -134,13 +133,10 @@ struct AthleteSelectionSheet: View {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if areAllSelected {
             // Only remove visible athletes
-            let visibleIDs = Set(filteredAthletes.map { $0.objectID })
-            localSelectedAthletes = localSelectedAthletes.filter { !visibleIDs.contains($0.objectID) }
+            localSelectedAthletes.subtract(filteredAthletes)
         } else {
             // Only add visible athletes
-            for athlete in filteredAthletes {
-                localSelectedAthletes.insert(athlete)
-            }
+            localSelectedAthletes.formUnion(filteredAthletes)
         }
     }
 

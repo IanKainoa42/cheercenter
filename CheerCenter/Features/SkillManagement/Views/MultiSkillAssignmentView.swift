@@ -7,8 +7,7 @@ struct MultiSkillAssignmentView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
-    // swiftlint:disable:next nsmanagedobjectid
-    @State private var selectedAthletes: Set<NSManagedObjectID> = []
+    @State private var selectedAthletes: Set<Athlete> = []
     @State private var isAssigning = false
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
@@ -125,9 +124,7 @@ struct MultiSkillAssignmentView: View {
         Task {
             await MainActor.run {
                 if !selectedAthletes.isEmpty {
-                    let selectedAthleteObjects = selectedAthletes.compactMap { athleteID in
-                        viewContext.object(with: athleteID) as? Athlete
-                    }
+                    let selectedAthleteObjects = Array(selectedAthletes)
                     skillViewModel.bulkAssignAthletes(
                         selectedAthleteObjects, to: skills, context: viewContext)
                 }
