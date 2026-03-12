@@ -335,7 +335,7 @@ struct DeductionEditorView: View {
     private var chipsSection: some View {
         // Determine what to show based on skill type or available data
         // Logic mirrored from RunThruDetailEntryView
-        let isStuntSkill = type.applicableSkillTypes.contains(.stunting) || !availableGroups.isEmpty
+        let isStuntSkill = (type?.applicableSkillTypes.contains(.stunting) ?? false) || !availableGroups.isEmpty
 
         VStack(alignment: .leading, spacing: 8) {
             Text("Who?")
@@ -347,7 +347,7 @@ struct DeductionEditorView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
                     // "Whole Group" option for when all groups messed up together
                     if let isGroupMistakeBinding = isGroupMistake {
-                        SelectableChip(
+                        SelectionChip(
                             title: "All Groups",
                             isSelected: isGroupMistakeBinding.wrappedValue,
                             action: {
@@ -359,7 +359,7 @@ struct DeductionEditorView: View {
                     }
 
                     ForEach(availableGroups, id: \.objectID) { stuntGroup in
-                        SelectableChip(
+                        SelectionChip(
                             title: stuntGroup.name ?? "Group",
                             isSelected: group?.objectID == stuntGroup.objectID,
                             action: {
@@ -375,7 +375,7 @@ struct DeductionEditorView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
                     // "Team" option for group mistakes
                     if let isGroupMistakeBinding = isGroupMistake {
-                        SelectableChip(
+                        SelectionChip(
                             title: "Team",
                             isSelected: isGroupMistakeBinding.wrappedValue,
                             action: {
@@ -387,7 +387,7 @@ struct DeductionEditorView: View {
                     }
 
                     ForEach(availableAthletes, id: \.objectID) { ath in
-                        SelectableChip(
+                        SelectionChip(
                             title: ath.name ?? "?",
                             isSelected: athlete?.objectID == ath.objectID,
                             action: {

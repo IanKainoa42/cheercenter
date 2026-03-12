@@ -18,7 +18,16 @@ struct SkillFlag: Identifiable {
 }
 
 /// Represents a single deduction entry within a skill's issues
-struct DeductionEntry: Identifiable {
+struct DeductionEntry: Identifiable, Equatable {
+    static func == (lhs: DeductionEntry, rhs: DeductionEntry) -> Bool {
+        lhs.id == rhs.id &&
+        lhs.athlete?.objectID == rhs.athlete?.objectID &&
+        lhs.stuntGroup?.objectID == rhs.stuntGroup?.objectID &&
+        lhs.isGroupMistake == rhs.isGroupMistake &&
+        lhs.mistakeType == rhs.mistakeType &&
+        lhs.notes == rhs.notes
+    }
+
     let id = UUID()
     var athlete: Athlete?
     var stuntGroup: StuntGroup?

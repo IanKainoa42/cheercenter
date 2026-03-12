@@ -74,7 +74,7 @@ struct StuntGroupSelectionSheet: View {
                     )
                 } else {
                     List {
-                        Section(header: headerView, footer: footerView) {
+                        SwiftUI.Section(header: headerView, footer: footerView) {
                             ForEach(filteredGroups, id: \.objectID) { group in
                                 StuntGroupSelectionRow(
                                     group: group,

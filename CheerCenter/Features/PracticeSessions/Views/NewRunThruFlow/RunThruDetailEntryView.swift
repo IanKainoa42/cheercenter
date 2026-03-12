@@ -119,7 +119,7 @@ struct RunThruDetailEntryView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Entry Progress")
         .accessibilityValue("Skill \(viewModel.detailEntryProgress.current) of \(viewModel.detailEntryProgress.total), \(viewModel.completedDeductionCount) of \(viewModel.totalDeductionCount) deductions filled")
-        .accessibilityTraits(.updatesFrequently)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 
     // MARK: - Skill Deductions Form
@@ -382,37 +382,54 @@ private struct DeductionEntryCard: View {
     @State private var localAmount: Double = 0.0
     @State private var localNotes: String = ""
 
-    var body: some View {
-        let applicableTypes = DeductionLogic.availableMistakeTypes(
+    private var applicableTypes: [PerformanceStatus] {
+        DeductionLogic.availableMistakeTypes(
             from: PerformanceStatus.allCases,
             filterBy: skill,
             exclude: [.hit, .notAttempted, .missedSkill]
         ).filter { $0.recommendedDeduction > 0 }
+    }
 
+    private var cardAthletes: [Athlete] {
+        isStuntSkill ? [] : athletes
+    }
+
+    private var cardGroups: [StuntGroup] {
+        isStuntSkill ? stuntGroups : []
+    }
+
+    private var copyPreviousAction: (() -> Void)? {
+        (canCopyPrevious && !deduction.isComplete) ? onCopyPrevious : nil
+    }
+
+    private var cardView: some View {
         CollapsibleDeductionCard(
             type: $localType,
             athlete: $localAthlete,
             group: $localGroup,
-            skill: .constant(skill),
+            skill: Binding<Skill?>.constant(skill),
             amount: $localAmount,
             notes: $localNotes,
             isGroupMistake: $localIsGroupMistake,
             isExpanded: $isExpanded,
             title: "Deduction \(index + 1)",
             availableTypes: applicableTypes,
-            availableAthletes: isStuntSkill ? [] : athletes,
-            availableGroups: isStuntSkill ? stuntGroups : [],
-            availableSkills: [],
+            availableAthletes: cardAthletes,
+            availableGroups: cardGroups,
+            availableSkills: [Skill](),
             inputStyle: .chips,
             showAmount: false,
             isComplete: deduction.isComplete,
             canDelete: canRemove,
             onDelete: onRemove,
-            onCopyPrevious: (canCopyPrevious && !deduction.isComplete) ? onCopyPrevious : nil
+            onCopyPrevious: copyPreviousAction
         )
+    }
+
+    var body: some View {
+        cardView
         .onAppear { syncFromSource() }
         .onChange(of: deduction) { _, _ in syncFromSource() }
-        // Push updates when local state changes
         .onChange(of: localAthlete) { _, _ in pushUpdate() }
         .onChange(of: localGroup) { _, _ in pushUpdate() }
         .onChange(of: localIsGroupMistake) { _, _ in pushUpdate() }

@@ -197,7 +197,7 @@ struct SkillAssignmentView: View {
                     isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
-                    footerText: "Selected groups will be assigned to \(skill.name ?? "this skill").",
+                    targetName: skill.name ?? "this skill",
                     onSelect: { selectedGroups in
                         showingExistingGroupSelection = false
 
@@ -228,7 +228,7 @@ struct SkillAssignmentView: View {
                     isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: [],
-                    footerText: "Selected groups will be assigned to \(skill.name ?? "this skill").",
+                    targetName: skill.name ?? "this skill",
                     onSelect: { groups in
                         showingExistingGroupSelection = false
                         // Initial assignment - just add all
