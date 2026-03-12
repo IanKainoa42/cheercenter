@@ -189,7 +189,7 @@ struct UnifiedSkillPickerView: View {
 
                             if !pickerViewModel.selectedSkills.isEmpty {
                                 Text("\(selectedSkillsCount) selected")
-                                    .font(.caption)
+                                    .font(.subheadline)
                                     .foregroundColor(AppConfiguration.Colors.secondaryText)
                             }
                         }
@@ -211,7 +211,7 @@ struct UnifiedSkillPickerView: View {
                                 Button("Select All") {
                                     pickerViewModel.selectAll(in: group.category)
                                 }
-                                .font(.caption)
+                                .font(.subheadline)
                                 .textCase(nil)
                                 .foregroundColor(SkillCategoryConstants.color(for: group.category))
                             }

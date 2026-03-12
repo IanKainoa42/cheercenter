@@ -24,7 +24,7 @@ struct AthleteSelectionSection: View {
                     }
                 }, label: {
                     Text(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(AppConfiguration.Colors.primary)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -33,7 +33,7 @@ struct AthleteSelectionSection: View {
             .padding(.horizontal)
 
             Text("For: \(skills.map { $0.name ?? "Unknown" }.joined(separator: ", "))")
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundColor(.secondary)
                 .padding(.horizontal)
 

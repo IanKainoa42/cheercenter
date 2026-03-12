@@ -57,7 +57,7 @@ struct SkillSectionSelector: View {
                 Button(action: onToggleExpanded) {
                     HStack {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundColor(.secondary)
 
                         Text(section)
@@ -82,13 +82,13 @@ struct SkillSectionSelector: View {
                         HStack(spacing: 6) {
                             if !allSelected {
                                 Text("Select All")
-                                    .font(.caption)
+                                    .font(.subheadline)
                                     .fontWeight(.medium)
                                     .foregroundColor(AppConfiguration.Colors.primary)
                             }
 
                             Text("\(selectedCount)/\(totalCount)")
-                                .font(.caption)
+                                .font(.subheadline)
                                 .foregroundColor(.secondary)
 
                             if excludedCount > 0 {

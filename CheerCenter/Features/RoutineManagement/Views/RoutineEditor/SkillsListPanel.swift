@@ -254,7 +254,7 @@ struct SkillsListPanel: View {
                         .fontWeight(.semibold)
 
                     Text("\(skills.count) skills")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
 
@@ -274,7 +274,7 @@ struct SkillsListPanel: View {
                                 systemName: isMultiSelectMode ? "checkmark.circle.fill" : "circle")
                             Text(isMultiSelectMode ? "Multi-Select" : "Select")
                         }
-                        .font(.caption)
+                        .font(.subheadline)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(
@@ -294,7 +294,7 @@ struct SkillsListPanel: View {
             if !selectedSkills.isEmpty {
                 HStack {
                     Text("\(selectedSkills.count) selected")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(.accentColor)
 
                     Spacer()
@@ -302,7 +302,7 @@ struct SkillsListPanel: View {
                     Button("Select All") {
                         selectedSkills = Set(skills)
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.accentColor)
                 }
             }
