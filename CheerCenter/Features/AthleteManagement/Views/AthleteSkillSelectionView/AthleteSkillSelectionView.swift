@@ -103,7 +103,7 @@ struct AthleteSkillSelectionView: View {
                         .edgesIgnoringSafeArea(.all)
                     LoadingStateView(message: "Assigning...")
                         .padding()
-                        .background(Color(UIColor.systemBackground))
+                        .background(AppConfiguration.Colors.background)
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }

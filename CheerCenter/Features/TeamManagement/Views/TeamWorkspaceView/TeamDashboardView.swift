@@ -108,7 +108,7 @@ struct TeamDashboardView: View {
 extension Color {
     fileprivate static var adaptiveGroupedBackground: Color {
         #if os(iOS)
-            return Color(.systemGroupedBackground)
+            return AppConfiguration.Colors.secondaryBackground
         #else
             return Color.gray.opacity(0.1)
         #endif

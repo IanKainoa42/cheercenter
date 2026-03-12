@@ -53,7 +53,7 @@ struct TeamAthletesTab: View {
 
     var body: some View {
         mainContent
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(AppConfiguration.Colors.secondaryBackground)
             .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -193,7 +193,7 @@ private struct AthleteListView: View {
             .padding(.bottom)
         }
         .scrollContentBackground(.hidden)
-        .background(Color(uiColor: .systemGroupedBackground))  // Use consistent background
+        .background(AppConfiguration.Colors.secondaryBackground)  // Use consistent background
     }
 }
 

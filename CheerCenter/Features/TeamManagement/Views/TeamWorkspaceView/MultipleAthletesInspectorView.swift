@@ -137,7 +137,7 @@ struct MultipleAthletesInspectorView: View {
                     .padding(.bottom, 8)
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppConfiguration.Colors.secondaryBackground)
 
             Divider()
 

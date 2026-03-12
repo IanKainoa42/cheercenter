@@ -180,7 +180,7 @@ struct SkillPerformanceEditor: View {
         .padding(AppConfiguration.UI.mediumPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
-                .fill(Color.white)
+                .fill(AppConfiguration.Colors.cardBackground)
         )
         .onChange(of: performances) {
             updatePerformancesCache()

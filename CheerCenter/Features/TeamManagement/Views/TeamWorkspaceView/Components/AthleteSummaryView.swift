@@ -39,7 +39,7 @@ struct AthleteSummaryView: View {
 #if DEBUG
     #Preview {
         ZStack {
-            Color(uiColor: .systemGroupedBackground)
+            AppConfiguration.Colors.secondaryBackground
                 .ignoresSafeArea()
 
             AthleteSummaryView(athleteCount: 24)
