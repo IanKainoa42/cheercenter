@@ -256,7 +256,8 @@ struct SectionDifficultyCalculations {
         }
 
         // Check MAJORITY groups
-        let maxParticipants = levelTosses.map { $0.participants }.max() ?? 0
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+        let maxParticipants = levelTosses.lazy.map { $0.participants }.max() ?? 0
         if maxParticipants < thresholds.majorityGroups {
             let needed = thresholds.majorityGroups - maxParticipants
             return "Need \(needed) more group\(needed == 1 ? "" : "s") for MAJORITY"

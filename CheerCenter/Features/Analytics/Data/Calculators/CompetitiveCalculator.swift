@@ -37,7 +37,8 @@ struct CompetitiveCalculator {
             return !sessionPerfs.isEmpty ? Double(hits) / Double(sessionPerfs.count) : 0
         }.max() ?? 0
 
-        let mostAttemptsInSession = sessionPerformances.values.map { $0.count }.max() ?? 0
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+        let mostAttemptsInSession = sessionPerformances.values.lazy.map { $0.count }.max() ?? 0
         let longestHitStreak = calculateLongestHitStreak(from: sortedPerformances)
 
         let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.hitRate)

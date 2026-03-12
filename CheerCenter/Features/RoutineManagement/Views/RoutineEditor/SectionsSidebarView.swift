@@ -266,7 +266,8 @@ struct SectionsSidebarView: View {
 
         // Set displayOrder to end of the target section
         let targetSkills = groupedSkills[targetSection] ?? []
-        let maxDisplayOrder = targetSkills.map { $0.displayOrder }.max() ?? -1
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+        let maxDisplayOrder = targetSkills.lazy.map { $0.displayOrder }.max() ?? -1
         skill.displayOrder = maxDisplayOrder + 1
 
         // Save changes
