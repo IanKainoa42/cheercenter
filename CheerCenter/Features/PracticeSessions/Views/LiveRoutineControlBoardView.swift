@@ -14,11 +14,6 @@ struct LiveRoutineControlBoardView: View {
     let attendanceStatuses: [Athlete: AttendanceStatus]
     let onComplete: ([PartialMistakeReport]) -> Void  // Changed: now receives ALL mistakes including incomplete
 
-<<<<<<< HEAD
-    @State private var sortedSections: [Section] = []
-
-=======
->>>>>>> b15880f3 (⚡ Bolt: Optimize section and skill rendering in LiveRoutineControlBoardView)
     var body: some View {
         // Full-screen skills grid
         ScrollView {
@@ -40,13 +35,15 @@ struct LiveRoutineControlBoardView: View {
                 .accessibilityElement(children: .combine)
 
                 ForEach(sortedSections) { section in
-                    Section(header: LiveSectionHeader(title: section.name ?? "Unknown Section")) {
+                    SwiftUI.Section {
                         SectionSkillsView(
                             routine: routine,
                             section: section,
                             viewModel: viewModel,
                             attendanceStatuses: attendanceStatuses
                         )
+                    } header: {
+                        LiveSectionHeader(title: section.name ?? "Unknown Section")
                     }
                 }
             }
@@ -97,10 +94,6 @@ struct SectionSkillsView: View {
     let section: Section
     @ObservedObject var viewModel: LiveRoutineTrackerViewModel
     let attendanceStatuses: [Athlete: AttendanceStatus]
-<<<<<<< HEAD
-
-=======
->>>>>>> b15880f3 (⚡ Bolt: Optimize section and skill rendering in LiveRoutineControlBoardView)
     @State private var sortedSkills: [Skill] = []
 
     var body: some View {

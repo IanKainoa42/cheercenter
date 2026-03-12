@@ -335,7 +335,7 @@ struct DeductionEditorView: View {
     private var chipsSection: some View {
         // Determine what to show based on skill type or available data
         // Logic mirrored from RunThruDetailEntryView
-        let isStuntSkill = type.applicableSkillTypes.contains(.stunting) || !availableGroups.isEmpty
+        let isStuntSkill = type?.applicableSkillTypes.contains(.stunting) == true || !availableGroups.isEmpty
 
         VStack(alignment: .leading, spacing: 8) {
             Text("Who?")
@@ -400,5 +400,29 @@ struct DeductionEditorView: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - SelectableChip
+
+/// A chip-style button that can be selected or deselected
+private struct SelectableChip: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(isSelected ? AppConfiguration.Colors.primary : Color.gray.opacity(0.15))
+                .foregroundColor(isSelected ? .white : .primary)
+                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
