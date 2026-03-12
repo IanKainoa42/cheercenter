@@ -100,7 +100,7 @@ struct AthleteSkillSelectionView: View {
                 ZStack {
                     Color.black.opacity(0.4)
                         .edgesIgnoringSafeArea(.all)
-                    ProgressView("Assigning...")
+                    LoadingStateView(message: "Assigning...")
                         .padding()
                         .background(Color(UIColor.systemBackground))
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
