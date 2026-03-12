@@ -61,11 +61,13 @@ enum ScoreSheetDefaults {
     ]
 
     private static let maxScoreByCategory: [ScoreCategory: Double] = {
-        Dictionary(uniqueKeysWithValues: competitionEntries.map { ($0.category, $0.maxScore) })
+        // ⚡ Bolt: Use .lazy.map to avoid intermediate array allocation
+        Dictionary(uniqueKeysWithValues: competitionEntries.lazy.map { ($0.category, $0.maxScore) })
     }()
 
     private static let baseSubtractionByCategory: [ScoreCategory: Double] = {
-        Dictionary(uniqueKeysWithValues: competitionEntries.map { ($0.category, $0.baseSubtraction) })
+        // ⚡ Bolt: Use .lazy.map to avoid intermediate array allocation
+        Dictionary(uniqueKeysWithValues: competitionEntries.lazy.map { ($0.category, $0.baseSubtraction) })
     }()
 
     static func maxScore(for category: ScoreCategory) -> Double? {
