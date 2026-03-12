@@ -138,7 +138,8 @@ struct CreateSequenceFromSkillsView: View {
         
         // Determine the order for the sequence (should be before its children)
         // Use the minimum sectionOrder of selected skills, or place at the beginning
-        let minOrder = validSkills.map { $0.sectionOrder }.min() ?? sectionOrder
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the min
+        let minOrder = validSkills.lazy.map { $0.sectionOrder }.min() ?? sectionOrder
         sequence.sectionOrder = minOrder
         
         // Link selected skills as children of the sequence

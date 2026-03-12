@@ -148,6 +148,7 @@ struct SkillAssignmentView: View {
                     skill: skill,
                     attemptNumber: nil as Int?,
                     athletes: sortedAthletes,
+                    isUpdating: editingStuntGroup != nil,
                     initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
                     onSave: { assignment in
                         Task {

@@ -72,7 +72,7 @@ struct TeamWorkspaceView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(AppConfiguration.Colors.secondaryBackground)
             .environmentObject(viewModel)
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -305,6 +305,8 @@ extension TeamWorkspaceView {
                         Text("Teams")
                     }
                 })
+            .accessibilityLabel("Back to Teams")
+            .accessibilityIdentifier("workspace_back_button")
         }
     }
 
@@ -345,6 +347,7 @@ extension TeamWorkspaceView {
             } label: {
                 Image(systemName: "gear")
             }
+            .accessibilityLabel("Settings")
         }
     }
 
@@ -355,6 +358,7 @@ extension TeamWorkspaceView {
         } label: {
             Image(systemName: "plus")
         }
+        .accessibilityLabel("Add Stunt Group")
     }
 }
 

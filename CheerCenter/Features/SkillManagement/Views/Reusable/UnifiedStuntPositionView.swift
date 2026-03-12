@@ -8,6 +8,7 @@ struct UnifiedStuntPositionView: View {
     let skill: Skill?
     let attemptNumber: Int?
     let athletes: [Athlete]
+    let isUpdating: Bool
     let initialAssignment: StuntGroupAssignment?
     let onSave: (StuntGroupAssignment) -> Void
     let onCancel: () -> Void
@@ -20,6 +21,7 @@ struct UnifiedStuntPositionView: View {
         skill: Skill? = nil,
         attemptNumber: Int? = nil,
         athletes: [Athlete],
+        isUpdating: Bool = false,
         initialAssignment: StuntGroupAssignment? = nil,
         onSave: @escaping (StuntGroupAssignment) -> Void,
         onCancel: @escaping () -> Void
@@ -27,6 +29,7 @@ struct UnifiedStuntPositionView: View {
         self.skill = skill
         self.attemptNumber = attemptNumber
         self.athletes = athletes
+        self.isUpdating = isUpdating
         self.initialAssignment = initialAssignment
         self.onSave = onSave
         self.onCancel = onCancel
@@ -46,7 +49,7 @@ struct UnifiedStuntPositionView: View {
                     }
                 }
         }
-        .navigationTitle("Assign Positions")
+        .navigationTitle(isUpdating ? "Modify Positions" : "Assign Positions")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -56,7 +59,7 @@ struct UnifiedStuntPositionView: View {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Assign") {
+                    Button(isUpdating ? "Update" : "Assign") {
                         assignPositions()
                     }
                     .disabled(!canAssign || isAssigning)
@@ -66,7 +69,7 @@ struct UnifiedStuntPositionView: View {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Assign") {
+                    Button(isUpdating ? "Update" : "Assign") {
                         assignPositions()
                     }
                     .fontWeight(.bold)
@@ -158,6 +161,7 @@ struct UnifiedStuntPositionView: View {
     NavigationStack {
         UnifiedStuntPositionView(
             athletes: [],
+            isUpdating: false,
             initialAssignment: nil,
             onSave: { _ in },
             onCancel: {}

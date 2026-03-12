@@ -123,7 +123,8 @@ class SkillSectionService: BaseCoreDataService {
     func getNextSectionOrder(for routine: Routine) -> Int16 {
         guard let skills = routine.skills as? Set<Skill> else { return 0 }
 
-        let maxOrder = skills.map { $0.sectionOrder }.max() ?? -1
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+        let maxOrder = skills.lazy.map { $0.sectionOrder }.max() ?? -1
         return maxOrder + 1
     }
 

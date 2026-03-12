@@ -69,6 +69,7 @@ struct AthleteSkillSelectionView: View {
                 let stuntGroupVM = appState.stuntGroupViewModel {
                 UnifiedStuntPositionView(
                     athletes: stuntGroupVM.athletes,
+                    isUpdating: true,
                     initialAssignment: assignment,
                     onSave: { newAssignment in
                         viewModel.assignmentState.initialStuntGroupAssignment = newAssignment
@@ -100,9 +101,9 @@ struct AthleteSkillSelectionView: View {
                 ZStack {
                     Color.black.opacity(0.4)
                         .edgesIgnoringSafeArea(.all)
-                    ProgressView("Assigning...")
+                    LoadingStateView(message: "Assigning...")
                         .padding()
-                        .background(Color(UIColor.systemBackground))
+                        .background(AppConfiguration.Colors.background)
                         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                 }
             }

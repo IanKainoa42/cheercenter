@@ -126,7 +126,7 @@ struct SkillsListPanel: View {
 
             // Selection management
             if !selectedSkills.isEmpty {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Clear (\(selectedSkills.count))") {
                         selectedSkills.removeAll()
                     }

@@ -170,7 +170,7 @@ struct RunThruLiveRecordingView: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 4)
-        .background(Color(.systemGroupedBackground))
+        .background(AppConfiguration.Colors.secondaryBackground)
     }
 
     // MARK: - Horizontal Timeline (Landscape)

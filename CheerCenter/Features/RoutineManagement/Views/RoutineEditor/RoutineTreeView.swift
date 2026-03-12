@@ -215,7 +215,8 @@ struct RoutineTreeView: View {
 
         skill.sectionOrder = targetSection
         let targetSkills = groupedSkills[targetSection] ?? []
-        let maxDisplayOrder = targetSkills.map { $0.displayOrder }.max() ?? -1
+        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
+        let maxDisplayOrder = targetSkills.lazy.map { $0.displayOrder }.max() ?? -1
         skill.displayOrder = maxDisplayOrder + 1
 
         do {
@@ -596,11 +597,14 @@ struct TreeSkillRowView: View {
         }
 
         Button(action: { onAssign(skill) }) {
+            let isStunt = skillViewModel.isStuntOrTossSkill(skill)
+            let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
+
             Label(
-                skillViewModel.isStuntOrTossSkill(skill)
-                    ? "Assign Stunt Groups" : "Assign Athletes",
-                systemImage: skillViewModel.isStuntOrTossSkill(skill)
-                    ? "person.3.fill" : "person.fill"
+                isStunt
+                    ? (hasAssignments ? "Modify Groups" : "Assign Groups")
+                    : (hasAssignments ? "Modify Athletes" : "Assign Athletes"),
+                systemImage: isStunt ? "person.3.fill" : "person.fill"
             )
         }
 
