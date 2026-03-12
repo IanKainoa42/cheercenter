@@ -212,7 +212,8 @@ public enum PerformanceStatus: String, CaseIterable, Identifiable {
 
     private static let deductionMatchTolerance = 0.005
     private static let statusOrderLookup: [PerformanceStatus: Int] = {
-        Dictionary(uniqueKeysWithValues: allCases.enumerated().map { ($1, $0) })
+        // ⚡ Bolt: Use .lazy.map to avoid intermediate array allocation
+        Dictionary(uniqueKeysWithValues: allCases.enumerated().lazy.map { ($1, $0) })
     }()
 
     static func status(forDeduction deduction: Double, skillType: SkillType? = nil)
