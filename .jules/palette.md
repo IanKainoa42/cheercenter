@@ -1,0 +1,3 @@
+## 2026-03-07 - Added Accessibility Labels to TeamWorkspaceView
+**Learning:** Found that custom navigation bar items in SwiftUI (like icon-only buttons for settings and adding items) often lack default accessibility labels, which means VoiceOver reads the system image name or nothing at all, making navigation confusing for screen reader users. The custom back button in the Teams view also lacked clear VoiceOver context.
+**Action:** When adding custom toolbar items using `ToolbarItem` and icon-only `Button` views with `Image(systemName:)`, always append an `.accessibilityLabel` that clearly describes the action (e.g., "Settings", "Add Stunt Group"). Additionally, for custom back buttons, ensure an explicit label like "Back to Teams" is set.
