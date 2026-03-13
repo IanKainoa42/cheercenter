@@ -9,6 +9,7 @@ public class Team: NSManagedObject {
 
     @NSManaged public var ageCategory: String?
     @NSManaged public var ageDivision: String?
+    @NSManaged public var configuredAthleteCount: Int16
     @NSManaged public var createdDate: Date?
     @NSManaged public var division: String?
     @NSManaged public var id: UUID?

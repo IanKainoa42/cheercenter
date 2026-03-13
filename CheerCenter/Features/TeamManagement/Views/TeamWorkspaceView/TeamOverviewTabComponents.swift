@@ -54,6 +54,7 @@ struct TeamHeaderSection: View {
 
     /// A computed property that generates the data for the stat cards.
     private var stats: [TeamStat] {
+        let rosteredAthletes = team.rosteredAthleteCount
         var allStats: [TeamStat] = [
             TeamStat(
                 title: "Athletes",
@@ -68,6 +69,17 @@ struct TeamHeaderSection: View {
                 color: .green
             ),
         ]
+
+        if athleteCount != rosteredAthletes {
+            allStats.append(
+                TeamStat(
+                    title: "Rostered",
+                    value: "\(rosteredAthletes)",
+                    icon: "person.fill.checkmark",
+                    color: .teal
+                )
+            )
+        }
 
         // Routine Status
         allStats.append(
@@ -124,7 +136,7 @@ struct TeamHeaderSection: View {
                 let sessions = try await service.countForTeam(
                     entityName: "PracticeSession", team: team)
 
-                self.athleteCount = athletes
+                self.athleteCount = max(athletes, team.plannedAthleteCount)
                 self.sessionCount = sessions
             } catch {
                 AppLogger.error(

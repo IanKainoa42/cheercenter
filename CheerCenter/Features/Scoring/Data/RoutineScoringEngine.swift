@@ -69,7 +69,7 @@ public class RoutineScoringEngine: ObservableObject {
             guard let self = self else { return }
 
             // Snapshot inputs on the main actor to avoid capturing non-Sendable Core Data objects across concurrency domains
-            let teamSize = team.athletes?.count ?? 0
+            let teamSize = team.effectiveAthleteCount
             let routineSkills: [Skill] =
                 CoreDataSafetyUtils.safeGetObjects(team.routine?.skills, as: Skill.self).map(
                     Array.init) ?? []

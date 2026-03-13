@@ -224,11 +224,18 @@ private struct TeamSelectionRowView: View {
                         .font(.headline)
                         .foregroundColor(.primary)
 
-                    if let division = team.division {
-                        SecondaryLabel(text: "Level \(team.level) • \(division)")
-                    } else {
-                        SecondaryLabel(text: "Level \(team.level)")
-                    }
+                    let detailText: String = {
+                        var parts = ["Level \(team.level)"]
+                        if let division = team.division, !division.isEmpty {
+                            parts.append(division)
+                        }
+                        if team.effectiveAthleteCount > 0 {
+                            parts.append("\(team.effectiveAthleteCount) athletes")
+                        }
+                        return parts.joined(separator: " • ")
+                    }()
+
+                    SecondaryLabel(text: detailText)
                 }
 
                 Spacer()

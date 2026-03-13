@@ -226,7 +226,7 @@ class ScoringService {
     /// Must be called on the context's queue (inside performAndWait).
     private func createTeamSnapshot(from team: Team, skills: [Skill], routine: Routine? = nil)
         -> TeamSnapshot {
-        let teamSize = team.athletes?.count ?? 0
+        let teamSize = team.effectiveAthleteCount
         let jumpBlockConfig = routine?.jumpBlockConfiguration
 
         let skillSnapshots = skills.compactMap { skill -> SkillSnapshot? in

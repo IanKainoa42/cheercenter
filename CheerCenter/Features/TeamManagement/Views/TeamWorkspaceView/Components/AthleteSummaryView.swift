@@ -1,19 +1,30 @@
 import SwiftUI
 
 struct AthleteSummaryView: View {
-    let athleteCount: Int
+    let rosteredAthleteCount: Int
+    let teamSize: Int
+
+    private var showsConfiguredSize: Bool {
+        teamSize > rosteredAthleteCount
+    }
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Total Athletes")
+                Text(showsConfiguredSize ? "Athlete Profiles" : "Total Athletes")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fontWeight(.medium)
 
-                Text("\(athleteCount)")
+                Text("\(rosteredAthleteCount)")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .foregroundStyle(.primary)
+
+                if showsConfiguredSize {
+                    Text("Team size: \(teamSize)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Spacer()
@@ -42,7 +53,7 @@ struct AthleteSummaryView: View {
             AppConfiguration.Colors.secondaryBackground
                 .ignoresSafeArea()
 
-            AthleteSummaryView(athleteCount: 24)
+            AthleteSummaryView(rosteredAthleteCount: 8, teamSize: 24)
                 .padding()
         }
     }

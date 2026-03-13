@@ -16,6 +16,7 @@ struct AddTeamView: View {
     @State private var selectedDivision: String = "" // This will now use age division options
     @State private var selectedTier: String = ""
     @State private var selectedSizeClass: String = ""
+    @State private var configuredAthleteCount = 0
     @State private var errorMessage: String?
     @State private var showValidationError = false
     @State private var hasLoadedData = false
@@ -123,6 +124,21 @@ struct AddTeamView: View {
                 }
                 .pickerStyle(.menu)
             }
+
+            SwiftUI.Section(
+                footer: Text(
+                    "Set a general team size for scoring when you do not want to create every athlete profile yet."
+                )
+            ) {
+                Stepper(value: $configuredAthleteCount, in: 0...40) {
+                    HStack {
+                        Text("Team Size")
+                        Spacer()
+                        Text(configuredAthleteCount == 0 ? "Use roster only" : "\(configuredAthleteCount) athletes")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
         .onAppear {
             if !hasLoadedData {
@@ -199,6 +215,7 @@ struct AddTeamView: View {
         selectedTier = team.tier ?? ""
         selectedDivision = team.division ?? ""
         selectedSizeClass = team.sizeClass ?? ""
+        configuredAthleteCount = team.plannedAthleteCount
     }
     
     private func saveTeam() {
@@ -224,6 +241,7 @@ struct AddTeamView: View {
                 teamInContext.tier = selectedTier.isEmpty ? nil : selectedTier
                 teamInContext.division = selectedDivision.isEmpty ? nil : selectedDivision
                 teamInContext.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
+                teamInContext.configuredAthleteCount = Int16(configuredAthleteCount)
             } else {
                 // Create new team
                 let team = Team(context: viewContext)
@@ -233,6 +251,7 @@ struct AddTeamView: View {
                 team.tier = selectedTier.isEmpty ? nil : selectedTier
                 team.division = selectedDivision.isEmpty ? nil : selectedDivision
                 team.sizeClass = selectedSizeClass.isEmpty ? nil : selectedSizeClass
+                team.configuredAthleteCount = Int16(configuredAthleteCount)
                 team.createdDate = Date()
                 
                 // Automatically create routine with Section 1

@@ -269,7 +269,7 @@ struct TeamData {
 
     init(team: Team) {
         self.team = team
-        self.athleteCount = team.athletes?.count ?? 0
+        self.athleteCount = team.effectiveAthleteCount
         self.hasRoutine = team.routine != nil
         self.practiceSessionCount = team.practiceSessions?.count ?? 0
     }

@@ -74,6 +74,20 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     // MARK: - TeamServiceProtocol Implementation (CRUD Operations)
 
     func createTeam(name: String, level: Int16, division: String?) throws -> Team {
+        try createTeam(
+            name: name,
+            level: level,
+            division: division,
+            configuredAthleteCount: 0
+        )
+    }
+
+    func createTeam(
+        name: String,
+        level: Int16,
+        division: String?,
+        configuredAthleteCount: Int16
+    ) throws -> Team {
         try MainActor.assumeIsolated {
             // Validate input parameters
             let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -89,11 +103,16 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
                 throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
             }
 
+            guard configuredAthleteCount >= 0 else {
+                throw DataServiceError.invalidParameter("Configured athlete count cannot be negative")
+            }
+
             let team = Team(context: context)
             team.id = UUID()
             team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
             team.level = level
             team.division = division
+            team.configuredAthleteCount = configuredAthleteCount
             team.createdDate = Date()
 
             // Automatically create routine with Section 1
@@ -221,7 +240,7 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         currentTeam = team
 
         // Use direct relationship access - fast and reliable
-        athleteCount = team.athletes?.count ?? 0
+        athleteCount = team.effectiveAthleteCount
         sessionCount = team.practiceSessions?.count ?? 0
         skillCount = team.routine?.skills?.count ?? 0
         cacheTimestamp = Date()

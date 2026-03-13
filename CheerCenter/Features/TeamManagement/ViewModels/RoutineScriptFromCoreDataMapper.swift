@@ -114,7 +114,7 @@ final class RoutineScriptFromCoreDataMapper {
                         $0.participantCount < $1.participantCount
                     }),
                         maxSkill.participantCount > 0 {
-                        let athleteCount = self.team.athletes?.count ?? 0
+                        let athleteCount = self.team.effectiveAthleteCount
                         if let rubricRow = UnitedBuildingRubric.row(forAthleteCount: athleteCount) {
                             let maxRequired = rubricRow.maxGroups
                             if maxSkill.participantCount >= maxRequired {

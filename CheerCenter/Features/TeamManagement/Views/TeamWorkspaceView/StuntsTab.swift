@@ -112,7 +112,7 @@ private struct StuntsTabContentView: View {
                     StuntSectionsListView(
                         sections: viewModel.sections,
                         stuntGroups: viewModel.stuntGroups,
-                        teamSize: viewModel.team.athletes?.count ?? 0,
+                        teamSize: viewModel.team.effectiveAthleteCount,
                         onAddSection: { viewModel.activeSheet = .addSection },
                         onAddSkill: { sectionOrder in
                             viewModel.activeSheet = .addSkillForSection(sectionOrder: sectionOrder)

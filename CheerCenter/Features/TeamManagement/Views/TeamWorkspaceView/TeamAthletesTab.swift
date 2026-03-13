@@ -39,6 +39,10 @@ struct TeamAthletesTab: View {
         }
     }
 
+    private var teamSize: Int {
+        team.effectiveAthleteCount
+    }
+
     /// Prepares the data for each athlete row once, avoiding expensive calculations inside the ForEach loop.
     private var athleteRowData: [AthleteRowData] {
         filteredAthletes.map { athlete in
@@ -101,11 +105,15 @@ struct TeamAthletesTab: View {
         Group {
             if filteredAthletes.isEmpty {
                 TeamAthletesEmptyStateView(
-                    searchText: searchText, onAddAthlete: startAddAthleteFlow)
+                    searchText: searchText,
+                    teamSize: teamSize,
+                    onAddAthlete: startAddAthleteFlow
+                )
             } else {
                 AthleteListView(
                     // Pass the pre-calculated data to the list view.
                     athletesData: athleteRowData,
+                    teamSize: teamSize,
                     isMultiSelectMode: isMultiSelectMode,
                     selectedAthletes: $selectedAthletes,
                     athleteViewModel: athleteViewModel,
@@ -146,6 +154,7 @@ struct TeamAthletesTab: View {
 
 private struct AthleteListView: View {
     let athletesData: [AthleteRowData]
+    let teamSize: Int
     let isMultiSelectMode: Bool
     @Binding var selectedAthletes: Set<UUID>
     @ObservedObject var athleteViewModel: AthleteViewModel
@@ -157,7 +166,10 @@ private struct AthleteListView: View {
         ScrollView {
             VStack(spacing: 16) {
                 // Summary Header
-                AthleteSummaryView(athleteCount: athletesData.count)
+                AthleteSummaryView(
+                    rosteredAthleteCount: athletesData.count,
+                    teamSize: teamSize
+                )
                     .padding(.horizontal)
                     .padding(.top)
 

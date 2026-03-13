@@ -22,7 +22,7 @@ struct RoutineScoringView: View {
     var isPresentedAsSheet: Bool = false
 
     private var teamSize: Int {
-        team.athletes?.count ?? 12
+        max(team.effectiveAthleteCount, 12)
     }
 
     var body: some View {

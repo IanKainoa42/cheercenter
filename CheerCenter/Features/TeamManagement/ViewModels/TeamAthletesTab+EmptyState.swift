@@ -4,6 +4,7 @@ import SwiftUI
 /// It handles both the "no athletes" and "no search results" cases.
 struct TeamAthletesEmptyStateView: View {
     let searchText: String
+    let teamSize: Int
     let onAddAthlete: () -> Void
 
     var body: some View {
@@ -23,7 +24,9 @@ struct TeamAthletesEmptyStateView: View {
                     EmptyStateView(
                         systemImage: "person.3",
                         title: "No athletes yet",
-                        message: "Add athletes to build your roster",
+                        message: teamSize > 0
+                            ? "Team size is set to \(teamSize). Add named athletes only when you want individual assignments and stats."
+                            : "Add athletes to build your roster",
                         actionTitle: "Add Athlete",
                         action: onAddAthlete
                     )

@@ -126,6 +126,39 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertNotNil(team.createdDate)
     }
 
+    func testTeamService_CreateTeamWithConfiguredAthleteCount() throws {
+        let service = TeamService(context: testContext)
+
+        let team = try service.createTeam(
+            name: "Quick Team",
+            level: 2,
+            division: "Senior",
+            configuredAthleteCount: 20
+        )
+
+        XCTAssertEqual(team.configuredAthleteCount, 20)
+        XCTAssertEqual(team.effectiveAthleteCount, 20)
+        XCTAssertEqual(team.rosteredAthleteCount, 0)
+    }
+
+    func testTeamSizing_WhenRosteredAthletesExist_UsesLargerConfiguredOrRosteredCount() throws {
+        let team = testStack.createTestTeam(name: "Hybrid Team", level: 3)
+        team.configuredAthleteCount = 12
+        _ = testStack.createTestAthlete(name: "Athlete 1", team: team)
+        _ = testStack.createTestAthlete(name: "Athlete 2", team: team)
+        _ = testStack.createTestAthlete(name: "Athlete 3", team: team)
+        try testContext.save()
+
+        XCTAssertEqual(team.rosteredAthleteCount, 3)
+        XCTAssertEqual(team.effectiveAthleteCount, 12)
+        XCTAssertEqual(team.unfilledAthleteSlots, 9)
+
+        team.configuredAthleteCount = 2
+
+        XCTAssertEqual(team.effectiveAthleteCount, 3)
+        XCTAssertEqual(team.unfilledAthleteSlots, 0)
+    }
+
     func testTeamService_FetchTeams() throws {
         // Given: Create multiple teams
         let service = TeamService(context: testContext)
