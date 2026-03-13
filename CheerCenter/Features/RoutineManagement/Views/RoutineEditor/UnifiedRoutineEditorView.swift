@@ -30,6 +30,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingSectionManagement = false
     @State var showingBulkAddConfirmation = false
     @State var showingLegend = false
+    @State var showingSectionPicker = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
@@ -107,6 +108,15 @@ struct UnifiedRoutineEditorView: View {
                 }
             }
         }
+        .confirmationDialog("Add Skills to Section", isPresented: $showingSectionPicker) {
+            ForEach(sectionOrder, id: \.self) { section in
+                Button("Section \(section)") {
+                    selectedSection = section
+                    showingBulkAdd = true
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }
 
@@ -137,8 +147,12 @@ extension UnifiedRoutineEditorView {
 
         ToolbarItem(placement: .navigationBarTrailing) {
             Button(action: {
-                selectedSection = sectionOrder.first ?? 1
-                showingBulkAdd = true
+                if sectionOrder.count <= 1 {
+                    selectedSection = sectionOrder.first ?? 1
+                    showingBulkAdd = true
+                } else {
+                    showingSectionPicker = true
+                }
             }) {
                 Image(systemName: "plus")
                     .font(.body.weight(.semibold))
@@ -236,8 +250,12 @@ extension UnifiedRoutineEditorView {
         .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Continue") {
-                selectedSection = sectionOrder.first ?? 1
-                showingBulkAdd = true
+                if sectionOrder.count <= 1 {
+                    selectedSection = sectionOrder.first ?? 1
+                    showingBulkAdd = true
+                } else {
+                    showingSectionPicker = true
+                }
             }
         } message: {
             Text("This allows adding multiple skills at once. Continue?")
@@ -269,8 +287,12 @@ extension UnifiedRoutineEditorView {
         .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Continue") {
-                selectedSection = sectionOrder.first ?? 1
-                showingBulkAdd = true
+                if sectionOrder.count <= 1 {
+                    selectedSection = sectionOrder.first ?? 1
+                    showingBulkAdd = true
+                } else {
+                    showingSectionPicker = true
+                }
             }
         } message: {
             Text("This allows adding multiple skills at once. Continue?")
