@@ -340,14 +340,6 @@ struct SkillsListPanel: View {
 
     private var skillsListView: some View {
         List {
-            if !isRoutineFullySetup {
-                SwiftUI.Section {
-                    RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
-            }
-
             ForEach(skills, id: \Skill.objectID) { skill in
                 // Check if this is a sequence - if so, show it with nested children
                 if skill.isSequence {

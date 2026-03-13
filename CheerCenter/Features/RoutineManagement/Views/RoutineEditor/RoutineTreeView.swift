@@ -41,17 +41,9 @@ struct RoutineTreeView: View {
 
     var body: some View {
         List {
-            // Setup guide if routine not fully configured
-            if !isRoutineFullySetup {
-                SwiftUI.Section {
-                    RoutineSetupGuideView(routine: routine, scoringEngine: scoringEngine)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
-            }
-
             // Tree structure with sections as folders
             ForEach(sectionOrder, id: \.self) { sectionNumber in
+
                 TreeSectionView(
                     sectionNumber: sectionNumber,
                     skills: groupedSkills[sectionNumber] ?? [],
@@ -87,6 +79,24 @@ struct RoutineTreeView: View {
                 )
                 .environmentObject(skillViewModel)
             }
+
+            // Add Section button
+            Button(action: addNewSection) {
+                HStack(spacing: 12) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.body)
+                        .foregroundColor(.accentColor)
+
+                    Text("Add Section")
+                        .font(.headline)
+                        .foregroundColor(.accentColor)
+
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add New Section")
         }
         .listStyle(.insetGrouped)
         .sheet(isPresented: $showingEditSkill) {
@@ -142,6 +152,24 @@ struct RoutineTreeView: View {
                     "Are you sure you want to delete '\(skill.name ?? "this skill")'? This action cannot be undone."
                 )
             }
+        }
+    }
+
+    private func addNewSection() {
+        let newSectionNumber = Int16((sectionOrder.max() ?? 0) + 1)
+
+        let newSection = Section(context: viewContext)
+        newSection.id = UUID()
+        newSection.name = "Section \(newSectionNumber)"
+        newSection.order = newSectionNumber
+        newSection.routine = routine
+
+        do {
+            try viewContext.save()
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+            expandedSections.insert(newSectionNumber)
+        } catch {
+            AppLogger.error("Error adding new section: \(error.localizedDescription)", category: .ui)
         }
     }
 
