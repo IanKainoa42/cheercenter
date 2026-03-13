@@ -23,7 +23,7 @@ struct AssignmentDescriptionView: View {
 
             Text(
                 isStuntSkill
-                    ? "This skill requires a stunt group with specific positions (flyer, bases, spotter)."
+                    ? "Set how many full stunt groups throw this skill, or open a specific group if you want named positions."
                     : "This skill can be assigned to individual athletes."
             )
             .font(.subheadline)

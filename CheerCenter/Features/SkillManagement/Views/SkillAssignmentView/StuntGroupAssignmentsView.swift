@@ -24,7 +24,7 @@ struct StuntGroupAssignmentsView: View {
                             Text(stuntGroup.name ?? "Unnamed Group")
                                 .font(.subheadline.weight(.medium))
 
-                            Text("Flyer: \(stuntGroup.flyer?.name ?? "None")")
+                            Text(memberSummary(for: stuntGroup))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -60,5 +60,11 @@ struct StuntGroupAssignmentsView: View {
             frontSpot: group.frontSpot,
             groupName: group.name
         )
+    }
+
+    private func memberSummary(for group: StuntGroup) -> String {
+        let members = group.orderedAthletes.map(AthleteNameFormatter.fullName(for:))
+        guard !members.isEmpty else { return "No athletes assigned" }
+        return members.joined(separator: ", ")
     }
 }

@@ -25,6 +25,7 @@ struct SkillAssignmentView: View {
     @State private var pendingStuntGroupAssignment: StuntGroupAssignment?
     @State private var editingStuntGroup: StuntGroup?
     @State private var showingExistingGroupSelection = false
+    @State private var showingQuickGroupCountSheet = false
     @State private var hasChanges = false
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
@@ -103,6 +104,10 @@ struct SkillAssignmentView: View {
                     hasAssignments: hasAssignments,
                     hasIndividualAssignments: hasIndividualAssignments,
                     isAssigning: isAssigning,
+                    canQuickAssignGroups: maxQuickAssignGroupCount > 0,
+                    onQuickAssignGroups: {
+                        showingQuickGroupCountSheet = true
+                    },
                     onCreateStuntGroup: {
                         openStuntGroupAssignment()
                     },
@@ -241,6 +246,18 @@ struct SkillAssignmentView: View {
                 )
             }
         }
+        .sheet(isPresented: $showingQuickGroupCountSheet) {
+            QuickStuntGroupCountSheet(
+                skillName: skill.name ?? "Skill",
+                currentCount: assignmentCount,
+                maximumCount: maxQuickAssignGroupCount,
+                onApply: { newCount in
+                    Task {
+                        await applyQuickGroupCount(newCount)
+                    }
+                }
+            )
+        }
     }
 
     // MARK: - Helper Methods
@@ -297,6 +314,11 @@ struct SkillAssignmentView: View {
 
     private var team: Team? {
         skill.routine?.team
+    }
+
+    private var maxQuickAssignGroupCount: Int {
+        guard let team else { return 0 }
+        return team.effectiveAthleteCount / 4
     }
 
     private func defaultStuntGroupAssignment() -> StuntGroupAssignment {
@@ -377,6 +399,38 @@ struct SkillAssignmentView: View {
         else { return }
         for athlete in athletes {
             skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
+        }
+    }
+
+    @MainActor
+    private func applyQuickGroupCount(_ count: Int) async {
+        guard let team else {
+            AppLogger.error(
+                "Cannot set stunt group count: team not found for skill \(skill.name ?? "Unknown")",
+                category: .ui
+            )
+            return
+        }
+
+        isAssigning = true
+        defer { isAssigning = false }
+
+        do {
+            try await stuntGroupViewModel.setAssignedGroupCount(
+                for: skill,
+                team: team,
+                count: min(maxQuickAssignGroupCount, max(0, count))
+            )
+            removeIndividualAssignmentsForStuntSkill()
+            skillViewModel.notifyAssignmentChange()
+            loadExistingAssignments()
+            hasChanges = true
+            showingQuickGroupCountSheet = false
+        } catch {
+            AppLogger.error(
+                "Failed to update stunt group count: \(error.localizedDescription)",
+                category: .ui
+            )
         }
     }
 }

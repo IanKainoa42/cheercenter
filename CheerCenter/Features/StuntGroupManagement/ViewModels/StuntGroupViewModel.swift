@@ -304,4 +304,115 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
             forSkill: skill
         )
     }
+
+    /// Ensures a stunt/toss skill has the requested number of full groups.
+    /// Missing groups are created with generic placeholder athletes so the user
+    /// can refine assignments later without building a roster first.
+    func setAssignedGroupCount(
+        for skill: Skill,
+        team: Team,
+        count: Int
+    ) async throws {
+        let targetCount = max(0, count)
+
+        await withLoading(
+            operation: {
+                try await self.coreDataService.performInBackgroundAndSave { context in
+                    guard
+                        let teamInContext = context.object(with: team.objectID) as? Team,
+                        let skillInContext = context.object(with: skill.objectID) as? Skill
+                    else {
+                        throw StuntGroupError.objectNotFound("skill")
+                    }
+
+                    var assignedGroups = Array(skillInContext.stuntGroups as? Set<StuntGroup> ?? [])
+                        .sorted(by: Self.sortStuntGroups)
+
+                    if targetCount > assignedGroups.count {
+                        for _ in assignedGroups.count..<targetCount {
+                            let positions = Self.makePlaceholderPositions(for: teamInContext, in: context)
+                            let stuntGroup = StuntGroup(context: context)
+                            stuntGroup.id = UUID()
+                            stuntGroup.name = StuntGroupNamingUtils.generateName(
+                                for: skillInContext,
+                                team: teamInContext,
+                                context: context
+                            )
+                            stuntGroup.createdDate = Date()
+                            stuntGroup.team = teamInContext
+                            stuntGroup.flyer = positions.flyer
+                            stuntGroup.spotter = positions.spotter
+                            stuntGroup.mainBase = positions.mainBase
+                            stuntGroup.sideBase = positions.sideBase
+                            stuntGroup.frontSpot = nil
+                            skillInContext.addToStuntGroups(stuntGroup)
+                            assignedGroups.append(stuntGroup)
+                        }
+                    } else if targetCount < assignedGroups.count {
+                        for stuntGroup in assignedGroups.suffix(assignedGroups.count - targetCount) {
+                            skillInContext.removeFromStuntGroups(stuntGroup)
+                        }
+                    }
+
+                    return ()
+                }
+            },
+            onSuccess: { _ in
+                self.forceRefresh()
+            }
+        )
+    }
+
+    private static func sortStuntGroups(lhs: StuntGroup, rhs: StuntGroup) -> Bool {
+        let lhsDate = lhs.createdDate ?? .distantPast
+        let rhsDate = rhs.createdDate ?? .distantPast
+        if lhsDate != rhsDate {
+            return lhsDate < rhsDate
+        }
+        return (lhs.name ?? "") < (rhs.name ?? "")
+    }
+
+    private static func makePlaceholderPositions(
+        for team: Team,
+        in context: NSManagedObjectContext
+    ) -> (flyer: Athlete, spotter: Athlete, mainBase: Athlete, sideBase: Athlete) {
+        let flyer = createPlaceholderAthlete(for: team, in: context)
+        let spotter = createPlaceholderAthlete(for: team, in: context)
+        let mainBase = createPlaceholderAthlete(for: team, in: context)
+        let sideBase = createPlaceholderAthlete(for: team, in: context)
+        return (flyer, spotter, mainBase, sideBase)
+    }
+
+    private static func createPlaceholderAthlete(
+        for team: Team,
+        in context: NSManagedObjectContext
+    ) -> Athlete {
+        let athlete = Athlete(context: context)
+        athlete.id = UUID()
+        athlete.name = nextPlaceholderAthleteName(for: team, in: context)
+        athlete.team = team
+        return athlete
+    }
+
+    private static func nextPlaceholderAthleteName(
+        for team: Team,
+        in context: NSManagedObjectContext
+    ) -> String {
+        let request: NSFetchRequest<Athlete> = Athlete.fetchRequest()
+        request.predicate = NSPredicate(format: "team == %@", team)
+        request.includesPendingChanges = true
+
+        let athletes = (try? context.fetch(request)) ?? []
+        let highestIndex = athletes
+            .compactMap { athlete -> Int? in
+                guard let name = athlete.name?.trimmingCharacters(in: .whitespacesAndNewlines) else {
+                    return nil
+                }
+                guard name.lowercased().hasPrefix("athlete ") else { return nil }
+                return Int(name.dropFirst("Athlete ".count))
+            }
+            .max() ?? 0
+
+        return "Athlete \(highestIndex + 1)"
+    }
 }

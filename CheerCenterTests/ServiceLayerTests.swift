@@ -264,6 +264,49 @@ class ServiceLayerTests: XCTestCase {
         XCTAssertEqual(skill?.sectionName, "Standing Tumbling")
     }
 
+    func testStuntGroupViewModel_SetAssignedGroupCount_CreatesPlaceholderGroupsAndAthletes() async throws {
+        let teamService = TeamService(context: testContext)
+        let team = try teamService.createTeam(
+            name: "Quick Assign Team",
+            level: 2,
+            division: "Senior",
+            configuredAthleteCount: 12
+        )
+        let routine = try XCTUnwrap(team.routine)
+
+        let skillService = SkillManagementService(context: testContext)
+        let skill = try XCTUnwrap(
+            skillService.addSkill(
+                to: routine,
+                name: "Basket Toss",
+                difficulty: "Level Appropriate",
+                sectionName: "Tosses",
+                sectionNumber: 1
+            )
+        )
+
+        let stuntGroupViewModel = StuntGroupViewModel(
+            coreDataService: BaseCoreDataService(context: testContext)
+        )
+
+        try await stuntGroupViewModel.setAssignedGroupCount(for: skill, team: team, count: 2)
+        testContext.refreshAllObjects()
+
+        let assignedGroups = skill.stuntGroups?.allObjects as? [StuntGroup] ?? []
+        let rosteredAthletes = team.athletes?.allObjects as? [Athlete] ?? []
+
+        XCTAssertEqual(assignedGroups.count, 2)
+        XCTAssertEqual(rosteredAthletes.count, 8)
+        XCTAssertEqual(Set(rosteredAthletes.compactMap(\.name)).count, 8)
+
+        for group in assignedGroups {
+            XCTAssertNotNil(group.flyer)
+            XCTAssertNotNil(group.spotter)
+            XCTAssertNotNil(group.mainBase)
+            XCTAssertNotNil(group.sideBase)
+        }
+    }
+
     func testSkillManagementService_GetSkillsForRoutine() throws {
         // Given: Create team and skills
         let teamService = TeamService(context: testContext)

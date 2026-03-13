@@ -13,6 +13,8 @@ struct AssignmentActionsView: View {
     let hasAssignments: Bool
     let hasIndividualAssignments: Bool
     let isAssigning: Bool
+    let canQuickAssignGroups: Bool
+    let onQuickAssignGroups: () -> Void
     let onCreateStuntGroup: () -> Void
     let onAssignExistingGroup: () -> Void
     let onConvertAthleteAssignment: () -> Void
@@ -23,9 +25,18 @@ struct AssignmentActionsView: View {
         VStack(spacing: 12) {
             if isStuntSkill {
                 ActionButtonView(
-                    title: hasAssignments ? "Add Another Group" : "Create Stunt Group",
-                    action: onCreateStuntGroup,
+                    title: hasAssignments ? "Adjust Group Count" : "Set Group Count",
+                    action: onQuickAssignGroups,
                     style: .primary,
+                    isLoading: isAssigning,
+                    isDisabled: isAssigning || !canQuickAssignGroups,
+                    iconName: "number.circle.fill"
+                )
+
+                ActionButtonView(
+                    title: hasAssignments ? "Add Specific Group" : "Create Specific Group",
+                    action: onCreateStuntGroup,
+                    style: .secondary,
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
                     iconName: hasAssignments ? "plus.circle.fill" : "person.3.fill"
