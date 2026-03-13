@@ -315,29 +315,5 @@ extension OfficialSkillsData {
             category: "Running Tumbling",
             level: 2
         ),
-        OfficialSkill(
-            name: "Pyramid with 2 or more structures",
-            difficulty: "Level Appropriate",
-            isSequence: false,
-            sequenceSkills: nil,
-            category: "Pyramid",
-            level: 2
-        ),
-        OfficialSkill(
-            name: "Pyramid with 2 or more structures and 1 transition",
-            difficulty: "Advanced Level Appropriate",
-            isSequence: false,
-            sequenceSkills: nil,
-            category: "Pyramid",
-            level: 2
-        ),
-        OfficialSkill(
-            name: "Pyramid with 2 or more structures and 2 or more transitions",
-            difficulty: "Elite Level Appropriate",
-            isSequence: false,
-            sequenceSkills: nil,
-            category: "Pyramid",
-            level: 2
-        ),
     ]
 }

@@ -32,6 +32,9 @@ struct UnifiedSkillPickerView: View {
     @State private var showingSuccessBanner = false
     @State private var lastAddedSkillName = ""
     @State private var showingSaveConfirmation = false
+    @State private var showingCountPrompt = false
+    @State private var pendingCountSkill: OfficialSkill?
+    @State private var pendingCount: Int = 1
 
     // MARK: - Initialization
 
@@ -119,6 +122,11 @@ struct UnifiedSkillPickerView: View {
                 .background(AppConfiguration.Colors.background)
                 .padding(.horizontal)
 
+                // Braced toggle for stunt skills (adds as Pyramid category)
+                if case .addToRoutine = mode {
+                    bracedToggle
+                }
+
                 Divider()
 
                 ZStack {
@@ -145,6 +153,24 @@ struct UnifiedSkillPickerView: View {
                 await pickerViewModel.loadSkills()
                 // Update routine skills for prioritization
                 pickerViewModel.updateRoutineSkills(routineSkillNames)
+            }
+            // Count prompt after adding a skill
+            .sheet(isPresented: $showingCountPrompt) {
+                if let skill = pendingCountSkill {
+                    SkillCountPromptSheet(
+                        skillName: skill.name,
+                        unitsLabel: unitsLabel(for: effectiveCategory(for: skill)),
+                        count: $pendingCount,
+                        accentColor: .accentColor
+                    ) {
+                        // Create additional copies for count > 1
+                        if pendingCount > 1 {
+                            createAdditionalInstances(of: skill, count: pendingCount - 1)
+                        }
+                        pendingCountSkill = nil
+                    }
+                    .presentationDetents([.height(220)])
+                }
             }
             // Alert for Multi mode
             .alert("Add \(selectedSkillsCount) Skills?", isPresented: $showingSaveConfirmation) {
@@ -268,6 +294,27 @@ struct UnifiedSkillPickerView: View {
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
         }
+    }
+
+    private var bracedToggle: some View {
+        HStack(spacing: 10) {
+            Toggle(isOn: $pickerViewModel.isBracedMode) {
+                HStack(spacing: 6) {
+                    Image(systemName: pickerViewModel.isBracedMode ? "person.3.fill" : "person.3")
+                        .foregroundColor(
+                            pickerViewModel.isBracedMode
+                                ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText
+                        )
+                    Text("Braced (Pyramid)")
+                        .font(.subheadline)
+                        .fontWeight(pickerViewModel.isBracedMode ? .semibold : .regular)
+                }
+            }
+            .toggleStyle(.switch)
+            .tint(AppConfiguration.Colors.primary)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 6)
     }
 
     private var loadingView: some View {
@@ -395,8 +442,17 @@ struct UnifiedSkillPickerView: View {
     private func addSingleSkill(_ skill: OfficialSkill) {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
+        let isBraced = pickerViewModel.isBracedMode && isStuntCategory(skill.category)
         addSkillToRoutine(skill)
-        showSuccessFeedback(for: skill.name)
+        let displayName = isBraced ? "\(skill.name) [Braced]" : skill.name
+        showSuccessFeedback(for: displayName)
+
+        // Show count prompt so user can set how many groups/athletes throw this
+        if case .addToRoutine = mode {
+            pendingCount = 1
+            pendingCountSkill = skill
+            showingCountPrompt = true
+        }
     }
 
     private func addSelectedSkills() {
@@ -412,10 +468,25 @@ struct UnifiedSkillPickerView: View {
         }
     }
 
+    /// Returns the effective category for a skill, overriding to "Pyramid" when braced mode is active
+    /// and the skill is a stunt-type skill
+    private func effectiveCategory(for skill: OfficialSkill) -> String {
+        if pickerViewModel.isBracedMode && isStuntCategory(skill.category) {
+            return SkillConstants.Category.pyramid
+        }
+        return skill.category
+    }
+
+    private func isStuntCategory(_ category: String) -> Bool {
+        let lower = category.lowercased()
+        return lower.contains("stunt") || lower.contains("partner")
+    }
+
     private func addSkillToRoutine(_ skill: OfficialSkill) {
         guard case .addToRoutine(let routine, let sectionName, let sectionNumber) = mode else { return }
 
         let skillService = SkillManagementService(context: viewContext)
+        let category = effectiveCategory(for: skill)
 
         if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
             _ = skillService.addSkill(
@@ -426,7 +497,7 @@ struct UnifiedSkillPickerView: View {
                 sectionNumber: sectionNumber,
                 isSequence: true,
                 sequenceSkills: sequenceSkills,
-                categoryName: skill.category
+                categoryName: category
             )
         } else {
             _ = skillService.addSkill(
@@ -435,12 +506,56 @@ struct UnifiedSkillPickerView: View {
                 difficulty: skill.difficulty,
                 sectionName: sectionName,
                 sectionNumber: sectionNumber,
-                categoryName: skill.category
+                categoryName: category
             )
         }
 
         // Notify observers that skill assignments have changed (triggers scoring update)
         NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+    }
+
+    /// Creates additional Skill instances so the routine has the right count
+    /// without needing actual athlete/group assignments
+    private func createAdditionalInstances(of skill: OfficialSkill, count: Int) {
+        guard case .addToRoutine(let routine, let sectionName, let sectionNumber) = mode else { return }
+
+        let skillService = SkillManagementService(context: viewContext)
+        let category = effectiveCategory(for: skill)
+
+        for _ in 0..<count {
+            if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
+                _ = skillService.addSkill(
+                    to: routine,
+                    name: skill.name,
+                    difficulty: skill.difficulty,
+                    sectionName: sectionName,
+                    sectionNumber: sectionNumber,
+                    isSequence: true,
+                    sequenceSkills: sequenceSkills,
+                    categoryName: category
+                )
+            } else {
+                _ = skillService.addSkill(
+                    to: routine,
+                    name: skill.name,
+                    difficulty: skill.difficulty,
+                    sectionName: sectionName,
+                    sectionNumber: sectionNumber,
+                    categoryName: category
+                )
+            }
+        }
+
+        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+    }
+
+    private func unitsLabel(for category: String) -> String {
+        let lower = category.lowercased()
+        if lower.contains("stunt") || lower.contains("toss") || lower.contains("pyramid")
+            || lower.contains("partner") {
+            return "Groups"
+        }
+        return "Athletes"
     }
 
     private func showSuccessFeedback(for skillName: String) {
@@ -456,6 +571,50 @@ struct UnifiedSkillPickerView: View {
                 showingSuccessBanner = false
             }
         }
+    }
+}
+
+// MARK: - Count Prompt
+
+/// Compact prompt shown after adding a skill to set how many groups/athletes
+/// are throwing it. Allows building a routine without assigned athletes.
+private struct SkillCountPromptSheet: View {
+    let skillName: String
+    let unitsLabel: String
+    @Binding var count: Int
+    let accentColor: Color
+    let onConfirm: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("How many \(unitsLabel.lowercased())?")
+                .font(.headline)
+
+            Text(skillName)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Stepper(value: $count, in: 1...40) {
+                Text("\(count)")
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .foregroundColor(accentColor)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal)
+
+            Button {
+                onConfirm()
+                dismiss()
+            } label: {
+                Text("Done")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(accentColor)
+        }
+        .padding(24)
     }
 }
 

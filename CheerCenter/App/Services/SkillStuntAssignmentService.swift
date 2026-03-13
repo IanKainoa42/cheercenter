@@ -144,12 +144,13 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Propagate stunt groups across all stunt/toss skills in the same section.
     /// After calling this, every stunt/toss skill in the section shares the union
     /// of all stunt groups assigned to any stunt/toss skill in that section.
-    func propagateStuntGroupsWithinSection(for skill: Skill) {
+    /// Static so it can be called safely from background context closures.
+    static func propagateStuntGroupsWithinSection(for skill: Skill) {
         guard let section = skill.section,
               let sectionSkills = section.skills as? Set<Skill>
         else { return }
 
-        let stuntTossSkills = sectionSkills.filter { isStuntOrTossSkill($0.name ?? "") }
+        let stuntTossSkills = sectionSkills.filter { classifyAsStuntOrToss($0.name ?? "") }
         guard stuntTossSkills.count > 1 else { return }
 
         // Collect the union of all stunt groups across section siblings
@@ -171,18 +172,44 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     }
 
     /// Remove a stunt group from all stunt/toss skills in the same section.
-    func propagateStuntGroupRemovalWithinSection(_ group: StuntGroup, removedFrom skill: Skill) {
+    /// Static so it can be called safely from background context closures.
+    static func propagateStuntGroupRemovalWithinSection(
+        _ group: StuntGroup, removedFrom skill: Skill
+    ) {
         guard let section = skill.section,
               let sectionSkills = section.skills as? Set<Skill>
         else { return }
 
-        let stuntTossSkills = sectionSkills.filter { isStuntOrTossSkill($0.name ?? "") }
+        let stuntTossSkills = sectionSkills.filter { classifyAsStuntOrToss($0.name ?? "") }
 
         for sSkill in stuntTossSkills {
             if let groups = sSkill.stuntGroups as? Set<StuntGroup>, groups.contains(group) {
                 sSkill.removeFromStuntGroups(group)
             }
         }
+    }
+
+    /// Pure classification check with no instance or actor dependencies.
+    /// Safe to call from any thread/context.
+    static func classifyAsStuntOrToss(_ skillName: String) -> Bool {
+        let normalized = skillName.lowercased()
+
+        if OfficialSkillsData.shared.isStuntSkillName(skillName)
+            || OfficialSkillsData.shared.isTossSkillName(skillName)
+        {
+            return true
+        }
+
+        if normalized.contains("stunt") || normalized.contains("pyramid")
+            || normalized.contains("liberty") || normalized.contains("cupie")
+            || normalized.contains("rewind") || normalized.contains("full up")
+            || normalized.contains("basket") || normalized.contains("toss")
+            || normalized.contains("ball up")
+        {
+            return true
+        }
+
+        return false
     }
 
     /// Get all stunt groups for a team
@@ -217,7 +244,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         }
 
         skill.addToStuntGroups(group)
-        propagateStuntGroupsWithinSection(for: skill)
+        Self.propagateStuntGroupsWithinSection(for: skill)
         AppLogger.business(
             "Assigned stunt group '\(group.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")' and section siblings",
             level: .info)
@@ -226,7 +253,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
     /// Unassign a specific stunt group from a skill and all section siblings
     func unassignStuntGroup(_ group: StuntGroup, from skill: Skill) {
         skill.removeFromStuntGroups(group)
-        propagateStuntGroupRemovalWithinSection(group, removedFrom: skill)
+        Self.propagateStuntGroupRemovalWithinSection(group, removedFrom: skill)
         AppLogger.business(
             "Unassigned stunt group '\(group.name ?? "Unknown")' from skill '\(skill.name ?? "Unknown")' and section siblings",
             level: .info)

@@ -156,8 +156,8 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                     if let skill,
                         let skillInContext = context.object(with: skill.objectID) as? Skill {
                         skillInContext.addToStuntGroups(stuntGroup)
-                        let assignmentService = SkillStuntAssignmentService(context: context)
-                        assignmentService.propagateStuntGroupsWithinSection(for: skillInContext)
+                        SkillStuntAssignmentService.propagateStuntGroupsWithinSection(
+                            for: skillInContext)
                     }
 
                     return stuntGroup
@@ -351,14 +351,17 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                             assignedGroups.append(stuntGroup)
                         }
                     } else if targetCount < assignedGroups.count {
+                        // Remove excess groups from this skill AND section siblings
                         for stuntGroup in assignedGroups.suffix(assignedGroups.count - targetCount) {
                             skillInContext.removeFromStuntGroups(stuntGroup)
+                            SkillStuntAssignmentService.propagateStuntGroupRemovalWithinSection(
+                                stuntGroup, removedFrom: skillInContext)
                         }
                     }
 
-                    // Propagate group changes to all stunt/toss skills in the same section
-                    let assignmentService = SkillStuntAssignmentService(context: context)
-                    assignmentService.propagateStuntGroupsWithinSection(for: skillInContext)
+                    // Propagate any newly added groups to section siblings
+                    SkillStuntAssignmentService.propagateStuntGroupsWithinSection(
+                        for: skillInContext)
 
                     return ()
                 }
