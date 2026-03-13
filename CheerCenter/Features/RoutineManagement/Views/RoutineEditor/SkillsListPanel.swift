@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Middle panel showing skills for selected section with multi-select and drag-to-move functionality
 struct SkillsListPanel: View {
@@ -299,11 +300,17 @@ struct SkillsListPanel: View {
 
                     Spacer()
 
-                    Button("Select All") {
+                    Button(action: {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                         selectedSkills = Set(skills)
+                    }) {
+                        Text("Select All")
+                            .font(.subheadline)
+                            .foregroundColor(.accentColor)
+                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
                     }
-                    .font(.subheadline)
-                    .foregroundColor(.accentColor)
+                    .buttonStyle(.plain)
                 }
             }
         }

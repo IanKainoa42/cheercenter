@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Section header and expandable list of skills for selection.
 /// Supports both simple (Run-Thru) and detailed (Practice Session) selection modes.
@@ -78,7 +79,10 @@ struct SkillSectionSelector: View {
 
                 // Selection Toggle
                 if showBulkSelection {
-                    Button(action: onToggleSection) {
+                    Button(action: {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        onToggleSection()
+                    }) {
                         HStack(spacing: 6) {
                             if !allSelected {
                                 Text("Select All")
