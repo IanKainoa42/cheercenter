@@ -236,6 +236,7 @@ private struct StuntsTabSheetContent: View {
                         selectionMode: .single,
                         filterToStuntSkillsOnly: true
                     )
+                    .environmentObject(stuntGroupViewModel)
                     .onDisappear {
                         viewModel.fetchData()
                     }

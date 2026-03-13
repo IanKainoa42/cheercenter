@@ -392,7 +392,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
         return (flyer, spotter, mainBase, sideBase)
     }
 
-    private static func createPlaceholderAthlete(
+    static func createPlaceholderAthlete(
         for team: Team,
         in context: NSManagedObjectContext
     ) -> Athlete {
@@ -403,7 +403,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
         return athlete
     }
 
-    private static func nextPlaceholderAthleteName(
+    static func nextPlaceholderAthleteName(
         for team: Team,
         in context: NSManagedObjectContext
     ) -> String {

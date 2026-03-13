@@ -176,6 +176,7 @@ struct SkillsListPanel: View {
                     selectionMode: .single
                 )
                 .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
             }
         }
         .sheet(isPresented: $showingBulkAdd) {
@@ -187,6 +188,7 @@ struct SkillsListPanel: View {
                     selectionMode: .multi
                 )
                 .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
             }
         }
         .sheet(isPresented: $showingEditSkill) {

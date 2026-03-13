@@ -25,6 +25,7 @@ struct UnifiedSkillPickerView: View {
     let providedRoutineSkillNames: Set<String>
 
     @EnvironmentObject var skillViewModel: SkillViewModel
+    @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @StateObject private var pickerViewModel: OfficialSkillPickerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
@@ -35,6 +36,7 @@ struct UnifiedSkillPickerView: View {
     @State private var showingCountPrompt = false
     @State private var pendingCountSkill: OfficialSkill?
     @State private var pendingCount: Int = 1
+    @State private var pendingCreatedSkill: Skill?
 
     // MARK: - Initialization
 
@@ -163,11 +165,13 @@ struct UnifiedSkillPickerView: View {
                         count: $pendingCount,
                         accentColor: .accentColor
                     ) {
-                        // Create additional copies for count > 1
-                        if pendingCount > 1 {
-                            createAdditionalInstances(of: skill, count: pendingCount - 1)
-                        }
+                        autoAssignParticipants(
+                            for: pendingCreatedSkill,
+                            officialSkill: skill,
+                            count: pendingCount
+                        )
                         pendingCountSkill = nil
+                        pendingCreatedSkill = nil
                     }
                     .presentationDetents([.height(220)])
                 }
@@ -443,7 +447,7 @@ struct UnifiedSkillPickerView: View {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         let isBraced = pickerViewModel.isBracedMode && isStuntCategory(skill.category)
-        addSkillToRoutine(skill)
+        pendingCreatedSkill = addSkillToRoutine(skill)
         let displayName = isBraced ? "\(skill.name) [Braced]" : skill.name
         showSuccessFeedback(for: displayName)
 
@@ -482,14 +486,16 @@ struct UnifiedSkillPickerView: View {
         return lower.contains("stunt") || lower.contains("partner")
     }
 
-    private func addSkillToRoutine(_ skill: OfficialSkill) {
-        guard case .addToRoutine(let routine, let sectionName, let sectionNumber) = mode else { return }
+    @discardableResult
+    private func addSkillToRoutine(_ skill: OfficialSkill) -> Skill? {
+        guard case .addToRoutine(let routine, let sectionName, let sectionNumber) = mode else { return nil }
 
         let skillService = SkillManagementService(context: viewContext)
         let category = effectiveCategory(for: skill)
 
+        let createdSkill: Skill?
         if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-            _ = skillService.addSkill(
+            createdSkill = skillService.addSkill(
                 to: routine,
                 name: skill.name,
                 difficulty: skill.difficulty,
@@ -500,7 +506,7 @@ struct UnifiedSkillPickerView: View {
                 categoryName: category
             )
         } else {
-            _ = skillService.addSkill(
+            createdSkill = skillService.addSkill(
                 to: routine,
                 name: skill.name,
                 difficulty: skill.difficulty,
@@ -512,41 +518,54 @@ struct UnifiedSkillPickerView: View {
 
         // Notify observers that skill assignments have changed (triggers scoring update)
         NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+        return createdSkill
     }
 
-    /// Creates additional Skill instances so the routine has the right count
-    /// without needing actual athlete/group assignments
-    private func createAdditionalInstances(of skill: OfficialSkill, count: Int) {
-        guard case .addToRoutine(let routine, let sectionName, let sectionNumber) = mode else { return }
+    /// Auto-assigns stunt groups (for group-based skills) or placeholder athletes
+    /// (for athlete-based skills) to the created skill based on the user's count.
+    private func autoAssignParticipants(
+        for createdSkill: Skill?,
+        officialSkill: OfficialSkill,
+        count: Int
+    ) {
+        guard let skill = createdSkill else { return }
+        guard case .addToRoutine(let routine, _, _) = mode else { return }
+        guard let team = routine.team else { return }
 
-        let skillService = SkillManagementService(context: viewContext)
-        let category = effectiveCategory(for: skill)
+        let category = effectiveCategory(for: officialSkill)
+        let isGroupBased = isGroupBasedCategory(category)
 
-        for _ in 0..<count {
-            if skill.isSequence, let sequenceSkills = skill.sequenceSkills {
-                _ = skillService.addSkill(
-                    to: routine,
-                    name: skill.name,
-                    difficulty: skill.difficulty,
-                    sectionName: sectionName,
-                    sectionNumber: sectionNumber,
-                    isSequence: true,
-                    sequenceSkills: sequenceSkills,
-                    categoryName: category
-                )
-            } else {
-                _ = skillService.addSkill(
-                    to: routine,
-                    name: skill.name,
-                    difficulty: skill.difficulty,
-                    sectionName: sectionName,
-                    sectionNumber: sectionNumber,
-                    categoryName: category
+        if isGroupBased {
+            // Create stunt groups with placeholder athletes via StuntGroupViewModel
+            Task {
+                try? await stuntGroupViewModel.setAssignedGroupCount(
+                    for: skill, team: team, count: count
                 )
             }
+        } else {
+            // Create placeholder athletes directly on the skill
+            for _ in 0..<count {
+                let athlete = StuntGroupViewModel.createPlaceholderAthlete(
+                    for: team, in: viewContext
+                )
+                skill.addToAthletes(athlete)
+            }
+            do {
+                try viewContext.save()
+            } catch {
+                AppLogger.error(
+                    "Error saving placeholder athletes: \(error.localizedDescription)",
+                    category: .coreData
+                )
+            }
+            NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
         }
+    }
 
-        NotificationCenter.default.post(name: .skillAssignmentChanged, object: nil)
+    private func isGroupBasedCategory(_ category: String) -> Bool {
+        let lower = category.lowercased()
+        return lower.contains("stunt") || lower.contains("toss")
+            || lower.contains("pyramid") || lower.contains("partner")
     }
 
     private func unitsLabel(for category: String) -> String {
@@ -632,4 +651,5 @@ private struct SkillCountPromptSheet: View {
     )
     .environment(\.managedObjectContext, context)
     .environmentObject(SkillViewModel())
+    .environmentObject(StuntGroupViewModel())
 }
