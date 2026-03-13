@@ -272,7 +272,6 @@ extension SkillViewModel {
                 else { return () }
                 let skillService = SkillManagementService(context: self.context)
                 skillService.assignStuntGroupsToExistingSkills(in: routineInContext)
-                skillService.ensureOneSkillPerGroup(in: routineInContext)
                 return ()
             }
         }

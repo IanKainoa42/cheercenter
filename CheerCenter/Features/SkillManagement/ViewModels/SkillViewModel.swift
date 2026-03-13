@@ -199,6 +199,12 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                         skill.category = categoryInContext
                     }
 
+                    // Auto-inherit stunt groups from section siblings for stunt/toss skills
+                    let assignmentService = SkillStuntAssignmentService(context: context)
+                    if assignmentService.isStuntOrTossSkill(name) {
+                        assignmentService.propagateStuntGroupsWithinSection(for: skill)
+                    }
+
                     return skill
                 }
             }

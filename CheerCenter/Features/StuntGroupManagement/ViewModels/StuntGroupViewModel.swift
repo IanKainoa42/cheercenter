@@ -152,10 +152,12 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                         stuntGroup, flyer: flyer, spotter: spotter, mainBase: mainBase,
                         sideBase: sideBase, frontSpot: frontSpot, in: context)
 
-                    // If a skill is provided, associate it
+                    // If a skill is provided, associate it and propagate to section siblings
                     if let skill,
                         let skillInContext = context.object(with: skill.objectID) as? Skill {
                         skillInContext.addToStuntGroups(stuntGroup)
+                        let assignmentService = SkillStuntAssignmentService(context: context)
+                        assignmentService.propagateStuntGroupsWithinSection(for: skillInContext)
                     }
 
                     return stuntGroup
@@ -353,6 +355,10 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                             skillInContext.removeFromStuntGroups(stuntGroup)
                         }
                     }
+
+                    // Propagate group changes to all stunt/toss skills in the same section
+                    let assignmentService = SkillStuntAssignmentService(context: context)
+                    assignmentService.propagateStuntGroupsWithinSection(for: skillInContext)
 
                     return ()
                 }

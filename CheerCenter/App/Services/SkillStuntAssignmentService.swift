@@ -133,29 +133,54 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         }
     }
 
-    /// Ensure each stunt group performs exactly one skill (remove duplicates if any)
+    /// No-op: stunt groups now share all stunt/toss skills within the same section.
+    /// Kept for API compatibility.
     func ensureOneSkillPerGroup(in routine: Routine) {
-        guard let skills = routine.skills as? Set<Skill> else { return }
+        // Intentionally empty — groups are expected to perform multiple skills per section.
+    }
 
-        // Group skills by their stunt groups
-        var groupToSkills: [StuntGroup: [Skill]] = [:]
+    // MARK: - Section-Based Propagation
 
-        for skill in skills {
-            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup> {
-                for group in stuntGroups {
-                    groupToSkills[group, default: []].append(skill)
-                }
+    /// Propagate stunt groups across all stunt/toss skills in the same section.
+    /// After calling this, every stunt/toss skill in the section shares the union
+    /// of all stunt groups assigned to any stunt/toss skill in that section.
+    func propagateStuntGroupsWithinSection(for skill: Skill) {
+        guard let section = skill.section,
+              let sectionSkills = section.skills as? Set<Skill>
+        else { return }
+
+        let stuntTossSkills = sectionSkills.filter { isStuntOrTossSkill($0.name ?? "") }
+        guard stuntTossSkills.count > 1 else { return }
+
+        // Collect the union of all stunt groups across section siblings
+        var allGroups: Set<StuntGroup> = []
+        for sSkill in stuntTossSkills {
+            if let groups = sSkill.stuntGroups as? Set<StuntGroup> {
+                allGroups.formUnion(groups)
             }
         }
 
-        // For groups with multiple skills, keep only the first one
-        for (group, assignedSkills) in groupToSkills {
-            if assignedSkills.count > 1 {
-                // Keep the first skill, remove others from this group
-                let skillsToRemove = Array(assignedSkills.dropFirst())
-                for skill in skillsToRemove {
-                    skill.removeFromStuntGroups(group)
-                }
+        // Assign any missing groups to each stunt/toss skill
+        for sSkill in stuntTossSkills {
+            let currentGroups = sSkill.stuntGroups as? Set<StuntGroup> ?? []
+            let missing = allGroups.subtracting(currentGroups)
+            for group in missing {
+                sSkill.addToStuntGroups(group)
+            }
+        }
+    }
+
+    /// Remove a stunt group from all stunt/toss skills in the same section.
+    func propagateStuntGroupRemovalWithinSection(_ group: StuntGroup, removedFrom skill: Skill) {
+        guard let section = skill.section,
+              let sectionSkills = section.skills as? Set<Skill>
+        else { return }
+
+        let stuntTossSkills = sectionSkills.filter { isStuntOrTossSkill($0.name ?? "") }
+
+        for sSkill in stuntTossSkills {
+            if let groups = sSkill.stuntGroups as? Set<StuntGroup>, groups.contains(group) {
+                sSkill.removeFromStuntGroups(group)
             }
         }
     }
@@ -183,7 +208,7 @@ class SkillStuntAssignmentService: BaseCoreDataService {
 
     // MARK: - Manual Assignment
 
-    /// Assign a specific stunt group to a skill
+    /// Assign a specific stunt group to a skill and propagate to section siblings
     func assignStuntGroup(_ group: StuntGroup, to skill: Skill) {
         // Check if already assigned
         if let currentGroups = skill.stuntGroups as? Set<StuntGroup>, currentGroups.contains(group)
@@ -192,16 +217,18 @@ class SkillStuntAssignmentService: BaseCoreDataService {
         }
 
         skill.addToStuntGroups(group)
+        propagateStuntGroupsWithinSection(for: skill)
         AppLogger.business(
-            "Manually assigned stunt group '\(group.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")'",
+            "Assigned stunt group '\(group.name ?? "Unknown")' to skill '\(skill.name ?? "Unknown")' and section siblings",
             level: .info)
     }
 
-    /// Unassign a specific stunt group from a skill
+    /// Unassign a specific stunt group from a skill and all section siblings
     func unassignStuntGroup(_ group: StuntGroup, from skill: Skill) {
         skill.removeFromStuntGroups(group)
+        propagateStuntGroupRemovalWithinSection(group, removedFrom: skill)
         AppLogger.business(
-            "Manually unassigned stunt group '\(group.name ?? "Unknown")' from skill '\(skill.name ?? "Unknown")'",
+            "Unassigned stunt group '\(group.name ?? "Unknown")' from skill '\(skill.name ?? "Unknown")' and section siblings",
             level: .info)
     }
 

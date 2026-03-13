@@ -98,9 +98,19 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         routineSkillNames = skillNames
     }
 
-    /// Filtered skills based on filter options
+    /// Filtered skills based on search text and filter options
     var filteredSkills: [OfficialSkill] {
         var skills = allSkills
+
+        // Apply search text filter
+        if !searchText.isEmpty {
+            let query = searchText.lowercased()
+            skills = skills.filter { skill in
+                skill.name.lowercased().contains(query)
+                    || skill.category.lowercased().contains(query)
+                    || skill.difficulty.lowercased().contains(query)
+            }
+        }
 
         // Apply Stunt Only Mode (Pre-filter)
         if isStuntOnlyMode {
