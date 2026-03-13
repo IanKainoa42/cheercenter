@@ -12,7 +12,7 @@ import SwiftUI
 /// Team service that combines CRUD operations and data loading
 /// Provides comprehensive team management with integrated data loading and caching
 @MainActor
-final class TeamService: TeamServiceProtocol, ObservableObject {
+final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
     // MARK: - Published Properties
 
     @Published private(set) var athleteCount: Int = 0
@@ -53,22 +53,16 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
     // MARK: - DataServiceProtocol Implementation
 
     func save() throws {
-        try MainActor.assumeIsolated {
-            guard context.hasChanges else { return }
-            try context.save()
-        }
+        guard context.hasChanges else { return }
+        try context.save()
     }
 
     func rollback() {
-        MainActor.assumeIsolated {
-            context.rollback()
-        }
+        context.rollback()
     }
 
     func refresh<T: NSManagedObject>(_ object: T) {
-        MainActor.assumeIsolated {
-            context.refresh(object, mergeChanges: false)
-        }
+        context.refresh(object, mergeChanges: false)
     }
 
     // MARK: - TeamServiceProtocol Implementation (CRUD Operations)
@@ -88,144 +82,132 @@ final class TeamService: TeamServiceProtocol, ObservableObject {
         division: String?,
         configuredAthleteCount: Int16
     ) throws -> Team {
-        try MainActor.assumeIsolated {
-            // Validate input parameters
+        // Validate input parameters
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw DataServiceError.invalidParameter("Team name cannot be empty")
+        }
+
+        guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
+            throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
+        }
+
+        guard level >= 1 && level <= 7 else {
+            throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
+        }
+
+        guard configuredAthleteCount >= 0 else {
+            throw DataServiceError.invalidParameter("Configured athlete count cannot be negative")
+        }
+
+        let team = Team(context: context)
+        team.id = UUID()
+        team.name = trimmedName
+        team.level = level
+        team.division = division
+        team.configuredAthleteCount = configuredAthleteCount
+        team.createdDate = Date()
+
+        // Automatically create routine with Section 1
+        let routine = Routine(context: context)
+        routine.id = UUID()
+        routine.createdDate = Date()
+        routine.team = team
+
+        let section1 = Section(context: context)
+        section1.id = UUID()
+        section1.name = "Section 1"
+        section1.order = 1
+        section1.routine = routine
+
+        try save()
+        return team
+    }
+
+    func fetchTeams() throws -> [Team] {
+        let request: NSFetchRequest<Team> = Team.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        return try context.fetch(request)
+    }
+
+    func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
+        throws
+    {
+        // Validate input parameters
+        if let name = name {
             let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmedName.isEmpty else {
                 throw DataServiceError.invalidParameter("Team name cannot be empty")
             }
 
             guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
-                throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
+                throw DataServiceError.invalidParameter(
+                    "Placeholder team names are not allowed")
             }
 
+            team.name = trimmedName
+        }
+
+        if let level = level {
             guard level >= 1 && level <= 7 else {
                 throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
             }
-
-            guard configuredAthleteCount >= 0 else {
-                throw DataServiceError.invalidParameter("Configured athlete count cannot be negative")
-            }
-
-            let team = Team(context: context)
-            team.id = UUID()
-            team.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
             team.level = level
-            team.division = division
-            team.configuredAthleteCount = configuredAthleteCount
+        }
+
+        if let division = division {
+            team.division = division.isEmpty ? nil : division
+        }
+
+        // Ensure required fields are set for existing teams
+        if team.createdDate == nil {
             team.createdDate = Date()
-
-            // Automatically create routine with Section 1
-            let routine = Routine(context: context)
-            routine.id = UUID()
-            routine.createdDate = Date()
-            routine.team = team
-
-            let section1 = Section(context: context)
-            section1.id = UUID()
-            section1.name = "Section 1"
-            section1.order = 1
-            section1.routine = routine
-
-            try save()
-            return team
         }
-    }
 
-    func fetchTeams() throws -> [Team] {
-        try MainActor.assumeIsolated {
-            let request: NSFetchRequest<Team> = Team.fetchRequest()
-            request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-            return try context.fetch(request)
-        }
-    }
-
-    func updateTeam(_ team: Team, name: String?, level: Int16?, division: String?)
-        throws
-    {
-        try MainActor.assumeIsolated {
-            // Validate input parameters
-            if let name = name {
-                let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !trimmedName.isEmpty else {
-                    throw DataServiceError.invalidParameter("Team name cannot be empty")
-                }
-
-                guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
-                    throw DataServiceError.invalidParameter(
-                        "Placeholder team names are not allowed")
-                }
-
-                team.name = trimmedName
-            }
-
-            if let level = level {
-                guard level >= 1 && level <= 7 else {
-                    throw DataServiceError.invalidParameter("Team level must be between 1 and 7")
-                }
-                team.level = level
-            }
-
-            if let division = division {
-                team.division = division.isEmpty ? nil : division
-            }
-
-            // Ensure required fields are set for existing teams
-            if team.createdDate == nil {
-                team.createdDate = Date()
-            }
-
-            try save()
-        }
+        try save()
     }
 
     func deleteTeam(_ team: Team) throws {
-        try MainActor.assumeIsolated {
-            context.delete(team)
-            try save()
-        }
+        context.delete(team)
+        try save()
     }
 
     func addAthlete(to team: Team, name: String) throws -> Athlete {
-        try MainActor.assumeIsolated {
-            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            // Validate input parameters
-            guard !trimmedName.isEmpty else {
-                throw DataServiceError.invalidParameter("Athlete name cannot be empty")
-            }
-
-            // Validate against forbidden names
-            let forbiddenNames = ["athlete", "new athlete"]
-            if forbiddenNames.contains(trimmedName.lowercased()) {
-                throw DataServiceError.invalidParameter(
-                    "Please enter a specific name instead of 'Athlete' or 'New Athlete'")
-            }
-
-            guard team.managedObjectContext == context else {
-                throw DataServiceError.invalidParameter("Team must be in the same context")
-            }
-
-            let athlete = Athlete(context: context)
-            athlete.id = UUID()
-            athlete.name = trimmedName
-
-            // Parse and set name components
-            let parsed = AthleteNameFormatter.parseName(trimmedName)
-            athlete.firstName = parsed.first
-            athlete.lastName = parsed.last
-
-            athlete.team = team
-
-            try save()
-            return athlete
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Validate input parameters
+        guard !trimmedName.isEmpty else {
+            throw DataServiceError.invalidParameter("Athlete name cannot be empty")
         }
+
+        // Validate against forbidden names
+        let forbiddenNames = ["athlete", "new athlete"]
+        if forbiddenNames.contains(trimmedName.lowercased()) {
+            throw DataServiceError.invalidParameter(
+                "Please enter a specific name instead of 'Athlete' or 'New Athlete'")
+        }
+
+        guard team.managedObjectContext == context else {
+            throw DataServiceError.invalidParameter("Team must be in the same context")
+        }
+
+        let athlete = Athlete(context: context)
+        athlete.id = UUID()
+        athlete.name = trimmedName
+
+        // Parse and set name components
+        let parsed = AthleteNameFormatter.parseName(trimmedName)
+        athlete.firstName = parsed.first
+        athlete.lastName = parsed.last
+
+        athlete.team = team
+
+        try save()
+        return athlete
     }
 
     func removeAthlete(_ athlete: Athlete, from team: Team) throws {
-        try MainActor.assumeIsolated {
-            context.delete(athlete)
-            try save()
-        }
+        context.delete(athlete)
+        try save()
     }
 
     // MARK: - Data Loading (from TeamDataService)

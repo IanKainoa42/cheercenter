@@ -455,15 +455,14 @@ private struct DeductionEntryCard: View {
         if abs(localAmount - dedAmount) > 0.001 {
              localAmount = dedAmount
         }
-        if localNotes != (deduction.notes ?? "") {
-             localNotes = deduction.notes ?? ""
+        if localNotes != deduction.notes {
+             localNotes = deduction.notes
         }
     }
 
     private func pushUpdate() {
         // Only push if something actually changed from the source of truth to avoid loops
-        let dedAmount = deduction.mistakeType?.recommendedDeduction ?? 0.0
-        let currentNotes = deduction.notes ?? ""
+        let currentNotes = deduction.notes
 
         if localAthlete?.id != deduction.athlete?.id ||
            localGroup?.id != deduction.stuntGroup?.id ||

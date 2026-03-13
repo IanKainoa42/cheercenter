@@ -195,7 +195,7 @@ struct CollapsibleDeductionCard: View {
             // Header-level actions (Delete, Amount display)
             HStack(spacing: 12) {
                 // Show amount in header if collapsed or if we want it always visible
-                if !isExpanded, let type = type {
+                if !isExpanded, type != nil {
                     Text(String(format: "-%.2f", amount))
                         .font(.subheadline)
                         .fontWeight(.semibold)

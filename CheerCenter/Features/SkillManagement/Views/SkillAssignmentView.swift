@@ -166,7 +166,6 @@ struct SkillAssignmentView: View {
             .environmentObject(stuntGroupViewModel)
         }
         .sheet(isPresented: $showingAthleteSelection) {
-            let isUpdating = !selectedAthletes.isEmpty
             AthleteSelectionSheet(
                 title: hasAssignments ? "Modify Athletes" : "Assign Athletes",
                 isUpdating: hasAssignments,
@@ -178,7 +177,7 @@ struct SkillAssignmentView: View {
                     hasChanges = true
 
                     Task {
-                        await skillViewModel.syncSkillAthletes(
+                        skillViewModel.syncSkillAthletes(
                             newSelection, for: skill, context: viewContext)
                     }
                     showingAthleteSelection = false
@@ -191,7 +190,6 @@ struct SkillAssignmentView: View {
         .sheet(isPresented: $showingExistingGroupSelection) {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
                 skill.stuntGroups, as: StuntGroup.self) {
-                let isUpdating = !stuntGroups.isEmpty
                 StuntGroupSelectionSheet(
                     title: hasAssignments ? "Modify Groups" : "Assign Groups",
                     isUpdating: hasAssignments,
