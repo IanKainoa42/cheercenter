@@ -748,4 +748,31 @@ final class RoutineScriptPersistenceTests: XCTestCase {
         let oldSkills = try? testContext.fetch(oldNameRequest)
         XCTAssertTrue(oldSkills?.isEmpty ?? true, "Old skill names should not exist")
     }
+
+    func test_GivenUnassignedSkillInstances_WhenMappedFromCoreData_ThenParticipantCountPreservesThrownCount() {
+        // Given: Two stunt skill instances with no assigned stunt groups yet
+        let category = SkillCategory(context: testContext)
+        category.name = "Stunts"
+
+        let firstSkill = Skill(context: testContext)
+        firstSkill.name = "Full Up"
+        firstSkill.category = category
+
+        let secondSkill = Skill(context: testContext)
+        secondSkill.name = "Full Up"
+        secondSkill.category = category
+
+        try? testContext.save()
+
+        let mapper = RoutineScriptFromCoreDataMapper(team: team1, mainContext: testContext)
+
+        // When: Mapping skills into difficulty categories
+        let categories = mapper.buildCategoriesFromSkills([firstSkill, secondSkill])
+        let stuntsCategory = categories.first { $0.type == .stunts }
+        let fullUpGroup = stuntsCategory?.skillGroups.first { $0.skillName == "Full Up" }
+
+        // Then: Planned count keeps instance count even before "who/where" assignment is completed
+        XCTAssertEqual(fullUpGroup?.participantCount, 2, "Participant count should preserve thrown count")
+        XCTAssertEqual(fullUpGroup?.unassignedCount, 2, "Both instances should still be marked unassigned")
+    }
 }

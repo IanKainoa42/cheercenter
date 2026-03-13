@@ -148,6 +148,8 @@ final class RoutineScriptFromCoreDataMapper {
             let assignedCount = skills.reduce(0) { total, skill in
                 total + skill.participationCount(for: categoryType)
             }
+            let instanceCount = skills.count
+            let groupCount = max(assignedCount, instanceCount)
             let unassignedCount = skills.filter { skill in
                 skill.participationCount(for: categoryType) == 0
             }.count
@@ -157,7 +159,7 @@ final class RoutineScriptFromCoreDataMapper {
             let name = representative?.name ?? ""
             let defId = representative?.definitionId
 
-            return (assignedCount, unassignedCount, name, defId)
+            return (groupCount, unassignedCount, name, defId)
         }
 
         var groupEntries =
