@@ -30,7 +30,7 @@ struct QuickStuntGroupCountSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                SwiftUI.Section {
                     Stepper(value: $selectedCount, in: 0...maximumCount) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(selectedCount) full group\(selectedCount == 1 ? "" : "s")")
@@ -46,7 +46,7 @@ struct QuickStuntGroupCountSheet: View {
                     Text("CheerCenter will create generic athletes as needed so you can fill in real names later.")
                 }
 
-                Section {
+                SwiftUI.Section {
                     Label("Max based on team size: \(maximumCount) groups", systemImage: "person.3.sequence.fill")
                         .foregroundColor(.secondary)
                 }
