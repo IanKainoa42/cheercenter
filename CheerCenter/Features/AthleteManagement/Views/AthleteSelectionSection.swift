@@ -32,7 +32,7 @@ struct AthleteSelectionSection: View {
             }
             .padding(.horizontal)
 
-            Text("For: \(skills.map { $0.name ?? "Unknown" }.joined(separator: ", "))")
+            Text("For: \(skills.lazy.map { $0.name ?? "Unknown" }.joined(separator: ", "))")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .padding(.horizontal)

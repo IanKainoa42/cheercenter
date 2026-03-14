@@ -199,11 +199,11 @@ class DefaultErrorLogger: ErrorLogging {
 
         #if DEBUG
             let additionalInfoString =
-                additionalInfo?.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
+                additionalInfo?.lazy.map { "\($0.key): \($0.value)" }.joined(separator: ", ") ?? "None"
         #else
             // PII SAFETY: In Release, redact values to prevent PII leakage in logs.
             let additionalInfoString =
-                additionalInfo?.map { "\($0.key): [Redacted]" }.joined(separator: ", ") ?? "None"
+                additionalInfo?.lazy.map { "\($0.key): [Redacted]" }.joined(separator: ", ") ?? "None"
         #endif
 
         AppLogger.error("Context: \(contextString)")
