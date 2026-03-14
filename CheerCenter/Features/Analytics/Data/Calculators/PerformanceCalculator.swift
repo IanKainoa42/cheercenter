@@ -104,7 +104,11 @@ struct PerformanceCalculator {
         guard sessionHitRates.count > 1 else { return 1.0 }
 
         let mean = sessionHitRates.reduce(0, +) / Double(sessionHitRates.count)
-        let variance = sessionHitRates.reduce(0) { $0 + pow($1 - mean, 2) } / Double(sessionHitRates.count)
+        // ⚡ Bolt: Replace pow(x, 2) with explicit (diff * diff) for substantial performance gain
+        let variance = sessionHitRates.reduce(0) { sum, rate in
+            let diff = rate - mean
+            return sum + (diff * diff)
+        } / Double(sessionHitRates.count)
         let standardDeviation = sqrt(variance)
         return max(0, 1.0 - standardDeviation)
     }
@@ -198,10 +202,19 @@ struct PerformanceCalculator {
         
         // Linear regression calculation
         let sampleCount = Double(sessionData.count)
-        let sumX = sessionData.reduce(0) { $0 + $1.x }
-        let sumY = sessionData.reduce(0) { $0 + $1.y }
-        let sumXY = sessionData.reduce(0) { $0 + $1.x * $1.y }
-        let sumX2 = sessionData.reduce(0) { $0 + $1.x * $1.x }
+        // ⚡ Bolt: Consolidate 4 independent O(N) enumerations/reductions into a single O(N) pass
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumXY = 0.0
+        var sumX2 = 0.0
+
+        for data in sessionData {
+            sumX += data.x
+            sumY += data.y
+            sumXY += data.x * data.y
+            sumX2 += data.x * data.x
+        }
+
         let slope = (sampleCount * sumXY - sumX * sumY) / (sampleCount * sumX2 - sumX * sumX)
         return max(0, min(1, slope + 0.5))
     }
