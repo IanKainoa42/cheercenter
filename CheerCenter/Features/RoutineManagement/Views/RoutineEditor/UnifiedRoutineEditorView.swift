@@ -2,6 +2,7 @@ import Combine
 import CoreData
 import Foundation
 import SwiftUI
+import UIKit
 
 /// Unified routine editor that replaces FlexibleRoutineView with a single place to assign, edit, and rearrange skills/sections
 /// iPad: 3-column NavigationSplitView (Sections | Skills | Inspector)
@@ -162,9 +163,15 @@ extension UnifiedRoutineEditorView {
 
         if isMultiSelectMode {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Select All") {
+                Button(action: {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
                     selectedSkills = Set(allSkills.map { $0 })
+                }) {
+                    Text("Select All")
+                        .font(.subheadline)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Select All Skills")
             }

@@ -177,13 +177,18 @@ struct UnifiedSkillPickerView: View {
                 if selectionMode == .multi {
                     SwiftUI.Section {
                         HStack {
-                            Button {
+                            Button(action: {
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                                 pickerViewModel.selectAll(in: nil)
-                            } label: {
+                            }) {
                                 Label(
                                     "Select All (\(pickerViewModel.filteredSkills.count))",
                                     systemImage: "checkmark.circle")
+                                    .font(.subheadline)
+                                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
 
                             Spacer()
 
@@ -208,12 +213,18 @@ struct UnifiedSkillPickerView: View {
                                     .foregroundColor(
                                         SkillCategoryConstants.color(for: group.category))
                                 Spacer()
-                                Button("Select All") {
+                                Button(action: {
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                                     pickerViewModel.selectAll(in: group.category)
+                                }) {
+                                    Text("Select All")
+                                        .font(.subheadline)
+                                        .textCase(nil)
+                                        .foregroundColor(SkillCategoryConstants.color(for: group.category))
+                                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                                        .contentShape(Rectangle())
                                 }
-                                .font(.subheadline)
-                                .textCase(nil)
-                                .foregroundColor(SkillCategoryConstants.color(for: group.category))
+                                .buttonStyle(.plain)
                             }
                         } else {
                             Text(group.category)
