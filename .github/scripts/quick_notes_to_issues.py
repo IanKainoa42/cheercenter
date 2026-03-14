@@ -107,25 +107,39 @@ class RepoRouter:
         text_lower = text.lower()
         best_match = None
         best_score = 0.0
+        generic_keywords = {"swift", "swiftui", "ios", "ios app", "app", "analysis", "tool", "video"}
 
-        for repo_key, repo_config in self.repos.items():
+        for _, repo_config in self.repos.items():
             keywords = repo_config.get('keywords', [])
             if not keywords:
                 continue
 
-            # Count keyword matches
-            matches = sum(1 for keyword in keywords if keyword.lower() in text_lower)
+            weighted_matches = 0.0
+            matched_count = 0
 
-            # Calculate confidence score
-            if matches > 0:
-                score = min(matches / len(keywords), 1.0)
-                # Boost score if multiple keywords match
-                if matches > 1:
-                    score = min(score * 1.5, 1.0)
+            for keyword in keywords:
+                keyword_lower = keyword.lower()
+                if keyword_lower not in text_lower:
+                    continue
 
-                if score > best_score:
-                    best_score = score
-                    best_match = f"{repo_config['owner']}/{repo_config['name']}"
+                matched_count += 1
+                if keyword_lower in generic_keywords:
+                    weighted_matches += 0.35
+                elif " " in keyword_lower:
+                    weighted_matches += 1.8
+                else:
+                    weighted_matches += 1.0
+
+            if matched_count == 0:
+                continue
+
+            score = min(weighted_matches / 3.0, 1.0)
+            if matched_count > 1:
+                score = min(score + 0.15, 1.0)
+
+            if score > best_score:
+                best_score = score
+                best_match = f"{repo_config['owner']}/{repo_config['name']}"
 
         return (best_match, best_score)
 

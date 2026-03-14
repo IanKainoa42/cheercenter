@@ -3,7 +3,7 @@
     "cheercenter": {
       "owner": "IanKainoa42",
       "name": "cheercenter",
-      "keywords": ["cheercenter", "cheer center", "ios app", "swift", "core data", "swiftui"],
+      "keywords": ["cheercenter", "cheer center", "athlete roster", "routine scoring", "run-thru", "stunt group", "core data model"],
       "aliases": ["cc", "cheer"]
     },
     "PixelPet": {
@@ -51,8 +51,8 @@
     "cheerform-app": {
       "owner": "IanKainoa42",
       "name": "cheerform-app",
-      "keywords": ["cheerform-app", "swift", "cheerleading", "form", "analysis", "app"],
-      "aliases": ["cfa", "form"]
+      "keywords": ["cheerform-app", "swift", "cheerleading", "form", "analysis", "app", "formation", "formation flow", "iphone compatibility", "layout flow"],
+      "aliases": ["cfa", "form", "formation", "formationflow"]
     },
     "MovementAnalysis": {
       "owner": "IanKainoa42",
