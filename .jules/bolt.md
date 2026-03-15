@@ -5,3 +5,7 @@
 ## 2025-01-22 - Replacing Intermediate String Formats
 **Learning:** Found string formatting logic generating eager arrays via `.map { ... }.joined(separator: ...)` which allocate intermediate arrays unnecessarily, creating memory and execution overhead.
 **Action:** Transitioned these patterns to `.lazy.map { ... }.joined(separator: ...)` to stream operations and skip the intermediate array allocation altogether, dropping complexity from O(N) space to O(1) space. Note: the `reduce(0) { $0 + $1... }` pattern does *not* allocate intermediate arrays, unlike chained `.map` without `.lazy`, so we don't apply optimizations to it.
+
+## 2025-01-24 - Linear Regression and Variance Optimization
+**Learning:** Found multiple eager `.reduce` loops chaining in analytics calculators for linear regression computations (e.g., `sumX`, `sumY`, `sumX2`), running O(N) four separate times instead of once. In addition, using `pow(x, 2)` instead of `x * x` in array accumulations/variance loops adds significant function call overhead.
+**Action:** Replaced chained `.reduce` operators over the same array with a single, consolidated `for` loop that mutates accumulators simultaneously (reducing complexity to a single O(N) pass). Furthermore, swapped all occurrences of `pow(diff, 2)` to `(diff * diff)` for faster mathematical operations within mapping scopes.
