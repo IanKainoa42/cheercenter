@@ -32,7 +32,10 @@ struct CompetitiveCalculator {
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
 
         let sessionPerformances = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
-        let bestSessionHitRate = sessionPerformances.values.map { sessionPerfs in
+
+        // ⚡ Bolt: Replace `.map { ... }.max()` with `.lazy.map { ... }.max()`
+        // Impact: Eliminates O(N) intermediate array allocation when resolving the max hit rate
+        let bestSessionHitRate = sessionPerformances.values.lazy.map { sessionPerfs in
             let hits = sessionPerfs.lazy.filter { $0.statusValue.isHit }.count
             return !sessionPerfs.isEmpty ? Double(hits) / Double(sessionPerfs.count) : 0
         }.max() ?? 0
