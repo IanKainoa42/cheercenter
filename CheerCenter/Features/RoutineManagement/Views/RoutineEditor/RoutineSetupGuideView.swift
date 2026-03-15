@@ -96,16 +96,8 @@ struct RoutineSetupGuideView: View {
                     .padding(.top, 4)
                 } else {
                     // Loading or empty state
-                    HStack {
-                        Spacer()
-                        ProgressView()
-                            .scaleEffect(0.8)
-                        Text("Calculating readiness...")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                    }
-                    .padding(.vertical, 8)
+                    LoadingStateView(message: "Calculating readiness...", scale: 0.8)
+                        .padding(.vertical, 8)
                 }
             } label: {
                 HStack {
