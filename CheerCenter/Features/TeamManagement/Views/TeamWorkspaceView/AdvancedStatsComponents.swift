@@ -6,15 +6,12 @@ struct ProblematicSkillsCard: View {
     var body: some View {
         DashboardCard(title: "Risk Analysis", icon: "exclamationmark.shield.fill") {
             if skills.isEmpty {
-                HStack {
-                    Image(systemName: "checkmark.shield.fill")
-                        .foregroundColor(.green)
-                    Text("No high-risk skills identified.")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
+                CompactEmptyStateView(
+                    message: "No high-risk skills identified.",
+                    systemImage: "checkmark.shield.fill",
+                    iconColor: .green
+                )
                 .padding()
-                .frame(maxWidth: .infinity, alignment: .center)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(skills.prefix(5).enumerated()), id: \.element.id) {
@@ -71,23 +68,17 @@ struct CategoryStatsView: View {
             GlossaryHelpButton(isPresented: $showGlossary)
         }) {
             if stats.isEmpty {
-                HStack {
-                    Spacer()
-                    VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Text("Log run-thrus to see category hit rates")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-
-                        if let onStartPractice {
-                            Button(action: onStartPractice) {
-                                Label("Start Run-Thru", systemImage: "play.circle.fill")
-                                    .font(.subheadline.weight(.medium))
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.green)
+                CompactEmptyStateView(
+                    message: "Log run-thrus to see category hit rates"
+                ) {
+                    if let onStartPractice {
+                        Button(action: onStartPractice) {
+                            Label("Start Run-Thru", systemImage: "play.circle.fill")
+                                .font(.subheadline.weight(.medium))
                         }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.green)
                     }
-                    Spacer()
                 }
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
             } else {

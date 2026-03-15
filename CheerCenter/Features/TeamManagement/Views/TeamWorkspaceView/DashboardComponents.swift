@@ -187,27 +187,19 @@ struct CompetitionStatsView: View {
                     }
                 }
             } else {
-                HStack {
-                    Spacer()
-                    VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Image(systemName: "trophy.circle")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary.opacity(0.5))
-                        Text("No upcoming competitions")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                        
-                        if let onAddCompetition {
-                            Button(action: onAddCompetition) {
-                                Label("Schedule Competition", systemImage: "calendar.badge.plus")
-                                    .font(.subheadline.weight(.medium))
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.purple)
-                            .padding(.top, AppConfiguration.UI.smallPadding)
+                CompactEmptyStateView(
+                    message: "No upcoming competitions",
+                    systemImage: "trophy.circle"
+                ) {
+                    if let onAddCompetition {
+                        Button(action: onAddCompetition) {
+                            Label("Schedule Competition", systemImage: "calendar.badge.plus")
+                                .font(.subheadline.weight(.medium))
                         }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.purple)
+                        .padding(.top, AppConfiguration.UI.smallPadding)
                     }
-                    Spacer()
                 }
                 .padding(.vertical, AppConfiguration.UI.mediumPadding)
             }
@@ -227,27 +219,19 @@ struct RoutineCompositionCard: View {
             GlossaryHelpButton(isPresented: $showAbbreviationLegend)
         }) {
             if skillCounts.isEmpty {
-                HStack {
-                    Spacer()
-                    VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Image(systemName: "doc.text.magnifyingglass")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary.opacity(0.5))
-                        Text("No routine data available")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-
-                        if let onGoToRoutine {
-                            Button(action: onGoToRoutine) {
-                                Label("Build Routine", systemImage: "list.bullet.rectangle")
-                                    .font(.subheadline.weight(.medium))
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.orange)
-                            .padding(.top, AppConfiguration.UI.smallPadding)
+                CompactEmptyStateView(
+                    message: "No routine data available",
+                    systemImage: "doc.text.magnifyingglass"
+                ) {
+                    if let onGoToRoutine {
+                        Button(action: onGoToRoutine) {
+                            Label("Build Routine", systemImage: "list.bullet.rectangle")
+                                .font(.subheadline.weight(.medium))
                         }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .padding(.top, AppConfiguration.UI.smallPadding)
                     }
-                    Spacer()
                 }
                 .padding(.vertical, AppConfiguration.UI.mediumPadding)
             } else {
