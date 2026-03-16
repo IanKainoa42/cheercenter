@@ -163,16 +163,13 @@ extension UnifiedRoutineEditorView {
 
         if isMultiSelectMode {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
-                    selectedSkills = Set(allSkills.map { $0 })
-                }) {
-                    Text("Select All")
-                        .font(.subheadline)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
+                BulkSelectionButton(
+                    isAllSelected: false,
+                    action: {
+                        let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
+                        selectedSkills = Set(allSkills.map { $0 })
+                    }
+                )
                 .accessibilityLabel("Select All Skills")
             }
         }

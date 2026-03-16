@@ -91,20 +91,16 @@ struct MultipleAthletesInspectorView: View {
                     Spacer()
 
                     if !aggregatedSkills.isEmpty {
-                        Button(action: {
-                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                            if selectedSkills.count == aggregatedSkills.count {
-                                selectedSkills.removeAll()
-                            } else {
-                                selectedSkills = Set(aggregatedSkills.compactMap { $0.skill.id })
+                        BulkSelectionButton(
+                            isAllSelected: selectedSkills.count == aggregatedSkills.count,
+                            action: {
+                                if selectedSkills.count == aggregatedSkills.count {
+                                    selectedSkills.removeAll()
+                                } else {
+                                    selectedSkills = Set(aggregatedSkills.compactMap { $0.skill.id })
+                                }
                             }
-                        }) {
-                            Text(selectedSkills.count == aggregatedSkills.count ? "Deselect All" : "Select All")
-                                .font(.subheadline)
-                                .foregroundColor(AppConfiguration.Colors.primary)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
+                        )
                     }
                 }
                 .padding()
