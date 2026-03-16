@@ -108,12 +108,7 @@ struct AthleteSelectionSheet: View {
         HStack {
             Text("\(localSelectedAthletes.count) Selected")
             Spacer()
-            Button(action: toggleSelectAll) {
-                Text(areAllSelected ? "Deselect All" : "Select All")
-                    .font(.subheadline)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
+            BulkSelectionButton(isAllSelected: areAllSelected, action: toggleSelectAll)
         }
     }
 
@@ -130,7 +125,6 @@ struct AthleteSelectionSheet: View {
     }
 
     private func toggleSelectAll() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if areAllSelected {
             // Only remove visible athletes
             localSelectedAthletes.subtract(filteredAthletes)
