@@ -300,17 +300,14 @@ struct SkillsListPanel: View {
 
                     Spacer()
 
-                    Button(action: {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    BulkSelectionButton(
+                        isAllSelected: false,
+                        showDeselectText: false,
+                        color: .accentColor,
+                        alignment: .trailing
+                    ) {
                         selectedSkills = Set(skills)
-                    }) {
-                        Text("Select All")
-                            .font(.subheadline)
-                            .foregroundColor(.accentColor)
-                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }

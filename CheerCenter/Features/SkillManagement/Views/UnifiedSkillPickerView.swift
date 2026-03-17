@@ -213,18 +213,15 @@ struct UnifiedSkillPickerView: View {
                                     .foregroundColor(
                                         SkillCategoryConstants.color(for: group.category))
                                 Spacer()
-                                Button(action: {
-                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                BulkSelectionButton(
+                                    isAllSelected: false,
+                                    showDeselectText: false,
+                                    color: SkillCategoryConstants.color(for: group.category),
+                                    alignment: .trailing
+                                ) {
                                     pickerViewModel.selectAll(in: group.category)
-                                }) {
-                                    Text("Select All")
-                                        .font(.subheadline)
-                                        .textCase(nil)
-                                        .foregroundColor(SkillCategoryConstants.color(for: group.category))
-                                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                                        .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
+                                .textCase(nil)
                             }
                         } else {
                             Text(group.category)

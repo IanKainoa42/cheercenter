@@ -15,20 +15,16 @@ struct AthleteSelectionSection: View {
                     .font(.headline)
                     .foregroundColor(AppConfiguration.Colors.primary)
                 Spacer()
-                Button(action: {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                BulkSelectionButton(
+                    isAllSelected: selectedAthletes.count == athletes.count,
+                    color: AppConfiguration.Colors.primary
+                ) {
                     if selectedAthletes.count == athletes.count {
                         selectedAthletes.removeAll()
                     } else {
                         selectedAthletes = Set(athletes)
                     }
-                }, label: {
-                    Text(selectedAthletes.count == athletes.count ? "Deselect All" : "Select All")
-                        .font(.subheadline)
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                })
+                }
             }
             .padding(.horizontal)
 
@@ -52,7 +48,6 @@ struct AthleteSelectionSection: View {
     }
 
     private func toggleSelectAll() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if selectedAthletes.count == athletes.count {
             selectedAthletes.removeAll()
         } else {
