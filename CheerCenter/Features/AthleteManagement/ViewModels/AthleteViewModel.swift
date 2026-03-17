@@ -119,6 +119,10 @@ public final class AthleteViewModel: ObservableObject, BaseViewModel {
         }
     }
 
+    func createPlaceholderAthletes(count: Int, for team: Team) async throws -> [Athlete] {
+        try await crudService.addPlaceholderAthletes(count: count, to: team)
+    }
+
     // MARK: - Convenience Methods
     // Note: For direct service access, use viewModel.skillAssignmentService.method()
     // or viewModel.analyticsService.method()
