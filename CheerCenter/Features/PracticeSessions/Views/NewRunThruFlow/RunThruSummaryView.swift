@@ -289,7 +289,7 @@ struct RunThruSummaryView: View {
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .padding()
-            .background(isSaving ? Color.gray : AppConfiguration.Colors.primary)
+            .background(isSaving ? AppConfiguration.Colors.tertiaryText : AppConfiguration.Colors.primary)
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
         .disabled(isSaving)
