@@ -172,33 +172,60 @@ struct MultipleAthletesInspectorView: View {
     private func loadAggregatedSkills() {
         var aggregatedMap: [UUID: AggregatedSkill] = [:]
 
+        // Pass 1: Collect all unique skill UUIDs to fetch them in a single batch
+        var skillUUIDs: Set<UUID> = []
+        var athleteAssignments: [(Athlete, SkillAssignment)] = []
+
         for athlete in selectedAthletes {
             let skillAssignments = athleteViewModel.skillAssignmentService.getSkillAssignments(
                 for: athlete)
-
             for assignment in skillAssignments {
-                // Fetch Skill object from Core Data using the skillId UUID
-                let request: NSFetchRequest<Skill> = Skill.fetchRequest()
-                request.predicate = NSPredicate(format: "id == %@", assignment.skillId as CVarArg)
-                request.fetchLimit = 1
+                skillUUIDs.insert(assignment.skillId)
+                athleteAssignments.append((athlete, assignment))
+            }
+        }
 
-                guard let skill = try? viewContext.fetch(request).first,
-                    let skillUUID = skill.id
-                else { continue }
+        // Pass 2: Batch fetch all required skills
+        let skillDictionary: [UUID: Skill]
+        if !skillUUIDs.isEmpty {
+            let request: NSFetchRequest<Skill> = Skill.fetchRequest()
+            request.predicate = NSPredicate(format: "id IN %@", skillUUIDs as CVarArg)
 
-                if var existing = aggregatedMap[skillUUID] {
-                    existing.athleteCount += 1
-                    existing.athletes.append(athlete)
-                    aggregatedMap[skillUUID] = existing
-                } else {
-                    aggregatedMap[skillUUID] = AggregatedSkill(
-                        skill: skill,
-                        sectionName: assignment.sectionName,
-                        sectionOrder: assignment.sectionOrder,
-                        athleteCount: 1,
-                        athletes: [athlete]
-                    )
-                }
+            do {
+                let fetchedSkills = try viewContext.fetch(request)
+                // Use Dictionary(uniqueKeysWithValues:) to create the lookup table.
+                // We use .lazy.compactMap to avoid intermediate arrays and safely unwrap IDs.
+                skillDictionary = Dictionary(
+                    uniqueKeysWithValues: fetchedSkills.lazy.compactMap { skill in
+                        guard let id = skill.id else { return nil }
+                        return (id, skill)
+                    }
+                )
+            } catch {
+                AppLogger.error("Failed to batch fetch skills: \(error.localizedDescription)", category: .coreData)
+                skillDictionary = [:]
+            }
+        } else {
+            skillDictionary = [:]
+        }
+
+        // Pass 3: Build the aggregated map using the O(1) dictionary lookup
+        for (athlete, assignment) in athleteAssignments {
+            guard let skill = skillDictionary[assignment.skillId],
+                  let skillUUID = skill.id else { continue }
+
+            if var existing = aggregatedMap[skillUUID] {
+                existing.athleteCount += 1
+                existing.athletes.append(athlete)
+                aggregatedMap[skillUUID] = existing
+            } else {
+                aggregatedMap[skillUUID] = AggregatedSkill(
+                    skill: skill,
+                    sectionName: assignment.sectionName,
+                    sectionOrder: assignment.sectionOrder,
+                    athleteCount: 1,
+                    athletes: [athlete]
+                )
             }
         }
 
