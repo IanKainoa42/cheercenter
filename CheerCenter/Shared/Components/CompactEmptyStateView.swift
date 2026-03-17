@@ -34,12 +34,14 @@ struct CompactEmptyStateView<Content: View>: View {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .foregroundStyle(iconColor ?? .secondary)
+                        .accessibilityHidden(true)
                 }
                 Text(message)
                     .foregroundStyle(.secondary)
             }
             .font(.subheadline)
             .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
 
             content
         }
