@@ -125,7 +125,7 @@ struct RunThruSummaryView: View {
         }
         .padding(AppConfiguration.UI.largePadding)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground))
+        .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius)
     }
@@ -155,7 +155,7 @@ struct RunThruSummaryView: View {
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
                             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                                .fill(Color(.systemGray5))
+                                .fill(AppConfiguration.Colors.tertiaryBackground)
                                 .frame(height: 8)
 
                             let progress = item.attempts > 0 ? Double(item.hits) / Double(item.attempts) : 0
@@ -175,7 +175,7 @@ struct RunThruSummaryView: View {
             }
         }
         .padding()
-        .background(Color(.systemBackground))
+        .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
@@ -201,7 +201,7 @@ struct RunThruSummaryView: View {
                 .foregroundColor(summary.totalDeduction > 0 ? .red : .green)
         }
         .padding()
-        .background(Color(.systemBackground))
+        .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
@@ -268,20 +268,31 @@ struct RunThruSummaryView: View {
             }
         }
         .padding()
-        .background(Color(.systemBackground))
+        .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
 
     // MARK: - Save Button
 
     private var saveButton: some View {
-        ActionButtonView(
-            title: "Save Session",
-            action: saveSession,
-            style: .primary,
-            isLoading: isSaving,
-            iconName: "checkmark.circle.fill"
-        )
+        Button(action: saveSession) {
+            HStack {
+                if isSaving {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Image(systemName: "checkmark.circle.fill")
+                }
+                Text(isSaving ? "Saving..." : "Save Session")
+            }
+            .font(.headline)
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(isSaving ? AppConfiguration.Colors.tertiaryText : AppConfiguration.Colors.primary)
+            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
+        }
+        .disabled(isSaving)
     }
 
     // MARK: - Actions

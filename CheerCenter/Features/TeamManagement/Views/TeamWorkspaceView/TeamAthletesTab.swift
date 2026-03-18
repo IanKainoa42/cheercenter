@@ -21,6 +21,7 @@ struct TeamAthletesTab: View {
     // Multi-selection state
     @State private var selectedAthletes: Set<UUID> = []
     @State private var isMultiSelectMode = false
+    @State private var isCreatingPlaceholders = false
 
     init(team: Team, athleteViewModel: AthleteViewModel) {
         self.team = team
@@ -107,7 +108,9 @@ struct TeamAthletesTab: View {
                 TeamAthletesEmptyStateView(
                     searchText: searchText,
                     teamSize: teamSize,
-                    onAddAthlete: startAddAthleteFlow
+                    rosteredAthleteCount: athletes.count,
+                    onAddAthlete: startAddAthleteFlow,
+                    onCreatePlaceholders: createPlaceholderAthletes
                 )
             } else {
                 AthleteListView(
@@ -129,6 +132,26 @@ struct TeamAthletesTab: View {
     // MARK: - Private Methods
     private func startAddAthleteFlow() {
         workspaceViewModel.activeSheet = .addAthlete
+    }
+
+    private func createPlaceholderAthletes() {
+        let countToCreate = max(0, team.effectiveAthleteCount - athletes.count)
+        guard countToCreate > 0, !isCreatingPlaceholders else { return }
+
+        isCreatingPlaceholders = true
+
+        Task {  in
+            defer { isCreatingPlaceholders = false }
+            do {
+                _ = try await athleteViewModel.createPlaceholderAthletes(count: countToCreate, for: team)
+                await refreshAthletes()
+            } catch {
+                AppLogger.error(
+                    "Failed to create placeholder athletes: \(error.localizedDescription)",
+                    category: .business
+                )
+            }
+        }
     }
 
     private func deleteAthletes(offsets: IndexSet) {
