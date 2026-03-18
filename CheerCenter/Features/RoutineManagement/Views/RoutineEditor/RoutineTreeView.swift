@@ -495,6 +495,9 @@ struct TreeSkillRowView: View {
                             .frame(width: 16)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
 
                     Image(systemName: "square.stack.3d.up.fill")
                         .font(.caption)

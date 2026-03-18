@@ -16,10 +16,16 @@ struct AthleteSelectionSection: View {
                     .foregroundColor(AppConfiguration.Colors.primary)
                 Spacer()
                 BulkSelectionButton(
-                    isAllSelected: selectedAthletes.count == athletes.count,
-                    action: toggleSelectAll
+                    isSelectedAll: selectedAthletes.count == athletes.count,
+                    action: {
+                        if selectedAthletes.count == athletes.count {
+                            selectedAthletes.removeAll()
+                        } else {
+                            selectedAthletes = Set(athletes)
+                        }
+                    },
+                    foregroundColor: AppConfiguration.Colors.primary
                 )
-                .foregroundColor(AppConfiguration.Colors.primary)
             }
             .padding(.horizontal)
 
@@ -39,14 +45,6 @@ struct AthleteSelectionSection: View {
                 }
             }
             .frame(maxHeight: 200)
-        }
-    }
-
-    private func toggleSelectAll() {
-        if selectedAthletes.count == athletes.count {
-            selectedAthletes.removeAll()
-        } else {
-            selectedAthletes = Set(athletes)
         }
     }
 

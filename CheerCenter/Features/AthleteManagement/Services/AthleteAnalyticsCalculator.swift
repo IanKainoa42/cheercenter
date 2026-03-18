@@ -88,7 +88,7 @@ struct AthleteAnalyticsCalculator {
         // Group by skill name
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
 
-        return groupedPerformances.compactMap { skillName, skillPerformances in
+        let topSkills = groupedPerformances.compactMap { skillName, skillPerformances in
             let attempts = skillPerformances.count
             guard attempts >= 2 else { return nil } // Only include skills with multiple attempts
 
@@ -105,7 +105,8 @@ struct AthleteAnalyticsCalculator {
         }
         .sorted { $0.hitRate > $1.hitRate }
         .prefix(limit)
-        .map { $0 }
+
+        return Array(topSkills)
     }
 
     /// Get skills that need improvement
@@ -114,7 +115,7 @@ struct AthleteAnalyticsCalculator {
 
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
 
-        return groupedPerformances.compactMap { skillName, skillPerformances in
+        let worstSkills = groupedPerformances.compactMap { skillName, skillPerformances in
             let attempts = skillPerformances.count
             guard attempts >= 3 else { return nil } // Only include skills with multiple attempts
 
@@ -133,7 +134,8 @@ struct AthleteAnalyticsCalculator {
         }
         .sorted { $0.hitRate < $1.hitRate } // Worst first
         .prefix(limit)
-        .map { $0 }
+
+        return Array(worstSkills)
     }
 
     /// Calculate workload intensity
