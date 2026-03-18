@@ -80,7 +80,7 @@ struct SkillsListPanel: View {
 
         // Calculate section order once during initialization
         let allSkills = routine.skills?.allObjects as? [Skill] ?? []
-        self.sectionOrder = Set(allSkills.map { $0.sectionOrder }).sorted()
+        self.sectionOrder = Set(allSkills.lazy.map { $0.sectionOrder }).sorted()
     }
 
     var body: some View {
