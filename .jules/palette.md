@@ -1,3 +1,3 @@
-## 2026-03-17 - Accessible Empty States
-**Learning:** CompactEmptyStateView and SkillAthleteRowView had decorative icons being read individually by VoiceOver, causing disjointed announcements.
-**Action:** Add `.accessibilityHidden(true)` to decorative icons and use `.accessibilityElement(children: .combine)` on the parent container to ensure VoiceOver reads the content cohesively.
+## 2025-02-09 - Missing Accessibility Labels on SwiftUI Custom Chevron Toggles
+**Learning:** Icon-only buttons using system images (like `chevron.down` or `chevron.right`) for expand/collapse states in custom SwiftUI tree views are often missed for accessibility and hit-target sizing, causing VoiceOver to read unhelpful names like "chevron down" and making them hard to tap.
+**Action:** Always verify custom tree/collapsible toggles have dynamic `.accessibilityLabel(isExpanded ? "Collapse [Item]" : "Expand [Item]")` and ensure the tap target meets the 44x44pt standard using `.frame(minWidth: 44, minHeight: 44)` and `.contentShape(Rectangle())`.
