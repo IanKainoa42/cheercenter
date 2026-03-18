@@ -234,8 +234,7 @@ class TeamDashboardViewModel: ObservableObject {
         }
 
         // Top Hit Rate (Min 5 attempts to be significant)
-        topHitRateAthletes =
-            hitRates
+        topHitRateAthletes = hitRates
             .filter { $0.2 >= 5 }
             .sorted { $0.1 > $1.1 }
             .prefix(5)
@@ -249,8 +248,7 @@ class TeamDashboardViewModel: ObservableObject {
             }
 
         // Hardest Worker (Most Skills)
-        hardestWorkerAthletes =
-            workloads
+        hardestWorkerAthletes = workloads
             .sorted { $0.1 > $1.1 }
             .prefix(5)
             .map { athlete, count, deductions in
@@ -264,8 +262,7 @@ class TeamDashboardViewModel: ObservableObject {
 
         // Weakest Areas (Lowest Hit Rate, Min 5 attempts)
         // We only show this if there are actually misses (rate < 100%)
-        lowestHitRateAthletes =
-            hitRates
+        lowestHitRateAthletes = hitRates
             .filter { $0.2 >= 5 && $0.1 < 1.0 }
             .sorted { $0.1 < $1.1 }
             .prefix(3)
@@ -279,8 +276,7 @@ class TeamDashboardViewModel: ObservableObject {
             }
 
         // Lightest Load (Fewest Skills)
-        lowestWorkloadAthletes =
-            workloads
+        lowestWorkloadAthletes = workloads
             .sorted { $0.1 < $1.1 }
             .prefix(5)
             .map { athlete, count, deductions in
@@ -373,7 +369,7 @@ class TeamDashboardViewModel: ObservableObject {
             }
         }
 
-        mostDeductedSkills = skillStats.map { id, data in
+        let topDeductions = skillStats.map { id, data in
             SkillDeductionStat(
                 id: id,
                 skillName: data.name,
@@ -382,7 +378,8 @@ class TeamDashboardViewModel: ObservableObject {
             )
         }.sorted { $0.deductionCount > $1.deductionCount }  // Sort by frequency
             .prefix(5)  // Top 5
-            .map { $0 }
+
+        mostDeductedSkills = Array(topDeductions)
     }
 
     private func loadCompetitionInfo() {
