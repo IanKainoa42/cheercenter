@@ -177,18 +177,13 @@ struct UnifiedSkillPickerView: View {
                 if selectionMode == .multi {
                     SwiftUI.Section {
                         HStack {
-                            Button(action: {
-                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                pickerViewModel.selectAll(in: nil)
-                            }) {
-                                Label(
-                                    "Select All (\(pickerViewModel.filteredSkills.count))",
-                                    systemImage: "checkmark.circle")
-                                    .font(.subheadline)
-                                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+                            BulkSelectionButton(
+                                isAllSelected: false, // In this global context, it's just an action
+                                action: { pickerViewModel.selectAll(in: nil) },
+                                countText: "\(pickerViewModel.filteredSkills.count)",
+                                alignment: .leading,
+                                systemImage: "checkmark.circle"
+                            )
 
                             Spacer()
 
