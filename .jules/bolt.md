@@ -9,3 +9,7 @@
 ## 2025-01-24 - Linear Regression and Variance Optimization
 **Learning:** Found multiple eager `.reduce` loops chaining in analytics calculators for linear regression computations (e.g., `sumX`, `sumY`, `sumX2`), running O(N) four separate times instead of once. In addition, using `pow(x, 2)` instead of `x * x` in array accumulations/variance loops adds significant function call overhead.
 **Action:** Replaced chained `.reduce` operators over the same array with a single, consolidated `for` loop that mutates accumulators simultaneously (reducing complexity to a single O(N) pass). Furthermore, swapped all occurrences of `pow(diff, 2)` to `(diff * diff)` for faster mathematical operations within mapping scopes.
+
+## $(date +%Y-%m-%d) - Array Allocation via Map Subsequences
+**Learning:** Found string and array transformation logic via `.prefix(...).map { ... }` where `.map` natively generates Arrays over subsequences like `ArraySlice` when it produces structurally transformed elements, or `Array(prefix)` overhead when used incorrectly just to cast types.
+**Action:** Removed redundant intermediate arrays or variables where applicable (`Array(...)` casts around mapped arrays) and strictly avoided `.map { $0 }` type-casting wrappers by using `Array(...)` directly.

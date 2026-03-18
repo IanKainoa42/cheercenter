@@ -164,7 +164,7 @@ extension UnifiedRoutineEditorView {
         if isMultiSelectMode {
             ToolbarItem(placement: .navigationBarTrailing) {
                 BulkSelectionButton(
-                    isAllSelected: false,
+                    isSelectedAll: false, // in this context it acts as "Select All"
                     action: {
                         let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
                         selectedSkills = Set(allSkills.map { $0 })

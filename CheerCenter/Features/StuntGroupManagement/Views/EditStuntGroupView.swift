@@ -71,12 +71,12 @@ struct EditStuntGroupView: View {
             // Callers presenting this modally should wrap in NavigationStack and can provide their own Close button if needed,
             // or rely on the swipe-down gesture.
 
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .confirmationAction) {
                 Button(action: saveStuntGroup) {
                     if viewModel.viewState.isLoading {
                         ProgressView().tint(AppConfiguration.Colors.background)
                     } else {
-                        Text("Update Group")
+                        Text("Save")
                     }
                 }
                 .disabled(!stuntGroupState.isFormValid || viewModel.viewState.isLoading)

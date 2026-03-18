@@ -209,12 +209,13 @@ struct UnifiedSkillPickerView: View {
                                         SkillCategoryConstants.color(for: group.category))
                                 Spacer()
                                 BulkSelectionButton(
-                                    isAllSelected: false,
+                                    isSelectedAll: false, // In this context it always says "Select All"
                                     action: { pickerViewModel.selectAll(in: group.category) },
-                                    color: SkillCategoryConstants.color(for: group.category),
+                                    foregroundColor: SkillCategoryConstants.color(for: group.category),
                                     alignment: .trailing
                                 )
                                 .textCase(nil)
+                                .buttonStyle(.plain)
                             }
                         } else {
                             Text(group.category)
