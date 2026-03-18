@@ -64,10 +64,11 @@ struct StandardSkillRow: View {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .frame(width: 24, height: 24)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(isExpanded ? "Collapse \(skill.name ?? "skill")" : "Expand \(skill.name ?? "skill")")
             }
 
             // 2. Selection Indicator (Leading)
@@ -76,8 +77,11 @@ struct StandardSkillRow: View {
                     selectionIcon
                         .font(.title3)
                         .foregroundColor(selectionColor)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "skill")" : "Select \(skill.name ?? "skill")")
             }
 
             // 3. Content
