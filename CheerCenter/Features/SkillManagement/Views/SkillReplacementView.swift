@@ -126,10 +126,12 @@ struct SkillReplacementView: View {
             }
         }
         .sheet(item: $selectedSkill) { officialSkill in
-            SkillReplacementConfirmationView(skill: officialSkill, currentSkill: skill) {
-                dismiss()
+            NavigationStack {
+                SkillReplacementConfirmationView(skill: officialSkill, currentSkill: skill) {
+                    dismiss()
+                }
+                .environmentObject(skillViewModel)
             }
-            .environmentObject(skillViewModel)
         }
         .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}

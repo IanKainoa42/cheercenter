@@ -32,9 +32,9 @@ struct StuntGroupSelectionRow: View {
                             .font(.headline)
                             .foregroundColor(.primary)
 
-                        let filledPositions = group.filledPositionsCount
-                        let isComplete = filledPositions == StuntPosition.all.count
-                        Text(isComplete ? "Complete (\(filledPositions)/\(StuntPosition.all.count))" : "In Progress (\(filledPositions)/\(StuntPosition.all.count))")
+                        let filledCount = group.filledPositionsCount
+                        let isComplete = filledCount == StuntPosition.all.count
+                        Text(isComplete ? "Complete (\(filledCount)/\(StuntPosition.all.count))" : "In Progress (\(filledCount)/\(StuntPosition.all.count))")
                             .font(.caption)
                             .foregroundColor(isComplete ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
 
@@ -55,7 +55,7 @@ struct StuntGroupSelectionRow: View {
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(group.name ?? "Unnamed Group"), \(group.filledPositionsCount) of \(StuntPosition.all.count) positions filled, \(group.filledPositionsCount == StuntPosition.all.count ? "Complete" : "Incomplete")")
+            .accessibilityLabel("\(group.name ?? "Unnamed Group"), \(group.filledPositionsCount == StuntPosition.all.count ? "Complete" : "In Progress") (\(group.filledPositionsCount) of \(StuntPosition.all.count))")
             .accessibilityHint(isSelected ? "Double tap to deselect" : "Double tap to select")
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         }

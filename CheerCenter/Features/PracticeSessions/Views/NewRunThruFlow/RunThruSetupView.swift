@@ -210,7 +210,7 @@ struct RunThruSetupView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(viewModel.attemptedSkills.isEmpty ? Color.gray : AppConfiguration.Colors.primary)
+                .background(viewModel.attemptedSkills.isEmpty ? AppConfiguration.Colors.tertiaryText : AppConfiguration.Colors.primary)
                 .cornerRadius(AppConfiguration.UI.cardCornerRadius)
             }
             .disabled(viewModel.attemptedSkills.isEmpty)

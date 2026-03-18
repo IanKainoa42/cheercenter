@@ -77,5 +77,7 @@ private struct PerformanceCard: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(AppConfiguration.Colors.secondaryBackground)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(value), \(subtitle)")
     }
 }

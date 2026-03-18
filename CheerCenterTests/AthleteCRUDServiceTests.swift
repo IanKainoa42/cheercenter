@@ -163,6 +163,29 @@ final class AthleteCRUDServiceTests: XCTestCase {
         XCTAssertEqual(athleteNames, names.sorted())
     }
 
+
+    func test_GivenCount_WhenAddingPlaceholderAthletes_ThenCreatesNumberedUniqueAthletes() async throws {
+        // Given
+        _ = try await sut.addAthlete(name: "Athlete 1", to: team)
+
+        // When
+        let placeholders = try await sut.addPlaceholderAthletes(count: 2, to: team)
+
+        // Then
+        XCTAssertEqual(placeholders.count, 2)
+        let names = placeholders.compactMap(\.name).sorted()
+        XCTAssertEqual(names, ["Athlete 2", "Athlete 3"])
+    }
+
+    func test_GivenZeroCount_WhenAddingPlaceholderAthletes_ThenReturnsEmptyArray() async throws {
+        // When
+        let placeholders = try await sut.addPlaceholderAthletes(count: 0, to: team)
+
+        // Then
+        XCTAssertTrue(placeholders.isEmpty)
+        XCTAssertEqual(team.athletes?.count, 0)
+    }
+
     // MARK: - Delete Athlete Tests
 
     func test_GivenExistingAthlete_WhenDeleting_ThenAthleteIsRemoved() async throws {

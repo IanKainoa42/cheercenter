@@ -114,12 +114,7 @@ struct StuntGroupSelectionSheet: View {
         HStack {
             Text("\(selectedGroups.count) Selected")
             Spacer()
-            Button(action: toggleSelectAll) {
-                Text(areAllSelected ? "Deselect All" : "Select All")
-                    .font(.subheadline)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
+            BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
         }
     }
 
@@ -134,7 +129,6 @@ struct StuntGroupSelectionSheet: View {
     }
 
     private func toggleSelectAll() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if areAllSelected {
             // Only remove visible groups
             selectedGroups.subtract(filteredGroups)
