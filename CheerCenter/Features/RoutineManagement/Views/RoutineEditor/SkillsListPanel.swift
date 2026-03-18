@@ -301,13 +301,12 @@ struct SkillsListPanel: View {
                     Spacer()
 
                     BulkSelectionButton(
-                        isAllSelected: false,
-                        showDeselectText: false,
-                        color: .accentColor,
+                        isSelectedAll: false, // In this context it acts as "Select All"
+                        action: { selectedSkills = Set(skills) },
+                        foregroundColor: .accentColor,
                         alignment: .trailing
-                    ) {
-                        selectedSkills = Set(skills)
-                    }
+                    )
+                    .buttonStyle(.plain)
                 }
             }
         }

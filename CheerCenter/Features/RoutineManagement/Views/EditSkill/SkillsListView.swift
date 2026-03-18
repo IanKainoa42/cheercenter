@@ -59,7 +59,7 @@ struct SkillsListView: View {
             .listRowBackground(
                 (selectedSkill?.name == officialSkill.name
                     && selectedSkill?.difficulty == officialSkill.difficulty)
-                    ? Color.blue.opacity(0.1)
+                    ? AppConfiguration.Colors.primary.opacity(0.1)
                     : Color.clear
             )
         }

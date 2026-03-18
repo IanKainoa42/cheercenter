@@ -114,10 +114,7 @@ struct StuntGroupSelectionSheet: View {
         HStack {
             Text("\(selectedGroups.count) Selected")
             Spacer()
-            BulkSelectionButton(
-                isAllSelected: areAllSelected,
-                action: toggleSelectAll
-            )
+            BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
         }
     }
 

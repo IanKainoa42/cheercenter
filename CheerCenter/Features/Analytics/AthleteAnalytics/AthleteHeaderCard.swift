@@ -85,6 +85,8 @@ struct AthleteHeaderCard: View {
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(AppConfiguration.Colors.secondaryBackground)
                 )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(profile.performanceStats.runThruCount) sessions, \(profile.workload.totalSkills) skills, \(profile.performanceStats.totalAttempts) attempts")
             }
 
             // Key Stats Row
@@ -164,5 +166,7 @@ private struct StatItem: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(value)")
     }
 }

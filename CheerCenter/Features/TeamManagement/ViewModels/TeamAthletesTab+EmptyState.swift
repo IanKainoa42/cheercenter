@@ -5,7 +5,9 @@ import SwiftUI
 struct TeamAthletesEmptyStateView: View {
     let searchText: String
     let teamSize: Int
+    let rosteredAthleteCount: Int
     let onAddAthlete: () -> Void
+    let onCreatePlaceholders: () -> Void
 
     var body: some View {
         // Using a ScrollView instead of List to avoid layout conflicts within TabView
@@ -21,15 +23,28 @@ struct TeamAthletesEmptyStateView: View {
                         action: nil
                     )
                 } else {
-                    EmptyStateView(
-                        systemImage: "person.3",
-                        title: "No athletes yet",
-                        message: teamSize > 0
-                            ? "Team size is set to \(teamSize). Add named athletes only when you want individual assignments and stats."
-                            : "Add athletes to build your roster",
-                        actionTitle: "Add Athlete",
-                        action: onAddAthlete
-                    )
+                    VStack(spacing: 12) {
+                        EmptyStateView(
+                            systemImage: "person.3",
+                            title: "No athletes yet",
+                            message: teamSize > 0
+                                ? "Team size is set to \(teamSize). Add named athletes only when you want individual assignments and stats."
+                                : "Add athletes to build your roster",
+                            actionTitle: "Add Athlete",
+                            action: onAddAthlete
+                        )
+
+                        if teamSize > rosteredAthleteCount {
+                            Button {
+                                onCreatePlaceholders()
+                            } label: {
+                                Label("Create \(teamSize - rosteredAthleteCount) placeholder athletes", systemImage: "person.crop.circle.badge.plus")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .padding(.horizontal)
+                            .accessibilityLabel("Create placeholder athletes")
+                        }
+                    }
                 }
             }
             .padding(.top, 40)

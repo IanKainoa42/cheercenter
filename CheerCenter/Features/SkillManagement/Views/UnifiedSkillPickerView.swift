@@ -177,18 +177,13 @@ struct UnifiedSkillPickerView: View {
                 if selectionMode == .multi {
                     SwiftUI.Section {
                         HStack {
-                            Button(action: {
-                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                pickerViewModel.selectAll(in: nil)
-                            }) {
-                                Label(
-                                    "Select All (\(pickerViewModel.filteredSkills.count))",
-                                    systemImage: "checkmark.circle")
-                                    .font(.subheadline)
-                                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+                            BulkSelectionButton(
+                                isAllSelected: false, // In this global context, it's just an action
+                                action: { pickerViewModel.selectAll(in: nil) },
+                                countText: "\(pickerViewModel.filteredSkills.count)",
+                                alignment: .leading,
+                                systemImage: "checkmark.circle"
+                            )
 
                             Spacer()
 
@@ -214,14 +209,13 @@ struct UnifiedSkillPickerView: View {
                                         SkillCategoryConstants.color(for: group.category))
                                 Spacer()
                                 BulkSelectionButton(
-                                    isAllSelected: false,
-                                    showDeselectText: false,
-                                    color: SkillCategoryConstants.color(for: group.category),
+                                    isSelectedAll: false, // In this context it always says "Select All"
+                                    action: { pickerViewModel.selectAll(in: group.category) },
+                                    foregroundColor: SkillCategoryConstants.color(for: group.category),
                                     alignment: .trailing
-                                ) {
-                                    pickerViewModel.selectAll(in: group.category)
-                                }
+                                )
                                 .textCase(nil)
+                                .buttonStyle(.plain)
                             }
                         } else {
                             Text(group.category)
