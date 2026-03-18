@@ -18,6 +18,7 @@ struct SkillAthleteRowView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .frame(width: 20)
+                .accessibilityHidden(true)
 
             Text(athlete.name ?? "Unnamed Athlete")
                 .font(.caption)
@@ -27,5 +28,6 @@ struct SkillAthleteRowView: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
     }
 }
