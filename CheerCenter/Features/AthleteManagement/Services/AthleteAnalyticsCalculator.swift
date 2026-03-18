@@ -88,28 +88,23 @@ struct AthleteAnalyticsCalculator {
         // Group by skill name
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
 
-        let rankedSkills: [TopSkillPerformance] = groupedPerformances.compactMap { entry in
-            let skillName = entry.key
-            let skillPerformances = entry.value
+        var topSkills: [TopSkillPerformance] = []
+        for (skillName, skillPerformances) in groupedPerformances {
             let attempts = skillPerformances.count
-            guard attempts >= 2 else { return nil } // Only include skills with multiple attempts
-
-            // ⚡ Bolt: Use .lazy.filter for O(1) allocation during dictionary grouping iterations
-            let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
-            let hitRate = Double(hits) / Double(attempts)
-
-            return TopSkillPerformance(
-                skillName: skillName,
-                attempts: attempts,
-                hits: hits,
-                hitRate: hitRate
-            )
+            if attempts >= 2 {
+                let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
+                let hitRate = Double(hits) / Double(attempts)
+                topSkills.append(TopSkillPerformance(
+                    skillName: skillName,
+                    attempts: attempts,
+                    hits: hits,
+                    hitRate: hitRate
+                ))
+            }
         }
-        let topSkills = rankedSkills
-            .sorted { $0.hitRate > $1.hitRate }
-            .prefix(limit)
-
-        return Array(topSkills)
+        
+        topSkills.sort { $0.hitRate > $1.hitRate }
+        return Array(topSkills.prefix(limit))
     }
 
     /// Get skills that need improvement
@@ -118,30 +113,26 @@ struct AthleteAnalyticsCalculator {
 
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
 
-        let rankedSkills: [TopSkillPerformance] = groupedPerformances.compactMap { entry in
-            let skillName = entry.key
-            let skillPerformances = entry.value
+        var worstSkills: [TopSkillPerformance] = []
+        for (skillName, skillPerformances) in groupedPerformances {
             let attempts = skillPerformances.count
-            guard attempts >= 3 else { return nil } // Only include skills with multiple attempts
-
-            let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
-            let hitRate = Double(hits) / Double(attempts)
-
-            // Only return skills with concerning hit rates
-            guard hitRate < 0.7 else { return nil }
-
-            return TopSkillPerformance(
-                skillName: skillName,
-                attempts: attempts,
-                hits: hits,
-                hitRate: hitRate
-            )
+            if attempts >= 3 {
+                let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
+                let hitRate = Double(hits) / Double(attempts)
+                
+                if hitRate < 0.7 {
+                    worstSkills.append(TopSkillPerformance(
+                        skillName: skillName,
+                        attempts: attempts,
+                        hits: hits,
+                        hitRate: hitRate
+                    ))
+                }
+            }
         }
-        let worstSkills = rankedSkills
-            .sorted { $0.hitRate < $1.hitRate } // Worst first
-            .prefix(limit)
-
-        return Array(worstSkills)
+        
+        worstSkills.sort { $0.hitRate < $1.hitRate }
+        return Array(worstSkills.prefix(limit))
     }
 
     /// Calculate workload intensity
