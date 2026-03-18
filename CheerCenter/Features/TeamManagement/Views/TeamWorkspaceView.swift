@@ -20,22 +20,10 @@ struct TeamWorkspaceView: View {
     }
 
     private var navigationTitle: String {
-        switch viewModel.selectedTab {
-        case .overview:
-            return team.name ?? "Team"
-        case .athletes:
-            return "Athletes"
-        case .stuntGroups:
-            return "Stunt Groups"
-        case .routine:
-            return "Routine"
-        case .scoresheet:
-            return "Difficulty Scoresheet"
-        case .practice:
-            return "Run-Thrus"
-        case .competition:
-            return "Competitions"
+        if viewModel.selectedTab == .overview {
+            return team.name ?? TeamTab.overview.navigationTitle
         }
+        return viewModel.selectedTab.navigationTitle
     }
 
     private func handleSwitchTeam() {
@@ -146,9 +134,9 @@ struct TeamWorkspaceView: View {
             }
         )
         .tabItem {
-            Label("Overview", systemImage: "house.fill")
+            Label(TeamTab.overview.tabTitle, systemImage: TeamTab.overview.tabSystemImage)
         }
-        .accessibilityLabel("Overview Tab")
+        .accessibilityLabel(TeamTab.overview.accessibilityLabel)
         .accessibilityIdentifier("tab_overview")
         .tag(TeamTab.overview)
     }
@@ -158,9 +146,9 @@ struct TeamWorkspaceView: View {
         TeamAthletesTab(team: team, athleteViewModel: viewModel.athleteViewModel)
             .environmentObject(viewModel.skillViewModel)
             .tabItem {
-                Label("Athletes", systemImage: "person.3")
-                    .accessibilityLabel("Team Athletes")
-                    .accessibilityHint("View and manage team athletes")
+                Label(TeamTab.athletes.tabTitle, systemImage: TeamTab.athletes.tabSystemImage)
+                    .accessibilityLabel(TeamTab.athletes.accessibilityLabel)
+                    .accessibilityHint(TeamTab.athletes.accessibilityHint)
             }
             .accessibilityIdentifier("tab_athletes")
             .tag(TeamTab.athletes)
@@ -174,9 +162,9 @@ struct TeamWorkspaceView: View {
         .environmentObject(viewModel.skillViewModel)
         .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
-            Label("Stunt Groups", systemImage: "person.3.fill")
-                .accessibilityLabel("Stunt Groups")
-                .accessibilityHint("Manage stunt groups and sections")
+            Label(TeamTab.stuntGroups.tabTitle, systemImage: TeamTab.stuntGroups.tabSystemImage)
+                .accessibilityLabel(TeamTab.stuntGroups.accessibilityLabel)
+                .accessibilityHint(TeamTab.stuntGroups.accessibilityHint)
         }
         .accessibilityIdentifier("tab_stunt_groups")
         .tag(TeamTab.stuntGroups)
@@ -187,9 +175,9 @@ struct TeamWorkspaceView: View {
         RoutineScoringView(team: team)
             .environmentObject(viewModel.skillViewModel)
             .tabItem {
-                Label("Difficulty", systemImage: "checklist")
-                    .accessibilityLabel("Difficulty Scoresheet")
-                    .accessibilityHint("View difficulty scoring breakdown based on routine structure")
+                Label(TeamTab.scoresheet.tabTitle, systemImage: TeamTab.scoresheet.tabSystemImage)
+                    .accessibilityLabel(TeamTab.scoresheet.accessibilityLabel)
+                    .accessibilityHint(TeamTab.scoresheet.accessibilityHint)
             }
             .accessibilityIdentifier("tab_scoresheet")
             .tag(TeamTab.scoresheet)
@@ -204,9 +192,9 @@ struct TeamWorkspaceView: View {
         .environmentObject(viewModel.routineViewModel)
         .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
-            Label("Routine", systemImage: "list.bullet.rectangle")
-                .accessibilityLabel("Team Routine")
-                .accessibilityHint("View and edit team routine")
+            Label(TeamTab.routine.tabTitle, systemImage: TeamTab.routine.tabSystemImage)
+                .accessibilityLabel(TeamTab.routine.accessibilityLabel)
+                .accessibilityHint(TeamTab.routine.accessibilityHint)
         }
         .accessibilityIdentifier("tab_routine")
         .tag(TeamTab.routine)
@@ -219,9 +207,9 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
             .tabItem {
-                Label("Run-Thrus", systemImage: "play.circle.fill")
-                    .accessibilityLabel("Run-Thrus")
-                    .accessibilityHint("View and track run-thru sessions")
+                Label(TeamTab.practice.tabTitle, systemImage: TeamTab.practice.tabSystemImage)
+                    .accessibilityLabel(TeamTab.practice.accessibilityLabel)
+                    .accessibilityHint(TeamTab.practice.accessibilityHint)
             }
             .accessibilityIdentifier("tab_practice")
             .tag(TeamTab.practice)
@@ -233,9 +221,9 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.competitionViewModel)
             .onPreferenceChange(CompetitionDataPresenceKey.self) { hasCompetitions = $0 }
             .tabItem {
-                Label("Competition", systemImage: "trophy")
-                    .accessibilityLabel("Competitions")
-                    .accessibilityHint("View and track competition results")
+                Label(TeamTab.competition.tabTitle, systemImage: TeamTab.competition.tabSystemImage)
+                    .accessibilityLabel(TeamTab.competition.accessibilityLabel)
+                    .accessibilityHint(TeamTab.competition.accessibilityHint)
             }
             .accessibilityIdentifier("tab_competition")
             .tag(TeamTab.competition)

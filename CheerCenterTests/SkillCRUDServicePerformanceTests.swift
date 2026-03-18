@@ -9,7 +9,7 @@ final class SkillCRUDServicePerformanceTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        inMemoryContext = PersistenceController(inMemory: trueinMemory: true).container.viewContext
+        inMemoryContext = PersistenceController(inMemory: true).container.viewContext
         sut = SkillCRUDService(context: inMemoryContext)
 
         let team = Team(context: inMemoryContext)
@@ -18,7 +18,6 @@ final class SkillCRUDServicePerformanceTests: XCTestCase {
 
         routine = Routine(context: inMemoryContext)
         routine.id = UUID()
-        routine.name = "Test Routine"
         routine.team = team
     }
 

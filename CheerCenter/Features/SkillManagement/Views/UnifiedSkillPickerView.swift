@@ -189,6 +189,10 @@ struct UnifiedSkillPickerView: View {
                                 Text("\(selectedSkillsCount) selected")
                                     .font(.subheadline)
                                     .foregroundColor(AppConfiguration.Colors.secondaryText)
+                            } else {
+                                Text("\(pickerViewModel.filteredSkills.count) skills")
+                                    .font(.subheadline)
+                                    .foregroundColor(AppConfiguration.Colors.secondaryText)
                             }
                         }
                     }
