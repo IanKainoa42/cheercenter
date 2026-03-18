@@ -178,17 +178,19 @@ struct UnifiedSkillPickerView: View {
                     SwiftUI.Section {
                         HStack {
                             BulkSelectionButton(
-                                isAllSelected: false, // In this global context, it's just an action
+                                isSelectedAll: false, // In this global context, it's just an action
                                 action: { pickerViewModel.selectAll(in: nil) },
-                                countText: "\(pickerViewModel.filteredSkills.count)",
-                                alignment: .leading,
-                                systemImage: "checkmark.circle"
+                                alignment: .leading
                             )
 
                             Spacer()
 
                             if !pickerViewModel.selectedSkills.isEmpty {
                                 Text("\(selectedSkillsCount) selected")
+                                    .font(.subheadline)
+                                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+                            } else {
+                                Text("\(pickerViewModel.filteredSkills.count) skills")
                                     .font(.subheadline)
                                     .foregroundColor(AppConfiguration.Colors.secondaryText)
                             }

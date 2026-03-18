@@ -88,7 +88,9 @@ struct AthleteAnalyticsCalculator {
         // Group by skill name
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
 
-        let topSkills = groupedPerformances.compactMap { skillName, skillPerformances in
+        let rankedSkills: [TopSkillPerformance] = groupedPerformances.compactMap { entry in
+            let skillName = entry.key
+            let skillPerformances = entry.value
             let attempts = skillPerformances.count
             guard attempts >= 2 else { return nil } // Only include skills with multiple attempts
 
@@ -103,8 +105,9 @@ struct AthleteAnalyticsCalculator {
                 hitRate: hitRate
             )
         }
-        .sorted { $0.hitRate > $1.hitRate }
-        .prefix(limit)
+        let topSkills = rankedSkills
+            .sorted { $0.hitRate > $1.hitRate }
+            .prefix(limit)
 
         return Array(topSkills)
     }
@@ -115,7 +118,9 @@ struct AthleteAnalyticsCalculator {
 
         let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
 
-        let worstSkills = groupedPerformances.compactMap { skillName, skillPerformances in
+        let rankedSkills: [TopSkillPerformance] = groupedPerformances.compactMap { entry in
+            let skillName = entry.key
+            let skillPerformances = entry.value
             let attempts = skillPerformances.count
             guard attempts >= 3 else { return nil } // Only include skills with multiple attempts
 
@@ -132,8 +137,9 @@ struct AthleteAnalyticsCalculator {
                 hitRate: hitRate
             )
         }
-        .sorted { $0.hitRate < $1.hitRate } // Worst first
-        .prefix(limit)
+        let worstSkills = rankedSkills
+            .sorted { $0.hitRate < $1.hitRate } // Worst first
+            .prefix(limit)
 
         return Array(worstSkills)
     }

@@ -140,7 +140,7 @@ struct TeamAthletesTab: View {
 
         isCreatingPlaceholders = true
 
-        Task {  in
+        Task {
             defer { isCreatingPlaceholders = false }
             do {
                 _ = try await athleteViewModel.createPlaceholderAthletes(count: countToCreate, for: team)

@@ -81,4 +81,16 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
             XCTAssertNotNil(stuntsTabVM.stuntGroupsFRC, "Stunt groups FRC should be initialized")
         }
     }
+
+    func test_GivenScoresheetTab_WhenReadingPresentationMetadata_ThenItUsesExplicitScoresheetLabel() {
+        XCTAssertEqual(TeamTab.scoresheet.tabTitle, "Scoresheet")
+        XCTAssertEqual(TeamTab.scoresheet.navigationTitle, "Difficulty Scoresheet")
+        XCTAssertEqual(TeamTab.scoresheet.tabSystemImage, "doc.text.fill")
+    }
+
+    func test_GivenPracticeAndScoresheetTabs_WhenReadingPresentationMetadata_ThenTheyRemainDistinct() {
+        XCTAssertNotEqual(TeamTab.practice.tabTitle, TeamTab.scoresheet.tabTitle)
+        XCTAssertNotEqual(TeamTab.practice.tabSystemImage, TeamTab.scoresheet.tabSystemImage)
+        XCTAssertNotEqual(TeamTab.practice.accessibilityHint, TeamTab.scoresheet.accessibilityHint)
+    }
 }

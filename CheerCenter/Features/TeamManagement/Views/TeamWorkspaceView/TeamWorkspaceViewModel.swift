@@ -8,9 +8,94 @@ enum TeamTab: String, CaseIterable {
     case athletes = "Athletes"
     case stuntGroups = "Stunt Groups"
     case routine = "Routine"
-    case scoresheet = "Difficulty"
+    case scoresheet = "Scoresheet"
     case practice = "Run-Thrus"
     case competition = "Competition"
+
+    var navigationTitle: String {
+        switch self {
+        case .overview:
+            return "Team"
+        case .athletes:
+            return "Athletes"
+        case .stuntGroups:
+            return "Stunt Groups"
+        case .routine:
+            return "Routine"
+        case .scoresheet:
+            return "Difficulty Scoresheet"
+        case .practice:
+            return "Run-Thrus"
+        case .competition:
+            return "Competitions"
+        }
+    }
+
+    var tabTitle: String {
+        switch self {
+        case .scoresheet:
+            return "Scoresheet"
+        default:
+            return rawValue
+        }
+    }
+
+    var tabSystemImage: String {
+        switch self {
+        case .overview:
+            return "house.fill"
+        case .athletes:
+            return "person.3"
+        case .stuntGroups:
+            return "person.3.fill"
+        case .routine:
+            return "list.bullet.rectangle"
+        case .scoresheet:
+            return "doc.text.fill"
+        case .practice:
+            return "play.circle.fill"
+        case .competition:
+            return "trophy"
+        }
+    }
+
+    var accessibilityLabel: String {
+        switch self {
+        case .overview:
+            return "Overview Tab"
+        case .athletes:
+            return "Team Athletes"
+        case .stuntGroups:
+            return "Stunt Groups"
+        case .routine:
+            return "Team Routine"
+        case .scoresheet:
+            return "Difficulty Scoresheet"
+        case .practice:
+            return "Run-Thrus"
+        case .competition:
+            return "Competitions"
+        }
+    }
+
+    var accessibilityHint: String {
+        switch self {
+        case .overview:
+            return ""
+        case .athletes:
+            return "View and manage team athletes"
+        case .stuntGroups:
+            return "Manage stunt groups and sections"
+        case .routine:
+            return "View and edit team routine"
+        case .scoresheet:
+            return "View difficulty scoring breakdown based on routine structure"
+        case .practice:
+            return "View and track run-thru sessions"
+        case .competition:
+            return "View and track competition results"
+        }
+    }
 }
 
 enum ActiveSheet: Identifiable {
