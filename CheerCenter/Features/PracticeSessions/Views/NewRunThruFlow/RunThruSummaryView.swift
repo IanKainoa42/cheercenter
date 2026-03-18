@@ -275,24 +275,12 @@ struct RunThruSummaryView: View {
     // MARK: - Save Button
 
     private var saveButton: some View {
-        Button(action: saveSession) {
-            HStack {
-                if isSaving {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else {
-                    Image(systemName: "checkmark.circle.fill")
-                }
-                Text(isSaving ? "Saving..." : "Save Session")
-            }
-            .font(.headline)
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(isSaving ? AppConfiguration.Colors.tertiaryText : AppConfiguration.Colors.primary)
-            .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-        }
-        .disabled(isSaving)
+        ActionButtonView(
+            title: "Save Session",
+            action: saveSession,
+            isLoading: isSaving,
+            iconName: "checkmark.circle.fill"
+        )
     }
 
     // MARK: - Actions
