@@ -31,106 +31,63 @@ struct ActionButtonsSection: View {
 
             VStack(spacing: 12) {
                 // Change Skill button
-                Button(action: {
-                    showingSkillSelection = true
-                }) {
-                    HStack {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                        Text("Change Skill")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.purple)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Change Skill",
+                    action: { showingSkillSelection = true },
+                    style: .secondary,
+                    iconName: "arrow.triangle.2.circlepath"
+                )
 
                 // Assignment button
-                Button(action: {
-                    showingAssignment = true
-                }) {
-                    HStack {
-                        let isStunt = skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
-                        let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
-
-                        Image(systemName: isStunt ? "person.3.fill" : "person.fill")
-                        Text(
-                            isStunt
-                                ? (hasAssignments ? "Modify Groups" : "Assign Groups")
-                                : (hasAssignments ? "Modify Athletes" : "Assign Athletes")
-                        )
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.accentColor)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                let isStunt = skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
+                let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
+                ActionButtonView(
+                    title: isStunt
+                        ? (hasAssignments ? "Modify Groups" : "Assign Groups")
+                        : (hasAssignments ? "Modify Athletes" : "Assign Athletes"),
+                    action: { showingAssignment = true },
+                    style: .primary,
+                    iconName: isStunt ? "person.3.fill" : "person.fill"
+                )
 
                 // Done button
-                Button(action: {
-                    if let onDismiss = onDismiss {
-                        onDismiss()
-                    } else {
-                        environmentDismiss()
-                    }
-                }) {
-                    HStack {
-                        Image(systemName: "checkmark")
-                        Text("Done")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.green)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Done",
+                    action: {
+                        if let onDismiss = onDismiss {
+                            onDismiss()
+                        } else {
+                            environmentDismiss()
+                        }
+                    },
+                    style: .primary,
+                    iconName: "checkmark"
+                )
 
                 // Additional action buttons
                 HStack(spacing: 12) {
-                    Button(action: {
-                        showingMoveMenu = true
-                    }) {
-                        HStack {
-                            Image(systemName: "arrow.right.square")
-                            Text("Move")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.orange)
-                        .foregroundColor(.white)
-                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-                    }
+                    ActionButtonView(
+                        title: "Move",
+                        action: { showingMoveMenu = true },
+                        style: .secondary,
+                        iconName: "arrow.right.square"
+                    )
 
-                    Button(action: {
-                        showingDuplicateConfirmation = true
-                    }) {
-                        HStack {
-                            Image(systemName: "doc.on.doc")
-                            Text("Duplicate")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(AppConfiguration.Colors.primary)
-                        .foregroundColor(.white)
-                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-                    }
+                    ActionButtonView(
+                        title: "Duplicate",
+                        action: { showingDuplicateConfirmation = true },
+                        style: .secondary,
+                        iconName: "doc.on.doc"
+                    )
                 }
 
                 // Delete button (full width)
-                Button(action: {
-                    showingDeleteConfirmation = true
-                }) {
-                    HStack {
-                        Image(systemName: "trash")
-                        Text("Delete Skill")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.red)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Delete Skill",
+                    action: { showingDeleteConfirmation = true },
+                    style: .destructive,
+                    iconName: "trash"
+                )
                 .accessibilityLabel("Delete this skill")
             }
         }

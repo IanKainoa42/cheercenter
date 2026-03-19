@@ -474,12 +474,17 @@ struct TreeSkillRowView: View {
 
                 // Multi-select checkbox
                 if isMultiSelectMode {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.body)
-                        .foregroundColor(isSelected ? .accentColor : .gray)
-                        .onTapGesture {
-                            onToggleSelection()
-                        }
+                    Button(action: {
+                        onToggleSelection()
+                    }) {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.body)
+                            .foregroundColor(isSelected ? .accentColor : .gray)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "Skill")" : "Select \(skill.name ?? "Skill")")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
 
                 // Sequence expand/collapse or skill icon

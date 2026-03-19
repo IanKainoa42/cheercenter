@@ -143,7 +143,7 @@ struct AthleteAnalyticsCalculator {
 
     /// Calculate skill assignment stats
     static func getSkillAssignmentStats(assignments: [SkillAssignment]) -> AthleteSkillStats {
-        let sections = Set(assignments.map { $0.sectionName }).sorted()
+        let sections = Set(assignments.lazy.map { $0.sectionName }).sorted()
         let totalSkills = assignments.count
         // ⚡ Bolt: Use .lazy.filter for memory-efficient iteration over assignments
         let sequenceSkills = assignments.lazy.filter { $0.isSequence }.count

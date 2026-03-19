@@ -21,7 +21,7 @@ extension StuntGroupViewModel {
     func getCategoriesForStuntGroup(_ stuntGroup: StuntGroup) -> [SkillCategory] {
         guard let skills = stuntGroup.skills?.allObjects as? [Skill] else { return [] }
         let categories = skills.compactMap { $0.category }
-        let uniqueIDs = Set(categories.map { $0.objectID })
+        let uniqueIDs = Set(categories.lazy.map { $0.objectID })
         return uniqueIDs.compactMap { id in categories.first { $0.objectID == id } }
     }
 

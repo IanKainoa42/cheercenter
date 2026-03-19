@@ -16,7 +16,7 @@ func stuntDifficulty(teamSize: Int, levelSkillsByMost: [StuntSkill]) -> StuntDif
     }
 
     // Group by skill ID to ensure they're different
-    let uniqueSkills = Set(differentLevelSkills.map { $0.skillId })
+    let uniqueSkills = Set(differentLevelSkills.lazy.map { $0.skillId })
 
     switch uniqueSkills.count {
     case 4...:

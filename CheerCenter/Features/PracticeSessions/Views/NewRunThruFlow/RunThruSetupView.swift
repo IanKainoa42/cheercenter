@@ -199,21 +199,13 @@ struct RunThruSetupView: View {
 
     private var startButton: some View {
         VStack(spacing: 8) {
-            Button(action: {
-                viewModel.proceedToLiveRecording()
-            }) {
-                HStack {
-                    Image(systemName: "play.fill")
-                    Text("Start Recording")
-                }
-                .font(.headline)
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(viewModel.attemptedSkills.isEmpty ? AppConfiguration.Colors.tertiaryText : AppConfiguration.Colors.primary)
-                .cornerRadius(AppConfiguration.UI.cardCornerRadius)
-            }
-            .disabled(viewModel.attemptedSkills.isEmpty)
+            ActionButtonView(
+                title: "Start Recording",
+                action: { viewModel.proceedToLiveRecording() },
+                style: .primary,
+                isDisabled: viewModel.attemptedSkills.isEmpty,
+                iconName: "play.fill"
+            )
 
             if viewModel.attemptedSkills.isEmpty {
                 Text("Select skills above to begin recording")
