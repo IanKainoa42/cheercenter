@@ -138,7 +138,7 @@ struct StuntPositionPickersContent: View {
                 if isTaken, let assignedRole {
                     let roleName = StuntPosition.forRole(assignedRole).title
                     Label {
-                        Text("\(name) • Switch from \(roleName)")
+                        Text("\(name) (Switch from \(roleName))")
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.orange)
@@ -146,7 +146,7 @@ struct StuntPositionPickersContent: View {
                     .tag(athlete as Athlete?)
                 } else if let otherGroup = otherGroupName {
                     Label {
-                        Text("\(name) • In \(otherGroup)")
+                        Text("\(name) (In \(otherGroup))")
                     } icon: {
                         Image(systemName: "person.2.fill")
                             .foregroundStyle(.secondary)
