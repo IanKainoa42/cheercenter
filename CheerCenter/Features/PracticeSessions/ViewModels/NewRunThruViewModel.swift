@@ -781,7 +781,7 @@ final class NewRunThruViewModel: ObservableObject {
     private func calculateSummary() -> SummaryData {
         let attempted = attemptedSkills
         let totalAttempts = attempted.count
-        let flaggedSkillIDs = Set(skillFlags.map { $0.skill.objectID })
+        let flaggedSkillIDs = Set(skillFlags.lazy.map { $0.skill.objectID })
         let hitCount = attempted.lazy.filter { !flaggedSkillIDs.contains($0.objectID) }.count
 
         let hitPercentage = totalAttempts > 0 ? Double(hitCount) / Double(totalAttempts) * 100 : 0

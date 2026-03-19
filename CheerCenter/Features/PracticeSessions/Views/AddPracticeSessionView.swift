@@ -183,20 +183,12 @@ struct AddPracticeSessionFormContent: View {
                 )
 
                 // Live Track Button
-                Button {
-                    showingLiveTracker = true
-                } label: {
-                    HStack {
-                        Image(systemName: "play.circle.fill")
-                        Text("Live Track Routine")
-                            .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.green)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Live Track Routine",
+                    action: { showingLiveTracker = true },
+                    style: .primary,
+                    iconName: "play.circle.fill"
+                )
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
 
                 if showingScoringPreview {

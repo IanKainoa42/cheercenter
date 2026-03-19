@@ -176,12 +176,12 @@ struct SectionDifficultyCalculations {
         let levelSkillsByMajority = stuntSkills.filter { skill in
             skill.participants >= majorityGroups && skill.isLevelAppropriate
         }
-        let uniqueLevelSkills = Set(levelSkillsByMajority.map { $0.skillId }).count
+        let uniqueLevelSkills = Set(levelSkillsByMajority.lazy.map { $0.skillId }).count
 
         let advancedSkillsByMajority = stuntSkills.filter { skill in
             skill.participants >= majorityGroups && skill.tier.isAdvancedOrElite
         }
-        let uniqueAdvancedSkills = Set(advancedSkillsByMajority.map { $0.skillId }).count
+        let uniqueAdvancedSkills = Set(advancedSkillsByMajority.lazy.map { $0.skillId }).count
 
         let eliteSkillsByMax = stuntSkills.filter { skill in
             skill.participants >= maxGroups && skill.tier == .elite
@@ -250,7 +250,7 @@ struct SectionDifficultyCalculations {
         }
 
         // Check if in same section
-        let sections = Set(levelTosses.map { $0.sectionName })
+        let sections = Set(levelTosses.lazy.map { $0.sectionName })
         if sections.count > 1 {
             return "Need all level tosses in same section"
         }

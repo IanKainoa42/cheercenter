@@ -62,7 +62,7 @@ struct StuntGroupCard: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(isComplete ? AppConfiguration.Colors.success.opacity(0.1) : AppConfiguration.Colors.warning.opacity(0.1))
-                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                        .clipShape(Capsule())
                         .accessibilityLabel("\(memberCount) of \(StuntPosition.all.count) positions filled, \(isComplete ? "Complete" : "Incomplete")")
                 }
                 

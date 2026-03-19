@@ -41,43 +41,28 @@ struct BulkSkillActionsView: View {
 
             // Bulk action buttons
             VStack(spacing: 12) {
-                Button(action: onAssignAthletes) {
-                    HStack {
-                        Image(systemName: "person.3.fill")
-                        Text("Assign Athletes")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.accentColor)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Assign Athletes",
+                    action: onAssignAthletes,
+                    style: .primary,
+                    iconName: "person.3.fill"
+                )
                 .accessibilityLabel("Assign Athletes to Selected Skills")
 
-                Button(action: onMoveToSection) {
-                    HStack {
-                        Image(systemName: "arrow.right.square")
-                        Text("Move to Section")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.orange)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Move to Section",
+                    action: onMoveToSection,
+                    style: .primary,
+                    iconName: "arrow.right.square"
+                )
                 .accessibilityLabel("Move Skills to Different Section")
 
-                Button(action: onDelete) {
-                    HStack {
-                        Image(systemName: "trash")
-                        Text("Delete Skills")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.red)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                }
+                ActionButtonView(
+                    title: "Delete Skills",
+                    action: onDelete,
+                    style: .destructive,
+                    iconName: "trash"
+                )
                 .accessibilityLabel("Delete Selected Skills")
             }
             .padding()
