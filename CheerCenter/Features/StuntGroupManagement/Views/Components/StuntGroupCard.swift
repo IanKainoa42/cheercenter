@@ -57,7 +57,7 @@ struct StuntGroupCard: View {
                     
                     let isComplete = memberCount == StuntPosition.all.count
                     Text(isComplete ? "Complete (\(memberCount)/\(StuntPosition.all.count))" : "In Progress (\(memberCount)/\(StuntPosition.all.count))")
-                        .font(.caption)
+                        .font(.caption.weight(.medium))
                         .foregroundColor(isComplete ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
