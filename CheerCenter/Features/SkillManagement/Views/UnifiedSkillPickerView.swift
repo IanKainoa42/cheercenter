@@ -328,20 +328,11 @@ struct UnifiedSkillPickerView: View {
             .padding(.horizontal)
 
             // Add button
-            Button {
-                showingSaveConfirmation = true
-            } label: {
-                HStack {
-                    Image(systemName: "plus.circle.fill")
-                    Text("Add \(selectedSkillsCount) Skills to Section")
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(AppConfiguration.Colors.primary)
-                .foregroundColor(.white)
-                .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
-                .fontWeight(.semibold)
-            }
+            ActionButtonView(
+                title: "Add \(selectedSkillsCount) Skills to Section",
+                action: { showingSaveConfirmation = true },
+                iconName: "plus.circle.fill"
+            )
             .padding(.horizontal)
         }
         .padding(.vertical, AppConfiguration.UI.cardPadding)
