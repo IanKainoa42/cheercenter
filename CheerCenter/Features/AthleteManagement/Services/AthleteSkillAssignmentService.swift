@@ -145,7 +145,7 @@ class AthleteSkillAssignmentService: ObservableObject {
     func getCategoriesForAthlete(_ athlete: Athlete) -> [SkillCategory] {
         guard let skills = athlete.skills?.allObjects as? [Skill] else { return [] }
         let categories = skills.compactMap { $0.category }
-        let uniqueCategories = Array(Set(categories.map { $0.objectID }))
+        let uniqueCategories = Array(Set(categories.lazy.map { $0.objectID }))
             .compactMap { objectID in
                 categories.first { $0.objectID == objectID }
             }

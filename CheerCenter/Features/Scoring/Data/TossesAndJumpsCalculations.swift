@@ -69,7 +69,7 @@ struct TossesAndJumpsCalculations {
         let allLevelJumps = jumpSkills.filter { $0.isLevelAppropriate }
 
         let totalJumps = maxJumps.count
-        let uniqueJumpTypes = Set(maxJumps.map { $0.skillName.lowercased() })
+        let uniqueJumpTypes = Set(maxJumps.lazy.map { $0.skillName.lowercased() })
         let hasVariety = uniqueJumpTypes.count >= 2
 
         // Scoring logic based on block configuration

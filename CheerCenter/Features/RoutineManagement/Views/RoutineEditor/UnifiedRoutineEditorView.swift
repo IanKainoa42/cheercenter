@@ -167,7 +167,7 @@ extension UnifiedRoutineEditorView {
                     isSelectedAll: false, // in this context it acts as "Select All"
                     action: {
                         let allSkills = selectedSection.flatMap { groupedSkills[$0] } ?? []
-                        selectedSkills = Set(allSkills.map { $0 })
+                        selectedSkills = Set(allSkills)
                     }
                 )
                 .accessibilityLabel("Select All Skills")

@@ -13,3 +13,7 @@
 ## $(date +%Y-%m-%d) - Array Allocation via Map Subsequences
 **Learning:** Found string and array transformation logic via `.prefix(...).map { ... }` where `.map` natively generates Arrays over subsequences like `ArraySlice` when it produces structurally transformed elements, or `Array(prefix)` overhead when used incorrectly just to cast types.
 **Action:** Removed redundant intermediate arrays or variables where applicable (`Array(...)` casts around mapped arrays) and strictly avoided `.map { $0 }` type-casting wrappers by using `Array(...)` directly.
+
+## $(date +%Y-%m-%d) - Array Allocation overhead when constructing Sets
+**Learning:** Found several areas initializing Sets from eager array maps (e.g. `Set(array.map { ... })`), which silently introduces an O(N) memory allocation and deallocation for an intermediate array that is immediately consumed and discarded by the Set initializer.
+**Action:** Replaced `.map` with `.lazy.map` during `Set` initialization. Since `Set` initializers can accept any generic `Sequence`, streaming the lazy transformations directly into the hash map builder circumvents the redundant Array block allocation entirely. Additionally, removed completely redundant `.map { $0 }` calls inside `Set` initializers when discovering them.

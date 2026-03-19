@@ -70,7 +70,7 @@ public struct JumpBlockConfiguration: Codable, Equatable, Sendable {
 
     /// Number of unique jump types selected
     public var uniqueJumpTypes: Int {
-        Set(selectedJumps.map { $0.lowercased() }).count
+        Set(selectedJumps.lazy.map { $0.lowercased() }).count
     }
 
     /// Whether the configuration meets the variety requirement (2+ different types)
