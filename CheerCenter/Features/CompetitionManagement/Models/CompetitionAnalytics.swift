@@ -155,11 +155,12 @@ struct CompetitionAnalytics {
     /// Get priority targets - areas with highest point loss
     static func priorityTargets(_ items: [ScoreAnalyticsItem], limit: Int = 4)
         -> [ScoreAnalyticsItem] {
-        items
-            .filter { $0.lost > 0 }
-            .sorted { $0.lost > $1.lost }
-            .prefix(limit)
-            .map { $0 }
+        Array(
+            items
+                .filter { $0.lost > 0 }
+                .sorted { $0.lost > $1.lost }
+                .prefix(limit)
+        )
     }
 }
 
@@ -215,9 +216,8 @@ struct SeasonalAnalytics {
         self.worstCompetition = sortedByScore.last
 
         // Calculate average total score
-        let totalScores = competitions.map { $0.totalScore }
-        self.averageTotalScore =
-            totalScores.isEmpty ? 0 : totalScores.reduce(0, +) / Double(totalScores.count)
+        self.averageTotalScore = competitions.isEmpty
+            ? 0 : competitions.reduce(0) { $0 + $1.totalScore } / Double(competitions.count)
 
         // Calculate trends (comparing latest to average)
         var trends: [CategoryTrend] = []
