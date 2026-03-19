@@ -278,7 +278,9 @@ struct RunThruSummaryView: View {
         ActionButtonView(
             title: "Save Session",
             action: saveSession,
+            style: .primary,
             isLoading: isSaving,
+            isDisabled: isSaving,
             iconName: "checkmark.circle.fill"
         )
     }

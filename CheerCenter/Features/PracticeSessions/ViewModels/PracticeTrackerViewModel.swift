@@ -350,14 +350,14 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
         let excludedSkillIDs = Dictionary(
             uniqueKeysWithValues: self.formViewModel.excludedSkills.compactMap {
-                ($0.key.objectID, Set($0.value.map { $0.objectID }))
+                ($0.key.objectID, Set($0.value.lazy.map { $0.objectID }))
             })
 
-        let selectedSkillIDs = Set(self.formViewModel.selectedSkills.map { $0.objectID })
+        let selectedSkillIDs = Set(self.formViewModel.selectedSkills.lazy.map { $0.objectID })
 
         let attemptedStuntGroupIDs = Dictionary(
             uniqueKeysWithValues: self.formViewModel.attemptedStuntGroups.compactMap {
-                ($0.key.objectID, Set($0.value.map { $0.objectID }))
+                ($0.key.objectID, Set($0.value.lazy.map { $0.objectID }))
             })
 
         let allAttempted = PerformanceBuilderService.buildAttemptedPerformances(
