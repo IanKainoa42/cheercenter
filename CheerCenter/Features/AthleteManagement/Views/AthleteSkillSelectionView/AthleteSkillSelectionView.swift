@@ -99,7 +99,7 @@ struct AthleteSkillSelectionView: View {
         .overlay {
             if viewModel.assignmentState.isAssigning {
                 ZStack {
-                    Color.black.opacity(0.4)
+                    Color(uiColor: .systemBackground).opacity(0.7)
                         .edgesIgnoringSafeArea(.all)
                     LoadingStateView(message: "Assigning...")
                         .padding()
