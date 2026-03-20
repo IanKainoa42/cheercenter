@@ -15,7 +15,7 @@ struct CompactScoreSummary: View {
                 Text("\(String(format: "%.1f", score.totalScore))/\(String(format: "%.1f", score.maxPossibleScore))")
                     .font(.headline)
                     .fontWeight(.bold)
-                    .foregroundColor(score.overallPercentage >= 90 ? .green : score.overallPercentage >= 70 ? .orange : .red)
+                    .foregroundColor(score.overallPercentage >= 90 ? AppConfiguration.Colors.success : score.overallPercentage >= 70 ? AppConfiguration.Colors.warning : AppConfiguration.Colors.error)
             }
             
             // Progress Bar
