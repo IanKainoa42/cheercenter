@@ -32,6 +32,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingBulkAddConfirmation = false
     @State var showingLegend = false
     @State var showingSectionPicker = false
+    @State var showingBulkDeleteConfirmation = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
@@ -94,6 +95,16 @@ struct UnifiedRoutineEditorView: View {
             )
             .sheet(isPresented: $showingLegend) {
                 RoutineVisualLegendView()
+            }
+            .alert("Delete Skills", isPresented: $showingBulkDeleteConfirmation) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete \(selectedSkillsArray.count) Skills", role: .destructive) {
+                    deleteSelectedSkills()
+                }
+            } message: {
+                Text(
+                    "Are you sure you want to delete \(selectedSkillsArray.count) selected skill\(selectedSkillsArray.count == 1 ? "" : "s")? This cannot be undone."
+                )
             }
     }
 
