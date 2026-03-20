@@ -72,6 +72,7 @@ struct TeamSelectionView: View {
                     } label: {
                         Image(systemName: "gear")
                     }
+                    .accessibilityLabel("Settings")
                 }
             }
         }

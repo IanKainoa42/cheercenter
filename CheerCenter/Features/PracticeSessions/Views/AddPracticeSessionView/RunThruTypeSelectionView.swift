@@ -62,6 +62,7 @@ struct SectionSelectionView: View {
                             Text(section)
                         }
                         .toggleStyle(.switch)
+                        .accessibilityHint("Include or exclude this section from the practice session")
                     }
                 }
             }

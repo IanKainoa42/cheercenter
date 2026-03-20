@@ -28,6 +28,7 @@ struct EnhancedAthleteRowView: View {
                             .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isSelected ? "Deselect athlete" : "Select athlete")
                 }
 
                 AthleteRowHeader(
@@ -66,6 +67,7 @@ struct EnhancedAthleteRowView: View {
                 }
             }
         }
+        .accessibilityHint(isMultiSelectMode ? "Toggles athlete selection" : (skillStats.hasSkills ? "Expands or collapses skill details" : ""))
         .contextMenu {
             Button(action: {
                 if let onEdit { onEdit(athlete) }

@@ -234,6 +234,9 @@ private struct RoutineDifficultySnapshotCard: View {
                     isExpanded.toggle()
                 }
             }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("\(snapshot.title), \(snapshot.overview)")
+            .accessibilityHint(isExpanded ? "Collapse details" : "Expand details")
 
             if isExpanded {
                 Divider()

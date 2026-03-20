@@ -131,6 +131,7 @@ struct SkillRowView: View {
                     Image(systemName: "plus.circle.fill")
                         .foregroundColor(AppConfiguration.Colors.primary)
                         .imageScale(.large)
+                        .accessibilityLabel("Add \(skill.name)")
                 }
             }
             .padding(selectionMode == .multi ? EdgeInsets(top: AppConfiguration.UI.cardPadding, leading: AppConfiguration.UI.cardPadding, bottom: AppConfiguration.UI.cardPadding, trailing: AppConfiguration.UI.cardPadding) : EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))

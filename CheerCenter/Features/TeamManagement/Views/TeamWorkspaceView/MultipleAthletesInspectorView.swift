@@ -311,6 +311,7 @@ struct AggregatedSkillRowView: View {
                     .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(isSelected ? "Deselect skill" : "Select skill")
 
             // Skill info
             VStack(alignment: .leading, spacing: 6) {
@@ -359,5 +360,6 @@ struct AggregatedSkillRowView: View {
         .onTapGesture {
             onToggle()
         }
+        .accessibilityHint("Toggles skill selection")
     }
 }

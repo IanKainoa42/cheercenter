@@ -27,6 +27,7 @@ struct AthleteParticipationView: View {
                             ) {
                                 Text(skill.name ?? "Unknown Skill")
                             }
+                            .accessibilityHint("Include or exclude this athlete from performing this skill")
                         }
                     }
                 }

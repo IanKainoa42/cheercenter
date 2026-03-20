@@ -34,6 +34,7 @@ struct StuntGroupCard: View {
                     .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
             )
         }
+        .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group") stunt group")
         .contextMenu {
             Button(role: .destructive, action: onDelete) {
                 Label("Delete", systemImage: "trash")

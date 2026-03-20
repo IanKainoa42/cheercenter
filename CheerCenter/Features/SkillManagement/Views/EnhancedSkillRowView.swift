@@ -54,6 +54,8 @@ struct EnhancedSkillRowView: View {
                 .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
         )
         .contentShape(Rectangle())
+        .accessibilityLabel("\(skill.name ?? "Unnamed Skill"), \(isSelected ? "selected" : "not selected")")
+        .accessibilityHint(isMultiSelectMode ? "Double-tap to toggle selection" : "")
         // Tap gesture only active in multi-select mode to avoid conflicts with button actions
         .onTapGesture {
             if isMultiSelectMode {
@@ -157,6 +159,7 @@ struct EnhancedSkillRowView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .accessibilityLabel("Edit \(skill.name ?? "skill")")
         }
     }
 
