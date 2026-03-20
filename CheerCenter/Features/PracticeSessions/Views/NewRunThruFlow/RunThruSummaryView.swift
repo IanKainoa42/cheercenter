@@ -50,7 +50,7 @@ struct RunThruSummaryView: View {
                 }
                 .disabled(isSaving)
             }
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }
