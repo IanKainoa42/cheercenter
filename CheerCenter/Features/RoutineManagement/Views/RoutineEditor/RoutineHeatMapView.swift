@@ -33,13 +33,23 @@ struct RoutineHeatMapView: View {
             Divider()
 
             // Heat map content
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(sectionOrder, id: \.self) { sectionOrder in
-                        sectionRow(for: sectionOrder)
+            if sectionOrder.isEmpty {
+                Spacer()
+                CompactEmptyStateView(
+                    message: "No sections in routine yet. Add skills to see performance data.",
+                    systemImage: "square.grid.3x3",
+                    style: .card
+                )
+                Spacer()
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(sectionOrder, id: \.self) { sectionOrder in
+                            sectionRow(for: sectionOrder)
+                        }
                     }
+                    .padding(.bottom, 16)
                 }
-                .padding(.bottom, 16)
             }
         }
         .padding()
