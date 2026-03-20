@@ -89,7 +89,7 @@ final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
         }
 
         guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
-            throw DataServiceError.invalidParameter("Placeholder team names are not allowed")
+            throw DataServiceError.invalidParameter("Seeded team names are not allowed")
         }
 
         guard level >= 1 && level <= 7 else {
@@ -142,7 +142,7 @@ final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
 
             guard !trimmedName.localizedCaseInsensitiveContains("Seeded Team") else {
                 throw DataServiceError.invalidParameter(
-                    "Placeholder team names are not allowed")
+                    "Seeded team names are not allowed")
             }
 
             team.name = trimmedName
