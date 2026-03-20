@@ -747,7 +747,8 @@ private struct AthleteSkillAssignmentRow: View {
             }
         } else {
             if let athletes = skill.athletes?.allObjects as? [Athlete], !athletes.isEmpty {
-                let names = athletes.prefix(3).map { AthleteNameFormatter.shortName(for: $0) }
+                // ⚡ Bolt: Use .lazy.map to avoid intermediate array allocation
+                let names = athletes.prefix(3).lazy.map { AthleteNameFormatter.shortName(for: $0) }
                 let suffix = athletes.count > 3 ? " +\(athletes.count - 3)" : ""
                 return names.joined(separator: ", ") + suffix
             }
