@@ -172,7 +172,7 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
-                title: hasAssignments ? "Modify Athletes" : "Assign Athletes",
+                title: "Assign Athletes",
                 isUpdating: hasAssignments,
                 athletes: Array(athletes),
                 selectedAthletes: selectedAthletes,
@@ -196,7 +196,7 @@ struct SkillAssignmentView: View {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
                 skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
-                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
+                    title: "Assign Groups",
                     isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
@@ -227,7 +227,7 @@ struct SkillAssignmentView: View {
                 )
             } else {
                 StuntGroupSelectionSheet(
-                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
+                    title: "Assign Groups",
                     isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: [],
