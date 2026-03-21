@@ -43,7 +43,7 @@ struct MultipleAthletesInspectorView: View {
             .navigationTitle("Selected Athletes (\(selectedAthletes.count))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button(action: { dismiss() }) {
                         Text("Done")
                     }

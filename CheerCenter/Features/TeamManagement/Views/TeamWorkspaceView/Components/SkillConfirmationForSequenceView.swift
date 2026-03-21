@@ -126,7 +126,7 @@ struct SkillConfirmationForSequenceView: View {
             .navigationTitle("Confirm")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         dismiss()
                     }

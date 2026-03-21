@@ -35,7 +35,7 @@ struct RunThruDetailEntryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigation) {
                 Button(action: {
                     if viewModel.currentSkillIndex > 0 {
                         viewModel.previousSkill()
@@ -49,7 +49,7 @@ struct RunThruDetailEntryView: View {
                     }
                 }
             }
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }
