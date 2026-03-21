@@ -176,6 +176,7 @@ struct StuntGroupManagementRowView: View {
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
 
             // Show all positions with clear visual indicators
