@@ -65,6 +65,7 @@ struct AthleteAnalyticsRowView: View {
                 }
             }
         }
+        .accessibilityHint(isMultiSelectMode ? "Double tap to toggle selection" : "Double tap to expand analytics details")
         .contextMenu {
             Button(action: {
                 if let onEdit { onEdit(athlete) }
@@ -216,6 +217,7 @@ struct AthleteAnalyticsRowView: View {
                         .font(.title3)
                         .foregroundColor(AppConfiguration.Colors.info)
                 }
+                .accessibilityLabel("View analytics for \(athleteName)")
 
                 Button(action: {
                     showingAddSkill = true
@@ -224,6 +226,7 @@ struct AthleteAnalyticsRowView: View {
                         .font(.title3)
                         .foregroundColor(AppConfiguration.Colors.info)
                 }
+                .accessibilityLabel("Add skill to \(athleteName)")
 
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.caption)

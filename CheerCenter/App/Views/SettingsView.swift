@@ -37,6 +37,7 @@ struct SettingsView: View {
             SwiftUI.Section {
                 Toggle("Show onboarding now", isOn: $onboardingResetPending)
                     .disabled(onboardingPresenting)
+                    .accessibilityHint("Resets onboarding flow on next app launch")
 
                 Text(
                     onboardingPresenting

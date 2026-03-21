@@ -104,6 +104,7 @@ struct CompetitionTab: View {
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
+                            .accessibilityHint("Swipe to delete this competition")
 
                             Button {
                                 competitionViewModel.prepareForEdit(competition)
@@ -111,6 +112,7 @@ struct CompetitionTab: View {
                                 Label("Edit", systemImage: "pencil")
                             }
                             .tint(AppConfiguration.Colors.primary)
+                            .accessibilityHint("Swipe to edit this competition")
                         }
                     }
                 }

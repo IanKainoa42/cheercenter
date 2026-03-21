@@ -63,6 +63,7 @@ struct PracticeTrackerView: View {
                         Toggle(isOn: $useNewRunThruFlow) {
                             Label("New Practice Session Flow (Beta)", systemImage: "sparkles")
                         }
+                        .accessibilityHint("Switches between the classic and new practice session creation flow")
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }

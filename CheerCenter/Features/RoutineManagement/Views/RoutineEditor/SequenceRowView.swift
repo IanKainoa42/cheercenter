@@ -96,7 +96,8 @@ struct SequenceRowView: View {
             .onTapGesture {
                 onTap()
             }
-            
+            .accessibilityHint(isMultiSelectMode ? "Double tap to toggle selection" : "Double tap to view sequence details")
+
             // Child skills (nested)
             if isExpanded && !childSkills.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {

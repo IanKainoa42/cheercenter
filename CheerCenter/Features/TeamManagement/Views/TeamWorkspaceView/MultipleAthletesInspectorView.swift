@@ -362,5 +362,6 @@ struct AggregatedSkillRowView: View {
         .onTapGesture {
             onToggle()
         }
+        .accessibilityHint("Toggles skill selection")
     }
 }

@@ -123,6 +123,7 @@ struct StuntGroupManagementView: View {
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+            .accessibilityHint("Swipe to delete this stunt group")
         }
         .contextMenu {
             Button(role: .destructive) {

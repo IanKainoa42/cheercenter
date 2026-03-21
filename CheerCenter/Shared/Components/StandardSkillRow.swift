@@ -101,6 +101,7 @@ struct StandardSkillRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(onTap != nil ? "Double tap to view details" : "Double tap to toggle selection")
         .accessibilityAddTraits(accessibilityTraits)
     }
 
