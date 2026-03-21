@@ -27,6 +27,9 @@ struct SkillAssignmentView: View {
     @State private var showingExistingGroupSelection = false
     @State private var showingQuickGroupCountSheet = false
     @State private var hasChanges = false
+    @State private var showingClearAllConfirmation = false
+    @State private var athletePendingRemoval: Athlete?
+    @State private var stuntGroupPendingRemoval: StuntGroup?
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
 
@@ -87,12 +90,16 @@ struct SkillAssignmentView: View {
                                 onEdit: { assignment, group in
                                     openStuntGroupAssignment(with: assignment, editingGroup: group)
                                 },
-                                onRemove: removeStuntGroup
+                                onRemove: { stuntGroup in
+                                    stuntGroupPendingRemoval = stuntGroup
+                                }
                             )
                         } else {
                             AthleteAssignmentsView(
                                 skill: skill,
-                                onRemove: removeAthlete
+                                onRemove: { athlete in
+                                    athletePendingRemoval = athlete
+                                }
                             )
                         }
                     }
@@ -124,7 +131,7 @@ struct SkillAssignmentView: View {
                     onModifyAthletes: {
                         showingAthleteSelection = true
                     },
-                    onClearAll: clearAllAssignments
+                    onClearAll: { showingClearAllConfirmation = true }
                 )
 
                 Spacer()
@@ -133,7 +140,7 @@ struct SkillAssignmentView: View {
             .navigationTitle("Assign \(skill.name ?? "Skill")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(hasChanges ? "Done" : "Cancel") {
                         dismiss()
                     }
@@ -172,7 +179,7 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
-                title: hasAssignments ? "Modify Athletes" : "Assign Athletes",
+                title: "Assign Athletes",
                 isUpdating: hasAssignments,
                 athletes: Array(athletes),
                 selectedAthletes: selectedAthletes,
@@ -196,7 +203,7 @@ struct SkillAssignmentView: View {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
                 skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
-                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
+                    title: "Assign Groups",
                     isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
@@ -227,7 +234,7 @@ struct SkillAssignmentView: View {
                 )
             } else {
                 StuntGroupSelectionSheet(
-                    title: hasAssignments ? "Modify Groups" : "Assign Groups",
+                    title: "Assign Groups",
                     isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: [],
@@ -257,6 +264,56 @@ struct SkillAssignmentView: View {
                     }
                 }
             )
+        }
+        .alert("Clear All Assignments", isPresented: $showingClearAllConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear All", role: .destructive) {
+                clearAllAssignments()
+            }
+        } message: {
+            Text(
+                "Are you sure you want to remove all \(isStuntSkill ? "stunt group" : "athlete") assignments from '\(skill.name ?? "this skill")'? This cannot be undone."
+            )
+        }
+        .alert("Remove Athlete", isPresented: .init(
+            get: { athletePendingRemoval != nil },
+            set: { if !$0 { athletePendingRemoval = nil } }
+        )) {
+            Button("Cancel", role: .cancel) {
+                athletePendingRemoval = nil
+            }
+            Button("Remove", role: .destructive) {
+                if let athlete = athletePendingRemoval {
+                    removeAthlete(athlete)
+                }
+                athletePendingRemoval = nil
+            }
+        } message: {
+            if let athlete = athletePendingRemoval {
+                Text(
+                    "Remove '\(athlete.name ?? "this athlete")' from '\(skill.name ?? "this skill")'?"
+                )
+            }
+        }
+        .alert("Remove Stunt Group", isPresented: .init(
+            get: { stuntGroupPendingRemoval != nil },
+            set: { if !$0 { stuntGroupPendingRemoval = nil } }
+        )) {
+            Button("Cancel", role: .cancel) {
+                stuntGroupPendingRemoval = nil
+            }
+            Button("Remove", role: .destructive) {
+                if let group = stuntGroupPendingRemoval {
+                    removeStuntGroup(group)
+                }
+                stuntGroupPendingRemoval = nil
+            }
+        } message: {
+            if let group = stuntGroupPendingRemoval {
+                Text(
+                    "Remove '\(group.name ?? "this group")' from '\(skill.name ?? "this skill")'?"
+                )
+            }
         }
     }
 

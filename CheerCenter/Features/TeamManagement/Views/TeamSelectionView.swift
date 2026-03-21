@@ -57,7 +57,7 @@ struct TeamSelectionView: View {
             .navigationTitle("Your Teams")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                ToolbarItemGroup(placement: .primaryAction) {
                         Button {
                             activeSheet = .addTeam
                         } label: {

@@ -22,6 +22,8 @@ struct TeamAthletesTab: View {
     @State private var selectedAthletes: Set<UUID> = []
     @State private var isMultiSelectMode = false
     @State private var isCreatingPlaceholders = false
+    @State private var athletePendingDeletion: Athlete?
+    @State private var showingDeleteConfirmation = false
 
     init(team: Team, athleteViewModel: AthleteViewModel) {
         self.team = team
@@ -61,7 +63,7 @@ struct TeamAthletesTab: View {
             .background(AppConfiguration.Colors.secondaryBackground)
             .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 16) {
                         if isMultiSelectMode && !selectedAthletes.isEmpty {
                             Button("Modify Skills (\(selectedAthletes.count))") {
@@ -98,6 +100,20 @@ struct TeamAthletesTab: View {
             ) { _ in
                 // FetchRequest automatically reflects changes; no manual refresh needed
             }
+            .alert("Delete Athlete", isPresented: $showingDeleteConfirmation) {
+                Button("Cancel", role: .cancel) {
+                    athletePendingDeletion = nil
+                }
+                Button("Delete", role: .destructive) {
+                    deleteConfirmedAthlete()
+                }
+            } message: {
+                if let athlete = athletePendingDeletion {
+                    Text(
+                        "Are you sure you want to delete '\(athlete.name ?? "this athlete")'? This cannot be undone."
+                    )
+                }
+            }
     }
 
     // MARK: - Subviews
@@ -121,7 +137,7 @@ struct TeamAthletesTab: View {
                     selectedAthletes: $selectedAthletes,
                     athleteViewModel: athleteViewModel,
                     onEdit: handleEdit,
-                    onDelete: deleteAthletes
+                    onDelete: confirmDeleteAthlete
                 ) { _ in
                     // Selection is handled via toolbar actions, not auto-trigger
                 }
@@ -154,10 +170,16 @@ struct TeamAthletesTab: View {
         }
     }
 
-    private func deleteAthletes(offsets: IndexSet) {
-        offsets.map { filteredAthletes[$0] }.forEach { athlete in
-            Task { await athleteViewModel.deleteAthlete(athlete) }
-        }
+    private func confirmDeleteAthlete(offsets: IndexSet) {
+        guard let firstIndex = offsets.first else { return }
+        athletePendingDeletion = filteredAthletes[firstIndex]
+        showingDeleteConfirmation = true
+    }
+
+    private func deleteConfirmedAthlete() {
+        guard let athlete = athletePendingDeletion else { return }
+        Task { await athleteViewModel.deleteAthlete(athlete) }
+        athletePendingDeletion = nil
     }
 
     private func handleEdit(athlete: Athlete) {

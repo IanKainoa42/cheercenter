@@ -26,7 +26,7 @@ struct StuntGroupSelectionSheet: View {
         onSelect: @escaping ([StuntGroup]) -> Void,
         onCancel: @escaping () -> Void
     ) {
-        self.title = isUpdating ? "Modify Groups" : "Assign Groups"
+        self.title = title
         self.isUpdating = isUpdating
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
@@ -99,11 +99,11 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? (isUpdating ? "Clear Assignments" : "Done") : (isUpdating ? "Update (\(selectedGroups.count))" : "Assign (\(selectedGroups.count))")) {
+                    Button(selectedGroups.isEmpty ? "Clear Assignments" : "Assign (\(selectedGroups.count))") {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
-                    .accessibilityLabel(selectedGroups.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning stunt groups") : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
+                    .accessibilityLabel(selectedGroups.isEmpty ? "Clear all assignments" : "Assign \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
                 }
             }
         }

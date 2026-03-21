@@ -97,7 +97,6 @@ private struct SkillSummaryRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(skill.name ?? "Unnamed Skill")
                     .font(.headline)
-                    .lineLimit(1)
 
                 HStack(spacing: 8) {
                     DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")

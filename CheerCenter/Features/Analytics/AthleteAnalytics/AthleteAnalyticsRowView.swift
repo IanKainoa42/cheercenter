@@ -111,6 +111,8 @@ struct AthleteAnalyticsRowView: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundColor(isSelected ? AppConfiguration.Colors.info : AppConfiguration.Colors.tertiaryText)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(isSelected ? "Deselect \(athleteName)" : "Select \(athleteName)")

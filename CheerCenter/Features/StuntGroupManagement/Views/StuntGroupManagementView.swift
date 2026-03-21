@@ -26,14 +26,14 @@ struct StuntGroupManagementView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isPresented {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         dismiss()
                     }
                 }
             }
 
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Add") {
                     showingAddStuntGroup = true
                 }
@@ -162,21 +162,14 @@ struct StuntGroupManagementRowView: View {
 
                     // Show completion status
                     let filledPositions = stuntGroup.filledPositionsCount
-                    let isComplete = filledPositions == StuntPosition.all.count
-                    Text(isComplete ? "Complete (\(filledPositions)/\(StuntPosition.all.count))" : "In Progress (\(filledPositions)/\(StuntPosition.all.count))")
-                        .font(.caption)
-                        .foregroundColor(
-                            isComplete ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(isComplete ? AppConfiguration.Colors.success.opacity(0.1) : AppConfiguration.Colors.warning.opacity(0.1))
-                        .clipShape(Capsule())
+                    StuntGroupStatusBadge(filledCount: filledPositions)
                 }
                 Spacer()
 
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
 
             // Show all positions with clear visual indicators

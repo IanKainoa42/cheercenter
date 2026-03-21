@@ -5,18 +5,27 @@ struct TeamWorkspaceView: View {
     let team: Team
     @EnvironmentObject private var appState: AppStateManager
     @StateObject var viewModel: TeamWorkspaceViewModel
-    @State private var hasCompetitions = true
+    @FetchRequest
+    private var competitions: FetchedResults<Competition>
 
     init(team: Team) {
         self.team = team
         self._viewModel = StateObject(
             wrappedValue: DependencyContainer.shared.createTeamWorkspaceViewModel(team: team))
+        self._competitions = FetchRequest(
+            sortDescriptors: [],
+            predicate: NSPredicate(format: "team == %@", team)
+        )
     }
 
     /// Initializer for testing and previews, allowing injection of a view model.
     internal init(team: Team, viewModel: TeamWorkspaceViewModel) {
         self.team = team
         self._viewModel = StateObject(wrappedValue: viewModel)
+        self._competitions = FetchRequest(
+            sortDescriptors: [],
+            predicate: NSPredicate(format: "team == %@", team)
+        )
     }
 
     private var navigationTitle: String {
@@ -32,7 +41,7 @@ struct TeamWorkspaceView: View {
 
     private var shouldShowTicker: Bool {
         if viewModel.selectedTab == .competition {
-            return hasCompetitions
+            return !competitions.isEmpty
         }
         return true
     }
@@ -55,9 +64,24 @@ struct TeamWorkspaceView: View {
                     }
                 }
 
-                if let score = viewModel.scoringEngine.currentScore, shouldShowTicker {
-                    ScoringTickerView(score: score)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                if let score = viewModel.scoringEngine.currentScore {
+                    if shouldShowTicker {
+                        ScoringTickerView(score: score)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else if viewModel.selectedTab == .competition {
+                        Text("Add a competition to see scoring insights")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background(Color.black)
+                            .overlay(
+                                Rectangle()
+                                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                                    .padding(.top, -1)
+                            )
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
             }
             .background(AppConfiguration.Colors.secondaryBackground)
@@ -219,8 +243,7 @@ struct TeamWorkspaceView: View {
     private var competitionTab: some View {
         CompetitionTab(team: team)
             .environmentObject(viewModel.competitionViewModel)
-            .onPreferenceChange(CompetitionDataPresenceKey.self) { hasCompetitions = $0 }
-            .tabItem {
+                        .tabItem {
                 Label(TeamTab.competition.tabTitle, systemImage: TeamTab.competition.tabSystemImage)
                     .accessibilityLabel(TeamTab.competition.accessibilityLabel)
                     .accessibilityHint(TeamTab.competition.accessibilityHint)
@@ -281,7 +304,7 @@ struct TeamWorkspaceView: View {
 extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarLeading) {
+        ToolbarItem(placement: .navigation) {
             Button(
                 action: {
                     handleSwitchTeam()
@@ -300,14 +323,14 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var stuntGroupsToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             stuntGroupsMenu
         }
     }
 
     @ToolbarContentBuilder
     private var practiceToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
             } label: {
@@ -318,7 +341,7 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var competitionToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.competitionViewModel.prepareForNewCompetition()
             } label: {
@@ -329,7 +352,7 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var settingsToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.activeSheet = .settings
             } label: {

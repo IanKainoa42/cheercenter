@@ -108,7 +108,7 @@ struct RoutineSetupGuideView: View {
 
                         if let readiness = scoringEngine.scoringReadiness {
                             ProgressView(value: readiness.overallProgress)
-                                .tint(readiness.isFullyReady ? .green : AppConfiguration.Colors.primary)
+                                .tint(readiness.isFullyReady ? AppConfiguration.Colors.success : AppConfiguration.Colors.primary)
                                 .frame(height: 4)
                         }
                     }
@@ -119,7 +119,7 @@ struct RoutineSetupGuideView: View {
                         Text("\(Int(readiness.overallProgress * 100))%")
                             .font(.subheadline)
                             .fontWeight(.semibold)
-                            .foregroundColor(readiness.isFullyReady ? .green : .secondary)
+                            .foregroundColor(readiness.isFullyReady ? AppConfiguration.Colors.success : .secondary)
                     }
                 }
             }
@@ -146,7 +146,7 @@ private struct ReadinessRow: View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(status.isComplete ? Color.green : Color.secondary.opacity(0.1))
+                    .fill(status.isComplete ? AppConfiguration.Colors.success : Color.secondary.opacity(0.1))
                     .frame(width: 32, height: 32)
 
                 Image(systemName: status.isComplete ? "checkmark" : icon)
@@ -163,16 +163,16 @@ private struct ReadinessRow: View {
 
                     Spacer()
 
-                    Text("\(status.current)/\(status.required)")
+                    Text(status.isComplete ? "Complete (\(status.current)/\(status.required))" : "In Progress (\(status.current)/\(status.required))")
                         .font(.caption2)
                         .fontWeight(.bold)
+                        .foregroundColor(status.isComplete ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(
-                            status.isComplete ? Color.green.opacity(0.1) : Color.orange.opacity(0.1)
+                            status.isComplete ? AppConfiguration.Colors.success.opacity(0.1) : AppConfiguration.Colors.warning.opacity(0.1)
                         )
-                        .foregroundColor(status.isComplete ? .green : .orange)
-                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                        .clipShape(Capsule())
                 }
 
                 HStack {

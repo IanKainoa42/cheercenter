@@ -33,14 +33,7 @@ struct StuntGroupSelectionRow: View {
                             .foregroundColor(.primary)
 
                         let filledCount = group.filledPositionsCount
-                        let isComplete = filledCount == StuntPosition.all.count
-                        Text(isComplete ? "Complete (\(filledCount)/\(StuntPosition.all.count))" : "In Progress (\(filledCount)/\(StuntPosition.all.count))")
-                            .font(.caption)
-                            .foregroundColor(isComplete ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(isComplete ? AppConfiguration.Colors.success.opacity(0.1) : AppConfiguration.Colors.warning.opacity(0.1))
-                            .clipShape(Capsule())
+                        StuntGroupStatusBadge(filledCount: filledCount)
 
                         Group {
                             if let flyer = group.flyer {

@@ -123,6 +123,13 @@ private enum Layout {
             return "Needs Improvement"
         }
     }
+
+    enum Palette {
+        static let background = Color(uiColor: .secondarySystemBackground)
+        static let cardBackground = Color(uiColor: .tertiarySystemBackground)
+        static let border = Color(uiColor: .separator)
+        static let helpButtonBackground = Color(uiColor: .systemBackground)
+    }
 }
 
 // MARK: - Ticker Coordinator
@@ -224,9 +231,9 @@ struct ScoringTickerView: View {
             .frame(height: Layout.tickerHeight)
             .background(
                 ZStack {
-                    Color.black
+                    Layout.Palette.background
                     ScoreboardGrid()
-                        .stroke(Color.white.opacity(0.05), lineWidth: 1)
+                        .stroke(Layout.Palette.border.opacity(0.18), lineWidth: 1)
                 }
             )
             .overlay(alignment: .trailing) {
@@ -235,9 +242,9 @@ struct ScoringTickerView: View {
                 } label: {
                     Image(systemName: "questionmark.circle.fill")
                         .font(.system(size: 20))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.primary.opacity(0.8))
                         .padding(AppConfiguration.UI.smallPadding)
-                        .background(Color.black.opacity(0.4))
+                        .background(Layout.Palette.helpButtonBackground.opacity(0.9))
                         .clipShape(Circle())
                 }
                 .padding(.trailing, 8)
@@ -246,7 +253,7 @@ struct ScoringTickerView: View {
             }
             .overlay(
                 Rectangle()
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                    .stroke(Layout.Palette.border.opacity(0.4), lineWidth: 1)
                     .padding(.top, -1)
             )
             .clipped()
@@ -295,7 +302,7 @@ struct ScoringTickerView: View {
     private func categoryLabel(_ text: String, tooltip: String?) -> some View {
         let label = Text(text)
             .font(.system(size: 14, weight: .black, design: .monospaced))  // 14pt (slightly larger than 13, meaningful step)
-            .foregroundColor(.white)
+            .foregroundColor(.primary)
             .padding(.trailing, 5)
             .lineLimit(1)
         return tooltipLabel(label, tooltip: tooltip)
@@ -344,7 +351,7 @@ struct ScoringTickerView: View {
             tooltipLabel(
                 Text(label)
                     .font(.system(size: 10, weight: .bold, design: .monospaced))  // 10pt (matches grid step)
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.secondary)
                     .lineLimit(1),
                 tooltip: tooltip
             )
@@ -360,11 +367,11 @@ struct ScoringTickerView: View {
 
                 Text("/")
                     .font(.system(size: 10, weight: .light, design: .monospaced))  // 10pt
-                    .foregroundColor(.white.opacity(0.2))
+                    .foregroundColor(.secondary.opacity(0.6))
 
                 Text(String(format: "%.1f", maxValue))
                     .font(.system(size: 12, weight: .bold, design: .monospaced))  // 12pt
-                    .foregroundColor(.white.opacity(0.4))
+                    .foregroundColor(.secondary.opacity(0.8))
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.snappy, value: maxValue)
                     .lineLimit(1)
@@ -438,11 +445,11 @@ private struct TotalScoreItem: View {
 
                 Text("/")
                     .font(.system(size: 20, weight: .light, design: .monospaced))  // 20pt
-                    .foregroundColor(.white.opacity(0.3))
+                    .foregroundColor(.secondary.opacity(0.7))
 
                 Text(String(format: "%.1f", score.maxPossibleScore))
                     .font(.system(size: 20, weight: .bold, design: .monospaced))  // 20pt
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.secondary)
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.snappy, value: score.maxPossibleScore)
                     .lineLimit(1)
@@ -477,11 +484,11 @@ extension View {
             .padding(.vertical, Layout.categoryVerticalPadding)
             .background(
                 RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
-                    .fill(Color.white.opacity(0.05))
+                    .fill(Layout.Palette.cardBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                    .stroke(Layout.Palette.border.opacity(0.3), lineWidth: 1)
             )
             .fixedSize(horizontal: true, vertical: false)
     }

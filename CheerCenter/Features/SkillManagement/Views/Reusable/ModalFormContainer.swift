@@ -64,7 +64,7 @@ public struct ModalFormContainer<Content: View>: View {
             #endif
             .toolbar {
                 #if os(iOS)
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(leadingButtonTitle) {
                         if let leadingAction {
                             leadingAction()
@@ -74,7 +74,7 @@ public struct ModalFormContainer<Content: View>: View {
                     }
                 }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button(primaryButtonTitle, action: primaryAction)
                         .disabled(primaryButtonDisabled || isProcessing)
                 }

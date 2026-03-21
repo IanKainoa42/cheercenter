@@ -43,7 +43,7 @@ struct MultipleAthletesInspectorView: View {
             .navigationTitle("Selected Athletes (\(selectedAthletes.count))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button(action: { dismiss() }) {
                         Text("Done")
                     }
@@ -309,9 +309,11 @@ struct AggregatedSkillRowView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isSelected ? "Deselect skill" : "Select skill")
+            .accessibilityLabel(isSelected ? "Deselect \(aggregatedSkill.skill.name ?? "Skill")" : "Select \(aggregatedSkill.skill.name ?? "Skill")")
 
             // Skill info
             VStack(alignment: .leading, spacing: 6) {
