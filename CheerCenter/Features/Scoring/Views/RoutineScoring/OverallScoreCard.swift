@@ -40,7 +40,7 @@ struct OverallScoreCard: View {
             
             Text("\(String(format: "%.1f", score.overallPercentage))% Complete")
                 .font(.headline)
-                .foregroundColor(score.overallPercentage >= 90 ? .green : score.overallPercentage >= 70 ? .orange : .red)
+                .foregroundColor(score.overallPercentage >= 90 ? AppConfiguration.Colors.success : score.overallPercentage >= 70 ? AppConfiguration.Colors.warning : AppConfiguration.Colors.error)
         }
         .padding()
         .background(AppConfiguration.Colors.secondaryBackground)
