@@ -65,12 +65,15 @@ struct EnhancedSkillRowView: View {
     private var selectionIndicator: some View {
         Group {
             if isMultiSelectMode {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onToggleSelection() }
+                Button(action: onToggleSelection) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "Skill")" : "Select \(skill.name ?? "Skill")")
             }
         }
     }

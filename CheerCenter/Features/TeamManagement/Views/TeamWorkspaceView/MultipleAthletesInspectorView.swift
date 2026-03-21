@@ -309,8 +309,11 @@ struct AggregatedSkillRowView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(isSelected ? "Deselect \(aggregatedSkill.skill.name ?? "Skill")" : "Select \(aggregatedSkill.skill.name ?? "Skill")")
 
             // Skill info
             VStack(alignment: .leading, spacing: 6) {
