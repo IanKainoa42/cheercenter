@@ -99,11 +99,11 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? (isUpdating ? "Clear Assignments" : "Done") : (isUpdating ? "Update (\(selectedGroups.count))" : "Assign (\(selectedGroups.count))")) {
+                    Button(selectedGroups.isEmpty ? (isUpdating ? "Clear Assignments" : "Done") : "Assign (\(selectedGroups.count))") {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
-                    .accessibilityLabel(selectedGroups.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning stunt groups") : "\(isUpdating ? "Update" : "Assign") \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
+                    .accessibilityLabel(selectedGroups.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning stunt groups") : "Assign \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
                 }
             }
         }
