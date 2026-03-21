@@ -17,3 +17,7 @@
 ## $(date +%Y-%m-%d) - Array Allocation overhead when constructing Sets
 **Learning:** Found several areas initializing Sets from eager array maps (e.g. `Set(array.map { ... })`), which silently introduces an O(N) memory allocation and deallocation for an intermediate array that is immediately consumed and discarded by the Set initializer.
 **Action:** Replaced `.map` with `.lazy.map` during `Set` initialization. Since `Set` initializers can accept any generic `Sequence`, streaming the lazy transformations directly into the hash map builder circumvents the redundant Array block allocation entirely. Additionally, removed completely redundant `.map { $0 }` calls inside `Set` initializers when discovering them.
+
+## 2025-01-26 - Grouping Sorted Arrays
+**Learning:** Found O(N^2) bottlenecks when calculating analytics by using `Dictionary(grouping: sortedArray)` combined with `.firstIndex(where:)` inside a subsequent `.compactMap` loop to resolve temporal index boundaries. Not only does this discard the inherent sorted state of the original sequence, forcing it to be re-sorted at the end, but the inner search makes it scale poorly for high-volume collections like athlete performances.
+**Action:** Replaced `Dictionary(grouping:)` operations on strictly sorted arrays with contiguous `for` loops tracking category/boundary shifts directly via enumerators, mapping the metrics in a single O(N) pass.
