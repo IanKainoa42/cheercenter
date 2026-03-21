@@ -23,7 +23,6 @@ struct MostDeductedSkillsCard: View {
                             Text(stat.skillName)
                                 .font(.subheadline)
                                 .fontWeight(.medium)
-                                .lineLimit(1)
 
                             Spacer()
 

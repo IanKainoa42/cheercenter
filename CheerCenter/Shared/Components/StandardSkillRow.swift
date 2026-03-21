@@ -111,8 +111,6 @@ struct StandardSkillRow: View {
                     .font(.headline)
                     .foregroundColor(isExcluded ? .secondary : .primary)
                     .strikethrough(isExcluded)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
             }
 
             if showDifficulty || assignmentText != nil {
