@@ -67,12 +67,6 @@ struct StuntGroupCard: View {
                 }
                 
                 Spacer()
-                
-                // Chevron is decorative to indicate this is likely tappable
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .accessibilityHidden(true)
             }
         }
     }
