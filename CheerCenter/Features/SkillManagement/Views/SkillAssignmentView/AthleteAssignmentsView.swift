@@ -15,7 +15,8 @@ struct AthleteAssignmentsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self) {
+            if let athletes = CoreDataSafetyUtils.safeGetObjects(skill.athletes, as: Athlete.self),
+               !athletes.isEmpty {
                 ForEach(Array(athletes), id: \.objectID) { athlete in
                     HStack {
                         Text(athlete.name ?? "Unknown Athlete")
@@ -31,6 +32,11 @@ struct AthleteAssignmentsView: View {
                     }
                     .padding(.vertical, 4)
                 }
+            } else {
+                CompactEmptyStateView(
+                    message: "No athletes assigned yet",
+                    systemImage: "person.badge.plus"
+                )
             }
         }
     }
