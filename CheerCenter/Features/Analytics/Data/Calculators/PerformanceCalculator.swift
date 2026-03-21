@@ -191,13 +191,41 @@ struct PerformanceCalculator {
     /// Returns a value between 0 and 1, where higher values indicate better improvement trends
     private static func calculateImprovementRate(from sortedPerformances: [SkillPerformance]) -> Double {
         guard sortedPerformances.count >= 3 else { return 0.0 }
-        let sessionGroups = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
-        let sessionData = sessionGroups.compactMap { date, perfs -> (x: Double, y: Double)? in
-            guard !perfs.isEmpty else { return nil }
-            let hitRate = Double(perfs.lazy.filter { $0.statusValue.isHit }.count) / Double(perfs.count)
-            guard let sessionIndex = sortedPerformances.firstIndex(where: { $0.session?.date == date }) else { return nil }
-            return (x: Double(sessionIndex), y: hitRate)
-        }.sorted { $0.x < $1.x }
+
+        // ⚡ Bolt: Replace O(N^2) Dictionary grouping and firstIndex with O(N) contiguous pass
+        var sessionData: [(x: Double, y: Double)] = []
+        var currentSessionDate: Date? = nil
+        var currentSessionIndex = 0
+        var sessionAttempts = 0
+        var sessionHits = 0
+
+        for (index, performance) in sortedPerformances.enumerated() {
+            let date = performance.session?.date ?? Date()
+
+            if currentSessionDate != date {
+                // Save previous session if it exists
+                if sessionAttempts > 0 {
+                    let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                    sessionData.append((x: Double(currentSessionIndex), y: hitRate))
+                }
+                currentSessionDate = date
+                currentSessionIndex = index
+                sessionAttempts = 0
+                sessionHits = 0
+            }
+
+            sessionAttempts += 1
+            if performance.statusValue.isHit {
+                sessionHits += 1
+            }
+        }
+
+        // Append the last session
+        if sessionAttempts > 0 {
+            let hitRate = Double(sessionHits) / Double(sessionAttempts)
+            sessionData.append((x: Double(currentSessionIndex), y: hitRate))
+        }
+
         guard sessionData.count >= 2 else { return 0.0 }
         
         // Linear regression calculation

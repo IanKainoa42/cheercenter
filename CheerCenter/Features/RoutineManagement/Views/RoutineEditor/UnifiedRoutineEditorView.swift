@@ -32,6 +32,7 @@ struct UnifiedRoutineEditorView: View {
     @State var showingBulkAddConfirmation = false
     @State var showingLegend = false
     @State var showingSectionPicker = false
+    @State var showingBulkDeleteConfirmation = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
@@ -95,6 +96,16 @@ struct UnifiedRoutineEditorView: View {
             .sheet(isPresented: $showingLegend) {
                 RoutineVisualLegendView()
             }
+            .alert("Delete Skills", isPresented: $showingBulkDeleteConfirmation) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete \(selectedSkillsArray.count) Skills", role: .destructive) {
+                    deleteSelectedSkills()
+                }
+            } message: {
+                Text(
+                    "Are you sure you want to delete \(selectedSkillsArray.count) selected skill\(selectedSkillsArray.count == 1 ? "" : "s")? This cannot be undone."
+                )
+            }
     }
 
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -130,7 +141,7 @@ extension UnifiedRoutineEditorView {
 
         // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
         if isMultiSelectMode {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Cancel") {
                     isMultiSelectMode = false
                     selectedSkills.removeAll()
@@ -139,14 +150,14 @@ extension UnifiedRoutineEditorView {
                 .accessibilityLabel("Exit Multi-Select Mode")
             }
         }
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button(action: { showingLegend = true }) {
                 Image(systemName: "questionmark.circle")
             }
             .accessibilityLabel("Help & Legend")
         }
 
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button(action: {
                 if sectionOrder.count <= 1 {
                     selectedSection = sectionOrder.first ?? 1
@@ -162,7 +173,7 @@ extension UnifiedRoutineEditorView {
         }
 
         if isMultiSelectMode {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 BulkSelectionButton(
                     isSelectedAll: false, // in this context it acts as "Select All"
                     action: {
@@ -175,7 +186,7 @@ extension UnifiedRoutineEditorView {
         }
 
         if !selectedSkills.isEmpty {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Actions (\(selectedSkills.count))") {
                     showingInspector = true
                 }

@@ -100,7 +100,7 @@ struct MultiSkillAssignmentView: View {
             .navigationTitle("Assign Multiple Skills")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }

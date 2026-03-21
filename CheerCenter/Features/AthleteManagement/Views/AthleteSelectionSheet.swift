@@ -24,7 +24,7 @@ struct AthleteSelectionSheet: View {
         onSelect: @escaping ([Athlete]) -> Void,
         onCancel: @escaping () -> Void
     ) {
-        self.title = isUpdating ? "Modify Athletes" : "Assign Athletes"
+        self.title = title
         self.isUpdating = isUpdating
         self.footerText = footerText
 
@@ -113,11 +113,11 @@ struct AthleteSelectionSheet: View {
     }
 
     private var assignButton: some View {
-        Button(localSelectedAthletes.isEmpty ? (isUpdating ? "Clear Assignments" : "Done") : "Assign (\(localSelectedAthletes.count))") {
+        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))") {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .accessibilityLabel(localSelectedAthletes.isEmpty ? (isUpdating ? "Clear all assignments" : "Done assigning athletes") : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
+        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
     }
 
     private var areAllSelected: Bool {

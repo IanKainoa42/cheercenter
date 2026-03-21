@@ -74,8 +74,7 @@ struct CompetitionTab: View {
                     .listStyle(.insetGrouped)
             }
         }
-        .preference(key: CompetitionDataPresenceKey.self, value: !competitions.isEmpty)
-        .toolbar {
+                .toolbar {
             competitionToolbar
         }
         .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
@@ -288,15 +287,7 @@ struct PlacementBadge: View {
     }
 }
 
-// MARK: - Preference Key
 
-struct CompetitionDataPresenceKey: PreferenceKey {
-    static var defaultValue: Bool = true
-
-    static func reduce(value: inout Bool, nextValue: () -> Bool) {
-        value = nextValue()
-    }
-}
 
 // MARK: - Competition Alerts
 

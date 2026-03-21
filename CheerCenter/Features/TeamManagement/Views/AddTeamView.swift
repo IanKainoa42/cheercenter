@@ -175,7 +175,7 @@ struct AddTeamView: View {
 
         if teamName.localizedCaseInsensitiveContains("Seeded Team") {
             showValidationError = true
-            errorMessage = "Please enter a real team name instead of a placeholder."
+            errorMessage = "Please enter your team's actual name."
             return false
         }
 

@@ -55,10 +55,10 @@ struct UnifiedStuntPositionView: View {
         #endif
         .toolbar {
             #if os(iOS)
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button(isUpdating ? "Update" : "Assign") {
                         assignPositions()
                     }

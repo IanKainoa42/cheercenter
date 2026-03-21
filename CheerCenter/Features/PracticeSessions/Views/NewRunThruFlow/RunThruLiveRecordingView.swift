@@ -46,7 +46,7 @@ struct RunThruLiveRecordingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigation) {
                 Button(action: {
                     viewModel.goBack()
                 }) {
@@ -56,7 +56,7 @@ struct RunThruLiveRecordingView: View {
                     }
                 }
             }
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }

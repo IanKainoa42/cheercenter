@@ -34,17 +34,26 @@ struct AthleteSelectionSection: View {
                 .foregroundColor(.secondary)
                 .padding(.horizontal)
 
-            List {
-                ForEach(athletes, id: \.objectID) { athlete in
-                    AthleteSelectionRow(
-                        athlete: athlete,
-                        isSelected: selectedAthletes.contains(athlete),
-                        onToggle: { toggleAthleteSelection(athlete) },
-                        showFullName: false
-                    )
+            if athletes.isEmpty {
+                CompactEmptyStateView(
+                    message: "No athletes on this team yet",
+                    systemImage: "person.3",
+                    style: .card
+                )
+                .frame(maxHeight: 200)
+            } else {
+                List {
+                    ForEach(athletes, id: \.objectID) { athlete in
+                        AthleteSelectionRow(
+                            athlete: athlete,
+                            isSelected: selectedAthletes.contains(athlete),
+                            onToggle: { toggleAthleteSelection(athlete) },
+                            showFullName: false
+                        )
+                    }
                 }
+                .frame(maxHeight: 200)
             }
-            .frame(maxHeight: 200)
         }
     }
 

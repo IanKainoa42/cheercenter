@@ -34,7 +34,7 @@ struct AthleteAnalyticsView: View {
         .navigationTitle("\(AthleteNameFormatter.shortName(for: athlete)) Analytics")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .confirmationAction) {
                 Button("Done") {
                     dismiss()
                 }

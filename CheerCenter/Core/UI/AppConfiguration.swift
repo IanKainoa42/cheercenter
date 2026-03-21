@@ -202,7 +202,7 @@ struct AppConfiguration {
 
         /// Shadow configuration
         struct Shadow {
-            static let color = Color.black.opacity(0.1)
+            static let color = Color.primary.opacity(0.1)
 
             // Standard shadow
             static let radius: CGFloat = 4
@@ -340,12 +340,12 @@ struct AppConfiguration {
         static let info = Color.blue
         
         /// Gold color - used for premium highlights (e.g., MVP)
-        static let gold = Color(red: 1.0, green: 0.84, blue: 0.0)
+        static let gold = named("GoldColor", fallback: .yellow)
         
         // MARK: - Background Colors
         
         /// Primary background color
-        static let background = named("BackgroundColor", fallback: Color.white)
+        static let background = named("BackgroundColor", fallback: Color(uiColor: .systemBackground))
         
         /// Secondary background color
         static let secondaryBackground = named("SecondaryBackgroundColor", fallback: Color.secondary.opacity(0.1))
@@ -354,7 +354,7 @@ struct AppConfiguration {
         static let tertiaryBackground = named("TertiaryBackgroundColor", fallback: Color.gray.opacity(0.2))
         
         /// Card background color
-        static let cardBackground = named("CardBackgroundColor", fallback: Color.white)
+        static let cardBackground = named("CardBackgroundColor", fallback: Color(uiColor: .secondarySystemBackground))
         
         // MARK: - Text Colors
         

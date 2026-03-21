@@ -80,7 +80,7 @@ struct LoadingOverlayView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.2)
+            Color(uiColor: .systemBackground).opacity(0.7)
                 .ignoresSafeArea()
 
             VStack(spacing: 12) {

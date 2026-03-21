@@ -68,7 +68,7 @@ extension UnifiedRoutineEditorView {
         case .move(let targetSection):
             moveSelectedSkillsToSection(targetSection)
         case .delete:
-            deleteSelectedSkills()
+            showingBulkDeleteConfirmation = true
         }
     }
 
