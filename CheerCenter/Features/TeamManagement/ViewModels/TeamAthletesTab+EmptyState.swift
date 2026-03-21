@@ -38,11 +38,11 @@ struct TeamAthletesEmptyStateView: View {
                             Button {
                                 onCreatePlaceholders()
                             } label: {
-                                Label("Create \(teamSize - rosteredAthleteCount) placeholder athletes", systemImage: "person.crop.circle.badge.plus")
+                                Label("Create \(teamSize - rosteredAthleteCount) temporary athletes", systemImage: "person.crop.circle.badge.plus")
                             }
                             .buttonStyle(.borderedProminent)
                             .padding(.horizontal)
-                            .accessibilityLabel("Create placeholder athletes")
+                            .accessibilityLabel("Create temporary athletes")
                         }
                     }
                 }

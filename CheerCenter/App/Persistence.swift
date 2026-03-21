@@ -375,12 +375,8 @@ class PersistenceController {
         let errorMessage = "Unresolved error \(error), \(error.userInfo)"
         AppLogger.coreData(errorMessage, level: .error)
 
-        #if DEBUG
-            print("CRITICAL CORE DATA ERROR: \(errorMessage)")
-        #else
-            // In production, you might want to log this to a remote service
-            // and perhaps show a user-friendly error message.
-        #endif
+        // In production, you might want to log this to a remote service
+        // and perhaps show a user-friendly error message.
     }
 
     /// Renames store files at the given URL to .corrupted extension
