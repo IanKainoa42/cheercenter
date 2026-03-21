@@ -33,7 +33,7 @@ struct AthleteParticipationView: View {
             }
             .navigationTitle("Participation: \(athlete.name ?? "Athlete")")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         dismiss()
                     }

@@ -50,7 +50,7 @@ struct PracticeTrackerView: View {
                 .listStyle(.insetGrouped)
         }
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 HStack(spacing: 16) {
                     Button {
                         practiceTrackerViewModel.prepareForNewSession()

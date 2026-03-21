@@ -141,7 +141,7 @@ extension UnifiedRoutineEditorView {
 
         // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
         if isMultiSelectMode {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Cancel") {
                     isMultiSelectMode = false
                     selectedSkills.removeAll()
@@ -150,14 +150,14 @@ extension UnifiedRoutineEditorView {
                 .accessibilityLabel("Exit Multi-Select Mode")
             }
         }
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button(action: { showingLegend = true }) {
                 Image(systemName: "questionmark.circle")
             }
             .accessibilityLabel("Help & Legend")
         }
 
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button(action: {
                 if sectionOrder.count <= 1 {
                     selectedSection = sectionOrder.first ?? 1
@@ -173,7 +173,7 @@ extension UnifiedRoutineEditorView {
         }
 
         if isMultiSelectMode {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 BulkSelectionButton(
                     isSelectedAll: false, // in this context it acts as "Select All"
                     action: {
@@ -186,7 +186,7 @@ extension UnifiedRoutineEditorView {
         }
 
         if !selectedSkills.isEmpty {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Actions (\(selectedSkills.count))") {
                     showingInspector = true
                 }

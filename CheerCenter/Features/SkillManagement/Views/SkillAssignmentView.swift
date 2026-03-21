@@ -140,7 +140,7 @@ struct SkillAssignmentView: View {
             .navigationTitle("Assign \(skill.name ?? "Skill")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(hasChanges ? "Done" : "Cancel") {
                         dismiss()
                     }

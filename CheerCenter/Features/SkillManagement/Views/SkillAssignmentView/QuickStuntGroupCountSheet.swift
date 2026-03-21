@@ -54,13 +54,13 @@ struct QuickStuntGroupCountSheet: View {
             .navigationTitle("Set Group Count")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         dismiss()
                     }
                 }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Apply") {
                         onApply(selectedCount)
                     }

@@ -101,7 +101,7 @@ struct SkillsListPanel: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Primary actions - always visible
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Menu(
                     content: {
                         Button("Add Skill") {
@@ -127,14 +127,14 @@ struct SkillsListPanel: View {
 
             // Selection management
             if !selectedSkills.isEmpty {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Button("Clear (\(selectedSkills.count))") {
                         selectedSkills.removeAll()
                     }
                     .accessibilityLabel("Clear Selection")
                 }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Menu(
                         content: {
                             Button("Assign Athletes") {

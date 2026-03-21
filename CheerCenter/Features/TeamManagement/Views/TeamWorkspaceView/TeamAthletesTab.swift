@@ -63,7 +63,7 @@ struct TeamAthletesTab: View {
             .background(AppConfiguration.Colors.secondaryBackground)
             .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 16) {
                         if isMultiSelectMode && !selectedAthletes.isEmpty {
                             Button("Modify Skills (\(selectedAthletes.count))") {

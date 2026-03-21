@@ -304,7 +304,7 @@ struct TeamWorkspaceView: View {
 extension TeamWorkspaceView {
     @ToolbarContentBuilder
     private var leadingToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarLeading) {
+        ToolbarItem(placement: .navigation) {
             Button(
                 action: {
                     handleSwitchTeam()
@@ -323,14 +323,14 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var stuntGroupsToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             stuntGroupsMenu
         }
     }
 
     @ToolbarContentBuilder
     private var practiceToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
             } label: {
@@ -341,7 +341,7 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var competitionToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.competitionViewModel.prepareForNewCompetition()
             } label: {
@@ -352,7 +352,7 @@ extension TeamWorkspaceView {
 
     @ToolbarContentBuilder
     private var settingsToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.activeSheet = .settings
             } label: {
