@@ -40,11 +40,10 @@ struct ActionButtonsSection: View {
 
                 // Assignment button
                 let isStunt = skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
-                let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
                 ActionButtonView(
                     title: isStunt
-                        ? (hasAssignments ? "Modify Groups" : "Assign Groups")
-                        : (hasAssignments ? "Modify Athletes" : "Assign Athletes"),
+                        ? "Assign Groups"
+                        : "Assign Athletes",
                     action: { showingAssignment = true },
                     style: .primary,
                     iconName: isStunt ? "person.3.fill" : "person.fill"
