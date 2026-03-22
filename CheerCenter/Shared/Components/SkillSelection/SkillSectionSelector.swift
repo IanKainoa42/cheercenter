@@ -70,8 +70,8 @@ struct SkillSectionSelector: View {
                     }
                     .padding(.vertical, AppConfiguration.UI.smallPadding)
                     .padding(.leading, 12)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
-                    .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(section), \(isExpanded ? "expanded" : "collapsed")")
@@ -108,13 +108,11 @@ struct SkillSectionSelector: View {
                         .padding(.vertical, AppConfiguration.UI.smallPadding)
                         .padding(.trailing, 12)
                         .padding(.leading, 8)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
-                        .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 8)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                     .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
                     .accessibilityValue("\(selectedCount) of \(totalCount) selected")
                 }
