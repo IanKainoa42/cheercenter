@@ -26,8 +26,15 @@ struct CompetitiveCalculator {
         }
 
         let seasonAttempts = performances.count
-        let seasonHits = performances.lazy.filter { $0.statusValue.isHit }.count
-        let seasonDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+        var seasonHits = 0
+        var seasonDeductions = 0.0
+
+        // ⚡ Bolt: Consolidate multiple independent O(N) traversals into a single pass
+        for performance in performances {
+            if performance.statusValue.isHit { seasonHits += 1 }
+            let deduction = performance.deductionValue
+            if deduction > 0 { seasonDeductions += deduction }
+        }
 
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
 
