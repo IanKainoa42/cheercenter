@@ -61,7 +61,6 @@ struct TeamAthletesTab: View {
     var body: some View {
         mainContent
             .background(AppConfiguration.Colors.secondaryBackground)
-            .searchable(text: $searchText, prompt: "Search athletes...")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 16) {
@@ -141,6 +140,7 @@ struct TeamAthletesTab: View {
                 ) { _ in
                     // Selection is handled via toolbar actions, not auto-trigger
                 }
+                .searchable(text: $searchText, prompt: "Search athletes...")
             }
         }
     }
