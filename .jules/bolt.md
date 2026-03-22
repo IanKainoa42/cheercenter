@@ -21,3 +21,7 @@
 ## 2025-01-26 - Grouping Sorted Arrays
 **Learning:** Found O(N^2) bottlenecks when calculating analytics by using `Dictionary(grouping: sortedArray)` combined with `.firstIndex(where:)` inside a subsequent `.compactMap` loop to resolve temporal index boundaries. Not only does this discard the inherent sorted state of the original sequence, forcing it to be re-sorted at the end, but the inner search makes it scale poorly for high-volume collections like athlete performances.
 **Action:** Replaced `Dictionary(grouping:)` operations on strictly sorted arrays with contiguous `for` loops tracking category/boundary shifts directly via enumerators, mapping the metrics in a single O(N) pass.
+
+## 2025-02-05 - Consolidating O(N) Iterations Over Collections
+**Learning:** Found multiple independent O(N) collection traversals (like consecutive `.lazy.filter(...).count` and `.reduce(0.0) { ... }`) over the same dataset for aggregating metrics like hits and deductions.
+**Action:** Consolidate multiple independent O(N) collection traversals over the same dataset into a single contiguous `for` loop to minimize iteration overhead.
