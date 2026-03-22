@@ -28,7 +28,7 @@ struct ExpandableStuntGroupRowView: View {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .frame(width: 44, height: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -39,12 +39,12 @@ struct ExpandableStuntGroupRowView: View {
                     if isSelected {
                         Image(systemName: "checkmark.square.fill")
                             .foregroundColor(AppConfiguration.Colors.primary)
-                            .frame(width: 44, height: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     } else {
                         Image(systemName: "square")
                             .foregroundColor(.gray)
-                            .frame(width: 44, height: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                 }

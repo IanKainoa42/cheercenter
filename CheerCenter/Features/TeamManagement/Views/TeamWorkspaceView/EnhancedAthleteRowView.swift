@@ -26,9 +26,11 @@ struct EnhancedAthleteRowView: View {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
                             .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect athlete" : "Select athlete")
+                    .accessibilityLabel(isSelected ? "Deselect \(AthleteNameFormatter.shortName(for: athlete))" : "Select \(AthleteNameFormatter.shortName(for: athlete))")
                 }
 
                 AthleteRowHeader(
