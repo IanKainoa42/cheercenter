@@ -634,10 +634,11 @@ struct TreeSkillRowView: View {
 
         Button(action: { onAssign(skill) }) {
             let isStunt = skillViewModel.isStuntOrTossSkill(skill)
-            let hasAssignments = isStunt ? !(skill.stuntGroups?.allObjects.isEmpty ?? true) : !(skill.athletes?.allObjects.isEmpty ?? true)
 
             Label(
-                isStunt ? "Assign Groups" : "Assign Athletes",
+                isStunt
+                    ? "Assign Groups"
+                    : "Assign Athletes",
                 systemImage: isStunt ? "person.3.fill" : "person.fill"
             )
         }
