@@ -1,8 +1,6 @@
 import Foundation
 import SwiftUI
-
 // CategorySkillCount is now defined in SkillCountingModels.swift
-
 // MARK: - Shared Layout Constants
 private enum SharedLayout {
     static let horizontalPadding: CGFloat = 16
@@ -20,18 +18,15 @@ private enum SharedLayout {
     static let expandedVStackSpacing: CGFloat = 8
     static let cornerRadius: CGFloat = AppConfiguration.UI.mediumCornerRadius
 }
-
 /// View component for displaying skill counts by category and difficulty level
 struct SkillCountersView: View {
     let skillCounts: [CategorySkillCount]
     @State private var expandedCategories: Set<String> = []
-    
     var body: some View {
         VStack(alignment: .leading, spacing: SharedLayout.headerSpacing) {
             Text("Skill Instance Breakdown")
                 .font(.headline)
                 .padding(.horizontal)
-            
             if skillCounts.isEmpty {
                 EmptyStateView(
                     systemImage: "list.bullet.rectangle",
@@ -53,27 +48,23 @@ struct SkillCountersView: View {
             }
         }
     }
-    
     private func toggleExpansion(for categoryName: String) {
         withAnimation(.easeInOut(duration: 0.2)) {
             expandedCategories.formSymmetricDifference([categoryName])
         }
     }
 }
-
 // MARK: - Difficulty Configuration
 private struct DifficultyLevel {
     let count: Int
     let name: String
     let color: Color
 }
-
 /// Individual category skill counter view
 struct CategorySkillCounterView: View {
     let categoryCount: CategorySkillCount
     let isExpanded: Bool
     let onTap: () -> Void
-    
     // MARK: - Difficulty Level Configuration
     private var difficultyLevels: [DifficultyLevel] {
         [
@@ -82,7 +73,6 @@ struct CategorySkillCounterView: View {
             DifficultyLevel(count: categoryCount.elite, name: "Elite", color: .red),
         ]
     }
-    
     var body: some View {
         VStack(spacing: 0) {
             // Category header
@@ -93,14 +83,11 @@ struct CategorySkillCounterView: View {
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundColor(.primary)
-                        
                         Text("\(categoryCount.total) skill instances")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
-                    
                     Spacer()
-                    
                     HStack(spacing: SharedLayout.badgeHStackSpacing) {
                         // Quick stats
                         ForEach(difficultyLevels.indices, id: \.self) { index in
@@ -112,10 +99,10 @@ struct CategorySkillCounterView: View {
                             )
                         }
                     }
-                    
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, SharedLayout.horizontalPadding)
                 .padding(.vertical, SharedLayout.verticalPadding)
@@ -125,13 +112,14 @@ struct CategorySkillCounterView: View {
                 )
             }
             .buttonStyle(PlainButtonStyle())
-            
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint("Double tap to toggle details")
             // Expanded details
             if isExpanded {
                 VStack(spacing: SharedLayout.expandedVStackSpacing) {
                     Divider()
                         .padding(.horizontal, SharedLayout.horizontalPadding)
-                    
                     HStack(spacing: SharedLayout.detailHStackSpacing) {
                         ForEach(difficultyLevels.indices, id: \.self) { index in
                             let level = difficultyLevels[index]
@@ -151,13 +139,11 @@ struct CategorySkillCounterView: View {
         }
     }
 }
-
 /// Badge showing skill count for a specific level
 struct SkillCountBadge: View {
     let count: Int
     let level: String
     let color: Color
-    
     var body: some View {
         VStack(spacing: SharedLayout.badgeSpacing) {
             Text("\(count)")
@@ -169,7 +155,6 @@ struct SkillCountBadge: View {
                     Circle()
                         .fill(color)
                 )
-            
             Text(level)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -177,25 +162,21 @@ struct SkillCountBadge: View {
         .accessibilityLabel("\(count) \(level.lowercased()) skill instances")
     }
 }
-
 /// Detailed view for expanded skill counts
 struct SkillDetailView: View {
     let count: Int
     let level: String
     let color: Color
-    
     var body: some View {
         VStack(spacing: SharedLayout.detailSpacing) {
             Text("\(count)")
                 .font(.title2)
                 .fontWeight(.bold)
                 .foregroundColor(color)
-            
             Text(level)
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-            
             Text("instances")
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -205,7 +186,6 @@ struct SkillDetailView: View {
         .accessibilityLabel("\(count) \(level.lowercased()) skill instances")
     }
 }
-
 // MARK: - Preview
 struct SkillCountersView_Previews: PreviewProvider {
     static var previews: some View {
@@ -236,7 +216,6 @@ struct SkillCountersView_Previews: PreviewProvider {
                 elite: 0
             ),
         ]
-        
         ScrollView {
             SkillCountersView(skillCounts: sampleCounts)
         }
