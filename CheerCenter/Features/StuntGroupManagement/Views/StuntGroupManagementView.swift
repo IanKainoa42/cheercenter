@@ -34,7 +34,7 @@ struct StuntGroupManagementView: View {
             }
 
             ToolbarItem(placement: .primaryAction) {
-                Button("Add") {
+                Button("Create Group") {
                     showingAddStuntGroup = true
                 }
             }
@@ -67,7 +67,7 @@ struct StuntGroupManagementView: View {
             systemImage: "person.3.fill",
             title: "No Stunt Groups",
             message: "Create stunt groups to organize your athletes for stunting",
-            actionTitle: "Add Stunt Group"
+            actionTitle: "Create Group"
         ) {
             showingAddStuntGroup = true
         }

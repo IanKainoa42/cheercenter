@@ -79,7 +79,7 @@ struct StuntPositionPickersContent: View {
                 SwiftUI.Section {
                     // Empty section body
                 } footer: {
-                    Text("Assigning an athlete from another position will automatically switch them here.")
+                    Text("Assigning an athlete from another position will automatically reassign them here.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
