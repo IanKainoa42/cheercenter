@@ -38,17 +38,41 @@ struct CompetitiveCalculator {
 
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
 
-        let sessionPerformances = Dictionary(grouping: sortedPerformances) { $0.session?.date ?? Date() }
+        // ⚡ Bolt: Replaced O(N^2) Dictionary grouping and multiple iterations with a single O(N) pass over sorted array
+        var bestSessionHitRate = 0.0
+        var mostAttemptsInSession = 0
+        var currentSessionDate: Date? = nil
+        var sessionAttempts = 0
+        var sessionHits = 0
+        var lastDate: Date? = nil
 
-        // ⚡ Bolt: Replace `.map { ... }.max()` with `.lazy.map { ... }.max()`
-        // Impact: Eliminates O(N) intermediate array allocation when resolving the max hit rate
-        let bestSessionHitRate = sessionPerformances.values.lazy.map { sessionPerfs in
-            let hits = sessionPerfs.lazy.filter { $0.statusValue.isHit }.count
-            return !sessionPerfs.isEmpty ? Double(hits) / Double(sessionPerfs.count) : 0
-        }.max() ?? 0
+        for performance in sortedPerformances {
+            let date = performance.session?.date ?? Date()
 
-        // Optimization: Using .lazy avoids allocating an intermediate array before calculating the max
-        let mostAttemptsInSession = sessionPerformances.values.lazy.map { $0.count }.max() ?? 0
+            if currentSessionDate != date {
+                if sessionAttempts > 0 {
+                    let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                    if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
+                    if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
+                }
+                currentSessionDate = date
+                sessionAttempts = 0
+                sessionHits = 0
+            }
+
+            sessionAttempts += 1
+            if performance.statusValue.isHit {
+                sessionHits += 1
+            }
+            lastDate = date
+        }
+
+        if sessionAttempts > 0 {
+            let hitRate = Double(sessionHits) / Double(sessionAttempts)
+            if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
+            if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
+        }
+
         let longestHitStreak = calculateLongestHitStreak(from: sortedPerformances)
 
         let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.hitRate)
@@ -68,7 +92,7 @@ struct CompetitiveCalculator {
             bestHitRateInSession: bestSessionHitRate,
             mostAttemptsInSession: mostAttemptsInSession,
             longestHitStreak: longestHitStreak,
-            bestPerformanceDate: sessionPerformances.keys.max(),
+            bestPerformanceDate: lastDate,
             teamRankHitRate: teamRankHitRate,
             teamRankConsistency: teamRankConsistency,
             teamRankWorkload: teamRankWorkload,

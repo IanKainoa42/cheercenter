@@ -25,3 +25,6 @@
 ## 2025-02-05 - Consolidating O(N) Iterations Over Collections
 **Learning:** Found multiple independent O(N) collection traversals (like consecutive `.lazy.filter(...).count` and `.reduce(0.0) { ... }`) over the same dataset for aggregating metrics like hits and deductions.
 **Action:** Consolidate multiple independent O(N) collection traversals over the same dataset into a single contiguous `for` loop to minimize iteration overhead.
+## $(date +%Y-%m-%d) - CompetitiveCalculator grouping array optimization
+**Learning:** Found O(N^2) Dictionary grouping on a strictly sorted sequence, with multiple `.lazy.map` and `.max()` traversals calculating the `bestSessionHitRate` and `mostAttemptsInSession`.
+**Action:** Replaced Dictionary grouping and multiple downstream loops with a single O(N) continuous pass over the sorted array. By keeping track of the current session boundary and maintaining accumulators, calculating local minimums, maximums, and sums are easily accomplished natively inside the loop. This guarantees we don't duplicate sequence visits and discard existing sorted states.
