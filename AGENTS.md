@@ -32,3 +32,19 @@
 ## Architecture Notes
 - MVVM + Service layer with Core Data. Save Core Data changes immediately, then post notifications when UI needs to refresh.
 - Prefer dependency injection via `DependencyContainer` for services and ViewModels.
+
+## Known Fragile Areas
+
+These files have been modified 5-6 times in 14 days. Do not submit new tasks targeting these files without a specific user-visible regression as the acceptance criterion.
+
+- **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 6 PRs in 14 days (selection polish, completion badges, chevron cleanup, VoiceOver, toolbar placements). Consider stable for polish. Do not add new "standardize" or "unify" tasks without a specific user-reported friction.
+- **`CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift`** — 5 PRs in 14 days. Consider stable for polish tasks.
+
+**For agents:** If your task says "polish", "standardize", or "unify" for either of these files without a specific observable regression, **stop**. Comment: "Task rejected: file is stable per Known Fragile Areas."
+
+## SwiftUI Accessibility: Slider Anti-Pattern
+
+**Do NOT add `.accessibilityValue` to standard SwiftUI `Slider` components.** Sliders have native VoiceOver support. Custom `.accessibilityValue` overrides the native `.adjustable` behavior and degrades the experience.
+
+- OK: `.accessibilityLabel("Transition duration")`
+- NOT OK: `.accessibilityValue("3 seconds")` on a `Slider`
