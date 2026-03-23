@@ -228,9 +228,19 @@ struct AthleteAnalyticsRowView: View {
                 }
                 .accessibilityLabel("Add skill to \(athleteName)")
 
-                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .font(.caption)
-                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+                Button(action: {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                        isExpanded.toggle()
+                    }
+                }) {
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption)
+                        .foregroundColor(AppConfiguration.Colors.secondaryText)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isExpanded ? "Collapse \(athleteName) analytics" : "Expand \(athleteName) analytics")
             }
         }
         .padding(AppConfiguration.UI.cardPadding)
