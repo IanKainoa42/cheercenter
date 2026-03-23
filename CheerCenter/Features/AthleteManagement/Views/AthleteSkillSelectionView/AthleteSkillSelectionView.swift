@@ -67,19 +67,21 @@ struct AthleteSkillSelectionView: View {
         .sheet(isPresented: $viewModel.assignmentState.showingStuntGroupAssignment) {
             if let assignment = viewModel.assignmentState.initialStuntGroupAssignment,
                 let stuntGroupVM = appState.stuntGroupViewModel {
-                UnifiedStuntPositionView(
-                    athletes: stuntGroupVM.athletes,
-                    isUpdating: true,
-                    initialAssignment: assignment,
-                    onSave: { newAssignment in
-                        viewModel.assignmentState.initialStuntGroupAssignment = newAssignment
-                        viewModel.assignmentState.showingStuntGroupAssignment = false
-                        dismiss() // Dismiss everything after saving stunt group
-                    },
-                    onCancel: {
-                        viewModel.assignmentState.showingStuntGroupAssignment = false
-                    }
-                )
+                NavigationStack {
+                    UnifiedStuntPositionView(
+                        athletes: stuntGroupVM.athletes,
+                        isUpdating: true,
+                        initialAssignment: assignment,
+                        onSave: { newAssignment in
+                            viewModel.assignmentState.initialStuntGroupAssignment = newAssignment
+                            viewModel.assignmentState.showingStuntGroupAssignment = false
+                            dismiss() // Dismiss everything after saving stunt group
+                        },
+                        onCancel: {
+                            viewModel.assignmentState.showingStuntGroupAssignment = false
+                        }
+                    )
+                }
             }
         }
         // Error Alert
