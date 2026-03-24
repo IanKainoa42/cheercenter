@@ -1,3 +1,4 @@
+import CheerRulesKit
 import Foundation
 
 // MARK: - Skill Classification

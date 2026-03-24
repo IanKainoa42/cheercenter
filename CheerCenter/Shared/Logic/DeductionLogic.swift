@@ -7,6 +7,7 @@
 //  in deduction forms, ensuring consistent filtering across Practice and Competition modes.
 //
 
+import CheerRulesKit
 import Foundation
 
 struct DeductionLogic {

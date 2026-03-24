@@ -24,19 +24,19 @@ extension View {
             )
     }
     
-    /// Adds a consistent button style for primary actions
-    func primaryButtonStyle() -> some View {
-        self.buttonStyle(PrimaryButtonStyle())
+    /// Adds the app-specific primary button style
+    func appPrimaryButtonStyle() -> some View {
+        self.buttonStyle(CheerCenter.PrimaryButtonStyle())
     }
-    
-    /// Adds a consistent button style for secondary actions
-    func secondaryButtonStyle() -> some View {
-        self.buttonStyle(SecondaryButtonStyle())
+
+    /// Adds the app-specific secondary button style
+    func appSecondaryButtonStyle() -> some View {
+        self.buttonStyle(CheerCenter.SecondaryButtonStyle())
     }
-    
-    /// Adds a consistent button style for destructive actions
-    func destructiveButtonStyle() -> some View {
-        self.buttonStyle(DestructiveButtonStyle())
+
+    /// Adds the app-specific destructive button style
+    func appDestructiveButtonStyle() -> some View {
+        self.buttonStyle(CheerCenter.DestructiveButtonStyle())
     }
     
 #if canImport(UIKit)

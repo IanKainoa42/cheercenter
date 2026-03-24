@@ -1,3 +1,4 @@
+import CheerRulesKit
 import Foundation
 
 extension Skill {
@@ -43,7 +44,14 @@ extension Skill {
     /// Calculates participation count based on category type (Groups vs Athletes)
     func participationCount(for categoryType: RoutineDifficultyCategoryType) -> Int {
         // Delegate to centralized rules
-        let rule = ScoringParticipationRules.rule(for: categoryType)
+        // Inline the participation rule logic to avoid CheerRulesKit.SkillCategory name collision
+        let rule: ScoringParticipationRule
+        switch categoryType {
+        case .stunts, .tosses, .pyramid:
+            rule = .groups
+        case .standingTumbling, .runningTumbling, .jumps:
+            rule = .athletes
+        }
 
         switch rule {
         case .groups:

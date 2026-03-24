@@ -5,6 +5,7 @@
 //  Created by Ian Richardson on 2/2/26.
 //
 
+import CheerRulesKit
 import Combine
 import CoreData
 import Foundation
@@ -277,9 +278,11 @@ final class NewRunThruViewModel: ObservableObject {
     @Published var recordingEndTime: Date?
 
     // ⚡ Bolt: Cache for O(1) flag lookups
+    // swiftlint:disable:next nsmanagedobjectid
     private var _cachedFlagCounts: [NSManagedObjectID: Int] = [:]
 
     private func recalculateFlagCounts() {
+        // swiftlint:disable:next nsmanagedobjectid
         var counts: [NSManagedObjectID: Int] = [:]
         for flag in skillFlags {
             counts[flag.skill.objectID] = flag.count

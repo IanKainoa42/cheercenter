@@ -1,3 +1,4 @@
+import CheerRulesKit
 import Combine
 import CoreData
 import Foundation
@@ -191,7 +192,7 @@ public final class SeedingService {
                 }
 
                 // 5. Assign Skills
-                var categoryCache: [String: SkillCategory] = [:]
+                var categoryCache: [String: CheerCenter.SkillCategory] = [:]
 
                 // Section‑specific seeding based on the user‑provided configuration
                 self.seedStuntSection(
@@ -277,7 +278,7 @@ public final class SeedingService {
         context: NSManagedObjectContext,
         officialSkill: OfficialSkill,
         routine: Routine,
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) -> Skill {
         let skill = Skill(context: context)
@@ -293,20 +294,20 @@ public final class SeedingService {
 
         // Handle SkillCategory Relationship
         let categoryName = officialSkill.category
-        let category: SkillCategory
+        let category: CheerCenter.SkillCategory
 
         if let cached = categoryCache[categoryName] {
             category = cached
         } else {
             // Try to fetch existing category
-            let request: NSFetchRequest<SkillCategory> = SkillCategory.fetchRequest()
+            let request: NSFetchRequest<CheerCenter.SkillCategory> = CheerCenter.SkillCategory.fetchRequest()
             request.predicate = NSPredicate(format: "name == %@", categoryName)
 
             if let existing = (try? context.fetch(request))?.first {
                 category = existing
             } else {
                 // Create new category if not found
-                let newSkillCategory = SkillCategory(context: context)
+                let newSkillCategory = CheerCenter.SkillCategory(context: context)
                 newSkillCategory.id = UUID()
                 newSkillCategory.name = categoryName
                 newSkillCategory.displayOrder = 0
@@ -614,7 +615,7 @@ public final class SeedingService {
         skills: [OfficialSkill],
         athletes: [Athlete],
         stuntGroups: [StuntGroup],
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) {
         let eliteStuntSkills = skills.filter {
@@ -658,7 +659,7 @@ public final class SeedingService {
         routine: Routine,
         skills: [OfficialSkill],
         athletes: [Athlete],
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) {
         let standingTumblingSkills = skills.filter {
@@ -703,7 +704,7 @@ public final class SeedingService {
         skills: [OfficialSkill],
         athletes: [Athlete],
         stuntGroups: [StuntGroup],
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) {
         let tossSkills = skills.filter { skillsLoader.isTossSkill($0) }
@@ -738,7 +739,7 @@ public final class SeedingService {
         routine: Routine,
         skills: [OfficialSkill],
         athletes: [Athlete],
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) {
         let runningTumblingSkills = skills.filter {
@@ -791,7 +792,7 @@ public final class SeedingService {
         routine: Routine,
         skills: [OfficialSkill],
         athletes: [Athlete],
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) {
         let jumpSkills = skills.filter {
@@ -844,7 +845,7 @@ public final class SeedingService {
         routine: Routine,
         skills: [OfficialSkill],
         stuntGroups: [StuntGroup],
-        categoryCache: inout [String: SkillCategory],
+        categoryCache: inout [String: CheerCenter.SkillCategory],
         sectionCache: [String: Section]
     ) {
         let pyramidSkills = skills.filter { $0.category.contains("Pyramid") }.shuffled()

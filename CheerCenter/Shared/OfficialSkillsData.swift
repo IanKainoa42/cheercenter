@@ -1,3 +1,4 @@
+import CheerRulesKit
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -432,45 +433,4 @@ public struct OfficialSkill: Identifiable, Sendable {
     }
 }
 
-// MARK: - Skill Tag Enum
-
-/// Semantic tags describing attributes of a cheerleading skill
-public enum SkillTag: Hashable, Sendable {
-    // MARK: - Structural Categories
-    case stunt
-    case tumbling
-    case jump
-    case toss
-    case pyramid
-
-    // MARK: - Level & Difficulty
-    case level(Int)
-    case difficulty(String)  // "Elite", "Advanced", "Level Appropriate"
-
-    // MARK: - Stunt Attributes
-    case coed
-    case assisted  // "with bracer"
-    case inversion
-    case release
-    case dismount
-
-    // MARK: - Position/Height
-    case groundLevel
-    case waistLevel
-    case prepLevel
-    case extendedLevel
-
-    // MARK: - Movement
-    case twist(Double)  // 0.25, 0.5, 1.0, 2.0
-    case rotation(String)  // "forward", "backward"
-
-    // MARK: - Specific Skill Types
-    case ticToc
-    case switchUp
-    case lib
-    case bodyPosition
-
-    // MARK: - Tumbling Specific
-    case standing
-    case running
-}
+// SkillTag enum is now provided by CheerRulesKit.

@@ -5,6 +5,7 @@
 //  Created by Ian Richardson on 2/2/26.
 //
 
+import CheerRulesKit
 import SwiftUI
 
 /// Phase 3: Detail entry screen for post-routine issue documentation

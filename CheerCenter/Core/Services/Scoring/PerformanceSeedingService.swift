@@ -1,3 +1,4 @@
+import CheerRulesKit
 import CoreData
 
 /// A service responsible for seeding default 'hit' performances for a practice session.
@@ -88,7 +89,15 @@ struct PerformanceSeedingService {
     /// so we must not rely on name heuristics here. Prefer Core Data category/section metadata first.
     private static func isGroupSkill(_ skill: Skill) -> Bool {
         if let derived = skill.derivedCategoryType {
-            return ScoringParticipationRules.rule(for: derived) == .groups
+            // Map local RoutineDifficultyCategoryType to CheerRulesKit's SkillCategory
+            let isGroup: Bool
+            switch derived {
+            case .stunts, .tosses, .pyramid:
+                isGroup = true
+            case .standingTumbling, .runningTumbling, .jumps:
+                isGroup = false
+            }
+            return isGroup
         }
 
         let categoryName = skill.category?.name ?? ""

@@ -1,3 +1,4 @@
+import CheerRulesKit
 import SwiftUI
 
 struct CoachingGuidanceView: View {

@@ -93,6 +93,8 @@
 			);
 			name = CheerCenter;
 			packageProductDependencies = (
+				CC0000000000000000000001 /* SwiftIanKit */,
+				CC0000000000000000000002 /* CheerRulesKit */,
 			);
 			productName = CheerCenter;
 			productReference = 1F477C732E6BCF4700B116C1 /* CheerCenter.app */;
@@ -151,6 +153,10 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1F477C742E6BCF4700B116C1 /* Products */;
 			projectDirPath = "";
+			packageReferences = (
+				CC0000000000000000000003 /* XCLocalSwiftPackageReference "SwiftAppKit" */,
+				CC0000000000000000000004 /* XCLocalSwiftPackageReference "CheerRulesKit" */,
+			);
 			projectRoot = "";
 			targets = (
 				1F477C722E6BCF4700B116C1 /* CheerCenter */,
@@ -504,6 +510,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CC0000000000000000000003 /* XCLocalSwiftPackageReference "SwiftAppKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../SwiftAppKit;
+		};
+		CC0000000000000000000004 /* XCLocalSwiftPackageReference "CheerRulesKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../CheerRulesKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CC0000000000000000000001 /* SwiftIanKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CC0000000000000000000003 /* XCLocalSwiftPackageReference "SwiftAppKit" */;
+			productName = SwiftIanKit;
+		};
+		CC0000000000000000000002 /* CheerRulesKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CC0000000000000000000004 /* XCLocalSwiftPackageReference "CheerRulesKit" */;
+			productName = CheerRulesKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1F477C6B2E6BCF4600B116C1 /* Project object */;
 }

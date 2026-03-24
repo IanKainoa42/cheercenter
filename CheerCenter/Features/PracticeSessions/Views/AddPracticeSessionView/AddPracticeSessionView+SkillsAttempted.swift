@@ -5,6 +5,7 @@
 //  Created by Ian Richardson on 10/21/24.
 //
 
+import CheerRulesKit
 import CoreData
 import SwiftUI
 
