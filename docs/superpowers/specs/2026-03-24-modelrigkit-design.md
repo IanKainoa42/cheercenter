@@ -27,7 +27,7 @@ ModelRigKit/
 │   │   └── CalculationResult.swift   # SegmentResult, CalculationResult
 │   └── Poses/
 │       ├── PoseDefinition.swift      # PoseDefinition struct
-│       ├── PoseType.swift            # 48-case enum + PoseCategory
+│       ├── PoseType.swift            # 34-case enum + PoseCategory
 │       ├── PosePresets.swift         # Joint angle data for all 48 poses
 │       ├── JointLimits.swift         # Euler angle constraints per joint
 │       └── SavedPose.swift           # Codable pose serialization
@@ -123,22 +123,24 @@ From Winter (2009) and de Leva (1996). 17 segments with mass percentages and cen
 | Segment | Proximal Joint | Distal Joint | Mass % | COM % |
 |---|---|---|---|---|
 | Pelvis | Hips | Spine | 14.6 | 0.50 |
-| Trunk Lower | Spine | Spine1 | 10.0 | 0.50 |
-| Trunk Upper | Spine1 | Spine2 | 12.0 | 0.50 |
-| Neck | Spine2 | Neck | 1.5 | 0.50 |
+| Abdomen Lower | Spine | Spine1 | 8.55 | 0.50 |
+| Abdomen Upper | Spine1 | Spine2 | 8.55 | 0.50 |
+| Thorax | Spine2 | Neck | 18.0 | 0.50 |
 | Head | Neck | Head | 8.1 | 0.50 |
-| R Upper Arm | RightArm | RightForeArm | 2.8 | 0.436 |
-| R Forearm | RightForeArm | RightHand | 1.6 | 0.430 |
-| R Hand | RightHand | RightHandMiddle1 | 0.6 | 0.506 |
-| L Upper Arm | LeftArm | LeftForeArm | 2.8 | 0.436 |
-| L Forearm | LeftForeArm | LeftHand | 1.6 | 0.430 |
-| L Hand | LeftHand | LeftHandMiddle1 | 0.6 | 0.506 |
-| R Thigh | RightUpLeg | RightLeg | 10.0 | 0.433 |
-| R Shank | RightLeg | RightFoot | 4.65 | 0.433 |
+| R Upper Arm | RightArm | RightForeArm | 2.8 | 0.44 |
+| R Forearm | RightForeArm | RightHand | 1.6 | 0.43 |
+| R Hand | RightHand | RightHandMiddle1 | 0.6 | 0.50 |
+| L Upper Arm | LeftArm | LeftForeArm | 2.8 | 0.44 |
+| L Forearm | LeftForeArm | LeftHand | 1.6 | 0.43 |
+| L Hand | LeftHand | LeftHandMiddle1 | 0.6 | 0.50 |
+| R Thigh | RightUpLeg | RightLeg | 10.0 | 0.43 |
+| R Shank | RightLeg | RightFoot | 4.65 | 0.43 |
 | R Foot | RightFoot | RightToeBase | 1.45 | 0.50 |
-| L Thigh | LeftUpLeg | LeftLeg | 10.0 | 0.433 |
-| L Shank | LeftLeg | LeftFoot | 4.65 | 0.433 |
+| L Thigh | LeftUpLeg | LeftLeg | 10.0 | 0.43 |
+| L Shank | LeftLeg | LeftFoot | 4.65 | 0.43 |
 | L Foot | LeftFoot | LeftToeBase | 1.45 | 0.50 |
+
+**Note:** Trunk is subdivided into 4 segments (Pelvis + Abdomen Lower + Abdomen Upper + Thorax = 49.7%) matching the actual COMCalculator source. COM ratios are rounded to 2 decimal places as used in the source code.
 
 ## Joint Limits (17 Constrained Joints)
 
@@ -166,13 +168,15 @@ Euler angle constraints per joint, extracted from CheerCOM's `JointLimits.swift`
 
 **Note:** `rightShoulder`, `leftShoulder`, `hips`, toe, and finger joints are NOT constrained — they appear in the Joint enum for COM calculation and pose definition but have no angle limits.
 
-## Pose Presets (48 Total)
+## Pose Presets (34 Total)
 
-**Full Body (18):** T-Pose, A-Pose, Standing, Liberty, Arabesque, Scale, Scorpion, Bow & Arrow, Heel Stretch, Torch, Cupie, Pike Basket, Cradle, Layout, Tuck Jump, Toe Touch, Pike Jump, Full Twist
+These are the poses currently defined in CheerCOM's `PosePresets.swift`:
 
-**Arms Only (19):** High V, Low V, T-Motion, Touchdown, Low Touchdown, Daggers, Broken T, Right L, Left L, Right K, Left K, Buckets, Right Diagonal, Left Diagonal, Clasp, Right Bow, Left Bow, Blades, Muscle Man
+**Full Body (17):** T-Pose, High V, Low V, Touchdown, Bow & Arrow, Liberty, Scale, Arabesque, Bridge, Backbend, Standing Split, Prep Position, Squat, Pike, Layout, Side Lean, Lunge
 
-**Legs Only (11):** Clean, Right Hurdler, Left Hurdler, Front Lunge, Right Side Lunge, Left Side Lunge, Right Knee Up, Left Knee Up, Splits Front, Splits Right, Splits Left
+**Arms Only (8):** High V Arms, Low V Arms, T Arms, Touchdown Arms, Bow & Arrow Arms, Daggers, Broken T, Half High V / Half T
+
+**Legs Only (9):** Standing, Liberty (Right), Liberty (Left), Scale (Right), Scale (Left), Arabesque Legs, Straddle, Pike, Squat
 
 ## Migration Path for CheerCOM
 
