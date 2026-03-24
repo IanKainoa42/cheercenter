@@ -72,7 +72,6 @@ struct PositionSlotView: View {
                 Text(AthleteNameFormatter.shortName(for: athlete))
                     .font(.caption2)
                     .foregroundColor(color)
-                    .lineLimit(1)
             } else {
                 if isRequired {
                     Text("Unassigned")
