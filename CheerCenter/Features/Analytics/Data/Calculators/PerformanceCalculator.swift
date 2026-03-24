@@ -42,9 +42,22 @@ struct PerformanceCalculator {
         }
 
         let totalAttempts = performances.count
-        let hits = performances.lazy.filter { $0.statusValue.isHit }.count
-        let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
-        let majorFaults = performances.lazy.filter { $0.statusValue.isMajorFault }.count
+
+        // ⚡ Bolt: Consolidate multiple O(N) traversals (.filter.count, .reduce) into a single pass
+        var hits = 0
+        var totalDeductions = 0.0
+        var majorFaults = 0
+
+        for perf in performances {
+            if perf.statusValue.isHit {
+                hits += 1
+            }
+            if perf.statusValue.isMajorFault {
+                majorFaults += 1
+            }
+            totalDeductions += max(perf.deductionValue, 0)
+        }
+
         let minorFaults = totalAttempts - hits - majorFaults
 
         // Count distinct run-thrus (practice sessions)
@@ -182,8 +195,18 @@ struct PerformanceCalculator {
 
     private static func calculateCategoryStats(_ performances: Set<SkillPerformance>, skillCount: Int) -> CategoryPerformanceStats {
         let attempts = performances.count
-        let hits = performances.lazy.filter { $0.statusValue.isHit }.count
-        let deductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+
+        // ⚡ Bolt: Consolidate multiple O(N) traversals into a single pass
+        var hits = 0
+        var deductions = 0.0
+
+        for perf in performances {
+            if perf.statusValue.isHit {
+                hits += 1
+            }
+            deductions += max(perf.deductionValue, 0)
+        }
+
         return CategoryPerformanceStats(attempts: attempts, hits: hits, deductions: deductions, skillsInCategory: skillCount)
     }
 
