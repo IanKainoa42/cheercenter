@@ -94,12 +94,14 @@ public enum Joint: String, CaseIterable, Sendable {
 
 | CheerCOM file | Lines | Extraction |
 |---|---|---|
-| `COMCalculator.swift` | 271 | Full → `Biomechanics/` |
-| `SharedTypes.swift` | 179 | Partial — `PoseType`, `PoseCategory`, `JointAxis` extracted; `TransformMode`, `RotationDirection` stay |
-| `JointLimits.swift` | 66 | Full → `Poses/` |
-| `PosePresets.swift` | 600 | Full → `Poses/` |
+| `COMCalculator.swift` | 271 | Split → `Biomechanics/COMCalculator.swift` (logic), `Biomechanics/SegmentData.swift` (17-segment constants), `Biomechanics/CalculationResult.swift` (result types), `Biomechanics/BodyPreset.swift` (presets) |
+| `SharedTypes.swift` | 179 | Partial — `PoseType`, `PoseCategory`, `JointAxis` extracted to `Poses/`; `TransformMode`, `RotationDirection` stay in CheerCOM |
+| `JointLimits.swift` | 66 | Full → `Poses/JointLimits.swift` |
+| `PosePresets.swift` | 600 | Full → `Poses/PosePresets.swift` |
 
 **Total extracted:** ~1,100 lines
+
+**Note:** `SegmentData.swift` is not a 1:1 extraction — the 17-segment anthropometric constants are currently inline in `COMCalculator.swift`'s `segments` array and are factored out into their own file.
 
 ## What Stays in CheerCOM
 
@@ -138,6 +140,32 @@ From Winter (2009) and de Leva (1996). 17 segments with mass percentages and cen
 | L Shank | LeftLeg | LeftFoot | 4.65 | 0.433 |
 | L Foot | LeftFoot | LeftToeBase | 1.45 | 0.50 |
 
+## Joint Limits (17 Constrained Joints)
+
+Euler angle constraints per joint, extracted from CheerCOM's `JointLimits.swift`. Values in degrees:
+
+| Joint | Min X | Max X | Min Y | Max Y | Min Z | Max Z |
+|---|---|---|---|---|---|---|
+| `.rightLeg` | -160 | 0 | -360 | 360 | -360 | 360 |
+| `.leftLeg` | -160 | 0 | -360 | 360 | -360 | 360 |
+| `.rightForeArm` | -360 | 360 | -360 | 360 | 0 | 160 |
+| `.leftForeArm` | -360 | 360 | -360 | 360 | -160 | 0 |
+| `.rightArm` | -180 | 90 | -90 | 90 | -180 | 0 |
+| `.leftArm` | -180 | 90 | -90 | 90 | 0 | 180 |
+| `.spine` | -45 | 45 | -45 | 45 | -45 | 45 |
+| `.spine1` | -45 | 45 | -45 | 45 | -45 | 45 |
+| `.spine2` | -45 | 45 | -45 | 45 | -45 | 45 |
+| `.neck` | -60 | 60 | -80 | 80 | -45 | 45 |
+| `.head` | -60 | 60 | -80 | 80 | -45 | 45 |
+| `.rightUpLeg` | -180 | 90 | -90 | 90 | -180 | 180 |
+| `.leftUpLeg` | -180 | 90 | -90 | 90 | -180 | 180 |
+| `.rightHand` | -90 | 90 | -45 | 45 | -45 | 45 |
+| `.leftHand` | -90 | 90 | -45 | 45 | -45 | 45 |
+| `.rightFoot` | -45 | 45 | -30 | 30 | -30 | 30 |
+| `.leftFoot` | -45 | 45 | -30 | 30 | -30 | 30 |
+
+**Note:** `rightShoulder`, `leftShoulder`, `hips`, toe, and finger joints are NOT constrained — they appear in the Joint enum for COM calculation and pose definition but have no angle limits.
+
 ## Pose Presets (48 Total)
 
 **Full Body (18):** T-Pose, A-Pose, Standing, Liberty, Arabesque, Scale, Scorpion, Bow & Arrow, Heel Stretch, Torch, Cupie, Pike Basket, Cradle, Layout, Tuck Jump, Toe Touch, Pike Jump, Full Twist
@@ -153,7 +181,7 @@ From Winter (2009) and de Leva (1996). 17 segments with mass percentages and cen
 3. Update all `[String: SCNVector3]` dictionaries to `[Joint: SCNVector3]`
 4. Update `CheerCOMSceneManager.cachedBoneNodes` to `[Joint: SCNNode]`
 5. Replace string literals in `controllableJoints` array with `Joint.allCases` (or subset)
-6. Remove extracted source files from CheerCOM
+6. Remove fully-extracted source files from CheerCOM (`COMCalculator.swift`, `JointLimits.swift`, `PosePresets.swift`). **Do not delete `SharedTypes.swift`** — remove only the extracted types (`PoseType`, `PoseCategory`, `JointAxis`) and keep `TransformMode`, `RotationDirection`, `TransformDirection` in place
 
 ## Future Consumers
 
