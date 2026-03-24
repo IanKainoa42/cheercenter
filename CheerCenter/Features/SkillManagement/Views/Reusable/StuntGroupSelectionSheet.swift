@@ -59,37 +59,35 @@ struct StuntGroupSelectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack {
+            List {
                 if displayGroups.isEmpty {
-                    EmptyStateView(
+                    ListEmptyStateView(
                         systemImage: "person.3.fill",
                         title: "No Groups Found",
                         message: "Create a stunt group to assign it."
                     )
-                } else if filteredGroups.isEmpty {
-                    EmptyStateView(
+                } else if filteredGroups.isEmpty && !searchText.isEmpty {
+                    ListEmptyStateView(
                         systemImage: "magnifyingglass",
                         title: "No Results",
                         message: "No stunt groups found for \"\(searchText)\""
                     )
                 } else {
-                    List {
-                        SwiftUI.Section(header: headerView, footer: footerView) {
-                            ForEach(filteredGroups, id: \.objectID) { group in
-                                StuntGroupSelectionRow(
-                                    group: group,
-                                    isSelected: selectedGroups.contains(group),
-                                    onToggle: {
-                                        toggleSelection(for: group)
-                                    }
-                                )
-                            }
+                    SwiftUI.Section(header: headerView, footer: footerView) {
+                        ForEach(filteredGroups, id: \.objectID) { group in
+                            StuntGroupSelectionRow(
+                                group: group,
+                                isSelected: selectedGroups.contains(group),
+                                onToggle: {
+                                    toggleSelection(for: group)
+                                }
+                            )
                         }
                     }
-                    .listStyle(.plain)
-                    .scrollDismissesKeyboard(.interactively)
                 }
             }
+            .listStyle(.plain)
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search groups or athletes")
