@@ -1,0 +1,162 @@
+# ModelRigKit — Design Spec
+
+**Date:** 2026-03-24
+**Status:** Approved
+**Package location:** `/Users/ianrichardson/Projects/ModelRigKit/`
+
+## Purpose
+
+Extract CheerCOM's 3D biomechanics engine and pose system into a reusable Swift package. Enables any cheer app to work with humanoid rig poses, center-of-mass calculations, and joint constraints without duplicating CheerCOM internals.
+
+**Net deletion from CheerCOM:** ~1,100 lines replaced by `import ModelRigKit`.
+
+## Package Structure
+
+```
+ModelRigKit/
+├── Package.swift                     # iOS 15+, depends on SceneKit
+├── Sources/ModelRigKit/
+│   ├── Core/
+│   │   ├── Joint.swift               # 24-case enum replacing magic strings
+│   │   ├── Vector3Extensions.swift   # SCNVector3 +, -, * operators
+│   │   └── AngleConversions.swift    # Float.degToRad extension
+│   ├── Biomechanics/
+│   │   ├── COMCalculator.swift       # 17-segment COM engine
+│   │   ├── BodyPreset.swift          # averageNeutral, athleticFemale, athleticMale
+│   │   ├── SegmentData.swift         # segment definitions (mass %, COM %)
+│   │   └── CalculationResult.swift   # SegmentResult, CalculationResult
+│   └── Poses/
+│       ├── PoseDefinition.swift      # PoseDefinition struct
+│       ├── PoseType.swift            # 48-case enum + PoseCategory
+│       ├── PosePresets.swift         # Joint angle data for all 48 poses
+│       ├── JointLimits.swift         # Euler angle constraints per joint
+│       └── SavedPose.swift           # Codable pose serialization
+└── Tests/ModelRigKitTests/
+    ├── JointTests.swift
+    ├── COMCalculatorTests.swift
+    ├── PosePresetsTests.swift
+    └── JointLimitsTests.swift
+```
+
+## Key Design Decisions
+
+### 1. Single package, internal separation (not two packages)
+Biomechanics and Poses are closely related (poses feed into COM calculations). One package avoids circular dependency risk and simplifies consumer imports.
+
+### 2. SceneKit dependency — use SCNVector3 directly
+All consumers are Apple-platform apps. No custom Vector3 type — uses SceneKit's `SCNVector3` throughout. Avoids conversion overhead and keeps the API familiar.
+
+### 3. Type-safe Joint enum replacing magic strings
+Eliminates ~200+ occurrences of `"mixamorig_RightArm"` string literals across CheerCOM.
+
+```swift
+public enum Joint: String, CaseIterable, Sendable {
+    case hips = "mixamorig_Hips"
+    case spine = "mixamorig_Spine"
+    case spine1 = "mixamorig_Spine1"
+    case spine2 = "mixamorig_Spine2"
+    case neck = "mixamorig_Neck"
+    case head = "mixamorig_Head"
+    case rightShoulder = "mixamorig_RightShoulder"
+    case rightArm = "mixamorig_RightArm"
+    case rightForeArm = "mixamorig_RightForeArm"
+    case rightHand = "mixamorig_RightHand"
+    case leftShoulder = "mixamorig_LeftShoulder"
+    case leftArm = "mixamorig_LeftArm"
+    case leftForeArm = "mixamorig_LeftForeArm"
+    case leftHand = "mixamorig_LeftHand"
+    case rightUpLeg = "mixamorig_RightUpLeg"
+    case rightLeg = "mixamorig_RightLeg"
+    case rightFoot = "mixamorig_RightFoot"
+    case leftUpLeg = "mixamorig_LeftUpLeg"
+    case leftLeg = "mixamorig_LeftLeg"
+    case leftFoot = "mixamorig_LeftFoot"
+    case leftToeBase = "mixamorig_LeftToeBase"
+    case rightToeBase = "mixamorig_RightToeBase"
+    case leftHandMiddle1 = "mixamorig_LeftHandMiddle1"
+    case rightHandMiddle1 = "mixamorig_RightHandMiddle1"
+}
+```
+
+`Joint.rawValue` returns the Mixamo string for SceneKit lookups. Consumer code: `Joint.rightArm.rawValue` → `"mixamorig_RightArm"`.
+
+## API Surface — What Changes
+
+| Before (CheerCOM) | After (ModelRigKit) |
+|---|---|
+| `jointAngles: [String: SCNVector3]` | `jointAngles: [Joint: SCNVector3]` |
+| `JointLimits.limits["mixamorig_RightLeg"]` | `JointLimits.limit(for: .rightLeg)` |
+| `COMCalculator.bind(jointNodes: [String: SCNNode])` | `COMCalculator.bind(jointNodes: [Joint: SCNNode])` |
+| Free `deg()` function | `Float.degToRad` extension |
+| `PosePresets.shared.all` unchanged | Same API, typed keys |
+
+## Source Files Extracted from CheerCOM
+
+| CheerCOM file | Lines | Extraction |
+|---|---|---|
+| `COMCalculator.swift` | 271 | Full → `Biomechanics/` |
+| `SharedTypes.swift` | 179 | Partial — `PoseType`, `PoseCategory`, `JointAxis` extracted; `TransformMode`, `RotationDirection` stay |
+| `JointLimits.swift` | 66 | Full → `Poses/` |
+| `PosePresets.swift` | 600 | Full → `Poses/` |
+
+**Total extracted:** ~1,100 lines
+
+## What Stays in CheerCOM
+
+These are app-specific and NOT extracted:
+
+- **VisualizationsManager** — SceneKit scene node rendering (COM trail, gravity line, stability polygon)
+- **CheerCOMSceneManager** — Scene setup, character loading, lighting, bone caching
+- **CameraManager** — 5 fixed camera positions with transitions
+- **PoseStorageManager** — UserDefaults persistence (but `SavedPose` struct IS extracted)
+- **SceneViewController** — UIKit view controller
+- **TransformMode / TransformDirection / RotationDirection** — UI interaction enums
+- **CoMValidationHarness** — Debug/testing harness
+- **All CheerUI** — SwiftUI views
+
+## Biomechanics Data (Anthropometric Constants)
+
+From Winter (2009) and de Leva (1996). 17 segments with mass percentages and center-of-mass ratios:
+
+| Segment | Proximal Joint | Distal Joint | Mass % | COM % |
+|---|---|---|---|---|
+| Pelvis | Hips | Spine | 14.6 | 0.50 |
+| Trunk Lower | Spine | Spine1 | 10.0 | 0.50 |
+| Trunk Upper | Spine1 | Spine2 | 12.0 | 0.50 |
+| Neck | Spine2 | Neck | 1.5 | 0.50 |
+| Head | Neck | Head | 8.1 | 0.50 |
+| R Upper Arm | RightArm | RightForeArm | 2.8 | 0.436 |
+| R Forearm | RightForeArm | RightHand | 1.6 | 0.430 |
+| R Hand | RightHand | RightHandMiddle1 | 0.6 | 0.506 |
+| L Upper Arm | LeftArm | LeftForeArm | 2.8 | 0.436 |
+| L Forearm | LeftForeArm | LeftHand | 1.6 | 0.430 |
+| L Hand | LeftHand | LeftHandMiddle1 | 0.6 | 0.506 |
+| R Thigh | RightUpLeg | RightLeg | 10.0 | 0.433 |
+| R Shank | RightLeg | RightFoot | 4.65 | 0.433 |
+| R Foot | RightFoot | RightToeBase | 1.45 | 0.50 |
+| L Thigh | LeftUpLeg | LeftLeg | 10.0 | 0.433 |
+| L Shank | LeftLeg | LeftFoot | 4.65 | 0.433 |
+| L Foot | LeftFoot | LeftToeBase | 1.45 | 0.50 |
+
+## Pose Presets (48 Total)
+
+**Full Body (18):** T-Pose, A-Pose, Standing, Liberty, Arabesque, Scale, Scorpion, Bow & Arrow, Heel Stretch, Torch, Cupie, Pike Basket, Cradle, Layout, Tuck Jump, Toe Touch, Pike Jump, Full Twist
+
+**Arms Only (19):** High V, Low V, T-Motion, Touchdown, Low Touchdown, Daggers, Broken T, Right L, Left L, Right K, Left K, Buckets, Right Diagonal, Left Diagonal, Clasp, Right Bow, Left Bow, Blades, Muscle Man
+
+**Legs Only (11):** Clean, Right Hurdler, Left Hurdler, Front Lunge, Right Side Lunge, Left Side Lunge, Right Knee Up, Left Knee Up, Splits Front, Splits Right, Splits Left
+
+## Migration Path for CheerCOM
+
+1. Add ModelRigKit as local SPM dependency
+2. Replace imports: `import ModelRigKit`
+3. Update all `[String: SCNVector3]` dictionaries to `[Joint: SCNVector3]`
+4. Update `CheerCOMSceneManager.cachedBoneNodes` to `[Joint: SCNNode]`
+5. Replace string literals in `controllableJoints` array with `Joint.allCases` (or subset)
+6. Remove extracted source files from CheerCOM
+
+## Future Consumers
+
+- **CheerCenter** — pose overlay for tumbler visualization (after ModelRigKit ships)
+- **FormationFlow** — potential pose thumbnails in formation editor
+- **Stunt group solving** — PARKED feature using COM calculator for flyer stability analysis (depends on this package shipping first)
