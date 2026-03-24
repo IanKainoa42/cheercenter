@@ -70,7 +70,7 @@ struct JumpSectionCard: View {
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
+                        Button("Update Configuration") {
                             routine.jumpBlockConfiguration = editableConfig
                             try? viewContext.save()
                             showingConfiguration = false

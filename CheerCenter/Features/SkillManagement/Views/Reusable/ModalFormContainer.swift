@@ -103,7 +103,7 @@ public struct ModalFormContainer<Content: View>: View {
 #Preview {
     ModalFormContainer(
         title: "Example",
-        primaryButtonTitle: "Save",
+        primaryButtonTitle: "Create Entity",
         primaryAction: {}
     ) {
         SwiftUI.Section {

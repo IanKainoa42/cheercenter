@@ -81,7 +81,7 @@ struct AddPracticeSessionContentView: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button("Log Session") {
                         // Save logic will be handled by parent
                     }
                     .disabled(routine == nil)
