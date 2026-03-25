@@ -225,7 +225,6 @@ struct CompetitionRowView: View {
                         Text(location)
                             .font(.caption)
                             .foregroundColor(.secondary)
-                            .lineLimit(1)
                     }
                 }
             }
