@@ -67,7 +67,7 @@ struct CompetitionTab: View {
                     title: "No Competitions Yet",
                     message:
                         "Add your first competition to start tracking your team's performance.",
-                    actionTitle: "Add Competition"
+                    actionTitle: "Create Competition"
                 ) { competitionViewModel.prepareForNewCompetition() }
             } else {
                 competitionList
@@ -191,7 +191,7 @@ struct CompetitionTab: View {
             Button {
                 competitionViewModel.prepareForNewCompetition()
             } label: {
-                Label("Add Competition", systemImage: "plus")
+                Label("Create Competition", systemImage: "plus")
             }
         }
     }
