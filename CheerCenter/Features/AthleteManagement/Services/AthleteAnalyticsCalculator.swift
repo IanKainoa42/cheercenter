@@ -12,11 +12,18 @@ struct AthleteAnalyticsCalculator {
         }
 
         let totalAttempts = performances.count
-        // ⚡ Bolt: Use .lazy.filter to prevent O(N) intermediate array allocation during hit counting
-        // Impact: Reduces memory pressure during analytics calculations for athletes with many performances
-        let hits = performances.lazy.filter { $0.statusValue.isHit }.count
+
+        // ⚡ Bolt: Consolidate multiple O(N) traversals into a single contiguous loop
+        var hits = 0
+        var totalDeductions = 0.0
+        for performance in performances {
+            if performance.statusValue.isHit {
+                hits += 1
+            }
+            totalDeductions += max(performance.deductionValue, 0)
+        }
+
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
-        let totalDeductions = performances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
         let averageDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
 
         // Determine recent form based on last 5 sessions
