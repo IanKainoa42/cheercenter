@@ -35,7 +35,7 @@ struct AddTeamView: View {
     var body: some View {
         ModalFormContainer(
             title: teamToEdit == nil ? "Add New Team" : "Edit Team",
-            primaryButtonTitle: "Save Team",
+            primaryButtonTitle: teamToEdit == nil ? "Create Team" : "Update Team",
             primaryButtonDisabled: !canSubmit,
             leadingAction: {
                 dismiss()

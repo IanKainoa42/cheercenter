@@ -6,6 +6,7 @@
 //  A reusable component for displaying and editing deduction details within a collapsible card.
 //
 
+import CheerRulesKit
 import SwiftUI
 #if canImport(UIKit)
 import UIKit

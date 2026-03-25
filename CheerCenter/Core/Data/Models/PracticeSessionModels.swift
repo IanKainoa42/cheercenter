@@ -1,3 +1,4 @@
+import CheerRulesKit
 import CoreData
 import Foundation
 import SwiftUI
@@ -60,9 +61,9 @@ extension MistakeReport {
     }
 }
 
-enum SkillType {
-    case tumbling, stunting, jumping, dancing, other
-
+// SkillType enum is now provided by CheerRulesKit.
+// This extension adds Core Data-aware classification.
+extension SkillType {
     static func type(for skill: Skill) -> SkillType {
         let sectionName = (skill.sectionName ?? "").lowercased()
         let skillName = (skill.name ?? "").lowercased()

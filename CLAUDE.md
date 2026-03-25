@@ -590,3 +590,21 @@ let hitPercentage = Double(hitCount) / Double(performances.count)
 - `StuntsCalculations.swift` - Difficulty + DoD + Max Participation
 - `PyramidCalculations.swift` - Difficulty only (2.5-4.0)
 - `TossesAndJumpsCalculations.swift` - Tosses and jumps difficulty
+
+---
+
+## Known Fragile Areas
+
+These files have been modified 5-6 times in 14 days across multiple Jules "Daily Polish" sessions. Do not submit new tasks targeting these files without a specific user-visible regression as the acceptance criterion.
+
+- **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 6 PRs in 14 days (selection polish, completion badges, chevron cleanup, VoiceOver, toolbar placements). Consider stable for polish. Do not add new "standardize" or "unify" tasks unless a user has reported a specific friction.
+- **`CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift`** — 5 PRs in 14 days (completion badge, status pills, selection standardization, chevron). Consider stable for polish tasks.
+
+**For agents:** If your task says "polish", "standardize", or "unify" for either of these files without a specific user-reported friction or observable regression, **stop**. Comment: "Task rejected: file is stable per Known Fragile Areas. Add a specific user-visible regression to unlock."
+
+## SwiftUI Accessibility: Slider Anti-Pattern
+
+**Do NOT add `.accessibilityValue` to standard SwiftUI `Slider` components.** Sliders have native VoiceOver support (adjustable trait, announces bounds/percentage). Custom `.accessibilityValue` overrides the `.adjustable` behavior and degrades the experience.
+
+- OK: `.accessibilityLabel("Transition duration")`
+- NOT OK: `.accessibilityValue("3 seconds")` on a `Slider`

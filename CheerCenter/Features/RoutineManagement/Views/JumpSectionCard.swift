@@ -1,3 +1,4 @@
+import CheerRulesKit
 import SwiftUI
 
 /// A card view for displaying and editing jump block configuration within the routine editor
@@ -70,7 +71,7 @@ struct JumpSectionCard: View {
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
+                        Button("Update Configuration") {
                             routine.jumpBlockConfiguration = editableConfig
                             try? viewContext.save()
                             showingConfiguration = false

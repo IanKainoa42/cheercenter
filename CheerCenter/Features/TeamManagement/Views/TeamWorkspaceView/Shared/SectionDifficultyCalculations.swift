@@ -1,3 +1,4 @@
+import CheerRulesKit
 import CoreData
 import Foundation
 
@@ -39,7 +40,7 @@ struct SectionDifficultyCalculations {
         }
 
         // Calculate score
-        let score = calculateStuntsScore(skills: stuntSkills, teamSize: teamSize)
+        let score = StuntsCalculations.calculateStuntsScore(skills: stuntSkills, teamSize: teamSize)
 
         // Determine what's needed to max out
         let skillsNeeded = analyzeStuntsNeeds(
@@ -70,7 +71,7 @@ struct SectionDifficultyCalculations {
             )
         }
 
-        let score = calculatePyramidScore(skills: pyramidSkills, teamSize: teamSize)
+        let score = PyramidCalculations.calculatePyramidScore(skills: pyramidSkills, teamSize: teamSize)
 
         // For pyramids: need 4 level-appropriate skills and 30 total skills for max
         let levelAppropriateCount = pyramidSkills.lazy.filter { $0.isLevelAppropriate }.count

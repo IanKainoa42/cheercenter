@@ -55,12 +55,12 @@ struct OnboardingView: View {
                         Button("Get Started") {
                             completeOnboarding()
                         }
-                        .primaryButtonStyle()
+                        .appPrimaryButtonStyle()
 
                         Button("Skip for now") {
                             completeOnboarding()
                         }
-                        .secondaryButtonStyle()
+                        .appSecondaryButtonStyle()
                     }
                 }
                 .padding(.horizontal, AppConfiguration.UI.largePadding)

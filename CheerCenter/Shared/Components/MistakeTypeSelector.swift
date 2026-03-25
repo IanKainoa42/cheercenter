@@ -6,6 +6,7 @@
 //  Reusable horizontal scrollable or grid selector for mistake types.
 //
 
+import CheerRulesKit
 import Foundation
 import SwiftUI
 #if canImport(UIKit)

@@ -5,6 +5,7 @@
 //  Created by Ian Richardson on 10/4/25.
 //
 
+import CheerRulesKit
 import SwiftUI
 
 struct CategoryScoreRow: View {

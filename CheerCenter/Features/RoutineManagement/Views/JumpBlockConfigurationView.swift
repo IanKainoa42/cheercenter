@@ -1,3 +1,4 @@
+import CheerRulesKit
 import SwiftUI
 
 /// View for configuring jump blocks in a routine

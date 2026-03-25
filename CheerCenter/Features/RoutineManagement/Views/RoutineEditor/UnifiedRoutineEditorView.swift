@@ -2,6 +2,8 @@ import Combine
 import CoreData
 import Foundation
 import SwiftUI
+import SwiftIanKit
+import CheerRulesKit
 import UIKit
 
 /// Unified routine editor that replaces FlexibleRoutineView with a single place to assign, edit, and rearrange skills/sections
@@ -36,7 +38,7 @@ struct UnifiedRoutineEditorView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Performance optimization
-    let uiDebouncer = Debouncer.shared
+    let uiDebouncer = Debouncer()
 
     @FetchRequest var skills: FetchedResults<Skill>
 

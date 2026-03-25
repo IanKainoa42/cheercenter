@@ -1,3 +1,4 @@
+import CheerRulesKit
 import Combine
 import CoreData
 import Foundation
@@ -110,7 +111,9 @@ class LiveRoutineTrackerViewModel: ObservableObject {
     // MARK: - Helpers
 
     private func recalculateMistakeCounts() {
+        // swiftlint:disable:next nsmanagedobjectid
         var counts: [NSManagedObjectID: Int] = [:]
+        // swiftlint:disable:next nsmanagedobjectid
         var latest: [NSManagedObjectID: PartialMistakeReport] = [:]
 
         for mistake in partialMistakes {

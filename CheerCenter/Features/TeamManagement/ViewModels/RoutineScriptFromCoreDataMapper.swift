@@ -5,6 +5,7 @@
 //  Created by Ian Richardson on 2026-01-20.
 //
 
+import CheerRulesKit
 import CoreData
 import Foundation
 
@@ -187,6 +188,12 @@ final class RoutineScriptFromCoreDataMapper {
     // MARK: - Helper Functions
 
     private func getMinEntries(for categoryType: RoutineDifficultyCategoryType) -> Int {
-        ScoringParticipationRules.minEntries(for: categoryType)
+        // Inline the min entries logic to avoid CheerRulesKit.SkillCategory name collision
+        switch categoryType {
+        case .stunts, .pyramid:
+            return 4
+        case .tosses, .standingTumbling, .runningTumbling, .jumps:
+            return 2
+        }
     }
 }

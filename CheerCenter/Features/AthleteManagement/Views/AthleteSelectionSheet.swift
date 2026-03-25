@@ -52,42 +52,40 @@ struct AthleteSelectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            List {
                 if displayAthletes.isEmpty {
-                    EmptyStateView(
+                    ListEmptyStateView(
                         systemImage: "person.slash",
                         title: "No athletes available",
                         message: "Add athletes to the team first"
                     )
-                } else if filteredAthletes.isEmpty {
-                    EmptyStateView(
+                } else if filteredAthletes.isEmpty && !searchText.isEmpty {
+                    ListEmptyStateView(
                         systemImage: "magnifyingglass",
                         title: "No Results",
                         message: "No athletes found for \"\(searchText)\""
                     )
                 } else {
-                    List {
-                        SwiftUI.Section(
-                            header: headerView,
-                            footer: footerText.map { Text($0) }
-                        ) {
-                            ForEach(filteredAthletes, id: \.objectID) { athlete in
-                                AthleteSelectionRow(
-                                    athlete: athlete,
-                                    isSelected: localSelectedAthletes.contains(athlete),
-                                    onToggle: {
-                                        toggleAthleteSelection(athlete)
-                                    },
-                                    selectionColor: AppConfiguration.Colors.primary,
-                                    showFullName: true
-                                )
-                            }
+                    SwiftUI.Section(
+                        header: headerView,
+                        footer: footerText.map { Text($0) }
+                    ) {
+                        ForEach(filteredAthletes, id: \.objectID) { athlete in
+                            AthleteSelectionRow(
+                                athlete: athlete,
+                                isSelected: localSelectedAthletes.contains(athlete),
+                                onToggle: {
+                                    toggleAthleteSelection(athlete)
+                                },
+                                selectionColor: AppConfiguration.Colors.primary,
+                                showFullName: true
+                            )
                         }
                     }
-                    .listStyle(PlainListStyle())
-                    .scrollDismissesKeyboard(.interactively)
                 }
             }
+            .listStyle(.plain)
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search athletes")

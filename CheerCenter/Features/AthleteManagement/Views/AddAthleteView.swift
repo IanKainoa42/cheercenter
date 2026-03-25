@@ -135,7 +135,7 @@ struct AddAthleteView: View {
     var body: some View {
         ModalFormContainer(
             title: title,
-            primaryButtonTitle: addMode == .bulk ? "Add \(bulkCount) Athletes" : (existingAthlete != nil ? "Update Athlete" : "Create Athlete"),
+            primaryButtonTitle: addMode == .single ? (existingAthlete == nil ? "Create Athlete" : "Update Athlete") : "Add \(bulkCount) Athletes",
             primaryButtonDisabled: !canSubmit,
             leadingAction: {
                 resetForm()

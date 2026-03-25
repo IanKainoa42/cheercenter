@@ -1,56 +1,25 @@
 //
-//  AsyncCoreData.swift
+//  AsyncCoreDataServiceProtocol.swift
 //  CheerCenter
 //
 //  Created by Ian Richardson on 10/4/25.
 //
+//  App-specific protocol for async Core Data services.
+//  NSManagedObjectContext extensions (performAsync, saveAsync, etc.) are now in SwiftIanKit.
+//
 
 import CoreData
 import Foundation
+import SwiftIanKit
 
 // MARK: - Error Constants
 private enum AsyncCoreDataError {
     static let domain = "AsyncCoreDataService"
-    
+
     enum Code: Int {
         case entityNotFound = 1_001
         case relationshipNotFound = 1_002
         case invalidParameter = 1_003
-    }
-}
-
-// MARK: - Async Core Data Operations
-extension NSManagedObjectContext {
-    /// Perform a Core Data operation asynchronously
-    func performAsync<T>(_ operation: @escaping () throws -> T) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
-            perform {
-                do {
-                    let result = try operation()
-                    continuation.resume(returning: result)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
-    }
-    
-    /// Save changes asynchronously
-    func saveAsync() async throws { try await performAsync { try self.save() } }
-    
-    /// Fetch objects asynchronously
-    func fetchAsync<T: NSManagedObject>(_ request: NSFetchRequest<T>) async throws -> [T] {
-        try await performAsync { try self.fetch(request) }
-    }
-    
-    /// Fetch first object asynchronously
-    func fetchFirstAsync<T: NSManagedObject>(_ request: NSFetchRequest<T>) async throws -> T? {
-        try await performAsync { try self.fetch(request).first }
-    }
-    
-    /// Count objects asynchronously
-    func countAsync<T: NSManagedObject>(for request: NSFetchRequest<T>) async throws -> Int {
-        try await performAsync { try self.count(for: request) }
     }
 }
 
@@ -62,14 +31,14 @@ extension NSManagedObjectContext {
 protocol AsyncCoreDataServiceProtocol: AnyObject {
     /// The managed object context for Core Data operations
     var context: NSManagedObjectContext { get }
-    
+
     /// Save changes to the context asynchronously
     /// - Throws: Core Data save errors
     func saveAsync() async throws
-    
+
     /// Rollback changes in the context asynchronously
     func rollbackAsync() async
-    
+
     /// Refresh a managed object asynchronously
     /// - Parameter object: The managed object to refresh
     func refreshAsync<T: NSManagedObject>(_ object: T) async
@@ -79,7 +48,7 @@ protocol AsyncCoreDataServiceProtocol: AnyObject {
 extension AsyncCoreDataServiceProtocol {
     /// Save changes to the context asynchronously
     func saveAsync() async throws { try await context.saveAsync() }
-    
+
     /// Rollback changes in the context asynchronously
     func rollbackAsync() async {
         await withCheckedContinuation { continuation in
@@ -89,7 +58,7 @@ extension AsyncCoreDataServiceProtocol {
             }
         }
     }
-    
+
     /// Refresh a managed object asynchronously
     func refreshAsync<T: NSManagedObject>(_ object: T) async {
         await withCheckedContinuation { continuation in
@@ -99,7 +68,7 @@ extension AsyncCoreDataServiceProtocol {
             }
         }
     }
-    
+
     /// Create a new managed object asynchronously
     /// - Parameter type: The type of managed object to create
     /// - Returns: The newly created managed object
@@ -107,7 +76,7 @@ extension AsyncCoreDataServiceProtocol {
     func createAsync<T: NSManagedObject>(_ type: T.Type) async throws -> T {
         try await context.performAsync { T(context: self.context) }
     }
-    
+
     /// Fetch managed objects asynchronously
     /// - Parameters:
     ///   - type: The type of managed object to fetch
@@ -129,17 +98,17 @@ extension AsyncCoreDataServiceProtocol {
                 userInfo: [NSLocalizedDescriptionKey: "Entity not found for type \(type)"]
             )
         }
-        
+
         let request = CoreDataRequestBuilder.create(
             entityName: entityName,
             predicate: predicate ?? NSPredicate(value: true),
             sortDescriptors: sortDescriptors ?? [],
             fetchLimit: limit ?? 0
         ) as NSFetchRequest<T>
-        
+
         return try await context.fetchAsync(request)
     }
-    
+
     /// Fetch the first managed object asynchronously
     /// - Parameters:
     ///   - type: The type of managed object to fetch
@@ -159,17 +128,17 @@ extension AsyncCoreDataServiceProtocol {
                 userInfo: [NSLocalizedDescriptionKey: "Entity not found for type \(type)"]
             )
         }
-        
+
         let request = CoreDataRequestBuilder.create(
             entityName: entityName,
             predicate: predicate ?? NSPredicate(value: true),
             sortDescriptors: sortDescriptors ?? [],
             fetchLimit: 1
         ) as NSFetchRequest<T>
-        
+
         return try await context.fetchFirstAsync(request)
     }
-    
+
     /// Delete a managed object asynchronously
     /// - Parameter object: The managed object to delete
     /// - Throws: Core Data deletion errors
@@ -178,7 +147,7 @@ extension AsyncCoreDataServiceProtocol {
             self.context.delete(object)
         }
     }
-    
+
     /// Delete all managed objects of a type asynchronously
     /// - Parameters:
     ///   - type: The type of managed objects to delete
@@ -196,15 +165,15 @@ extension AsyncCoreDataServiceProtocol {
                     userInfo: [NSLocalizedDescriptionKey: "Entity not found for type \(type)"]
                 )
             }
-            
+
             let request = NSFetchRequest<NSFetchRequestResult>(entityName: entityName)
             request.predicate = predicate ?? NSPredicate(value: true)
-            
+
             let deleteRequest = NSBatchDeleteRequest(fetchRequest: request)
             try self.context.execute(deleteRequest)
         }
     }
-    
+
     /// Count managed objects asynchronously
     /// - Parameters:
     ///   - type: The type of managed objects to count
@@ -222,11 +191,11 @@ extension AsyncCoreDataServiceProtocol {
                 userInfo: [NSLocalizedDescriptionKey: "Entity not found for type \(type)"]
             )
         }
-        
+
         let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = predicate ?? NSPredicate(value: true)
         request.resultType = .countResultType
-        
+
         return try await context.countAsync(for: request)
     }
 }
@@ -251,9 +220,8 @@ extension AsyncCoreDataServiceProtocol {
                 userInfo: [NSLocalizedDescriptionKey: "Count must be greater than 0"]
             )
         }
-        
+
         try await context.performAsync {
-            // Validate entity exists
             guard T.entity().name != nil else {
                 throw NSError(
                     domain: AsyncCoreDataError.domain,
@@ -261,17 +229,14 @@ extension AsyncCoreDataServiceProtocol {
                     userInfo: [NSLocalizedDescriptionKey: "Entity not found for type \(type)"]
                 )
             }
-            
-            // Create objects individually for simplicity and reliability
-            // NSBatchInsertRequest requires complex dictionary conversion
-            // which is error-prone and not suitable for all entity types
+
             for index in 0..<count {
                 let object = T(context: self.context)
                 configuration(object, index)
             }
         }
     }
-    
+
     /// Update multiple managed objects asynchronously
     /// - Parameters:
     ///   - type: The type of managed objects to update
@@ -291,10 +256,10 @@ extension AsyncCoreDataServiceProtocol {
                     userInfo: [NSLocalizedDescriptionKey: "Entity not found for type \(type)"]
                 )
             }
-            
+
             let request = NSFetchRequest<T>(entityName: entityName)
             request.predicate = predicate
-            
+
             let objects = try self.context.fetch(request)
             for object in objects {
                 update(object)
@@ -317,7 +282,6 @@ extension AsyncCoreDataServiceProtocol {
         relatedObject: R
     ) async throws {
         try await context.performAsync {
-            // Validate input parameters
             guard !relationship.isEmpty else {
                 throw NSError(
                     domain: AsyncCoreDataError.domain,
@@ -325,17 +289,18 @@ extension AsyncCoreDataServiceProtocol {
                     userInfo: [NSLocalizedDescriptionKey: "Relationship name cannot be empty"]
                 )
             }
-            
-            // Validate that the relationship exists
+
             guard let entityDescription = object.entity.relationshipsByName[relationship] else {
                 throw NSError(
                     domain: AsyncCoreDataError.domain,
                     code: AsyncCoreDataError.Code.relationshipNotFound.rawValue,
-                    userInfo: [NSLocalizedDescriptionKey: "Relationship '\(relationship)' not found on entity '\(object.entity.name ?? "Unknown")'"]
+                    userInfo: [
+                        NSLocalizedDescriptionKey:
+                            "Relationship '\(relationship)' not found on entity '\(object.entity.name ?? "Unknown")'"
+                    ]
                 )
             }
-            
-            // Validate relationship constraints
+
             if entityDescription.isToMany {
                 let mutableSet = object.mutableSetValue(forKey: relationship)
                 mutableSet.add(relatedObject)
@@ -344,7 +309,7 @@ extension AsyncCoreDataServiceProtocol {
             }
         }
     }
-    
+
     /// Remove an object from a relationship asynchronously
     /// - Parameters:
     ///   - object: The source object
@@ -357,7 +322,6 @@ extension AsyncCoreDataServiceProtocol {
         relatedObject: R
     ) async throws {
         try await context.performAsync {
-            // Validate input parameters
             guard !relationship.isEmpty else {
                 throw NSError(
                     domain: AsyncCoreDataError.domain,
@@ -365,17 +329,18 @@ extension AsyncCoreDataServiceProtocol {
                     userInfo: [NSLocalizedDescriptionKey: "Relationship name cannot be empty"]
                 )
             }
-            
-            // Validate that the relationship exists
+
             guard let entityDescription = object.entity.relationshipsByName[relationship] else {
                 throw NSError(
                     domain: AsyncCoreDataError.domain,
                     code: AsyncCoreDataError.Code.relationshipNotFound.rawValue,
-                    userInfo: [NSLocalizedDescriptionKey: "Relationship '\(relationship)' not found on entity '\(object.entity.name ?? "Unknown")'"]
+                    userInfo: [
+                        NSLocalizedDescriptionKey:
+                            "Relationship '\(relationship)' not found on entity '\(object.entity.name ?? "Unknown")'"
+                    ]
                 )
             }
-            
-            // Validate relationship constraints
+
             if entityDescription.isToMany {
                 let mutableSet = object.mutableSetValue(forKey: relationship)
                 mutableSet.remove(relatedObject)
