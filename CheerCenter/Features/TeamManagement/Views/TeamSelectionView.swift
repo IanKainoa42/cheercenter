@@ -145,17 +145,17 @@ struct TeamSelectionView: View {
     }
 
     @ViewBuilder private var selectionContent: some View {
-        if teams.isEmpty {
-            EmptyStateView(
-                systemImage: "person.3.fill",
-                title: "No teams yet",
-                message: "Create your first cheer team to get started",
-                actionTitle: "Create First Team"
-            ) {
-                activeSheet = .addTeam
-            }
-        } else {
-            List {
+        List {
+            if teams.isEmpty {
+                ListEmptyStateView(
+                    systemImage: "person.3.fill",
+                    title: "No teams yet",
+                    message: "Create your first cheer team to get started",
+                    actionTitle: "Create First Team"
+                ) {
+                    activeSheet = .addTeam
+                }
+            } else {
                 ForEach(teams, id: \.id) { team in
                     TeamSelectionRowView(team: team) {
                         onTeamSelected(team)
@@ -199,8 +199,8 @@ struct TeamSelectionView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            .listStyle(.insetGrouped)
         }
+        .listStyle(.insetGrouped)
     }
 }
 
