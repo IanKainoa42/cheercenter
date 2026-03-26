@@ -25,7 +25,7 @@ struct AssignmentActionsView: View {
         VStack(spacing: 12) {
             if isStuntSkill {
                 ActionButtonView(
-                    title: hasAssignments ? "Adjust Group Count" : "Set Group Count",
+                    title: "Set Group Count",
                     action: onQuickAssignGroups,
                     style: .primary,
                     isLoading: isAssigning,
@@ -34,12 +34,12 @@ struct AssignmentActionsView: View {
                 )
 
                 ActionButtonView(
-                    title: hasAssignments ? "Add Specific Group" : "Create Specific Group",
+                    title: "Create Specific Group",
                     action: onCreateStuntGroup,
                     style: .secondary,
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
-                    iconName: hasAssignments ? "plus.circle.fill" : "person.3.fill"
+                    iconName: "person.3.fill"
                 )
 
                 ActionButtonView(
