@@ -785,24 +785,35 @@ final class NewRunThruViewModel: ObservableObject {
         let attempted = attemptedSkills
         let totalAttempts = attempted.count
         let flaggedSkillIDs = Set(skillFlags.lazy.map { $0.skill.objectID })
-        let hitCount = attempted.lazy.filter { !flaggedSkillIDs.contains($0.objectID) }.count
+
+        // ⚡ Bolt: Consolidate multiple independent O(N) collection traversals into a single pass
+        var hitCount = 0
+        var sectionStats: [String: (hits: Int, attempts: Int)] = [:]
+
+        for skill in attempted {
+            let isHit = !flaggedSkillIDs.contains(skill.objectID)
+            if isHit {
+                hitCount += 1
+            }
+
+            let sectionName = (skill.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !sectionName.isEmpty {
+                var stats = sectionStats[sectionName] ?? (hits: 0, attempts: 0)
+                stats.attempts += 1
+                if isHit {
+                    stats.hits += 1
+                }
+                sectionStats[sectionName] = stats
+            }
+        }
 
         let hitPercentage = totalAttempts > 0 ? Double(hitCount) / Double(totalAttempts) * 100 : 0
 
         // Section breakdown
         var sectionBreakdown: [(section: String, hits: Int, attempts: Int)] = []
-
-        // Optimization: Group attempted skills by section once to avoid O(N^2) filtering
-        let skillsBySection = Dictionary(grouping: attempted) {
-            ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
         for section in availableSections {
-            if let sectionSkills = skillsBySection[section] {
-                let sectionHits = sectionSkills.filter { !flaggedSkillIDs.contains($0.objectID) }
-                    .count
-                sectionBreakdown.append(
-                    (section: section, hits: sectionHits, attempts: sectionSkills.count))
+            if let stats = sectionStats[section] {
+                sectionBreakdown.append((section: section, hits: stats.hits, attempts: stats.attempts))
             }
         }
 
