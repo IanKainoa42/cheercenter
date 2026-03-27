@@ -199,42 +199,43 @@ private struct RoutineDifficultySnapshotCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Circle()
-                    .fill(snapshot.type.accentColor.opacity(0.18))
-                    .frame(width: 38, height: 38)
-                    .overlay(
-                        Image(systemName: snapshot.type.iconName)
-                            .foregroundStyle(snapshot.type.accentColor)
-                    )
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(snapshot.title)
-                        .font(.headline)
-                    Text(snapshot.overview)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer()
-
-                Text(snapshot.completionLabel)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
+            Button(action: {
                 withAnimation {
                     isExpanded.toggle()
                 }
+            }) {
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(snapshot.type.accentColor.opacity(0.18))
+                        .frame(width: 38, height: 38)
+                        .overlay(
+                            Image(systemName: snapshot.type.iconName)
+                                .foregroundStyle(snapshot.type.accentColor)
+                        )
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(snapshot.title)
+                            .font(.headline)
+                        Text(snapshot.overview)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer()
+
+                    Text(snapshot.completionLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .contentShape(Rectangle())
             }
-            .accessibilityAddTraits(.isButton)
+            .buttonStyle(.plain)
             .accessibilityLabel("\(snapshot.title), \(snapshot.overview)")
             .accessibilityHint(isExpanded ? "Collapse details" : "Expand details")
 
